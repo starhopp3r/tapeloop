@@ -1,0 +1,211 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+export const LAUNCHER = join(REPO_ROOT, "packages/cli/dist/bin.js");
+export const PACK_ROOT = join(REPO_ROOT, "packages/tapeloop-pack");
+const FIXTURES = fileURLToPath(new URL("./fixtures/", import.meta.url));
+export const FAUX_EXTENSION = join(FIXTURES, "faux-model.ts");
+const FETCH_RECORDER = join(FIXTURES, "fetch-recorder.mjs");
+
+/** Arguments that load the offline test model. */
+export const FAUX_ARGS = [
+  "-e",
+  FAUX_EXTENSION,
+  "--provider",
+  "tapeloop-test-faux",
+  "--model",
+  "echo",
+];
+
+export interface Sandbox {
+  root: string;
+  home: string;
+  cwd: string;
+  fetchLog: string;
+  testLog: string;
+  /** A user's own Pi directory, which TapeLoop must never write to. */
+  piDir: string;
+  cleanup(): void;
+}
+
+/** A throwaway HOME with a fake ~/.pi, so a real ~/.pi or ~/.tapeloop is never touched. */
+export function makeSandbox(): Sandbox {
+  const root = mkdtempSync(join(tmpdir(), "tapeloop-test-"));
+  const home = join(root, "home");
+  const cwd = join(root, "work");
+  const piDir = join(home, ".pi");
+  mkdirSync(join(piDir, "agent"), { recursive: true });
+  mkdirSync(cwd, { recursive: true });
+  writeFileSync(join(piDir, "agent", "settings.json"), '{ "theme": "dark" }\n');
+  return {
+    root,
+    home,
+    cwd,
+    piDir,
+    fetchLog: join(root, "fetch.log"),
+    testLog: join(root, "test.log"),
+    cleanup: () => rmSync(root, { recursive: true, force: true }),
+  };
+}
+
+/** A minimal, hermetic environment: none of the developer's keys or PI_* variables leak in. */
+export function sandboxEnv(
+  sb: Sandbox,
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  return {
+    HOME: sb.home,
+    PATH: process.env.PATH ?? "/usr/bin:/bin",
+    TERM: "xterm-256color",
+    NODE_OPTIONS: `--import=${FETCH_RECORDER}`,
+    TAPELOOP_TEST_FETCH_LOG: sb.fetchLog,
+    TAPELOOP_TEST_LOG: sb.testLog,
+    ...extra,
+  };
+}
+
+export function readLines(file: string): string[] {
+  return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
+}
+
+export interface RunResult {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** Runs the launcher with stdin closed and waits for it to exit. */
+export function runLauncher(
+  sb: Sandbox,
+  args: string[],
+  extraEnv: Record<string, string> = {},
+  launcher: string = LAUNCHER,
+): Promise<RunResult> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [launcher, ...args], {
+      cwd: sb.cwd,
+      env: sandboxEnv(sb, extraEnv),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => {
+      stdout += d;
+    });
+    child.stderr.on("data", (d) => {
+      stderr += d;
+    });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+/** Snapshot of every file under a directory: path, size, mtime and content hash. */
+export function snapshotTree(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (d: string) => {
+    for (const name of readdirSync(d)) {
+      const p = join(d, name);
+      const st = statSync(p);
+      if (st.isDirectory()) {
+        out[`${p}/`] = String(st.mtimeMs);
+        walk(p);
+      } else {
+        const hash = createHash("sha256").update(readFileSync(p)).digest("hex");
+        out[p] = `${st.size}:${st.mtimeMs}:${hash}`;
+      }
+    }
+  };
+  if (existsSync(dir)) walk(dir);
+  return out;
+}
+
+export function listFiles(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const name of readdirSync(d)) {
+      const p = join(d, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else out.push(p);
+    }
+  };
+  if (existsSync(dir)) walk(dir);
+  return out;
+}
+
+/** Drives `--mode rpc`: one JSON object per line in each direction. */
+export class RpcSession {
+  readonly messages: Record<string, unknown>[] = [];
+  private buffer = "";
+  private readonly child: ChildProcess;
+  private waiters: (() => void)[] = [];
+
+  constructor(sb: Sandbox, args: string[]) {
+    this.child = spawn(process.execPath, [LAUNCHER, ...args, "--mode", "rpc"], {
+      cwd: sb.cwd,
+      env: sandboxEnv(sb),
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    this.child.stdout?.on("data", (d: Buffer) => {
+      this.buffer += d.toString();
+      let i = this.buffer.indexOf("\n");
+      while (i >= 0) {
+        const line = this.buffer.slice(0, i);
+        this.buffer = this.buffer.slice(i + 1);
+        try {
+          this.messages.push(JSON.parse(line) as Record<string, unknown>);
+        } catch {
+          // not a protocol line
+        }
+        i = this.buffer.indexOf("\n");
+      }
+      for (const w of this.waiters.splice(0)) w();
+    });
+  }
+
+  send(command: Record<string, unknown>): void {
+    this.child.stdin?.write(`${JSON.stringify(command)}\n`);
+  }
+
+  async waitFor(
+    predicate: (m: Record<string, unknown>) => boolean,
+    timeoutMs = 20_000,
+  ): Promise<Record<string, unknown>> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const hit = this.messages.find(predicate);
+      if (hit) return hit;
+      const left = deadline - Date.now();
+      if (left <= 0) throw new Error(`RPC wait timed out; got ${JSON.stringify(this.messages)}`);
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, left);
+        this.waiters.push(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    }
+  }
+
+  async close(): Promise<void> {
+    if (this.child.exitCode !== null) return;
+    const exited = new Promise((resolve) => this.child.on("close", resolve));
+    this.child.stdin?.end();
+    this.child.kill();
+    await exited;
+  }
+}

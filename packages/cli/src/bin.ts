@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+import { route } from "./args.js";
+import { runDoctor } from "./commands/doctor.js";
+import { runNew } from "./commands/new.js";
+import { SELF_UPDATE_MESSAGE } from "./commands/self-update.js";
+import { versionLine } from "./commands/version.js";
+import { launchPi } from "./launch.js";
+
+const out = (line: string) => process.stdout.write(`${line}\n`);
+const r = route(process.argv.slice(2));
+
+switch (r.kind) {
+  case "version":
+    out(versionLine());
+    break;
+  case "self-update":
+    process.stderr.write(`${SELF_UPDATE_MESSAGE}\n`);
+    process.exitCode = 1;
+    break;
+  case "new":
+    process.exitCode = runNew(r.args, out);
+    break;
+  case "doctor":
+    process.exitCode = runDoctor(r.args, out);
+    break;
+  case "pi":
+    await launchPi(r.args, { loadPack: r.loadPack, help: r.help });
+    break;
+}

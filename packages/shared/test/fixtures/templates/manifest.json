@@ -1,0 +1,18 @@
+{
+  "ihp": {
+    "repository": "https://github.com/TinyTapeout/ttihp-verilog-template",
+    "commit": "4b1204ab387b5ab94db1d57067051d8d89a2f83c"
+  },
+  "sky": {
+    "repository": "https://github.com/TinyTapeout/ttsky-verilog-template",
+    "commit": "a42e6662fab316e93b4e26399e21d41664a460b7"
+  },
+  "sky-analog": {
+    "repository": "https://github.com/TinyTapeout/ttsky-analog-template",
+    "commit": "301590bc02ffeabc2bb176489de9db0818a4b958"
+  },
+  "gf": {
+    "repository": "https://github.com/TinyTapeout/ttgf-verilog-template",
+    "commit": "e0d770f2c5683019858465324f6a4c36e94504db"
+  }
+}

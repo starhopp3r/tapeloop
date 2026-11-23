@@ -1,4 +1,19 @@
-import { loadPins } from "@tapeloop/shared";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline/promises";
+import {
+  checkPins,
+  type DoctorCheck,
+  defaultRunner,
+  detectProject,
+  doctorChecks as edaChecks,
+  type FixCommand,
+  formatDoctor,
+  formatFixCommand,
+  formatPinFindings,
+  loadPins,
+  loadTemplates,
+  type Runner,
+} from "@tapeloop/shared";
 import { cliRoot, piRoot, readPackageJson, tapeloopDir } from "../paths.js";
 
 /** Compares dotted numeric versions, ignoring any prerelease suffix. */
@@ -44,9 +59,132 @@ export function doctorChecks(nodeVersion: string = process.version): Check[] {
   ];
 }
 
-/** Stub: core checks only. Chip tool detection is added with the EDA stages. */
-export function runDoctor(_args: string[], out: (line: string) => void): number {
-  const checks = doctorChecks();
-  for (const c of checks) out(`${c.ok ? "ok  " : "FAIL"} ${c.name}: ${c.detail}`);
-  return checks.every((c) => c.ok) ? 0 : 1;
+export interface DoctorIO {
+  out: (line: string) => void;
+  cwd: string;
+  /** A terminal is attached: offer fixes and ask before running each. */
+  interactive: boolean;
+  ask?: (question: string) => Promise<boolean>;
+  /** Runs one fix command with the terminal attached. Returns its exit code. */
+  runFix?: (cmd: FixCommand, root: string) => Promise<number>;
+  run?: Runner;
+  fetchText?: (url: string) => Promise<string>;
+}
+
+export const DOCTOR_USAGE = `Usage: tapeloop doctor [--check-pins]
+
+Checks Node, Pi and, inside a Tiny Tapeout project, the chip tools the project needs: Docker,
+Python, the TapeLoop-managed Python environment, tt-support-tools in tt/, LibreLane at the pinned
+version, the PDK, and the tools for tests. In a terminal it offers to fix each failed item and
+shows the exact commands before running them.
+
+  --check-pins   Compare data/versions.json with the local hardening guide and the tt-gds-action
+                 defaults it points to, and warn where upstream has moved. Needs the network.`;
+
+async function askYesNo(question: string): Promise<boolean> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await rl.question(`${question} [y/N] `);
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    rl.close();
+  }
+}
+
+function runInherited(cmd: FixCommand, root: string): Promise<number> {
+  return new Promise((resolve) => {
+    const [command, ...args] = cmd.argv as [string, ...string[]];
+    const child = spawn(command, args, { cwd: cmd.cwd ?? root, stdio: "inherit" });
+    child.on("error", () => resolve(127));
+    child.on("close", (code) => resolve(code ?? 1));
+  });
+}
+
+async function defaultFetch(url: string): Promise<string> {
+  const res = await fetch(url, { headers: { "user-agent": "tapeloop" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+/** `tapeloop doctor`: core checks, then the project's chip tool checks with offered fixes. */
+export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
+  const { out } = io;
+  if (args.includes("-h") || args.includes("--help")) {
+    out(DOCTOR_USAGE);
+    return 0;
+  }
+  const unknown = args.filter((a) => a !== "--check-pins");
+  if (unknown.length > 0) {
+    out(`Unknown option: ${unknown.join(" ")}\n\n${DOCTOR_USAGE}`);
+    return 2;
+  }
+  const run = io.run ?? defaultRunner;
+  if (args.includes("--check-pins")) {
+    const findings = await checkPins(loadTemplates(), {
+      fetchText: io.fetchText ?? defaultFetch,
+      run,
+    });
+    for (const line of formatPinFindings(findings)) out(line);
+    const moved = findings.filter((f) => f.status === "warn").length;
+    out(
+      moved === 0
+        ? "Pins match upstream."
+        : `${moved} warning${moved === 1 ? "" : "s"}: upstream has moved. TapeLoop never re-pins or migrates a project on its own.`,
+    );
+    return moved === 0 ? 0 : 1;
+  }
+  const core = doctorChecks();
+  for (const c of core) out(`${c.ok ? "ok  " : "FAIL"} ${c.name}: ${c.detail}`);
+  let failed = !core.every((c) => c.ok);
+
+  const identity = detectProject(io.cwd, loadTemplates());
+  if (!identity.template) {
+    out(
+      identity.isTinyTapeout
+        ? `Project: ${identity.notes.join(" ")}`
+        : "Not inside a Tiny Tapeout project, so chip tools were not checked.",
+    );
+    return failed ? 1 : 0;
+  }
+  const template = identity.template;
+  out(`Project ${identity.root}: template ${template.id}, ${template.pin.pdk}`);
+  let checks: DoctorCheck[] = await edaChecks(identity.root, template, { run });
+  for (const line of formatDoctor(checks, identity.root)) out(line);
+  if (io.interactive) {
+    const ask = io.ask ?? askYesNo;
+    const runFix = io.runFix ?? runInherited;
+    const handled = new Set<string>();
+    // Fixes build on each other, so the checks run again after every fix.
+    for (;;) {
+      const c = checks.find(
+        (x) => x.fix && (x.status === "fail" || x.status === "warn") && !handled.has(x.id),
+      );
+      if (!c?.fix) break;
+      handled.add(c.id);
+      out("");
+      out(`${c.name}: ${c.fix.summary}. TapeLoop will run:`);
+      for (const cmd of c.fix.commands) out(`  $ ${formatFixCommand(cmd, identity.root)}`);
+      if (!(await ask("Run these commands?"))) continue;
+      let ok = true;
+      for (const cmd of c.fix.commands) {
+        const code = await runFix(cmd, identity.root);
+        if (code !== 0) {
+          out(`${formatFixCommand(cmd, identity.root)} exited with ${code}.`);
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) break;
+      checks = await edaChecks(identity.root, template, { run });
+      out(
+        `${c.name}: ${checks.find((x) => x.id === c.id)?.status === "ok" ? "fixed" : "still not right"}`,
+      );
+    }
+    if (handled.size > 0) {
+      out("");
+      for (const line of formatDoctor(checks, identity.root)) out(line);
+    }
+  }
+  failed = failed || checks.some((c) => c.status === "fail");
+  return failed ? 1 : 0;
 }

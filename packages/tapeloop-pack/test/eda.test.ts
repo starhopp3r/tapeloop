@@ -1,0 +1,425 @@
+// The eda extension: chip tools as the agent sees them, the setup confirmation, stage recording,
+// progress, cancellation, and /doctor. Tool steps and doctor checks run against fakes.
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  createEventBus,
+  type ExtensionAPI,
+  type ExtensionCommandContext,
+  type ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
+import {
+  type RunResult,
+  readState,
+  type StepOptions,
+  type StepResult,
+  type StepSpec,
+  type Template,
+  toolDirs,
+  toolEnv,
+} from "@tapeloop/shared";
+import { afterAll, describe, expect, it } from "vitest";
+import { createdFixture, tempDir } from "../../shared/test/helpers.ts";
+import {
+  PROJECT_CHANGED,
+  type ProjectChangedEvent,
+  projectModel,
+} from "../extensions/core/project.ts";
+import { registerAnalogTools } from "../extensions/eda/analog-tools.ts";
+import { registerDigitalTools } from "../extensions/eda/digital-tools.ts";
+import { handleDoctor } from "../extensions/eda/doctor-command.ts";
+import eda from "../extensions/eda/index.ts";
+import type { ChipToolDeps, ChipToolDetails } from "../extensions/eda/run-tool.ts";
+
+const FIX = fileURLToPath(new URL("../../shared/test/fixtures/harden/", import.meta.url));
+const tmp = tempDir("tapeloop-pack-eda-");
+afterAll(() => tmp.cleanup());
+
+interface Result {
+  content: { type: string; text?: string; data?: string }[];
+  details: ChipToolDetails;
+  isError?: boolean;
+}
+interface Tool {
+  name: string;
+  promptGuidelines?: string[];
+  executionMode?: string;
+  execute: (
+    id: string,
+    params: unknown,
+    signal: AbortSignal | undefined,
+    onUpdate: ((r: Result) => void) | undefined,
+    ctx: ExtensionContext,
+  ) => Promise<Result>;
+}
+
+function fakePi() {
+  const events = createEventBus();
+  const tools = new Map<string, Tool>();
+  const commands = new Map<
+    string,
+    { handler: (args: string, ctx: ExtensionCommandContext) => Promise<void> }
+  >();
+  const pi = {
+    events,
+    registerTool: (t: Tool) => tools.set(t.name, t),
+    registerCommand: (
+      name: string,
+      c: { handler: (args: string, ctx: ExtensionCommandContext) => Promise<void> },
+    ) => commands.set(name, c),
+    on: () => {},
+  };
+  const seen: ProjectChangedEvent[] = [];
+  events.on(PROJECT_CHANGED, (d) => seen.push(d as ProjectChangedEvent));
+  return { pi: pi as unknown as ExtensionAPI, tools, commands, seen, events };
+}
+
+function uiCtx(
+  cwd: string,
+  confirm: (title: string, message: string) => boolean,
+  notes: string[] = [],
+): ExtensionContext {
+  return {
+    mode: "rpc",
+    hasUI: true,
+    cwd,
+    ui: {
+      confirm: async (t: string, m: string) => confirm(t, m),
+      notify: (m: string) => notes.push(m),
+      setStatus: () => {},
+    },
+  } as unknown as ExtensionContext;
+}
+const printCtx = (cwd: string) =>
+  ({ mode: "print", hasUI: false, cwd }) as unknown as ExtensionContext;
+
+/** A step runner that writes logs the way runStep does. */
+function fakeExec(
+  handle: (
+    spec: StepSpec,
+    options: StepOptions,
+  ) => { code: number; lines?: string[]; cancelled?: boolean },
+) {
+  const calls: StepSpec[] = [];
+  const exec = async (spec: StepSpec, options: StepOptions = {}): Promise<StepResult> => {
+    calls.push(spec);
+    const { code, lines = [], cancelled = false } = handle(spec, options);
+    mkdirSync(join(spec.log, ".."), { recursive: true });
+    writeFileSync(
+      spec.log,
+      [`$ ${spec.command} ${spec.args.join(" ")}`, ...lines, `TapeLoop: exit ${code}`, ""].join(
+        "\n",
+      ),
+    );
+    for (const l of lines) options.onLine?.(l);
+    return { code, cancelled, log: spec.log, lines: lines.length, firstLine: 2, tail: lines };
+  };
+  return { exec, calls };
+}
+
+let n = 0;
+function setup(id = "sky", extra: Partial<ChipToolDeps> = {}) {
+  const f = fakePi();
+  const model = projectModel(f.events);
+  const root = createdFixture(id, join(tmp.path, `p${n++}`));
+  const home = join(tmp.path, "home");
+  const deps: ChipToolDeps = {
+    model,
+    skipPreflight: true,
+    env: (t: Template) => toolEnv(t.pin, { dirs: toolDirs(home), base: { PATH: "/usr/bin" } }),
+    ...extra,
+  };
+  registerDigitalTools(f.pi, deps);
+  registerAnalogTools(f.pi, deps);
+  return { f, root, deps };
+}
+
+function replayHarden(root: string) {
+  return (spec: StepSpec) => {
+    if (spec.args.includes("--harden")) {
+      cpSync(join(FIX, "sky", "runs"), join(root, "runs"), { recursive: true });
+      return {
+        code: 0,
+        lines: [
+          "[22:57:04] VERBOSE  Running 'Verilator.Lint' at",
+          "[22:57:05] VERBOSE  Running 'Yosys.Synthesis' at",
+        ],
+      };
+    }
+    return { code: 0 };
+  };
+}
+
+describe("tool registration", () => {
+  it("registers every chip tool and /doctor, with guidelines that name their tool", () => {
+    const f = fakePi();
+    eda(f.pi);
+    expect([...f.tools.keys()].sort()).toEqual([
+      "tt_analog_check",
+      "tt_analog_drc",
+      "tt_analog_lvs",
+      "tt_analog_sim",
+      "tt_docs_check",
+      "tt_gl_test",
+      "tt_harden",
+      "tt_lint",
+      "tt_render",
+      "tt_test",
+      "tt_view",
+    ]);
+    expect(f.commands.has("doctor")).toBe(true);
+    for (const t of f.tools.values()) {
+      for (const g of t.promptGuidelines ?? []) expect(g).toMatch(/tt_\w+/);
+    }
+    expect(f.tools.get("tt_harden")?.executionMode).toBe("sequential");
+  });
+});
+
+describe("tt_harden through the extension", () => {
+  it("streams progress, records the harden stage and returns a short summary (print mode)", async () => {
+    const { f, root, deps } = setup();
+    const { exec } = fakeExec(replayHarden(root));
+    deps.exec = exec;
+    const updates: Result[] = [];
+    const r = (await f.tools
+      .get("tt_harden")
+      ?.execute("1", {}, undefined, (u) => updates.push(u), printCtx(root))) as Result;
+    const text = r.content[0]?.text ?? "";
+    expect(text.split("\n")[0]).toBe(
+      "harden passed: 2.786% utilisation, 75 cells, setup slack 7.567 ns, 0 Magic DRC, 0 LVS errors",
+    );
+    expect(text).toContain('"utilisationPct": 2.786');
+    expect(text).toContain("Recorded as harden evidence (passed).");
+    expect(text).toMatch(/Logs: \.tapeloop\/runs\/\d{8}T\d{6}Z-harden/);
+    expect(text.length).toBeLessThan(6000);
+    expect(r.details).toMatchObject({ tool: "tt_harden", status: "passed", stage: "harden" });
+    expect(updates.length).toBeGreaterThan(0);
+    expect(updates.every((u) => u.details.status === "running")).toBe(true);
+    const rec = readState(root).state.stages.harden;
+    expect(rec).toMatchObject({
+      result: "passed",
+      source: "local",
+      evidence: { exitCode: 0, summary: r.details.headline },
+    });
+    expect(rec?.evidence.log).toMatch(/^\.tapeloop\/runs\/.*-harden\/02-harden\.log$/);
+    expect(f.seen.filter((e) => e.reason === "recorded").map((e) => e.stage)).toEqual([
+      "harden",
+      "harden",
+    ]);
+    const runJson = JSON.parse(
+      readFileSync(join(root, r.details.run as string, "run.json"), "utf8"),
+    );
+    expect(runJson).toMatchObject({ tool: "tt_harden", stage: "harden", outcome: "passed" });
+    expect(runJson.steps.map((s: { command: string }) => s.command)).toEqual([
+      "python tt/tt_tool.py --pdk sky130A --create-user-config",
+      "python tt/tt_tool.py --pdk sky130A --harden",
+      "python tt/tt_tool.py --pdk sky130A --print-warnings",
+    ]);
+  });
+
+  it("records a cancelled run as failed with 'cancelled', and cleans up", async () => {
+    const { f, root, deps } = setup();
+    const ctl = new AbortController();
+    const { exec } = fakeExec((spec) => {
+      if (spec.args.includes("--harden")) {
+        ctl.abort();
+        return { code: 143, cancelled: true, lines: ["TapeLoop: cancelled; sending SIGTERM"] };
+      }
+      return { code: 0 };
+    });
+    deps.exec = exec;
+    const r = (await f.tools
+      .get("tt_harden")
+      ?.execute("1", {}, ctl.signal, undefined, printCtx(root))) as Result;
+    expect(r.details.status).toBe("cancelled");
+    expect(readState(root).state.stages.harden).toMatchObject({
+      result: "failed",
+      evidence: { summary: "cancelled" },
+    });
+  });
+});
+
+describe("setup before a tool runs", () => {
+  const brokenMachine =
+    (fixed: { done: boolean }) =>
+    async (command: string, args: string[]): Promise<RunResult> => {
+      const key = [command, ...args].join(" ");
+      if (key.startsWith("docker info"))
+        return fixed.done
+          ? { code: 0, stdout: "29\n", stderr: "" }
+          : { code: 1, stdout: "", stderr: "Cannot connect" };
+      if (key.startsWith("docker context ls")) return { code: 0, stdout: "", stderr: "" };
+      if (key.startsWith("colima --version"))
+        return { code: 0, stdout: "colima 0.9\n", stderr: "" };
+      return { code: 127, stdout: "", stderr: "not found" };
+    };
+
+  it("without a UI, never runs setup: it returns the commands that would fix it", async () => {
+    const { f, root } = setup("sky", { skipPreflight: false, run: brokenMachine({ done: false }) });
+    const r = (await f.tools
+      .get("tt_test")
+      ?.execute("1", {}, undefined, undefined, printCtx(root))) as Result;
+    expect(r.isError).toBe(true);
+    expect(r.details.status).toBe("blocked");
+    const text = r.content[0]?.text ?? "";
+    expect(text).toMatch(/^tt_test cannot run yet:/);
+    expect(text).toContain("Icarus Verilog");
+    expect(text).toMatch(/TapeLoop runs them only after the user agrees/);
+    expect(readState(root).state.stages["rtl-test"]).toBeUndefined();
+  });
+
+  it("with a UI, shows the exact commands and runs them only after the user agrees", async () => {
+    const fixed = { done: false };
+    const run = async (command: string, args: string[]): Promise<RunResult> => {
+      if (command === "iverilog")
+        return fixed.done
+          ? { code: 0, stdout: "Icarus Verilog version 12.0\n", stderr: "" }
+          : { code: 127, stdout: "", stderr: "" };
+      return { code: 127, stdout: "", stderr: "" };
+    };
+    const { f, root, deps } = setup("sky", {
+      skipPreflight: false,
+      run,
+      doctor: { platform: "darwin", exists: () => false },
+    });
+    rmSync(join(root, "test", "requirements.txt"));
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.command === "brew") fixed.done = true;
+      if (spec.command === "make")
+        writeFileSync(
+          join(spec.cwd, "results.xml"),
+          readFileSync(join(FIX, "sky", "test", "rtl-results.xml")),
+        );
+      return { code: 0 };
+    });
+    deps.exec = exec;
+    const asked: string[] = [];
+    const declined = (await f.tools.get("tt_test")?.execute(
+      "1",
+      {},
+      undefined,
+      undefined,
+      uiCtx(root, (t, m) => {
+        asked.push(`${t}\n${m}`);
+        return false;
+      }),
+    )) as Result;
+    expect(declined.details.status).toBe("blocked");
+    expect(declined.content[0]?.text).toMatch(/the user declined the setup commands/);
+    expect(calls).toEqual([]);
+    expect(asked[0]).toMatch(
+      /^TapeLoop needs to set up tools for tt_test\n- Icarus Verilog: iverilog is not installed/,
+    );
+    expect(asked[0]).toContain("$ brew install icarus-verilog");
+
+    const r = (await f.tools.get("tt_test")?.execute(
+      "2",
+      {},
+      undefined,
+      undefined,
+      uiCtx(root, () => true),
+    )) as Result;
+    expect(calls.map((c) => [c.command, ...c.args].join(" "))).toEqual([
+      "brew install icarus-verilog",
+      "make -B",
+    ]);
+    expect(r.details).toMatchObject({ status: "passed", stage: "rtl-test" });
+    expect(readState(root).state.stages["rtl-test"]?.result).toBe("passed");
+  });
+
+  it("blocks tools of the other kind and projects for another PDK", async () => {
+    const { f, root } = setup();
+    const r = (await f.tools
+      .get("tt_analog_drc")
+      ?.execute("1", {}, undefined, undefined, printCtx(root))) as Result;
+    expect(r.content[0]?.text).toBe(
+      "tt_analog_drc is for analog projects; this is the sky template (digital).",
+    );
+    const elsewhere = (await f.tools
+      .get("tt_harden")
+      ?.execute("1", {}, undefined, undefined, printCtx(tmp.path))) as Result;
+    expect(elsewhere.content[0]?.text).toMatch(/^tt_harden: no TapeLoop project here\./);
+  });
+});
+
+describe("tt_analog_check through the extension", () => {
+  it("records the export stage", async () => {
+    const { f, root } = setup("sky-analog");
+    const r = (await f.tools
+      .get("tt_analog_check")
+      ?.execute("1", {}, undefined, undefined, printCtx(root))) as Result;
+    expect(r.details.stage).toBe("export");
+    expect(r.details.status).toBe("failed"); // a new project has no gds/ or lef/
+    expect(r.content[0]?.text).toContain("gds/tt_um_octocat_adder.gds is missing.");
+    expect(readState(root).state.stages.export?.result).toBe("failed");
+  });
+});
+
+describe("/doctor", () => {
+  it("reports the checks and offers each fix with its commands, running only what the user accepts", async () => {
+    const f = fakePi();
+    const model = projectModel(f.events);
+    const root = createdFixture("sky", join(tmp.path, `d${n++}`));
+    const notes: string[] = [];
+    const asked: string[] = [];
+    let docker = false;
+    const run = async (command: string, args: string[]): Promise<RunResult> => {
+      const key = [command, ...args].join(" ");
+      if (key.startsWith("docker info"))
+        return docker
+          ? { code: 0, stdout: "29\n", stderr: "" }
+          : { code: 1, stdout: "", stderr: "down" };
+      if (key.startsWith("docker context ls")) return { code: 0, stdout: "", stderr: "" };
+      if (key.startsWith("colima --version")) return { code: 0, stdout: "colima\n", stderr: "" };
+      return { code: 127, stdout: "", stderr: "" };
+    };
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.command === "colima") docker = true;
+      return { code: 0 };
+    });
+    await handleDoctor(
+      "",
+      uiCtx(
+        root,
+        (t, m) => {
+          asked.push(`${t} | ${m}`);
+          return t.startsWith("Fix Docker");
+        },
+        notes,
+      ) as unknown as ExtensionCommandContext,
+      { model, run, exec },
+    );
+    expect(notes[0]).toMatch(/^Doctor for sky \(sky130A\):/);
+    expect(asked[0]).toBe(
+      "Fix Docker? Start Colima's Docker VM | TapeLoop will run:\n\n$ colima start",
+    );
+    expect(calls.map((c) => [c.command, ...c.args].join(" "))).toEqual(["colima start"]);
+    expect(notes).toContain("Docker: fixed");
+    // Declined fixes are not run.
+    expect(asked.length).toBeGreaterThan(1);
+    expect(existsSync(join(root, ".tapeloop", "runs"))).toBe(true);
+  });
+
+  it("prints to stderr without a UI and never runs fixes", async () => {
+    const f = fakePi();
+    const model = projectModel(f.events);
+    const root = createdFixture("sky", join(tmp.path, `d${n++}`));
+    const writes: string[] = [];
+    const orig = process.stderr.write.bind(process.stderr);
+    process.stderr.write = ((s: string, cb?: () => void) => {
+      writes.push(String(s));
+      cb?.();
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      await handleDoctor("", printCtx(root) as unknown as ExtensionCommandContext, {
+        model,
+        run: async () => ({ code: 127, stdout: "", stderr: "" }),
+      });
+    } finally {
+      process.stderr.write = orig;
+    }
+    expect(writes.join("")).toMatch(/FAIL Docker: the docker command is not installed/);
+  });
+});

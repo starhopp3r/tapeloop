@@ -27,7 +27,11 @@ switch (r.kind) {
     });
     break;
   case "doctor":
-    process.exitCode = runDoctor(r.args, out);
+    process.exitCode = await runDoctor(r.args, {
+      out,
+      cwd: process.cwd(),
+      interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+    });
     break;
   case "pi":
     await launchPi(r.args, { loadPack: r.loadPack, help: r.help });

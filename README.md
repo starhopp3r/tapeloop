@@ -51,11 +51,13 @@ tapeloop new my-adder --template sky --title "My Adder" --author "Ada" \
 
 ## Project status
 
-TapeLoop works out which template a project came from and where it stands. It reads `.tapeloop/project.json`, which `tapeloop new` writes, or infers the template from `info.yaml` and the workflows for projects it did not create. Each template has an ordered list of stages in `data/templates.json`. Digital: spec, rtl, rtl-test, harden, gl-test, docs, precheck, viewer, submit. Analog: spec, schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer, submit.
+TapeLoop works out which template a project came from and where it stands. It reads `.tapeloop/project.json`, which `tapeloop new` writes, or infers the template from `info.yaml` and the workflows for projects it did not create. Each template has an ordered list of stages in `data/templates.json`. Digital: info, spec, rtl, rtl-test, harden, gl-test, docs, precheck, viewer, submit. Analog: info, spec, schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer, submit.
 
 - **Status.** A stage is not started, in progress, passed, failed or stale.
 - **Stale.** A result goes stale when the files or info.yaml fields the stage reads change. Editing `src/`, for example, makes the RTL test and hardening stale.
 - **Docs.** The docs stage passes only on Tiny Tapeout's own docs check.
+- **Spec.** `spec` (a written design specification, `docs/spec.md` by default) is advisory: it is reported but never blocks submission.
+- **Viewer.** `viewer` is a setup stage. It passes once GitHub Pages is enabled on the repository (Settings → Pages → Source: GitHub Actions) and the viewer job runs.
 - **Submit.** TapeLoop never marks submit passed. It reports readiness, and you submit on the website.
 
 Inside a session the agent sees this through the `tt_status` tool. `.tapeloop/project.json` is committed. `.tapeloop/state.json` holds results and is kept out of git by `.tapeloop/.gitignore`. ADR 0003 has the details.

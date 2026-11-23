@@ -100,12 +100,13 @@ describe("createProject, local", { timeout: 30_000 }, () => {
     expect(created.changedFiles).not.toContain(".tapeloop/project.json");
   });
 
-  it("starts with spec passed and every other stage not started", async () => {
+  it("starts with info passed and every other stage not started", async () => {
     const created = await createProject(request());
     const status = projectStatus(detectProject(created.dir, [template]));
     expect(status.identity).toMatchObject({ source: "project.json", pdk: "sky130A", notes: [] });
     expect(Object.fromEntries(status.stages.map((s) => [s.id, s.status]))).toEqual({
-      spec: "passed",
+      info: "passed",
+      spec: "not-started",
       rtl: "not-started",
       "rtl-test": "not-started",
       harden: "not-started",

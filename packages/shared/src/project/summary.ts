@@ -4,7 +4,7 @@
  */
 import type { ProjectStatus, StageView } from "./state.js";
 
-const WIDTH = 110;
+const WIDTH = 130;
 
 function clip(text: string, width = WIDTH): string {
   return text.length <= width ? text : `${text.slice(0, width - 1)}…`;
@@ -46,8 +46,20 @@ function stageDetail(stage: StageView, status: ProjectStatus): string {
     if (!r) return "";
     return r.ready
       ? `ready: submit at ${r.url} (TapeLoop does not submit)`
-      : `blocked by ${r.blockers.map((b) => b.split(" ")[0]).join(", ")}`;
+      : `blocked by ${r.blockers.map((b) => b.stage).join(", ")}`;
   }
+  const detail = designDetail(stage);
+  if (stage.status === "passed") return detail;
+  // A setup stage says exactly what to do; an advisory one says it does not hold anything back.
+  if (stage.action) {
+    const why = stage.status === "stale" ? detail : phrases(stage.reasons);
+    return phrases([stage.action, stage.status === "not-started" ? undefined : why]);
+  }
+  if (stage.advisory) return phrases(["advisory", detail]);
+  return detail;
+}
+
+function designDetail(stage: StageView): string {
   switch (stage.status) {
     case "passed":
       return phrases([evidenceText(stage), ...stage.hints.slice(0, 1)]);

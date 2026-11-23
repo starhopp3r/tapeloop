@@ -57,14 +57,25 @@
     ],
     "stages": [
       {
-        "id": "spec",
-        "label": "Specification (info.yaml)",
+        "id": "info",
+        "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
         "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
+      },
+      {
+        "id": "spec",
+        "label": "Design specification",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "spec-doc",
+        "inputs": ["docs/spec.md"],
+        "after": [],
+        "advisory": true
       },
       {
         "id": "rtl",
@@ -201,7 +212,9 @@
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
         ],
-        "after": []
+        "after": [],
+        "role": "setup",
+        "action": "Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions."
       },
       {
         "id": "submit",
@@ -261,14 +274,25 @@
     ],
     "stages": [
       {
-        "id": "spec",
-        "label": "Specification (info.yaml)",
+        "id": "info",
+        "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
         "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
+      },
+      {
+        "id": "spec",
+        "label": "Design specification",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "spec-doc",
+        "inputs": ["docs/spec.md"],
+        "after": [],
+        "advisory": true
       },
       {
         "id": "rtl",
@@ -405,7 +429,9 @@
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
         ],
-        "after": []
+        "after": [],
+        "role": "setup",
+        "action": "Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions."
       },
       {
         "id": "submit",
@@ -454,14 +480,25 @@
     ],
     "stages": [
       {
-        "id": "spec",
-        "label": "Specification (info.yaml)",
+        "id": "info",
+        "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
         "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
+      },
+      {
+        "id": "spec",
+        "label": "Design specification",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "spec-doc",
+        "inputs": ["docs/spec.md"],
+        "after": [],
+        "advisory": true
       },
       {
         "id": "schematic",
@@ -583,7 +620,9 @@
         },
         "check": null,
         "inputs": ["gds/**", "info.yaml#project.top_module"],
-        "after": []
+        "after": [],
+        "role": "setup",
+        "action": "Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions."
       },
       {
         "id": "submit",
@@ -643,14 +682,25 @@
     ],
     "stages": [
       {
-        "id": "spec",
-        "label": "Specification (info.yaml)",
+        "id": "info",
+        "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
         "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
+      },
+      {
+        "id": "spec",
+        "label": "Design specification",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "spec-doc",
+        "inputs": ["docs/spec.md"],
+        "after": [],
+        "advisory": true
       },
       {
         "id": "rtl",
@@ -787,7 +837,9 @@
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
         ],
-        "after": []
+        "after": [],
+        "role": "setup",
+        "action": "Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions."
       },
       {
         "id": "submit",

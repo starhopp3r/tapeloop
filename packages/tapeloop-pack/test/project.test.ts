@@ -104,9 +104,10 @@ describe("tt_status in the core extension", () => {
       "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
       "Stages:",
     ]);
-    expect(text.split("\n")).toHaveLength(3 + 9);
+    expect(text.split("\n")).toHaveLength(3 + 10);
     expect(r?.details).toMatchObject({ root: dir, template: "gf", pdk: "gf180mcuD", ready: false });
     expect(r?.details.stages.map((s) => s.id)).toEqual([
+      "info",
       "spec",
       "rtl",
       "rtl-test",
@@ -189,14 +190,15 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
       '"Adder" (tt_um_octo_adder, 1x2 tiles), sky template (digital), PDK sky130A, shuttle ttsky26d',
       `Identity: .tapeloop/project.json (created by TapeLoop from ${template.pin.commit.slice(0, 12)})`,
       "Stages:",
-      "  spec      passed       TapeLoop's info.yaml check",
+      "  info      passed       TapeLoop's info.yaml check",
+      "  spec      not started  advisory; No design specification yet; write docs/spec.md",
       "  rtl       not started  src/ is unchanged since the project was created: it holds the template's example",
       "  rtl-test  not started  local or CI (test)",
       "  harden    not started  local or CI (gds)",
       "  gl-test   not started  local or CI (gl_test)",
       "  docs      not started  docs/info.md still has the template's 'How it works' text; local or CI (docs)",
       "  precheck  not started  CI only (precheck)",
-      "  viewer    not started  CI only (viewer)",
+      "  viewer    not started  Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions",
       "  submit    not ready    blocked by rtl, rtl-test, harden, gl-test, docs, precheck, viewer",
     ]);
   });

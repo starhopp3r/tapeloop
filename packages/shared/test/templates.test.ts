@@ -2,6 +2,8 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  Fingerprinter,
+  globSet,
   joinPins,
   loadTemplates,
   parsePins,
@@ -34,18 +36,46 @@ const entry = {
     {
       id: "harden",
       label: "Harden",
+      mode: "run",
       local: true,
       ci: { workflow: ".github/workflows/gds.yaml", job: "gds" },
+      check: null,
+      inputs: ["src/**", "info.yaml#project.tiles"],
+      after: [],
     },
     {
       id: "precheck",
       label: "Precheck",
+      mode: "run",
       local: false,
       ci: { workflow: ".github/workflows/gds.yaml", job: "precheck" },
+      check: null,
+      inputs: ["src/**"],
+      after: ["harden"],
+    },
+    {
+      id: "submit",
+      label: "Submit",
+      mode: "submit",
+      local: false,
+      ci: null,
+      check: null,
+      inputs: [],
+      after: [],
+      url: "https://app.tinytapeout.com/",
     },
   ],
-  localStagesPending: false,
 };
+
+/** entry with its first stage replaced by `stage`, keeping the submit stage. */
+function withStage(stage: Record<string, unknown>) {
+  return { ...entry, stages: [{ ...entry.stages[0], ...stage }, entry.stages[2]] };
+}
+
+/** Directories the fingerprint walk skips (fingerprint.ts), which inputs can never reach. */
+function projectFilesSkip(path: string): boolean {
+  return ["runs", "tt_submission"].includes(path.split("/")[0] as string);
+}
 
 const pin = {
   commit: "0123456789abcdef0123456789abcdef01234567",
@@ -107,29 +137,58 @@ describe("parseTemplateRegistry", () => {
   });
 
   it("rejects a stage whose CI job is not in its workflow", () => {
-    const stages = [
-      {
-        id: "x",
-        label: "X",
-        local: false,
-        ci: { workflow: ".github/workflows/gds.yaml", job: "nope" },
-      },
-    ];
-    expect(() => parseTemplateRegistry([{ ...entry, stages }])).toThrow(/not a job/);
+    const bad = withStage({ ci: { workflow: ".github/workflows/gds.yaml", job: "nope" } });
+    expect(() => parseTemplateRegistry([bad])).toThrow(/not a job/);
   });
 
   it("rejects a stage whose workflow is not declared", () => {
-    const stages = [
-      { id: "x", label: "X", local: false, ci: { workflow: ".github/workflows/x.yaml", job: "x" } },
-    ];
-    expect(() => parseTemplateRegistry([{ ...entry, stages }])).toThrow(/not in workflows/);
+    const bad = withStage({ ci: { workflow: ".github/workflows/x.yaml", job: "x" } });
+    expect(() => parseTemplateRegistry([bad])).toThrow(/not in workflows/);
   });
 
-  it("rejects a stage that runs nowhere", () => {
-    const stages = [{ id: "x", label: "X", local: false, ci: null }];
-    expect(() => parseTemplateRegistry([{ ...entry, stages }])).toThrow(
+  it("rejects a run stage that runs nowhere", () => {
+    expect(() => parseTemplateRegistry([withStage({ local: false, ci: null })])).toThrow(
       /neither locally nor in CI/,
     );
+  });
+
+  it("rejects an unknown mode or check", () => {
+    expect(() => parseTemplateRegistry([withStage({ mode: "manual" })])).toThrow(/mode/);
+    expect(() => parseTemplateRegistry([withStage({ check: "lint" })])).toThrow(/check/);
+  });
+
+  it("requires a check stage to have a check, run locally and have no CI job", () => {
+    const check = { mode: "check", check: "info-yaml", ci: null };
+    expect(parseTemplateRegistry([withStage(check)])[0]?.stages[0]?.mode).toBe("check");
+    for (const bad of [{ check: null }, { local: false }, { ci: entry.stages[0]?.ci }]) {
+      expect(() => parseTemplateRegistry([withStage({ ...check, ...bad })])).toThrow(/check stage/);
+    }
+  });
+
+  it("requires inputs on every stage but submit, as globs or info.yaml fields", () => {
+    expect(() => parseTemplateRegistry([withStage({ inputs: [] })])).toThrow(/inputs/);
+    for (const input of ["/abs", "../up", "info.yaml#other.x", 3]) {
+      expect(() => parseTemplateRegistry([withStage({ inputs: [input] })])).toThrow(/inputs/);
+    }
+  });
+
+  it("requires after to name an earlier stage", () => {
+    expect(() => parseTemplateRegistry([withStage({ after: ["nope"] })])).toThrow(/unknown stage/);
+    expect(() => parseTemplateRegistry([withStage({ after: ["harden"] })])).toThrow(/earlier/);
+  });
+
+  it("requires exactly one submit stage, last, with a URL and nothing else", () => {
+    const [harden, precheck, submit] = entry.stages;
+    expect(() => parseTemplateRegistry([{ ...entry, stages: [harden, precheck] }])).toThrow(
+      /submit/,
+    );
+    expect(() => parseTemplateRegistry([{ ...entry, stages: [harden, submit, precheck] }])).toThrow(
+      /submit/,
+    );
+    for (const bad of [{ url: undefined }, { local: true }, { inputs: ["src/**"] }]) {
+      const stages = [harden, precheck, { ...submit, ...bad }];
+      expect(() => parseTemplateRegistry([{ ...entry, stages }])).toThrow(/submit|url/);
+    }
   });
 
   it("rejects a placeholder top module without the tt_um_ prefix", () => {
@@ -154,7 +213,6 @@ describe("parseTemplateRegistry", () => {
       id: "ihp-analog",
       kind: "analog",
       repository: "https://github.com/TinyTapeout/ttihp-analog-template",
-      localStagesPending: true,
     };
     const fifth = parsePins({ ...pins, templates: { sky: pin, "ihp-analog": pin } });
     const joined = joinPins(parseTemplateRegistry([entry, ihpAnalog]), fifth);
@@ -258,6 +316,66 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
 
   it("only digital templates have a gate-level test stage", () => {
     expect(t.stages.some((s) => s.id === "gl-test")).toBe(t.kind === "digital");
+  });
+
+  it("orders its stages as ADR 0003 defines them", () => {
+    const digital = ["spec", "rtl", "rtl-test", "harden", "gl-test", "docs", "precheck", "viewer"];
+    const analog = [
+      "spec",
+      "schematic",
+      "simulation",
+      "layout",
+      "drc",
+      "lvs",
+      "post-layout-sim",
+      "export",
+      "docs",
+      "precheck",
+      "viewer",
+    ];
+    expect(t.stages.map((s) => s.id)).toEqual([
+      ...(t.kind === "analog" ? analog : digital),
+      "submit",
+    ]);
+  });
+
+  it("never lets a stage input match a file the template's .gitignore marks as tool output", () => {
+    // Each .gitignore entry becomes a sample path: `*.fst` -> `test/x.fst`, `runs` -> `runs/x`.
+    const samples = fixtureFile(id, ".gitignore")
+      .split("\n")
+      .map((l) => l.trim().replace(/\/$/, ""))
+      .filter((l) => l !== "" && !l.startsWith("#"))
+      .flatMap((l) => {
+        if (l.includes("*")) return [l.replace("*", "x"), `test/${l.replace("*", "x")}`];
+        // A name with an extension is a file; anything else may be a directory.
+        return /[^/.]\.[A-Za-z0-9]+$/.test(l) ? [l] : [l, `${l}/x`];
+      });
+    expect(samples.length).toBeGreaterThan(0);
+    for (const stage of t.stages) {
+      const set = globSet(stage.inputs.filter((i) => !i.startsWith("info.yaml#")));
+      const hits = samples.filter((p) => set.matches(p) && !projectFilesSkip(p));
+      expect(hits, `${stage.id} inputs`).toEqual([]);
+    }
+  });
+
+  it("reads only info.yaml fields that exist in the template", () => {
+    const project = Object.keys(readSection(fixtureFile(id, "info.yaml"), "project"));
+    for (const stage of t.stages) {
+      for (const input of stage.inputs.filter((i) => i.startsWith("info.yaml#project."))) {
+        expect(project, `${stage.id}: ${input}`).toContain(
+          input.slice("info.yaml#project.".length),
+        );
+      }
+    }
+  });
+
+  it("gives every run stage with a local run inputs that the template's files match", () => {
+    for (const stage of t.stages.filter((s) => s.mode === "run" && s.local)) {
+      const globs = stage.inputs.filter((i) => !i.startsWith("info.yaml#"));
+      const files = new Fingerprinter(fixtureDir(id)).matching(globs);
+      // Analog stages read files the user adds (schematics, layout, gds/, lef/).
+      if (t.kind === "digital") expect(files.length, stage.id).toBeGreaterThan(0);
+    }
   });
 
   it("has a stage for every CI job that runs on push", () => {

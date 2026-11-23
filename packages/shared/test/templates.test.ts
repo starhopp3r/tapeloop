@@ -177,6 +177,23 @@ describe("parseTemplateRegistry", () => {
     expect(() => parseTemplateRegistry([withStage({ after: ["harden"] })])).toThrow(/earlier/);
   });
 
+  it("defaults role to design and advisory to false", () => {
+    expect(parseTemplateRegistry([entry])[0]?.stages[0]).toMatchObject({
+      role: "design",
+      advisory: false,
+    });
+  });
+
+  it("requires a setup stage to say what to do, and rejects unknown roles", () => {
+    expect(() => parseTemplateRegistry([withStage({ role: "setup" })])).toThrow(/needs an action/);
+    expect(
+      parseTemplateRegistry([withStage({ role: "setup", action: "Enable Pages." })])[0]?.stages[0]
+        ?.action,
+    ).toBe("Enable Pages.");
+    expect(() => parseTemplateRegistry([withStage({ role: "admin" })])).toThrow(/role/);
+    expect(() => parseTemplateRegistry([withStage({ advisory: "yes" })])).toThrow(/advisory/);
+  });
+
   it("requires exactly one submit stage, last, with a URL and nothing else", () => {
     const [harden, precheck, submit] = entry.stages;
     expect(() => parseTemplateRegistry([{ ...entry, stages: [harden, precheck] }])).toThrow(
@@ -185,7 +202,12 @@ describe("parseTemplateRegistry", () => {
     expect(() => parseTemplateRegistry([{ ...entry, stages: [harden, submit, precheck] }])).toThrow(
       /submit/,
     );
-    for (const bad of [{ url: undefined }, { local: true }, { inputs: ["src/**"] }]) {
+    for (const bad of [
+      { url: undefined },
+      { local: true },
+      { inputs: ["src/**"] },
+      { advisory: true },
+    ]) {
       const stages = [harden, precheck, { ...submit, ...bad }];
       expect(() => parseTemplateRegistry([{ ...entry, stages }])).toThrow(/submit|url/);
     }
@@ -319,8 +341,19 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
   });
 
   it("orders its stages as ADR 0003 defines them", () => {
-    const digital = ["spec", "rtl", "rtl-test", "harden", "gl-test", "docs", "precheck", "viewer"];
+    const digital = [
+      "info",
+      "spec",
+      "rtl",
+      "rtl-test",
+      "harden",
+      "gl-test",
+      "docs",
+      "precheck",
+      "viewer",
+    ];
     const analog = [
+      "info",
       "spec",
       "schematic",
       "simulation",
@@ -376,6 +409,22 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
       // Analog stages read files the user adds (schematics, layout, gds/, lef/).
       if (t.kind === "digital") expect(files.length, stage.id).toBeGreaterThan(0);
     }
+  });
+
+  it("has an advisory spec stage reading docs/spec.md, and a setup viewer stage", () => {
+    const spec = t.stages.find((s) => s.id === "spec");
+    expect(spec).toMatchObject({
+      mode: "check",
+      check: "spec-doc",
+      advisory: true,
+      role: "design",
+    });
+    expect(spec?.inputs).toEqual(["docs/spec.md"]);
+    expect(t.stages.filter((s) => s.advisory).map((s) => s.id)).toEqual(["spec"]);
+    const viewer = t.stages.find((s) => s.id === "viewer");
+    expect(viewer).toMatchObject({ role: "setup", advisory: false });
+    expect(viewer?.action).toMatch(/^Enable GitHub Pages on the repository/);
+    expect(t.stages.filter((s) => s.role === "setup").map((s) => s.id)).toEqual(["viewer"]);
   });
 
   it("has a stage for every CI job that runs on push", () => {

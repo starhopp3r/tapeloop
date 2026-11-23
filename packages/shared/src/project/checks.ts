@@ -27,6 +27,8 @@ export interface CheckContext {
   template: Pick<TemplateEntry, "id" | "tiles" | "placeholderTopModule" | "pinout">;
   fp: Fingerprinter;
   manifest?: ProjectManifest;
+  /** The stage's inputs, for checks whose files are registry data (spec-doc). */
+  inputs: readonly string[];
 }
 
 /** The inputs that make up the rtl baseline in project.json. Shared with project creation. */
@@ -105,6 +107,24 @@ function infoYamlCheck(ctx: CheckContext): CheckResult {
     evidence: "TapeLoop's info.yaml check",
     problems: [...errors, ...warnings].map(formatInfoProblem),
   };
+}
+
+/**
+ * The written design specification. Where it lives is the stage's inputs (docs/spec.md by
+ * default); what counts as a finished spec is for the skills session to define, so for now any
+ * non-blank file counts.
+ */
+function specCheck(ctx: CheckContext): CheckResult {
+  const files = ctx.fp.matching(ctx.inputs);
+  const written = files.filter((f) => readFileSync(join(ctx.root, f), "utf8").trim() !== "");
+  if (written.length === 0) {
+    return {
+      status: "not-started",
+      evidence: ctx.inputs.join(", "),
+      problems: [`No design specification yet; write ${ctx.inputs.join(" or ")}.`],
+    };
+  }
+  return { status: "passed", evidence: written.join(", "), problems: [] };
 }
 
 function rtlCheck(ctx: CheckContext): CheckResult {
@@ -215,6 +235,7 @@ function exportHints(ctx: CheckContext): CheckResult {
 
 const CHECKS: Record<StageCheck, (ctx: CheckContext) => CheckResult> = {
   "info-yaml": infoYamlCheck,
+  "spec-doc": specCheck,
   "rtl-sources": rtlCheck,
   "schematic-files": schematicCheck,
   "layout-cell": layoutCheck,

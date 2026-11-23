@@ -69,10 +69,11 @@ function writeRtl(dir: string): void {
 }
 
 describe("starting state", () => {
-  it("of a digital project TapeLoop created: spec passed, everything else not started", () => {
+  it("of a digital project TapeLoop created: info passed, everything else not started", () => {
     const dir = createdFixture("sky", tmp.path);
     expect(table(dir)).toEqual({
-      spec: "passed",
+      info: "passed",
+      spec: "not-started",
       rtl: "not-started",
       "rtl-test": "not-started",
       harden: "not-started",
@@ -101,7 +102,8 @@ describe("starting state", () => {
   it("of an analog project TapeLoop created", () => {
     const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
     expect(table(dir)).toEqual({
-      spec: "passed",
+      info: "passed",
+      spec: "not-started",
       schematic: "not-started",
       simulation: "not-started",
       layout: "not-started",
@@ -130,12 +132,12 @@ describe("starting state", () => {
 });
 
 describe("check stages", () => {
-  it("spec is in progress while info.yaml has errors, with their lines", () => {
+  it("info is in progress while info.yaml has errors, with their lines", () => {
     const dir = copyFixture("sky", tmp.path);
     editInfo(dir, { project: { title: "Half done" } });
-    const spec = stage(dir, "spec");
-    expect(spec.status).toBe("in-progress");
-    expect(spec.reasons[0]).toMatch(/^info\.yaml:\d+: Project author cannot be empty$/);
+    const info = stage(dir, "info");
+    expect(info.status).toBe("in-progress");
+    expect(info.reasons[0]).toMatch(/^info\.yaml:\d+: Project author cannot be empty$/);
   });
 
   it("rtl passes once src/ changes, and is in progress when the top module is missing", () => {
@@ -177,9 +179,25 @@ describe("check stages", () => {
 
   it("cannot be recorded: TapeLoop evaluates them itself", () => {
     const dir = createdFixture("sky", tmp.path);
-    expect(() => recordStage(detect(dir), "spec", "local", { passed: true })).toThrow(
-      /evaluates spec itself/,
+    expect(() => recordStage(detect(dir), "info", "local", { passed: true })).toThrow(
+      /evaluates info itself/,
     );
+  });
+
+  it("spec is not started until docs/spec.md has text, and is advisory", () => {
+    const dir = createdFixture("sky", tmp.path);
+    expect(stage(dir, "spec")).toMatchObject({
+      status: "not-started",
+      advisory: true,
+      reasons: ["No design specification yet; write docs/spec.md."],
+    });
+    write(dir, "docs/spec.md", "  \n");
+    expect(stage(dir, "spec").status).toBe("not-started");
+    write(dir, "docs/spec.md", "# Adder\n\nAdds two 4-bit numbers.\n");
+    expect(stage(dir, "spec")).toMatchObject({
+      status: "passed",
+      evidence: { kind: "check", what: "docs/spec.md" },
+    });
   });
 });
 
@@ -465,6 +483,8 @@ describe("readiness and submit", () => {
     pass(dir, "rtl-test", "harden", "gl-test", "docs");
     for (const id of ["precheck", "viewer"]) recordStage(detect(dir), id, "ci", { passed: true });
     const s = status(dir);
+    // No docs/spec.md: the spec stage is advisory, so it does not hold submission back.
+    expect(s.stages.find((x) => x.id === "spec")?.status).toBe("not-started");
     expect(s.readiness).toEqual({ ready: true, blockers: [], url: "https://app.tinytapeout.com/" });
     expect(s.stages.at(-1)).toMatchObject({ id: "submit", status: "not-started" });
     expect(formatProjectStatus(s)).toMatch(
@@ -474,15 +494,26 @@ describe("readiness and submit", () => {
 
   it("lists what blocks submission", () => {
     const dir = createdFixture("sky", tmp.path);
-    expect(status(dir).readiness?.blockers).toEqual([
+    expect(status(dir).readiness?.blockers.map((b) => b.message)).toEqual([
       "rtl (not started)",
       "rtl-test (not started)",
       "harden (not started)",
       "gl-test (not started)",
       "docs (not started)",
       "precheck (not started)",
-      "viewer (not started)",
+      "viewer (not started): Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions.",
     ]);
+  });
+
+  it("tells the user exactly what to do for the viewer, a setup stage", () => {
+    const dir = createdFixture("sky", tmp.path);
+    expect(formatProjectStatus(status(dir))).toMatch(
+      /^ {2}viewer +not started +Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions$/m,
+    );
+    recordStage(detect(dir), "viewer", "ci", { passed: false, summary: "Pages is not enabled" });
+    expect(formatProjectStatus(status(dir))).toMatch(
+      /^ {2}viewer +failed +Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions; Pages is not enabled$/m,
+    );
   });
 });
 
@@ -534,9 +565,12 @@ describe("formatProjectStatus", () => {
       /^Identity: \.tapeloop\/project\.json \(created by TapeLoop from [0-9a-f]{12}\)$/,
     );
     expect(lines[2]).toBe("Stages:");
-    expect(lines).toHaveLength(3 + 12);
-    for (const line of lines) expect(line.length).toBeLessThanOrEqual(110);
-    expect(lines[3]).toBe("  spec             passed       TapeLoop's info.yaml check");
+    expect(lines).toHaveLength(3 + 13);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(130);
+    expect(lines[3]).toBe("  info             passed       TapeLoop's info.yaml check");
+    expect(lines[4]).toBe(
+      "  spec             not started  advisory; No design specification yet; write docs/spec.md",
+    );
   });
 
   it("explains staleness on the stage's line", () => {

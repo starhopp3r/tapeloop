@@ -69,6 +69,11 @@ export interface StageView {
   id: string;
   label: string;
   mode: TemplateStage["mode"];
+  role: TemplateStage["role"];
+  /** Reported, but never blocks readiness. */
+  advisory: boolean;
+  /** For setup stages: what the user does to pass it. */
+  action?: string;
   local: boolean;
   ci: TemplateStage["ci"];
   status: StageStatus;
@@ -82,11 +87,21 @@ export interface StageView {
   hints: string[];
 }
 
+/** A stage holding submission back. */
+export interface Blocker {
+  stage: string;
+  status: StageStatus;
+  /** "docs (not started)", or for a setup stage what to do: "viewer (not started): Enable …". */
+  message: string;
+}
+
 export interface Readiness {
-  /** True when every stage before submit has passed. TapeLoop still does not submit. */
+  /**
+   * True when every stage before submit has passed, advisory stages aside. TapeLoop still does
+   * not submit.
+   */
   ready: boolean;
-  /** Stages holding submission back, as "docs (not started)". */
-  blockers: string[];
+  blockers: Blocker[];
   url: string;
 }
 
@@ -195,7 +210,7 @@ export function projectStatus(
   const notes = read.note ? [read.note] : [];
   const fp = new Fingerprinter(identity.root);
   const done = new Map<string, Evaluated>();
-  const ctx = {
+  const checkCtx = {
     root: identity.root,
     template,
     fp,
@@ -205,10 +220,13 @@ export function projectStatus(
   const stages: StageView[] = [];
   let readiness: Readiness | undefined;
   for (const stage of template.stages) {
-    const base: StageView = {
+    const view: StageView = {
       id: stage.id,
       label: stage.label,
       mode: stage.mode,
+      role: stage.role,
+      advisory: stage.advisory,
+      ...(stage.action === undefined ? {} : { action: stage.action }),
       local: stage.local,
       ci: stage.ci,
       status: "not-started",
@@ -217,27 +235,36 @@ export function projectStatus(
     };
     if (stage.mode === "submit") {
       const blockers = stages
-        .filter((s) => s.status !== "passed")
-        .map((s) => `${s.id} (${s.status.replace("-", " ")})`);
+        .filter((s) => s.status !== "passed" && !s.advisory)
+        .map((s) => {
+          const message = `${s.id} (${s.status.replace("-", " ")})`;
+          return {
+            stage: s.id,
+            status: s.status,
+            message: s.action ? `${message}: ${s.action}` : message,
+          };
+        });
       readiness = { ready: blockers.length === 0, blockers, url: stage.url as string };
-      base.reasons =
+      view.reasons =
         blockers.length === 0 ? ["Ready. Submit on the website; TapeLoop does not."] : [];
-      stages.push(base);
+      stages.push(view);
       continue;
     }
-    const check: CheckResult | undefined = stage.check ? runCheck(stage.check, ctx) : undefined;
+    const check: CheckResult | undefined = stage.check
+      ? runCheck(stage.check, { ...checkCtx, inputs: stage.inputs })
+      : undefined;
     const rec = read.state.stages[stage.id];
     if (stage.mode === "check" && check) {
-      base.status = check.status;
-      base.evidence = { kind: "check", what: check.evidence };
-      if (check.status === "passed") base.hints = check.problems;
-      else base.reasons = check.problems;
+      view.status = check.status;
+      view.evidence = { kind: "check", what: check.evidence };
+      if (check.status === "passed") view.hints = check.problems;
+      else view.reasons = check.problems;
     } else {
-      if (check && check.status !== "passed") base.hints = check.problems;
-      evaluateRun(stage, rec, base, fp, done);
+      if (check && check.status !== "passed") view.hints = check.problems;
+      evaluateRun(stage, rec, view, fp, done);
     }
-    done.set(stage.id, { view: base, identity: identityOf(stage, rec, fp) });
-    stages.push(base);
+    done.set(stage.id, { view, identity: identityOf(stage, rec, fp) });
+    stages.push(view);
   }
   return { identity, ...withProject, stages, ...(readiness ? { readiness } : {}), notes };
 }

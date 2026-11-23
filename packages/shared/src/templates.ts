@@ -37,6 +37,7 @@ export type StageMode = "check" | "run" | "submit";
 /** Built-in checks (packages/shared/src/project/checks.ts). */
 export const STAGE_CHECKS = [
   "info-yaml",
+  "spec-doc",
   "rtl-sources",
   "schematic-files",
   "layout-cell",
@@ -44,6 +45,12 @@ export const STAGE_CHECKS = [
   "export-files",
 ] as const;
 export type StageCheck = (typeof STAGE_CHECKS)[number];
+
+/**
+ * "design": a step in making the chip. "setup": a step about the repository rather than the
+ * design, such as enabling GitHub Pages for the viewer job. Setup stages carry an `action`.
+ */
+export type StageRole = "design" | "setup";
 
 /** One step of the template's flow, in order. */
 export interface TemplateStage {
@@ -66,6 +73,15 @@ export interface TemplateStage {
   inputs: string[];
   /** Stages whose result this one builds on. A new result there, or one that is not passed, makes this one stale. */
   after: string[];
+  /** "design" unless the registry says "setup". */
+  role: StageRole;
+  /**
+   * Advisory stages are reported like any other but never block readiness, so a design imported
+   * without them can still reach submission.
+   */
+  advisory: boolean;
+  /** What the user does to pass a setup stage, said exactly. Required for setup stages. */
+  action?: string;
   /** For "submit": where the user submits. */
   url?: string;
 }
@@ -230,12 +246,36 @@ function parseStages(
     if (!Array.isArray(after) || after.some((x) => typeof x !== "string")) {
       throw new Error(`${w}.after must be an array of stage ids`);
     }
+    const role = raw.role ?? "design";
+    if (role !== "design" && role !== "setup") {
+      throw new Error(`${w}.role must be "design" or "setup"`);
+    }
+    const advisory = raw.advisory ?? false;
+    if (typeof advisory !== "boolean") throw new Error(`${w}.advisory must be true or false`);
+    const action = raw.action === undefined ? undefined : str(raw, "action", w);
+    if (role === "setup" && action === undefined) {
+      throw new Error(`${w} is a setup stage: it needs an action saying what to do`);
+    }
+    const common = {
+      id,
+      label: str(raw, "label", w),
+      mode,
+      local,
+      ci,
+      check,
+      inputs,
+      after,
+      role: role as StageRole,
+      advisory,
+      ...(action === undefined ? {} : { action }),
+    };
     if (mode === "submit") {
-      if (local || ci !== null || check !== null || inputs.length > 0) {
-        throw new Error(`${w} is a submit stage: local false, ci, check null and no inputs`);
+      if (local || ci !== null || check !== null || inputs.length > 0 || advisory) {
+        throw new Error(
+          `${w} is a submit stage: local false, ci, check null, no inputs and not advisory`,
+        );
       }
-      const url = str(raw, "url", w, /^https:\/\//);
-      return { id, label: str(raw, "label", w), mode, local, ci, check, inputs, after, url };
+      return { ...common, url: str(raw, "url", w, /^https:\/\//) };
     }
     if (inputs.length === 0) throw new Error(`${w}.inputs must not be empty`);
     if (mode === "check" && (check === null || !local || ci !== null)) {
@@ -244,7 +284,7 @@ function parseStages(
     if (mode === "run" && !local && ci === null) {
       throw new Error(`${w} runs neither locally nor in CI`);
     }
-    return { id, label: str(raw, "label", w), mode, local, ci, check, inputs, after };
+    return common;
   });
   stages.forEach((stage, i) => {
     for (const dep of stage.after) {

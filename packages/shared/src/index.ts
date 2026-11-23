@@ -107,6 +107,7 @@ export {
 } from "./project/pinout.js";
 export { defaultRunner, type Runner, type RunOptions, type RunResult } from "./project/run.js";
 export {
+  type Blocker,
   type EvaluateOptions,
   type Evidence,
   emptyState,
@@ -142,6 +143,7 @@ export {
   STAGE_CHECKS,
   type StageCheck,
   type StageMode,
+  type StageRole,
   type Template,
   type TemplateEntry,
   type TemplateKind,

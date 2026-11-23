@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ihp",
+    "title": "IHP, digital Verilog",
+    "repository": "https://github.com/TinyTapeout/ttihp-verilog-template",
+    "flow": "digital"
+  },
+  {
+    "id": "sky",
+    "title": "SkyWater 130, digital Verilog",
+    "repository": "https://github.com/TinyTapeout/ttsky-verilog-template",
+    "flow": "digital"
+  },
+  {
+    "id": "sky-analog",
+    "title": "SkyWater 130, analog and mixed signal",
+    "repository": "https://github.com/TinyTapeout/ttsky-analog-template",
+    "flow": "analog"
+  },
+  {
+    "id": "gf",
+    "title": "GlobalFoundries 180, digital Verilog",
+    "repository": "https://github.com/TinyTapeout/ttgf-verilog-template",
+    "flow": "digital"
+  }
+]

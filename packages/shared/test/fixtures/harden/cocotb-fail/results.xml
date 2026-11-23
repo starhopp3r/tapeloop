@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="cocotb tests"><testsuite name="test" errors="0" failures="1" skipped="0" tests="1" time="0.002" timestamp="2026-11-23T23:19:24.714136+00:00" hostname="ceb9fd9344b1"><testcase classname="test" name="test_project" time="0.002"><failure message="assert LogicArray('00110010', Range(7, 'downto', 0)) == 51&#10; +  where LogicArray('00110010', Range(7, 'downto', 0)) = PackedObject(tb.uo_out).value&#10; +    where PackedObject(tb.uo_out) = HierarchyObject(tb with definition tb (at /home/user/project/test/tb.v)).uo_out" type="AssertionError">Traceback (most recent call last):
+  File "/home/user/project/test/test.py", line 37, in test_project
+    assert dut.uo_out.value == 51
+AssertionError: assert LogicArray('00110010', Range(7, 'downto', 0)) == 51
+ +  where LogicArray('00110010', Range(7, 'downto', 0)) = PackedObject(tb.uo_out).value
+ +    where PackedObject(tb.uo_out) = HierarchyObject(tb with definition tb (at /home/user/project/test/tb.v)).uo_out
+</failure><properties><property name="cocotb" value="True" /><property name="random_seed" value="1795475964" /><property name="file" value="/home/user/project/test/test.py" /><property name="line" value="9" /><property name="sim_time_unit" value="ns" /><property name="sim_time_start" value="0.0" /><property name="sim_time_stop" value="100000.0" /><property name="sim_time_duration" value="100000.0" /><property name="sim_time_ratio" value="66619633.20472799" /></properties><system-err>Test failed with COCOTB_RANDOM_SEED=1795475964
+</system-err></testcase></testsuite></testsuites>

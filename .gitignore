@@ -43,3 +43,5 @@ htmlcov/
 
 # --- Logs ---
 *.log
+# Tool logs kept as test fixtures
+!packages/shared/test/fixtures/**/*.log

@@ -23,3 +23,11 @@ Tiny Tapeout templates (test fixtures)
   - https://github.com/TinyTapeout/ttsky-analog-template    -> fixtures/templates/sky-analog
   - https://github.com/TinyTapeout/ttgf-verilog-template    -> fixtures/templates/gf
   Templates for users' projects are fetched at run time and are not part of the TapeLoop package.
+
+Tool reports from Tiny Tapeout template designs (test fixtures)
+  packages/shared/test/fixtures/harden/ holds reports from local hardens and test runs of the
+  unmodified ttsky-verilog-template, ttgf-verilog-template and ttihp-verilog-template designs.
+  packages/shared/test/fixtures/analog/ holds an analog layout made from the ttsky-analog-template
+  and tt-support-tools' analog pin template, and Magic, netgen and ngspice reports. Each directory's
+  README.md says how the files were made. They are used only by tests and keep the template's
+  LICENSE file (Apache License 2.0).

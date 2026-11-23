@@ -1,0 +1,8 @@
+* RC low-pass testbench (TapeLoop fixture)
+V1 in 0 PULSE(0 1.8 0 1n 1n 50n 100n)
+R1 in out 1k
+C1 out 0 1p
+.tran 0.1n 200n
+.meas tran tdelay TRIG v(in) VAL=0.9 RISE=1 TARG v(out) VAL=0.9 RISE=1
+.meas tran vmax MAX v(out)
+.end

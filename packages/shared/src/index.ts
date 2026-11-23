@@ -1,5 +1,11 @@
 export { dataDir } from "./data.js";
+export * from "./eda/analog.js";
+export * from "./eda/digital.js";
 export * from "./eda/doctor.js";
+export * from "./eda/flow.js";
+export * from "./eda/parsers/layout.js";
+export * from "./eda/parsers/librelane.js";
+export * from "./eda/parsers/results.js";
 export * from "./eda/pins-check.js";
 export * from "./eda/process.js";
 export * from "./eda/runs.js";

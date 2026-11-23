@@ -1,0 +1,451 @@
+// The digital tools' flows, driven by a fake step runner that replays real outputs: the sky
+// harden's run directory and console (fixtures/harden/sky), its cocotb results and Tiny Tapeout's
+// docs check. Also the stage rules ADR 0003 sets for these runs.
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import {
+  createRunDir,
+  detectProject,
+  docsCheck,
+  docsWorkflowPdk,
+  finishStage,
+  glTest,
+  harden,
+  hardenReportFiles,
+  lines,
+  lint,
+  loadTemplates,
+  projectStatus,
+  recordStage,
+  render,
+  rtlTest,
+  type StepOptions,
+  type StepResult,
+  type StepSpec,
+  startStage,
+  type Template,
+  type ToolContext,
+  toolDirs,
+  toolEnv,
+} from "../src/index.ts";
+import { createdFixture, tempDir } from "./helpers.ts";
+
+const FIX = fileURLToPath(new URL("./fixtures/harden/", import.meta.url));
+const tmp = tempDir("tapeloop-eda-digital-");
+afterAll(() => tmp.cleanup());
+const templates = loadTemplates();
+const sky = templates.find((t) => t.id === "sky") as Template;
+
+type Handler = (spec: StepSpec) => { code: number; lines?: string[] };
+
+/** Writes logs exactly as runStep does (header, lines, exit line) and calls onLine per line. */
+function fakeExec(handle: Handler) {
+  const calls: StepSpec[] = [];
+  const exec = async (spec: StepSpec, options: StepOptions = {}): Promise<StepResult> => {
+    calls.push(spec);
+    const { code, lines: out = [] } = handle(spec);
+    mkdirSync(join(spec.log, ".."), { recursive: true });
+    writeFileSync(
+      spec.log,
+      [
+        `$ (cd ${spec.cwd} && ${spec.command} ${spec.args.join(" ")})`,
+        ...out,
+        `TapeLoop: exit ${code}`,
+        "",
+      ].join("\n"),
+    );
+    for (const l of out) options.onLine?.(l);
+    return {
+      code,
+      cancelled: false,
+      log: spec.log,
+      lines: out.length,
+      firstLine: 2,
+      tail: out.slice(-40),
+    };
+  };
+  return { exec, calls };
+}
+
+let n = 0;
+function project(): {
+  root: string;
+  ctx: (exec: ToolContext["exec"], progress?: (t: string) => void) => ToolContext;
+} {
+  const root = createdFixture("sky", join(tmp.path, `p${n++}`));
+  const env = toolEnv(sky.pin, {
+    dirs: toolDirs(join(tmp.path, "home")),
+    base: { PATH: "/usr/bin" },
+  });
+  return {
+    root,
+    ctx: (exec, progress) => ({
+      root,
+      template: sky,
+      env,
+      run: createRunDir(root, "test"),
+      ...(exec ? { exec } : {}),
+      ...(progress ? { progress } : {}),
+    }),
+  };
+}
+
+const flag = (spec: StepSpec, f: string) => spec.args.includes(f);
+
+/** Replays the real sky harden: its runs/wokwi reports and its console output. */
+function replayHarden(root: string, opts: { fail?: boolean } = {}): Handler {
+  return (spec) => {
+    if (flag(spec, "--create-user-config")) {
+      writeFileSync(join(root, "src", "user_config.json"), "{}");
+      writeFileSync(join(root, "src", "config_merged.json"), "{}");
+      return {
+        code: 0,
+        lines: ["2026-11-24 06:49:24,904 - project    - INFO     - creating include file"],
+      };
+    }
+    if (flag(spec, "--harden")) {
+      cpSync(join(FIX, "sky", "runs"), join(root, "runs"), { recursive: true });
+      const console = lines(readFileSync(join(FIX, "sky", "harden-console.log"), "utf8"));
+      if (opts.fail) {
+        writeFileSync(
+          join(root, "runs", "wokwi", "error.log"),
+          "[ERROR GRT-0116] Global routing finished with congestion.\n",
+        );
+        const cut = console.findIndex((l) => l.includes("Running 'OpenROAD.GlobalRouting'"));
+        return {
+          code: 2,
+          lines: [
+            ...console.slice(0, cut + 1),
+            "[07:00:00] ERROR    The following error was encountered while running the flow:   __main__.py:205",
+          ],
+        };
+      }
+      mkdirSync(join(root, "runs", "wokwi", "final", "gds"), { recursive: true });
+      mkdirSync(join(root, "runs", "wokwi", "final", "pnl"), { recursive: true });
+      writeFileSync(join(root, "runs", "wokwi", "final", "gds", "tt_um_octocat_adder.gds"), "gds");
+      writeFileSync(
+        join(root, "runs", "wokwi", "final", "pnl", "tt_um_octocat_adder.pnl.v"),
+        "module tt_um_octocat_adder(); endmodule\n",
+      );
+      return { code: 0, lines: console };
+    }
+    if (flag(spec, "--print-warnings"))
+      return {
+        code: 0,
+        lines: readFileSync(join(FIX, "sky", "print-warnings.txt"), "utf8")
+          .split("\n")
+          .filter(Boolean),
+      };
+    throw new Error(`unexpected ${spec.args.join(" ")}`);
+  };
+}
+
+describe("tt_harden", () => {
+  it("runs the guide's three commands and summarises the real reports with citations", async () => {
+    const p = project();
+    const progress: string[] = [];
+    const { exec, calls } = fakeExec(replayHarden(p.root));
+    const ctx = p.ctx(exec, (t) => progress.push(t));
+    const r = await harden(ctx);
+    expect(calls.map((c) => c.args.slice(1))).toEqual([
+      ["--pdk", "sky130A", "--create-user-config"],
+      ["--pdk", "sky130A", "--harden"],
+      ["--pdk", "sky130A", "--print-warnings"],
+    ]);
+    // tt_tool.py runs under the environment's python, never through its shebang.
+    expect(calls[0]?.command).toBe(ctx.env.python);
+    expect(calls[0]?.env.PDK_ROOT).toBe(ctx.env.pdkRoot);
+    expect(r.passed).toBe(true);
+    expect(r.command).toBe("python tt/tt_tool.py --pdk sky130A --harden");
+    const s = r.summary;
+    const reports = `${ctx.run.rel}/reports`;
+    expect(s).toMatchObject({
+      stage: "harden",
+      passed: true,
+      utilisationPct: 2.786,
+      utilisationAt: {
+        path: `${reports}/28-openroad-globalplacement/openroad-globalplacement.log`,
+        line: 36,
+      },
+      cells: 75,
+      instances: 4592,
+      setupWorstSlackNs: 7.567,
+      holdWorstSlackNs: 8.16,
+      setupViolations: 0,
+      holdViolations: 0,
+      drc: { magic: 0, route: 0 },
+      lvsErrors: 0,
+      antennaViolations: 0,
+      errors: [],
+      gds: "runs/wokwi/final/gds/tt_um_octocat_adder.gds",
+      gateLevelNetlist: "runs/wokwi/final/pnl/tt_um_octocat_adder.pnl.v",
+    });
+    expect(r.headline).toBe(
+      "harden passed: 2.786% utilisation, 75 cells, setup slack 7.567 ns, 0 Magic DRC, 0 LVS errors",
+    );
+    // Warnings point at the copies in the run directory, which the next harden cannot overwrite.
+    const sta = s.warnings.find((w) => w.message.startsWith("[STA-1140]"));
+    expect(sta?.count).toBeGreaterThan(1);
+    expect(sta?.at?.path).toBe(`${reports}/warning.log`);
+    const copied = lines(readFileSync(join(p.root, sta?.at?.path as string), "utf8"));
+    expect(copied[(sta?.at?.line as number) - 1]).toBe(sta?.message);
+    expect(s.warnings.length).toBeLessThanOrEqual(10);
+    // Progress names LibreLane's steps as they start.
+    expect(progress).toContain("Harden: step 1, Verilator.Lint");
+    expect(progress.some((t) => /^Harden: step \d+, OpenROAD\.DetailedRouting$/.test(t))).toBe(
+      true,
+    );
+    // Full logs stay in the run directory; the summary is small.
+    expect(JSON.stringify(s).length).toBeLessThan(5000);
+    expect(existsSync(join(p.root, r.log))).toBe(true);
+  });
+
+  it("reports where a failed harden stopped and the errors LibreLane wrote", async () => {
+    const p = project();
+    const { exec, calls } = fakeExec(replayHarden(p.root, { fail: true }));
+    const r = await harden(p.ctx(exec));
+    expect(r.passed).toBe(false);
+    expect(calls).toHaveLength(2); // no --print-warnings after a failure
+    expect(r.summary.failedAt).toBe("OpenROAD.GlobalRouting");
+    expect(r.summary.errors[0]).toMatchObject({
+      message: "[ERROR GRT-0116] Global routing finished with congestion.",
+      at: { line: 1 },
+    });
+    expect(
+      r.summary.errors.some((e) => e.message.startsWith("The following error was encountered")),
+    ).toBe(true);
+    expect(r.headline).toMatch(/^harden failed in OpenROAD\.GlobalRouting: \[ERROR GRT-0116\]/);
+  });
+
+  it("stops after a failed --create-user-config", async () => {
+    const p = project();
+    const { exec } = fakeExec(() => ({
+      code: 1,
+      lines: [
+        "2026-11-24 06:49:06,006 - project    - ERROR    - Error loading info.yaml: Project title cannot be empty",
+      ],
+    }));
+    const r = await harden(p.ctx(exec));
+    expect(r.passed).toBe(false);
+    expect(r.summary.errors[0]?.message).toMatch(
+      /--create-user-config exited with 1: .*title cannot be empty/,
+    );
+  });
+
+  it("lists the reports it keeps from a real run directory", () => {
+    const files = hardenReportFiles(join(FIX, "sky", "runs", "wokwi"));
+    expect(files).toContain("28-openroad-globalplacement/openroad-globalplacement.log");
+    expect(files).toContain("55-openroad-stapostpnr/nom_tt_025C_1v80/checks.rpt");
+    expect(files).toContain("66-netgen-lvs/reports/lvs.netgen.rpt");
+  });
+});
+
+describe("tt_lint", () => {
+  it("runs LibreLane up to the lint checkers in runs/lint and reports Verilator's messages", async () => {
+    const p = project();
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.args.includes("librelane")) {
+        mkdirSync(join(p.root, "runs", "lint", "01-verilator-lint"), { recursive: true });
+        writeFileSync(
+          join(p.root, "runs", "lint", "01-verilator-lint", "verilator-lint.log"),
+          "%Warning-UNUSEDSIGNAL: /p/src/project.v:27:8: Signal is not used: 'ena'\n",
+        );
+        return { code: 0, lines: ["Running 'Verilator.Lint' at 'runs/lint/01-verilator-lint'…"] };
+      }
+      return { code: 0 };
+    });
+    const r = await lint(p.ctx(exec));
+    const ll = calls[1]?.args as string[];
+    expect(ll.slice(0, 2)).toEqual(["-m", "librelane"]);
+    expect(ll).toEqual(
+      expect.arrayContaining([
+        "--dockerized",
+        "--run-tag",
+        "lint",
+        "--force-run-dir",
+        "runs/lint",
+        "--to",
+        "Checker.LintWarnings",
+        "src/config_merged.json",
+      ]),
+    );
+    expect(r.passed).toBe(true);
+    expect(r.summary).toMatchObject({ errors: 0, warnings: 1 });
+    expect(r.summary.messages[0]?.message).toBe(
+      "warning UNUSEDSIGNAL: /p/src/project.v:27: Signal is not used: 'ena'",
+    );
+  });
+});
+
+describe("tt_test and tt_gl_test", () => {
+  const results = (f: string) => readFileSync(join(FIX, f), "utf8");
+
+  it("passes on a fresh results.xml with every test passed", async () => {
+    const p = project();
+    const { exec, calls } = fakeExec((spec) => {
+      writeFileSync(join(spec.cwd, "results.xml"), results("sky/test/rtl-results.xml"));
+      return {
+        code: 0,
+        lines: [
+          "     0.00ns INFO     cocotb.regression                  running test.test_project (1/1)",
+        ],
+      };
+    });
+    const r = await rtlTest(p.ctx(exec));
+    expect(calls[0]).toMatchObject({ command: "make", args: ["-B"], cwd: join(p.root, "test") });
+    // cocotb comes from TapeLoop's environment for this test/requirements.txt.
+    expect(calls[0]?.env.PATH).toMatch(/\.tapeloop\/tools\/venvs\/cocotb-[0-9a-f]{12}\/bin:/);
+    expect(r.passed).toBe(true);
+    expect(r.summary).toMatchObject({ stage: "rtl-test", tests: 1, failures: 0 });
+    expect(r.headline).toBe("rtl-test passed: 1 test");
+  });
+
+  it("fails when results.xml shows a failure even though make succeeded", async () => {
+    const p = project();
+    const { exec } = fakeExec((spec) => {
+      writeFileSync(join(spec.cwd, "results.xml"), results("cocotb-fail/results.xml"));
+      return { code: 0 };
+    });
+    const r = await rtlTest(p.ctx(exec));
+    expect(r.passed).toBe(false);
+    expect(r.summary.failed[0]).toMatchObject({
+      name: "test_project",
+      at: expect.stringMatching(/test\/test\.py:37$/),
+    });
+    expect(r.headline).toBe("rtl-test failed: 1 of 1 tests failed");
+  });
+
+  it("does not count an old results.xml", async () => {
+    const p = project();
+    writeFileSync(join(p.root, "test", "results.xml"), results("sky/test/rtl-results.xml"));
+    const { exec } = fakeExec(() => ({ code: 2, lines: ["make: *** [Makefile] Error 1"] }));
+    const ctx = p.ctx(exec);
+    ctx.now = () => new Date(Date.now() + 60_000);
+    const r = await rtlTest(ctx);
+    expect(r.passed).toBe(false);
+    expect(r.summary.problems.map((x) => x.message)).toContain(
+      "No new test/results.xml: the simulation did not run to the end.",
+    );
+  });
+
+  it("copies the netlist from where the harden left it, then runs make -B GATES=yes", async () => {
+    const p = project();
+    mkdirSync(join(p.root, "runs", "wokwi", "final", "pnl"), { recursive: true });
+    writeFileSync(
+      join(p.root, "runs", "wokwi", "final", "pnl", "tt_um_octocat_adder.pnl.v"),
+      "// netlist\n",
+    );
+    const { exec, calls } = fakeExec((spec) => {
+      if (flag(spec, "--print-top-module")) return { code: 0, lines: ["tt_um_octocat_adder"] };
+      writeFileSync(join(spec.cwd, "results.xml"), results("sky/test/gl-results.xml"));
+      return { code: 0 };
+    });
+    const r = await glTest(p.ctx(exec));
+    expect(
+      calls.map((c) => [c.command === "make" ? "make" : "tt_tool", ...c.args.slice(-2)]),
+    ).toEqual([
+      ["tt_tool", "sky130A", "--print-top-module"],
+      ["make", "-B", "GATES=yes"],
+    ]);
+    expect(readFileSync(join(p.root, "test", "gate_level_netlist.v"), "utf8")).toBe("// netlist\n");
+    expect(r.passed).toBe(true);
+    expect(r.summary.netlist).toBe("runs/wokwi/final/pnl/tt_um_octocat_adder.pnl.v");
+    expect(r.steps.map((s) => s.command)).toContain(
+      "cp runs/wokwi/final/pnl/tt_um_octocat_adder.pnl.v test/gate_level_netlist.v",
+    );
+  });
+
+  it("asks for a harden when there is no netlist", async () => {
+    const p = project();
+    const { exec } = fakeExec(() => ({ code: 0, lines: ["tt_um_octocat_adder"] }));
+    const r = await glTest(p.ctx(exec));
+    expect(r.passed).toBe(false);
+    expect(r.headline).toBe(
+      "gl-test did not run: runs/wokwi/final/pnl/tt_um_octocat_adder.pnl.v does not exist. Run tt_harden first.",
+    );
+  });
+});
+
+describe("tt_docs_check", () => {
+  it("passes on Tiny Tapeout's own success line", async () => {
+    const p = project();
+    const { exec, calls } = fakeExec(() => ({
+      code: 0,
+      lines: ["Documentation check passed successfully."],
+    }));
+    const r = await docsCheck(p.ctx(exec), docsWorkflowPdk(p.root));
+    // The sky template's docs workflow passes no pdk, so neither does TapeLoop.
+    expect(calls[0]?.args.slice(1)).toEqual(["--check-docs"]);
+    expect(r.passed).toBe(true);
+  });
+
+  it("cites each problem from the real failure output", async () => {
+    const p = project();
+    const out = lines(readFileSync(join(FIX, "docs-check", "fail.txt"), "utf8"));
+    const { exec } = fakeExec(() => ({ code: 1, lines: out }));
+    const r = await docsCheck(p.ctx(exec));
+    expect(r.summary.errors.map((e) => e.message)).toEqual([
+      "info.yaml: Please fill in the 'pinout' section",
+      "docs/info.md: Missing 'How it works' section in docs/info.md",
+      "docs/info.md: Missing 'How to test' section in docs/info.md",
+    ]);
+    // Line 1 of the log is the command, so the first item is on line 3.
+    expect(r.summary.errors[0]?.at?.line).toBe(3);
+  });
+});
+
+describe("tt_render", () => {
+  it("runs in the run directory so the PNG and its intermediates stay out of the project", async () => {
+    const p = project();
+    const { exec, calls } = fakeExec((spec) => {
+      writeFileSync(join(spec.cwd, "gds_render.png"), "png");
+      writeFileSync(join(spec.cwd, "gds_render_preview.svg"), "svg");
+      return { code: 0 };
+    });
+    const ctx = p.ctx(exec);
+    const r = await render(ctx);
+    expect(calls[0]?.cwd).toBe(ctx.run.dir);
+    expect(calls[0]?.args).toEqual(
+      expect.arrayContaining(["--project-dir", p.root, "--create-png"]),
+    );
+    expect(r.summary.png).toBe(`${ctx.run.rel}/gds_render.png`);
+    expect(existsSync(join(p.root, "gds_render.png"))).toBe(false);
+  });
+});
+
+describe("stage rules for these runs (ADR 0003)", () => {
+  it("the files a harden writes into src/ do not make it stale; editing the design does", () => {
+    const p = project();
+    const id = detectProject(p.root, templates);
+    const rec = startStage(id, "harden", { command: "tt_harden", log: ".tapeloop/runs/x" });
+    finishStage(id, "harden", rec.id, { passed: true, exitCode: 0, summary: "harden passed" });
+    writeFileSync(join(p.root, "src", "user_config.json"), '{"DESIGN_NAME": "x"}');
+    writeFileSync(join(p.root, "src", "config_merged.json"), '{"DESIGN_NAME": "x"}');
+    mkdirSync(join(p.root, "runs", "wokwi", "final"), { recursive: true });
+    writeFileSync(join(p.root, "runs", "wokwi", "final", "metrics.json"), "{}");
+    const status = (s: string) =>
+      projectStatus(detectProject(p.root, templates)).stages.find((x) => x.id === s);
+    expect(status("harden")?.status).toBe("passed");
+    writeFileSync(
+      join(p.root, "src", "project.v"),
+      `${readFileSync(join(p.root, "src", "project.v"), "utf8")}\n// edit\n`,
+    );
+    expect(status("harden")).toMatchObject({ status: "stale", reasons: ["src/project.v changed"] });
+  });
+
+  it("the gate-level test goes stale when a new harden replaces the netlist it tested", () => {
+    const p = project();
+    const id = () => detectProject(p.root, templates);
+    recordStage(id(), "harden", "local", { passed: true });
+    // The netlist copy and results the gate-level test writes into test/ are outputs, not inputs.
+    writeFileSync(join(p.root, "test", "gate_level_netlist.v"), "// netlist\n");
+    recordStage(id(), "gl-test", "local", { passed: true });
+    writeFileSync(join(p.root, "test", "results.xml"), "<testsuites/>");
+    const gl = () => projectStatus(id()).stages.find((x) => x.id === "gl-test");
+    expect(gl()?.status).toBe("passed");
+    recordStage(id(), "harden", "local", { passed: true });
+    expect(gl()).toMatchObject({ status: "stale", reasons: ["harden has a newer result"] });
+  });
+});

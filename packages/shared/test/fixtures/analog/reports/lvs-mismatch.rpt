@@ -1,0 +1,960 @@
+
+Cell sky130_fd_sc_hd__decap_3 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__decap_3 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__decap_3 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__decap_3 (0) disconnected node: VPWR
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__decap_3        |Circuit 2: sky130_fd_sc_hd__decap_3        
+-------------------------------------------|-------------------------------------------
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__decap_3 and sky130_fd_sc_hd__decap_3 are equivalent.
+
+Cell sky130_fd_sc_hd__tapvpwrvgnd_1 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__tapvpwrvgnd_1 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__tapvpwrvgnd_1 (1) disconnected node: VGND
+Cell sky130_fd_sc_hd__tapvpwrvgnd_1 (1) disconnected node: VPWR
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__tapvpwrvgnd_1  |Circuit 2: sky130_fd_sc_hd__tapvpwrvgnd_1  
+-------------------------------------------|-------------------------------------------
+VGND                                       |VGND                                       
+VPWR                                       |VPWR                                       
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__tapvpwrvgnd_1 and sky130_fd_sc_hd__tapvpwrvgnd_1 are equivalent.
+
+Cell sky130_fd_sc_hd__fill_1 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__fill_1 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__fill_1 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__fill_1 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__fill_1 (1) disconnected node: VGND
+Cell sky130_fd_sc_hd__fill_1 (1) disconnected node: VNB
+Cell sky130_fd_sc_hd__fill_1 (1) disconnected node: VPB
+Cell sky130_fd_sc_hd__fill_1 (1) disconnected node: VPWR
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__fill_1         |Circuit 2: sky130_fd_sc_hd__fill_1         
+-------------------------------------------|-------------------------------------------
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__fill_1 and sky130_fd_sc_hd__fill_1 are equivalent.
+
+Cell sky130_fd_sc_hd__clkbuf_4 (0) disconnected node: A
+Cell sky130_fd_sc_hd__clkbuf_4 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__clkbuf_4 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__clkbuf_4 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__clkbuf_4 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__clkbuf_4 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__clkbuf_4       |Circuit 2: sky130_fd_sc_hd__clkbuf_4       
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__clkbuf_4 and sky130_fd_sc_hd__clkbuf_4 are equivalent.
+
+Cell sky130_fd_sc_hd__xor2_2 (0) disconnected node: A
+Cell sky130_fd_sc_hd__xor2_2 (0) disconnected node: B
+Cell sky130_fd_sc_hd__xor2_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__xor2_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__xor2_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__xor2_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__xor2_2 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__xor2_2         |Circuit 2: sky130_fd_sc_hd__xor2_2         
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+B                                          |B                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__xor2_2 and sky130_fd_sc_hd__xor2_2 are equivalent.
+
+Cell sky130_fd_sc_hd__fill_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__fill_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__fill_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__fill_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__fill_2 (1) disconnected node: VGND
+Cell sky130_fd_sc_hd__fill_2 (1) disconnected node: VNB
+Cell sky130_fd_sc_hd__fill_2 (1) disconnected node: VPB
+Cell sky130_fd_sc_hd__fill_2 (1) disconnected node: VPWR
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__fill_2         |Circuit 2: sky130_fd_sc_hd__fill_2         
+-------------------------------------------|-------------------------------------------
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__fill_2 and sky130_fd_sc_hd__fill_2 are equivalent.
+
+Cell sky130_fd_sc_hd__nand2_2 (0) disconnected node: A
+Cell sky130_fd_sc_hd__nand2_2 (0) disconnected node: B
+Cell sky130_fd_sc_hd__nand2_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__nand2_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__nand2_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__nand2_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__nand2_2 (0) disconnected node: Y
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__nand2_2        |Circuit 2: sky130_fd_sc_hd__nand2_2        
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+B                                          |B                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+Y                                          |Y                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__nand2_2 and sky130_fd_sc_hd__nand2_2 are equivalent.
+
+Cell sky130_fd_sc_hd__or2_2 (0) disconnected node: A
+Cell sky130_fd_sc_hd__or2_2 (0) disconnected node: B
+Cell sky130_fd_sc_hd__or2_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__or2_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__or2_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__or2_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__or2_2 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__or2_2          |Circuit 2: sky130_fd_sc_hd__or2_2          
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+B                                          |B                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__or2_2 and sky130_fd_sc_hd__or2_2 are equivalent.
+
+Cell sky130_fd_sc_hd__xnor2_2 (0) disconnected node: A
+Cell sky130_fd_sc_hd__xnor2_2 (0) disconnected node: B
+Cell sky130_fd_sc_hd__xnor2_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__xnor2_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__xnor2_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__xnor2_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__xnor2_2 (0) disconnected node: Y
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__xnor2_2        |Circuit 2: sky130_fd_sc_hd__xnor2_2        
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+B                                          |B                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+Y                                          |Y                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__xnor2_2 and sky130_fd_sc_hd__xnor2_2 are equivalent.
+
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: A1
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: A2
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: A3
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: B1
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__o31a_2 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__o31a_2         |Circuit 2: sky130_fd_sc_hd__o31a_2         
+-------------------------------------------|-------------------------------------------
+A1                                         |A1                                         
+A2                                         |A2                                         
+A3                                         |A3                                         
+B1                                         |B1                                         
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__o31a_2 and sky130_fd_sc_hd__o31a_2 are equivalent.
+
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: A1
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: A2
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: B1_N
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__o21bai_2 (0) disconnected node: Y
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__o21bai_2       |Circuit 2: sky130_fd_sc_hd__o21bai_2       
+-------------------------------------------|-------------------------------------------
+A1                                         |A1                                         
+A2                                         |A2                                         
+B1_N                                       |B1_N                                       
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+Y                                          |Y                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__o21bai_2 and sky130_fd_sc_hd__o21bai_2 are equivalent.
+
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: A1
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: A2
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: B1
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__o21a_2 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__o21a_2         |Circuit 2: sky130_fd_sc_hd__o21a_2         
+-------------------------------------------|-------------------------------------------
+A1                                         |A1                                         
+A2                                         |A2                                         
+B1                                         |B1                                         
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__o21a_2 and sky130_fd_sc_hd__o21a_2 are equivalent.
+
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: A1
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: A2
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: B1
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__o21ai_2 (0) disconnected node: Y
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__o21ai_2        |Circuit 2: sky130_fd_sc_hd__o21ai_2        
+-------------------------------------------|-------------------------------------------
+A1                                         |A1                                         
+A2                                         |A2                                         
+B1                                         |B1                                         
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+Y                                          |Y                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__o21ai_2 and sky130_fd_sc_hd__o21ai_2 are equivalent.
+
+Cell sky130_fd_sc_hd__nand2b_2 (0) disconnected node: A_N
+Cell sky130_fd_sc_hd__nand2b_2 (0) disconnected node: B
+Cell sky130_fd_sc_hd__nand2b_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__nand2b_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__nand2b_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__nand2b_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__nand2b_2 (0) disconnected node: Y
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__nand2b_2       |Circuit 2: sky130_fd_sc_hd__nand2b_2       
+-------------------------------------------|-------------------------------------------
+A_N                                        |A_N                                        
+B                                          |B                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+Y                                          |Y                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__nand2b_2 and sky130_fd_sc_hd__nand2b_2 are equivalent.
+
+Cell sky130_fd_sc_hd__conb_1 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__conb_1 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__conb_1 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__conb_1 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__conb_1 (0) disconnected node: HI
+Cell sky130_fd_sc_hd__conb_1 (0) disconnected node: LO
+Cell sky130_fd_sc_hd__conb_1 (1) disconnected node: VNB
+Cell sky130_fd_sc_hd__conb_1 (1) disconnected node: VPB
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__conb_1         |Circuit 2: sky130_fd_sc_hd__conb_1         
+-------------------------------------------|-------------------------------------------
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+HI                                         |HI                                         
+LO                                         |LO                                         
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__conb_1 and sky130_fd_sc_hd__conb_1 are equivalent.
+
+Cell sky130_fd_sc_hd__clkdlybuf4s25_1 (0) disconnected node: A
+Cell sky130_fd_sc_hd__clkdlybuf4s25_1 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__clkdlybuf4s25_1 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__clkdlybuf4s25_1 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__clkdlybuf4s25_1 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__clkdlybuf4s25_1 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__clkdlybuf4s25_ |Circuit 2: sky130_fd_sc_hd__clkdlybuf4s25_ 
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__clkdlybuf4s25_1 and sky130_fd_sc_hd__clkdlybuf4s25_1 are equivalent.
+
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: A1
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: A2
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: B1_N
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__o21ba_2 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__o21ba_2        |Circuit 2: sky130_fd_sc_hd__o21ba_2        
+-------------------------------------------|-------------------------------------------
+A1                                         |A1                                         
+A2                                         |A2                                         
+B1_N                                       |B1_N                                       
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__o21ba_2 and sky130_fd_sc_hd__o21ba_2 are equivalent.
+
+Cell sky130_fd_sc_hd__nor2_2 (0) disconnected node: A
+Cell sky130_fd_sc_hd__nor2_2 (0) disconnected node: B
+Cell sky130_fd_sc_hd__nor2_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__nor2_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__nor2_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__nor2_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__nor2_2 (0) disconnected node: Y
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__nor2_2         |Circuit 2: sky130_fd_sc_hd__nor2_2         
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+B                                          |B                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+Y                                          |Y                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__nor2_2 and sky130_fd_sc_hd__nor2_2 are equivalent.
+
+Cell sky130_fd_sc_hd__and2_2 (0) disconnected node: A
+Cell sky130_fd_sc_hd__and2_2 (0) disconnected node: B
+Cell sky130_fd_sc_hd__and2_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__and2_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__and2_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__and2_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__and2_2 (0) disconnected node: X
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__and2_2         |Circuit 2: sky130_fd_sc_hd__and2_2         
+-------------------------------------------|-------------------------------------------
+A                                          |A                                          
+B                                          |B                                          
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+X                                          |X                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__and2_2 and sky130_fd_sc_hd__and2_2 are equivalent.
+
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: A1
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: A2
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: A3
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: B1
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: VGND
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: VNB
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: VPB
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: VPWR
+Cell sky130_fd_sc_hd__a31oi_2 (0) disconnected node: Y
+
+Subcircuit pins:
+Circuit 1: sky130_fd_sc_hd__a31oi_2        |Circuit 2: sky130_fd_sc_hd__a31oi_2        
+-------------------------------------------|-------------------------------------------
+A1                                         |A1                                         
+A2                                         |A2                                         
+A3                                         |A3                                         
+B1                                         |B1                                         
+VGND                                       |VGND                                       
+VNB                                        |VNB                                        
+VPB                                        |VPB                                        
+VPWR                                       |VPWR                                       
+Y                                          |Y                                          
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes sky130_fd_sc_hd__a31oi_2 and sky130_fd_sc_hd__a31oi_2 are equivalent.
+
+Cell tt_um_example (0) disconnected node: clk
+Cell tt_um_example (0) disconnected node: ena
+Cell tt_um_example (0) disconnected node: rst_n
+Cell tt_um_example (1) disconnected node: clk
+Cell tt_um_example (1) disconnected node: ena
+Cell tt_um_example (1) disconnected node: rst_n
+Flattening instances of sky130_fd_sc_hd__xor2_2 in cell tt_um_example (0) makes a better match
+Flattening instances of sky130_fd_sc_hd__xor2_2 in cell tt_um_example (1) makes a better match
+Making another compare attempt.
+
+Cell tt_um_example (0) disconnected node: clk
+Cell tt_um_example (0) disconnected node: ena
+Cell tt_um_example (0) disconnected node: rst_n
+Cell tt_um_example (1) disconnected node: clk
+Cell tt_um_example (1) disconnected node: ena
+Cell tt_um_example (1) disconnected node: rst_n
+Class tt_um_example (0):  Merged 4513 parallel devices.
+Class tt_um_example (1):  Merged 4513 parallel devices.
+Cell tt_um_example (0) disconnected node: clk
+Cell tt_um_example (0) disconnected node: ena
+Cell tt_um_example (0) disconnected node: rst_n
+Cell tt_um_example (1) disconnected node: clk
+Cell tt_um_example (1) disconnected node: ena
+Cell tt_um_example (1) disconnected node: rst_n
+Subcircuit summary:
+Circuit 1: tt_um_example                   |Circuit 2: tt_um_example                   
+-------------------------------------------|-------------------------------------------
+sky130_fd_sc_hd__decap_3 (4055->1)         |sky130_fd_sc_hd__decap_3 (4055->1)         
+sky130_fd_sc_hd__tapvpwrvgnd_1 (225->1)    |sky130_fd_sc_hd__tapvpwrvgnd_1 (225->1)    
+sky130_fd_sc_hd__fill_1 (182->1)           |sky130_fd_sc_hd__fill_1 (182->1)           
+sky130_fd_sc_hd__clkbuf_4 (7)              |sky130_fd_sc_hd__clkbuf_4 (7)              
+sky130_fd_sc_hd__fill_2 (55->1)            |sky130_fd_sc_hd__fill_2 (55->1)            
+sky130_fd_sc_hd__nand2_2 (6)               |sky130_fd_sc_hd__nand2_2 (6)               
+sky130_fd_sc_hd__or2_2 (4)                 |sky130_fd_sc_hd__or2_2 (4)                 
+sky130_fd_sc_hd__xnor2_2 (6)               |sky130_fd_sc_hd__xnor2_2 (6)               
+sky130_fd_sc_hd__o31a_2 (2)                |sky130_fd_sc_hd__o31a_2 (2)                
+sky130_fd_sc_hd__o21bai_2 (1)              |sky130_fd_sc_hd__o21bai_2 (1)              
+sky130_fd_sc_hd__o21a_2 (1)                |sky130_fd_sc_hd__o21a_2 (1)                
+sky130_fd_sc_hd__o21ai_2 (2)               |sky130_fd_sc_hd__o21ai_2 (2)               
+sky130_fd_sc_hd__nand2b_2 (1)              |sky130_fd_sc_hd__nand2b_2 (1)              
+sky130_fd_sc_hd__conb_1 (16)               |sky130_fd_sc_hd__conb_1 (16)               
+sky130_fd_sc_hd__clkdlybuf4s25_1 (16)      |sky130_fd_sc_hd__clkdlybuf4s25_1 (16)      
+sky130_fd_sc_hd__o21ba_2 (1)               |sky130_fd_sc_hd__o21ba_2 (1)               
+sky130_fd_sc_hd__nor2_2 (4)                |sky130_fd_sc_hd__nor2_2 (4)                
+sky130_fd_sc_hd__and2_2 (4)                |sky130_fd_sc_hd__and2_2 (4)                
+sky130_fd_sc_hd__a31oi_2 (1)               |sky130_fd_sc_hd__a31oi_2 (1)               
+(no matching element)                      |sky130_fd_pr__pfet_01v8_hvt (20)           
+(no matching element)                      |sky130_fd_pr__nfet_01v8 (20)               
+Number of devices: 76 **Mismatch**         |Number of devices: 116 **Mismatch**        
+Number of nets: 109 **Mismatch**           |Number of nets: 117 **Mismatch**           
+---------------------------------------------------------------------------------------
+NET mismatches: Class fragments follow (with fanout counts):
+Circuit 1: tt_um_example                   |Circuit 2: tt_um_example                   
+
+---------------------------------------------------------------------------------------
+Net: VGND                                  |Net: VGND                                  
+  sky130_fd_sc_hd__decap_3/VGND = 1        |  sky130_fd_sc_hd__decap_3/VGND = 1        
+  sky130_fd_sc_hd__decap_3/VNB = 1         |  sky130_fd_sc_hd__decap_3/VNB = 1         
+  sky130_fd_sc_hd__tapvpwrvgnd_1/VGND = 1  |  sky130_fd_sc_hd__tapvpwrvgnd_1/VGND = 1  
+  sky130_fd_sc_hd__fill_1/VGND = 1         |  sky130_fd_sc_hd__fill_1/VGND = 1         
+  sky130_fd_sc_hd__fill_1/VNB = 1          |  sky130_fd_sc_hd__fill_1/VNB = 1          
+  sky130_fd_sc_hd__clkbuf_4/VGND = 7       |  sky130_fd_sc_hd__clkbuf_4/VGND = 7       
+  sky130_fd_sc_hd__clkbuf_4/VNB = 7        |  sky130_fd_sc_hd__clkbuf_4/VNB = 7        
+  sky130_fd_sc_hd__fill_2/VGND = 1         |  sky130_fd_sc_hd__fill_2/VGND = 1         
+  sky130_fd_sc_hd__fill_2/VNB = 1          |  sky130_fd_sc_hd__fill_2/VNB = 1          
+  sky130_fd_sc_hd__nand2_2/VGND = 6        |  sky130_fd_sc_hd__nand2_2/VGND = 6        
+  sky130_fd_sc_hd__nand2_2/VNB = 6         |  sky130_fd_sc_hd__nand2_2/VNB = 6         
+  sky130_fd_sc_hd__or2_2/VGND = 4          |  sky130_fd_sc_hd__or2_2/VGND = 4          
+  sky130_fd_sc_hd__or2_2/VNB = 4           |  sky130_fd_sc_hd__or2_2/VNB = 4           
+  sky130_fd_sc_hd__xnor2_2/VGND = 6        |  sky130_fd_sc_hd__xnor2_2/VGND = 6        
+  sky130_fd_sc_hd__xnor2_2/VNB = 6         |  sky130_fd_sc_hd__xnor2_2/VNB = 6         
+  sky130_fd_sc_hd__o31a_2/VGND = 2         |  sky130_fd_sc_hd__o31a_2/VGND = 2         
+  sky130_fd_sc_hd__o31a_2/VNB = 2          |  sky130_fd_sc_hd__o31a_2/VNB = 2          
+  sky130_fd_sc_hd__o21bai_2/VGND = 1       |  sky130_fd_sc_hd__o21bai_2/VGND = 1       
+  sky130_fd_sc_hd__o21bai_2/VNB = 1        |  sky130_fd_sc_hd__o21bai_2/VNB = 1        
+  sky130_fd_sc_hd__o21a_2/VGND = 1         |  sky130_fd_sc_hd__o21a_2/VGND = 1         
+  sky130_fd_sc_hd__o21a_2/VNB = 1          |  sky130_fd_sc_hd__o21a_2/VNB = 1          
+  sky130_fd_sc_hd__o21ai_2/VGND = 2        |  sky130_fd_sc_hd__o21ai_2/VGND = 2        
+  sky130_fd_sc_hd__o21ai_2/VNB = 2         |  sky130_fd_sc_hd__o21ai_2/VNB = 2         
+  sky130_fd_sc_hd__nand2b_2/VGND = 1       |  sky130_fd_sc_hd__nand2b_2/VGND = 1       
+  sky130_fd_sc_hd__nand2b_2/VNB = 1        |  sky130_fd_sc_hd__nand2b_2/VNB = 1        
+  sky130_fd_sc_hd__conb_1/VGND = 16        |  sky130_fd_sc_hd__conb_1/VGND = 16        
+  sky130_fd_sc_hd__conb_1/VNB = 16         |  sky130_fd_sc_hd__conb_1/VNB = 16         
+  sky130_fd_sc_hd__clkdlybuf4s25_1/VGND =  |  sky130_fd_sc_hd__clkdlybuf4s25_1/VGND =  
+  sky130_fd_sc_hd__clkdlybuf4s25_1/VNB = 1 |  sky130_fd_sc_hd__clkdlybuf4s25_1/VNB = 1 
+  sky130_fd_sc_hd__o21ba_2/VGND = 1        |  sky130_fd_sc_hd__o21ba_2/VGND = 1        
+  sky130_fd_sc_hd__o21ba_2/VNB = 1         |  sky130_fd_sc_hd__o21ba_2/VNB = 1         
+  sky130_fd_sc_hd__nor2_2/VGND = 4         |  sky130_fd_sc_hd__nor2_2/VGND = 4         
+  sky130_fd_sc_hd__nor2_2/VNB = 4          |  sky130_fd_sc_hd__nor2_2/VNB = 4          
+  sky130_fd_sc_hd__and2_2/VGND = 4         |  sky130_fd_sc_hd__and2_2/VGND = 4         
+  sky130_fd_sc_hd__and2_2/VNB = 4          |  sky130_fd_sc_hd__and2_2/VNB = 4          
+  sky130_fd_sc_hd__a31oi_2/VGND = 1        |  sky130_fd_sc_hd__a31oi_2/VGND = 1        
+  sky130_fd_sc_hd__a31oi_2/VNB = 1         |  sky130_fd_sc_hd__a31oi_2/VNB = 1         
+                                           |  sky130_fd_pr__nfet_01v8/1 = 8            
+                                           |  sky130_fd_pr__nfet_01v8/3 = 8            
+                                           |  sky130_fd_pr__nfet_01v8/4 = 20           
+                                           |                                           
+Net: VPWR                                  |Net: VPWR                                  
+  sky130_fd_sc_hd__decap_3/VPB = 1         |  sky130_fd_sc_hd__decap_3/VPB = 1         
+  sky130_fd_sc_hd__decap_3/VPWR = 1        |  sky130_fd_sc_hd__decap_3/VPWR = 1        
+  sky130_fd_sc_hd__tapvpwrvgnd_1/VPWR = 1  |  sky130_fd_sc_hd__tapvpwrvgnd_1/VPWR = 1  
+  sky130_fd_sc_hd__fill_1/VPB = 1          |  sky130_fd_sc_hd__fill_1/VPB = 1          
+  sky130_fd_sc_hd__fill_1/VPWR = 1         |  sky130_fd_sc_hd__fill_1/VPWR = 1         
+  sky130_fd_sc_hd__clkbuf_4/VPB = 7        |  sky130_fd_sc_hd__clkbuf_4/VPB = 7        
+  sky130_fd_sc_hd__clkbuf_4/VPWR = 7       |  sky130_fd_sc_hd__clkbuf_4/VPWR = 7       
+  sky130_fd_sc_hd__fill_2/VPB = 1          |  sky130_fd_sc_hd__fill_2/VPB = 1          
+  sky130_fd_sc_hd__fill_2/VPWR = 1         |  sky130_fd_sc_hd__fill_2/VPWR = 1         
+  sky130_fd_sc_hd__nand2_2/VPB = 6         |  sky130_fd_sc_hd__nand2_2/VPB = 6         
+  sky130_fd_sc_hd__nand2_2/VPWR = 6        |  sky130_fd_sc_hd__nand2_2/VPWR = 6        
+  sky130_fd_sc_hd__or2_2/VPB = 4           |  sky130_fd_sc_hd__or2_2/VPB = 4           
+  sky130_fd_sc_hd__or2_2/VPWR = 4          |  sky130_fd_sc_hd__or2_2/VPWR = 4          
+  sky130_fd_sc_hd__xnor2_2/VPB = 6         |  sky130_fd_sc_hd__xnor2_2/VPB = 6         
+  sky130_fd_sc_hd__xnor2_2/VPWR = 6        |  sky130_fd_sc_hd__xnor2_2/VPWR = 6        
+  sky130_fd_sc_hd__o31a_2/VPB = 2          |  sky130_fd_sc_hd__o31a_2/VPB = 2          
+  sky130_fd_sc_hd__o31a_2/VPWR = 2         |  sky130_fd_sc_hd__o31a_2/VPWR = 2         
+  sky130_fd_sc_hd__o21bai_2/VPB = 1        |  sky130_fd_sc_hd__o21bai_2/VPB = 1        
+  sky130_fd_sc_hd__o21bai_2/VPWR = 1       |  sky130_fd_sc_hd__o21bai_2/VPWR = 1       
+  sky130_fd_sc_hd__o21a_2/VPB = 1          |  sky130_fd_sc_hd__o21a_2/VPB = 1          
+  sky130_fd_sc_hd__o21a_2/VPWR = 1         |  sky130_fd_sc_hd__o21a_2/VPWR = 1         
+  sky130_fd_sc_hd__o21ai_2/VPB = 2         |  sky130_fd_sc_hd__o21ai_2/VPB = 2         
+  sky130_fd_sc_hd__o21ai_2/VPWR = 2        |  sky130_fd_sc_hd__o21ai_2/VPWR = 2        
+  sky130_fd_sc_hd__nand2b_2/VPB = 1        |  sky130_fd_sc_hd__nand2b_2/VPB = 1        
+  sky130_fd_sc_hd__nand2b_2/VPWR = 1       |  sky130_fd_sc_hd__nand2b_2/VPWR = 1       
+  sky130_fd_sc_hd__conb_1/VPB = 16         |  sky130_fd_sc_hd__conb_1/VPB = 16         
+  sky130_fd_sc_hd__conb_1/VPWR = 16        |  sky130_fd_sc_hd__conb_1/VPWR = 16        
+  sky130_fd_sc_hd__clkdlybuf4s25_1/VPB = 1 |  sky130_fd_sc_hd__clkdlybuf4s25_1/VPB = 1 
+  sky130_fd_sc_hd__clkdlybuf4s25_1/VPWR =  |  sky130_fd_sc_hd__clkdlybuf4s25_1/VPWR =  
+  sky130_fd_sc_hd__o21ba_2/VPB = 1         |  sky130_fd_sc_hd__o21ba_2/VPB = 1         
+  sky130_fd_sc_hd__o21ba_2/VPWR = 1        |  sky130_fd_sc_hd__o21ba_2/VPWR = 1        
+  sky130_fd_sc_hd__nor2_2/VPB = 4          |  sky130_fd_sc_hd__nor2_2/VPB = 4          
+  sky130_fd_sc_hd__nor2_2/VPWR = 4         |  sky130_fd_sc_hd__nor2_2/VPWR = 4         
+  sky130_fd_sc_hd__and2_2/VPB = 4          |  sky130_fd_sc_hd__and2_2/VPB = 4          
+  sky130_fd_sc_hd__and2_2/VPWR = 4         |  sky130_fd_sc_hd__and2_2/VPWR = 4         
+  sky130_fd_sc_hd__a31oi_2/VPB = 1         |  sky130_fd_sc_hd__a31oi_2/VPB = 1         
+  sky130_fd_sc_hd__a31oi_2/VPWR = 1        |  sky130_fd_sc_hd__a31oi_2/VPWR = 1        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/3 = 6        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/1 = 6        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/4 = 20       
+                                           |                                           
+Net: _49_/X                                |Net: _38_/a_470_47#                        
+  sky130_fd_sc_hd__clkbuf_4/A = 1          |  sky130_fd_pr__nfet_01v8/3 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/1 = 2            
+                                           |                                           
+Net: _38_/X                                |Net: _49_/a_470_47#                        
+  sky130_fd_sc_hd__clkbuf_4/A = 1          |  sky130_fd_pr__nfet_01v8/3 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/1 = 2            
+                                           |                                           
+Net: _49_/A                                |Net: _38_/a_27_297#                        
+  sky130_fd_sc_hd__o31a_2/X = 1            |  sky130_fd_pr__pfet_01v8_hvt/3 = 2        
+  sky130_fd_sc_hd__o31a_2/A1 = 1           |  sky130_fd_pr__pfet_01v8_hvt/1 = 2        
+  sky130_fd_sc_hd__o21ai_2/A1 = 1          |                                           
+                                           |                                           
+Net: _49_/B                                |Net: _49_/a_27_297#                        
+  sky130_fd_sc_hd__nand2_2/Y = 1           |  sky130_fd_pr__pfet_01v8_hvt/3 = 2        
+  sky130_fd_sc_hd__o31a_2/A2 = 1           |  sky130_fd_pr__pfet_01v8_hvt/1 = 2        
+  sky130_fd_sc_hd__o21ai_2/A2 = 1          |                                           
+                                           |                                           
+Net: _38_/B                                |Net: _04_                                  
+  sky130_fd_sc_hd__o31a_2/A2 = 1           |  sky130_fd_sc_hd__a31oi_2/Y = 1           
+  sky130_fd_sc_hd__o21ai_2/A2 = 1          |  sky130_fd_pr__pfet_01v8_hvt/2 = 4        
+  sky130_fd_sc_hd__nand2_2/Y = 1           |  sky130_fd_pr__nfet_01v8/2 = 4            
+                                           |  sky130_fd_sc_hd__o21ai_2/A1 = 1          
+                                           |  sky130_fd_sc_hd__o31a_2/A1 = 1           
+                                           |                                           
+Net: _38_/A                                |Net: _07_                                  
+  sky130_fd_sc_hd__o31a_2/A1 = 1           |  sky130_fd_sc_hd__nand2_2/Y = 1           
+  sky130_fd_sc_hd__o21ai_2/A1 = 1          |  sky130_fd_pr__pfet_01v8_hvt/2 = 4        
+  sky130_fd_sc_hd__a31oi_2/Y = 1           |  sky130_fd_pr__nfet_01v8/2 = 4            
+                                           |  sky130_fd_sc_hd__o21ai_2/A2 = 1          
+                                           |  sky130_fd_sc_hd__o31a_2/A2 = 1           
+                                           |                                           
+(no matching net)                          |Net: _16_                                  
+                                           |  sky130_fd_sc_hd__nand2_2/Y = 1           
+                                           |  sky130_fd_pr__pfet_01v8_hvt/2 = 4        
+                                           |  sky130_fd_pr__nfet_01v8/2 = 4            
+                                           |  sky130_fd_sc_hd__o21ai_2/A2 = 1          
+                                           |  sky130_fd_sc_hd__o31a_2/A2 = 1           
+                                           |                                           
+(no matching net)                          |Net: _13_                                  
+                                           |  sky130_fd_sc_hd__o31a_2/X = 1            
+                                           |  sky130_fd_pr__pfet_01v8_hvt/2 = 4        
+                                           |  sky130_fd_pr__nfet_01v8/2 = 4            
+                                           |  sky130_fd_sc_hd__o21ai_2/A1 = 1          
+                                           |  sky130_fd_sc_hd__o31a_2/A1 = 1           
+                                           |                                           
+(no matching net)                          |Net: net22                                 
+                                           |  sky130_fd_pr__pfet_01v8_hvt/1 = 1        
+                                           |  sky130_fd_pr__nfet_01v8/1 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/3 = 2            
+                                           |  sky130_fd_pr__pfet_01v8_hvt/3 = 1        
+                                           |  sky130_fd_sc_hd__clkbuf_4/A = 1          
+                                           |                                           
+(no matching net)                          |Net: net20                                 
+                                           |  sky130_fd_pr__pfet_01v8_hvt/1 = 1        
+                                           |  sky130_fd_pr__nfet_01v8/1 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/3 = 2            
+                                           |  sky130_fd_pr__pfet_01v8_hvt/3 = 1        
+                                           |  sky130_fd_sc_hd__clkbuf_4/A = 1          
+                                           |                                           
+(no matching net)                          |Net: _38_/a_112_47#                        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/1 = 1        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/2 = 2        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/3 = 1        
+                                           |  sky130_fd_pr__nfet_01v8/1 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/2 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/3 = 2            
+                                           |                                           
+(no matching net)                          |Net: _49_/a_112_47#                        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/1 = 1        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/2 = 2        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/3 = 1        
+                                           |  sky130_fd_pr__nfet_01v8/1 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/2 = 2            
+                                           |  sky130_fd_pr__nfet_01v8/3 = 2            
+                                           |                                           
+(no matching net)                          |Net: _38_/a_470_297#                       
+                                           |  sky130_fd_pr__pfet_01v8_hvt/3 = 3        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/1 = 3        
+                                           |                                           
+(no matching net)                          |Net: _49_/a_470_297#                       
+                                           |  sky130_fd_pr__pfet_01v8_hvt/3 = 3        
+                                           |  sky130_fd_pr__pfet_01v8_hvt/1 = 3        
+---------------------------------------------------------------------------------------
+DEVICE mismatches: Class fragments follow (with node fanout counts):
+Circuit 1: tt_um_example                   |Circuit 2: tt_um_example                   
+
+---------------------------------------------------------------------------------------
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 183                                  
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 10                                   
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 7                                    
+                                           |  2 = 10                                   
+                                           |  3 = 6                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 10                                   
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 6                                    
+                                           |  2 = 11                                   
+                                           |  3 = 183                                  
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 183                                  
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 6                                    
+                                           |  2 = 10                                   
+                                           |  3 = 7                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 183                                  
+                                           |  2 = 11                                   
+                                           |  3 = 6                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 6                                    
+                                           |  2 = 11                                   
+                                           |  3 = 183                                  
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 183                                  
+                                           |  2 = 11                                   
+                                           |  3 = 6                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 183                                  
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 10                                   
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 7                                    
+                                           |  2 = 10                                   
+                                           |  3 = 6                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 10                                   
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 6                                    
+                                           |  2 = 11                                   
+                                           |  3 = 183                                  
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 183                                  
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 6                                    
+                                           |  2 = 10                                   
+                                           |  3 = 7                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 183                                  
+                                           |  2 = 11                                   
+                                           |  3 = 6                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 6                                    
+                                           |  2 = 11                                   
+                                           |  3 = 183                                  
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__pfet_01v8_hvt 
+                                           |  1 = 183                                  
+                                           |  2 = 11                                   
+                                           |  3 = 6                                    
+                                           |  4 = 183                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:6   
+                                           |  1 = 10                                   
+                                           |  2 = 11                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:7   
+                                           |  1 = 187                                  
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:8   
+                                           |  1 = 7                                    
+                                           |  2 = 10                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:9   
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 7                                    
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:10  
+                                           |  1 = 187                                  
+                                           |  2 = 11                                   
+                                           |  3 = 10                                   
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:11  
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:15  
+                                           |  1 = 187                                  
+                                           |  2 = 11                                   
+                                           |  3 = 10                                   
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:16  
+                                           |  1 = 7                                    
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:17  
+                                           |  1 = 10                                   
+                                           |  2 = 11                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _38_/sky130_fd_pr__nfet_01v8:19  
+                                           |  1 = 187                                  
+                                           |  2 = 10                                   
+                                           |  3 = 7                                    
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:6   
+                                           |  1 = 10                                   
+                                           |  2 = 11                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:7   
+                                           |  1 = 187                                  
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:8   
+                                           |  1 = 7                                    
+                                           |  2 = 10                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:9   
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 7                                    
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:10  
+                                           |  1 = 187                                  
+                                           |  2 = 11                                   
+                                           |  3 = 10                                   
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:11  
+                                           |  1 = 4                                    
+                                           |  2 = 11                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:15  
+                                           |  1 = 187                                  
+                                           |  2 = 11                                   
+                                           |  3 = 10                                   
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:16  
+                                           |  1 = 7                                    
+                                           |  2 = 11                                   
+                                           |  3 = 4                                    
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:17  
+                                           |  1 = 10                                   
+                                           |  2 = 11                                   
+                                           |  3 = 187                                  
+                                           |  4 = 187                                  
+                                           |                                           
+(no matching instance)                     |Instance: _49_/sky130_fd_pr__nfet_01v8:19  
+                                           |  1 = 187                                  
+                                           |  2 = 10                                   
+                                           |  3 = 7                                    
+                                           |  4 = 187                                  
+---------------------------------------------------------------------------------------
+Netlists do not match.
+Port matching may fail to disambiguate symmetries.
+
+Subcircuit pins:
+Circuit 1: tt_um_example                   |Circuit 2: tt_um_example                   
+-------------------------------------------|-------------------------------------------
+VGND                                       |(no pin, node is _38_/a_27_297#)           
+VPWR                                       |(no pin, node is _49_/a_27_297#)           
+uo_out[0]                                  |uo_out[0]                                  
+uo_out[2]                                  |uo_out[2]                                  
+uo_out[4]                                  |uo_out[4]                                  
+uio_in[1]                                  |uio_in[1]                                  
+uio_in[7]                                  |uio_in[7]                                  
+ui_in[1]                                   |ui_in[1]                                   
+ui_in[7]                                   |ui_in[7]                                   
+ui_in[0]                                   |ui_in[0]                                   
+uio_in[3]                                  |uio_in[3]                                  
+uio_in[4]                                  |uio_in[4]                                  
+uio_in[2]                                  |uio_in[2]                                  
+uio_in[6]                                  |uio_in[6]                                  
+uio_in[5]                                  |uio_in[5]                                  
+ui_in[3]                                   |ui_in[3]                                   
+ui_in[4]                                   |ui_in[4]                                   
+ui_in[2]                                   |ui_in[2]                                   
+ui_in[6]                                   |ui_in[6]                                   
+ui_in[5]                                   |ui_in[5]                                   
+uio_in[0]                                  |uio_in[0]                                  
+uio_oe[6]                                  |uio_out[7] **Mismatch**                    
+uio_oe[5]                                  |uio_out[6] **Mismatch**                    
+uio_oe[4]                                  |uio_out[5] **Mismatch**                    
+uio_out[7]                                 |uio_out[4] **Mismatch**                    
+uio_oe[3]                                  |uio_out[3] **Mismatch**                    
+uio_out[6]                                 |uio_out[2] **Mismatch**                    
+uio_oe[2]                                  |uio_out[1] **Mismatch**                    
+uio_out[5]                                 |uio_out[0] **Mismatch**                    
+uio_oe[1]                                  |uio_oe[7] **Mismatch**                     
+uio_out[4]                                 |uio_oe[6] **Mismatch**                     
+uio_out[3]                                 |uio_oe[5] **Mismatch**                     
+uio_out[2]                                 |uio_oe[4] **Mismatch**                     
+uio_out[1]                                 |uio_oe[3] **Mismatch**                     
+uio_out[0]                                 |uio_oe[2] **Mismatch**                     
+uio_oe[7]                                  |uio_oe[1] **Mismatch**                     
+uio_oe[0]                                  |uio_oe[0]                                  
+uo_out[7]                                  |uo_out[7]                                  
+uo_out[6]                                  |uo_out[6]                                  
+uo_out[1]                                  |uo_out[1]                                  
+uo_out[3]                                  |uo_out[3]                                  
+uo_out[5]                                  |uo_out[5]                                  
+clk                                        |clk                                        
+ena                                        |ena                                        
+rst_n                                      |rst_n                                      
+(no pin, node is _38_/A)                   |VPWR                                       
+(no pin, node is _38_/A)                   |VGND                                       
+---------------------------------------------------------------------------------------
+Cell pin lists for tt_um_example and tt_um_example altered to match.
+Device classes tt_um_example and tt_um_example are equivalent.
+
+Final result: Top level cell failed pin matching.

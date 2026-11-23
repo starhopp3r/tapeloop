@@ -1,0 +1,13 @@
+
+Note: No compatibility mode selected!
+
+warning, can't find model 'nosuchmodel' from line
+    m1 out in 0 0 nosuchmodel w=1u l=0.15u
+
+Circuit: * broken testbench (tapeloop fixture): unknown model and missing node
+
+Error on line 3 or its substitute:
+  m1 out in 0 0 nosuchmodel w=1u l=0.15u
+could not find a valid modelname
+    Simulation interrupted due to error!
+

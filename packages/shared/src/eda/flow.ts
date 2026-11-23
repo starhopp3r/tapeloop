@@ -1,0 +1,167 @@
+/**
+ * Shared machinery for TapeLoop's tool runs: the context a run gets, how steps are run and logged,
+ * and the result every tool returns. The digital (digital.ts) and analog (analog.ts) tools build on
+ * it. Nothing here imports Pi; the eda extension adapts it to Pi's tool API.
+ */
+import { join } from "node:path";
+import type { Template } from "../templates.js";
+import {
+  runStep,
+  type StepOptions,
+  type StepResult,
+  type StepSpec,
+  shellQuote,
+} from "./process.js";
+import { projectPath, type RunDir } from "./runs.js";
+import type { ToolEnv } from "./toolenv.js";
+
+export type StepRunner = (spec: StepSpec, options?: StepOptions) => Promise<StepResult>;
+
+export interface ToolContext {
+  root: string;
+  template: Template;
+  env: ToolEnv;
+  run: RunDir;
+  signal?: AbortSignal;
+  /** Short progress text, throttled by the caller. */
+  progress?: (text: string) => void;
+  /** Replaced in tests. */
+  exec?: StepRunner;
+  now?: () => Date;
+}
+
+/** Where a summary item points: a project-relative log path and a 1-based line. */
+export interface Cite {
+  path: string;
+  line: number;
+}
+
+export interface CitedMessage {
+  message: string;
+  count?: number;
+  at?: Cite;
+}
+
+export interface StepRecord {
+  label: string;
+  command: string;
+  exitCode: number;
+  log: string;
+}
+
+/** What every tool returns. `summary` is the structured part the model sees as JSON. */
+export interface ToolResult<S = unknown> {
+  tool: string;
+  passed: boolean;
+  cancelled: boolean;
+  /** One line for stage evidence and the UI. */
+  headline: string;
+  /** The main command, as the user could run it again from the project root. */
+  command: string;
+  /** Project-relative path of the main log. */
+  log: string;
+  exitCode: number;
+  steps: StepRecord[];
+  summary: S;
+}
+
+export function cite(path: string, line: number): Cite {
+  return { path, line };
+}
+
+export function formatCite(c: Cite | undefined): string {
+  return c ? `${c.path}:${c.line}` : "";
+}
+
+/** Runs one step of a tool, logging to `<run>/<NN>-<name>.log`. */
+export async function step(
+  ctx: ToolContext,
+  steps: StepRecord[],
+  name: string,
+  label: string,
+  argv: string[],
+  options: {
+    cwd?: string;
+    env?: Record<string, string | undefined>;
+    onLine?: (line: string) => void;
+  } = {},
+): Promise<StepResult> {
+  const exec = ctx.exec ?? runStep;
+  const log = join(ctx.run.dir, `${String(steps.length + 1).padStart(2, "0")}-${name}.log`);
+  ctx.progress?.(label);
+  const [command, ...args] = argv as [string, ...string[]];
+  const res = await exec(
+    { label, command, args, cwd: options.cwd ?? ctx.root, env: options.env ?? ctx.env.env, log },
+    {
+      ...(ctx.signal ? { signal: ctx.signal } : {}),
+      ...(options.onLine ? { onLine: options.onLine } : {}),
+    },
+  );
+  steps.push({
+    label,
+    command: displayCommand(ctx, argv, options.cwd),
+    exitCode: res.code,
+    log: projectPath(ctx.root, res.log),
+  });
+  return res;
+}
+
+/** A command as the user would type it in the project: paths shortened, python named as such. */
+export function displayCommand(ctx: ToolContext, argv: readonly string[], cwd?: string): string {
+  const shown = argv.map((a, i) => {
+    if (i === 0 && a === ctx.env.python) return "python";
+    if (a.startsWith(`${ctx.root}/`)) return a.slice(ctx.root.length + 1);
+    return a;
+  });
+  const cmd = shellQuote(shown);
+  if (cwd && cwd !== ctx.root) {
+    const rel = cwd.startsWith(`${ctx.root}/`) ? cwd.slice(ctx.root.length + 1) : cwd;
+    return `(cd ${shellQuote([rel])} && ${cmd})`;
+  }
+  return cmd;
+}
+
+/** A failed or cancelled step's result, with the tail of its log cited. */
+export function stepFailure(ctx: ToolContext, res: StepResult, label: string): CitedMessage {
+  const rel = projectPath(ctx.root, res.log);
+  if (res.cancelled)
+    return {
+      message: `${label}: cancelled`,
+      at: cite(rel, res.firstLine + Math.max(res.lines - 1, 0)),
+    };
+  if (res.code === 127)
+    return { message: `${label}: command not found`, at: cite(rel, res.firstLine) };
+  const last = [...res.tail].reverse().find((l) => l.trim() !== "");
+  return {
+    message: `${label} exited with ${res.code}${last ? `: ${last.trim().slice(0, 200)}` : ""}`,
+    at: cite(rel, res.firstLine + Math.max(res.lines - 1, 0)),
+  };
+}
+
+/** Throttles progress so the UI is not flooded by tools that print thousands of lines. */
+export function throttle(fn: (text: string) => void, ms = 500): (text: string) => void {
+  let last = 0;
+  let pending: string | undefined;
+  let timer: NodeJS.Timeout | undefined;
+  return (text: string) => {
+    const now = Date.now();
+    if (now - last >= ms) {
+      last = now;
+      fn(text);
+      return;
+    }
+    pending = text;
+    if (!timer) {
+      timer = setTimeout(
+        () => {
+          timer = undefined;
+          last = Date.now();
+          if (pending !== undefined) fn(pending);
+          pending = undefined;
+        },
+        ms - (now - last),
+      );
+      timer.unref();
+    }
+  };
+}

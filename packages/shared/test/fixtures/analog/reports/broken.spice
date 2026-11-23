@@ -1,0 +1,5 @@
+* Broken testbench (TapeLoop fixture): unknown model and missing node
+V1 in 0 DC 1.8
+M1 out in 0 0 nosuchmodel W=1u L=0.15u
+.tran 1n 10n
+.end

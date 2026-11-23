@@ -24,14 +24,50 @@ export interface TemplateWorkflow {
   jobs: string[];
 }
 
+/**
+ * How TapeLoop decides a stage's status (docs/adr/0003-project-model.md).
+ * - "check": TapeLoop evaluates the project's files itself, every time, with a built-in check.
+ *   These are the authoring stages; their status is never stale.
+ * - "run": a recorded result proves it: a local tool run, or the stage's CI job. The result goes
+ *   stale when the stage's inputs change.
+ * - "submit": readiness only. TapeLoop never marks it passed; the user submits on the website.
+ */
+export type StageMode = "check" | "run" | "submit";
+
+/** Built-in checks (packages/shared/src/project/checks.ts). */
+export const STAGE_CHECKS = [
+  "info-yaml",
+  "rtl-sources",
+  "schematic-files",
+  "layout-cell",
+  "docs-text",
+  "export-files",
+] as const;
+export type StageCheck = (typeof STAGE_CHECKS)[number];
+
 /** One step of the template's flow, in order. */
 export interface TemplateStage {
   id: string;
   label: string;
-  /** True when TapeLoop can run this stage on the user's machine. */
+  mode: StageMode;
+  /** True when the stage can run, or is checked, on the user's machine. */
   local: boolean;
-  /** The template's CI job for this stage, or null when there is none. */
+  /** The template's CI job that also performs this stage, or null when there is none. */
   ci: { workflow: string; job: string } | null;
+  /**
+   * The built-in check: the status itself for "check" stages, hints only for "run" stages (it can
+   * never pass a "run" stage).
+   */
+  check: StageCheck | null;
+  /**
+   * What the stage reads, in the glob dialect of project/glob.ts, plus info.yaml fields as
+   * `info.yaml#project.tiles`. A recorded result is stale once any of them changes.
+   */
+  inputs: string[];
+  /** Stages whose result this one builds on. A new result there, or one that is not passed, makes this one stale. */
+  after: string[];
+  /** For "submit": where the user submits. */
+  url?: string;
 }
 
 export interface TemplateEntry {
@@ -57,8 +93,6 @@ export interface TemplateEntry {
   tiles: { allowed: string[]; default: string };
   workflows: TemplateWorkflow[];
   stages: TemplateStage[];
-  /** True while the template's local stages are not yet defined (see CLAUDE.md, Open questions). */
-  localStagesPending: boolean;
 }
 
 /** A registry entry joined with its pin. */
@@ -140,6 +174,10 @@ function parseWorkflows(value: unknown, where: string): TemplateWorkflow[] {
   });
 }
 
+const MODES: readonly StageMode[] = ["check", "run", "submit"];
+const INPUT =
+  /^!?(?:[A-Za-z0-9_.*?[\]-]+\/)*[A-Za-z0-9_.*?[\]-]+$|^info\.yaml#(?:project|pinout)\.[A-Za-z0-9_[\]]+$/;
+
 function parseStages(
   value: unknown,
   workflows: TemplateWorkflow[],
@@ -149,12 +187,14 @@ function parseStages(
     throw new Error(`${where} must be a non-empty array`);
   }
   const ids = new Set<string>();
-  return value.map((raw, i) => {
+  const stages = value.map((raw, i): TemplateStage => {
     const w = `${where}[${i}]`;
     if (!isRecord(raw)) throw new Error(`${w} must be an object`);
     const id = str(raw, "id", w, ID);
     if (ids.has(id)) throw new Error(`${w}.id "${id}" is duplicated`);
     ids.add(id);
+    const mode = raw.mode as StageMode;
+    if (!MODES.includes(mode)) throw new Error(`${w}.mode must be one of ${MODES.join(", ")}`);
     let ci: TemplateStage["ci"] = null;
     if (raw.ci !== null) {
       if (!isRecord(raw.ci)) throw new Error(`${w}.ci must be an object or null`);
@@ -168,9 +208,56 @@ function parseStages(
       ci = { workflow, job };
     }
     const local = bool(raw, "local", w);
-    if (!local && ci === null) throw new Error(`${w} runs neither locally nor in CI`);
-    return { id, label: str(raw, "label", w), local, ci };
+    let check: StageCheck | null = null;
+    if (raw.check !== null) {
+      if (!(STAGE_CHECKS as readonly unknown[]).includes(raw.check)) {
+        throw new Error(`${w}.check must be null or one of ${STAGE_CHECKS.join(", ")}`);
+      }
+      check = raw.check as StageCheck;
+    }
+    const inputs = raw.inputs;
+    const badInput = (x: unknown) =>
+      typeof x !== "string" ||
+      !INPUT.test(x) ||
+      x
+        .replace(/^!/, "")
+        .split("/")
+        .some((seg) => seg === "." || seg === "..");
+    if (!Array.isArray(inputs) || inputs.some(badInput)) {
+      throw new Error(`${w}.inputs must be an array of globs or info.yaml#<section>.<key> fields`);
+    }
+    const after = raw.after;
+    if (!Array.isArray(after) || after.some((x) => typeof x !== "string")) {
+      throw new Error(`${w}.after must be an array of stage ids`);
+    }
+    if (mode === "submit") {
+      if (local || ci !== null || check !== null || inputs.length > 0) {
+        throw new Error(`${w} is a submit stage: local false, ci, check null and no inputs`);
+      }
+      const url = str(raw, "url", w, /^https:\/\//);
+      return { id, label: str(raw, "label", w), mode, local, ci, check, inputs, after, url };
+    }
+    if (inputs.length === 0) throw new Error(`${w}.inputs must not be empty`);
+    if (mode === "check" && (check === null || !local || ci !== null)) {
+      throw new Error(`${w} is a check stage: it needs a check, local true and ci null`);
+    }
+    if (mode === "run" && !local && ci === null) {
+      throw new Error(`${w} runs neither locally nor in CI`);
+    }
+    return { id, label: str(raw, "label", w), mode, local, ci, check, inputs, after };
   });
+  stages.forEach((stage, i) => {
+    for (const dep of stage.after) {
+      const at = stages.findIndex((s) => s.id === dep);
+      if (at === -1) throw new Error(`${where}[${i}].after names unknown stage "${dep}"`);
+      if (at >= i) throw new Error(`${where}[${i}].after "${dep}" must come earlier in the list`);
+    }
+  });
+  const submits = stages.filter((s) => s.mode === "submit");
+  if (submits.length !== 1 || stages.at(-1)?.mode !== "submit") {
+    throw new Error(`${where} must end with exactly one submit stage`);
+  }
+  return stages;
 }
 
 export function parseTemplateRegistry(json: unknown): TemplateEntry[] {
@@ -211,7 +298,6 @@ export function parseTemplateRegistry(json: unknown): TemplateEntry[] {
       tiles: { allowed, default: defaultTiles },
       workflows,
       stages: parseStages(raw.stages, workflows, `${where}.stages`),
-      localStagesPending: bool(raw, "localStagesPending", where),
     };
   });
 }

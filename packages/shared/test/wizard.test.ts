@@ -100,7 +100,7 @@ describe("runWizard", () => {
     ]);
     await runWizard(s.ui, templates, none, tmp.path);
     expect(s.asked.at(-1)).toBe("select: Tile size [1x2 (template default) | 2x2]");
-    expect(s.notes.join(" ")).toMatch(/does not yet run local analog stages/);
+    expect(s.notes).toEqual([]);
   });
 
   it("re-asks until the top module is valid", async () => {
@@ -225,7 +225,7 @@ describe("runWizard", () => {
     const req = await runWizard(s.ui, templates, none, tmp.path);
     expect(req?.fields.description).toBe("An amplifier");
     expect(req?.fields.pins).toEqual({ "ua[0]": "in", "ua[1]": "out" });
-    expect(s.notes.slice(1)).toEqual([
+    expect(s.notes).toEqual([
       "Description cannot be empty.",
       "Name at least one pin, for example ui[0]=start, uo[0]=done.",
       "ua[2] is not a pin of this template. Use ui[0] to ui[7], uo[0] to uo[7], uio[0] to uio[7], ua[0] to ua[1].",

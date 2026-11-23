@@ -32,6 +32,14 @@ export {
   type ProjectFields,
 } from "./project/customize.js";
 export {
+  digest,
+  Fingerprinter,
+  fingerprintChanges,
+  type InputFingerprint,
+  projectFiles,
+} from "./project/fingerprint.js";
+export { globRegex, globSet } from "./project/glob.js";
+export {
   editInfoYaml,
   formatInfoProblem,
   INFO_YAML_VERSION,
@@ -84,6 +92,9 @@ export {
   joinPins,
   loadTemplates,
   parseTemplateRegistry,
+  STAGE_CHECKS,
+  type StageCheck,
+  type StageMode,
   type Template,
   type TemplateEntry,
   type TemplateKind,

@@ -7,7 +7,11 @@
     "repository": "https://github.com/TinyTapeout/ttihp-verilog-template",
     "summary": "Digital Verilog for the IHP shuttle. Offers the most tile sizes, up to 8x4.",
     "placeholderTopModule": "tt_um_example",
-    "pinout": { "ui": 8, "uo": 8, "uio": 8 },
+    "pinout": {
+      "ui": 8,
+      "uo": 8,
+      "uio": 8
+    },
     "tiles": {
       "allowed": [
         "1x1",
@@ -53,43 +57,164 @@
     ],
     "stages": [
       {
+        "id": "spec",
+        "label": "Specification (info.yaml)",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "info-yaml",
+        "inputs": ["info.yaml"],
+        "after": []
+      },
+      {
+        "id": "rtl",
+        "label": "RTL design",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "rtl-sources",
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
+      },
+      {
         "id": "rtl-test",
         "label": "RTL simulation",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/test.yaml", "job": "test" }
+        "ci": {
+          "workflow": ".github/workflows/test.yaml",
+          "job": "test"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "test/**",
+          "!test/sim_build/**",
+          "!test/__pycache__/**",
+          "!test/results.xml",
+          "!test/output/**",
+          "!test/gate_level_netlist.v",
+          "!**/*.fst",
+          "!**/*.fst.hier",
+          "!**/*.vcd"
+        ],
+        "after": []
       },
       {
         "id": "harden",
         "label": "Harden to GDS",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "gds"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.tiles",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
       },
       {
         "id": "gl-test",
         "label": "Gate-level test",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gl_test" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "gl_test"
+        },
+        "check": null,
+        "inputs": [
+          "test/**",
+          "!test/sim_build/**",
+          "!test/__pycache__/**",
+          "!test/results.xml",
+          "!test/output/**",
+          "!test/gate_level_netlist.v",
+          "!**/*.fst",
+          "!**/*.fst.hier",
+          "!**/*.vcd"
+        ],
+        "after": ["harden"]
+      },
+      {
+        "id": "docs",
+        "label": "Docs check",
+        "mode": "run",
+        "local": true,
+        "ci": {
+          "workflow": ".github/workflows/docs.yaml",
+          "job": "docs"
+        },
+        "check": "docs-text",
+        "inputs": [
+          "info.yaml",
+          "docs/**",
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json"
+        ],
+        "after": []
       },
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
-      },
-      {
-        "id": "docs",
-        "label": "Datasheet",
-        "local": false,
-        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "precheck"
+        },
+        "check": null,
+        "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
+        "after": []
       },
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "viewer"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.tiles",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
+      },
+      {
+        "id": "submit",
+        "label": "Submit on Tiny Tapeout",
+        "mode": "submit",
+        "local": false,
+        "ci": null,
+        "check": null,
+        "inputs": [],
+        "after": [],
+        "url": "https://app.tinytapeout.com/"
       }
-    ],
-    "localStagesPending": false
+    ]
   },
   {
     "id": "sky",
@@ -99,7 +224,11 @@
     "repository": "https://github.com/TinyTapeout/ttsky-verilog-template",
     "summary": "Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.",
     "placeholderTopModule": "tt_um_example",
-    "pinout": { "ui": 8, "uo": 8, "uio": 8 },
+    "pinout": {
+      "ui": 8,
+      "uo": 8,
+      "uio": 8
+    },
     "tiles": {
       "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "6x2", "8x2"],
       "default": "1x1"
@@ -132,43 +261,164 @@
     ],
     "stages": [
       {
+        "id": "spec",
+        "label": "Specification (info.yaml)",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "info-yaml",
+        "inputs": ["info.yaml"],
+        "after": []
+      },
+      {
+        "id": "rtl",
+        "label": "RTL design",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "rtl-sources",
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
+      },
+      {
         "id": "rtl-test",
         "label": "RTL simulation",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/test.yaml", "job": "test" }
+        "ci": {
+          "workflow": ".github/workflows/test.yaml",
+          "job": "test"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "test/**",
+          "!test/sim_build/**",
+          "!test/__pycache__/**",
+          "!test/results.xml",
+          "!test/output/**",
+          "!test/gate_level_netlist.v",
+          "!**/*.fst",
+          "!**/*.fst.hier",
+          "!**/*.vcd"
+        ],
+        "after": []
       },
       {
         "id": "harden",
         "label": "Harden to GDS",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "gds"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.tiles",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
       },
       {
         "id": "gl-test",
         "label": "Gate-level test",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gl_test" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "gl_test"
+        },
+        "check": null,
+        "inputs": [
+          "test/**",
+          "!test/sim_build/**",
+          "!test/__pycache__/**",
+          "!test/results.xml",
+          "!test/output/**",
+          "!test/gate_level_netlist.v",
+          "!**/*.fst",
+          "!**/*.fst.hier",
+          "!**/*.vcd"
+        ],
+        "after": ["harden"]
+      },
+      {
+        "id": "docs",
+        "label": "Docs check",
+        "mode": "run",
+        "local": true,
+        "ci": {
+          "workflow": ".github/workflows/docs.yaml",
+          "job": "docs"
+        },
+        "check": "docs-text",
+        "inputs": [
+          "info.yaml",
+          "docs/**",
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json"
+        ],
+        "after": []
       },
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
-      },
-      {
-        "id": "docs",
-        "label": "Datasheet",
-        "local": false,
-        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "precheck"
+        },
+        "check": null,
+        "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
+        "after": []
       },
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "viewer"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.tiles",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
+      },
+      {
+        "id": "submit",
+        "label": "Submit on Tiny Tapeout",
+        "mode": "submit",
+        "local": false,
+        "ci": null,
+        "check": null,
+        "inputs": [],
+        "after": [],
+        "url": "https://app.tinytapeout.com/"
       }
-    ],
-    "localStagesPending": false
+    ]
   },
   {
     "id": "sky-analog",
@@ -178,7 +428,12 @@
     "repository": "https://github.com/TinyTapeout/ttsky-analog-template",
     "summary": "Analog or mixed-signal layout you draw yourself, in Magic, for the SkyWater 130 shuttle. 1x2 or 2x2 tiles, up to 6 analog pins.",
     "placeholderTopModule": "tt_um_example",
-    "pinout": { "ui": 8, "uo": 8, "uio": 8, "ua": 2 },
+    "pinout": {
+      "ui": 8,
+      "uo": 8,
+      "uio": 8,
+      "ua": 2
+    },
     "tiles": {
       "allowed": ["1x2", "2x2"],
       "default": "1x2"
@@ -199,31 +454,149 @@
     ],
     "stages": [
       {
-        "id": "gds",
-        "label": "Package GDS and LEF",
-        "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+        "id": "spec",
+        "label": "Specification (info.yaml)",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "info-yaml",
+        "inputs": ["info.yaml"],
+        "after": []
+      },
+      {
+        "id": "schematic",
+        "label": "Schematic",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "schematic-files",
+        "inputs": ["**/*.sch", "**/*.sym"],
+        "after": []
+      },
+      {
+        "id": "simulation",
+        "label": "Simulation",
+        "mode": "run",
+        "local": true,
+        "ci": null,
+        "check": null,
+        "inputs": ["**/*.sch", "**/*.sym"],
+        "after": []
+      },
+      {
+        "id": "layout",
+        "label": "Layout",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "layout-cell",
+        "inputs": ["**/*.mag", "gds/**", "info.yaml#project.top_module"],
+        "after": []
+      },
+      {
+        "id": "drc",
+        "label": "DRC",
+        "mode": "run",
+        "local": true,
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "precheck"
+        },
+        "check": null,
+        "inputs": ["**/*.mag", "gds/**"],
+        "after": []
+      },
+      {
+        "id": "lvs",
+        "label": "LVS",
+        "mode": "run",
+        "local": true,
+        "ci": null,
+        "check": null,
+        "inputs": ["**/*.mag", "**/*.sch", "**/*.sym"],
+        "after": []
+      },
+      {
+        "id": "post-layout-sim",
+        "label": "Post-layout simulation",
+        "mode": "run",
+        "local": true,
+        "ci": null,
+        "check": null,
+        "inputs": ["**/*.mag", "**/*.sch", "**/*.sym"],
+        "after": []
+      },
+      {
+        "id": "export",
+        "label": "GDS and LEF export",
+        "mode": "run",
+        "local": true,
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "gds"
+        },
+        "check": "export-files",
+        "inputs": [
+          "**/*.mag",
+          "gds/**",
+          "lef/**",
+          "src/**",
+          "!src/user_config.tcl",
+          "info.yaml#project.top_module"
+        ],
+        "after": []
+      },
+      {
+        "id": "docs",
+        "label": "Docs check",
+        "mode": "run",
+        "local": true,
+        "ci": {
+          "workflow": ".github/workflows/docs.yaml",
+          "job": "docs"
+        },
+        "check": "docs-text",
+        "inputs": ["info.yaml", "docs/**", "src/**", "!src/user_config.tcl"],
+        "after": []
       },
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
-      },
-      {
-        "id": "docs",
-        "label": "Datasheet",
-        "local": false,
-        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "precheck"
+        },
+        "check": null,
+        "inputs": ["gds/**", "lef/**", "src/**", "!src/user_config.tcl", "info.yaml"],
+        "after": []
       },
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "viewer"
+        },
+        "check": null,
+        "inputs": ["gds/**", "info.yaml#project.top_module"],
+        "after": []
+      },
+      {
+        "id": "submit",
+        "label": "Submit on Tiny Tapeout",
+        "mode": "submit",
+        "local": false,
+        "ci": null,
+        "check": null,
+        "inputs": [],
+        "after": [],
+        "url": "https://app.tinytapeout.com/"
       }
-    ],
-    "localStagesPending": true
+    ]
   },
   {
     "id": "gf",
@@ -233,7 +606,11 @@
     "repository": "https://github.com/TinyTapeout/ttgf-verilog-template",
     "summary": "Digital Verilog for the GlobalFoundries 180 shuttle. The largest tile, about 340x160 um.",
     "placeholderTopModule": "tt_um_example",
-    "pinout": { "ui": 8, "uo": 8, "uio": 8 },
+    "pinout": {
+      "ui": 8,
+      "uo": 8,
+      "uio": 8
+    },
     "tiles": {
       "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "3x4", "4x4"],
       "default": "1x1"
@@ -266,42 +643,163 @@
     ],
     "stages": [
       {
+        "id": "spec",
+        "label": "Specification (info.yaml)",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "info-yaml",
+        "inputs": ["info.yaml"],
+        "after": []
+      },
+      {
+        "id": "rtl",
+        "label": "RTL design",
+        "mode": "check",
+        "local": true,
+        "ci": null,
+        "check": "rtl-sources",
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
+      },
+      {
         "id": "rtl-test",
         "label": "RTL simulation",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/test.yaml", "job": "test" }
+        "ci": {
+          "workflow": ".github/workflows/test.yaml",
+          "job": "test"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "test/**",
+          "!test/sim_build/**",
+          "!test/__pycache__/**",
+          "!test/results.xml",
+          "!test/output/**",
+          "!test/gate_level_netlist.v",
+          "!**/*.fst",
+          "!**/*.fst.hier",
+          "!**/*.vcd"
+        ],
+        "after": []
       },
       {
         "id": "harden",
         "label": "Harden to GDS",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "gds"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.tiles",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
       },
       {
         "id": "gl-test",
         "label": "Gate-level test",
+        "mode": "run",
         "local": true,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gl_test" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "gl_test"
+        },
+        "check": null,
+        "inputs": [
+          "test/**",
+          "!test/sim_build/**",
+          "!test/__pycache__/**",
+          "!test/results.xml",
+          "!test/output/**",
+          "!test/gate_level_netlist.v",
+          "!**/*.fst",
+          "!**/*.fst.hier",
+          "!**/*.vcd"
+        ],
+        "after": ["harden"]
+      },
+      {
+        "id": "docs",
+        "label": "Docs check",
+        "mode": "run",
+        "local": true,
+        "ci": {
+          "workflow": ".github/workflows/docs.yaml",
+          "job": "docs"
+        },
+        "check": "docs-text",
+        "inputs": [
+          "info.yaml",
+          "docs/**",
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json"
+        ],
+        "after": []
       },
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
-      },
-      {
-        "id": "docs",
-        "label": "Datasheet",
-        "local": false,
-        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "precheck"
+        },
+        "check": null,
+        "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
+        "after": []
       },
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "mode": "run",
         "local": false,
-        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+        "ci": {
+          "workflow": ".github/workflows/gds.yaml",
+          "job": "viewer"
+        },
+        "check": null,
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "info.yaml#project.tiles",
+          "info.yaml#project.top_module",
+          "info.yaml#project.source_files"
+        ],
+        "after": []
+      },
+      {
+        "id": "submit",
+        "label": "Submit on Tiny Tapeout",
+        "mode": "submit",
+        "local": false,
+        "ci": null,
+        "check": null,
+        "inputs": [],
+        "after": [],
+        "url": "https://app.tinytapeout.com/"
       }
-    ],
-    "localStagesPending": false
+    ]
   }
 ]

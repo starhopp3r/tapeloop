@@ -94,12 +94,6 @@ export async function runWizard(
   }
   template ??= await ui.chooseTemplate(templates);
   if (!template) return undefined;
-  if (template.localStagesPending) {
-    ui.notify(
-      `TapeLoop does not yet run local ${template.kind} stages for ${template.label}; the template's GitHub Actions still check every push.`,
-      "warning",
-    );
-  }
 
   const title = await ask(ui, "Project title", (v) => textFieldProblems("Title", v), {
     preset: preset.title,

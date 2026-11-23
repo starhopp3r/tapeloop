@@ -2,7 +2,7 @@
 
 TapeLoop is a chip design agent for [Tiny Tapeout](https://tinytapeout.com). It is a terminal app built on the [Pi](https://github.com/earendil-works/pi) agent harness. You run `tapeloop`, pick a Tiny Tapeout template, and work with the agent from idea to shuttle submission.
 
-Status: project skeleton. The launcher, the Pi package and the test gates work. Templates, chip tools and skills come in later sessions.
+Status: early. The launcher, the Pi package, the test gates and project creation work. Chip tools and skills come in later sessions.
 
 ## Requirements
 
@@ -25,12 +25,27 @@ Run the launcher from a checkout with `node packages/cli/dist/bin.js` after `npm
 | Command | What it does |
 |---|---|
 | `tapeloop` | Starts Pi's terminal UI with the TapeLoop pack loaded |
-| `tapeloop new` | Lists the templates. Creating a project is not built yet |
+| `tapeloop new [dir]` | Creates a project from a Tiny Tapeout template. In a terminal it opens the template chooser and asks for anything not given as a flag. `tapeloop new --help` lists the flags |
 | `tapeloop doctor` | Checks Node, the installed Pi version against the pin, and the TapeLoop directory |
 | `tapeloop --version` | Prints the TapeLoop and Pi versions |
 | `tapeloop update` | Refuses: TapeLoop never runs Pi's self-update. `update --extensions`, `update <source>` and `update --models` still work |
 
-Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version.
+Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version and `/new-project` creates a project. Pi's own `/new` still starts a new session.
+
+## Creating a project
+
+`tapeloop new` offers the four templates in `data/templates.json`: ihp, sky, sky-analog and gf. [docs/templates.md](docs/templates.md) describes each template and how they differ. You choose a template, enter a title and author, pick one of the template's tile sizes, and name the top module (it must start with `tt_um_`). Then you choose between:
+
+- **Local project.** TapeLoop fetches the template at the commit pinned in `data/versions.json`, removes its history, and makes a fresh git repository with one commit.
+- **GitHub repository.** TapeLoop runs `gh repo create --template` and clones the result. It does this only if the template has not moved since it was pinned. TapeLoop asks before pushing anything.
+
+TapeLoop fills in `info.yaml` (title, author, tiles, top_module) and renames the top module across `src/`, `test/` and `info.yaml`. All of this happens in a scratch directory that is moved into place at the end, so a failure leaves nothing behind. ADR 0002 has the details.
+
+Without a terminal, pass the required flags:
+
+```sh
+tapeloop new my-adder --template sky --title "My Adder" --author "Ada" --top-module tt_um_ada_adder --tiles 1x2
+```
 
 ## How TapeLoop wraps Pi
 
@@ -67,7 +82,8 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 | `packages/tapeloop-pack` | The Pi package: `extensions/` (`core`, `ui`, `eda`, `ci`, `guard`), `skills/`, `prompts/`, `themes/` |
 | `packages/shared` | Plain TypeScript with no Pi imports: pins and template registry parsing, the integration-test switch |
 | `data/versions.json` | The single source of version pins |
-| `data/templates.json` | The template registry |
+| `data/templates.json` | The template registry (versions are in `data/versions.json`) |
+| `docs/templates.md` | Reference for the four templates and their differences |
 | `docs/adr/` | Architecture decision records |
 
 `packages/cli` and `packages/shared` compile to `dist/`. Node will not strip TypeScript types inside `node_modules`, and an installed CLI lives there. Pi loads the pack's TypeScript directly through jiti, so the pack has no build step.
@@ -76,13 +92,13 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 
 `npm test` runs three Vitest projects:
 
-- `unit`: pure functions in `packages/shared` and `packages/cli`.
+- `unit`: `packages/shared`, `packages/cli` and the pack's UI code. Project creation is tested against local git copies of each template (`packages/shared/test/fixtures/templates`) and a fake `gh`.
 - `launcher`: runs the built launcher in a throwaway home directory with an offline test model, and checks the subcommands and that the pack loads in RPC mode.
 - `pi-upgrade-gate`: the checks from ADR 0001 that must pass before any Pi version bump. Run it alone with `npm run test:pi-upgrade-gate`.
 
 Process tests block all network access and use a fake `~/.pi` to prove TapeLoop leaves it alone.
 
-Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`.
+Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates.
 
 ## Updating Pi
 

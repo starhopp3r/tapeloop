@@ -1,13 +1,8 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { TemplateEntry } from "../templates.js";
-import {
-  emptyInfoProblems,
-  readField,
-  readProjectField,
-  setFields,
-  setProjectFields,
-} from "./info-yaml.js";
+import { infoErrors } from "./info.js";
+import { readField, readProjectField, setFields, setProjectFields } from "./info-yaml.js";
 import { textFieldProblems, topModuleProblems } from "./naming.js";
 import { type PinLabels, pinoutProblems } from "./pinout.js";
 
@@ -106,7 +101,7 @@ export interface CustomizeResult {
  */
 export function customizeProject(
   projectDir: string,
-  template: Pick<TemplateEntry, "tiles" | "placeholderTopModule" | "pinout">,
+  template: Pick<TemplateEntry, "id" | "tiles" | "placeholderTopModule" | "pinout">,
   fields: ProjectFields,
 ): CustomizeResult {
   const infoPath = join(projectDir, "info.yaml");
@@ -136,7 +131,7 @@ export function customizeProject(
     }
   }
 
-  verifyCustomized(projectDir, previous, fields);
+  verifyCustomized(projectDir, { ...template, placeholderTopModule: previous }, fields);
   return { previousTopModule: previous, changedFiles: [...changed].sort() };
 }
 
@@ -151,14 +146,16 @@ function projectValues(fields: ProjectFields): Record<string, string> {
 }
 
 /**
- * Throws if info.yaml or the sources do not reflect fields, info.yaml would fail tt-support-tools'
- * check for empty values, or the old name is still used.
+ * Throws if info.yaml or the sources do not reflect fields, info.yaml has any error the info.yaml
+ * validator reports (info.ts: tt-support-tools' rules plus the template's), or the old name is
+ * still used.
  */
 export function verifyCustomized(
   projectDir: string,
-  previous: string,
+  template: Pick<TemplateEntry, "id" | "tiles" | "placeholderTopModule" | "pinout">,
   fields: ProjectFields,
 ): void {
+  const previous = template.placeholderTopModule;
   const info = readFileSync(join(projectDir, "info.yaml"), "utf8");
   const expected: [string, Record<string, string>][] = [
     ["project", projectValues(fields)],
@@ -174,8 +171,8 @@ export function verifyCustomized(
       }
     }
   }
-  const empty = emptyInfoProblems(info);
-  if (empty.length > 0) throw new ProjectError(empty.join(" "));
+  const errors = infoErrors(info, template);
+  if (errors.length > 0) throw new ProjectError(`info.yaml: ${errors.join("; ")}.`);
 
   const declaring = filesDeclaringModule(projectDir, fields.topModule);
   if (declaring.length !== 1) {

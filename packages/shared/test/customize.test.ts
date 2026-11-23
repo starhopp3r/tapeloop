@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   customizeProject,
-  emptyInfoProblems,
+  infoErrors,
   loadTemplates,
   ProjectError,
   readField,
@@ -53,19 +53,21 @@ describe.each(TEMPLATE_IDS)("customizeProject on the %s template fixture", (id) 
     pins: { "ui[0]": "a0", "uo[7]": "carry out", [lastPin]: "last" },
   };
 
-  it("starts from a template info.yaml that tt-support-tools would reject for empty values", () => {
-    expect(emptyInfoProblems(fixtureFile(id, "info.yaml"))).toEqual([
-      "info.yaml project.title is empty.",
-      "info.yaml project.author is empty.",
-      "info.yaml project.description is empty.",
-      "info.yaml pinout names no pin; name at least one.",
+  it("starts from a template info.yaml that tt-support-tools rejects, as docs/templates.md records", () => {
+    // Without a template, only tt-support-tools' rules apply: exactly the four errors its
+    // check_info_yaml reports on every template as shipped.
+    expect(infoErrors(fixtureFile(id, "info.yaml"))).toEqual([
+      "Project title cannot be empty",
+      "Project author cannot be empty",
+      "Project description cannot be empty",
+      "Please fill in the 'pinout' section",
     ]);
   });
 
-  it("leaves no field tt-support-tools rejects when empty", () => {
+  it("leaves no error for the info.yaml validator, with the template's rules", () => {
     const dir = copyFixture(id, tmp.path);
     customizeProject(dir, t, fields);
-    expect(emptyInfoProblems(readFileSync(join(dir, "info.yaml"), "utf8"))).toEqual([]);
+    expect(infoErrors(readFileSync(join(dir, "info.yaml"), "utf8"), t)).toEqual([]);
   });
 
   it("writes the pin labels and leaves the other pins empty", () => {

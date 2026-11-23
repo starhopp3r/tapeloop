@@ -43,24 +43,34 @@ export function formatPinList(pins: PinLabels): string {
     .join(", ");
 }
 
+/**
+ * Problems with one labelled pin: it must be a pin the template connects (for `ua`, one of the first
+ * `analog_pins`), and its label a single line. Shared by the wizard (pinoutProblems) and the
+ * info.yaml validator (info.ts).
+ */
+export function pinProblems(pin: string, label: string, pinout: Record<string, number>): string[] {
+  if (!pinNames(pinout).includes(pin)) {
+    const groups = Object.entries(pinout)
+      .map(([g, n]) => `${g}[0] to ${g}[${n - 1}]`)
+      .join(", ");
+    return [`${pin} is not a pin of this template. Use ${groups}.`];
+  }
+  return textFieldProblems(`The label of ${pin}`, label);
+}
+
 /** Problems with pin labels for a template. An empty list means they are valid. */
 export function pinoutProblems(pins: PinLabels, pinout: Record<string, number>): string[] {
   const entries = Object.entries(pins);
   if (entries.length === 0) {
     return ["Name at least one pin, for example ui[0]=start, uo[0]=done."];
   }
-  const allowed = new Set(pinNames(pinout));
   const problems: string[] = [];
   for (const [pin, label] of entries) {
-    if (!allowed.has(pin)) {
-      const groups = Object.entries(pinout)
-        .map(([g, n]) => `${g}[0] to ${g}[${n - 1}]`)
-        .join(", ");
-      problems.push(`${pin} is not a pin of this template. Use ${groups}.`);
-      continue;
+    // The comma rule belongs to the `pin=label, ...` list syntax, not to info.yaml.
+    if (pinNames(pinout).includes(pin) && label.includes(",")) {
+      problems.push(`The label of ${pin} cannot contain a comma.`);
     }
-    if (label.includes(",")) problems.push(`The label of ${pin} cannot contain a comma.`);
-    problems.push(...textFieldProblems(`The label of ${pin}`, label));
+    problems.push(...pinProblems(pin, label, pinout));
   }
   return problems;
 }

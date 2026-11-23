@@ -92,15 +92,30 @@ export function readSection(text: string, section: string): Record<string, strin
   return out;
 }
 
+/** A scalar info.yaml value: strings are double-quoted, numbers and booleans written plain. */
+export type ScalarValue = string | number | boolean;
+
+function formatScalar(value: ScalarValue): string {
+  if (typeof value === "string") return quoteYaml(value);
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    throw new Error(`cannot write ${value} to info.yaml`);
+  }
+  return String(value);
+}
+
 /**
- * Sets `<section>.<key>` fields to double-quoted strings. A trailing comment keeps its column when
- * the new value fits before it.
+ * Sets `<section>.<key>` scalar fields. Strings are double-quoted. A trailing comment keeps its
+ * column when the new value fits before it.
  */
-export function setFields(text: string, section: string, fields: Record<string, string>): string {
+export function setFields(
+  text: string,
+  section: string,
+  fields: Record<string, ScalarValue>,
+): string {
   const lines = text.split("\n");
   for (const [key, value] of Object.entries(fields)) {
     const f = findField(lines, section, key);
-    const quoted = quoteYaml(value);
+    const quoted = formatScalar(value);
     const head = `${f.indent}${f.key}:${f.gap === "" ? " " : f.gap}${quoted}`;
     let line = head;
     if (f.comment !== "") {
@@ -119,39 +134,50 @@ export function readProjectField(text: string, key: string): string {
 }
 
 /** setFields for the `project:` section. */
-export function setProjectFields(text: string, fields: Record<string, string>): string {
+export function setProjectFields(text: string, fields: Record<string, ScalarValue>): string {
   return setFields(text, "project", fields);
 }
 
 /**
- * The `project:` fields tt-support-tools rejects when empty. Source: `project_info.py`
- * (`ProjectInfo.__init__`), which `tt_tool.py --check-docs` runs from the docs workflow and
- * `project.py` runs before hardening. `wokwi_id` applies only to Wokwi projects, which TapeLoop
- * does not create; `source_files` is a list the templates already fill.
+ * Replaces the items of a block list such as `project.source_files`. Comment lines inside the
+ * list stay where they are; the new items take the place of the first old one, with its indent.
+ * A flow list (`[a, b]`) is rewritten as a flow list.
  */
-export const REQUIRED_PROJECT_FIELDS = ["title", "author", "description", "language"] as const;
-
-/**
- * The problems tt-support-tools' info.yaml check (`project_checks.py`, `check_info_yaml`) reports
- * for empty values: an empty required `project:` field, or a `pinout:` with no pin named
- * (`PinoutSection` with `require_pinout=True`). Other rules (yaml_version, tiles, top_module,
- * clock_hz) hold for the templates as shipped and for every value TapeLoop writes.
- */
-export function emptyInfoProblems(text: string): string[] {
-  const problems: string[] = [];
-  for (const key of REQUIRED_PROJECT_FIELDS) {
-    let value: string;
-    try {
-      value = readProjectField(text, key);
-    } catch {
-      problems.push(`info.yaml has no project.${key}.`);
+export function setList(text: string, section: string, key: string, items: string[]): string {
+  const lines = text.split("\n");
+  const f = findField(lines, section, key);
+  if (f.value.startsWith("[")) {
+    return setFieldRaw(lines, f, `[${items.map(quoteYaml).join(", ")}]`);
+  }
+  if (f.value !== "") throw new Error(`info.yaml \`${section}.${key}\` is not a list`);
+  let end = f.index + 1;
+  const itemLines: number[] = [];
+  while (end < lines.length) {
+    const line = lines[end] as string;
+    const indent = /^( *)\S/.exec(line)?.[1];
+    if (indent === undefined) {
+      end++;
       continue;
     }
-    if (value === "") problems.push(`info.yaml project.${key} is empty.`);
+    if (indent.length < f.indent.length) break;
+    if (indent.length === f.indent.length && !line.trimStart().startsWith("-")) break;
+    if (line.trimStart().startsWith("-")) itemLines.push(end);
+    else if (!line.trimStart().startsWith("#")) break;
+    end++;
   }
-  const pins = Object.values(readSection(text, "pinout"));
-  if (!pins.some((label) => label !== "")) {
-    problems.push("info.yaml pinout names no pin; name at least one.");
-  }
-  return problems;
+  const first = itemLines[0];
+  const itemIndent =
+    first === undefined ? `${f.indent}  ` : (/^( *)-/.exec(lines[first] as string)?.[1] ?? "");
+  const fresh = items.map((item) => `${itemIndent}- ${quoteYaml(item)}`);
+  const at = first ?? f.index + 1;
+  const kept = lines.filter((_, i) => !itemLines.includes(i));
+  const insertAt = at - itemLines.filter((i) => i < at).length;
+  kept.splice(insertAt, 0, ...fresh);
+  return kept.join("\n");
+}
+
+function setFieldRaw(lines: string[], f: FieldLine, raw: string): string {
+  const head = `${f.indent}${f.key}:${f.gap === "" ? " " : f.gap}${raw}`;
+  lines[f.index] = f.comment === "" ? head : `${head} ${f.comment}`;
+  return lines.join("\n");
 }

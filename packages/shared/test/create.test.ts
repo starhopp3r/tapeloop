@@ -12,13 +12,15 @@ import {
   readProjectField,
   type Template,
 } from "../src/index.ts";
-import { git, isolateGit, localTemplate, makeTemplateRepo, tempDir } from "./helpers.ts";
+import { fakeGh, git, isolateGit, localTemplate, makeTemplateRepo, tempDir } from "./helpers.ts";
 
 const fields = {
   title: "Adder",
   author: "Octo Cat",
+  description: "Adds two 4-bit numbers",
   tiles: "1x2",
   topModule: "tt_um_octocat_adder",
+  pins: { "ui[0]": "a0", "uo[0]": "sum0" },
 };
 
 let tmp: ReturnType<typeof tempDir>;
@@ -147,64 +149,62 @@ describe("createProject, when the template moved upstream", { timeout: 30_000 },
     expect(existsSync(join(created.dir, "NEWS"))).toBe(false);
   });
 
-  it("refuses the GitHub path, which would copy the newer files", async () => {
-    const calls: string[][] = [];
-    const run: Runner = (c, a, o) => {
-      calls.push([c, ...a]);
-      return defaultRunner(c, a, o);
-    };
+  it("falls back to an empty GitHub repository and pushes the pinned project only on request", async () => {
+    const remote = join(tmp.path, `remote-${n++}`);
+    mkdirSync(remote);
+    const gh = fakeGh(remote, moved.dir);
+    const created = await createProject(
+      request({ template: pinned, github: { repo: "adder", visibility: "public" } }),
+      { run: gh.run },
+    );
+    expect(gh.calls.map((c) => c.slice(0, 2).join(" "))).toEqual(["auth status", "repo create"]);
+    expect(gh.calls[1]).toEqual([
+      "repo",
+      "create",
+      "adder",
+      "--public",
+      "--description",
+      fields.description,
+      "--source",
+      expect.stringMatching(/\.tapeloop-new-adder-.*\/project$/),
+      "--remote",
+      "origin",
+    ]);
+    expect(created.githubMode).toBe("empty");
+    expect(created.githubUrl).toBe("https://github.com/octocat/adder");
+    expect(created.warnings.join(" ")).toMatch(/created empty.*pushed to it only when you confirm/);
+    expect(existsSync(join(created.dir, "NEWS"))).toBe(false);
+    expect(git(created.dir, "rev-list", "--count", "HEAD")).toBe("1");
+    expect(entries(work)).toEqual(["adder"]);
+    // Nothing pushed yet: the repository is empty.
+    expect(git(gh.bare, "for-each-ref")).toBe("");
+    expect(createdSummary(created, work).join("\n")).toMatch(
+      /adder \(empty\)\. The project's first commit is not pushed; push it with: cd adder && git push -u origin HEAD/,
+    );
+
+    await pushProject(created.dir);
+    expect(git(gh.bare, "rev-parse", "main")).toBe(git(created.dir, "rev-parse", "HEAD"));
+    expect(git(created.dir, "rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/main");
+  });
+
+  it("creates no repository when a local step fails first", async () => {
+    const remote = join(tmp.path, `remote-${n++}`);
+    mkdirSync(remote);
+    const gh = fakeGh(remote, moved.dir);
+    const run: Runner = (c, a, o) =>
+      c === "git" && a[0] === "add"
+        ? Promise.resolve({ code: 1, stdout: "", stderr: "disk full" })
+        : gh.run(c, a, o);
     await expect(
       createProject(
         request({ template: pinned, github: { repo: "adder", visibility: "private" } }),
-        {
-          run,
-        },
+        { run },
       ),
-    ).rejects.toThrow(/will not create the repository/);
-    expect(calls.some((c) => c[0] === "gh")).toBe(false);
+    ).rejects.toThrow(/disk full/);
+    expect(gh.calls.filter((c) => c[1] === "create")).toEqual([]);
     expect(entries(work)).toEqual([]);
   });
 });
-
-/**
- * A fake gh: `repo create --template` makes a bare repository holding the template's files as one
- * new commit (as GitHub does), and `repo clone` clones it. Everything else is real git.
- */
-function fakeGh(root: string, options: { emptyClones?: number; filesFrom?: string } = {}) {
-  const calls: string[][] = [];
-  let emptyClones = options.emptyClones ?? 0;
-  const bare = join(root, "remote.git");
-  const run: Runner = async (c, a, o) => {
-    if (c !== "gh") return defaultRunner(c, a, o);
-    calls.push(a);
-    if (a[0] === "auth") return { code: 0, stdout: "", stderr: "" };
-    if (a[0] === "repo" && a[1] === "create") {
-      const seed = join(root, "seed");
-      git(root, "clone", "-q", options.filesFrom ?? upstream.dir, seed);
-      git(seed, "checkout", "-q", "--orphan", "generated");
-      git(seed, "commit", "-q", "-m", "Initial commit");
-      git(root, "clone", "-q", "--bare", "--branch", "generated", seed, bare);
-      git(bare, "symbolic-ref", "HEAD", "refs/heads/generated");
-      return { code: 0, stdout: `https://github.com/octocat/${a[2]}\n`, stderr: "" };
-    }
-    if (a[0] === "repo" && a[1] === "clone") {
-      const dest = a[3] as string;
-      if (emptyClones > 0) {
-        emptyClones--;
-        mkdirSync(dest, { recursive: true });
-        git(dest, "init", "-q");
-        return {
-          code: 0,
-          stdout: "",
-          stderr: "warning: You appear to have cloned an empty repository.",
-        };
-      }
-      return defaultRunner("git", ["clone", "-q", bare, dest]);
-    }
-    return { code: 1, stdout: "", stderr: `unexpected gh ${a.join(" ")}` };
-  };
-  return { run, calls, bare };
-}
 
 describe("createProject, GitHub", { timeout: 30_000 }, () => {
   let remote: string;
@@ -214,7 +214,7 @@ describe("createProject, GitHub", { timeout: 30_000 }, () => {
   });
 
   it("creates the repository from the template, checks it and commits on top without pushing", async () => {
-    const gh = fakeGh(remote, { emptyClones: 1 });
+    const gh = fakeGh(remote, upstream.dir, { emptyClones: 1 });
     const created = await createProject(
       request({ github: { repo: "adder", visibility: "public" } }),
       { run: gh.run, sleep: async () => {} },
@@ -223,10 +223,13 @@ describe("createProject, GitHub", { timeout: 30_000 }, () => {
       "repo",
       "create",
       "adder",
+      "--public",
       "--template",
       template.githubRepo,
-      "--public",
+      "--description",
+      fields.description,
     ]);
+    expect(created.githubMode).toBe("template");
     expect(gh.calls.filter((c) => c[1] === "clone")).toHaveLength(2);
     expect(created.githubUrl).toBe("https://github.com/octocat/adder");
     expect(git(created.dir, "rev-list", "--count", "HEAD")).toBe("2");
@@ -235,7 +238,7 @@ describe("createProject, GitHub", { timeout: 30_000 }, () => {
     expect(git(gh.bare, "rev-list", "--count", "HEAD")).toBe("1");
     expect(entries(work)).toEqual(["adder"]);
     expect(createdSummary(created, work).join("\n")).toMatch(
-      /not pushed; push it with: cd adder && git push origin HEAD/,
+      /adder\. The project's first commit is not pushed; push it with: cd adder && git push -u origin HEAD/,
     );
 
     await pushProject(created.dir);
@@ -245,7 +248,7 @@ describe("createProject, GitHub", { timeout: 30_000 }, () => {
 
   it("stops if the generated repository's files differ from the pin", async () => {
     const other = makeTemplateRepo("gf", join(tmp.path, `other-${n++}`));
-    const gh = fakeGh(remote, { filesFrom: other.dir });
+    const gh = fakeGh(remote, other.dir);
     await expect(
       createProject(request({ github: { repo: "adder", visibility: "private" } }), { run: gh.run }),
     ).rejects.toThrow(/differ from the pinned commit.*still exists on GitHub/);
@@ -253,7 +256,7 @@ describe("createProject, GitHub", { timeout: 30_000 }, () => {
   });
 
   it("gives up after the clone attempts and says the repository exists", async () => {
-    const gh = fakeGh(remote, { emptyClones: 99 });
+    const gh = fakeGh(remote, upstream.dir, { emptyClones: 99 });
     await expect(
       createProject(request({ github: { repo: "adder", visibility: "private" } }), {
         run: gh.run,

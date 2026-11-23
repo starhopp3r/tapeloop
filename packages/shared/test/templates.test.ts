@@ -1,7 +1,15 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { joinPins, loadTemplates, parsePins, parseTemplateRegistry } from "../src/index.ts";
+import {
+  joinPins,
+  loadTemplates,
+  parsePins,
+  parseTemplateRegistry,
+  pinNames,
+  readProjectField,
+  readSection,
+} from "../src/index.ts";
 import { fixtureDir, fixtureFile, fixtureManifest, TEMPLATE_IDS } from "./helpers.ts";
 
 const entry = {
@@ -12,6 +20,7 @@ const entry = {
   repository: "https://github.com/TinyTapeout/ttsky-verilog-template",
   summary: "Digital Verilog.",
   placeholderTopModule: "tt_um_example",
+  pinout: { ui: 8, uo: 8, uio: 8 },
   tiles: { allowed: ["1x1", "1x2"], default: "1x1" },
   workflows: [
     {
@@ -129,6 +138,12 @@ describe("parseTemplateRegistry", () => {
     );
   });
 
+  it("rejects a malformed pinout", () => {
+    for (const pinout of [{}, { ui: 0 }, { ui: 1.5 }, { "u-i": 8 }, null]) {
+      expect(() => parseTemplateRegistry([{ ...entry, pinout }])).toThrow(/pinout/);
+    }
+  });
+
   it("rejects a non-array registry", () => {
     expect(() => parseTemplateRegistry({})).toThrow(/array/);
   });
@@ -222,6 +237,18 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
     expect(fixtureFile(id, "info.yaml")).toMatch(
       new RegExp(`^\\s+top_module:\\s+"${t.placeholderTopModule}"`, "m"),
     );
+  });
+
+  it("lists pins that are keys of info.yaml's pinout, and only the connected analog pins", () => {
+    const info = fixtureFile(id, "info.yaml");
+    const keys = Object.keys(readSection(info, "pinout"));
+    const names = pinNames(t.pinout);
+    for (const name of names) expect(keys).toContain(name);
+    // Digital templates have no analog_pins field (tt-support-tools defaults it to 0).
+    const analog = /analog_pins:/.test(info) ? Number(readProjectField(info, "analog_pins")) : 0;
+    expect(names.filter((p) => p.startsWith("ua["))).toHaveLength(analog);
+    // Every non-analog pin in info.yaml is offered.
+    expect(keys.filter((k) => !k.startsWith("ua[") && !names.includes(k))).toEqual([]);
   });
 
   it("has a kind that matches info.yaml's language", () => {

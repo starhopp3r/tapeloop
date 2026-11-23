@@ -39,7 +39,7 @@ describe("runNew", () => {
     const s = env();
     expect(await runNew(["--template", "sky"], s.e)).toBe(2);
     expect(s.err[0]).toBe(
-      "tapeloop new: missing --title, --author, --top-module. Run it in a terminal to be asked, or pass them as flags.",
+      "tapeloop new: missing --title, --author, --description, --top-module, --pins. Run it in a terminal to be asked, or pass them as flags.",
     );
     expect(s.launched).toEqual([]);
   });
@@ -62,8 +62,12 @@ describe("runNew", () => {
         "T",
         "--author",
         "A",
+        "--description",
+        "D",
         "--top-module",
         "adder",
+        "--pins",
+        "uo[0]=q",
       ],
       s.e,
     );
@@ -74,7 +78,20 @@ describe("runNew", () => {
   it("reports an unknown template", async () => {
     const s = env();
     const code = await runNew(
-      ["--template", "nope", "--title", "T", "--author", "A", "--top-module", "tt_um_t"],
+      [
+        "--template",
+        "nope",
+        "--title",
+        "T",
+        "--author",
+        "A",
+        "--description",
+        "D",
+        "--top-module",
+        "tt_um_t",
+        "--pins",
+        "uo[0]=q",
+      ],
       s.e,
     );
     expect(code).toBe(2);

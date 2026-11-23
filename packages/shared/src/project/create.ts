@@ -24,9 +24,20 @@ export interface ProjectRequest {
   fields: ProjectFields;
   /** Where the project ends up. Must not exist, or be an empty directory. */
   targetDir: string;
-  /** Create a GitHub repository from the template with `gh repo create --template`. */
+  /**
+   * Also create a GitHub repository: from the template with `gh repo create --template` while the
+   * template's upstream HEAD equals the pin, otherwise an empty one (see GithubMode).
+   */
   github?: GithubTarget;
 }
+
+/**
+ * How the GitHub repository was made. "template": `gh repo create --template`, cloned and checked
+ * against the pin, so the project's commit sits on top of GitHub's initial commit. "empty": the
+ * template had moved past the pin, which `--template` cannot select, so the repository is created
+ * empty and the local project (pinned commit, fresh history) is its first push.
+ */
+export type GithubMode = "template" | "empty";
 
 export interface CreatedProject {
   dir: string;
@@ -38,6 +49,7 @@ export interface CreatedProject {
   committed: boolean;
   /** The new repository's URL, for GitHub projects. Nothing has been pushed to it. */
   githubUrl?: string;
+  githubMode?: GithubMode;
   warnings: string[];
 }
 
@@ -118,34 +130,45 @@ async function fetchPinned(run: Runner, template: Template, work: string): Promi
   await git(run, ["init", "-q", "--initial-branch=main"], work);
 }
 
-/** `gh repo create --template`, then clone the new repository and check it matches the pin. */
-async function createOnGithub(
-  run: Runner,
-  template: Template,
-  target: GithubTarget,
-  work: string,
-  deps: Required<Pick<CreateDeps, "sleep" | "cloneAttempts" | "log">>,
-): Promise<string> {
+async function checkGh(run: Runner): Promise<void> {
   const auth = await run("gh", ["auth", "status"]);
   if (auth.code === 127)
     throw new ProjectError("The GitHub CLI (gh) is not installed. See https://cli.github.com.");
   if (auth.code !== 0)
     throw new ProjectError("The GitHub CLI is not signed in. Run `gh auth login`, then try again.");
+}
 
-  deps.log(`Creating GitHub repository ${target.repo} from ${template.githubRepo}`);
+/** Runs `gh repo create` with the given arguments and returns the new repository's URL. */
+async function ghRepoCreate(run: Runner, target: GithubTarget, args: string[]): Promise<string> {
   const created = await run("gh", [
     "repo",
     "create",
     target.repo,
-    "--template",
-    template.githubRepo,
     `--${target.visibility}`,
+    ...args,
   ]);
   if (created.code !== 0) {
     throw new ProjectError(`gh repo create failed: ${(created.stderr || created.stdout).trim()}`);
   }
-  const url =
-    /https:\/\/github\.com\/\S+/.exec(created.stdout)?.[0]?.replace(/\.git$/, "") ?? target.repo;
+  const printed = /https:\/\/github\.com\/\S+/.exec(`${created.stdout}\n${created.stderr}`)?.[0];
+  return printed?.replace(/\.git$/, "") ?? target.repo;
+}
+
+/** `gh repo create --template`, then clone the new repository and check it matches the pin. */
+async function createOnGithub(
+  run: Runner,
+  req: ProjectRequest & { github: GithubTarget },
+  work: string,
+  deps: Required<Pick<CreateDeps, "sleep" | "cloneAttempts" | "log">>,
+): Promise<string> {
+  const { template, github: target } = req;
+  deps.log(`Creating GitHub repository ${target.repo} from ${template.githubRepo}`);
+  const url = await ghRepoCreate(run, target, [
+    "--template",
+    template.githubRepo,
+    "--description",
+    req.fields.description,
+  ]);
 
   // GitHub fills a repository created from a template asynchronously, so the first clone can be
   // empty. Retry until HEAD exists.
@@ -181,6 +204,27 @@ async function createOnGithub(
 }
 
 /**
+ * Creates an empty repository with the local project as its source: gh adds it as the `origin`
+ * remote and pushes nothing.
+ */
+async function createEmptyOnGithub(
+  run: Runner,
+  req: ProjectRequest & { github: GithubTarget },
+  work: string,
+  log: (line: string) => void,
+): Promise<string> {
+  log(`Creating empty GitHub repository ${req.github.repo}`);
+  return ghRepoCreate(run, req.github, [
+    "--description",
+    req.fields.description,
+    "--source",
+    work,
+    "--remote",
+    "origin",
+  ]);
+}
+
+/**
  * Creates a project from a template. All work happens in a scratch directory next to the target,
  * which is renamed into place only after every step succeeded, so a failure never leaves a
  * half-renamed project. The scratch directory is removed either way.
@@ -199,18 +243,22 @@ export async function createProject(
   if (problems.length > 0) throw new ProjectError(problems.join(" "));
 
   const warnings: string[] = [];
+  if (req.github) await checkGh(run);
   log(`Checking ${template.githubRepo} upstream`);
   const head = await upstreamHead(run, template.repository);
+  let mode: GithubMode = "template";
   if (head === undefined) {
     warnings.push(`Could not read ${template.repository}. Check your network connection.`);
   } else if (head !== template.pin.commit) {
     const moved = `${template.githubRepo} has changed since TapeLoop pinned ${short(template.pin.commit)} (upstream is now ${short(head)}): ${compareUrl(template, head)}`;
     if (req.github) {
-      throw new ProjectError(
-        `${moved}. gh repo create --template copies the latest files, not the pinned commit, so TapeLoop will not create the repository. Create a local project instead (it uses the pinned commit), then push it to a new repository yourself.`,
+      mode = "empty";
+      warnings.push(
+        `${moved}. gh repo create --template copies the latest files, not the pinned commit, so the GitHub repository is created empty and the project, at the pinned commit, is pushed to it only when you confirm.`,
       );
+    } else {
+      warnings.push(`${moved}. The new project uses the pinned commit.`);
     }
-    warnings.push(`${moved}. The new project uses the pinned commit.`);
   }
 
   const parent = dirname(targetDir);
@@ -219,8 +267,9 @@ export async function createProject(
   const work = join(scratch, "project");
   try {
     let githubUrl: string | undefined;
-    if (req.github) {
-      githubUrl = await createOnGithub(run, template, req.github, work, {
+    const github = req.github ? { ...req, github: req.github } : undefined;
+    if (github && mode === "template") {
+      githubUrl = await createOnGithub(run, github, work, {
         sleep,
         log,
         cloneAttempts: deps.cloneAttempts ?? 5,
@@ -241,6 +290,8 @@ export async function createProject(
         "Git could not commit (set user.name and user.email with git config). The files are staged; commit them yourself.",
       );
     }
+    // Last network step, so a local failure never leaves an empty repository behind.
+    if (github && mode === "empty") githubUrl = await createEmptyOnGithub(run, github, work, log);
 
     // rename() replaces an empty directory atomically on POSIX.
     renameSync(work, targetDir);
@@ -252,7 +303,7 @@ export async function createProject(
       previousTopModule: custom.previousTopModule,
       changedFiles: custom.changedFiles,
       committed,
-      ...(githubUrl === undefined ? {} : { githubUrl }),
+      ...(githubUrl === undefined ? {} : { githubUrl, githubMode: mode }),
       warnings,
     };
   } finally {
@@ -260,9 +311,11 @@ export async function createProject(
   }
 }
 
+export const PUSH_COMMAND = "git push -u origin HEAD";
+
 /** Pushes the project's first commit to its GitHub repository. Call only after the user confirms. */
 export async function pushProject(dir: string, run: Runner = defaultRunner): Promise<void> {
-  await git(run, ["push", "-q", "origin", "HEAD"], dir, "git push");
+  await git(run, ["push", "-q", "-u", "origin", "HEAD"], dir, "git push");
 }
 
 /** What to tell the user after createProject, one line per entry. */
@@ -278,7 +331,7 @@ export function createdSummary(created: CreatedProject, cwd: string, pushed = fa
     lines.push(
       pushed
         ? `GitHub repository: ${created.githubUrl} (first commit pushed).`
-        : `GitHub repository: ${created.githubUrl}. The project's first commit is not pushed; push it with: cd ${cd} && git push origin HEAD`,
+        : `GitHub repository: ${created.githubUrl}${created.githubMode === "empty" ? " (empty)" : ""}. The project's first commit is not pushed; push it with: cd ${cd} && ${PUSH_COMMAND}`,
     );
   }
   lines.push(`Next: cd ${cd} && tapeloop`);

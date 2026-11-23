@@ -7,6 +7,7 @@
     "repository": "https://github.com/TinyTapeout/ttihp-verilog-template",
     "summary": "Digital Verilog for the IHP shuttle. Offers the most tile sizes, up to 8x4.",
     "placeholderTopModule": "tt_um_example",
+    "pinout": { "ui": 8, "uo": 8, "uio": 8 },
     "tiles": {
       "allowed": [
         "1x1",
@@ -98,6 +99,7 @@
     "repository": "https://github.com/TinyTapeout/ttsky-verilog-template",
     "summary": "Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.",
     "placeholderTopModule": "tt_um_example",
+    "pinout": { "ui": 8, "uo": 8, "uio": 8 },
     "tiles": {
       "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "6x2", "8x2"],
       "default": "1x1"
@@ -176,6 +178,7 @@
     "repository": "https://github.com/TinyTapeout/ttsky-analog-template",
     "summary": "Analog or mixed-signal layout you draw yourself, in Magic, for the SkyWater 130 shuttle. 1x2 or 2x2 tiles, up to 6 analog pins.",
     "placeholderTopModule": "tt_um_example",
+    "pinout": { "ui": 8, "uo": 8, "uio": 8, "ua": 2 },
     "tiles": {
       "allowed": ["1x2", "2x2"],
       "default": "1x2"
@@ -230,6 +233,7 @@
     "repository": "https://github.com/TinyTapeout/ttgf-verilog-template",
     "summary": "Digital Verilog for the GlobalFoundries 180 shuttle. The largest tile, about 340x160 um.",
     "placeholderTopModule": "tt_um_example",
+    "pinout": { "ui": 8, "uo": 8, "uio": 8 },
     "tiles": {
       "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "3x4", "4x4"],
       "default": "1x1"

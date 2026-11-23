@@ -27,7 +27,9 @@ describe("TapeLoop's own subcommands", () => {
   it("new without a terminal lists the missing flags and creates nothing", async () => {
     const r = await runLauncher(sb, ["new", "--template", "sky"]);
     expect(r.code).toBe(2);
-    expect(r.stderr).toContain("tapeloop new: missing --title, --author, --top-module.");
+    expect(r.stderr).toContain(
+      "tapeloop new: missing --title, --author, --description, --top-module, --pins.",
+    );
     expect(readdirSync(sb.cwd)).toEqual([]);
   });
 

@@ -163,3 +163,9 @@ The project owner chose Candidate A on 2026-11-23, after reviewing this spike.
   - whether to ask upstream to make the fact 8 strings use `APP_NAME`, which would help both routes.
 - The user's projects get a `.tapeloop/` project directory, and Pi's project trust prompt reads `.tapeloop`.
 - If a future Pi release reads `package.json` lazily or removes `main()`, use the symlinked identity directory fallback described under Candidate A, or reopen this ADR.
+
+## Corrections
+
+Factual corrections only. The decision above is unchanged.
+
+- 2026-11-23: Licence obligations, option A, says "npm installs Pi with its own `LICENSE`". That is wrong for 1.6.0. The installed `@earendil-works/pi-coding-agent@1.6.0` package has no `LICENSE` file. It declares the licence only as `"license": "MIT"` in its `package.json`. TapeLoop's `NOTICE` carries Pi's copyright line, "Copyright (c) 2025 Mario Zechner".

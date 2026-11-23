@@ -7,6 +7,7 @@ An ADR records one significant decision: what we chose, why, and what it costs. 
 - One decision per file, named `NNNN-short-title.md`, with a four-digit number that is never reused (`0001-wrap-pi-as-tapeloop-cli.md`).
 - Numbers go up in the order decisions are made. `0001` is reserved for the mechanism TapeLoop uses to wrap and brand Pi.
 - Do not rewrite an accepted ADR. To change a decision, write a new ADR and set the old one's status to `Superseded by NNNN`.
+- To correct a fact in an accepted ADR without changing its decision, add a dated entry to a `## Corrections` section at the end of that ADR. Leave the original text as it is. A changed decision still needs a new ADR.
 
 ## Template
 

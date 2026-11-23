@@ -1,0 +1,330 @@
+/**
+ * `tapeloop doctor --check-pins`: has upstream moved since data/versions.json was verified?
+ *
+ * It reads, over the network:
+ * - https://tinytapeout.com/guides/local-hardening/, step 4: `export PDK=…` and
+ *   `export LIBRELANE_TAG=…` per PDK, and the tt-gds-action file the guide points to for the
+ *   current values ("look at the default value for the input called librelane-version");
+ * - that action.yml on tt-gds-action's main branch, and again at each template's pinned shuttle
+ *   ref, for the LibreLane version the action installs per PDK;
+ * - precheck/action.yml at the shuttle ref, for the PDK version precheck installs;
+ * - each template repository's HEAD, and its gds.yaml there, for a new commit, shuttle or PDK.
+ *
+ * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
+ */
+import type { Runner } from "../project/run.js";
+import type { Template } from "../templates.js";
+
+export const HARDENING_GUIDE_URL = "https://tinytapeout.com/guides/local-hardening/";
+export const GDS_ACTION_REPO = "TinyTapeout/tt-gds-action";
+
+export type FetchText = (url: string) => Promise<string>;
+
+export interface PinFinding {
+  template: string | null;
+  /** "info": worth knowing, nothing to act on yet (a newer shuttle ref the template does not use). */
+  status: "ok" | "warn" | "info";
+  message: string;
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+/** The page's text with tags removed, one line per source line. */
+export function htmlText(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/g, "")
+      .replace(/<br\s*\/?>/g, "\n")
+      .replace(/<\/(pre|p|div|li|h\d|tr|td|code)>/g, "\n")
+      .replace(/<[^>]+>/g, ""),
+  );
+}
+
+export interface GuideFacts {
+  /** PDK name to the LIBRELANE_TAG the guide exports with it. */
+  librelane: Record<string, string>;
+  /** The tt-gds-action file the guide names for current values, when it links one. */
+  actionUrl?: string;
+}
+
+/** Reads step 4 of the hardening guide. */
+export function parseGuide(html: string): GuideFacts {
+  const text = htmlText(html);
+  const librelane: Record<string, string> = {};
+  const re = /export\s+PDK=([A-Za-z0-9-]+)\s+export\s+LIBRELANE_TAG=([0-9A-Za-z.]+)/g;
+  for (const m of text.matchAll(re)) librelane[m[1] as string] = m[2] as string;
+  const link =
+    /href="(https:\/\/github\.com\/TinyTapeout\/tt-gds-action\/blob\/[^"#]+\/action\.yml)/.exec(
+      html,
+    );
+  return { librelane, ...(link ? { actionUrl: link[1] as string } : {}) };
+}
+
+/** github.com/<o>/<r>/blob/<ref>/<path> to raw.githubusercontent.com. */
+export function rawGithubUrl(blobUrl: string): string {
+  return blobUrl.replace(
+    /^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//,
+    "https://raw.githubusercontent.com/$1/",
+  );
+}
+
+export interface ActionDefaults {
+  /** The `librelane-version` input's default, when not empty. */
+  inputDefault?: string;
+  /** PDK-specific defaults from the action's "PDK-specific overrides" shell. */
+  byPdk: Record<string, string>;
+  /** The `else` branch: every other PDK. */
+  otherwise?: string;
+}
+
+/**
+ * The LibreLane version tt-gds-action installs, per PDK. The action sets it in shell:
+ * `if [ "$PDK" == "ihp-sg13cmos5l" ]; then LIBRELANE_VERSION="3.1.0.dev4" else LIBRELANE_VERSION="3.0.14" fi`,
+ * inside `if [ -z "$LIBRELANE_VERSION" ]`. Older refs set the input's default instead.
+ */
+export function parseActionDefaults(yml: string): ActionDefaults {
+  const out: ActionDefaults = { byPdk: {} };
+  const input = /librelane-version:[\s\S]*?default:\s*'([^']*)'/.exec(yml);
+  if (input?.[1]) out.inputDefault = input[1];
+  const lines = yml.split("\n");
+  let pdks: string[] | null = null;
+  let inElse = false;
+  for (const line of lines) {
+    const cond =
+      /^\s*(?:el)?if \[ "\$PDK" == "([^"]+)" \](?:\s*\|\|\s*\[ "\$PDK" == "([^"]+)" \])?/.exec(
+        line,
+      );
+    if (cond) {
+      pdks = [cond[1], cond[2]].filter((x): x is string => Boolean(x));
+      inElse = false;
+      continue;
+    }
+    if (/^\s*else\s*$/.test(line)) {
+      pdks = null;
+      inElse = true;
+      continue;
+    }
+    if (/^\s*fi\s*$/.test(line)) {
+      pdks = null;
+      inElse = false;
+      continue;
+    }
+    const set = /^\s*LIBRELANE_VERSION="([^"$]+)"/.exec(line);
+    if (set) {
+      if (pdks) for (const p of pdks) out.byPdk[p] = set[1] as string;
+      else if (inElse) out.otherwise = set[1] as string;
+    }
+  }
+  return out;
+}
+
+export function actionLibrelane(d: ActionDefaults, pdk: string): string | undefined {
+  return d.byPdk[pdk] ?? d.otherwise ?? d.inputDefault;
+}
+
+/** PDK name to PDK_VERSION in precheck/action.yml. */
+export function parsePrecheckPdks(yml: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  let pdk: string | undefined;
+  for (const line of yml.split("\n")) {
+    const cond = /if \[ "\$PDK" == "([^"]+)" \]/.exec(line);
+    if (cond) {
+      pdk = cond[1];
+      continue;
+    }
+    const v = /PDK_VERSION="([0-9a-f]{40})"/.exec(line);
+    if (v && pdk) {
+      out[pdk] = v[1] as string;
+      pdk = undefined;
+    }
+  }
+  return out;
+}
+
+/** The tt-gds-action ref and `pdk:` input in a template's gds.yaml. */
+export function parseGdsWorkflow(yml: string): { ref?: string; pdk?: string } {
+  const ref = /TinyTapeout\/tt-gds-action(?:\/[A-Za-z_]+)?@([A-Za-z0-9._-]+)/.exec(yml)?.[1];
+  const pdk = /^\s*pdk:\s*([A-Za-z0-9-]+)/m.exec(yml)?.[1];
+  return { ...(ref ? { ref } : {}), ...(pdk ? { pdk } : {}) };
+}
+
+export interface PinsCheckDeps {
+  fetchText: FetchText;
+  run: Runner;
+}
+
+async function tryFetch(fetchText: FetchText, url: string): Promise<string | Error> {
+  try {
+    return await fetchText(url);
+  } catch (err) {
+    return err instanceof Error ? err : new Error(String(err));
+  }
+}
+
+/** Compares the pins with upstream. Network failures become findings, never exceptions. */
+export async function checkPins(
+  templates: readonly Template[],
+  deps: PinsCheckDeps,
+): Promise<PinFinding[]> {
+  const findings: PinFinding[] = [];
+  const warn = (template: string | null, message: string) =>
+    findings.push({ template, status: "warn", message });
+  const ok = (template: string | null, message: string) =>
+    findings.push({ template, status: "ok", message });
+
+  const guideHtml = await tryFetch(deps.fetchText, HARDENING_GUIDE_URL);
+  let guide: GuideFacts | undefined;
+  if (guideHtml instanceof Error)
+    warn(null, `Could not read ${HARDENING_GUIDE_URL}: ${guideHtml.message}`);
+  else guide = parseGuide(guideHtml);
+
+  const actionUrl = guide?.actionUrl
+    ? rawGithubUrl(guide.actionUrl)
+    : `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/main/action.yml`;
+  const mainYml = await tryFetch(deps.fetchText, actionUrl);
+  let mainDefaults: ActionDefaults | undefined;
+  if (mainYml instanceof Error) warn(null, `Could not read ${actionUrl}: ${mainYml.message}`);
+  else mainDefaults = parseActionDefaults(mainYml);
+
+  const info = (template: string | null, message: string) =>
+    findings.push({ template, status: "info", message });
+  // Newer shuttle refs of tt-gds-action in each pinned series (ttsky26d -> ttsky26e).
+  const tags = await deps.run(
+    "git",
+    ["ls-remote", "--tags", `https://github.com/${GDS_ACTION_REPO}`],
+    { timeoutMs: 30_000 },
+  );
+  const refs = [...tags.stdout.matchAll(/refs\/tags\/([A-Za-z0-9._-]+?)(?:\^\{\})?$/gm)].map(
+    (m) => m[1] as string,
+  );
+  const newer = (shuttle: string) => {
+    const series = /^([a-z]+)\d/.exec(shuttle)?.[1];
+    return [...new Set(refs)]
+      .filter((r) => series && r.startsWith(series) && r.length === shuttle.length && r > shuttle)
+      .sort();
+  };
+
+  const refCache = new Map<
+    string,
+    { action: ActionDefaults | Error; precheck: Record<string, string> | Error }
+  >();
+  for (const t of templates) {
+    const pin = t.pin;
+    // The guide.
+    if (guide) {
+      const g = guide.librelane[pin.pdk];
+      if (!pin.librelane) {
+        // Analog templates install no LibreLane.
+      } else if (g === undefined) {
+        warn(
+          t.id,
+          `The hardening guide no longer lists ${pin.pdk}; it lists ${Object.keys(guide.librelane).join(", ") || "no PDK"}.`,
+        );
+      } else if (g !== pin.librelane) {
+        warn(
+          t.id,
+          `The hardening guide says LIBRELANE_TAG=${g} for ${pin.pdk}; the pin is ${pin.librelane}.`,
+        );
+      } else {
+        ok(t.id, `The hardening guide agrees: ${pin.pdk} with LibreLane ${g}.`);
+      }
+    }
+    // tt-gds-action main.
+    if (mainDefaults && pin.librelane) {
+      const v = actionLibrelane(mainDefaults, pin.pdk);
+      if (v !== pin.librelane) {
+        warn(
+          t.id,
+          `tt-gds-action main installs LibreLane ${v ?? "(none found)"} for ${pin.pdk}; the pin is ${pin.librelane}. The template's own ref decides what its CI uses.`,
+        );
+      } else {
+        ok(t.id, `tt-gds-action main installs LibreLane ${v} for ${pin.pdk}.`);
+      }
+    }
+    // tt-gds-action at the pinned shuttle ref. Refs are tags and can be moved.
+    let at = refCache.get(pin.shuttle);
+    if (!at) {
+      const a = await tryFetch(
+        deps.fetchText,
+        `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${pin.shuttle}/action.yml`,
+      );
+      const p = await tryFetch(
+        deps.fetchText,
+        `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${pin.shuttle}/precheck/action.yml`,
+      );
+      at = {
+        action: a instanceof Error ? a : parseActionDefaults(a),
+        precheck: p instanceof Error ? p : parsePrecheckPdks(p),
+      };
+      refCache.set(pin.shuttle, at);
+    }
+    if (at.action instanceof Error) {
+      warn(t.id, `Could not read tt-gds-action@${pin.shuttle}: ${at.action.message}`);
+    } else if (pin.librelane) {
+      const v = actionLibrelane(at.action, pin.pdk);
+      if (v !== pin.librelane)
+        warn(
+          t.id,
+          `tt-gds-action@${pin.shuttle} now installs LibreLane ${v ?? "(none found)"} for ${pin.pdk}; the pin is ${pin.librelane}. The tag has moved.`,
+        );
+      else ok(t.id, `tt-gds-action@${pin.shuttle} installs LibreLane ${v}.`);
+    }
+    if (!(at.precheck instanceof Error) && pin.precheckPdk) {
+      const v = at.precheck[pin.pdk];
+      if (v !== pin.precheckPdk)
+        warn(
+          t.id,
+          `tt-gds-action@${pin.shuttle} precheck installs ${pin.pdk} ${v ?? "(none)"}; the pin is ${pin.precheckPdk}.`,
+        );
+      else ok(t.id, `Precheck at ${pin.shuttle} installs ${pin.pdk} ${v.slice(0, 12)}.`);
+    }
+    const later = newer(pin.shuttle);
+    if (later.length > 0)
+      info(
+        t.id,
+        `tt-gds-action has newer shuttle refs than the pinned ${pin.shuttle}: ${later.join(", ")}. The template still uses ${pin.shuttle}; a newer shuttle may be open.`,
+      );
+    // The template repository.
+    const head = await deps.run("git", ["ls-remote", t.repository, "HEAD"], { timeoutMs: 30_000 });
+    const sha = /^([0-9a-f]{40})\s+HEAD/m.exec(head.stdout)?.[1];
+    if (!sha) {
+      warn(
+        t.id,
+        `Could not read ${t.repository} HEAD: ${head.stderr.trim() || `exit ${head.code}`}`,
+      );
+      continue;
+    }
+    if (sha === pin.commit) {
+      ok(t.id, `${t.githubRepo} HEAD is still the pinned ${sha.slice(0, 12)}.`);
+      continue;
+    }
+    const wf = await tryFetch(
+      deps.fetchText,
+      `https://raw.githubusercontent.com/${t.githubRepo}/${sha}/.github/workflows/gds.yaml`,
+    );
+    const facts = wf instanceof Error ? {} : parseGdsWorkflow(wf);
+    const moved = [
+      facts.ref && facts.ref !== pin.shuttle ? `shuttle ${pin.shuttle} → ${facts.ref}` : "",
+      facts.pdk && facts.pdk !== pin.pdk ? `PDK ${pin.pdk} → ${facts.pdk}` : "",
+    ].filter(Boolean);
+    warn(
+      t.id,
+      `${t.githubRepo} has moved: HEAD ${sha.slice(0, 12)}, pin ${pin.commit.slice(0, 12)}${moved.length ? ` (${moved.join(", ")})` : ""}. Compare: https://github.com/${t.githubRepo}/compare/${pin.commit}...${sha}`,
+    );
+  }
+  return findings;
+}
+
+export function formatPinFindings(findings: readonly PinFinding[]): string[] {
+  return findings.map(
+    (f) =>
+      `${f.status === "ok" ? "ok  " : f.status} ${f.template ? `${f.template}: ` : ""}${f.message}`,
+  );
+}

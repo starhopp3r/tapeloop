@@ -1,11 +1,13 @@
-// Core extension: session start, project creation (/new-project) and project detection.
-// Project detection is a stub until the session that builds it.
+// Core extension: session start, project creation (/new-project), the project model and the
+// tt_status tool. The model (project.ts) is what other extensions use to read and record status.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { registerNewProject } from "./new-project.ts";
+import { projectModel } from "./project.ts";
+import { registerTtStatus } from "./tt-status.ts";
 
 const PACK_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -18,7 +20,15 @@ function readPackVersion(): string {
 
 export default function core(pi: ExtensionAPI) {
   const version = readPackVersion();
+  const model = projectModel(pi.events);
   registerNewProject(pi);
+  registerTtStatus(pi, model);
+
+  // Announce the project's state when a session starts, and again after each agent run, whose
+  // edits may have made results stale. refresh() only announces real changes.
+  pi.on("agent_end", async (_event, ctx) => {
+    model.refresh(ctx.cwd);
+  });
 
   pi.registerCommand("tapeloop", {
     description: "Show the loaded TapeLoop pack version",
@@ -36,6 +46,7 @@ export default function core(pi: ExtensionAPI) {
   });
 
   pi.on("session_start", async (_event, ctx) => {
+    model.refresh(ctx.cwd);
     if (ctx.mode === "tui") {
       ctx.ui.setHeader(
         (_tui, theme) =>

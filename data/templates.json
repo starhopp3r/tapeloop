@@ -29,6 +29,7 @@
       ],
       "default": "1x1"
     },
+    "gateLevelNetlist": "runs/wokwi/final/nl/{top_module}.nl.v",
     "workflows": [
       {
         "file": ".github/workflows/docs.yaml",
@@ -246,6 +247,7 @@
       "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "6x2", "8x2"],
       "default": "1x1"
     },
+    "gateLevelNetlist": "runs/wokwi/final/pnl/{top_module}.pnl.v",
     "workflows": [
       {
         "file": ".github/workflows/docs.yaml",
@@ -654,6 +656,7 @@
       "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "3x4", "4x4"],
       "default": "1x1"
     },
+    "gateLevelNetlist": "runs/wokwi/final/pnl/{top_module}.pnl.v",
     "workflows": [
       {
         "file": ".github/workflows/docs.yaml",

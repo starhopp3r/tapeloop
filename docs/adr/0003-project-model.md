@@ -155,3 +155,36 @@ TapeLoop refuses three kinds of result:
 - A collaborator's clone has the identity but no results. Results come back by re-running locally or by reading CI.
 - The docs workflow checks tiles against sky130A's list even for IHP and GF projects (fact 3). Every tile size the ihp and gf templates list is also a sky130A size, so this does not bite today.
 - Adding a template still needs only data, plus fixtures for the tests.
+
+## Amendments
+
+### 2026-11-24: info and spec are separate stages; setup and advisory stages
+
+Decided by the project owner.
+
+**`spec` becomes `info`, and a new `spec` follows it.** The first stage checks info.yaml. It passes at creation, because creation fills in info.yaml, so calling it "spec" would show a tick before anyone has written a specification. It is now `info` ("Project info (info.yaml)").
+
+A new `spec` stage ("Design specification") comes right after it:
+- It is a check stage (`spec-doc`) that reads its inputs, `docs/spec.md` by default. It is not started until that file has text, and passed once it does.
+- It is **advisory**: it shows in the table but never blocks readiness, so a design imported without a spec can still reach submission.
+- The skills session defines where the spec document lives and what counts as evidence. It changes the stage's inputs and check, not the model.
+
+**Advisory stages.** A stage can set `advisory: true`. Its status is derived as usual. Readiness ignores it, and the table marks it "advisory". The submit stage cannot be advisory. `spec` is the only advisory stage.
+
+**Setup stages.** A stage has a `role`: `design` by default, or `setup` for a step about the repository rather than the design. A setup stage must carry an `action` that says exactly what to do. While it is not passed, the table shows the action, and readiness lists it as the blocker's message.
+
+`viewer` is the only setup stage. Its action is "Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions." It stays blocking: a failed viewer job turns the gds workflow red, and Tiny Tapeout asks for a passing GDS action (docs/templates.md, "No source requires a repository generated from the template").
+
+Readiness blockers are now objects (`stage`, `status`, `message`) instead of strings.
+
+Updated stage lists:
+- Digital: info, spec (advisory), rtl, rtl-test, harden, gl-test, docs, precheck, viewer (setup), submit.
+- Analog: info, spec (advisory), schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer (setup), submit.
+
+A project created by `tapeloop new` or `/new-project` starts with `info` passed and everything else not started, `spec` included.
+
+**DRC evidence from CI** (the drc row of the analog table above): accepted as the starting rule. A follow-up for the CI session: when precheck fails and the failed step is the DRC check, the DRC stage fails; when precheck fails for any other reason, DRC is unaffected.
+
+**Analog file locations.** Finding them by extension stays for now. Before fixing a convention, the EDA session looks at how real Tiny Tapeout analog projects lay out their schematic and layout files.
+
+**`project.json`'s template commit** records where a project came from. It is not a version pin.

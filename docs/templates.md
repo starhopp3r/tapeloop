@@ -243,7 +243,7 @@ There is no `test.yaml`, `fpga.yaml` or `gl_test` job. `custom_gds` does no hard
 
 ### Stages
 
-spec, schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer and submit. ADR 0003 (docs/adr/0003-project-model.md) gives each stage's mode, inputs and CI job, and says which stages are local only. Simulation, LVS and post-layout simulation have no CI counterpart. DRC runs locally as a pre-flight, and `precheck` repeats it in CI. `export` (Magic's `gds write` and `lef write`) is what the `gds` job (`custom_gds`) packages. The template names no directory for schematics or layouts, so TapeLoop finds them by extension (`*.sch`, `*.sym`, `*.mag`).
+info, spec (advisory), schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer (setup) and submit. ADR 0003 (docs/adr/0003-project-model.md) gives each stage's mode, inputs and CI job, and says which stages are local only. Simulation, LVS and post-layout simulation have no CI counterpart. DRC runs locally as a pre-flight, and `precheck` repeats it in CI. `export` (Magic's `gds write` and `lef write`) is what the `gds` job (`custom_gds`) packages. The template names no directory for schematics or layouts, so TapeLoop finds them by extension (`*.sch`, `*.sym`, `*.mag`).
 
 ### From https://tinytapeout.com/specs/analog/
 
@@ -345,4 +345,4 @@ This gate-level netlist path differs from `test/README.md` (see Known source con
 | actions/checkout | v6 | v6 | v4 | v6 |
 | Devcontainer, `.vscode/` | yes (`docker-in-docker:2`) | yes (`docker-in-docker:4`) | no | yes (`docker-in-docker:2`) |
 | GDS produced by | LibreLane in CI | LibreLane in CI | the user (Magic), committed in `gds/` and `lef/` | LibreLane in CI |
-| Registry stages | spec, rtl, rtl-test, harden, gl-test, docs, precheck, viewer, submit | same | spec, schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer, submit | same as ihp |
+| Registry stages | info, spec (advisory), rtl, rtl-test, harden, gl-test, docs, precheck, viewer (setup), submit | same | info, spec (advisory), schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer (setup), submit | same as ihp |

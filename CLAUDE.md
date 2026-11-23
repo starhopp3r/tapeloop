@@ -40,7 +40,7 @@ Leaving out ihp-analog is deliberate for now.
   - Otherwise tinytapeout.com spec pages win over its FAQ.
   - Record each conflict under Known source conflicts.
   - If a source and this brief disagree, stop and tell me.
-- Version pins live only in the pins data file. Nothing else hardcodes them.
+- Version pins live only in the pins data file. Nothing else hardcodes them. The template commit in a project's `.tapeloop/project.json` records where that project came from; it is not a version pin.
 - Every feature of TapeLoop's own code has tests. This is about TapeLoop, not users' designs.
 - Anything that needs Docker, a PDK, the network or GitHub is an integration test, skipped by default. `TAPELOOP_INTEGRATION` holds a comma-separated list of `docker`, `pdk`, `network` and `github`, or the word `all`. When it is unset, no integration tests run.
 - UI code checks ctx.mode before using TUI-only APIs, so print, JSON and RPC modes keep working.
@@ -57,7 +57,9 @@ Leaving out ihp-analog is deliberate for now.
 - **Guard extension** for the destructive-command rule: built in a later session.
 - **Release session: Pi's licence text.** If the published `tapeloop` tarball ever bundles Pi's code instead of depending on it, it must ship Pi's full MIT licence text, taken from Pi's repository at the pinned commit.
 - **Guard session: launcher variables in child processes.** `PI_TELEMETRY=0` and `PI_SKIP_VERSION_CHECK=1` currently leak into the agent's shell commands, so a `pi` the agent runs inherits them. Decide there whether to scrub them from child processes, the same way `PI_PACKAGE_DIR` is kept out.
-- **EDA session: where analog files live.** Neither the sky-analog template nor the analog specs page names a directory for xschem or Magic files, so the analog stages find them by extension (`**/*.sch`, `**/*.sym`, `**/*.mag`; ADR 0003). The session that runs the analog tools decides the directories, updates the stage inputs in `data/templates.json`, and decides whether hand-written SPICE testbenches are an input of `simulation`.
+- **EDA session: where analog files live.** Neither the sky-analog template nor the analog specs page names a directory for xschem or Magic files, so the analog stages find them by extension (`**/*.sch`, `**/*.sym`, `**/*.mag`; ADR 0003). The session that runs the analog tools first looks at how real Tiny Tapeout analog projects lay out their schematic and layout files. Only then does it fix a convention, update the stage inputs in `data/templates.json`, and decide whether hand-written SPICE testbenches are an input of `simulation`.
+- **CI session: DRC from a failed precheck.** A passing precheck job counts as evidence for the analog DRC stage (ADR 0003). When precheck fails and the failed step is the DRC check, the DRC stage fails. When precheck fails for another reason, DRC is unaffected.
+- **Skills session: the design specification.** The advisory `spec` stage reads `docs/spec.md` by default and passes once the file has text (ADR 0003, Amendments). The skills session decides where the spec lives and what counts as evidence, and updates the stage's inputs and check.
 - **EDA session: gate-level netlist path.** See Known source conflicts, item 9. The precedence rule picks the template's path, but tt-support-tools reads the guide's path. How it gets settled (decided 2026-11-24): the session that builds the gl-test stage runs a real harden and uses the path where the netlist actually appears. It then records which source was wrong under item 9 and removes this question.
 
 ## Known source conflicts

@@ -3,7 +3,8 @@
 TapeLoop is a chip design agent harness for Tiny Tapeout (https://tinytapeout.com). It is built on the Pi agent harness (https://github.com/earendil-works/pi, MIT, TypeScript, Node 22.19 or newer). A user runs `tapeloop` in a terminal, picks a Tiny Tapeout template, and works with the agent from idea to shuttle submission.
 
 ## Decisions already made
-- TapeLoop is its own CLI that wraps Pi. All TapeLoop behaviour lives in one Pi package (extensions, skills, prompt templates, themes). We do not edit Pi's source beyond the minimum needed for branding. ADR 0001 will record the exact mechanism (see Open questions).
+- TapeLoop is its own CLI that wraps Pi. All TapeLoop behaviour lives in one Pi package (extensions, skills, prompt templates, themes). We do not edit Pi's source beyond the minimum needed for branding. ADR 0001 (docs/adr/0001-pi-wrapper.md) records the mechanism.
+- Candidate A, the dependency wrapper (ADR 0001). `packages/cli` depends on the published `@earendil-works/pi-coding-agent` at the exact version in the pins file. Its launcher brands Pi through a `PI_PACKAGE_DIR` identity directory, passes the bundled pack (`packages/tapeloop-pack`) with `-e`, and handles `--version` and self-update itself. npm also needs that exact version in `packages/cli/package.json` and `package-lock.json`. The `pi-upgrade-gate` tests keep both equal to the pins file and must pass before any Pi bump.
 - The UI is a terminal UI built with Pi's extension UI API (ctx.ui and pi-tui components). There is no web or desktop app.
 - TapeLoop itself is TypeScript only. Python appears only in users' projects and in the tool environment TapeLoop manages.
 - Chip tools run locally:
@@ -50,14 +51,7 @@ Leaving out ihp-analog is deliberate for now.
 - Commit in small steps with clear messages. Do not push unless I ask.
 
 ## Open questions
-- **ADR 0001: how TapeLoop wraps and brands Pi.** The next session is a spike that tries both routes and writes ADR 0001. Starting point, from Pi's repository on 2026-11-23:
-  - `packages/coding-agent/docs/cli-integration.md`, section "Fork and rebrand Pi", says "A source fork can change the CLI name and configuration directory through `package.json`" using `piConfig: { name, configDir }`. The top-level `bin` field sets the executable name. These affect the CLI banner, configuration paths and derived environment variable names.
-  - `packages/coding-agent/src/config.ts` reads `piConfig` from the package.json of the package the process started from (Pi's own package). So `piConfig` alone seems to need a fork or a repackaged copy of Pi, not a plain npm dependency.
-  - Candidate A, the dependency wrapper: depend on the published `@earendil-works/pi-coding-agent` and launch it from a `tapeloop` entry point (SDK in `examples/sdk/`, or `RpcClient`). Leads to test:
-    - Whether setting `PI_CODING_AGENT_DIR` (derived in `config.ts` as `${APP_NAME}_CODING_AGENT_DIR`) keeps TapeLoop's config separate.
-    - TapeLoop's own extension can set the header and terminal title with `ctx.ui.setHeader` and `ctx.ui.setTitle` (`docs/extensions.md`). Visible branding may then not need `piConfig` at all.
-    - List exactly what still says "Pi" on this route: help text, `--version`, update prompts, error messages, and config and session paths.
-  - Candidate B, the thin fork: a minimal fork that sets `piConfig` and `bin`. If the spike picks this, Pi's LICENSE and copyright notice stay in the fork untouched, and `NOTICE` lists Pi.
+- **ADR 0001** is decided: see docs/adr/0001-pi-wrapper.md.
 - **Glossary sources follow the pins.** In the session that fills the pins file, change the glossary's LibreLane citations to the docs for the pinned LibreLane version.
 - **Guard extension** for the destructive-command rule: built in a later session.
 - **Analog stage list**: defined in a later session from the template and the analog specs page.

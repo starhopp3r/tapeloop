@@ -1,0 +1,10 @@
+TapeLoop
+Copyright (c) 2026 Nikhil Raghavendra
+Licensed under the MIT License (see LICENSE).
+
+This product depends on third-party software, credited below.
+
+Pi (https://github.com/earendil-works/pi)
+  Used as a runtime npm dependency (@earendil-works/pi-coding-agent). TapeLoop does not bundle
+  or modify Pi's code. The exact version is pinned in data/versions.json.
+  MIT License. Copyright (c) 2025 Mario Zechner.

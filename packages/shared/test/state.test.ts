@@ -1,0 +1,555 @@
+import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  detectProject,
+  editInfoYaml,
+  finishStage,
+  formatProjectStatus,
+  loadTemplates,
+  type ProjectIdentity,
+  type ProjectStatus,
+  projectStatus,
+  readState,
+  recordStage,
+  STATE_FILE,
+  StageError,
+  type StageView,
+  startStage,
+  writeState,
+} from "../src/index.ts";
+import { copyFixture, createdFixture, git, isolateGit, tempDir } from "./helpers.ts";
+
+const templates = loadTemplates();
+
+let tmp: ReturnType<typeof tempDir>;
+beforeEach(() => {
+  tmp = tempDir();
+});
+afterEach(() => tmp.cleanup());
+
+const detect = (dir: string): ProjectIdentity => detectProject(dir, templates);
+const status = (dir: string): ProjectStatus => projectStatus(detect(dir));
+
+/** Stage id -> status, for compact expectations. */
+function table(dir: string): Record<string, string> {
+  return Object.fromEntries(status(dir).stages.map((s) => [s.id, s.status]));
+}
+
+function stage(dir: string, id: string): StageView {
+  const s = status(dir).stages.find((x) => x.id === id);
+  if (!s) throw new Error(`no stage ${id}`);
+  return s;
+}
+
+function write(dir: string, path: string, text: string): void {
+  mkdirSync(dirname(join(dir, path)), { recursive: true });
+  writeFileSync(join(dir, path), text);
+}
+
+function append(dir: string, path: string, text: string): void {
+  appendFileSync(join(dir, path), text);
+}
+
+function editInfo(dir: string, edits: Parameters<typeof editInfoYaml>[1]): void {
+  const path = join(dir, "info.yaml");
+  writeFileSync(path, editInfoYaml(readFileSync(path, "utf8"), edits));
+}
+
+/** Records a passed local result for each stage, in order. */
+function pass(dir: string, ...stages: string[]): void {
+  for (const id of stages)
+    recordStage(detect(dir), id, "local", { passed: true, command: `run ${id}` });
+}
+
+/** Turns the template's example into "the user's" RTL, so the rtl stage passes. */
+function writeRtl(dir: string): void {
+  append(dir, "src/project.v", "\n// the user's design\n");
+}
+
+describe("starting state", () => {
+  it("of a digital project TapeLoop created: spec passed, everything else not started", () => {
+    const dir = createdFixture("sky", tmp.path);
+    expect(table(dir)).toEqual({
+      spec: "passed",
+      rtl: "not-started",
+      "rtl-test": "not-started",
+      harden: "not-started",
+      "gl-test": "not-started",
+      docs: "not-started",
+      precheck: "not-started",
+      viewer: "not-started",
+      submit: "not-started",
+    });
+    expect(stage(dir, "rtl").reasons).toEqual([
+      "src/ is unchanged since the project was created: it holds the template's example.",
+    ]);
+    expect(status(dir).readiness?.ready).toBe(false);
+  });
+
+  it("of the docs stage: not started, with the placeholder text as a hint", () => {
+    const dir = createdFixture("gf", tmp.path);
+    const docs = stage(dir, "docs");
+    expect(docs.status).toBe("not-started");
+    expect(docs.hints).toEqual([
+      "docs/info.md still has the template's 'How it works' text.",
+      "docs/info.md still has the template's 'How to test' text.",
+    ]);
+  });
+
+  it("of an analog project TapeLoop created", () => {
+    const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    expect(table(dir)).toEqual({
+      spec: "passed",
+      schematic: "not-started",
+      simulation: "not-started",
+      layout: "not-started",
+      drc: "not-started",
+      lvs: "not-started",
+      "post-layout-sim": "not-started",
+      export: "not-started",
+      docs: "not-started",
+      precheck: "not-started",
+      viewer: "not-started",
+      submit: "not-started",
+    });
+    expect(stage(dir, "export").hints).toEqual([
+      "gds/tt_um_octocat_adder.gds is missing.",
+      "lef/tt_um_octocat_adder.lef is missing.",
+    ]);
+  });
+
+  it("of a template TapeLoop did not create, as shipped: nothing started", () => {
+    const dir = copyFixture("ihp", tmp.path);
+    expect(new Set(Object.values(table(dir)))).toEqual(new Set(["not-started"]));
+    expect(stage(dir, "rtl").reasons).toEqual([
+      "The top module is still the template's tt_um_example.",
+    ]);
+  });
+});
+
+describe("check stages", () => {
+  it("spec is in progress while info.yaml has errors, with their lines", () => {
+    const dir = copyFixture("sky", tmp.path);
+    editInfo(dir, { project: { title: "Half done" } });
+    const spec = stage(dir, "spec");
+    expect(spec.status).toBe("in-progress");
+    expect(spec.reasons[0]).toMatch(/^info\.yaml:\d+: Project author cannot be empty$/);
+  });
+
+  it("rtl passes once src/ changes, and is in progress when the top module is missing", () => {
+    const dir = createdFixture("sky", tmp.path);
+    writeRtl(dir);
+    expect(stage(dir, "rtl")).toMatchObject({ status: "passed", reasons: [] });
+    const v = readFileSync(join(dir, "src/project.v"), "utf8");
+    writeFileSync(
+      join(dir, "src/project.v"),
+      v.replace("module tt_um_octocat_adder", "module other"),
+    );
+    expect(stage(dir, "rtl")).toMatchObject({
+      status: "in-progress",
+      reasons: ["No file in source_files declares module tt_um_octocat_adder."],
+    });
+  });
+
+  it("rtl ignores files hardening writes into src/", () => {
+    const dir = createdFixture("sky", tmp.path);
+    write(dir, "src/user_config.json", "{}");
+    write(dir, "src/config_merged.json", "{}");
+    expect(stage(dir, "rtl").status).toBe("not-started");
+  });
+
+  it("schematic and layout follow the files an analog project adds", () => {
+    const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    write(dir, "xschem/amp.sch", "v {xschem}");
+    write(dir, "mag/cell.mag", "magic");
+    expect(table(dir)).toMatchObject({ schematic: "passed", layout: "in-progress" });
+    expect(stage(dir, "layout").reasons).toEqual([
+      "No Magic cell is named after the top module (tt_um_octocat_adder.mag).",
+    ]);
+    write(dir, "mag/tt_um_octocat_adder.mag", "magic");
+    expect(stage(dir, "layout")).toMatchObject({
+      status: "passed",
+      evidence: { kind: "check", what: "mag/tt_um_octocat_adder.mag" },
+    });
+  });
+
+  it("cannot be recorded: TapeLoop evaluates them itself", () => {
+    const dir = createdFixture("sky", tmp.path);
+    expect(() => recordStage(detect(dir), "spec", "local", { passed: true })).toThrow(
+      /evaluates spec itself/,
+    );
+  });
+});
+
+describe("staleness", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = createdFixture("sky", tmp.path);
+    writeRtl(dir);
+    pass(dir, "rtl-test", "harden", "gl-test", "docs");
+  });
+
+  it("starts with every recorded stage passed", () => {
+    expect(table(dir)).toMatchObject({
+      rtl: "passed",
+      "rtl-test": "passed",
+      harden: "passed",
+      "gl-test": "passed",
+      docs: "passed",
+    });
+  });
+
+  it("editing src/ makes the tests, hardening and the docs check stale", () => {
+    append(dir, "src/project.v", "// more\n");
+    expect(table(dir)).toMatchObject({
+      rtl: "passed",
+      "rtl-test": "stale",
+      harden: "stale",
+      "gl-test": "stale",
+      docs: "stale",
+    });
+    expect(stage(dir, "harden")).toMatchObject({
+      was: "passed",
+      reasons: ["src/project.v changed"],
+    });
+    expect(stage(dir, "gl-test").reasons).toEqual(["harden is stale"]);
+  });
+
+  it("adding a source file counts as a change", () => {
+    write(dir, "src/alu.v", "module alu; endmodule\n");
+    expect(stage(dir, "harden").reasons).toEqual(["src/alu.v added"]);
+  });
+
+  it("editing test/ makes only the simulations stale", () => {
+    append(dir, "test/test.py", "# more\n");
+    expect(table(dir)).toMatchObject({
+      "rtl-test": "stale",
+      harden: "passed",
+      "gl-test": "stale",
+      docs: "passed",
+    });
+    expect(stage(dir, "gl-test").reasons).toEqual(["test/test.py changed"]);
+  });
+
+  it("hardening reads only tiles, top_module and source_files from info.yaml", () => {
+    editInfo(dir, { project: { description: "Adds three numbers" } });
+    expect(table(dir)).toMatchObject({ harden: "passed", docs: "stale" });
+    editInfo(dir, { project: { tiles: "1x2" } });
+    expect(stage(dir, "harden")).toMatchObject({
+      status: "stale",
+      reasons: ["info.yaml project.tiles changed"],
+    });
+  });
+
+  it("editing docs/ makes only the docs check stale", () => {
+    append(dir, "docs/info.md", "\nMore.\n");
+    expect(table(dir)).toMatchObject({ "rtl-test": "passed", harden: "passed", docs: "stale" });
+  });
+
+  it("tool output never makes anything stale", () => {
+    for (const path of [
+      "src/user_config.json",
+      "src/config_merged.json",
+      "test/results.xml",
+      "test/tb.fst",
+      "test/sim_build/rtl/sim.vvp",
+      "test/__pycache__/test.cpython-311.pyc",
+      "test/gate_level_netlist.v",
+      "runs/wokwi/final/pnl/tt_um_octocat_adder.pnl.v",
+      "tt_submission/tt_um_octocat_adder.gds",
+      "tt/tt_tool.py",
+    ]) {
+      write(dir, path, "output");
+    }
+    expect(table(dir)).toMatchObject({
+      "rtl-test": "passed",
+      harden: "passed",
+      "gl-test": "passed",
+      docs: "passed",
+    });
+  });
+
+  it("a new hardening result makes the gate-level test stale", () => {
+    pass(dir, "harden");
+    expect(stage(dir, "gl-test")).toMatchObject({
+      status: "stale",
+      reasons: ["harden has a newer result"],
+    });
+    pass(dir, "gl-test");
+    expect(stage(dir, "gl-test").status).toBe("passed");
+  });
+
+  it("a failed hardening makes the gate-level test stale, and a failure goes stale too", () => {
+    recordStage(detect(dir), "harden", "local", { passed: false, summary: "Setup violations" });
+    expect(stage(dir, "harden")).toMatchObject({ status: "failed", reasons: ["Setup violations"] });
+    expect(stage(dir, "gl-test").status).toBe("stale");
+    append(dir, "src/project.v", "// fix\n");
+    expect(stage(dir, "harden")).toMatchObject({ status: "stale", was: "failed" });
+  });
+
+  it("reverting a change makes the result current again", () => {
+    const original = readFileSync(join(dir, "src/project.v"), "utf8");
+    append(dir, "src/project.v", "// temporary\n");
+    expect(stage(dir, "harden").status).toBe("stale");
+    writeFileSync(join(dir, "src/project.v"), original);
+    expect(stage(dir, "harden").status).toBe("passed");
+  });
+
+  it("lists at most three changes", () => {
+    for (const n of [1, 2, 3, 4, 5]) write(dir, `src/m${n}.v`, "");
+    expect(stage(dir, "harden").reasons).toEqual([
+      "src/m1.v added",
+      "src/m2.v added",
+      "src/m3.v added",
+      "and 2 more",
+    ]);
+  });
+});
+
+describe("analog staleness", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    write(dir, "xschem/amp.sch", "v1");
+    write(dir, "mag/tt_um_octocat_adder.mag", "m1");
+    write(dir, "gds/tt_um_octocat_adder.gds", "g1");
+    write(dir, "lef/tt_um_octocat_adder.lef", "l1");
+    pass(dir, "simulation", "drc", "lvs", "post-layout-sim", "export");
+  });
+
+  it("layout edits make DRC, LVS, post-layout simulation and the export stale, not simulation", () => {
+    write(dir, "mag/tt_um_octocat_adder.mag", "m2");
+    expect(table(dir)).toMatchObject({
+      simulation: "passed",
+      drc: "stale",
+      lvs: "stale",
+      "post-layout-sim": "stale",
+      export: "stale",
+    });
+  });
+
+  it("schematic edits make simulation, LVS and post-layout simulation stale, not DRC", () => {
+    write(dir, "xschem/amp.sch", "v2");
+    expect(table(dir)).toMatchObject({
+      simulation: "stale",
+      drc: "passed",
+      lvs: "stale",
+      "post-layout-sim": "stale",
+      export: "passed",
+    });
+  });
+
+  it("the analog template's src/user_config.tcl output is ignored", () => {
+    write(dir, "src/user_config.tcl", "set x 1");
+    expect(stage(dir, "export").status).toBe("passed");
+  });
+});
+
+describe("recording", () => {
+  it("a local run is in progress until it finishes", () => {
+    const dir = createdFixture("sky", tmp.path);
+    const run = startStage(detect(dir), "rtl-test", {
+      command: "make -B",
+      log: ".tapeloop/logs/rtl-test.log",
+    });
+    expect(stage(dir, "rtl-test")).toMatchObject({ status: "in-progress" });
+    expect(() => finishStage(detect(dir), "rtl-test", "other", { passed: true })).toThrow(
+      StageError,
+    );
+    finishStage(detect(dir), "rtl-test", run.id, {
+      passed: true,
+      exitCode: 0,
+      summary: "1 test passed",
+    });
+    const done = stage(dir, "rtl-test");
+    expect(done.status).toBe("passed");
+    expect(done.evidence).toMatchObject({
+      kind: "local",
+      evidence: {
+        command: "make -B",
+        exitCode: 0,
+        summary: "1 test passed",
+        log: ".tapeloop/logs/rtl-test.log",
+      },
+    });
+    expect(
+      done.evidence && "evidence" in done.evidence && done.evidence.evidence.pid,
+    ).toBeUndefined();
+  });
+
+  it("measures a run's inputs when it starts, so edits during the run make it stale", () => {
+    const dir = createdFixture("sky", tmp.path);
+    const run = startStage(detect(dir), "harden", { command: "tt_tool.py --harden" });
+    append(dir, "src/project.v", "// edited while hardening\n");
+    finishStage(detect(dir), "harden", run.id, { passed: true });
+    expect(stage(dir, "harden").status).toBe("stale");
+  });
+
+  it("a run whose process died shows as failed", () => {
+    const dir = createdFixture("sky", tmp.path);
+    const dead = spawnSync(process.execPath, ["-e", ""]).pid;
+    const id = detect(dir);
+    startStage(id, "harden", { command: "tt_tool.py --harden" });
+    const { state } = readState(dir);
+    (state.stages.harden as { evidence: { pid?: number } }).evidence.pid = dead;
+    writeState(dir, state);
+    expect(stage(dir, "harden")).toMatchObject({
+      status: "failed",
+      reasons: ["The run was interrupted: its process is gone."],
+    });
+  });
+
+  it("records a CI result with the stage's workflow and job", () => {
+    const dir = createdFixture("sky", tmp.path);
+    recordStage(detect(dir), "precheck", "ci", {
+      passed: true,
+      commit: "0123456789abcdef",
+      runUrl: "https://github.com/octocat/adder/actions/runs/1",
+    });
+    expect(stage(dir, "precheck").evidence).toMatchObject({
+      kind: "ci",
+      evidence: {
+        workflow: ".github/workflows/gds.yaml",
+        job: "precheck",
+        commit: "0123456789abcdef",
+      },
+    });
+  });
+
+  it("refuses results a stage cannot have", () => {
+    const sky = detect(createdFixture("sky", tmp.path));
+    expect(() => recordStage(sky, "submit", "local", { passed: true })).toThrow(
+      /never marks submit passed.*https:\/\/app\.tinytapeout\.com/,
+    );
+    expect(() => recordStage(sky, "submit", "ci", { passed: true })).toThrow(/never marks submit/);
+    expect(() => recordStage(sky, "precheck", "local", { passed: true })).toThrow(
+      /only in the template's CI/,
+    );
+    expect(() => recordStage(sky, "synth", "local", { passed: true })).toThrow(/no stage "synth"/);
+    const analog = detect(
+      createdFixture("sky-analog", join(tmp.path, "a"), { pins: { "ua[0]": "x" } }),
+    );
+    expect(() => recordStage(analog, "lvs", "ci", { passed: true })).toThrow(/no CI job/);
+    expect(() => recordStage(detect(tmp.path), "docs", "local", { passed: true })).toThrow(
+      /No TapeLoop template/,
+    );
+  });
+
+  it("the docs stage passes only on a recorded docs check, never on TapeLoop's own reading", () => {
+    const dir = createdFixture("sky", tmp.path);
+    write(
+      dir,
+      "docs/info.md",
+      "## How it works\n\nIt adds.\n\n## How to test\n\nSet the inputs.\n",
+    );
+    expect(stage(dir, "docs")).toMatchObject({ status: "not-started", hints: [] });
+    recordStage(detect(dir), "docs", "ci", { passed: true });
+    expect(stage(dir, "docs").status).toBe("passed");
+  });
+
+  it("treats an unreadable state.json as empty and says so", () => {
+    const dir = createdFixture("sky", tmp.path);
+    write(dir, STATE_FILE, "{ broken");
+    const s = status(dir);
+    expect(s.notes[0]).toMatch(/state\.json could not be read/);
+    expect(s.stages.find((x) => x.id === "harden")?.status).toBe("not-started");
+  });
+});
+
+describe("readiness and submit", () => {
+  it("is ready when every stage passed, and still never marks submit passed", () => {
+    const dir = createdFixture("ihp", tmp.path);
+    writeRtl(dir);
+    pass(dir, "rtl-test", "harden", "gl-test", "docs");
+    for (const id of ["precheck", "viewer"]) recordStage(detect(dir), id, "ci", { passed: true });
+    const s = status(dir);
+    expect(s.readiness).toEqual({ ready: true, blockers: [], url: "https://app.tinytapeout.com/" });
+    expect(s.stages.at(-1)).toMatchObject({ id: "submit", status: "not-started" });
+    expect(formatProjectStatus(s)).toMatch(
+      /submit +ready +ready: submit at https:\/\/app\.tinytapeout\.com\/ \(TapeLoop does not submit\)/,
+    );
+  });
+
+  it("lists what blocks submission", () => {
+    const dir = createdFixture("sky", tmp.path);
+    expect(status(dir).readiness?.blockers).toEqual([
+      "rtl (not started)",
+      "rtl-test (not started)",
+      "harden (not started)",
+      "gl-test (not started)",
+      "docs (not started)",
+      "precheck (not started)",
+      "viewer (not started)",
+    ]);
+  });
+});
+
+describe("state.json and git", () => {
+  it("lives in .tapeloop/, ignored by git, while project.json is committed", () => {
+    const restore = isolateGit(tmp.path);
+    try {
+      const dir = createdFixture("sky", tmp.path);
+      git(dir, "init", "-q");
+      pass(dir, "rtl-test");
+      expect(existsSync(join(dir, STATE_FILE))).toBe(true);
+      expect(git(dir, "check-ignore", ".tapeloop/state.json")).toBe(".tapeloop/state.json");
+      expect(git(dir, "check-ignore", ".tapeloop/logs/harden.log")).toBe(
+        ".tapeloop/logs/harden.log",
+      );
+      expect(
+        spawnSync("git", ["check-ignore", "-q", ".tapeloop/project.json"], { cwd: dir }).status,
+      ).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("creates the .gitignore for a project TapeLoop did not create, on its first result", () => {
+    const dir = copyFixture("sky", tmp.path);
+    expect(existsSync(join(dir, ".tapeloop"))).toBe(false);
+    recordStage(detect(dir), "rtl-test", "local", { passed: true });
+    expect(readFileSync(join(dir, ".tapeloop/.gitignore"), "utf8")).toMatch(/^state\.json$/m);
+    expect(existsSync(join(dir, ".tapeloop/project.json"))).toBe(false);
+  });
+
+  it("leaves an existing .tapeloop/.gitignore alone", () => {
+    const dir = copyFixture("sky", tmp.path);
+    write(dir, ".tapeloop/.gitignore", "# mine\n");
+    recordStage(detect(dir), "rtl-test", "local", { passed: true });
+    expect(readFileSync(join(dir, ".tapeloop/.gitignore"), "utf8")).toBe("# mine\n");
+  });
+});
+
+describe("formatProjectStatus", () => {
+  it("is one header, one identity line and one line per stage, each short", () => {
+    const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    const text = formatProjectStatus(status(dir));
+    const lines = text.split("\n");
+    expect(lines[0]).toBe(
+      '"Adder" (tt_um_octocat_adder, 1x2 tiles), sky-analog template (analog), PDK sky130A, shuttle ttsky26d',
+    );
+    expect(lines[1]).toMatch(
+      /^Identity: \.tapeloop\/project\.json \(created by TapeLoop from [0-9a-f]{12}\)$/,
+    );
+    expect(lines[2]).toBe("Stages:");
+    expect(lines).toHaveLength(3 + 12);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(110);
+    expect(lines[3]).toBe("  spec             passed       TapeLoop's info.yaml check");
+  });
+
+  it("explains staleness on the stage's line", () => {
+    const dir = createdFixture("sky", tmp.path);
+    writeRtl(dir);
+    pass(dir, "harden");
+    append(dir, "src/project.v", "//\n");
+    expect(formatProjectStatus(status(dir))).toMatch(
+      /^ {2}harden +stale +was passed; src\/project\.v changed$/m,
+    );
+  });
+
+  it("says plainly when the directory is not a project", () => {
+    expect(formatProjectStatus(status(tmp.path))).toMatch(/^Not a Tiny Tapeout project: /);
+  });
+});

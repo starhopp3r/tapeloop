@@ -11,6 +11,12 @@ export {
   splitArgs,
 } from "./project/args.js";
 export {
+  type CheckResult,
+  RTL_BASELINE_INPUTS,
+  runCheck,
+  sourceProblems,
+} from "./project/checks.js";
+export {
   type CreateDeps,
   type CreatedProject,
   createdSummary,
@@ -19,6 +25,7 @@ export {
   type GithubTarget,
   type ProjectRequest,
   PUSH_COMMAND,
+  projectManifest,
   pushProject,
   requestProblems,
   targetProblems,
@@ -31,6 +38,13 @@ export {
   ProjectError,
   type ProjectFields,
 } from "./project/customize.js";
+export {
+  detectProject,
+  findProjectRoot,
+  type ProjectIdentity,
+  type WorkflowFacts,
+  workflowFacts,
+} from "./project/detect.js";
 export {
   digest,
   Fingerprinter,
@@ -65,6 +79,17 @@ export {
   setProjectFields,
 } from "./project/info-yaml.js";
 export {
+  ensureTapeloopDir,
+  LOGS_DIR,
+  PROJECT_FILE,
+  type ProjectManifest,
+  parseManifest,
+  readManifest,
+  STATE_FILE,
+  TAPELOOP_DIR,
+  writeManifest,
+} from "./project/manifest.js";
+export {
   githubRepoProblems,
   suggestDirName,
   suggestTopModule,
@@ -81,6 +106,28 @@ export {
   pinProblems,
 } from "./project/pinout.js";
 export { defaultRunner, type Runner, type RunOptions, type RunResult } from "./project/run.js";
+export {
+  type EvaluateOptions,
+  type Evidence,
+  emptyState,
+  finishStage,
+  type ProjectState,
+  type ProjectStatus,
+  projectStatus,
+  type Readiness,
+  type RecordedInputs,
+  type RecordOptions,
+  readState,
+  recordStage,
+  STAGE_STATUSES,
+  StageError,
+  type StageRecord,
+  type StageStatus,
+  type StageView,
+  startStage,
+  writeState,
+} from "./project/state.js";
+export { formatProjectStatus } from "./project/summary.js";
 export {
   describeRequest,
   GITHUB_CHOICE,

@@ -5,8 +5,10 @@ import {
   createdSummary,
   createProject,
   defaultRunner,
+  detectProject,
   ProjectError,
   type ProjectRequest,
+  projectStatus,
   pushProject,
   type Runner,
   readProjectField,
@@ -74,6 +76,45 @@ describe("createProject, local", { timeout: 30_000 }, () => {
       fields.topModule,
     );
     expect(logs.at(-1)).toBe(`Created ${dir}`);
+  });
+
+  it("records the project in .tapeloop/project.json, committed, with state.json ignored", async () => {
+    const now = new Date("2026-11-24T12:00:00Z");
+    const created = await createProject(request(), { now: () => now });
+    const dir = created.dir;
+    const manifest = JSON.parse(readFileSync(join(dir, ".tapeloop/project.json"), "utf8"));
+    expect(manifest).toEqual({
+      schemaVersion: 1,
+      template: "sky",
+      pdk: "sky130A",
+      createdFrom: { repository: upstream.dir, commit: upstream.commit, shuttle: "ttsky26d" },
+      createdAt: "2026-11-24T12:00:00.000Z",
+      baseline: { src: expect.stringMatching(/^[0-9a-f]{16}$/) },
+    });
+    expect(git(dir, "ls-files", ".tapeloop").split("\n")).toEqual([
+      ".tapeloop/.gitignore",
+      ".tapeloop/project.json",
+    ]);
+    expect(git(dir, "check-ignore", ".tapeloop/state.json")).toBe(".tapeloop/state.json");
+    // The top module rename list is about the template's files, not TapeLoop's.
+    expect(created.changedFiles).not.toContain(".tapeloop/project.json");
+  });
+
+  it("starts with spec passed and every other stage not started", async () => {
+    const created = await createProject(request());
+    const status = projectStatus(detectProject(created.dir, [template]));
+    expect(status.identity).toMatchObject({ source: "project.json", pdk: "sky130A", notes: [] });
+    expect(Object.fromEntries(status.stages.map((s) => [s.id, s.status]))).toEqual({
+      spec: "passed",
+      rtl: "not-started",
+      "rtl-test": "not-started",
+      harden: "not-started",
+      "gl-test": "not-started",
+      docs: "not-started",
+      precheck: "not-started",
+      viewer: "not-started",
+      submit: "not-started",
+    });
   });
 
   it("creates the project inside an existing empty directory", async () => {

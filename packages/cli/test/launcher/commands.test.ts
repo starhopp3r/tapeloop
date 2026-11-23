@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeSandbox, runLauncher, type Sandbox } from "../helpers.ts";
 
@@ -16,12 +17,18 @@ describe("TapeLoop's own subcommands", () => {
     expect(r.stdout).toContain(`TapeLoop directory: ${sb.home}/.tapeloop`);
   });
 
-  it("new lists the registry's templates and says it is not built yet", async () => {
-    const r = await runLauncher(sb, ["new"]);
-    expect(r.code).toBe(1);
-    for (const id of ["ihp", "sky", "sky-analog", "gf"])
-      expect(r.stdout).toMatch(new RegExp(`^ {2}${id} `, "m"));
-    expect(r.stdout).toContain("not built yet");
+  it("new --help lists the registry's templates", async () => {
+    const r = await runLauncher(sb, ["new", "--help"]);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("Usage: tapeloop new [dir] [options]");
+    expect(r.stdout).toContain("Template: ihp, sky, sky-analog, gf");
+  });
+
+  it("new without a terminal lists the missing flags and creates nothing", async () => {
+    const r = await runLauncher(sb, ["new", "--template", "sky"]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("tapeloop new: missing --title, --author, --top-module.");
+    expect(readdirSync(sb.cwd)).toEqual([]);
   });
 
   it("--help lists TapeLoop's commands before Pi's help", async () => {

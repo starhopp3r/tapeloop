@@ -1,6 +1,8 @@
+import { readDataJson } from "./data.js";
+
 /**
  * Shape of data/versions.json, the single source of version pins.
- * Template entries are added in the session that fills the pins file.
+ * docs/templates.md says where each template value is read from.
  */
 export interface PiPin {
   package: string;
@@ -11,16 +13,33 @@ export interface PiPin {
   verified: string;
 }
 
+/** One template's pin. Keyed by the registry id in data/versions.json. */
+export interface TemplatePin {
+  /** The template repository commit TapeLoop creates projects from. */
+  commit: string;
+  /** The ref of TinyTapeout/tt-gds-action that the template's workflows use, which names the shuttle. */
+  shuttle: string;
+  /** The `pdk:` input of the template's .github/workflows/gds.yaml at that commit. */
+  pdk: string;
+  /** The LibreLane version the template's GDS action installs, or null when it installs none. */
+  librelane: string | null;
+  verified: string;
+}
+
 export interface Pins {
   pi: PiPin;
   mattpocockSkills: { repository: string; commit: string; verified: string } | null;
-  templates: Record<string, unknown>;
+  templates: Record<string, TemplatePin>;
 }
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const INTEGRITY = /^sha512-[A-Za-z0-9+/]+={0,2}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SHUTTLE = /^[a-z0-9]+$/;
+const PDK = /^[A-Za-z0-9-]+$/;
+/** Exact LibreLane releases, including development releases such as 3.1.0.dev4. */
+const LIBRELANE = /^\d+\.\d+\.\d+(?:[.-][0-9A-Za-z.]+)?$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -62,5 +81,24 @@ export function parsePins(json: unknown): Pins {
   }
 
   if (!isRecord(json.templates)) throw new Error("pins.templates must be an object");
-  return { pi: piPin, mattpocockSkills: skills, templates: json.templates };
+  const templates: Record<string, TemplatePin> = {};
+  for (const [id, raw] of Object.entries(json.templates)) {
+    const where = `pins.templates.${id}`;
+    if (!isRecord(raw)) throw new Error(`${where} must be an object`);
+    let librelane: string | null = null;
+    if (raw.librelane !== null) librelane = requireString(raw, "librelane", where, LIBRELANE);
+    templates[id] = {
+      commit: requireString(raw, "commit", where, COMMIT),
+      shuttle: requireString(raw, "shuttle", where, SHUTTLE),
+      pdk: requireString(raw, "pdk", where, PDK),
+      librelane,
+      verified: requireString(raw, "verified", where, DATE),
+    };
+  }
+  return { pi: piPin, mattpocockSkills: skills, templates };
+}
+
+/** Reads and validates data/versions.json. */
+export function loadPins(dir?: string): Pins {
+  return parsePins(readDataJson("versions.json", dir));
 }

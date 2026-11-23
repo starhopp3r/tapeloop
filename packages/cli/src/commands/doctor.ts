@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { parsePins } from "@tapeloop/shared";
-import { cliRoot, dataDir, piRoot, readPackageJson, tapeloopDir } from "../paths.js";
+import { loadPins } from "@tapeloop/shared";
+import { cliRoot, piRoot, readPackageJson, tapeloopDir } from "../paths.js";
 
 /** Compares dotted numeric versions, ignoring any prerelease suffix. */
 export function compareVersions(a: string, b: string): number {
@@ -29,7 +27,7 @@ export interface Check {
 export function doctorChecks(nodeVersion: string = process.version): Check[] {
   const cli = readPackageJson(cliRoot());
   const minNode = cli.engines?.node?.replace(/^>=\s*/, "") ?? "0.0.0";
-  const pins = parsePins(JSON.parse(readFileSync(join(dataDir(), "versions.json"), "utf8")));
+  const pins = loadPins();
   const installedPi = readPackageJson(piRoot()).version;
   return [
     {

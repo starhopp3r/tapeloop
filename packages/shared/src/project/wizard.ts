@@ -1,0 +1,175 @@
+import { basename, resolve } from "node:path";
+import type { Template } from "../templates.js";
+import type { NewArgs } from "./args.js";
+import { type GithubTarget, type ProjectRequest, targetProblems } from "./create.js";
+import {
+  githubRepoProblems,
+  suggestDirName,
+  suggestTopModule,
+  textFieldProblems,
+  topModuleProblems,
+} from "./naming.js";
+
+/** The prompts the wizard needs. The Pi pack adapts ctx.ui to this; tests script it. */
+export interface WizardUI {
+  /** Returns undefined when the user cancels. */
+  chooseTemplate(templates: readonly Template[]): Promise<Template | undefined>;
+  input(title: string, placeholder?: string): Promise<string | undefined>;
+  select(title: string, options: string[]): Promise<string | undefined>;
+  confirm(title: string, message: string): Promise<boolean>;
+  notify(message: string, level: "info" | "warning" | "error"): void;
+}
+
+export const LOCAL_CHOICE = "Local project at the pinned template commit";
+export const GITHUB_CHOICE = "New GitHub repository from the template (gh repo create --template)";
+
+/**
+ * Asks for an input until it passes check. An empty answer takes the fallback when there is one.
+ * A preset value (from a flag) is used without asking when it is valid.
+ */
+async function ask(
+  ui: WizardUI,
+  title: string,
+  check: (value: string) => string[],
+  options: { preset?: string | undefined; fallback?: string; placeholder?: string } = {},
+): Promise<string | undefined> {
+  if (options.preset !== undefined) {
+    const problems = check(options.preset);
+    if (problems.length === 0) return options.preset;
+    ui.notify(problems.join(" "), "error");
+  }
+  for (;;) {
+    const raw = await ui.input(title, options.placeholder ?? options.fallback);
+    if (raw === undefined) return undefined;
+    const value =
+      raw.trim() === "" && options.fallback !== undefined ? options.fallback : raw.trim();
+    const problems = check(value);
+    if (problems.length === 0) return value;
+    ui.notify(problems.join(" "), "error");
+  }
+}
+
+function tileOption(t: Template, size: string): string {
+  return size === t.tiles.default ? `${size} (template default)` : size;
+}
+
+/** Summary shown before anything is created. */
+export function describeRequest(req: ProjectRequest): string {
+  const t = req.template;
+  const lines = [
+    `Template: ${t.label} (${t.id}), ${t.githubRepo} at ${t.pin.commit.slice(0, 12)}`,
+    `PDK: ${t.pin.pdk}, shuttle: ${t.pin.shuttle}`,
+    `Title: ${req.fields.title}`,
+    `Author: ${req.fields.author}`,
+    `Tiles: ${req.fields.tiles}`,
+    `Top module: ${req.fields.topModule}`,
+    `Directory: ${req.targetDir}`,
+  ];
+  if (req.github) {
+    lines.push(
+      `GitHub: creates ${req.github.visibility} repository ${req.github.repo} (nothing is pushed yet)`,
+    );
+  } else {
+    lines.push("GitHub: none, a local git repository only");
+  }
+  return lines.join("\n");
+}
+
+/**
+ * Walks the user through choosing a template and naming the project. Values already given as
+ * flags are used without asking, unless they are invalid. Returns undefined when the user cancels.
+ */
+export async function runWizard(
+  ui: WizardUI,
+  templates: readonly Template[],
+  preset: NewArgs,
+  cwd: string,
+): Promise<ProjectRequest | undefined> {
+  let template = templates.find((t) => t.id === preset.template);
+  if (preset.template !== undefined && !template) {
+    ui.notify(`Unknown template "${preset.template}".`, "error");
+  }
+  template ??= await ui.chooseTemplate(templates);
+  if (!template) return undefined;
+  if (template.localStagesPending) {
+    ui.notify(
+      `TapeLoop does not yet run local ${template.kind} stages for ${template.label}; the template's GitHub Actions still check every push.`,
+      "warning",
+    );
+  }
+
+  const title = await ask(ui, "Project title", (v) => textFieldProblems("Title", v), {
+    preset: preset.title,
+  });
+  if (title === undefined) return undefined;
+  const author = await ask(ui, "Author", (v) => textFieldProblems("Author", v), {
+    preset: preset.author,
+  });
+  if (author === undefined) return undefined;
+
+  let tiles = preset.tiles;
+  if (tiles !== undefined && !template.tiles.allowed.includes(tiles)) {
+    ui.notify(`${template.label} does not allow ${tiles} tiles.`, "error");
+    tiles = undefined;
+  }
+  if (tiles === undefined) {
+    const options = template.tiles.allowed.map((size) => tileOption(template, size));
+    const picked = await ui.select("Tile size", options);
+    if (picked === undefined) return undefined;
+    tiles = template.tiles.allowed[options.indexOf(picked)];
+    if (tiles === undefined) return undefined;
+  }
+
+  const topModule = await ask(
+    ui,
+    "Top module name (starts with tt_um_; include your GitHub username to keep it unique)",
+    (v) => topModuleProblems(v, template.placeholderTopModule),
+    { preset: preset.topModule, fallback: suggestTopModule(title) },
+  );
+  if (topModule === undefined) return undefined;
+
+  const dirFallback = suggestDirName(title);
+  const dir = await ask(ui, "Project directory", (v) => targetProblems(resolve(cwd, v)), {
+    preset: preset.dir,
+    fallback: dirFallback,
+  });
+  if (dir === undefined) return undefined;
+  const targetDir = resolve(cwd, dir);
+
+  let github: GithubTarget | undefined;
+  let repo = preset.github;
+  if (repo === undefined) {
+    const where = await ui.select("Where should the project live?", [LOCAL_CHOICE, GITHUB_CHOICE]);
+    if (where === undefined) return undefined;
+    if (where === GITHUB_CHOICE) {
+      repo = await ask(ui, "GitHub repository name (name or owner/name)", githubRepoProblems, {
+        fallback: basename(targetDir),
+      });
+      if (repo === undefined) return undefined;
+    }
+  } else {
+    repo = await ask(ui, "GitHub repository name (name or owner/name)", githubRepoProblems, {
+      preset: repo,
+      fallback: basename(targetDir),
+    });
+    if (repo === undefined) return undefined;
+  }
+  if (repo !== undefined) {
+    let visibility = preset.visibility;
+    if (visibility === undefined) {
+      const picked = await ui.select("Repository visibility", ["private", "public"]);
+      if (picked === undefined) return undefined;
+      visibility = picked === "public" ? "public" : "private";
+    }
+    github = { repo, visibility };
+  }
+
+  const request: ProjectRequest = {
+    template,
+    fields: { title, author, tiles, topModule },
+    targetDir,
+  };
+  if (github) request.github = github;
+  const ok = await ui.confirm("Create this project?", describeRequest(request));
+  return ok ? request : undefined;
+}

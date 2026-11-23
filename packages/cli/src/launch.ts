@@ -5,7 +5,7 @@ import { readSettings } from "./settings.js";
 
 export const TAPELOOP_HELP = `TapeLoop commands:
   tapeloop              Start the interactive agent
-  tapeloop new          Create a project from a Tiny Tapeout template (not built yet)
+  tapeloop new [dir]    Create a project from a Tiny Tapeout template (--help for options)
   tapeloop doctor       Check Node, Pi and the TapeLoop directory
   tapeloop --version    Show the TapeLoop and Pi versions
 

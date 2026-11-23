@@ -3,12 +3,18 @@ import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   customizeProject,
+  emptyInfoProblems,
   loadTemplates,
   ProjectError,
+  readField,
   readProjectField,
+  readSection,
   type Template,
 } from "../src/index.ts";
-import { copyFixture, TEMPLATE_IDS, tempDir } from "./helpers.ts";
+import { copyFixture, fixtureFile, TEMPLATE_IDS, tempDir } from "./helpers.ts";
+
+/** Fields every test project needs beyond the ones a test is about. */
+const BASE = { description: "Adds numbers", pins: { "ui[0]": "a0" } };
 
 function allFiles(root: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -37,12 +43,56 @@ afterEach(() => tmp.cleanup());
 
 describe.each(TEMPLATE_IDS)("customizeProject on the %s template fixture", (id) => {
   const t = template(id);
+  const lastPin = `${Object.keys(t.pinout).at(-1)}[0]`;
   const fields = {
     title: 'Octo "Adder"',
     author: "Octo Cat",
+    description: "Adds two numbers: a + b, # not a comment",
     tiles: t.tiles.allowed[t.tiles.allowed.length - 1] as string,
     topModule: "tt_um_octocat_adder",
+    pins: { "ui[0]": "a0", "uo[7]": "carry out", [lastPin]: "last" },
   };
+
+  it("starts from a template info.yaml that tt-support-tools would reject for empty values", () => {
+    expect(emptyInfoProblems(fixtureFile(id, "info.yaml"))).toEqual([
+      "info.yaml project.title is empty.",
+      "info.yaml project.author is empty.",
+      "info.yaml project.description is empty.",
+      "info.yaml pinout names no pin; name at least one.",
+    ]);
+  });
+
+  it("leaves no field tt-support-tools rejects when empty", () => {
+    const dir = copyFixture(id, tmp.path);
+    customizeProject(dir, t, fields);
+    expect(emptyInfoProblems(readFileSync(join(dir, "info.yaml"), "utf8"))).toEqual([]);
+  });
+
+  it("writes the pin labels and leaves the other pins empty", () => {
+    const dir = copyFixture(id, tmp.path);
+    customizeProject(dir, t, fields);
+    const pinout = readSection(readFileSync(join(dir, "info.yaml"), "utf8"), "pinout");
+    for (const [pin, label] of Object.entries(pinout)) expect(label).toBe(fields.pins[pin] ?? "");
+  });
+
+  it("rejects a pin the template does not have, changing nothing", () => {
+    const dir = copyFixture(id, tmp.path);
+    const before = allFiles(dir);
+    expect(() => customizeProject(dir, t, { ...fields, pins: { "ui[8]": "x" } })).toThrow(
+      /ui\[8\] is not a pin of this template/,
+    );
+    expect(() => customizeProject(dir, t, { ...fields, pins: {} })).toThrow(/at least one pin/);
+    expect(allFiles(dir)).toEqual(before);
+  });
+
+  it("rejects an empty description, changing nothing", () => {
+    const dir = copyFixture(id, tmp.path);
+    const before = allFiles(dir);
+    expect(() => customizeProject(dir, t, { ...fields, description: " " })).toThrow(
+      /Description cannot be empty/,
+    );
+    expect(allFiles(dir)).toEqual(before);
+  });
 
   it("fills info.yaml and renames the top module across src/ and test/", () => {
     const dir = copyFixture(id, tmp.path);
@@ -54,6 +104,8 @@ describe.each(TEMPLATE_IDS)("customizeProject on the %s template fixture", (id) 
     const info = after["info.yaml"] as string;
     expect(readProjectField(info, "title")).toBe(fields.title);
     expect(readProjectField(info, "author")).toBe(fields.author);
+    expect(readProjectField(info, "description")).toBe(fields.description);
+    expect(readField(info, "pinout", "uo[7]")).toBe("carry out");
     expect(readProjectField(info, "tiles")).toBe(fields.tiles);
     expect(readProjectField(info, "top_module")).toBe(fields.topModule);
 
@@ -109,6 +161,7 @@ describe("customizeProject checks", () => {
   it("lists exactly the files it changed in the sky template", () => {
     const dir = copyFixture("sky", tmp.path);
     const result = customizeProject(dir, template("sky"), {
+      ...BASE,
       title: "T",
       author: "A",
       tiles: "1x1",
@@ -124,6 +177,7 @@ describe("customizeProject checks", () => {
     const project = join(dir, "src", "project.v");
     writeFileSync(project, readFileSync(project, "utf8").replace("tt_um_example", "tt_um_other"));
     const result = customizeProject(dir, template("sky"), {
+      ...BASE,
       title: "T",
       author: "A",
       tiles: "1x1",
@@ -142,6 +196,7 @@ describe("customizeProject checks", () => {
     );
     expect(() =>
       customizeProject(dir, template("sky"), {
+        ...BASE,
         title: "T",
         author: "A",
         tiles: "1x1",

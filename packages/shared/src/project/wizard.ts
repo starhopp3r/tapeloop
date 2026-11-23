@@ -9,6 +9,7 @@ import {
   textFieldProblems,
   topModuleProblems,
 } from "./naming.js";
+import { formatPinList, type PinLabels, parsePinList, pinNames, pinoutProblems } from "./pinout.js";
 
 /** The prompts the wizard needs. The Pi pack adapts ctx.ui to this; tests script it. */
 export interface WizardUI {
@@ -21,7 +22,7 @@ export interface WizardUI {
 }
 
 export const LOCAL_CHOICE = "Local project at the pinned template commit";
-export const GITHUB_CHOICE = "New GitHub repository from the template (gh repo create --template)";
+export const GITHUB_CHOICE = "New GitHub repository, also at the pinned template commit";
 
 /**
  * Asks for an input until it passes check. An empty answer takes the fallback when there is one.
@@ -61,13 +62,15 @@ export function describeRequest(req: ProjectRequest): string {
     `PDK: ${t.pin.pdk}, shuttle: ${t.pin.shuttle}`,
     `Title: ${req.fields.title}`,
     `Author: ${req.fields.author}`,
+    `Description: ${req.fields.description}`,
     `Tiles: ${req.fields.tiles}`,
     `Top module: ${req.fields.topModule}`,
+    `Pins: ${formatPinList(req.fields.pins)}`,
     `Directory: ${req.targetDir}`,
   ];
   if (req.github) {
     lines.push(
-      `GitHub: creates ${req.github.visibility} repository ${req.github.repo} (nothing is pushed yet)`,
+      `GitHub: creates ${req.github.visibility} repository ${req.github.repo} from ${t.githubRepo}, or an empty one if the template has changed since the pin. Nothing is pushed until you confirm.`,
     );
   } else {
     lines.push("GitHub: none, a local git repository only");
@@ -106,6 +109,13 @@ export async function runWizard(
     preset: preset.author,
   });
   if (author === undefined) return undefined;
+  const description = await ask(
+    ui,
+    "One-line description of what the project does",
+    (v) => textFieldProblems("Description", v),
+    { preset: preset.description },
+  );
+  if (description === undefined) return undefined;
 
   let tiles = preset.tiles;
   if (tiles !== undefined && !template.tiles.allowed.includes(tiles)) {
@@ -127,6 +137,20 @@ export async function runWizard(
     { preset: preset.topModule, fallback: suggestTopModule(title) },
   );
   if (topModule === undefined) return undefined;
+
+  const pinExample = `${pinNames(template.pinout)[0]}=start`;
+  let pins: PinLabels = {};
+  const pinText = await ask(
+    ui,
+    `Pins for the datasheet, at least one, as pin=label pairs separated by commas (for example ${pinExample}, uo[0]=done)`,
+    (v) => {
+      const parsed = parsePinList(v);
+      pins = parsed.pins;
+      return [...parsed.problems, ...pinoutProblems(parsed.pins, template.pinout)];
+    },
+    { preset: preset.pins, placeholder: `${pinExample}, uo[0]=done` },
+  );
+  if (pinText === undefined) return undefined;
 
   const dirFallback = suggestDirName(title);
   const dir = await ask(ui, "Project directory", (v) => targetProblems(resolve(cwd, v)), {
@@ -166,7 +190,7 @@ export async function runWizard(
 
   const request: ProjectRequest = {
     template,
-    fields: { title, author, tiles, topModule },
+    fields: { title, author, description, tiles, topModule, pins },
     targetDir,
   };
   if (github) request.github = github;

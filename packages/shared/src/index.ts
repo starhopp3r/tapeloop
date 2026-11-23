@@ -15,8 +15,10 @@ export {
   type CreatedProject,
   createdSummary,
   createProject,
+  type GithubMode,
   type GithubTarget,
   type ProjectRequest,
+  PUSH_COMMAND,
   pushProject,
   requestProblems,
   targetProblems,
@@ -29,7 +31,16 @@ export {
   ProjectError,
   type ProjectFields,
 } from "./project/customize.js";
-export { quoteYaml, readProjectField, setProjectFields } from "./project/info-yaml.js";
+export {
+  emptyInfoProblems,
+  quoteYaml,
+  REQUIRED_PROJECT_FIELDS,
+  readField,
+  readProjectField,
+  readSection,
+  setFields,
+  setProjectFields,
+} from "./project/info-yaml.js";
 export {
   githubRepoProblems,
   suggestDirName,
@@ -38,6 +49,13 @@ export {
   textFieldProblems,
   topModuleProblems,
 } from "./project/naming.js";
+export {
+  formatPinList,
+  type PinLabels,
+  parsePinList,
+  pinNames,
+  pinoutProblems,
+} from "./project/pinout.js";
 export { defaultRunner, type Runner, type RunOptions, type RunResult } from "./project/run.js";
 export {
   describeRequest,

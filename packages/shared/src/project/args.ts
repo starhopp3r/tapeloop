@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import type { Template } from "../templates.js";
 import type { ProjectRequest } from "./create.js";
 import { suggestDirName } from "./naming.js";
+import { parsePinList } from "./pinout.js";
 
 /** Options of `tapeloop new` and the in-session `/new-project` command. */
 export interface NewArgs {
@@ -9,8 +10,11 @@ export interface NewArgs {
   template?: string;
   title?: string;
   author?: string;
+  description?: string;
   tiles?: string;
   topModule?: string;
+  /** Pin labels as text, e.g. "ui[0]=start, uo[0]=done" (see pinout.ts). */
+  pins?: string;
   github?: string;
   visibility?: "private" | "public";
   /** Internal: shut the session down when the wizard ends (used by `tapeloop new`). */
@@ -23,16 +27,22 @@ export function newUsage(templateIds: readonly string[]): string {
   return `Usage: tapeloop new [dir] [options]
 
 Creates a Tiny Tapeout project from a template. Prompts for anything missing when run in a
-terminal; otherwise --template, --title, --author and --top-module are required.
+terminal; otherwise --template, --title, --author, --description, --top-module and --pins are
+required.
 
 Options:
   --template <id>       Template: ${templateIds.join(", ")}
   --title <text>        Project title for info.yaml
   --author <text>       Author for info.yaml
+  --description <text>  One line on what the project does, for info.yaml
   --tiles <WxH>         Tile size; must be one the template allows (default: the template's)
   --top-module <name>   Top module name; must start with tt_um_
-  --github <repo>       Also create a GitHub repository ("name" or "owner/name") with
-                        gh repo create --template. Nothing is pushed without asking.
+  --pins <list>         Labels for info.yaml's pinout, at least one, as pin=label pairs
+                        separated by commas: "ui[0]=start, uo[0]=done"
+  --github <repo>       Also create a GitHub repository ("name" or "owner/name") from the
+                        template with gh repo create --template, or an empty one if the
+                        template has changed since TapeLoop pinned it. Nothing is pushed
+                        without asking.
   --public, --private   Visibility of the GitHub repository (default: private)
   -h, --help            Show this help
 
@@ -43,8 +53,10 @@ const VALUE_FLAGS: Record<string, keyof NewArgs> = {
   "--template": "template",
   "--title": "title",
   "--author": "author",
+  "--description": "description",
   "--tiles": "tiles",
   "--top-module": "topModule",
+  "--pins": "pins",
   "--github": "github",
 };
 
@@ -89,7 +101,9 @@ export function missingFlags(args: NewArgs): string[] {
   if (args.template === undefined) missing.push("--template");
   if (args.title === undefined) missing.push("--title");
   if (args.author === undefined) missing.push("--author");
+  if (args.description === undefined) missing.push("--description");
   if (args.topModule === undefined) missing.push("--top-module");
+  if (args.pins === undefined) missing.push("--pins");
   return missing;
 }
 
@@ -109,14 +123,18 @@ export function requestFromArgs(
       ],
     };
   }
+  const pins = parsePinList(args.pins as string);
+  if (pins.problems.length > 0) return { errors: pins.problems };
   const title = args.title as string;
   const request: ProjectRequest = {
     template,
     fields: {
       title,
       author: args.author as string,
+      description: args.description as string,
       tiles: args.tiles ?? template.tiles.default,
       topModule: args.topModule as string,
+      pins: pins.pins,
     },
     targetDir: resolve(cwd, args.dir ?? suggestDirName(title)),
   };

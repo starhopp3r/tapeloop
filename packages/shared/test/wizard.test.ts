@@ -66,8 +66,10 @@ describe("runWizard", () => {
       { template: "gf" },
       { input: "  My Adder " },
       { input: "Octo Cat" },
+      { input: " Adds two numbers " },
       { select: "2x2" },
       { input: "" }, // take the suggested top module
+      { input: "ui[0]=a0, uo[0] = sum0" },
       { input: "" }, // take the suggested directory
       { select: LOCAL_CHOICE },
       { confirm: true },
@@ -78,12 +80,14 @@ describe("runWizard", () => {
     expect(req?.fields).toEqual({
       title: "My Adder",
       author: "Octo Cat",
+      description: "Adds two numbers",
       tiles: "2x2",
       topModule: "tt_um_my_adder",
+      pins: { "ui[0]": "a0", "uo[0]": "sum0" },
     });
     expect(req?.targetDir).toBe(join(tmp.path, "my-adder"));
     expect(req?.github).toBeUndefined();
-    expect(s.asked[3]).toContain("1x1 (template default)");
+    expect(s.asked[4]).toContain("1x1 (template default)");
   });
 
   it("offers only the chosen template's tile sizes", async () => {
@@ -91,6 +95,7 @@ describe("runWizard", () => {
       { template: "sky-analog" },
       { input: "T" },
       { input: "A" },
+      { input: "D" },
       { select: undefined },
     ]);
     await runWizard(s.ui, templates, none, tmp.path);
@@ -103,10 +108,12 @@ describe("runWizard", () => {
       { template: "sky" },
       { input: "T" },
       { input: "A" },
+      { input: "D" },
       { select: "1x1" },
       { input: "my_adder" },
       { input: "tt_um_example" },
       { input: "tt_um_octo_adder" },
+      { input: "ui[0]=a" },
       { input: "x" },
       { select: LOCAL_CHOICE },
       { confirm: true },
@@ -124,8 +131,10 @@ describe("runWizard", () => {
       { template: "sky" },
       { input: "T" },
       { input: "A" },
+      { input: "D" },
       { select: "1x1" },
       { input: "tt_um_t" },
+      { input: "ui[0]=a" },
       { input: "taken" },
       { input: "free" },
       { select: LOCAL_CHOICE },
@@ -141,8 +150,10 @@ describe("runWizard", () => {
       { template: "ihp" },
       { input: "T" },
       { input: "A" },
+      { input: "D" },
       { select: "8x4" },
       { input: "tt_um_t" },
+      { input: "ui[0]=a" },
       { input: "chip" },
       { select: GITHUB_CHOICE },
       { input: "" },
@@ -162,10 +173,14 @@ describe("runWizard", () => {
       "T",
       "--author",
       "A",
+      "--description",
+      "D",
       "--tiles",
       "8x4",
       "--top-module",
       "bad",
+      "--pins",
+      "uo[0]=q",
       "--github",
       "pre-repo",
     ]).args;
@@ -177,9 +192,61 @@ describe("runWizard", () => {
     ]);
     const req = await runWizard(s.ui, templates, preset, tmp.path);
     expect(s.asked.map((a) => a.split(":")[0])).toEqual(["select", "input", "select", "confirm"]);
-    expect(req?.fields).toEqual({ title: "T", author: "A", tiles: "2x2", topModule: "tt_um_good" });
+    expect(req?.fields).toEqual({
+      title: "T",
+      author: "A",
+      description: "D",
+      tiles: "2x2",
+      topModule: "tt_um_good",
+      pins: { "uo[0]": "q" },
+    });
     expect(req?.github).toEqual({ repo: "pre-repo", visibility: "private" });
     expect(s.notes).toHaveLength(2);
+  });
+
+  it("re-asks until the description and pins are valid, offering analog pins only for analog", async () => {
+    const s = scripted([
+      { template: "sky-analog" },
+      { input: "T" },
+      { input: "A" },
+      { input: "   " },
+      { input: "An amplifier" },
+      { select: "1x2" },
+      { input: "tt_um_a_amp" },
+      { input: "" },
+      { input: "ua[2]=out" },
+      { input: "ui[0]" },
+      { input: "ua[0]=in, ua[1]=out, ua[0]=again" },
+      { input: "ua[0]=in, ua[1]=out" },
+      { input: "amp" },
+      { select: LOCAL_CHOICE },
+      { confirm: true },
+    ]);
+    const req = await runWizard(s.ui, templates, none, tmp.path);
+    expect(req?.fields.description).toBe("An amplifier");
+    expect(req?.fields.pins).toEqual({ "ua[0]": "in", "ua[1]": "out" });
+    expect(s.notes.slice(1)).toEqual([
+      "Description cannot be empty.",
+      "Name at least one pin, for example ui[0]=start, uo[0]=done.",
+      "ua[2] is not a pin of this template. Use ui[0] to ui[7], uo[0] to uo[7], uio[0] to uio[7], ua[0] to ua[1].",
+      '"ui[0]" needs the form pin=label, for example ui[0]=start. Name at least one pin, for example ui[0]=start, uo[0]=done.',
+      "ua[0] is named more than once.",
+    ]);
+
+    const digital = scripted([
+      { template: "sky" },
+      { input: "T" },
+      { input: "A" },
+      { input: "D" },
+      { select: "1x1" },
+      { input: "tt_um_t" },
+      { input: "ua[0]=x" },
+      { input: undefined },
+    ]);
+    expect(await runWizard(digital.ui, templates, none, tmp.path)).toBeUndefined();
+    expect(digital.notes[0]).toBe(
+      "ua[0] is not a pin of this template. Use ui[0] to ui[7], uo[0] to uo[7], uio[0] to uio[7].",
+    );
   });
 
   it("returns undefined when the user cancels at any step or declines the summary", async () => {
@@ -198,8 +265,10 @@ describe("runWizard", () => {
       { template: "sky" },
       { input: "T" },
       { input: "A" },
+      { input: "D" },
       { select: "1x1" },
       { input: "tt_um_t" },
+      { input: "ui[0]=a" },
       { input: "d" },
       { select: LOCAL_CHOICE },
       { confirm: false },

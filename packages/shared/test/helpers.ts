@@ -1,9 +1,17 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadTemplates, type Template } from "../src/index.ts";
+import { defaultRunner, loadTemplates, type Runner, type Template } from "../src/index.ts";
 
 export const FIXTURES = fileURLToPath(new URL("./fixtures/templates/", import.meta.url));
 
@@ -84,4 +92,66 @@ export function localTemplate(id: string, repo: { dir: string; commit: string })
   const t = loadTemplates().find((x) => x.id === id);
   if (!t) throw new Error(`no template ${id}`);
   return { ...t, repository: repo.dir, pin: { ...t.pin, commit: repo.commit } };
+}
+
+/**
+ * A fake gh for tests, backed by local repositories:
+ * - `repo create --template` makes a bare repository holding filesFrom's files as one new commit,
+ *   as GitHub does, and `repo clone` clones it;
+ * - `repo create --source` makes an empty bare repository and adds it as the source's remote.
+ * With rejectPushes, the bare repository's pre-receive hook refuses every push.
+ * Everything that is not gh is real git.
+ */
+export function fakeGh(
+  root: string,
+  filesFrom: string,
+  options: { emptyClones?: number; rejectPushes?: boolean } = {},
+) {
+  const calls: string[][] = [];
+  let emptyClones = options.emptyClones ?? 0;
+  const bare = join(root, "remote.git");
+  const guard = () => {
+    if (!options.rejectPushes) return;
+    const hook = join(bare, "hooks", "pre-receive");
+    writeFileSync(hook, "#!/bin/sh\necho 'push rejected by the test remote' >&2\nexit 1\n");
+    chmodSync(hook, 0o755);
+  };
+  const run: Runner = async (c, a, o) => {
+    if (c !== "gh") return defaultRunner(c, a, o);
+    calls.push(a);
+    if (a[0] === "auth") return { code: 0, stdout: "", stderr: "" };
+    if (a[0] === "repo" && a[1] === "create" && a.includes("--source")) {
+      const source = a[a.indexOf("--source") + 1] as string;
+      git(root, "init", "-q", "--bare", bare);
+      guard();
+      git(source, "remote", "add", a[a.indexOf("--remote") + 1] as string, bare);
+      return { code: 0, stdout: `https://github.com/octocat/${a[2]}\n`, stderr: "" };
+    }
+    if (a[0] === "repo" && a[1] === "create") {
+      const seed = join(root, "seed");
+      git(root, "clone", "-q", filesFrom, seed);
+      git(seed, "checkout", "-q", "--orphan", "generated");
+      git(seed, "commit", "-q", "-m", "Initial commit");
+      git(root, "clone", "-q", "--bare", "--branch", "generated", seed, bare);
+      git(bare, "symbolic-ref", "HEAD", "refs/heads/generated");
+      guard();
+      return { code: 0, stdout: `https://github.com/octocat/${a[2]}\n`, stderr: "" };
+    }
+    if (a[0] === "repo" && a[1] === "clone") {
+      const dest = a[3] as string;
+      if (emptyClones > 0) {
+        emptyClones--;
+        mkdirSync(dest, { recursive: true });
+        git(dest, "init", "-q");
+        return {
+          code: 0,
+          stdout: "",
+          stderr: "warning: You appear to have cloned an empty repository.",
+        };
+      }
+      return defaultRunner("git", ["clone", "-q", bare, dest]);
+    }
+    return { code: 1, stdout: "", stderr: `unexpected gh ${a.join(" ")}` };
+  };
+  return { run, calls, bare };
 }

@@ -21,6 +21,9 @@ describe("parseNewArgs", () => {
       "--tiles",
       "1x2",
       "--top-module=tt_um_octo_adder",
+      "--description",
+      "Adds",
+      "--pins=ui[0]=a, uo[0]=s",
       "--github",
       "octo/adder",
       "--public",
@@ -33,6 +36,8 @@ describe("parseNewArgs", () => {
       author: "Octo",
       tiles: "1x2",
       topModule: "tt_um_octo_adder",
+      description: "Adds",
+      pins: "ui[0]=a, uo[0]=s",
       github: "octo/adder",
       visibility: "public",
       exitWhenDone: false,
@@ -57,12 +62,14 @@ describe("parseNewArgs", () => {
 });
 
 describe("missingFlags", () => {
-  it("needs template, title, author and top module; dir, tiles and GitHub are optional", () => {
+  it("needs template, title, author, description, top module and pins; dir, tiles and GitHub are optional", () => {
     expect(missingFlags(parseNewArgs([]).args)).toEqual([
       "--template",
       "--title",
       "--author",
+      "--description",
       "--top-module",
+      "--pins",
     ]);
     const complete = parseNewArgs([
       "--template",
@@ -71,8 +78,12 @@ describe("missingFlags", () => {
       "T",
       "--author",
       "A",
+      "--description",
+      "D",
       "--top-module",
       "tt_um_t",
+      "--pins",
+      "uo[0]=q",
     ]);
     expect(missingFlags(complete.args)).toEqual([]);
   });
@@ -89,11 +100,17 @@ describe("requestFromArgs", () => {
     "A",
     "--top-module",
     "tt_um_a_amp",
+    "--description",
+    "An amplifier",
+    "--pins",
+    "ua[0]=in, ua[1]=out",
   ];
 
   it("defaults the tile size to the template's and the directory to the title", () => {
     const { request } = requestFromArgs(parseNewArgs(base).args, templates, "/work");
     expect(request?.fields.tiles).toBe("1x2");
+    expect(request?.fields.description).toBe("An amplifier");
+    expect(request?.fields.pins).toEqual({ "ua[0]": "in", "ua[1]": "out" });
     expect(request?.targetDir).toBe("/work/my-amp");
     expect(request?.github).toBeUndefined();
   });
@@ -105,6 +122,13 @@ describe("requestFromArgs", () => {
       "/w",
     );
     expect(request?.github).toEqual({ repo: "amp", visibility: "private" });
+  });
+
+  it("reports a malformed pin list", () => {
+    const args = parseNewArgs([...base, "--pins", "ua[0]"]).args;
+    expect(requestFromArgs(args, templates, "/w").errors).toEqual([
+      '"ua[0]" needs the form pin=label, for example ui[0]=start.',
+    ]);
   });
 
   it("names the valid templates when the id is unknown", () => {

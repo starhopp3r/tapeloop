@@ -9,8 +9,10 @@ import {
   missingFlags,
   newUsage,
   ProjectError,
+  PUSH_COMMAND,
   parseNewArgs,
   pushProject,
+  type Runner,
   requestFromArgs,
   runWizard,
   splitArgs,
@@ -57,11 +59,18 @@ function writeStderr(lines: string[]): Promise<void> {
   return new Promise((resolve) => process.stderr.write(`${lines.join("\n")}\n`, () => resolve()));
 }
 
+/** Test seams: the registry and the program runner (git, gh). Both default to the real ones. */
+export interface NewProjectDeps {
+  templates?: Template[];
+  run?: Runner;
+}
+
 export async function handleNewProject(
   argsLine: string,
   ctx: ExtensionCommandContext,
+  deps: NewProjectDeps = {},
 ): Promise<void> {
-  const templates = loadTemplates();
+  const templates = deps.templates ?? loadTemplates();
   const { args, errors } = parseNewArgs(splitArgs(argsLine));
   const usage = newUsage(templates.map((t) => t.id)).replace("tapeloop new", "/new-project");
 
@@ -111,17 +120,22 @@ export async function handleNewProject(
   try {
     const created = await createProject(request, {
       log: (line) => (ctx.hasUI ? ctx.ui.setStatus(STATUS_KEY, line) : undefined),
+      ...(deps.run ? { run: deps.run } : {}),
     });
     if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
     let pushed = false;
     if (created.githubUrl && created.committed && ctx.hasUI) {
+      const what =
+        created.githubMode === "empty"
+          ? `The template has changed since TapeLoop pinned it, so ${created.githubUrl} was created empty. Push the project, at the pinned commit, to it now?`
+          : `Push the project's first commit to ${created.githubUrl} now?`;
       const push = await ctx.ui.confirm(
         "Push the first commit?",
-        `Push the project's first commit to ${created.githubUrl} now? This runs git push origin HEAD.`,
+        `${what} This runs ${PUSH_COMMAND} in ${created.dir}.`,
       );
       if (push) {
         try {
-          await pushProject(created.dir);
+          await pushProject(created.dir, deps.run);
           pushed = true;
         } catch (err) {
           // The project exists either way; say why the push failed, then show the usual summary.
@@ -145,6 +159,6 @@ export async function handleNewProject(
 export function registerNewProject(pi: ExtensionAPI): void {
   pi.registerCommand("new-project", {
     description: "Create a Tiny Tapeout project from a template",
-    handler: handleNewProject,
+    handler: (args, ctx) => handleNewProject(args, ctx),
   });
 }

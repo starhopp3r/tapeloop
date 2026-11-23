@@ -58,6 +58,8 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     rpc.send({ id: "again", type: "prompt", message: "/new-project --template sky" });
     expect((await answer("input", { value: "My Adder" })).title).toBe("Project title");
     await answer("input", { value: "Octo" });
+    const description = await answer("input", { value: "Adds numbers" });
+    expect(description.title).toBe("One-line description of what the project does");
     const tiles = await answer("select", { value: "1x2" });
     expect(tiles.options).toEqual([
       "1x1 (template default)",
@@ -72,10 +74,14 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     const problem = await answer("notify", {});
     expect(problem.message).toMatch(/must start with "tt_um_"/);
     await answer("input", { value: "tt_um_octo_adder" });
+    const pins = await answer("input", { value: "ui[0]=a, uo[0]=sum" });
+    expect(pins.title).toMatch(/^Pins for the datasheet/);
     await answer("input", { value: "" });
     await answer("select", { value: "Local project at the pinned template commit" });
     const summary = await answer("confirm", { confirmed: false });
     expect(summary.message).toContain("Top module: tt_um_octo_adder");
+    expect(summary.message).toContain("Description: Adds numbers");
+    expect(summary.message).toContain("Pins: ui[0]=a, uo[0]=sum");
     expect(summary.message).toContain("Directory: ");
     expect((await answer("notify", {})).message).toBe("No project created.");
     expect(readdirSync(sb.cwd)).toEqual([]);
@@ -93,7 +99,7 @@ describe("/new-project in print mode", () => {
         "/new-project --template sky",
       ]);
       expect(r.stderr).toContain(
-        "/new-project cannot ask questions in print mode. Missing --title, --author, --top-module.",
+        "/new-project cannot ask questions in print mode. Missing --title, --author, --description, --top-module, --pins.",
       );
       expect(readdirSync(sb.cwd)).toEqual([]);
     } finally {

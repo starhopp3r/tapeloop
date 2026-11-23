@@ -48,6 +48,12 @@ export interface TemplateEntry {
   summary: string;
   /** The top module name the template ships with, which every new project must replace. */
   placeholderTopModule: string;
+  /**
+   * The pins a new project can label, as pin group -> count: group[0] .. group[count - 1] are keys of
+   * info.yaml's `pinout:`. For `ua` the count is the template's `analog_pins`, because only that many
+   * analog pins are connected.
+   */
+  pinout: Record<string, number>;
   tiles: { allowed: string[]; default: string };
   workflows: TemplateWorkflow[];
   stages: TemplateStage[];
@@ -65,6 +71,7 @@ const GITHUB_REPO = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)$
 const TILE = /^[1-9]\d*x[1-9]\d*$/;
 const WORKFLOW_FILE = /^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/;
 const TOP_MODULE = /^tt_um_[A-Za-z0-9_]+$/;
+const PIN_GROUP = /^[a-z]+$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -96,6 +103,21 @@ function strings(value: unknown, where: string, re?: RegExp): string[] {
     seen.add(item);
     return item;
   });
+}
+
+function parsePinout(value: unknown, where: string): Record<string, number> {
+  if (!isRecord(value) || Object.keys(value).length === 0) {
+    throw new Error(`${where} must be a non-empty object`);
+  }
+  const out: Record<string, number> = {};
+  for (const [group, count] of Object.entries(value)) {
+    if (!PIN_GROUP.test(group)) throw new Error(`${where} has an invalid pin group "${group}"`);
+    if (typeof count !== "number" || !Number.isInteger(count) || count < 1) {
+      throw new Error(`${where}.${group} must be a positive integer`);
+    }
+    out[group] = count;
+  }
+  return out;
 }
 
 function parseWorkflows(value: unknown, where: string): TemplateWorkflow[] {
@@ -185,6 +207,7 @@ export function parseTemplateRegistry(json: unknown): TemplateEntry[] {
       githubRepo: repoMatch[1],
       summary: str(raw, "summary", where),
       placeholderTopModule: str(raw, "placeholderTopModule", where, TOP_MODULE),
+      pinout: parsePinout(raw.pinout, `${where}.pinout`),
       tiles: { allowed, default: defaultTiles },
       workflows,
       stages: parseStages(raw.stages, workflows, `${where}.stages`),

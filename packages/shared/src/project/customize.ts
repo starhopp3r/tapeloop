@@ -1,15 +1,26 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { TemplateEntry } from "../templates.js";
-import { readProjectField, setProjectFields } from "./info-yaml.js";
+import {
+  emptyInfoProblems,
+  readField,
+  readProjectField,
+  setFields,
+  setProjectFields,
+} from "./info-yaml.js";
 import { textFieldProblems, topModuleProblems } from "./naming.js";
+import { type PinLabels, pinoutProblems } from "./pinout.js";
 
 /** What the user chose for a new project. */
 export interface ProjectFields {
   title: string;
   author: string;
+  /** One line on what the project does. tt-support-tools rejects an empty description. */
+  description: string;
   tiles: string;
   topModule: string;
+  /** Labels for info.yaml's pinout, at least one (see pinout.ts). */
+  pins: PinLabels;
 }
 
 /** A user-facing failure: the message is shown as is, with no stack trace. */
@@ -28,13 +39,15 @@ const SKIP_EXTENSIONS = [".md"];
 
 /** Every problem with the fields for this template. An empty list means they are valid. */
 export function fieldProblems(
-  template: Pick<TemplateEntry, "tiles" | "placeholderTopModule">,
+  template: Pick<TemplateEntry, "tiles" | "placeholderTopModule" | "pinout">,
   fields: ProjectFields,
 ): string[] {
   const problems = [
     ...textFieldProblems("Title", fields.title),
     ...textFieldProblems("Author", fields.author),
+    ...textFieldProblems("Description", fields.description),
     ...topModuleProblems(fields.topModule, template.placeholderTopModule),
+    ...pinoutProblems(fields.pins, template.pinout),
   ];
   if (!template.tiles.allowed.includes(fields.tiles)) {
     problems.push(`Tile size must be one of ${template.tiles.allowed.join(", ")}.`);
@@ -93,7 +106,7 @@ export interface CustomizeResult {
  */
 export function customizeProject(
   projectDir: string,
-  template: Pick<TemplateEntry, "tiles" | "placeholderTopModule">,
+  template: Pick<TemplateEntry, "tiles" | "placeholderTopModule" | "pinout">,
   fields: ProjectFields,
 ): CustomizeResult {
   const infoPath = join(projectDir, "info.yaml");
@@ -104,12 +117,7 @@ export function customizeProject(
   if (problems.length > 0) throw new ProjectError(problems.join(" "));
 
   const changed = new Set<string>();
-  const updated = setProjectFields(info, {
-    title: fields.title,
-    author: fields.author,
-    tiles: fields.tiles,
-    top_module: fields.topModule,
-  });
+  const updated = setFields(setProjectFields(info, projectValues(fields)), "pinout", fields.pins);
   if (updated !== info) {
     writeFileSync(infoPath, updated);
     changed.add("info.yaml");
@@ -132,27 +140,42 @@ export function customizeProject(
   return { previousTopModule: previous, changedFiles: [...changed].sort() };
 }
 
-/** Throws if info.yaml or the sources do not reflect fields, or the old name is still used. */
+function projectValues(fields: ProjectFields): Record<string, string> {
+  return {
+    title: fields.title,
+    author: fields.author,
+    description: fields.description,
+    tiles: fields.tiles,
+    top_module: fields.topModule,
+  };
+}
+
+/**
+ * Throws if info.yaml or the sources do not reflect fields, info.yaml would fail tt-support-tools'
+ * check for empty values, or the old name is still used.
+ */
 export function verifyCustomized(
   projectDir: string,
   previous: string,
   fields: ProjectFields,
 ): void {
   const info = readFileSync(join(projectDir, "info.yaml"), "utf8");
-  const expected: Record<string, string> = {
-    title: fields.title,
-    author: fields.author,
-    tiles: fields.tiles,
-    top_module: fields.topModule,
-  };
-  for (const [key, value] of Object.entries(expected)) {
-    const actual = readProjectField(info, key);
-    if (actual !== value) {
-      throw new ProjectError(
-        `info.yaml project.${key} is ${JSON.stringify(actual)}, expected ${JSON.stringify(value)}.`,
-      );
+  const expected: [string, Record<string, string>][] = [
+    ["project", projectValues(fields)],
+    ["pinout", fields.pins],
+  ];
+  for (const [section, values] of expected) {
+    for (const [key, value] of Object.entries(values)) {
+      const actual = readField(info, section, key);
+      if (actual !== value) {
+        throw new ProjectError(
+          `info.yaml ${section}.${key} is ${JSON.stringify(actual)}, expected ${JSON.stringify(value)}.`,
+        );
+      }
     }
   }
+  const empty = emptyInfoProblems(info);
+  if (empty.length > 0) throw new ProjectError(empty.join(" "));
 
   const declaring = filesDeclaringModule(projectDir, fields.topModule);
   if (declaring.length !== 1) {

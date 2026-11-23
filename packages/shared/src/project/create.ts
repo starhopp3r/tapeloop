@@ -9,7 +9,11 @@ import {
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import type { Template } from "../templates.js";
+import { RTL_BASELINE_INPUTS } from "./checks.js";
 import { customizeProject, fieldProblems, ProjectError, type ProjectFields } from "./customize.js";
+import { workflowFacts } from "./detect.js";
+import { digest, Fingerprinter } from "./fingerprint.js";
+import { type ProjectManifest, writeManifest } from "./manifest.js";
 import { githubRepoProblems } from "./naming.js";
 import { defaultRunner, type Runner } from "./run.js";
 
@@ -60,6 +64,8 @@ export interface CreateDeps {
   sleep?: (ms: number) => Promise<void>;
   /** Attempts to clone a repository GitHub is still generating from the template. */
   cloneAttempts?: number;
+  /** The creation time written to .tapeloop/project.json. */
+  now?: () => Date;
 }
 
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -281,6 +287,7 @@ export async function createProject(
 
     log(`Setting up info.yaml and renaming the top module to ${req.fields.topModule}`);
     const custom = customizeProject(work, template, req.fields);
+    writeManifest(work, projectManifest(template, work, (deps.now ?? (() => new Date()))()));
 
     await git(run, ["add", "-A"], work);
     const commit = await run("git", ["commit", "-q", "-m", commitMessage(req)], { cwd: work });
@@ -309,6 +316,32 @@ export async function createProject(
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/**
+ * What .tapeloop/project.json records for a project created from `template` in `dir`, after
+ * customisation. It goes into the project's first commit.
+ */
+export function projectManifest(template: Template, dir: string, now: Date): ProjectManifest {
+  // The PDK is read from the project's own build workflow, never assumed (CLAUDE.md).
+  const pdks = workflowFacts(dir).pdks;
+  if (pdks.length !== 1 || pdks[0] !== template.pin.pdk) {
+    throw new ProjectError(
+      `Expected the template's workflows to build for ${template.pin.pdk}; they name ${pdks.join(", ") || "no PDK"}.`,
+    );
+  }
+  return {
+    schemaVersion: 1,
+    template: template.id,
+    pdk: pdks[0],
+    createdFrom: {
+      repository: template.repository,
+      commit: template.pin.commit,
+      shuttle: template.pin.shuttle,
+    },
+    createdAt: now.toISOString(),
+    baseline: { src: digest(new Fingerprinter(dir).fingerprint(RTL_BASELINE_INPUTS)) },
+  };
 }
 
 export const PUSH_COMMAND = "git push -u origin HEAD";

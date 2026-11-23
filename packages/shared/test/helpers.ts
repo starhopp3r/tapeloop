@@ -11,7 +11,16 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultRunner, loadTemplates, type Runner, type Template } from "../src/index.ts";
+import {
+  customizeProject,
+  defaultRunner,
+  loadTemplates,
+  type ProjectFields,
+  projectManifest,
+  type Runner,
+  type Template,
+  writeManifest,
+} from "../src/index.ts";
 
 export const FIXTURES = fileURLToPath(new URL("./fixtures/templates/", import.meta.url));
 
@@ -39,6 +48,31 @@ export function copyFixture(id: string, into: string): string {
   const dest = join(into, id);
   cpSync(fixtureDir(id), dest, { recursive: true });
   return dest;
+}
+
+/**
+ * A copy of a template fixture made into a project the way createProject does it offline:
+ * info.yaml filled in, the top module renamed and .tapeloop/project.json written.
+ */
+export function createdFixture(
+  id: string,
+  into: string,
+  fields: Partial<ProjectFields> = {},
+): string {
+  const template = loadTemplates().find((t) => t.id === id);
+  if (!template) throw new Error(`no template ${id}`);
+  const dir = copyFixture(id, into);
+  customizeProject(dir, template, {
+    title: "Adder",
+    author: "Octo Cat",
+    description: "Adds two numbers",
+    tiles: template.tiles.default,
+    topModule: "tt_um_octocat_adder",
+    pins: { "ui[0]": "a0" },
+    ...fields,
+  });
+  writeManifest(dir, projectManifest(template, dir, new Date("2026-11-24T10:00:00Z")));
+  return dir;
 }
 
 /**

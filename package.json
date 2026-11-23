@@ -1,0 +1,29 @@
+{
+  "name": "tapeloop-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "packages/tapeloop-pack",
+    "packages/cli"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "tsc -b packages/cli",
+    "typecheck": "tsc -b packages/cli && tsc -p packages/tapeloop-pack && tsc -p tsconfig.test.json",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check": "npm run typecheck && npm run lint",
+    "test": "npm run build && vitest run",
+    "test:pi-upgrade-gate": "npm run build && vitest run --project pi-upgrade-gate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@lydell/node-pty": "1.2.0-beta.18",
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  }
+}

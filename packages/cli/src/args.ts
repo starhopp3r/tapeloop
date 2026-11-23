@@ -1,0 +1,72 @@
+/**
+ * Decides who handles a command line: TapeLoop itself or Pi.
+ * See docs/adr/0001-pi-wrapper.md for why --version and self-update stay in the launcher.
+ */
+export type Route =
+  | { kind: "version" }
+  | { kind: "self-update" }
+  | { kind: "new"; args: string[] }
+  | { kind: "doctor"; args: string[] }
+  | { kind: "pi"; args: string[]; loadPack: boolean; help: boolean };
+
+/** Pi subcommands that start no session, so the bundled pack is not passed to them. */
+export const PI_NO_SESSION_SUBCOMMANDS: ReadonlySet<string> = new Set([
+  "install",
+  "remove",
+  "uninstall",
+  "update",
+  "list",
+  "config",
+  "auth",
+  "mcp",
+]);
+
+/** Arguments before a literal `--`, which Pi treats as the end of options. */
+function optionArgs(args: readonly string[]): readonly string[] {
+  const end = args.indexOf("--");
+  return end === -1 ? args : args.slice(0, end);
+}
+
+/**
+ * True when Pi's `update` would include Pi itself (target "self" or "all").
+ * Mirrors parsePackageCommand in Pi's package-manager-cli.js and errs towards intercepting:
+ * any form that names Pi, or names nothing else, is treated as a self-update.
+ */
+export function updateIncludesSelf(rest: readonly string[]): boolean {
+  let self = false;
+  let all = false;
+  let extensions = false;
+  let models = false;
+  let extensionSource = false;
+  let source: string | undefined;
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i] as string;
+    if (arg === "-h" || arg === "--help") return false; // help only, nothing runs
+    if (arg === "--self") self = true;
+    else if (arg === "--all") all = true;
+    else if (arg === "--extensions") extensions = true;
+    else if (arg === "--models") models = true;
+    else if (arg === "--extension") {
+      extensionSource = true;
+      i++;
+    } else if (!arg.startsWith("-") && source === undefined) source = arg;
+  }
+  if (self || all) return true;
+  if (source === "self" || source === "pi") return true;
+  if (source !== undefined || extensions || models || extensionSource) return false;
+  return true; // bare `update` updates Pi
+}
+
+export function route(args: readonly string[]): Route {
+  const first = args[0];
+  if (first === "new") return { kind: "new", args: args.slice(1) };
+  if (first === "doctor") return { kind: "doctor", args: args.slice(1) };
+  if (first === "update" && updateIncludesSelf(args.slice(1))) return { kind: "self-update" };
+  if (first !== undefined && PI_NO_SESSION_SUBCOMMANDS.has(first)) {
+    return { kind: "pi", args: [...args], loadPack: false, help: false };
+  }
+  const options = optionArgs(args);
+  if (options.includes("-v") || options.includes("--version")) return { kind: "version" };
+  const help = options.includes("-h") || options.includes("--help");
+  return { kind: "pi", args: [...args], loadPack: true, help };
+}

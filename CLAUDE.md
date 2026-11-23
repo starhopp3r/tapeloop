@@ -54,6 +54,8 @@ Leaving out ihp-analog is deliberate for now.
 - **ADR 0001** is decided: see docs/adr/0001-pi-wrapper.md.
 - **Glossary sources follow the pins.** In the session that fills the pins file, change the glossary's LibreLane citations to the docs for the pinned LibreLane version.
 - **Guard extension** for the destructive-command rule: built in a later session.
+- **Release session: Pi's licence text.** If the published `tapeloop` tarball ever bundles Pi's code instead of depending on it, it must ship Pi's full MIT licence text, taken from Pi's repository at the pinned commit.
+- **Guard session: launcher variables in child processes.** `PI_TELEMETRY=0` and `PI_SKIP_VERSION_CHECK=1` currently leak into the agent's shell commands, so a `pi` the agent runs inherits them. Decide there whether to scrub them from child processes, the same way `PI_PACKAGE_DIR` is kept out.
 - **Analog stage list**: defined in a later session from the template and the analog specs page.
 
 ## Known source conflicts

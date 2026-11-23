@@ -1,6 +1,6 @@
 # 0001. Ship `tapeloop` as a launcher that depends on published Pi
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-23
 
 ## Context
@@ -135,7 +135,7 @@ Both candidates install Pi's npm dependencies, which have their own licences. Ne
 
 ## Decision
 
-Recommended: **Candidate A**, the dependency wrapper on the published `@earendil-works/pi-coding-agent`, pinned to an exact version in the pins data file. Branding comes from the `PI_PACKAGE_DIR` identity directory, the TapeLoop package is passed with `-e` on every session start, the launcher handles `--version` and self-update itself, and the TapeLoop extension sets the visible header and title with `setHeader` and `setTitle` behind `ctx.mode` and `ctx.hasUI` checks.
+Chosen: **Candidate A**, the dependency wrapper on the published `@earendil-works/pi-coding-agent`, pinned to an exact version in the pins data file. Branding comes from the `PI_PACKAGE_DIR` identity directory, the TapeLoop package is passed with `-e` on every session start, the launcher handles `--version` and self-update itself, and the TapeLoop extension sets the visible header and title with `setHeader` and `setTitle` behind `ctx.mode` and `ctx.hasUI` checks.
 
 Why:
 
@@ -143,11 +143,9 @@ Why:
 - B's change is small, but it buys nothing A lacks. Both leave the same hardcoded "pi" strings (fact 8). B adds a monorepo build, a separate npm publish, Pi update notices that are wrong for TapeLoop, and an `update` path that replaces TapeLoop with Pi.
 - A's weak point is its reliance on two undocumented behaviours (fact 4 and the import-time read in fact 1). Tests that fail loudly cover that, and the documented `PI_PACKAGE_DIR` limits the exposure.
 
-**This is a recommendation for the project owner to choose, not yet a decision.** The status stays Proposed until then.
+The project owner chose Candidate A on 2026-11-23, after reviewing this spike.
 
 ## Consequences
-
-If A is chosen:
 
 - The scaffold pins the exact Pi version above, in the pins data file only.
 - The scaffold adds unit tests that run the launcher in a temporary `HOME` with the faux provider. They assert:

@@ -1,0 +1,167 @@
+# 0001. Ship `tapeloop` as a launcher that depends on published Pi
+
+- Status: Proposed
+- Date: 2026-11-23
+
+## Context
+
+TapeLoop needs a `tapeloop` executable that:
+
+- (a) shows TapeLoop's name instead of Pi's,
+- (b) keeps config, sessions and credentials in its own directory, apart from a user's Pi install,
+- (c) always loads the bundled TapeLoop Pi package,
+- (d) takes new Pi releases with little work.
+
+This ADR records a time-boxed spike that built both candidates from CLAUDE.md. The spike code is throwaway and lives under `spike/`.
+
+### Pi version tested
+
+| Item | Value |
+|---|---|
+| npm package | `@earendil-works/pi-coding-agent@1.6.0` (npm `latest` on 2026-11-23) |
+| tarball integrity | `sha512-zX1BVEsshx7A2MRuQ6jfr3RJGWw4Wn+vLq5ZfmlvS1RskhRmByaSZVXH/zcwRrWHO7qPgs98pNCbPOEti/t0fQ==` |
+| source tag | `v1.6.0` in https://github.com/earendil-works/pi, commit `faac585884ae2c013a6b1400f3e9e77f10b34bac` |
+| install | `npm install --ignore-scripts`, as the package README recommends (`README.md:40`, `README.md:78`) |
+| Node | v26.0.0 on macOS (Pi requires `>=22.19.0`, `package.json` `engines`) |
+
+The scaffold session should copy these values into the pins data file. They must not be hardcoded anywhere else.
+
+### Facts from Pi 1.6.0
+
+File paths are relative to the installed package `node_modules/@earendil-works/pi-coding-agent/`, unless marked as coming from the source tag.
+
+1. **Branding comes from a `package.json` that Pi reads at run time.**
+   - `docs/cli-integration.md` §"Fork and rebrand Pi" (line 82) says a source fork sets `piConfig.name`, `piConfig.configDir` and `bin`.
+   - `dist/config.js:476-496` (source `packages/coding-agent/src/config.ts:578-606` at the tag) reads `piConfig` from `getPackageJsonPath()` when the module loads. From it Pi derives `APP_NAME`, `CONFIG_DIR_NAME`, `ENV_AGENT_DIR` (`${APP_NAME}_CODING_AGENT_DIR`) and `ENV_SESSION_DIR`.
+   - The published 1.6.0 `package.json` sets only `piConfig.configDir: ".pi"`. It has no `name`, so `APP_NAME` falls back to `"pi"`.
+   - The bundle build does not inline `package.json`. `scripts/build-coding-agent-bundle.mjs` at the tag defines only `PI_BUNDLED_NODE`. A fork that changes only `package.json` therefore builds code that behaves the same as upstream. It is not byte-identical: a local build of the fork produced different bundle chunk hashes from the published tarball (13 differing files in `dist/bundle`).
+2. **The package directory can be set from outside.**
+   - `docs/environment-variables.md` §"Pi Process Configuration" (line 75) documents `PI_PACKAGE_DIR` ("Override the package directory, useful for Nix/Guix store paths").
+   - `dist/config.js:334-345`: `getPackageDir()` returns `PI_PACKAGE_DIR` when it is set. Because of that, it also decides which `package.json` supplies `piConfig`.
+   - The variable name is fixed. It is not derived from `APP_NAME`.
+3. **The agent directory follows the brand.**
+   - `docs/configuration.md` §"Agent directory" (line 7): `settings.json`, `auth.json`, `models.json`, `mcp.json`, extensions, skills and sessions all live under `<agent-dir>`.
+   - `dist/config.js:510-516`: `<agent-dir>` defaults to `~/${CONFIG_DIR_NAME}/agent`.
+   - The project directory is `CONFIG_DIR_NAME` too, so a project gets `.tapeloop/` instead of `.pi/`.
+4. **`main()` is exported but not documented.**
+   - `dist/index.d.ts:35` exports `main(args, { extensionFactories })`.
+   - `docs/sdk.md` does not mention `main()`. It documents `createAgentSession` and `InteractiveMode`, `runPrintMode` and `runRpcMode`.
+   - `dist/main.js:483-514`: `main()` parses the CLI, dispatches the subcommands (`install`, `update`, `config`, `auth`, `mcp`) and sets up the HTTP dispatcher itself.
+   - The only setup it leaves to the bin is `dist/cli/setup.js`. That file sets `process.title`, `PI_CODING_AGENT=true` and `AI_AGENT=pi`, and it is not exported.
+5. **A local package loads with `-e`.**
+   - `docs/cli.md` §"Resources" (line 188) says `-e <path>` loads a directory and is repeatable. `-ne` does not disable explicit `-e` paths.
+   - `docs/packages.md` §"Create a package": a directory follows normal package discovery, so one `-e` brings in the package's extensions, skills and prompts.
+6. **Self-update follows Pi's releases, not TapeLoop's.**
+   - `docs/cli.md` §"Update Pi or packages" (line 271): `update` with no target updates Pi itself.
+   - `dist/package-manager-cli.js` `getSelfUpdatePlan()` asks `https://pi.dev/api/latest-version` and installs `latestRelease.packageName ?? PACKAGE_NAME`. If that name differs from `PACKAGE_NAME`, it runs the update and uninstalls the current package.
+   - `PI_SELF_UPDATE_COMMAND` (§"Custom update command", line 287) runs only when pi.dev reports a newer Pi release. It cannot express "update TapeLoop".
+   - The background update notice is turned off by `PI_SKIP_VERSION_CHECK` (`dist/utils/version-check.js:66`). There is no setting for it.
+7. **Install telemetry goes to pi.dev.** `dist/modes/interactive/interactive-mode.js` `reportInstallTelemetry()` calls `https://pi.dev/api/report-install` unless `PI_TELEMETRY` or the `enableInstallTelemetry` setting turns it off (`docs/settings.md` §"Updates, telemetry, and warnings").
+8. **Some "pi" strings ignore `piConfig`.** These are hardcoded in 1.6.0, so a package.json-only fork does not change them either:
+   - `tapeloop auth --help` prints `pi auth login …` and `Credentials are stored in ~/.pi/agent/auth.json` (`dist/cli/auth-command.js:20-28`).
+   - The untrusted-project notice ends "then restart pi".
+   - `update --help` says "Update pi".
+   - The `--help` environment list names `PI_*` variables.
+   - `/share` titles a session "Pi session" (`dist/modes/interactive/session-share.js:108`).
+   - These URLs stay on pi.dev: the share viewer, the changelog, the model catalog and telemetry.
+   - The first-time setup flow is turned off for any non-official name (`dist/cli/startup-ui.js:15-21, 92-113`). That is harmless here.
+9. **The extension UI covers visible branding.**
+   - `docs/extensions.md` §"Widgets, Status, and Footer" (line 2891) documents `ctx.ui.setHeader` and `ctx.ui.setTitle`.
+   - §`ctx.mode` (line 1171) and §`ctx.hasUI` (line 1175) give the guards for print, JSON and RPC modes.
+   - §`resources_discover` (line 448) lets an extension add skill, prompt and theme paths.
+
+## Options
+
+### Candidate A: dependency wrapper (`spike/candidate-a/`)
+
+A separate npm package depends on `@earendil-works/pi-coding-agent` at an exact version. Its bin (`spike/candidate-a/bin/tapeloop.mjs`, about 60 lines) does five things:
+
+1. Writes a one-file identity directory `~/.tapeloop/pi-identity/<pi-version>/package.json`. It holds Pi's own `name` and `version` plus `piConfig: { name: "tapeloop", configDir: ".tapeloop" }`. This directory is inside the TapeLoop-managed directory.
+2. Sets `PI_PACKAGE_DIR` to that directory and imports Pi, so `config.js` reads TapeLoop's identity. It then deletes `PI_PACKAGE_DIR`. Later lookups of themes, docs and assets therefore use Pi's real directory, and child processes do not inherit the override.
+3. Does what `cli/setup.js` does, with TapeLoop's name (`process.title`, the process markers). It also sets `PI_SKIP_VERSION_CHECK=1`.
+4. Handles `--version` itself (`tapeloop 0.0.0-spike (pi 1.6.0)`). It intercepts the self-update forms of `update` and points the user at TapeLoop's own update path. `update --extensions` and `update --models` still reach Pi.
+5. Calls Pi's `main()` with `-e <bundled TapeLoop package>` in front of the user's arguments. It skips this for subcommands that start no session.
+
+Verified in a sandbox `HOME` with a fake `~/.pi/agent/settings.json`. Runs used the offline `fauxProvider` from `@earendil-works/pi-ai` (`spike/fixtures/faux-model.ts`), so no credentials were needed.
+
+| Check | Result |
+|---|---|
+| `--help` | Starts "tapeloop - AI coding assistant", every usage line reads `tapeloop …`, and the env list shows `TAPELOOP_CODING_AGENT_DIR (default: ~/.tapeloop/agent)` |
+| Interactive (pseudo-terminal, `--tui-mode regular`) | Trust prompt says "allows tapeloop to load .tapeloop settings". The extension's `setHeader` replaced Pi's header. Terminal title went `tapeloop - spike`, then `TapeLoop`. No "π" or "pi" appeared on screen |
+| Print (`-p`) | Correct answer, exit 0. Extension saw `mode=print hasUI=false` |
+| JSON (`--mode json`) | Full event stream from `session` to `agent_settled`. Extension saw `mode=json` |
+| RPC (`--mode rpc`) | `get_commands` lists `tapeloop-ping` (extension), `tl-spike` (prompt) and `skill:hello-chip` (skill). `prompt` works. Extension saw `mode=rpc hasUI=true`, and `setTitle` arrived as an `extension_ui_request` |
+| Directories | Sessions, `auth.json` and `models-store.json` were written under `~/.tapeloop/agent`. `~/.pi` was unchanged |
+| Agent's bash tool env | `AI_AGENT=tapeloop`, `PI_CODING_AGENT=true`, the `PI_SESSION_*` variables and `PI_SKIP_VERSION_CHECK=1`. No `PI_PACKAGE_DIR`, so a `pi` run by the agent is the user's own Pi |
+| `tapeloop update` | Intercepted, exit 1, with TapeLoop's message. Without the intercept it would install Pi from pi.dev |
+
+Taking a Pi update: change the exact version in the pins file and `package.json`, reinstall, and run the branding tests below. No rebase and no rebuild of Pi.
+
+What does not work, or rests on an implementation detail:
+
+- The fact 8 strings still say "pi". The same is true of the fork.
+- The approach depends on two things the docs do not promise. One is that `config.js` reads `package.json` once, at import time. The other is the `main()` export. If either changes, branding fails visibly: the help text would say "pi" and paths would point at `~/.pi`. It does not fail silently. Branding tests in TapeLoop's own suite catch it on every Pi bump.
+- If Pi stopped reading `PI_PACKAGE_DIR` at import time, there is a fallback. Keep `PI_PACKAGE_DIR` set for the whole process and give the identity directory symlinks to Pi's `dist/`, `docs/`, `examples/`, `README.md` and `CHANGELOG.md`. The cost is that TapeLoop must then remove the variable from the agent's shell environment with a `spawnHook` (`docs/extensions.md` line 2433). This fallback was not built.
+- A child-process launcher (spawn Pi's `dist/bundle/cli.js` with env vars) would avoid `main()` but needs that fallback. It also costs a second Node startup and signal forwarding. It was not built.
+
+### Candidate B: thin fork (`spike/candidate-b/`)
+
+`spike/candidate-b/apply-brand.sh <tag>` clones Pi at the tag, creates branch `tapeloop/<tag>` and commits one edit to `packages/coding-agent/package.json`: `piConfig.name`, `piConfig.configDir` and `bin`. Against `v1.6.0` the diff is that one file, 3 insertions and 2 deletions.
+
+The spike tested two artifacts:
+
+- **The published 1.6.0 tarball with only its `package.json` replaced** by the forked one (`spike/candidate-b/overlay/`). Every check in the table below ran against this.
+- **A full monorepo build of the fork.** `npm ci --ignore-scripts && npm run build` at the tag succeeded in about 5 minutes and left a 690 MB checkout. Its `--help` starts "tapeloop - …", `--version` prints `1.6.0`, and the RPC probe gave the same results as the overlay when the package was passed with `-e`.
+
+| Check | Result |
+|---|---|
+| `--help`, paths, env names | Same as A: `tapeloop …`, `~/.tapeloop/agent`, `TAPELOOP_CODING_AGENT_DIR` |
+| Print, JSON, RPC | Work, as in A, when the package is passed with `-e` |
+| `--version` | `1.6.0`. That is Pi's version, and there is nowhere to show TapeLoop's |
+| Bundled TapeLoop package | **Not loaded.** RPC `get_commands` without `-e` showed none of the package's commands. Meeting (c) needs a launcher script (which is Candidate A again), a `packages` entry written into the user's settings (which they can remove), or source edits beyond `package.json` |
+| Update notices and `update` | Pi's background check stays on, because nothing can set `PI_SKIP_VERSION_CHECK`. Users see notices for Pi releases. Publishing the fork needs a new package `name`, since `@earendil-works` is not ours. Then `getSelfUpdatePlan()` sees `packageName !== PACKAGE_NAME`, installs `@earendil-works/pi-coding-agent` and uninstalls TapeLoop (fact 6) |
+| Agent's bash tool env | `AI_AGENT=pi`, `PI_CODING_AGENT=true`, because the fork's `cli/setup.js` is unchanged |
+
+Taking a Pi update: run `apply-brand.sh <new-tag>`, build the monorepo (11 packages: the root `build` script in `package.json` at the tag), and publish the forked coding-agent under TapeLoop's own npm name. That publish has to repeat Pi's release checks (`prepublishOnly`, `check:install-lock:coding-agent`). Bumping Pi's other packages (`pi-ai`, `pi-tui` and so on) needs no fork work, because they stay as published dependencies.
+
+## Licence obligations
+
+Pi is MIT, "Copyright (c) 2025 Mario Zechner" (`LICENSE` at the tag; `package.json` `license`).
+
+- **A:** TapeLoop's tarball contains none of Pi's code. npm installs Pi with its own `LICENSE`. MIT asks for nothing more, but TapeLoop's `NOTICE` should still credit Pi as a runtime dependency, alongside mattpocock/skills. The identity `package.json` written at run time copies Pi's `name` and `version` only.
+- **B:** TapeLoop redistributes a modified copy of Pi. The fork must keep Pi's `LICENSE` and copyright notice untouched, `NOTICE` must list Pi (CLAUDE.md already requires this for the fork route), and the published fork package must carry the licence.
+
+Both candidates install Pi's npm dependencies, which have their own licences. Neither candidate bundles them.
+
+## Decision
+
+Recommended: **Candidate A**, the dependency wrapper on the published `@earendil-works/pi-coding-agent`, pinned to an exact version in the pins data file. Branding comes from the `PI_PACKAGE_DIR` identity directory, the TapeLoop package is passed with `-e` on every session start, the launcher handles `--version` and self-update itself, and the TapeLoop extension sets the visible header and title with `setHeader` and `setTitle` behind `ctx.mode` and `ctx.hasUI` checks.
+
+Why:
+
+- A meets (a) to (d). B meets (a), (b) and (d). It fails (c) unless a launcher is added, and with one it becomes A plus a fork.
+- B's change is small, but it buys nothing A lacks. Both leave the same hardcoded "pi" strings (fact 8). B adds a monorepo build, a separate npm publish, Pi update notices that are wrong for TapeLoop, and an `update` path that replaces TapeLoop with Pi.
+- A's weak point is its reliance on two undocumented behaviours (fact 4 and the import-time read in fact 1). Tests that fail loudly cover that, and the documented `PI_PACKAGE_DIR` limits the exposure.
+
+**This is a recommendation for the project owner to choose, not yet a decision.** The status stays Proposed until then.
+
+## Consequences
+
+If A is chosen:
+
+- The scaffold pins the exact Pi version above, in the pins data file only.
+- The scaffold adds unit tests that run the launcher in a temporary `HOME` with the faux provider. They assert:
+  - `--help` says `tapeloop` and `~/.tapeloop/agent`,
+  - sessions and `auth.json` are written under `~/.tapeloop/agent` and nothing is written under `~/.pi`,
+  - print, JSON and RPC modes run and load the bundled package,
+  - `PI_PACKAGE_DIR` is not in the agent shell's environment,
+  - `tapeloop update` never runs Pi's self-update.
+
+  These tests are the gate for every Pi bump.
+- TapeLoop must own its update path and its `--version` output.
+- Open choices for the scaffold session, not settled here:
+  - whether to set `PI_TELEMETRY=0` by default, so pi.dev does not receive install pings attributed to Pi,
+  - what `AI_AGENT` should be,
+  - whether to ask upstream to make the fact 8 strings use `APP_NAME`, which would help both routes.
+- The user's projects get a `.tapeloop/` project directory, and Pi's project trust prompt reads `.tapeloop`.
+- If a future Pi release reads `package.json` lazily or removes `main()`, use the symlinked identity directory fallback described under Candidate A, or reopen this ADR.

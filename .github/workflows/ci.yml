@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # .npmrc sets ignore-scripts, as Pi's README recommends for installing Pi.
+      - run: npm ci
+      - run: npm run check
+      # Integration tests (Docker, PDK, network, GitHub) stay off: TAPELOOP_INTEGRATION is unset.
+      - run: npm test

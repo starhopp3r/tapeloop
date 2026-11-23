@@ -12,6 +12,8 @@ TapeLoop is a chip design agent harness for Tiny Tapeout (https://tinytapeout.co
 - The template's own GitHub Actions are the final check before submission. TapeLoop runs only the CI checks a template ships.
 - The analog flow has no gate-level test. Simulation, DRC and LVS are local stages with no CI counterpart. The exact analog stage list is defined in a later session from the template and https://tinytapeout.com/specs/analog/.
 - Skills: the 27 skills listed in the plugin manifest (`.claude-plugin/plugin.json`) of https://github.com/mattpocock/skills (MIT) at the pinned commit are ported and rewritten for chip design. That set matches the list on aihero.dev/skills. The repository's other skills are out of scope. Chip-specific skills are added. Upstream attribution is kept.
+  - Attribution has two parts. Each ported skill's metadata names the upstream skill and the pinned commit it derives from. `NOTICE` credits mattpocock/skills under MIT with its copyright line.
+  - Skills never quote template code. A skill always runs inside a project created from a template, so it tells the agent to read the real file there (for example `src/project.v` or `test/Makefile`) and work from it. If a skill seems to need an embedded excerpt, stop and ask the project owner first.
   - The skills about skills are ported lightly. `setup-matt-pocock-skills` becomes `setup-tapeloop`. `ask-matt` becomes `ask-tapeloop` and routes among TapeLoop's skills. `writing-for-agents` keeps its purpose and uses TapeLoop examples.
 - The template registry is data. Adding a template, for example ihp-analog later, is a data-only change.
 - Tile dimensions come from the spec pages or the template, per PDK. There is never a single tile-size constant.
@@ -51,8 +53,12 @@ Leaving out ihp-analog is deliberate for now.
 - **ADR 0001: how TapeLoop wraps and brands Pi.** The next session is a spike that tries both routes and writes ADR 0001. Starting point, from Pi's repository on 2026-11-23:
   - `packages/coding-agent/docs/cli-integration.md`, section "Fork and rebrand Pi", says "A source fork can change the CLI name and configuration directory through `package.json`" using `piConfig: { name, configDir }`. The top-level `bin` field sets the executable name. These affect the CLI banner, configuration paths and derived environment variable names.
   - `packages/coding-agent/src/config.ts` reads `piConfig` from the package.json of the package the process started from (Pi's own package). So `piConfig` alone seems to need a fork or a repackaged copy of Pi, not a plain npm dependency.
-  - Route A: a minimal fork that sets `piConfig` and `bin`.
-  - Route B: depend on the published `@earendil-works/pi-coding-agent` and launch it from a `tapeloop` entry point (SDK in `examples/sdk/`, or `RpcClient`). This needs testing: whether setting `PI_CODING_AGENT_DIR` (derived in `config.ts` as `${APP_NAME}_CODING_AGENT_DIR`) is enough to keep TapeLoop's config separate, and how much "pi" branding stays visible.
+  - Candidate A, the dependency wrapper: depend on the published `@earendil-works/pi-coding-agent` and launch it from a `tapeloop` entry point (SDK in `examples/sdk/`, or `RpcClient`). Leads to test:
+    - Whether setting `PI_CODING_AGENT_DIR` (derived in `config.ts` as `${APP_NAME}_CODING_AGENT_DIR`) keeps TapeLoop's config separate.
+    - TapeLoop's own extension can set the header and terminal title with `ctx.ui.setHeader` and `ctx.ui.setTitle` (`docs/extensions.md`). Visible branding may then not need `piConfig` at all.
+    - List exactly what still says "Pi" on this route: help text, `--version`, update prompts, error messages, and config and session paths.
+  - Candidate B, the thin fork: a minimal fork that sets `piConfig` and `bin`. If the spike picks this, Pi's LICENSE and copyright notice stay in the fork untouched, and `NOTICE` lists Pi.
+- **Glossary sources follow the pins.** In the session that fills the pins file, change the glossary's LibreLane citations to the docs for the pinned LibreLane version.
 - **Guard extension** for the destructive-command rule: built in a later session.
 - **Analog stage list**: defined in a later session from the template and the analog specs page.
 

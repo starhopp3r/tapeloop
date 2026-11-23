@@ -34,17 +34,19 @@ Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop
 
 ## Creating a project
 
-`tapeloop new` offers the four templates in `data/templates.json`: ihp, sky, sky-analog and gf. [docs/templates.md](docs/templates.md) describes each template and how they differ. You choose a template, enter a title and author, pick one of the template's tile sizes, and name the top module (it must start with `tt_um_`). Then you choose between:
+`tapeloop new` offers the four templates in `data/templates.json`: ihp, sky, sky-analog and gf. [docs/templates.md](docs/templates.md) describes each template and how they differ. You choose a template, enter a title, author and one-line description, pick one of the template's tile sizes, name the top module (it must start with `tt_um_`), and label at least one pin. Tiny Tapeout's docs check rejects an empty description or pinout, so these are required. Then you choose between:
 
 - **Local project.** TapeLoop fetches the template at the commit pinned in `data/versions.json`, removes its history, and makes a fresh git repository with one commit.
-- **GitHub repository.** TapeLoop runs `gh repo create --template` and clones the result. It does this only if the template has not moved since it was pinned. TapeLoop asks before pushing anything.
+- **GitHub repository.** While the template's upstream still matches the pin, TapeLoop runs `gh repo create --template`, clones the result and checks its files against the pinned commit. If the template has moved, `--template` would copy the newer files, so TapeLoop builds the project locally at the pinned commit and creates an empty repository for it instead. Either way, TapeLoop asks before pushing anything.
 
-TapeLoop fills in `info.yaml` (title, author, tiles, top_module) and renames the top module across `src/`, `test/` and `info.yaml`. All of this happens in a scratch directory that is moved into place at the end, so a failure leaves nothing behind. ADR 0002 has the details.
+TapeLoop fills in `info.yaml` (title, author, description, tiles, top_module and the pin labels) and renames the top module across `src/`, `test/` and `info.yaml`. All of this happens in a scratch directory that is moved into place at the end, so a failure leaves nothing behind. ADR 0002 has the details.
 
 Without a terminal, pass the required flags:
 
 ```sh
-tapeloop new my-adder --template sky --title "My Adder" --author "Ada" --top-module tt_um_ada_adder --tiles 1x2
+tapeloop new my-adder --template sky --title "My Adder" --author "Ada" \
+  --description "Adds two 4-bit numbers" --top-module tt_um_ada_adder \
+  --pins "ui[0]=a0, uo[0]=sum0" --tiles 1x2
 ```
 
 ## How TapeLoop wraps Pi
@@ -98,7 +100,7 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 
 Process tests block all network access and use a fake `~/.pi` to prove TapeLoop leaves it alone.
 
-Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates.
+Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates and runs tt-support-tools' own `info.yaml` check on it (needs `python3`).
 
 ## Updating Pi
 

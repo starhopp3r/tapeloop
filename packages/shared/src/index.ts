@@ -32,13 +32,28 @@ export {
   type ProjectFields,
 } from "./project/customize.js";
 export {
-  emptyInfoProblems,
+  editInfoYaml,
+  formatInfoProblem,
+  INFO_YAML_VERSION,
+  type InfoEdits,
+  type InfoProblem,
+  type InfoProject,
+  type InfoTemplate,
+  type InfoYaml,
+  infoErrors,
+  MAX_ANALOG_PINS,
+  type ParsedInfo,
+  parseInfoYaml,
+  validateInfoYaml,
+} from "./project/info.js";
+export {
   quoteYaml,
-  REQUIRED_PROJECT_FIELDS,
   readField,
   readProjectField,
   readSection,
+  type ScalarValue,
   setFields,
+  setList,
   setProjectFields,
 } from "./project/info-yaml.js";
 export {
@@ -55,6 +70,7 @@ export {
   parsePinList,
   pinNames,
   pinoutProblems,
+  pinProblems,
 } from "./project/pinout.js";
 export { defaultRunner, type Runner, type RunOptions, type RunResult } from "./project/run.js";
 export {

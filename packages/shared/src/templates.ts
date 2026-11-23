@@ -107,6 +107,13 @@ export interface TemplateEntry {
    */
   pinout: Record<string, number>;
   tiles: { allowed: string[]; default: string };
+  /**
+   * Digital templates: where a local harden leaves the gate-level netlist the gate-level test
+   * reads, with `{top_module}` for the top module. From https://tinytapeout.com/guides/local-hardening/
+   * ("Running the gate level tests": `final/pnl` for SKY and GF, `final/nl` for IHP), confirmed by
+   * real hardens of each template (Known source conflicts, item 9, in CLAUDE.md).
+   */
+  gateLevelNetlist?: string;
   workflows: TemplateWorkflow[];
   stages: TemplateStage[];
 }
@@ -122,6 +129,7 @@ const TILE = /^[1-9]\d*x[1-9]\d*$/;
 const WORKFLOW_FILE = /^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/;
 const TOP_MODULE = /^tt_um_[A-Za-z0-9_]+$/;
 const PIN_GROUP = /^[a-z]+$/;
+const GL_NETLIST = /^runs\/[A-Za-z0-9_./-]*\{top_module\}[A-Za-z0-9_.]*\.v$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -325,6 +333,16 @@ export function parseTemplateRegistry(json: unknown): TemplateEntry[] {
       throw new Error(`${where}.tiles.default "${defaultTiles}" is not in tiles.allowed`);
     }
     const workflows = parseWorkflows(raw.workflows, `${where}.workflows`);
+    let gateLevelNetlist: string | undefined;
+    if (raw.gateLevelNetlist !== undefined) {
+      gateLevelNetlist = str(raw, "gateLevelNetlist", where, GL_NETLIST);
+    }
+    if (kind === "digital" && gateLevelNetlist === undefined) {
+      throw new Error(`${where}.gateLevelNetlist is required for a digital template`);
+    }
+    if (kind === "analog" && gateLevelNetlist !== undefined) {
+      throw new Error(`${where}.gateLevelNetlist is for digital templates only`);
+    }
     return {
       id,
       label: str(raw, "label", where),
@@ -336,6 +354,7 @@ export function parseTemplateRegistry(json: unknown): TemplateEntry[] {
       placeholderTopModule: str(raw, "placeholderTopModule", where, TOP_MODULE),
       pinout: parsePinout(raw.pinout, `${where}.pinout`),
       tiles: { allowed, default: defaultTiles },
+      ...(gateLevelNetlist === undefined ? {} : { gateLevelNetlist }),
       workflows,
       stages: parseStages(raw.stages, workflows, `${where}.stages`),
     };

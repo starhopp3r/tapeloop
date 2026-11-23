@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parsePins } from "../src/pins.ts";
+import { loadPins, parsePins } from "../src/pins.ts";
 
 const valid = {
   pi: {
@@ -63,6 +63,19 @@ describe("parsePins", () => {
       verified: "2026-01-01",
     };
     const withPin = (p: Record<string, unknown>) => ({ ...valid, templates: { sky: p } });
+
+    it("reads precheckPdk as a full commit, or null when absent", () => {
+      const h = "0536d02d875c8f67dd7cca3902ac457e62f20005";
+      expect(parsePins(withPin({ ...pin, precheckPdk: h })).templates.sky?.precheckPdk).toBe(h);
+      expect(parsePins(withPin(pin)).templates.sky?.precheckPdk).toBeNull();
+      expect(() => parsePins(withPin({ ...pin, precheckPdk: "0536d02" }))).toThrow(/precheckPdk/);
+    });
+
+    it("pins precheck's PDK version for every template", () => {
+      for (const [id, t] of Object.entries(loadPins().templates)) {
+        expect(t.precheckPdk, id).toMatch(/^[0-9a-f]{40}$/);
+      }
+    });
 
     it("pins every template in data/versions.json with a full commit", () => {
       const json = JSON.parse(

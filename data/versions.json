@@ -14,6 +14,7 @@
       "shuttle": "ttihp27a",
       "pdk": "ihp-sg13cmos5l",
       "librelane": "3.1.0.dev4",
+      "precheckPdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
       "verified": "2026-11-23"
     },
     "sky": {
@@ -21,6 +22,7 @@
       "shuttle": "ttsky26d",
       "pdk": "sky130A",
       "librelane": "3.0.14",
+      "precheckPdk": "0536d02d875c8f67dd7cca3902ac457e62f20005",
       "verified": "2026-11-23"
     },
     "sky-analog": {
@@ -28,6 +30,7 @@
       "shuttle": "ttsky26d",
       "pdk": "sky130A",
       "librelane": null,
+      "precheckPdk": "0536d02d875c8f67dd7cca3902ac457e62f20005",
       "verified": "2026-11-23"
     },
     "gf": {
@@ -35,6 +38,7 @@
       "shuttle": "ttgf26c",
       "pdk": "gf180mcuD",
       "librelane": "3.0.14",
+      "precheckPdk": "e8daeda73ca8f5814dbc0b11d1d05802251a3750",
       "verified": "2026-11-23"
     }
   }

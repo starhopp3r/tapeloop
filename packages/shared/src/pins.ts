@@ -23,6 +23,12 @@ export interface TemplatePin {
   pdk: string;
   /** The LibreLane version the template's GDS action installs, or null when it installs none. */
   librelane: string | null;
+  /**
+   * The PDK version (open_pdks commit) that tt-gds-action's precheck installs for this PDK at the
+   * shuttle ref (`precheck/action.yml`, PDK_VERSION). Local analog DRC and LVS use it, so they check
+   * against the same PDK as CI. Null when the ref sets none.
+   */
+  precheckPdk: string | null;
   verified: string;
 }
 
@@ -87,11 +93,16 @@ export function parsePins(json: unknown): Pins {
     if (!isRecord(raw)) throw new Error(`${where} must be an object`);
     let librelane: string | null = null;
     if (raw.librelane !== null) librelane = requireString(raw, "librelane", where, LIBRELANE);
+    let precheckPdk: string | null = null;
+    if (raw.precheckPdk !== null && raw.precheckPdk !== undefined) {
+      precheckPdk = requireString(raw, "precheckPdk", where, COMMIT);
+    }
     templates[id] = {
       commit: requireString(raw, "commit", where, COMMIT),
       shuttle: requireString(raw, "shuttle", where, SHUTTLE),
       pdk: requireString(raw, "pdk", where, PDK),
       librelane,
+      precheckPdk,
       verified: requireString(raw, "verified", where, DATE),
     };
   }

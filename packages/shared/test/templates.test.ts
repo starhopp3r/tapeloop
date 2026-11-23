@@ -24,6 +24,7 @@ const entry = {
   placeholderTopModule: "tt_um_example",
   pinout: { ui: 8, uo: 8, uio: 8 },
   tiles: { allowed: ["1x1", "1x2"], default: "1x1" },
+  gateLevelNetlist: "runs/wokwi/final/pnl/{top_module}.pnl.v",
   workflows: [
     {
       file: ".github/workflows/gds.yaml",
@@ -82,6 +83,7 @@ const pin = {
   shuttle: "ttsky26d",
   pdk: "sky130A",
   librelane: "3.0.14",
+  precheckPdk: "0536d02d875c8f67dd7cca3902ac457e62f20005",
   verified: "2026-01-01",
 };
 
@@ -230,8 +232,9 @@ describe("parseTemplateRegistry", () => {
   });
 
   it("accepts a fifth template as data only", () => {
+    const { gateLevelNetlist: _gl, ...digitalOnly } = entry;
     const ihpAnalog = {
-      ...entry,
+      ...digitalOnly,
       id: "ihp-analog",
       kind: "analog",
       repository: "https://github.com/TinyTapeout/ttihp-analog-template",
@@ -434,5 +437,31 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
     for (const w of t.workflows.filter((x) => x.runsOnPush)) {
       for (const job of w.jobs) expect(covered).toContain(`${w.file}#${job}`);
     }
+  });
+});
+
+describe("gateLevelNetlist", () => {
+  it("is required for digital templates and names the top module", () => {
+    const { gateLevelNetlist: _gl, ...without } = entry;
+    expect(() => parseTemplateRegistry([without])).toThrow(/gateLevelNetlist is required/);
+    expect(() =>
+      parseTemplateRegistry([{ ...entry, gateLevelNetlist: "runs/wokwi/final/pnl/top.v" }]),
+    ).toThrow(/gateLevelNetlist is invalid/);
+  });
+
+  it("is refused on analog templates", () => {
+    expect(() => parseTemplateRegistry([{ ...entry, kind: "analog" }])).toThrow(
+      /digital templates only/,
+    );
+  });
+
+  it("follows the local hardening guide: pnl for SKY and GF, nl for IHP", () => {
+    const byId = Object.fromEntries(loadTemplates().map((t) => [t.id, t.gateLevelNetlist]));
+    expect(byId).toEqual({
+      ihp: "runs/wokwi/final/nl/{top_module}.nl.v",
+      sky: "runs/wokwi/final/pnl/{top_module}.pnl.v",
+      "sky-analog": undefined,
+      gf: "runs/wokwi/final/pnl/{top_module}.pnl.v",
+    });
   });
 });

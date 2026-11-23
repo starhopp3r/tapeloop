@@ -2,7 +2,7 @@
 
 TapeLoop is a chip design agent for [Tiny Tapeout](https://tinytapeout.com). It is a terminal app built on the [Pi](https://github.com/earendil-works/pi) agent harness. You run `tapeloop`, pick a Tiny Tapeout template, and work with the agent from idea to shuttle submission.
 
-Status: early. The launcher, the Pi package, the test gates and project creation work. Chip tools and skills come in later sessions.
+Status: early. The launcher, the Pi package, the test gates, project creation and the project model (detection, info.yaml checks, stage status) work. Chip tools and skills come in later sessions.
 
 ## Requirements
 
@@ -49,6 +49,17 @@ tapeloop new my-adder --template sky --title "My Adder" --author "Ada" \
   --pins "ui[0]=a0, uo[0]=sum0" --tiles 1x2
 ```
 
+## Project status
+
+TapeLoop works out which template a project came from and where it stands. It reads `.tapeloop/project.json`, which `tapeloop new` writes, or infers the template from `info.yaml` and the workflows for projects it did not create. Each template has an ordered list of stages in `data/templates.json`. Digital: spec, rtl, rtl-test, harden, gl-test, docs, precheck, viewer, submit. Analog: spec, schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer, submit.
+
+- **Status.** A stage is not started, in progress, passed, failed or stale.
+- **Stale.** A result goes stale when the files or info.yaml fields the stage reads change. Editing `src/`, for example, makes the RTL test and hardening stale.
+- **Docs.** The docs stage passes only on Tiny Tapeout's own docs check.
+- **Submit.** TapeLoop never marks submit passed. It reports readiness, and you submit on the website.
+
+Inside a session the agent sees this through the `tt_status` tool. `.tapeloop/project.json` is committed. `.tapeloop/state.json` holds results and is kept out of git by `.tapeloop/.gitignore`. ADR 0003 has the details.
+
 ## How TapeLoop wraps Pi
 
 See [ADR 0001](docs/adr/0001-pi-wrapper.md). In short, `packages/cli` depends on the published Pi package at an exact version and launches it in-process:
@@ -82,7 +93,7 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 |---|---|
 | `packages/cli` | The `tapeloop` executable: launcher, `new`, `doctor` |
 | `packages/tapeloop-pack` | The Pi package: `extensions/` (`core`, `ui`, `eda`, `ci`, `guard`), `skills/`, `prompts/`, `themes/` |
-| `packages/shared` | Plain TypeScript with no Pi imports: pins and template registry parsing, the integration-test switch |
+| `packages/shared` | Plain TypeScript with no Pi imports: pins and template registry parsing, project creation, the project model (detection, info.yaml, stages, state), the integration-test switch |
 | `data/versions.json` | The single source of version pins |
 | `data/templates.json` | The template registry (versions are in `data/versions.json`) |
 | `docs/templates.md` | Reference for the four templates and their differences |
@@ -94,8 +105,8 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 
 `npm test` runs three Vitest projects:
 
-- `unit`: `packages/shared`, `packages/cli` and the pack's UI code. Project creation is tested against local git copies of each template (`packages/shared/test/fixtures/templates`) and a fake `gh`.
-- `launcher`: runs the built launcher in a throwaway home directory with an offline test model, and checks the subcommands and that the pack loads in RPC mode.
+- `unit`: `packages/shared`, `packages/cli` and the pack's extensions. Project creation, detection, info.yaml validation and stage status are tested against copies of each template (`packages/shared/test/fixtures/templates`), with local git repositories and a fake `gh`.
+- `launcher`: runs the built launcher in a throwaway home directory with an offline test model. It checks the subcommands, that the pack loads in RPC mode, and that the model can call `tt_status`.
 - `pi-upgrade-gate`: the checks from ADR 0001 that must pass before any Pi version bump. Run it alone with `npm run test:pi-upgrade-gate`.
 
 Process tests block all network access and use a fake `~/.pi` to prove TapeLoop leaves it alone.

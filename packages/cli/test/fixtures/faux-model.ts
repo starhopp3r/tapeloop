@@ -1,0 +1,25 @@
+// Test-only Pi extension: an offline model so runs need no credentials or network.
+// TAPELOOP_TEST_BASH_CMD: the first reply is a bash tool call running that command.
+// TAPELOOP_TEST_LOG: each session_start appends "mode=<mode> hasUI=<bool>".
+import { appendFileSync } from "node:fs";
+import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+export default function fauxModel(pi: ExtensionAPI) {
+  const faux = fauxProvider({ provider: "tapeloop-test-faux", models: [{ id: "echo" }] });
+  const steps = [];
+  const bash = process.env.TAPELOOP_TEST_BASH_CMD;
+  if (bash) {
+    steps.push(() =>
+      fauxAssistantMessage(fauxToolCall("bash", { command: bash }), { stopReason: "toolUse" }),
+    );
+  }
+  for (let i = 0; i < 20; i++) steps.push(() => fauxAssistantMessage("pong from faux model"));
+  faux.setResponses(steps);
+  pi.registerProvider(faux.provider);
+
+  pi.on("session_start", async (_event, ctx) => {
+    const log = process.env.TAPELOOP_TEST_LOG;
+    if (log) appendFileSync(log, `mode=${ctx.mode} hasUI=${ctx.hasUI}\n`);
+  });
+}

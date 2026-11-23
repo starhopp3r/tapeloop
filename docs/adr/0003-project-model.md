@@ -1,0 +1,157 @@
+# 0003. Model a project as an identity, its info.yaml and derived stage status
+
+- Status: Accepted
+- Date: 2026-11-24
+
+## Context
+
+The UI, the tools and the skills all need the same answer to "where does this project stand?": which template it came from, its PDK, whether info.yaml is valid, and, for each step of the template's flow, whether it has been done and what proves it. The brief for this session asked for:
+
+- detection of a project's template and PDK, recorded in `.tapeloop/project.json` for projects TapeLoop creates;
+- a typed info.yaml parser and validator with line numbers, comment-preserving edits, and no second copy of the wizard's rules;
+- an ordered stage list per template, as registry data, with the analog stages defined here;
+- a status (not started, in progress, passed, failed, stale) and evidence per stage, with explicit inputs;
+- persistence in `.tapeloop/state.json`, one module for extensions, announcements on Pi's event bus, and a decision on git;
+- a `tt_status` tool.
+
+Facts this rests on. Template facts are at the commits in `data/versions.json`; tool facts are at the commits in docs/templates.md (tt-support-tools `cf6f10e`, tt-gds-action `ttsky26d` = `395eedb`).
+
+1. **`.tapeloop/` is also Pi's project directory.** Under TapeLoop's brand Pi uses `.tapeloop/` where it would use `.pi/` (ADR 0001, fact 3). Pi keeps project settings, MCP servers, system prompt files, extensions, skills, prompts and themes there (Pi `docs/configuration.md`, "Project `.pi` directory"). Those are project configuration and belong in the repository. Only the files Pi lists trigger the project-trust prompt; "A bare `.pi` directory does not require project trust" (Pi `docs/security.md`).
+2. **tt-support-tools reads info.yaml with PyYAML.** `project_checks.py` and `project.py` call `yaml.safe_load`, which implements YAML 1.1 (`yes` is a boolean, `1_000` an integer). `ProjectInfo` in `project_info.py` holds the rules and their error text.
+3. **The docs check reads more than the docs.** `tt_tool.py --check-docs` runs `check_project_docs` (`check_info_md`, then `check_info_yaml` with `require_pinout=True`), and then, like every `tt_tool.py` invocation, builds a `Project`. That checks that every `source_files` entry exists (`check_sources`) and that exactly one declares the top module (`find_top_verilog`). The docs workflow's action runs `./tt/tt_tool.py --check-docs` without `--pdk` (tt-gds-action `docs/action.yml`), so the tile check uses `tt_tool.py`'s default PDK, sky130A. It then builds the datasheet PDF.
+4. **`check_info_md` rejects the template's placeholder text** ("Explain how your project works", "Explain how to use your project"). All four templates ship it, so a new project fails the docs check by design.
+5. **Hardening reads three info.yaml fields.** `create_user_config` (`project.py`) uses `tiles`, `top_module` and `source_files`, and writes `src/user_config.json` and `src/config_merged.json`. The digital templates' `.gitignore` lists both outputs. The analog template's lists `src/user_config.tcl`.
+6. **The analog GDS job packages files the user commits.** `custom_gds` copies `gds/<top_module>.gds`, `lef/<top_module>.lef` and `src/project.v` into `tt_submission/`. `precheck` then runs Magic DRC and KLayout FEOL/BEOL on that GDS (docs/templates.md).
+7. **The analog spec names the flow, not the files.** https://tinytapeout.com/specs/analog/: "Use your preferred analog flow to design, simulate, layout, extract, LVS and post layout simulate." It does not list DRC as a step and does not mention precheck or GitHub Actions. It names no directory for Magic or xschem files; its export commands (`lef write ../lef/…`, `gds write ../gds/…`) imply Magic runs one level down, in an unnamed directory.
+8. **The digital testing page.** https://tinytapeout.com/hdl/testing/: "Whenever the GDS action is triggered, your testbench will be run as a Gate Level test automatically!" The local hardening guide shows no command for precheck or for the docs check.
+9. **Pi's event bus** is `pi.events.emit(channel, data)` and `pi.events.on(channel, handler)`, shared by all extensions (Pi `docs/extensions.md`, "pi.events"). `agent_end` fires when an agent run ends.
+10. **The `yaml` package rewrites spacing.** Version 2.9.0, the one Pi installs, re-emits a parsed document with one space before each comment. After one `setIn` on the sky template's info.yaml, 8 of its 57 lines differ, because the template aligns its comments in columns (checked 2026-11-24).
+
+## Options
+
+**Where the identity lives.**
+- Infer it every time from the files. This needs no new file, but a project created from the ihp template and switched to `ihp-sg13g2` reads like any IHP project, and nothing records which commit it started from.
+- Record it at creation in `.tapeloop/project.json`, and infer only for projects TapeLoop did not create. Chosen.
+
+**What goes into git.** TapeLoop's files live in `.tapeloop/` next to Pi's (fact 1).
+- Commit everything. Stage results then show up in every diff and merge, and one machine's local runs would claim to be evidence on another machine, with other tools and other PDK versions.
+- Ignore all of `.tapeloop/`. That would also hide Pi's project settings, which belong to the project (fact 1).
+- Commit `project.json` and ignore `state.json` and `logs/`. Chosen.
+
+**How to ignore.** Either append to the user's `.gitignore`, or have TapeLoop write `.tapeloop/.gitignore`, a file of its own. Chosen: `.tapeloop/.gitignore`. It travels with the directory and leaves the template's `.gitignore` as the template wrote it. An existing `.tapeloop/.gitignore` is never overwritten.
+
+**Stored or derived status.** Storing statuses means every edit must update them, and a stored "passed" can survive a change nobody reported. Chosen: store only results with their evidence and input fingerprints, and derive every status on read.
+
+**How to notice change.** Modification times change on checkout and clone, and do not go back when an edit is reverted. Chosen: content hashes of each input file, plus the values of the info.yaml fields a stage reads. Reverting an edit makes a result current again.
+
+**Parsing info.yaml.** A hand-written parser would diverge from PyYAML on YAML 1.1 details. The `yaml` package's round-trip would lose the templates' comment alignment (fact 10). Chosen: the `yaml` package in YAML 1.1 mode for reading, types and line numbers, and the existing line-based editor for writes. Every edit is re-parsed and checked.
+
+**What the docs stage accepts.** TapeLoop can see the placeholder text itself (fact 4), but the real check also reads info.yaml and src/ (fact 3). Chosen: only a recorded run of Tiny Tapeout's check, local or in CI, passes the docs stage. TapeLoop's own reading of `docs/info.md` is shown as a hint.
+
+## Decision
+
+### Identity
+
+`detectProject` finds the nearest directory at or above the working directory that holds `.tapeloop/project.json` or `info.yaml`.
+
+- With a usable `project.json`, the template comes from it. The PDK comes from `gds.yaml` when that names one, else from `project.json`. A mismatch is noted.
+- Otherwise TapeLoop infers. An info.yaml with a `project:` section makes it a Tiny Tapeout project. The workflow's action decides the kind: `tt-gds-action` (hardening) means digital, `custom_gds` means analog. The `pdk:` input picks the template through the registry's PDK family. The shuttle series is the fallback when no workflow names a PDK. When several templates fit, TapeLoop lists them instead of guessing. Wokwi projects are recognised and not matched.
+- Notes, never actions: a PDK other than the pin's (for example `ihp-sg13g2`), a shuttle other than the pin's, and a template re-pinned since creation. TapeLoop does not migrate.
+
+`project.json` holds `schemaVersion`, `template`, `pdk` (read from the new project's `gds.yaml`), `createdFrom` (repository, commit, shuttle), `createdAt`, and `baseline.src`, a digest of `src/` as created. It goes into the project's first commit along with `.tapeloop/.gitignore`.
+
+### info.yaml
+
+`validateInfoYaml(text, template?)` reports errors and warnings, each with a line. Problems that tt-support-tools also reports use its own wording and `source: "tt-support-tools"`. TapeLoop's own rules use `source: "tapeloop"`:
+
+- the template's tile list (Known source conflicts, item 8);
+- the wizard's top module and label rules (`naming.ts`, `pinout.ts`);
+- the template's placeholder name;
+- `analog_pins` on a digital template;
+- labelled `ua` pins beyond `analog_pins`;
+- the legacy `uses_3v3`;
+- unknown keys.
+
+Creation's final check uses the same validator. `editInfoYaml` edits scalars, the `source_files` list and pin labels in place.
+
+### Stages
+
+Each stage in `data/templates.json` has:
+
+- a `mode`: `check`, `run` or `submit`;
+- `local`, and a `ci` job when one exists;
+- an optional built-in `check`;
+- explicit `inputs`: globs, plus `info.yaml#project.<field>`;
+- `after`: the earlier stages whose results it builds on.
+
+| Mode | Status comes from | Can be stale |
+|---|---|---|
+| check | TapeLoop's built-in check, run on every read: not started, in progress (with the problems) or passed | no |
+| run | the latest recorded result, local or CI; `in progress` while a run's process is alive, `failed` if it died | yes: an input file or field changed, or an `after` stage has a newer result or is not passed |
+| submit | never recorded; readiness is "every other stage passed" | no |
+
+Digital templates (ihp, sky, gf). `src` means `src/**` without `src/user_config.json` and `src/config_merged.json`. `test` means `test/**` without the outputs the templates ignore or upload: `sim_build/`, `__pycache__/`, `results.xml`, `output/`, `gate_level_netlist.v`, `*.fst`, `*.fst.hier` and `*.vcd`.
+
+| Stage | Mode | Local | CI job | Inputs | After |
+|---|---|---|---|---|---|
+| spec | check (`info-yaml`) | yes | none | info.yaml | |
+| rtl | check (`rtl-sources`) | yes | none | src, `top_module`, `source_files` | |
+| rtl-test | run | yes | test.yaml `test` | src, test | |
+| harden | run | yes | gds.yaml `gds` | src, `tiles`, `top_module`, `source_files` | |
+| gl-test | run | yes | gds.yaml `gl_test` | test | harden |
+| docs | run (hint `docs-text`) | yes | docs.yaml `docs` | info.yaml, docs/**, src | |
+| precheck | run | no | gds.yaml `precheck` | src, info.yaml | |
+| viewer | run | no | gds.yaml `viewer` | src, `tiles`, `top_module`, `source_files` | |
+| submit | submit | | | | |
+
+Analog template (sky-analog). `src` here excludes `src/user_config.tcl`. Neither the template nor the spec page names where schematics and layouts live (fact 7), so they are found by extension: `**/*.sch` and `**/*.sym` for xschem, `**/*.mag` for Magic.
+
+| Stage | Mode | Local | CI job | Inputs |
+|---|---|---|---|---|
+| spec | check (`info-yaml`) | yes | none | info.yaml |
+| schematic | check (`schematic-files`) | yes | none | sch, sym |
+| simulation | run | yes, local only | none | sch, sym |
+| layout | check (`layout-cell`) | yes | none | mag, gds/**, `top_module` |
+| drc | run | yes | gds.yaml `precheck` (a passing precheck is DRC evidence) | mag, gds/** |
+| lvs | run | yes, local only | none | mag, sch, sym |
+| post-layout-sim | run | yes, local only | none | mag, sch, sym |
+| export | run (hint `export-files`) | yes | gds.yaml `gds` (`custom_gds`) | mag, gds/**, lef/**, src, `top_module` |
+| docs | run (hint `docs-text`) | yes | docs.yaml `docs` | info.yaml, docs/**, src |
+| precheck | run | no | gds.yaml `precheck` | gds/**, lef/**, src, info.yaml |
+| viewer | run | no | gds.yaml `viewer` | gds/**, `top_module` |
+| submit | submit | | | |
+
+The spec's "extract" step is not a stage of its own. Netlist extraction is part of LVS, and parasitic extraction is part of post-layout simulation. DRC is not in the spec's list; it is a local pre-flight because CLAUDE.md requires it, and precheck repeats it in CI.
+
+**Differences from the owner's starting lists.** Digital: `spec` checks info.yaml. `rtl` checks that the listed sources exist and that exactly one declares the top module. `viewer` is added, because the gds workflow fails when its viewer job fails. `docs` stays before `precheck`. Analog: `viewer` is added; "GDS and LEF export" is `export`, whose CI job is `gds` (`custom_gds`); and DRC accepts a passing precheck as evidence.
+
+### Evidence, persistence and events
+
+`.tapeloop/state.json` holds `schemaVersion: 1` and the latest record per run stage:
+
+- the record's `id` and `source` (local or ci);
+- `result` (running, passed or failed) and its times;
+- `inputs`: a hash per matching file, the field values, and each `after` stage's identity at the time;
+- `evidence`: command, exit code, log path, summary and pid for local runs; workflow, job, run URL and commit for CI.
+
+Local runs are measured when they start, so an edit during a run makes its result stale. Writes are atomic (temporary file and rename). An unreadable `state.json` is treated as empty, with a note.
+
+TapeLoop refuses three kinds of result:
+
+- any result for a check stage;
+- any result for submit, with the submission URL in the message;
+- a local result for a CI-only stage, or a CI result for a local-only stage.
+
+`extensions/core/project.ts` is the only module extensions use. It reads status, records results, and emits `tapeloop:project-changed` on `pi.events` for every recorded result. It also emits when a refresh finds the table changed. The core extension refreshes at `session_start` and `agent_end`. It keeps no cache between calls; the files are the truth.
+
+`tt_status` returns one header line, one identity line, any notes, and one line per stage.
+
+## Consequences
+
+- The EDA and CI sessions only record results; status, staleness and readiness come for free. They must start local runs with `startStage` so inputs are measured at the start.
+- Changing what a stage reads is a data change in `data/templates.json`. Tests tie inputs to the fixtures: no input matches a file a template's `.gitignore` treats as output, and every info.yaml field an input names exists.
+- The docs stage cannot pass locally until TapeLoop's tool environment can run `tt_tool.py --check-docs`, or until the CI session records the docs job. That is deliberate.
+- Analog files are found by extension until a later session decides where they live. A hand-written SPICE testbench is not yet an input of `simulation`.
+- A collaborator's clone has the identity but no results. Results come back by re-running locally or by reading CI.
+- The docs workflow checks tiles against sky130A's list even for IHP and GF projects (fact 3). Every tile size the ihp and gf templates list is also a sky130A size, so this does not bite today.
+- Adding a template still needs only data, plus fixtures for the tests.

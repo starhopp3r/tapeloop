@@ -8,5 +8,34 @@
     "verified": "2026-11-23"
   },
   "mattpocockSkills": null,
-  "templates": {}
+  "templates": {
+    "ihp": {
+      "commit": "4b1204ab387b5ab94db1d57067051d8d89a2f83c",
+      "shuttle": "ttihp27a",
+      "pdk": "ihp-sg13cmos5l",
+      "librelane": "3.1.0.dev4",
+      "verified": "2026-11-23"
+    },
+    "sky": {
+      "commit": "a42e6662fab316e93b4e26399e21d41664a460b7",
+      "shuttle": "ttsky26d",
+      "pdk": "sky130A",
+      "librelane": "3.0.14",
+      "verified": "2026-11-23"
+    },
+    "sky-analog": {
+      "commit": "301590bc02ffeabc2bb176489de9db0818a4b958",
+      "shuttle": "ttsky26d",
+      "pdk": "sky130A",
+      "librelane": null,
+      "verified": "2026-11-23"
+    },
+    "gf": {
+      "commit": "e0d770f2c5683019858465324f6a4c36e94504db",
+      "shuttle": "ttgf26c",
+      "pdk": "gf180mcuD",
+      "librelane": "3.0.14",
+      "verified": "2026-11-23"
+    }
+  }
 }

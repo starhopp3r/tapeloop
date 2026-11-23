@@ -53,4 +53,49 @@ describe("parsePins", () => {
   it("requires templates to be an object", () => {
     expect(() => parsePins({ ...valid, templates: [] })).toThrow(/pins\.templates/);
   });
+
+  describe("template pins", () => {
+    const pin = {
+      commit: "0123456789abcdef0123456789abcdef01234567",
+      shuttle: "ttsky26d",
+      pdk: "sky130A",
+      librelane: "3.0.14",
+      verified: "2026-01-01",
+    };
+    const withPin = (p: Record<string, unknown>) => ({ ...valid, templates: { sky: p } });
+
+    it("pins every template in data/versions.json with a full commit", () => {
+      const json = JSON.parse(
+        readFileSync(new URL("../../../data/versions.json", import.meta.url), "utf8"),
+      );
+      const pins = parsePins(json);
+      expect(Object.keys(pins.templates).sort()).toEqual(["gf", "ihp", "sky", "sky-analog"]);
+    });
+
+    it("accepts a development LibreLane release", () => {
+      expect(parsePins(withPin({ ...pin, librelane: "3.1.0.dev4" })).templates.sky?.librelane).toBe(
+        "3.1.0.dev4",
+      );
+    });
+
+    it("accepts null LibreLane for a template whose action installs none", () => {
+      expect(parsePins(withPin({ ...pin, librelane: null })).templates.sky?.librelane).toBeNull();
+    });
+
+    it("rejects a LibreLane range", () => {
+      expect(() => parsePins(withPin({ ...pin, librelane: "^3.0" }))).toThrow(/librelane/);
+    });
+
+    it("rejects a short template commit", () => {
+      expect(() => parsePins(withPin({ ...pin, commit: "4b1204a" }))).toThrow(
+        /pins\.templates\.sky\.commit/,
+      );
+    });
+
+    it("requires the shuttle and PDK", () => {
+      const { shuttle: _s, ...noShuttle } = pin;
+      expect(() => parsePins(withPin(noShuttle))).toThrow(/shuttle/);
+      expect(() => parsePins(withPin({ ...pin, pdk: "" }))).toThrow(/pdk/);
+    });
+  });
 });

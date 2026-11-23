@@ -1,26 +1,303 @@
 [
   {
     "id": "ihp",
-    "title": "IHP, digital Verilog",
+    "label": "IHP, digital Verilog",
+    "pdkFamily": "ihp-sg13",
+    "kind": "digital",
     "repository": "https://github.com/TinyTapeout/ttihp-verilog-template",
-    "flow": "digital"
+    "summary": "Digital Verilog for the IHP shuttle. Offers the most tile sizes, up to 8x4.",
+    "placeholderTopModule": "tt_um_example",
+    "tiles": {
+      "allowed": [
+        "1x1",
+        "1x2",
+        "2x2",
+        "3x2",
+        "4x2",
+        "6x2",
+        "8x2",
+        "3x4",
+        "4x4",
+        "5x4",
+        "6x4",
+        "8x4"
+      ],
+      "default": "1x1"
+    },
+    "workflows": [
+      {
+        "file": ".github/workflows/docs.yaml",
+        "name": "docs",
+        "runsOnPush": true,
+        "jobs": ["docs"]
+      },
+      {
+        "file": ".github/workflows/fpga.yaml",
+        "name": "fpga",
+        "runsOnPush": false,
+        "jobs": ["fpga"]
+      },
+      {
+        "file": ".github/workflows/gds.yaml",
+        "name": "gds",
+        "runsOnPush": true,
+        "jobs": ["gds", "precheck", "gl_test", "viewer"]
+      },
+      {
+        "file": ".github/workflows/test.yaml",
+        "name": "test",
+        "runsOnPush": true,
+        "jobs": ["test"]
+      }
+    ],
+    "stages": [
+      {
+        "id": "rtl-test",
+        "label": "RTL simulation",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/test.yaml", "job": "test" }
+      },
+      {
+        "id": "harden",
+        "label": "Harden to GDS",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+      },
+      {
+        "id": "gl-test",
+        "label": "Gate-level test",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gl_test" }
+      },
+      {
+        "id": "precheck",
+        "label": "Tiny Tapeout precheck",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
+      },
+      {
+        "id": "docs",
+        "label": "Datasheet",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+      },
+      {
+        "id": "viewer",
+        "label": "GDS viewer page",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+      }
+    ],
+    "localStagesPending": false
   },
   {
     "id": "sky",
-    "title": "SkyWater 130, digital Verilog",
+    "label": "SkyWater 130, digital Verilog",
+    "pdkFamily": "sky130",
+    "kind": "digital",
     "repository": "https://github.com/TinyTapeout/ttsky-verilog-template",
-    "flow": "digital"
+    "summary": "Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.",
+    "placeholderTopModule": "tt_um_example",
+    "tiles": {
+      "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "6x2", "8x2"],
+      "default": "1x1"
+    },
+    "workflows": [
+      {
+        "file": ".github/workflows/docs.yaml",
+        "name": "docs",
+        "runsOnPush": true,
+        "jobs": ["docs"]
+      },
+      {
+        "file": ".github/workflows/fpga.yaml",
+        "name": "fpga",
+        "runsOnPush": false,
+        "jobs": ["fpga"]
+      },
+      {
+        "file": ".github/workflows/gds.yaml",
+        "name": "gds",
+        "runsOnPush": true,
+        "jobs": ["gds", "precheck", "gl_test", "viewer"]
+      },
+      {
+        "file": ".github/workflows/test.yaml",
+        "name": "test",
+        "runsOnPush": true,
+        "jobs": ["test"]
+      }
+    ],
+    "stages": [
+      {
+        "id": "rtl-test",
+        "label": "RTL simulation",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/test.yaml", "job": "test" }
+      },
+      {
+        "id": "harden",
+        "label": "Harden to GDS",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+      },
+      {
+        "id": "gl-test",
+        "label": "Gate-level test",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gl_test" }
+      },
+      {
+        "id": "precheck",
+        "label": "Tiny Tapeout precheck",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
+      },
+      {
+        "id": "docs",
+        "label": "Datasheet",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+      },
+      {
+        "id": "viewer",
+        "label": "GDS viewer page",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+      }
+    ],
+    "localStagesPending": false
   },
   {
     "id": "sky-analog",
-    "title": "SkyWater 130, analog and mixed signal",
+    "label": "SkyWater 130, analog and mixed signal",
+    "pdkFamily": "sky130",
+    "kind": "analog",
     "repository": "https://github.com/TinyTapeout/ttsky-analog-template",
-    "flow": "analog"
+    "summary": "Analog or mixed-signal layout you draw yourself, in Magic, for the SkyWater 130 shuttle. 1x2 or 2x2 tiles, up to 6 analog pins.",
+    "placeholderTopModule": "tt_um_example",
+    "tiles": {
+      "allowed": ["1x2", "2x2"],
+      "default": "1x2"
+    },
+    "workflows": [
+      {
+        "file": ".github/workflows/docs.yaml",
+        "name": "docs",
+        "runsOnPush": true,
+        "jobs": ["docs"]
+      },
+      {
+        "file": ".github/workflows/gds.yaml",
+        "name": "gds",
+        "runsOnPush": true,
+        "jobs": ["gds", "precheck", "viewer"]
+      }
+    ],
+    "stages": [
+      {
+        "id": "gds",
+        "label": "Package GDS and LEF",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+      },
+      {
+        "id": "precheck",
+        "label": "Tiny Tapeout precheck",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
+      },
+      {
+        "id": "docs",
+        "label": "Datasheet",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+      },
+      {
+        "id": "viewer",
+        "label": "GDS viewer page",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+      }
+    ],
+    "localStagesPending": true
   },
   {
     "id": "gf",
-    "title": "GlobalFoundries 180, digital Verilog",
+    "label": "GlobalFoundries 180, digital Verilog",
+    "pdkFamily": "gf180mcu",
+    "kind": "digital",
     "repository": "https://github.com/TinyTapeout/ttgf-verilog-template",
-    "flow": "digital"
+    "summary": "Digital Verilog for the GlobalFoundries 180 shuttle. The largest tile, about 340x160 um.",
+    "placeholderTopModule": "tt_um_example",
+    "tiles": {
+      "allowed": ["1x1", "1x2", "2x2", "3x2", "4x2", "3x4", "4x4"],
+      "default": "1x1"
+    },
+    "workflows": [
+      {
+        "file": ".github/workflows/docs.yaml",
+        "name": "docs",
+        "runsOnPush": true,
+        "jobs": ["docs"]
+      },
+      {
+        "file": ".github/workflows/fpga.yaml",
+        "name": "fpga",
+        "runsOnPush": false,
+        "jobs": ["fpga"]
+      },
+      {
+        "file": ".github/workflows/gds.yaml",
+        "name": "gds",
+        "runsOnPush": true,
+        "jobs": ["gds", "precheck", "gl_test", "viewer"]
+      },
+      {
+        "file": ".github/workflows/test.yaml",
+        "name": "test",
+        "runsOnPush": true,
+        "jobs": ["test"]
+      }
+    ],
+    "stages": [
+      {
+        "id": "rtl-test",
+        "label": "RTL simulation",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/test.yaml", "job": "test" }
+      },
+      {
+        "id": "harden",
+        "label": "Harden to GDS",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gds" }
+      },
+      {
+        "id": "gl-test",
+        "label": "Gate-level test",
+        "local": true,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "gl_test" }
+      },
+      {
+        "id": "precheck",
+        "label": "Tiny Tapeout precheck",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "precheck" }
+      },
+      {
+        "id": "docs",
+        "label": "Datasheet",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/docs.yaml", "job": "docs" }
+      },
+      {
+        "id": "viewer",
+        "label": "GDS viewer page",
+        "local": false,
+        "ci": { "workflow": ".github/workflows/gds.yaml", "job": "viewer" }
+      }
+    ],
+    "localStagesPending": false
   }
 ]

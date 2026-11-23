@@ -18,7 +18,13 @@ switch (r.kind) {
     process.exitCode = 1;
     break;
   case "new":
-    process.exitCode = runNew(r.args, out);
+    process.exitCode = await runNew(r.args, {
+      cwd: process.cwd(),
+      interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+      out,
+      err: (line) => process.stderr.write(`${line}\n`),
+      launch: (piArgs) => launchPi(piArgs, { loadPack: true, help: false }),
+    });
     break;
   case "doctor":
     process.exitCode = runDoctor(r.args, out);

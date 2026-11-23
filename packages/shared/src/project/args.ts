@@ -1,0 +1,165 @@
+import { resolve } from "node:path";
+import type { Template } from "../templates.js";
+import type { ProjectRequest } from "./create.js";
+import { suggestDirName } from "./naming.js";
+
+/** Options of `tapeloop new` and the in-session `/new-project` command. */
+export interface NewArgs {
+  dir?: string;
+  template?: string;
+  title?: string;
+  author?: string;
+  tiles?: string;
+  topModule?: string;
+  github?: string;
+  visibility?: "private" | "public";
+  /** Internal: shut the session down when the wizard ends (used by `tapeloop new`). */
+  exitWhenDone: boolean;
+  help: boolean;
+}
+
+/** Help text. Template ids come from the registry, so a new template needs no code change. */
+export function newUsage(templateIds: readonly string[]): string {
+  return `Usage: tapeloop new [dir] [options]
+
+Creates a Tiny Tapeout project from a template. Prompts for anything missing when run in a
+terminal; otherwise --template, --title, --author and --top-module are required.
+
+Options:
+  --template <id>       Template: ${templateIds.join(", ")}
+  --title <text>        Project title for info.yaml
+  --author <text>       Author for info.yaml
+  --tiles <WxH>         Tile size; must be one the template allows (default: the template's)
+  --top-module <name>   Top module name; must start with tt_um_
+  --github <repo>       Also create a GitHub repository ("name" or "owner/name") with
+                        gh repo create --template. Nothing is pushed without asking.
+  --public, --private   Visibility of the GitHub repository (default: private)
+  -h, --help            Show this help
+
+[dir] defaults to a name derived from the title.`;
+}
+
+const VALUE_FLAGS: Record<string, keyof NewArgs> = {
+  "--template": "template",
+  "--title": "title",
+  "--author": "author",
+  "--tiles": "tiles",
+  "--top-module": "topModule",
+  "--github": "github",
+};
+
+export function parseNewArgs(argv: readonly string[]): { args: NewArgs; errors: string[] } {
+  const args: NewArgs = { exitWhenDone: false, help: false };
+  const errors: string[] = [];
+  const set = (key: keyof NewArgs, value: string) => {
+    (args as unknown as Record<string, unknown>)[key] = value;
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] as string;
+    const eq = arg.indexOf("=");
+    const name = arg.startsWith("--") && eq > 0 ? arg.slice(0, eq) : arg;
+    const key = VALUE_FLAGS[name];
+    if (key) {
+      const value = eq > 0 && name !== arg ? arg.slice(eq + 1) : argv[++i];
+      if (value === undefined) errors.push(`${name} needs a value.`);
+      else set(key, value);
+    } else if (arg === "--public" || arg === "--private") {
+      args.visibility = arg === "--public" ? "public" : "private";
+    } else if (arg === "--exit-when-done") {
+      args.exitWhenDone = true;
+    } else if (arg === "-h" || arg === "--help") {
+      args.help = true;
+    } else if (arg.startsWith("-")) {
+      errors.push(`Unknown option ${arg}.`);
+    } else if (args.dir === undefined) {
+      args.dir = arg;
+    } else {
+      errors.push(`Unexpected argument ${arg}.`);
+    }
+  }
+  if (args.visibility !== undefined && args.github === undefined) {
+    errors.push(`--${args.visibility} needs --github.`);
+  }
+  return { args, errors };
+}
+
+/** The flags a run without prompts still needs. */
+export function missingFlags(args: NewArgs): string[] {
+  const missing: string[] = [];
+  if (args.template === undefined) missing.push("--template");
+  if (args.title === undefined) missing.push("--title");
+  if (args.author === undefined) missing.push("--author");
+  if (args.topModule === undefined) missing.push("--top-module");
+  return missing;
+}
+
+/** Builds a request from complete flags. Validation of the values is left to createProject. */
+export function requestFromArgs(
+  args: NewArgs,
+  templates: readonly Template[],
+  cwd: string,
+): { request?: ProjectRequest; errors: string[] } {
+  const missing = missingFlags(args);
+  if (missing.length > 0) return { errors: [`Missing ${missing.join(", ")}.`] };
+  const template = templates.find((t) => t.id === args.template);
+  if (!template) {
+    return {
+      errors: [
+        `Unknown template "${args.template}". Choose one of ${templates.map((t) => t.id).join(", ")}.`,
+      ],
+    };
+  }
+  const title = args.title as string;
+  const request: ProjectRequest = {
+    template,
+    fields: {
+      title,
+      author: args.author as string,
+      tiles: args.tiles ?? template.tiles.default,
+      topModule: args.topModule as string,
+    },
+    targetDir: resolve(cwd, args.dir ?? suggestDirName(title)),
+  };
+  if (args.github !== undefined) {
+    request.github = { repo: args.github, visibility: args.visibility ?? "private" };
+  }
+  return { request, errors: [] };
+}
+
+/** Splits a slash-command argument string like a shell: whitespace separates, quotes group. */
+export function splitArgs(line: string): string[] {
+  const out: string[] = [];
+  let current = "";
+  let quote: '"' | "'" | undefined;
+  let started = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i] as string;
+    if (quote) {
+      if (ch === quote) quote = undefined;
+      else if (ch === "\\" && quote === '"' && i + 1 < line.length) current += line[++i];
+      else current += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      started = true;
+    } else if (/\s/.test(ch)) {
+      if (started) out.push(current);
+      current = "";
+      started = false;
+    } else {
+      if (ch === "\\" && i + 1 < line.length) current += line[++i];
+      else current += ch;
+      started = true;
+    }
+  }
+  if (started) out.push(current);
+  return out;
+}
+
+/** The inverse of splitArgs: each argument quoted only when it needs to be. */
+export function joinArgs(argv: readonly string[]): string {
+  return argv
+    .map((arg) =>
+      arg !== "" && /^[A-Za-z0-9_./:=@+-]+$/.test(arg) ? arg : `"${arg.replace(/["\\]/g, "\\$&")}"`,
+    )
+    .join(" ");
+}

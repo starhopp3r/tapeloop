@@ -41,13 +41,3 @@ export function piRoot(): string {
 export function packRoot(): string {
   return dirname(fileURLToPath(import.meta.resolve("@tapeloop/pack/package.json")));
 }
-
-/** The repository's data/ directory (pins and template registry). */
-export function dataDir(): string {
-  let dir = cliRoot();
-  while (dir !== dirname(dir)) {
-    if (existsSync(join(dir, "data", "versions.json"))) return join(dir, "data");
-    dir = dirname(dir);
-  }
-  throw new Error("data/versions.json not found above the TapeLoop CLI package");
-}

@@ -1,37 +1,213 @@
 /**
- * The template registry is data (data/templates.json). Adding a template is a data-only change.
- * PDK names, tile sizes and versions are not stored here: they come from the pinned template.
+ * The template registry is data (data/templates.json). Adding a template is a data-only change:
+ * add an entry there and its pin under `templates` in data/versions.json.
+ *
+ * The registry holds what does not change when a template is re-pinned: id, label, PDK family,
+ * kind, repository, tile sizes, workflows and stages. Version pins (commit, shuttle, PDK name,
+ * LibreLane version) live only in data/versions.json and are joined in by loadTemplates().
+ * docs/templates.md records where every value comes from.
  */
-export type TemplateFlow = "digital" | "analog";
+import { readDataJson } from "./data.js";
+import { loadPins, type Pins, type TemplatePin } from "./pins.js";
+
+export type TemplateKind = "digital" | "analog";
+
+/** A GitHub Actions workflow file the template ships. */
+export interface TemplateWorkflow {
+  /** Path in the template repository, e.g. ".github/workflows/gds.yaml". */
+  file: string;
+  /** The workflow's `name:`. */
+  name: string;
+  /** False when the workflow runs only on manual dispatch (e.g. `push: branches: none`). */
+  runsOnPush: boolean;
+  /** Job ids in file order. */
+  jobs: string[];
+}
+
+/** One step of the template's flow, in order. */
+export interface TemplateStage {
+  id: string;
+  label: string;
+  /** True when TapeLoop can run this stage on the user's machine. */
+  local: boolean;
+  /** The template's CI job for this stage, or null when there is none. */
+  ci: { workflow: string; job: string } | null;
+}
 
 export interface TemplateEntry {
   id: string;
-  title: string;
+  label: string;
+  /** PDK family, for grouping. The exact PDK name is pinned (Template.pin.pdk). */
+  pdkFamily: string;
+  kind: TemplateKind;
+  /** https://github.com/<owner>/<repo> */
   repository: string;
-  flow: TemplateFlow;
+  /** "<owner>/<repo>", derived from repository. */
+  githubRepo: string;
+  /** One line on when to pick this template. */
+  summary: string;
+  /** The top module name the template ships with, which every new project must replace. */
+  placeholderTopModule: string;
+  tiles: { allowed: string[]; default: string };
+  workflows: TemplateWorkflow[];
+  stages: TemplateStage[];
+  /** True while the template's local stages are not yet defined (see CLAUDE.md, Open questions). */
+  localStagesPending: boolean;
+}
+
+/** A registry entry joined with its pin. */
+export interface Template extends TemplateEntry {
+  pin: TemplatePin;
 }
 
 const ID = /^[a-z][a-z0-9-]*$/;
-const GITHUB_REPO = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const GITHUB_REPO = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)$/;
+const TILE = /^[1-9]\d*x[1-9]\d*$/;
+const WORKFLOW_FILE = /^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/;
+const TOP_MODULE = /^tt_um_[A-Za-z0-9_]+$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function str(obj: Record<string, unknown>, key: string, where: string, re?: RegExp): string {
+  const value = obj[key];
+  if (typeof value !== "string" || value === "") throw new Error(`${where}.${key} is required`);
+  if (re && !re.test(value)) throw new Error(`${where}.${key} is invalid: ${value}`);
+  return value;
+}
+
+function bool(obj: Record<string, unknown>, key: string, where: string): boolean {
+  const value = obj[key];
+  if (typeof value !== "boolean") throw new Error(`${where}.${key} must be true or false`);
+  return value;
+}
+
+function strings(value: unknown, where: string, re?: RegExp): string[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${where} must be a non-empty array`);
+  }
+  const seen = new Set<string>();
+  return value.map((item, i) => {
+    if (typeof item !== "string" || item === "" || (re && !re.test(item))) {
+      throw new Error(`${where}[${i}] is invalid`);
+    }
+    if (seen.has(item)) throw new Error(`${where}[${i}] "${item}" is duplicated`);
+    seen.add(item);
+    return item;
+  });
+}
+
+function parseWorkflows(value: unknown, where: string): TemplateWorkflow[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${where} must be a non-empty array`);
+  }
+  const files = new Set<string>();
+  return value.map((raw, i) => {
+    const w = `${where}[${i}]`;
+    if (!isRecord(raw)) throw new Error(`${w} must be an object`);
+    const file = str(raw, "file", w, WORKFLOW_FILE);
+    if (files.has(file)) throw new Error(`${w}.file "${file}" is duplicated`);
+    files.add(file);
+    return {
+      file,
+      name: str(raw, "name", w),
+      runsOnPush: bool(raw, "runsOnPush", w),
+      jobs: strings(raw.jobs, `${w}.jobs`),
+    };
+  });
+}
+
+function parseStages(
+  value: unknown,
+  workflows: TemplateWorkflow[],
+  where: string,
+): TemplateStage[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${where} must be a non-empty array`);
+  }
+  const ids = new Set<string>();
+  return value.map((raw, i) => {
+    const w = `${where}[${i}]`;
+    if (!isRecord(raw)) throw new Error(`${w} must be an object`);
+    const id = str(raw, "id", w, ID);
+    if (ids.has(id)) throw new Error(`${w}.id "${id}" is duplicated`);
+    ids.add(id);
+    let ci: TemplateStage["ci"] = null;
+    if (raw.ci !== null) {
+      if (!isRecord(raw.ci)) throw new Error(`${w}.ci must be an object or null`);
+      const workflow = str(raw.ci, "workflow", `${w}.ci`);
+      const job = str(raw.ci, "job", `${w}.ci`);
+      const declared = workflows.find((wf) => wf.file === workflow);
+      if (!declared) throw new Error(`${w}.ci.workflow "${workflow}" is not in workflows`);
+      if (!declared.jobs.includes(job)) {
+        throw new Error(`${w}.ci.job "${job}" is not a job of ${workflow}`);
+      }
+      ci = { workflow, job };
+    }
+    const local = bool(raw, "local", w);
+    if (!local && ci === null) throw new Error(`${w} runs neither locally nor in CI`);
+    return { id, label: str(raw, "label", w), local, ci };
+  });
+}
 
 export function parseTemplateRegistry(json: unknown): TemplateEntry[] {
   if (!Array.isArray(json)) throw new Error("template registry must be a JSON array");
   const seen = new Set<string>();
   return json.map((raw, index) => {
     const where = `templates[${index}]`;
-    if (typeof raw !== "object" || raw === null) throw new Error(`${where} must be an object`);
-    const entry = raw as Record<string, unknown>;
-    const { id, title, repository, flow } = entry;
-    if (typeof id !== "string" || !ID.test(id)) throw new Error(`${where}.id is invalid`);
+    if (!isRecord(raw)) throw new Error(`${where} must be an object`);
+    const id = str(raw, "id", where, ID);
     if (seen.has(id)) throw new Error(`${where}.id "${id}" is duplicated`);
     seen.add(id);
-    if (typeof title !== "string" || title === "") throw new Error(`${where}.title is required`);
-    if (typeof repository !== "string" || !GITHUB_REPO.test(repository)) {
+    const repository = raw.repository;
+    const repoMatch = typeof repository === "string" ? GITHUB_REPO.exec(repository) : null;
+    if (typeof repository !== "string" || !repoMatch?.[1]) {
       throw new Error(`${where}.repository must be a https://github.com/<owner>/<repo> URL`);
     }
-    if (flow !== "digital" && flow !== "analog") {
-      throw new Error(`${where}.flow must be "digital" or "analog"`);
+    const kind = raw.kind;
+    if (kind !== "digital" && kind !== "analog") {
+      throw new Error(`${where}.kind must be "digital" or "analog"`);
     }
-    return { id, title, repository, flow };
+    if (!isRecord(raw.tiles)) throw new Error(`${where}.tiles must be an object`);
+    const allowed = strings(raw.tiles.allowed, `${where}.tiles.allowed`, TILE);
+    const defaultTiles = str(raw.tiles, "default", `${where}.tiles`, TILE);
+    if (!allowed.includes(defaultTiles)) {
+      throw new Error(`${where}.tiles.default "${defaultTiles}" is not in tiles.allowed`);
+    }
+    const workflows = parseWorkflows(raw.workflows, `${where}.workflows`);
+    return {
+      id,
+      label: str(raw, "label", where),
+      pdkFamily: str(raw, "pdkFamily", where, ID),
+      kind,
+      repository,
+      githubRepo: repoMatch[1],
+      summary: str(raw, "summary", where),
+      placeholderTopModule: str(raw, "placeholderTopModule", where, TOP_MODULE),
+      tiles: { allowed, default: defaultTiles },
+      workflows,
+      stages: parseStages(raw.stages, workflows, `${where}.stages`),
+      localStagesPending: bool(raw, "localStagesPending", where),
+    };
   });
+}
+
+/** Joins registry entries with their pins. Every entry needs a pin and every pin an entry. */
+export function joinPins(entries: TemplateEntry[], pins: Pins): Template[] {
+  for (const id of Object.keys(pins.templates)) {
+    if (!entries.some((e) => e.id === id)) {
+      throw new Error(`data/versions.json pins template "${id}", which is not in the registry`);
+    }
+  }
+  return entries.map((entry) => {
+    const pin = pins.templates[entry.id];
+    if (!pin) throw new Error(`template "${entry.id}" has no pin in data/versions.json`);
+    return { ...entry, pin };
+  });
+}
+
+/** Reads data/templates.json and data/versions.json and returns the pinned registry. */
+export function loadTemplates(dir?: string): Template[] {
+  return joinPins(parseTemplateRegistry(readDataJson("templates.json", dir)), loadPins(dir));
 }

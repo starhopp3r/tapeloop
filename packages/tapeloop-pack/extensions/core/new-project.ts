@@ -1,0 +1,150 @@
+// /new-project: choose a template and create a project. `tapeloop new` opens the TUI on this
+// command when flags are missing. Pi's built-in /new starts a new session, and in the TUI a bare
+// "/new" always reaches it, so TapeLoop's command has its own name.
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import {
+  createdSummary,
+  createProject,
+  loadTemplates,
+  missingFlags,
+  newUsage,
+  ProjectError,
+  parseNewArgs,
+  pushProject,
+  requestFromArgs,
+  runWizard,
+  splitArgs,
+  type Template,
+  type WizardUI,
+} from "@tapeloop/shared";
+import { createTemplateChooser } from "../ui/template-chooser.ts";
+
+const STATUS_KEY = "tapeloop-new";
+
+/** The option text ctx.ui.select shows for a template outside the TUI. */
+export function templateOption(t: Template): string {
+  return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}). ${t.summary}`;
+}
+
+/** ctx.ui adapted to the wizard. The card overlay needs the TUI; RPC gets a plain select. */
+export function wizardUI(ctx: ExtensionCommandContext): WizardUI {
+  return {
+    async chooseTemplate(templates) {
+      if (ctx.mode === "tui") {
+        return ctx.ui.custom<Template | undefined>(
+          (tui, theme, keybindings, done) =>
+            createTemplateChooser(templates, theme, keybindings, done, () => tui.requestRender()),
+          {
+            overlay: true,
+            overlayOptions: { anchor: "center", width: "80%", minWidth: 40, maxHeight: "90%" },
+            blocked: { kind: "question", message: "Choose a Tiny Tapeout template" },
+          },
+        );
+      }
+      const options = templates.map(templateOption);
+      const picked = await ctx.ui.select("Choose a Tiny Tapeout template", options);
+      return picked === undefined ? undefined : templates[options.indexOf(picked)];
+    },
+    input: (title, placeholder) => ctx.ui.input(title, placeholder),
+    select: (title, options) => ctx.ui.select(title, options),
+    confirm: (title, message) => ctx.ui.confirm(title, message),
+    notify: (message, level) => ctx.ui.notify(message, level),
+  };
+}
+
+/** Print and JSON modes keep stdout for Pi; extension output goes to stderr (see core/index.ts). */
+function writeStderr(lines: string[]): Promise<void> {
+  return new Promise((resolve) => process.stderr.write(`${lines.join("\n")}\n`, () => resolve()));
+}
+
+export async function handleNewProject(
+  argsLine: string,
+  ctx: ExtensionCommandContext,
+): Promise<void> {
+  const templates = loadTemplates();
+  const { args, errors } = parseNewArgs(splitArgs(argsLine));
+  const usage = newUsage(templates.map((t) => t.id)).replace("tapeloop new", "/new-project");
+
+  // Lines to print after the TUI has closed, when `tapeloop new` started this session.
+  const finalLines: string[] = [];
+  const report = (message: string, level: "info" | "warning" | "error") => {
+    if (ctx.hasUI) ctx.ui.notify(message, level);
+    finalLines.push(message);
+  };
+  const finish = async () => {
+    if (!ctx.hasUI) await writeStderr(finalLines);
+    if (args.exitWhenDone) {
+      process.once("exit", () => {
+        if (finalLines.length > 0) process.stdout.write(`${finalLines.join("\n")}\n`);
+      });
+      ctx.shutdown();
+    }
+  };
+
+  if (args.help || errors.length > 0) {
+    for (const e of errors) report(e, "error");
+    report(usage, "info");
+    return finish();
+  }
+
+  let request: Awaited<ReturnType<typeof runWizard>>;
+  if (ctx.hasUI) {
+    request = await runWizard(wizardUI(ctx), templates, args, ctx.cwd);
+  } else {
+    const missing = missingFlags(args);
+    if (missing.length > 0) {
+      report(
+        `/new-project cannot ask questions in ${ctx.mode} mode. Missing ${missing.join(", ")}.`,
+        "error",
+      );
+      return finish();
+    }
+    const built = requestFromArgs(args, templates, ctx.cwd);
+    for (const e of built.errors) report(e, "error");
+    request = built.request;
+  }
+  if (!request) {
+    if (ctx.hasUI) report("No project created.", "info");
+    return finish();
+  }
+
+  try {
+    const created = await createProject(request, {
+      log: (line) => (ctx.hasUI ? ctx.ui.setStatus(STATUS_KEY, line) : undefined),
+    });
+    if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
+    let pushed = false;
+    if (created.githubUrl && created.committed && ctx.hasUI) {
+      const push = await ctx.ui.confirm(
+        "Push the first commit?",
+        `Push the project's first commit to ${created.githubUrl} now? This runs git push origin HEAD.`,
+      );
+      if (push) {
+        try {
+          await pushProject(created.dir);
+          pushed = true;
+        } catch (err) {
+          // The project exists either way; say why the push failed, then show the usual summary.
+          report(err instanceof Error ? err.message : String(err), "warning");
+        }
+      }
+    }
+    for (const line of createdSummary(created, ctx.cwd, pushed)) {
+      report(line, line.startsWith("Warning:") ? "warning" : "info");
+    }
+  } catch (err) {
+    if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
+    report(
+      err instanceof ProjectError ? err.message : `Creating the project failed: ${String(err)}`,
+      "error",
+    );
+  }
+  return finish();
+}
+
+export function registerNewProject(pi: ExtensionAPI): void {
+  pi.registerCommand("new-project", {
+    description: "Create a Tiny Tapeout project from a template",
+    handler: handleNewProject,
+  });
+}

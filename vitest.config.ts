@@ -8,7 +8,11 @@ export default defineConfig({
       {
         test: {
           name: "unit",
-          include: ["packages/shared/test/**/*.test.ts", "packages/cli/test/unit/**/*.test.ts"],
+          include: [
+            "packages/shared/test/**/*.test.ts",
+            "packages/cli/test/unit/**/*.test.ts",
+            "packages/tapeloop-pack/test/**/*.test.ts",
+          ],
         },
       },
       {

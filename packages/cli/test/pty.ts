@@ -14,8 +14,18 @@ export class PtySession {
   private readonly pty: IPty;
   private exited: Promise<number>;
 
-  constructor(sb: Sandbox, args: string[] = [], extraEnv: Record<string, string> = {}) {
-    this.pty = spawn(process.execPath, [LAUNCHER, "--tui-mode", "regular", ...FAUX_ARGS, ...args], {
+  /**
+   * By default the TUI starts in regular mode with the offline test model. With `raw`, the
+   * launcher gets exactly `args`, for TapeLoop subcommands such as `new`.
+   */
+  constructor(
+    sb: Sandbox,
+    args: string[] = [],
+    extraEnv: Record<string, string> = {},
+    options: { raw?: boolean } = {},
+  ) {
+    const argv = options.raw ? args : ["--tui-mode", "regular", ...FAUX_ARGS, ...args];
+    this.pty = spawn(process.execPath, [LAUNCHER, ...argv], {
       name: "xterm-256color",
       cols: 100,
       rows: 30,
@@ -57,6 +67,17 @@ export class PtySession {
     this.write(name);
     await new Promise((r) => setTimeout(r, 300));
     this.write("\r");
+  }
+
+  /** Waits for the process to exit by itself and returns its exit code. */
+  async waitForExit(timeoutMs = 20_000): Promise<number> {
+    const timeout = new Promise<"timeout">((r) => setTimeout(() => r("timeout"), timeoutMs));
+    const result = await Promise.race([this.exited, timeout]);
+    if (result === "timeout") {
+      this.pty.kill();
+      throw new Error(`process did not exit; screen:\n${this.text()}`);
+    }
+    return result;
   }
 
   async quit(): Promise<void> {

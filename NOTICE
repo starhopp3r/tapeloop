@@ -8,3 +8,13 @@ Pi (https://github.com/earendil-works/pi)
   Used as a runtime npm dependency (@earendil-works/pi-coding-agent). TapeLoop does not bundle
   or modify Pi's code. The exact version is pinned in data/versions.json.
   MIT License. Copyright (c) 2025 Mario Zechner.
+
+Tiny Tapeout templates (test fixtures)
+  packages/shared/test/fixtures/templates/ holds unmodified copies of these repositories at the
+  commits listed in packages/shared/test/fixtures/templates/manifest.json. They are used only by
+  tests. Each copy keeps its own LICENSE file (Apache License 2.0).
+  - https://github.com/TinyTapeout/ttihp-verilog-template   -> fixtures/templates/ihp
+  - https://github.com/TinyTapeout/ttsky-verilog-template   -> fixtures/templates/sky
+  - https://github.com/TinyTapeout/ttsky-analog-template    -> fixtures/templates/sky-analog
+  - https://github.com/TinyTapeout/ttgf-verilog-template    -> fixtures/templates/gf
+  Templates for users' projects are fetched at run time and are not part of the TapeLoop package.

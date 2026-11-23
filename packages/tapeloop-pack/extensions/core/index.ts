@@ -1,10 +1,11 @@
-// Core extension: session start and project detection.
+// Core extension: session start, project creation (/new-project) and project detection.
 // Project detection is a stub until the session that builds it.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
+import { registerNewProject } from "./new-project.ts";
 
 const PACK_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -17,6 +18,7 @@ function readPackVersion(): string {
 
 export default function core(pi: ExtensionAPI) {
   const version = readPackVersion();
+  registerNewProject(pi);
 
   pi.registerCommand("tapeloop", {
     description: "Show the loaded TapeLoop pack version",

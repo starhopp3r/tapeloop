@@ -1,4 +1,9 @@
 export { dataDir } from "./data.js";
+export * from "./eda/doctor.js";
+export * from "./eda/pins-check.js";
+export * from "./eda/process.js";
+export * from "./eda/runs.js";
+export * from "./eda/toolenv.js";
 export { INTEGRATION_KINDS, type IntegrationKind, integrationEnabled } from "./integration.js";
 export { loadPins, type Pins, type PiPin, parsePins, type TemplatePin } from "./pins.js";
 export {

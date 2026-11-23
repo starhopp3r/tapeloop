@@ -8,6 +8,10 @@ export interface RunResult {
 
 export interface RunOptions {
   cwd?: string;
+  /** Replaces the environment (git and gh prompts stay off). */
+  env?: Record<string, string | undefined>;
+  /** Kills the program after this many milliseconds; the result's code is then 124. */
+  timeoutMs?: number;
 }
 
 /** Runs a program without a shell. Tests replace it to fake git and gh. */
@@ -21,9 +25,18 @@ export const defaultRunner: Runner = (command, args, options = {}) =>
   new Promise((resolve) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1" },
+      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1" },
       stdio: ["ignore", "pipe", "pipe"],
     });
+    let timedOut = false;
+    const timer =
+      options.timeoutMs === undefined
+        ? undefined
+        : setTimeout(() => {
+            timedOut = true;
+            child.kill("SIGKILL");
+          }, options.timeoutMs);
+    timer?.unref();
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d: Buffer) => {
@@ -41,6 +54,11 @@ export const defaultRunner: Runner = (command, args, options = {}) =>
       });
     });
     child.on("close", (code, signal) => {
+      if (timer) clearTimeout(timer);
+      if (timedOut) {
+        resolve({ code: 124, stdout, stderr: `${stderr}${command}: timed out` });
+        return;
+      }
       resolve({ code: code ?? (signal ? 128 : 1), stdout, stderr });
     });
   });

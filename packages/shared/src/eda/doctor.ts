@@ -1,0 +1,731 @@
+/**
+ * `tapeloop doctor` and `/doctor`: is this machine ready to run the project's chip tools?
+ *
+ * Each check says what it found and, when it fails, offers a fix: the exact commands, shown before
+ * anything runs. The caller asks the user and runs them (packages/cli doctor, the eda extension's
+ * /doctor). TapeLoop offers fixes for the digital flow's environment, the way
+ * https://tinytapeout.com/guides/local-hardening/ sets it up, inside the TapeLoop-managed tool
+ * directory. It detects the analog tools (Magic, netgen, ngspice, xschem, KLayout) and never
+ * installs them (CLAUDE.md).
+ */
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, relative } from "node:path";
+import type { Runner } from "../project/run.js";
+import type { Template } from "../templates.js";
+import { shellQuote } from "./process.js";
+import {
+  librelaneImage,
+  pdkFamily,
+  pdkInstalled,
+  type ToolDirs,
+  testRequirements,
+  testVenvFor,
+  toolDirs,
+  toolEnv,
+  venvBin,
+} from "./toolenv.js";
+
+export interface FixCommand {
+  argv: string[];
+  /** Working directory; the project root when omitted. */
+  cwd?: string;
+}
+
+export interface Fix {
+  /** One line: what the fix does. */
+  summary: string;
+  commands: FixCommand[];
+  /** Needs a terminal (sudo, a password, a GUI app): TapeLoop shows it but only the CLI runs it. */
+  interactive?: boolean;
+}
+
+export type CheckStatus = "ok" | "warn" | "fail" | "skip";
+
+export interface DoctorCheck {
+  id: string;
+  name: string;
+  status: CheckStatus;
+  detail: string;
+  fix?: Fix;
+}
+
+export interface DoctorDeps {
+  run: Runner;
+  dirs?: ToolDirs;
+  platform?: string;
+  env?: Record<string, string | undefined>;
+  home?: string;
+  exists?: (path: string) => boolean;
+}
+
+/** Python versions the managed environment accepts. */
+export const PYTHON_MIN = [3, 11] as const;
+/**
+ * tt-support-tools' requirements.txt pins numpy==1.26.4, which ships wheels for CPython 3.9 to 3.12
+ * only, so 3.13 and newer fail to install it. The guide's uv example uses 3.12.
+ */
+export const PYTHON_MAX = [3, 12] as const;
+export const TT_SUPPORT_TOOLS_REPO = "https://github.com/TinyTapeout/tt-support-tools";
+
+export function formatFixCommand(c: FixCommand, root?: string): string {
+  const cmd = shellQuote(c.argv);
+  if (!c.cwd || c.cwd === root) return cmd;
+  return `(cd ${shellQuote([c.cwd])} && ${cmd})`;
+}
+
+function versionOk(v: string): boolean {
+  const [maj, min] = v.split(".").map(Number) as [number, number];
+  return (
+    (maj > PYTHON_MIN[0] || (maj === PYTHON_MIN[0] && min >= PYTHON_MIN[1])) &&
+    (maj < PYTHON_MAX[0] || (maj === PYTHON_MAX[0] && min <= PYTHON_MAX[1]))
+  );
+}
+
+const firstLine = (s: string) => s.trim().split("\n")[0]?.trim() ?? "";
+
+interface Ctx {
+  root: string;
+  template: Template;
+  deps: Required<Omit<DoctorDeps, "dirs">> & { dirs: ToolDirs };
+  checks: DoctorCheck[];
+}
+
+async function which(ctx: Ctx, name: string): Promise<boolean> {
+  const r = await ctx.deps.run(name, ["--version"], { timeoutMs: 10_000, env: ctx.deps.env });
+  return r.code !== 127;
+}
+
+function add(ctx: Ctx, check: DoctorCheck): DoctorCheck {
+  ctx.checks.push(check);
+  return check;
+}
+
+function brewOrApt(ctx: Ctx, summary: string, brew: string[], apt: string[]): Fix | undefined {
+  if (ctx.deps.platform === "darwin") {
+    return { summary, commands: [{ argv: ["brew", "install", ...brew] }] };
+  }
+  if (ctx.deps.platform === "linux") {
+    return {
+      summary,
+      commands: [{ argv: ["sudo", "apt-get", "install", "-y", ...apt] }],
+      interactive: true,
+    };
+  }
+  return undefined;
+}
+
+async function dockerCheck(ctx: Ctx): Promise<boolean> {
+  const { run, env } = ctx.deps;
+  const info = await run("docker", ["info", "--format", "{{.ServerVersion}}"], {
+    timeoutMs: 20_000,
+    env,
+  });
+  if (info.code === 0) {
+    add(ctx, {
+      id: "docker",
+      name: "Docker",
+      status: "ok",
+      detail: `running (server ${firstLine(info.stdout)})`,
+    });
+    return true;
+  }
+  if (info.code === 127) {
+    add(ctx, {
+      id: "docker",
+      name: "Docker",
+      status: "fail",
+      detail:
+        "the docker command is not installed. The guide needs a recent Docker: LibreLane runs in a container.",
+    });
+    return false;
+  }
+  // The current context does not answer. Another context may (Colima, Docker Desktop).
+  const ls = await run("docker", ["context", "ls", "--format", "{{json .}}"], {
+    timeoutMs: 10_000,
+    env,
+  });
+  const contexts = ls.stdout
+    .split("\n")
+    .filter((l) => l.trim().startsWith("{"))
+    .map((l) => JSON.parse(l) as { Name?: string; Current?: boolean });
+  for (const c of contexts) {
+    if (!c.Name || c.Current) continue;
+    const probe = await run(
+      "docker",
+      ["--context", c.Name, "info", "--format", "{{.ServerVersion}}"],
+      {
+        timeoutMs: 20_000,
+        env,
+      },
+    );
+    if (probe.code === 0) {
+      add(ctx, {
+        id: "docker",
+        name: "Docker",
+        status: "fail",
+        detail: `the current Docker context does not answer, but context "${c.Name}" does (server ${firstLine(probe.stdout)}). LibreLane uses the current context.`,
+        fix: {
+          summary: `Make "${c.Name}" the current Docker context`,
+          commands: [{ argv: ["docker", "context", "use", c.Name] }],
+        },
+      });
+      return false;
+    }
+  }
+  const colima = await which(ctx, "colima");
+  const fix: Fix | undefined = colima
+    ? { summary: "Start Colima's Docker VM", commands: [{ argv: ["colima", "start"] }] }
+    : ctx.deps.platform === "darwin" && ctx.deps.exists("/Applications/Docker.app")
+      ? { summary: "Start Docker Desktop", commands: [{ argv: ["open", "-a", "Docker"] }] }
+      : undefined;
+  add(ctx, {
+    id: "docker",
+    name: "Docker",
+    status: "fail",
+    detail: `Docker is installed but not running: ${firstLine(info.stderr) || "docker info failed"}`,
+    ...(fix ? { fix } : {}),
+  });
+  return false;
+}
+
+/** Finds a Python the managed environment can be made from. */
+async function findPython(ctx: Ctx): Promise<{ argv0: string; version: string } | undefined> {
+  for (const name of ["python3.12", "python3.11", "python3"]) {
+    const r = await ctx.deps.run(
+      name,
+      ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+      { timeoutMs: 10_000, env: ctx.deps.env },
+    );
+    const v = firstLine(r.stdout);
+    if (r.code === 0 && versionOk(v)) return { argv0: name, version: v };
+  }
+  return undefined;
+}
+
+export interface DoctorOptions {
+  /** Digital: also check the RTL and gate-level test tools and the PNG renderer. Default true. */
+  tests?: boolean;
+}
+
+/** Runs every check for a project. Checks that depend on a failed one are skipped. */
+export async function doctorChecks(
+  root: string,
+  template: Template,
+  deps: DoctorDeps,
+  options: DoctorOptions = {},
+): Promise<DoctorCheck[]> {
+  const ctx: Ctx = {
+    root,
+    template,
+    checks: [],
+    deps: {
+      run: deps.run,
+      dirs: deps.dirs ?? toolDirs(deps.home),
+      platform: deps.platform ?? process.platform,
+      env: deps.env ?? process.env,
+      home: deps.home ?? homedir(),
+      exists: deps.exists ?? existsSync,
+    },
+  };
+  const { run, dirs, exists } = ctx.deps;
+  const pin = template.pin;
+  const te = toolEnv(pin, { dirs, base: ctx.deps.env, platform: ctx.deps.platform });
+  const digital = template.kind === "digital";
+  const venvRel = relative(ctx.deps.home, te.venv);
+  const venvShown = venvRel.startsWith("..") ? te.venv : `~/${venvRel}`;
+
+  // Docker: the digital flow's LibreLane runs in a container (guide, step 1 and step 6).
+  const dockerOk = digital ? await dockerCheck(ctx) : false;
+
+  // tt-support-tools in the project's tt/ directory (guide, step 2).
+  const ttTool = join(root, "tt", "tt_tool.py");
+  const ttOk = exists(ttTool);
+  add(ctx, {
+    id: "tt-support-tools",
+    name: "tt-support-tools",
+    status: ttOk ? "ok" : "fail",
+    detail: ttOk
+      ? "tt/tt_tool.py is present"
+      : "tt/ has no tt_tool.py. The guide clones tt-support-tools' main branch into the project's tt/ directory.",
+    ...(ttOk
+      ? {}
+      : {
+          fix: {
+            summary: "Clone tt-support-tools into tt/",
+            commands: [{ argv: ["git", "clone", TT_SUPPORT_TOOLS_REPO, "tt"] }],
+          },
+        }),
+  });
+
+  // The TapeLoop-managed Python environment (guide, step 3).
+  const venvPython = te.python;
+  let venvOk = false;
+  if (exists(venvPython)) {
+    const r = await run(
+      venvPython,
+      [
+        "-c",
+        "import sys, yaml, gdstk, chevron, frontmatter; print('%d.%d' % sys.version_info[:2])",
+      ],
+      {
+        timeoutMs: 30_000,
+        env: te.env,
+      },
+    );
+    venvOk = r.code === 0;
+    add(ctx, {
+      id: "python",
+      name: "Python",
+      status: "ok",
+      detail: `the managed environment uses Python ${firstLine(r.stdout) || "(unknown)"}`,
+    });
+    add(ctx, {
+      id: "venv",
+      name: "Managed Python environment",
+      status: venvOk ? "ok" : ttOk ? "fail" : "skip",
+      detail: venvOk
+        ? `${venvShown} has tt-support-tools' requirements`
+        : `${venvShown} exists but tt-support-tools' requirements are missing`,
+      ...(venvOk || !ttOk
+        ? {}
+        : {
+            fix: {
+              summary: "Install tt-support-tools' requirements into the managed environment",
+              commands: [
+                {
+                  argv: [
+                    venvPython,
+                    "-m",
+                    "pip",
+                    "install",
+                    "-r",
+                    join(root, "tt", "requirements.txt"),
+                  ],
+                },
+              ],
+            },
+          }),
+    });
+  } else {
+    const py = await findPython(ctx);
+    const uv = await which(ctx, "uv");
+    if (py || uv) {
+      add(ctx, {
+        id: "python",
+        name: "Python",
+        status: "ok",
+        detail: py ? `${py.argv0} is Python ${py.version}` : "uv can provide Python 3.12",
+      });
+    } else {
+      const fix: Fix | undefined =
+        ctx.deps.platform === "darwin"
+          ? {
+              summary: "Install Python 3.12 with Homebrew",
+              commands: [{ argv: ["brew", "install", "python@3.12"] }],
+            }
+          : undefined;
+      add(ctx, {
+        id: "python",
+        name: "Python",
+        status: "fail",
+        detail: `no Python ${PYTHON_MIN.join(".")} to ${PYTHON_MAX.join(".")} found (python3.12, python3.11, python3), and no uv. tt-support-tools needs 3.11 or newer and its numpy pin has no wheels after 3.12.`,
+        ...(fix ? { fix } : {}),
+      });
+    }
+    const create: FixCommand = uv
+      ? { argv: ["uv", "venv", "--python", "3.12", "--seed", te.venv] }
+      : { argv: [py?.argv0 ?? "python3.12", "-m", "venv", te.venv] };
+    add(ctx, {
+      id: "venv",
+      name: "Managed Python environment",
+      status: ttOk && (py || uv) ? "fail" : "skip",
+      detail: `${venvShown} does not exist yet${ttOk ? "" : " (needs tt/ first: its requirements.txt)"}`,
+      ...(ttOk && (py || uv)
+        ? {
+            fix: {
+              summary: `Create ${venvShown} and install tt-support-tools' requirements${pin.librelane ? ` and LibreLane ${pin.librelane}` : ""}`,
+              commands: [
+                create,
+                {
+                  argv: [
+                    venvPython,
+                    "-m",
+                    "pip",
+                    "install",
+                    "-r",
+                    join(root, "tt", "requirements.txt"),
+                  ],
+                },
+                ...(pin.librelane
+                  ? [{ argv: [venvPython, "-m", "pip", "install", `librelane==${pin.librelane}`] }]
+                  : []),
+              ],
+            },
+          }
+        : {}),
+    });
+  }
+
+  // CairoSVG loads libcairo at import; macOS needs Homebrew's (guide, step 3, macOS note).
+  if (venvOk) {
+    const cairo = await run(venvPython, ["-c", "import cairosvg"], {
+      timeoutMs: 30_000,
+      env: te.env,
+    });
+    const ok = cairo.code === 0;
+    const fix = ok
+      ? undefined
+      : brewOrApt(
+          ctx,
+          "Install the cairo library (the guide's macOS step)",
+          ["libpng", "qhull", "cairo"],
+          ["libcairo2"],
+        );
+    add(ctx, {
+      id: "cairo",
+      name: "Cairo library",
+      status: ok ? "ok" : "fail",
+      detail: ok ? "CairoSVG loads" : "CairoSVG cannot load libcairo, so tt_tool.py does not start",
+      ...(fix ? { fix } : {}),
+    });
+  }
+
+  // LibreLane at the pinned version (guide, step 5).
+  let llOk = false;
+  if (pin.librelane) {
+    if (!venvOk) {
+      add(ctx, {
+        id: "librelane",
+        name: "LibreLane",
+        status: "skip",
+        detail: "needs the managed Python environment",
+      });
+    } else {
+      const r = await run(venvPython, ["-m", "librelane", "--version"], {
+        timeoutMs: 60_000,
+        env: te.env,
+      });
+      const found = /LibreLane v?(\S+)/.exec(r.stdout)?.[1];
+      llOk = found === pin.librelane;
+      add(ctx, {
+        id: "librelane",
+        name: "LibreLane",
+        status: llOk ? "ok" : "fail",
+        detail: found
+          ? `${found} installed, ${pin.librelane} pinned for ${template.id}`
+          : `not installed; ${pin.librelane} is pinned for ${template.id}`,
+        ...(llOk
+          ? {}
+          : {
+              fix: {
+                summary: `Install LibreLane ${pin.librelane}`,
+                commands: [
+                  { argv: [venvPython, "-m", "pip", "install", `librelane==${pin.librelane}`] },
+                ],
+              },
+            }),
+      });
+    }
+  }
+
+  // PDK_ROOT, PDK and LIBRELANE_TAG (guide, step 4). TapeLoop sets them per project for its tools.
+  const shell = ctx.deps.env;
+  const differs = Object.entries(te.vars)
+    .filter(([k]) => ["PDK_ROOT", "PDK", "LIBRELANE_TAG"].includes(k))
+    .filter(([k, v]) => shell[k] !== undefined && shell[k] !== v)
+    .map(([k]) => `${k}=${shell[k]}`);
+  add(ctx, {
+    id: "env",
+    name: "PDK_ROOT, PDK, LIBRELANE_TAG",
+    status: differs.length > 0 ? "warn" : "ok",
+    detail: `TapeLoop's tools use PDK_ROOT=${te.pdkRoot} PDK=${te.pdk}${pin.librelane ? ` LIBRELANE_TAG=${pin.librelane}` : ""}${
+      differs.length > 0
+        ? `. Your shell sets ${differs.join(" ")}, which TapeLoop overrides for this project`
+        : ""
+    }`,
+  });
+
+  // The PDK itself. Digital: the version this LibreLane is tested with (librelane/pdk_hashes.yaml),
+  // which LibreLane would otherwise download on the first harden. Analog: the version CI's precheck
+  // installs (pin precheckPdk).
+  const family = pdkFamily(pin.pdk);
+  let pdkVersion: string | undefined = digital ? undefined : (pin.precheckPdk ?? undefined);
+  if (digital && llOk) {
+    const r = await run(
+      venvPython,
+      [
+        "-c",
+        `from librelane.common.misc import get_pdk_hash; print(get_pdk_hash(${JSON.stringify(pin.pdk)}))`,
+      ],
+      { timeoutMs: 60_000, env: te.env },
+    );
+    if (r.code === 0) pdkVersion = firstLine(r.stdout);
+  }
+  const downloaded = pdkVersion
+    ? exists(join(te.pdkRoot, "ciel", family, "versions", pdkVersion))
+    : false;
+  const pdkOk = pdkVersion
+    ? pdkInstalled(te.pdkRoot, pin.pdk, pdkVersion)
+    : pdkInstalled(te.pdkRoot, pin.pdk);
+  const ciel = venvBin(te.venv, "ciel");
+  const short = pdkVersion?.slice(0, 12);
+  add(ctx, {
+    id: "pdk",
+    name: `PDK ${pin.pdk}`,
+    status: pdkOk ? "ok" : pdkVersion && venvOk ? "fail" : "skip",
+    detail: pdkOk
+      ? `${pin.pdk}${short ? ` ${short}` : ""} is enabled in ${te.pdkRoot}`
+      : pdkVersion
+        ? downloaded
+          ? `${pin.pdk} ${short} is downloaded but not enabled, so ${te.pdkRoot}/${pin.pdk} does not point at it (the gate-level test and Magic read that path)`
+          : `${pin.pdk} ${short} is not in ${te.pdkRoot} yet`
+        : `${pin.pdk}: the version is not known until ${digital ? "LibreLane" : "the managed environment"} is installed`,
+    ...(pdkOk || !pdkVersion || !venvOk
+      ? {}
+      : {
+          fix: {
+            summary: `${downloaded ? "Enable" : "Download and enable"} ${pin.pdk} ${short} with ciel`,
+            commands: [
+              ...(digital || exists(ciel)
+                ? []
+                : [{ argv: [venvPython, "-m", "pip", "install", "ciel"] }]),
+              { argv: [ciel, "enable", "--pdk-root", te.pdkRoot, "--pdk", pin.pdk, pdkVersion] },
+            ],
+          },
+        }),
+  });
+
+  if (digital && pin.librelane) {
+    const image = librelaneImage(pin.librelane);
+    if (!dockerOk) {
+      add(ctx, { id: "image", name: "LibreLane image", status: "skip", detail: "needs Docker" });
+    } else {
+      const r = await run("docker", ["image", "inspect", image, "--format", "{{.Id}}"], {
+        timeoutMs: 20_000,
+        env: shell,
+      });
+      add(ctx, {
+        id: "image",
+        name: "LibreLane image",
+        status: r.code === 0 ? "ok" : "fail",
+        detail:
+          r.code === 0
+            ? `${image} is pulled`
+            : `${image} is not pulled yet; LibreLane would pull it on the first harden`,
+        ...(r.code === 0
+          ? {}
+          : { fix: { summary: `Pull ${image}`, commands: [{ argv: ["docker", "pull", image] }] } }),
+      });
+    }
+    // LibreLane mounts the home directory and the working directory into its container
+    // (librelane/container.py). Docker VMs such as Colima share only the home directory by default.
+    const rel = relative(ctx.deps.home, root);
+    if (rel.startsWith("..")) {
+      add(ctx, {
+        id: "mount",
+        name: "Project location",
+        status: "warn",
+        detail: `${root} is outside your home directory. If Docker runs in a VM (Colima, Docker Desktop), the VM must share this path or LibreLane cannot see the project.`,
+      });
+    }
+  }
+
+  if (digital && (options.tests ?? true)) {
+    // RTL and gate-level tests: cocotb with Icarus Verilog (test/Makefile, SIM ?= icarus).
+    const iv = await run("iverilog", ["-V"], { timeoutMs: 10_000, env: shell });
+    const ivOk = iv.code === 0;
+    const ivFix = ivOk
+      ? undefined
+      : brewOrApt(ctx, "Install Icarus Verilog", ["icarus-verilog"], ["iverilog"]);
+    add(ctx, {
+      id: "iverilog",
+      name: "Icarus Verilog",
+      status: ivOk ? "ok" : "fail",
+      detail: ivOk
+        ? firstLine(iv.stdout)
+        : "iverilog is not installed; test/Makefile runs cocotb with SIM ?= icarus",
+      ...(ivFix ? { fix: ivFix } : {}),
+    });
+    const req = testRequirements(root);
+    if (req !== undefined) {
+      const tv = testVenvFor(dirs, req);
+      const tvPython = venvBin(tv, "python");
+      const tvOk =
+        exists(tvPython) &&
+        (await run(tvPython, ["-c", "import cocotb"], { timeoutMs: 30_000 })).code === 0;
+      const uv = await which(ctx, "uv");
+      add(ctx, {
+        id: "cocotb",
+        name: "cocotb environment",
+        status: tvOk ? "ok" : "fail",
+        detail: tvOk
+          ? `${tv} has test/requirements.txt installed`
+          : `test/requirements.txt is not installed in ${tv} yet (the guide: pip install -r requirements.txt)`,
+        ...(tvOk
+          ? {}
+          : {
+              fix: {
+                summary: "Create the test environment from test/requirements.txt",
+                commands: [
+                  uv
+                    ? { argv: ["uv", "venv", "--python", "3.12", "--seed", tv] }
+                    : { argv: ["python3", "-m", "venv", tv] },
+                  {
+                    argv: [
+                      tvPython,
+                      "-m",
+                      "pip",
+                      "install",
+                      "-r",
+                      join(root, "test", "requirements.txt"),
+                    ],
+                  },
+                ],
+              },
+            }),
+      });
+    }
+    // PNG render (guide: librsvg2-bin and pngquant).
+    const rsvg = await run("rsvg-convert", ["--version"], { timeoutMs: 10_000, env: shell });
+    const pq = await run("pngquant", ["--version"], { timeoutMs: 10_000, env: shell });
+    const renderOk = rsvg.code === 0 && pq.code === 0;
+    const renderFix = renderOk
+      ? undefined
+      : brewOrApt(
+          ctx,
+          "Install the PNG render tools",
+          ["librsvg", "pngquant"],
+          ["librsvg2-bin", "pngquant"],
+        );
+    add(ctx, {
+      id: "render",
+      name: "PNG render tools",
+      status: renderOk ? "ok" : "warn",
+      detail: renderOk
+        ? "rsvg-convert and pngquant are installed"
+        : `missing ${[rsvg.code === 0 ? "" : "rsvg-convert", pq.code === 0 ? "" : "pngquant"].filter(Boolean).join(" and ")}; only tt_render needs them`,
+      ...(renderFix ? { fix: renderFix } : {}),
+    });
+  }
+
+  if (!digital) await analogToolChecks(ctx);
+  return ctx.checks;
+}
+
+/** An analog tool and how to ask it for its version without opening a window or waiting on input. */
+export const ANALOG_TOOLS: readonly {
+  id: string;
+  name: string;
+  command: string;
+  args: string[];
+  pattern: RegExp;
+  required: boolean;
+}[] = [
+  {
+    id: "magic",
+    name: "Magic",
+    command: "magic",
+    args: ["--version"],
+    pattern: /(\d+\.\d+\.\d+)/,
+    required: true,
+  },
+  {
+    id: "netgen",
+    name: "netgen",
+    command: "netgen",
+    args: ["-batch", "quit"],
+    pattern: /Netgen\s+(\S+)/i,
+    required: false,
+  },
+  {
+    id: "ngspice",
+    name: "ngspice",
+    command: "ngspice",
+    args: ["--version"],
+    pattern: /ngspice-?\s*(\S+)/i,
+    required: false,
+  },
+  {
+    id: "xschem",
+    name: "xschem",
+    command: "xschem",
+    args: ["--version"],
+    pattern: /XSCHEM V?(\S+)/i,
+    required: false,
+  },
+  {
+    id: "klayout",
+    name: "KLayout",
+    command: "klayout",
+    args: ["-v"],
+    pattern: /KLayout\s+(\S+)/i,
+    required: false,
+  },
+];
+
+async function analogToolChecks(ctx: Ctx): Promise<void> {
+  for (const tool of ANALOG_TOOLS) {
+    const r = await ctx.deps.run(tool.command, tool.args, { timeoutMs: 15_000, env: ctx.deps.env });
+    const version = tool.pattern.exec(`${r.stdout}\n${r.stderr}`)?.[1];
+    const found = r.code !== 127;
+    add(ctx, {
+      id: tool.id,
+      name: tool.name,
+      status: found ? "ok" : tool.required ? "fail" : "warn",
+      detail: found
+        ? `${tool.command}${version ? ` ${version}` : ""} found`
+        : `${tool.command} is not on PATH. TapeLoop detects analog tools and never installs them${
+            tool.required ? "; Tiny Tapeout's analog spec is written around Magic" : ""
+          }.`,
+    });
+  }
+}
+
+/** A plain-text report, one line per check, with each offered fix's commands. */
+export function formatDoctor(checks: readonly DoctorCheck[], root?: string): string[] {
+  const mark: Record<CheckStatus, string> = {
+    ok: "ok  ",
+    warn: "warn",
+    fail: "FAIL",
+    skip: "skip",
+  };
+  const lines: string[] = [];
+  for (const c of checks) {
+    lines.push(`${mark[c.status]} ${c.name}: ${c.detail}`);
+    if (c.fix) {
+      lines.push(`     fix: ${c.fix.summary}`);
+      for (const cmd of c.fix.commands) lines.push(`       $ ${formatFixCommand(cmd, root)}`);
+    }
+  }
+  return lines;
+}
+
+/**
+ * The checks each tool needs before it runs. A tool never downloads on its own: a failed check with
+ * a fix means the user sees the fix's commands (PDK, Docker image, Python packages) and agrees
+ * first. `render` is only a warning in the doctor report, but tt_render needs it.
+ */
+export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
+  tt_harden: ["docker", "tt-support-tools", "python", "venv", "cairo", "librelane", "pdk", "image"],
+  tt_lint: ["docker", "tt-support-tools", "python", "venv", "cairo", "librelane", "pdk", "image"],
+  tt_render: ["tt-support-tools", "python", "venv", "cairo", "render"],
+  tt_view: ["tt-support-tools", "python", "venv", "cairo"],
+  tt_test: ["iverilog", "cocotb"],
+  tt_gl_test: ["tt-support-tools", "python", "venv", "cairo", "pdk", "iverilog", "cocotb"],
+  tt_docs_check: ["tt-support-tools", "python", "venv", "cairo"],
+  tt_analog_check: ["tt-support-tools"],
+  tt_analog_drc: ["magic", "python", "venv", "pdk"],
+  tt_analog_lvs: ["magic", "netgen", "python", "venv", "pdk"],
+  tt_analog_sim: ["ngspice"],
+};
+
+/** The checks standing in a tool's way: failed ones, and for tt_render the render tools' warning. */
+export function blockingChecks(checks: readonly DoctorCheck[], tool: string): DoctorCheck[] {
+  const ids = TOOL_CHECKS[tool] ?? [];
+  return checks.filter(
+    (c) =>
+      ids.includes(c.id) &&
+      (c.status === "fail" || (tool === "tt_render" && c.id === "render" && c.status === "warn")),
+  );
+}

@@ -9,6 +9,11 @@ Pi (https://github.com/earendil-works/pi)
   or modify Pi's code. The exact version is pinned in data/versions.json.
   MIT License. Copyright (c) 2025 Mario Zechner.
 
+yaml (https://github.com/eemeli/yaml)
+  Used as a runtime npm dependency of packages/shared, to read info.yaml and workflow files.
+  TapeLoop does not bundle or modify it. The same version Pi depends on.
+  ISC License. Copyright Eemeli Aro.
+
 Tiny Tapeout templates (test fixtures)
   packages/shared/test/fixtures/templates/ holds unmodified copies of these repositories at the
   commits listed in packages/shared/test/fixtures/templates/manifest.json. They are used only by

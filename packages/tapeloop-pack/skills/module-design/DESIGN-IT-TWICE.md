@@ -12,7 +12,7 @@ Write a short explanation for the user:
 
 ## 2. Draft three designs
 
-Draft each design in turn, each under a different constraint, and keep them apart: finish one before starting the next.
+Each design is drafted under a different constraint by a `designer` sub-agent, all started at once with the `subagent` tool, so no draft anchors on another. Give each task pointers, not copies: the module, the files to read, the framing from step 1 and its one constraint. If the `subagent` tool is not available, draft them yourself in turn, finishing one before starting the next, and say that they were drafted in one context.
 
 1. **Fewest ports.** One protocol, the smallest interface that covers the spec.
 2. **Most flexible.** Supports the variations the spec hints at (other widths, other modes).

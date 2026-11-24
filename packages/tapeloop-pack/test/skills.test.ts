@@ -72,10 +72,15 @@ describe("the shipped skills", () => {
       "tt_harden",
       "tt_analog_sim",
       "tt_ci_status",
+      "tt_synth",
+      "tt_wave",
       "question",
+      "subagent",
     ]) {
       expect(tools).toContain(t);
     }
+    // Only names registered as tools: a command such as /agents is not one.
+    expect(tools).not.toContain("agents");
   });
 
   it("take the vocabulary to avoid from docs/skill-voice.md", () => {

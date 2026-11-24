@@ -121,3 +121,13 @@ tdd's one-new-test-per-run rule held (follow-up 9): five tests, one per run; thr
 4. **`clock_hz` is the run clock**, now a CLAUDE.md glossary entry. The source precedence rule names Tiny Tapeout's own tool and firmware repositories as the source for behaviour the site does not define, after the spec pages and before the FAQ.
 5. **Harden warnings cite the step log** that printed them, with the lines after it as `details` (ADR 0004, Amendments). `/implement` reads them there instead of searching `runs/wokwi/`.
 6. **Accepted as made**: the vocabulary applied without prior review, the two rules in the domain prompt (commits and agreed values), `AGENTS.md` created without asking, the docs check run without asking, and the `MERGING.md` rename.
+
+### 2026-11-24: sub-agents for the review and the alternatives (ADR 0009)
+
+Follow-up 8 asked whether design-review, module-design's alternative designs and grilling's lookups should run in sub-agents once a tool exists. ADR 0009 built the `subagent` tool. Decided with the owner's approval of `docs/plans/skills-batch-b.md`:
+
+- **design-review runs in a fresh context.** The context that wrote the code hands the review to `reviewer` sub-agents: in light process one reviewer covers both axes, Spec first; in full process two run in parallel, one per axis, as upstream `code-review` does. The parent runs `tt_lint` first, because a reviewer cannot, and presents the reports unedited, with their token use. Without the `subagent` tool (plain Pi, or inside another sub-agent) the review runs in one context, in order, and says so in its first line. `/implement` fixes the findings in the parent.
+- **module-design: yes.** design-it-twice starts one `designer` sub-agent per constraint, all at once. Drafted in one context, the second design anchors on the first; independence is what the technique is for. The fallback is the former in-order drafting, stated as such.
+- **grilling: no.** Its lookups are a few file reads and `tt_status`, and the interview needs that text in front of it to frame the next question; a hand-off would add a process start and a summary that drops detail. Facts that need the web are for the research skill (session 2), which does use a sub-agent.
+- The validator now accepts a tool registered with a literal name (`subagent`), not only `tt_` tools and `question`.
+- Not changed yet: `retro` loading `writing-for-agents`, and setup-tapeloop's triage labels, which wait for those skills (session 2); the validator refuses references to skills not yet ported.

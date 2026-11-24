@@ -129,7 +129,7 @@ export function parseSkillMap(text: string): MapRow[] {
   return rows;
 }
 
-/** Tool names the pack's extensions register: tt_ tools and the question tool. */
+/** Tool names the pack's extensions register: tt_ tools, the question tool, and any tool registered with a literal name (subagent). */
 export function registeredTools(extensionsDir: string): Set<string> {
   const tools = new Set<string>();
   for (const file of walk(extensionsDir).filter((f) => f.endsWith(".ts"))) {
@@ -137,6 +137,9 @@ export function registeredTools(extensionsDir: string): Set<string> {
     if (!text.includes("registerTool(")) continue;
     for (const m of text.matchAll(/\bname:\s*"([a-z_]+)"/g)) {
       if ((m[1] as string).startsWith("tt_")) tools.add(m[1] as string);
+    }
+    for (const m of text.matchAll(/registerTool\(\{\s*name:\s*"([a-z_]+)"/g)) {
+      tools.add(m[1] as string);
     }
     const q = /export const QUESTION_TOOL = "([a-z_]+)"/.exec(text);
     if (q && text.includes("name: QUESTION_TOOL")) tools.add(q[1] as string);

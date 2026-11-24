@@ -22,6 +22,8 @@ Never ask the user for a fact you can look up. Before asking anything, look up:
 - The project's real files: `info.yaml` (its comments list the valid tile sizes), `src/` (the top module's fixed port list), `src/config.json` on digital templates (the harden's timing target, `CLOCK_PERIOD`), `test/`, `docs/`, and on analog projects `xschem/`, `mag/` and `sim/`.
 - `docs/spec.md`, and in full process `GLOSSARY.md` and the ADRs, so you never re-ask a settled term or decision.
 
+Look these up yourself, between rounds, not through sub-agents: they are a few reads, and the next question needs them in front of you.
+
 ## Settle every branch
 
 Every branch ends settled, in one of two ways, and nothing is silently assumed:

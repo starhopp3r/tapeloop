@@ -15,9 +15,20 @@ Review the change between a base commit and the working tree on two axes:
 - **Spec**: does the design do what the spec or ticket asked, no more and no less?
 - **Hardware**: is it sound hardware: synthesizable, reset, free of latches and unsafe clock crossings, driving its pins the right way?
 
-Run the axes one after the other and report them separately. Finish the Spec axis completely before starting the Hardware axis, and do not let one axis's findings change the other's.
+Report the axes separately, and do not let one axis's findings change the other's. A review reports what was checked. It never says the design will work on the chip.
 
-A review reports what was checked. It never says the design will work on the chip.
+## 0. Who reviews
+
+The context that wrote the code does not review it: it reads its own intent into the diff. Read the process in [SETTINGS.md](../setup-tapeloop/SETTINGS.md).
+
+- **You are a `reviewer` sub-agent** (your task says so): you are the fresh context. Run steps 1 to 5 for the axes your task names, and return the report.
+- **Otherwise**, hand the review to `reviewer` sub-agents with the `subagent` tool:
+  1. Pin the base commit (step 1) and confirm the diff is not empty.
+  2. On digital projects, run `tt_lint` unless a lint run is newer than the last change to `src/`: reviewers cannot run it, and cite its result.
+  3. Light process: one reviewer for both axes, Spec first. Full process: two reviewers in parallel, one per axis.
+  4. Each task gives pointers, not copies: "Load the design-review skill. Review the change from <base> to the working tree on the <axis or axes> axis. The spec is docs/spec.md<, ticket …>." Add the agreed values the user settled in this session that are not yet in the spec.
+  5. Present each report as returned, under `## Spec` and `## Hardware`; do not soften or drop a finding. Add the sub-agents' token use in one line.
+- **If the `subagent` tool is not available** (TapeLoop's launcher is not running the session, or you are another kind of sub-agent), run steps 1 to 5 here, the Spec axis completely before the Hardware axis, and say in the report's first line that the review ran in the context that wrote the code.
 
 ## 1. Pin the base commit
 
@@ -48,7 +59,7 @@ Always check:
 
 ## 4. Hardware axis
 
-Read the changed files whole, not only the diff. Run `tt_lint` on digital projects unless a lint run is already newer than the last change, and use its warnings as evidence. Each finding cites `file:line`.
+Read the changed files whole, not only the diff. On digital projects use the latest `tt_lint` run's warnings as evidence: a reviewer sub-agent cites the one the parent ran; a review in the writing context runs `tt_lint` unless a lint run is already newer than the last change. Each finding cites `file:line`.
 
 **Digital (ihp, sky, gf):**
 
@@ -75,4 +86,4 @@ Then the project's own written standards, if it has any (a `CODING_STANDARDS.md`
 
 Present the two axes under `## Spec` and `## Hardware`, unmerged and unranked across axes. Under each, go through every check above, one line each: **OK** with the evidence (the lines read, the tool result), a **finding** with `file:line`, or **not checked** with the reason. "No violations found" on its own is not a report: the reader must see what was looked at. End with one line: the number of findings on each axis and the worst one within each. List the evidence used (tool runs and their stages, with stale ones marked stale).
 
-If this review was run by `/implement`, return to it with the findings; fixing them is its job.
+If this review was run by `/implement`, return to it with the findings; fixing them is its job, in the parent session, never in the reviewer.

@@ -464,17 +464,21 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       view,
     );
     if (!correction) return undefined;
+    // A definite false claim asks the model to correct itself (one more turn). A borderline one
+    // ("the tests pass") is shown to the user and kept in context for the next turn, without
+    // making the model reply again.
     return {
       entries: [
         ...event.entries,
         {
           type: "custom_message" as const,
           customType: EVIDENCE_MESSAGE,
-          content: correction,
+          content: correction.text,
           display: true,
+          details: { definite: correction.definite },
         },
       ],
-      continue: true,
+      continue: event.continue || correction.definite,
     };
   });
 

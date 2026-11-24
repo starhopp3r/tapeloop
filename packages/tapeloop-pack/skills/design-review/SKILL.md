@@ -1,0 +1,76 @@
+---
+name: design-review
+description: "Review the design changes since a fixed point on two axes: Spec (does the RTL or circuit do what docs/spec.md or the ticket asks?) and Hardware (synthesizability, reset, latches, clock crossings, pin directions; analog pins, supplies and layout rules). Use when the user wants a review of a branch or work in progress, or when implement finishes."
+license: MIT
+metadata:
+  upstream-repository: https://github.com/mattpocock/skills
+  upstream-skill: code-review
+  upstream-commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
+---
+
+# Design review
+
+Review the change between a fixed point and the working tree on two axes:
+
+- **Spec**: does the design do what the spec or ticket asked, no more and no less?
+- **Hardware**: is it sound hardware: synthesizable, reset, free of latches and unsafe clock crossings, driving its pins the right way?
+
+Run the axes one after the other and report them separately. Finish the Spec axis completely before starting the Hardware axis, and do not let one axis's findings change the other's.
+
+A review reports what was checked. It never says the design will work on the chip.
+
+## 1. Pin the fixed point
+
+Use the commit, branch or tag the user named. If none was given, ask with the `question` tool, recommending the commit before the current piece of work began (from `git log --oneline`), with the first commit of the project as the other option.
+
+Capture the change once: `git diff <fixed-point>` (committed and uncommitted changes) and `git log <fixed-point>..HEAD --oneline`. Confirm the fixed point resolves (`git rev-parse`) and the diff is not empty before going on.
+
+Call `tt_status` and note each stage's status and evidence: the review cites it rather than re-running long tools.
+
+## 2. Find the spec
+
+In order: a ticket named in the commit messages or by the user (fetch it from the tracker in `docs/agents/tapeloop.md`), then `docs/spec.md`. If there is neither, the Spec axis reports "no spec available" and the Hardware axis still runs.
+
+## 3. Spec axis
+
+Report, quoting the spec line for each finding:
+
+- (a) requirements missing or only partly built;
+- (b) behaviour in the diff that the spec did not ask for;
+- (c) requirements that look built but wrong.
+
+Always check:
+
+- the spec's Pinout table, `info.yaml`'s pinout labels and the pins the RTL actually drives agree;
+- every behaviour in the spec's Verification plan has a test, and the latest test result (`tt_status`, rtl-test or simulation) is current, not stale;
+- on digital templates, the clock frequency in the spec agrees with `clock_hz` in `info.yaml`.
+
+## 4. Hardware axis
+
+Read the changed files whole, not only the diff. Run `tt_lint` on digital projects unless a lint run is already newer than the last change, and use its warnings as evidence. Each finding cites `file:line`.
+
+**Digital (ihp, sky, gf):**
+
+- **Synthesizability**: no delays, `initial` blocks or display calls in `src/`; loops have constant bounds; no constructs the harden's lint rejects.
+- **Reset**: every register whose value matters after reset is reset by `rst_n`, to the value the spec states; one reset style used consistently.
+- **Latches**: every combinational block assigns every output on every path; a `case` has a default.
+- **Clocks and crossings**: everything runs on `clk`; no derived, gated or divided clocks used as clocks (use an enable instead); inputs that arrive asynchronously are synchronised before they are used, as the spec says.
+- **Pin directions**: `uo_out` fully driven; every `uio` pin that is an output has its `uio_oe` bit set and every input has it clear; `uio_out` driven even where unused; unused inputs collected so lint does not warn.
+- **Widths**: no silent truncation or extension; constants sized.
+- **Drivers**: each signal driven from one place; registers with nonblocking assignments, combinational logic with blocking ones.
+- **Area and timing**: only from a passed `tt_harden` on the current inputs, quoted from its summary. With no such harden, say "not hardened".
+
+**Analog (sky-analog):**
+
+- **Pins and supplies**: `tt_analog_check`'s result: pin layers and positions against the template, power stripes, `analog_pins` and `uses_vapwr` against the spec.
+- **Layout rules**: no metal 5; the layout kept hierarchical; DRC from the latest `tt_analog_drc`.
+- **Connectivity**: LVS from the latest `tt_analog_lvs`; no floating digital outputs; unused `ua` pins handled as the spec says.
+- **Performance**: each simulation measurement compared with its bound in the spec, from the latest `tt_analog_sim` runs, pre-layout and post-layout.
+
+Then the project's own written standards, if it has any (a `CODING_STANDARDS.md` or similar): they override the checklist where they disagree. Mark each finding as a **violation** (breaks the spec, a documented standard, or a rule above with evidence) or a **judgement call** (a smell worth a look).
+
+## 5. Report
+
+Present the two axes under `## Spec` and `## Hardware`, unmerged and unranked across axes. End with one line: the number of findings on each axis and the worst one within each. List the evidence used (tool runs and their stages, with stale ones marked stale).
+
+If this review was run by `/implement`, return to it with the findings; fixing them is its job.

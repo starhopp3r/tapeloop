@@ -843,6 +843,15 @@ export interface TestOptions {
   waves?: "vcd";
 }
 
+/**
+ * The cocotb versions checked to honour COCOTB_TESTCASE as cocotbTestcase uses it: the templates'
+ * test/requirements.txt pins on 2026-11-24 (`src/cocotb/regression.py` at each tag, and a run in
+ * the simulation container). A template pin that moves to another version fails a unit test (the
+ * fixtures follow the pins) until it is checked and added here; at run time, a run that ran tests it
+ * was not asked to fails with the reason (ADR 0004, Amendments).
+ */
+export const COCOTB_TESTCASE_VERIFIED: readonly string[] = ["2.0.1", "2.1.0"];
+
 /** A cocotb test name: a Python identifier, so it is safe where cocotb's makefile puts it. */
 const TEST_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -994,23 +1003,41 @@ async function runTests(
       ...(keptWave ? { waveformKept: keptWave } : {}),
     };
     if (r.tests === 0) problems.push({ message: "results.xml lists no tests" });
+    if (only) {
+      // A cocotb that stops honouring COCOTB_TESTCASE runs every test: say so rather than pass a
+      // run the user did not ask for, or a subset of it.
+      const ran = r.cases.map((c) => c.name);
+      const unnamed = ran.filter((n) => !only.includes(n));
+      const missing = only.filter((n) => !ran.includes(n));
+      if (unnamed.length > 0) {
+        problems.unshift({
+          message: `Test selection did not work: cocotb also ran ${unnamed.join(", ")}, which were not named. This cocotb version does not honour COCOTB_TESTCASE (verified for ${COCOTB_TESTCASE_VERIFIED.join(" and ")}); run without tests (ADR 0004, Amendments).`,
+        });
+      }
+      if (missing.length > 0)
+        problems.unshift({ message: `No test named ${missing.join(", ")} ran.` });
+      if (unnamed.length > 0 || missing.length > 0) summary = { ...summary, passed: false };
+    }
   } else {
     problems.push(stepFailure(ctx, res, argv.join(" ")));
     problems.push({ message: "No new test/results.xml: the simulation did not run to the end." });
   }
   const scope = only ? ` (only ${only.join(", ")}; not recorded as ${stage} evidence)` : "";
+  const selection =
+    only && fresh && /^(Test selection did not work|No test named)/.test(problems[0]?.message ?? "")
+      ? problems[0]?.message
+      : undefined;
   const headline = `${
-    summary.passed
-      ? `${stage} passed: ${summary.tests} test${summary.tests === 1 ? "" : "s"}`
-      : res.cancelled
-        ? `${stage} cancelled`
-        : fresh
-          ? `${stage} failed: ${summary.failures + summary.errors} of ${summary.tests} tests failed`
-          : `${stage} failed: ${problems[0]?.message ?? "no results"}`
+    selection
+      ? `${stage} failed: ${selection}`
+      : summary.passed
+        ? `${stage} passed: ${summary.tests} test${summary.tests === 1 ? "" : "s"}`
+        : res.cancelled
+          ? `${stage} cancelled`
+          : fresh
+            ? `${stage} failed: ${summary.failures + summary.errors} of ${summary.tests} tests failed`
+            : `${stage} failed: ${problems[0]?.message ?? "no results"}`
   }${scope}`;
-  if (only && fresh && summary.tests === 0) {
-    problems.push({ message: `No test matched ${only.join(", ")}.` });
-  }
   return result(
     ctx,
     stage === "gl-test" ? "tt_gl_test" : "tt_test",

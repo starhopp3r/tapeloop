@@ -146,3 +146,12 @@ Decided and built:
 - **`tt_synth`** runs LibreLane as `tt_lint` does, with `--to Yosys.Synthesis` in `runs/synth/`, and reports cell count, cell area, the most-used cells, and the cell area as a share of the die for the current tile size and for each size the template offers (read from the project's `tt/tech/<pdk>/tile_sizes.yaml` at run time; TapeLoop stores no tile dimensions). It records no stage: a harden adds buffers, the clock tree and other cells (the PWM test design synthesised to 139 cells and hardened to 190), so a harden's utilisation is the measurement.
 - In a sub-agent (ADR 0009) `tt_synth`, like `tt_harden`, is blocked: only the parent runs it.
 - A docker integration test (`packages/shared/test/integration/eda-synth-waves.test.ts`) runs both on a sky project.
+
+### 2026-11-24: COCOTB_TESTCASE accepted, and guarded against a cocotb that ignores it
+
+The owner accepted `COCOTB_TESTCASE` for now, with test names checked to be plain identifiers, and asked that an upgrade cannot break test selection silently. Built:
+
+- `COCOTB_TESTCASE_VERIFIED` (`packages/shared/src/eda/digital.ts`) lists the cocotb versions checked: 2.0.1 and 2.1.0. A unit test reads each digital template's `test/requirements.txt` from the fixtures, which follow the pins, and fails with the steps to check a new version when a template pins another. (The analog template pins cocotb 1.8.1 in its `test/`, but `tt_test` is digital-only.)
+- At run time, a narrowed run fails, with the reason in its headline, when `results.xml` lists a test that was not named ("Test selection did not work: … This cocotb version does not honour COCOTB_TESTCASE") or lacks one that was.
+- The docker integration test adds a second test that fails if it runs, and passes only when the named test ran alone: it passed on cocotb 2.1.0.
+- Follow-up in CLAUDE.md: move to `COCOTB_TEST_FILTER` once cocotb quotes it in `Makefile.inc`.

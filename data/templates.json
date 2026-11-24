@@ -35,25 +35,98 @@
         "file": ".github/workflows/docs.yaml",
         "name": "docs",
         "runsOnPush": true,
-        "jobs": ["docs"]
+        "jobs": [
+          {
+            "id": "docs",
+            "stages": ["docs"],
+            "artifacts": [
+              {
+                "name": "PDF",
+                "kind": "report"
+              }
+            ]
+          }
+        ]
       },
       {
         "file": ".github/workflows/fpga.yaml",
         "name": "fpga",
         "runsOnPush": false,
-        "jobs": ["fpga"]
+        "jobs": [
+          {
+            "id": "fpga",
+            "stages": [],
+            "unmapped": "Builds a bitstream for the iCE40UP5K FPGA (tt-gds-action fpga/ice40up5k). It proves nothing about the chip flow, and the template runs it only on manual dispatch, so TapeLoop shows its result without recording a stage, and it never blocks readiness.",
+            "artifacts": []
+          }
+        ]
       },
       {
         "file": ".github/workflows/gds.yaml",
         "name": "gds",
         "runsOnPush": true,
-        "jobs": ["gds", "precheck", "gl_test", "viewer"]
+        "jobs": [
+          {
+            "id": "gds",
+            "stages": ["harden"],
+            "artifacts": [
+              {
+                "name": "GDS_logs",
+                "kind": "report"
+              },
+              {
+                "name": "tt_submission",
+                "kind": "submission"
+              },
+              {
+                "name": "gds_render",
+                "kind": "render"
+              }
+            ]
+          },
+          {
+            "id": "precheck",
+            "stages": ["precheck"],
+            "artifacts": [
+              {
+                "name": "precheck_reports",
+                "kind": "report"
+              }
+            ]
+          },
+          {
+            "id": "gl_test",
+            "stages": ["gl-test"],
+            "artifacts": [
+              {
+                "name": "gatelevel_test_results",
+                "kind": "report"
+              }
+            ]
+          },
+          {
+            "id": "viewer",
+            "stages": ["viewer"],
+            "artifacts": []
+          }
+        ]
       },
       {
         "file": ".github/workflows/test.yaml",
         "name": "test",
         "runsOnPush": true,
-        "jobs": ["test"]
+        "jobs": [
+          {
+            "id": "test",
+            "stages": ["rtl-test"],
+            "artifacts": [
+              {
+                "name": "test-results",
+                "kind": "report"
+              }
+            ]
+          }
+        ]
       }
     ],
     "stages": [
@@ -62,7 +135,6 @@
         "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
@@ -72,7 +144,6 @@
         "label": "Design specification",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
         "after": [],
@@ -83,7 +154,6 @@
         "label": "RTL design",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "rtl-sources",
         "inputs": [
           "src/**",
@@ -99,10 +169,6 @@
         "label": "RTL simulation",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/test.yaml",
-          "job": "test"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -125,10 +191,6 @@
         "label": "Harden to GDS",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "gds"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -145,10 +207,6 @@
         "label": "Gate-level test",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "gl_test"
-        },
         "check": null,
         "inputs": [
           "test/**",
@@ -168,10 +226,6 @@
         "label": "Docs check",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/docs.yaml",
-          "job": "docs"
-        },
         "check": "docs-text",
         "inputs": [
           "info.yaml",
@@ -187,10 +241,6 @@
         "label": "Tiny Tapeout precheck",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "precheck"
-        },
         "check": null,
         "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
         "after": []
@@ -200,10 +250,6 @@
         "label": "GDS viewer page",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "viewer"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -222,7 +268,6 @@
         "label": "Submit on Tiny Tapeout",
         "mode": "submit",
         "local": false,
-        "ci": null,
         "check": null,
         "inputs": [],
         "after": [],
@@ -253,25 +298,98 @@
         "file": ".github/workflows/docs.yaml",
         "name": "docs",
         "runsOnPush": true,
-        "jobs": ["docs"]
+        "jobs": [
+          {
+            "id": "docs",
+            "stages": ["docs"],
+            "artifacts": [
+              {
+                "name": "PDF",
+                "kind": "report"
+              }
+            ]
+          }
+        ]
       },
       {
         "file": ".github/workflows/fpga.yaml",
         "name": "fpga",
         "runsOnPush": false,
-        "jobs": ["fpga"]
+        "jobs": [
+          {
+            "id": "fpga",
+            "stages": [],
+            "unmapped": "Builds a bitstream for the iCE40UP5K FPGA (tt-gds-action fpga/ice40up5k). It proves nothing about the chip flow, and the template runs it only on manual dispatch, so TapeLoop shows its result without recording a stage, and it never blocks readiness.",
+            "artifacts": []
+          }
+        ]
       },
       {
         "file": ".github/workflows/gds.yaml",
         "name": "gds",
         "runsOnPush": true,
-        "jobs": ["gds", "precheck", "gl_test", "viewer"]
+        "jobs": [
+          {
+            "id": "gds",
+            "stages": ["harden"],
+            "artifacts": [
+              {
+                "name": "GDS_logs",
+                "kind": "report"
+              },
+              {
+                "name": "tt_submission",
+                "kind": "submission"
+              },
+              {
+                "name": "gds_render",
+                "kind": "render"
+              }
+            ]
+          },
+          {
+            "id": "precheck",
+            "stages": ["precheck"],
+            "artifacts": [
+              {
+                "name": "precheck_reports",
+                "kind": "report"
+              }
+            ]
+          },
+          {
+            "id": "gl_test",
+            "stages": ["gl-test"],
+            "artifacts": [
+              {
+                "name": "gatelevel_test_results",
+                "kind": "report"
+              }
+            ]
+          },
+          {
+            "id": "viewer",
+            "stages": ["viewer"],
+            "artifacts": []
+          }
+        ]
       },
       {
         "file": ".github/workflows/test.yaml",
         "name": "test",
         "runsOnPush": true,
-        "jobs": ["test"]
+        "jobs": [
+          {
+            "id": "test",
+            "stages": ["rtl-test"],
+            "artifacts": [
+              {
+                "name": "test-results",
+                "kind": "report"
+              }
+            ]
+          }
+        ]
       }
     ],
     "stages": [
@@ -280,7 +398,6 @@
         "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
@@ -290,7 +407,6 @@
         "label": "Design specification",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
         "after": [],
@@ -301,7 +417,6 @@
         "label": "RTL design",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "rtl-sources",
         "inputs": [
           "src/**",
@@ -317,10 +432,6 @@
         "label": "RTL simulation",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/test.yaml",
-          "job": "test"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -343,10 +454,6 @@
         "label": "Harden to GDS",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "gds"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -363,10 +470,6 @@
         "label": "Gate-level test",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "gl_test"
-        },
         "check": null,
         "inputs": [
           "test/**",
@@ -386,10 +489,6 @@
         "label": "Docs check",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/docs.yaml",
-          "job": "docs"
-        },
         "check": "docs-text",
         "inputs": [
           "info.yaml",
@@ -405,10 +504,6 @@
         "label": "Tiny Tapeout precheck",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "precheck"
-        },
         "check": null,
         "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
         "after": []
@@ -418,10 +513,6 @@
         "label": "GDS viewer page",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "viewer"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -440,7 +531,6 @@
         "label": "Submit on Tiny Tapeout",
         "mode": "submit",
         "local": false,
-        "ci": null,
         "check": null,
         "inputs": [],
         "after": [],
@@ -471,13 +561,60 @@
         "file": ".github/workflows/docs.yaml",
         "name": "docs",
         "runsOnPush": true,
-        "jobs": ["docs"]
+        "jobs": [
+          {
+            "id": "docs",
+            "stages": ["docs"],
+            "artifacts": [
+              {
+                "name": "PDF",
+                "kind": "report"
+              }
+            ]
+          }
+        ]
       },
       {
         "file": ".github/workflows/gds.yaml",
         "name": "gds",
         "runsOnPush": true,
-        "jobs": ["gds", "precheck", "viewer"]
+        "jobs": [
+          {
+            "id": "gds",
+            "stages": ["export"],
+            "artifacts": [
+              {
+                "name": "tt_submission",
+                "kind": "submission"
+              },
+              {
+                "name": "gds_render",
+                "kind": "render"
+              }
+            ]
+          },
+          {
+            "id": "precheck",
+            "stages": [
+              "precheck",
+              {
+                "stage": "drc",
+                "precheckChecks": ["Magic DRC", "KLayout FEOL", "KLayout BEOL"]
+              }
+            ],
+            "artifacts": [
+              {
+                "name": "precheck_reports",
+                "kind": "report"
+              }
+            ]
+          },
+          {
+            "id": "viewer",
+            "stages": ["viewer"],
+            "artifacts": []
+          }
+        ]
       }
     ],
     "stages": [
@@ -486,7 +623,6 @@
         "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
@@ -496,7 +632,6 @@
         "label": "Design specification",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
         "after": [],
@@ -507,7 +642,6 @@
         "label": "Schematic",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "schematic-files",
         "inputs": ["**/*.sch", "**/*.sym"],
         "after": []
@@ -517,7 +651,6 @@
         "label": "Simulation",
         "mode": "run",
         "local": true,
-        "ci": null,
         "check": null,
         "inputs": ["**/*.sch", "**/*.sym", "sim/**/*.spice", "sim/**/*.cir", "sim/**/*.sp"],
         "after": []
@@ -527,7 +660,6 @@
         "label": "Layout",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "layout-cell",
         "inputs": ["**/*.mag", "gds/**", "info.yaml#project.top_module"],
         "after": []
@@ -537,10 +669,6 @@
         "label": "DRC",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "precheck"
-        },
         "check": null,
         "inputs": ["**/*.mag", "gds/**"],
         "after": []
@@ -550,7 +678,6 @@
         "label": "LVS",
         "mode": "run",
         "local": true,
-        "ci": null,
         "check": null,
         "inputs": ["**/*.mag", "**/*.sch", "**/*.sym"],
         "after": []
@@ -560,7 +687,6 @@
         "label": "Post-layout simulation",
         "mode": "run",
         "local": true,
-        "ci": null,
         "check": null,
         "inputs": [
           "**/*.mag",
@@ -577,10 +703,6 @@
         "label": "GDS and LEF export",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "gds"
-        },
         "check": "export-files",
         "inputs": [
           "**/*.mag",
@@ -597,10 +719,6 @@
         "label": "Docs check",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/docs.yaml",
-          "job": "docs"
-        },
         "check": "docs-text",
         "inputs": ["info.yaml", "docs/**", "src/**", "!src/user_config.tcl"],
         "after": []
@@ -610,10 +728,6 @@
         "label": "Tiny Tapeout precheck",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "precheck"
-        },
         "check": null,
         "inputs": ["gds/**", "lef/**", "src/**", "!src/user_config.tcl", "info.yaml"],
         "after": []
@@ -623,10 +737,6 @@
         "label": "GDS viewer page",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "viewer"
-        },
         "check": null,
         "inputs": ["gds/**", "info.yaml#project.top_module"],
         "after": [],
@@ -638,7 +748,6 @@
         "label": "Submit on Tiny Tapeout",
         "mode": "submit",
         "local": false,
-        "ci": null,
         "check": null,
         "inputs": [],
         "after": [],
@@ -669,25 +778,98 @@
         "file": ".github/workflows/docs.yaml",
         "name": "docs",
         "runsOnPush": true,
-        "jobs": ["docs"]
+        "jobs": [
+          {
+            "id": "docs",
+            "stages": ["docs"],
+            "artifacts": [
+              {
+                "name": "PDF",
+                "kind": "report"
+              }
+            ]
+          }
+        ]
       },
       {
         "file": ".github/workflows/fpga.yaml",
         "name": "fpga",
         "runsOnPush": false,
-        "jobs": ["fpga"]
+        "jobs": [
+          {
+            "id": "fpga",
+            "stages": [],
+            "unmapped": "Builds a bitstream for the iCE40UP5K FPGA (tt-gds-action fpga/ice40up5k). It proves nothing about the chip flow, and the template runs it only on manual dispatch, so TapeLoop shows its result without recording a stage, and it never blocks readiness.",
+            "artifacts": []
+          }
+        ]
       },
       {
         "file": ".github/workflows/gds.yaml",
         "name": "gds",
         "runsOnPush": true,
-        "jobs": ["gds", "precheck", "gl_test", "viewer"]
+        "jobs": [
+          {
+            "id": "gds",
+            "stages": ["harden"],
+            "artifacts": [
+              {
+                "name": "GDS_logs",
+                "kind": "report"
+              },
+              {
+                "name": "tt_submission",
+                "kind": "submission"
+              },
+              {
+                "name": "gds_render",
+                "kind": "render"
+              }
+            ]
+          },
+          {
+            "id": "precheck",
+            "stages": ["precheck"],
+            "artifacts": [
+              {
+                "name": "precheck_reports",
+                "kind": "report"
+              }
+            ]
+          },
+          {
+            "id": "gl_test",
+            "stages": ["gl-test"],
+            "artifacts": [
+              {
+                "name": "gatelevel_test_results",
+                "kind": "report"
+              }
+            ]
+          },
+          {
+            "id": "viewer",
+            "stages": ["viewer"],
+            "artifacts": []
+          }
+        ]
       },
       {
         "file": ".github/workflows/test.yaml",
         "name": "test",
         "runsOnPush": true,
-        "jobs": ["test"]
+        "jobs": [
+          {
+            "id": "test",
+            "stages": ["rtl-test"],
+            "artifacts": [
+              {
+                "name": "test-results",
+                "kind": "report"
+              }
+            ]
+          }
+        ]
       }
     ],
     "stages": [
@@ -696,7 +878,6 @@
         "label": "Project info (info.yaml)",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "info-yaml",
         "inputs": ["info.yaml"],
         "after": []
@@ -706,7 +887,6 @@
         "label": "Design specification",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
         "after": [],
@@ -717,7 +897,6 @@
         "label": "RTL design",
         "mode": "check",
         "local": true,
-        "ci": null,
         "check": "rtl-sources",
         "inputs": [
           "src/**",
@@ -733,10 +912,6 @@
         "label": "RTL simulation",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/test.yaml",
-          "job": "test"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -759,10 +934,6 @@
         "label": "Harden to GDS",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "gds"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -779,10 +950,6 @@
         "label": "Gate-level test",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "gl_test"
-        },
         "check": null,
         "inputs": [
           "test/**",
@@ -802,10 +969,6 @@
         "label": "Docs check",
         "mode": "run",
         "local": true,
-        "ci": {
-          "workflow": ".github/workflows/docs.yaml",
-          "job": "docs"
-        },
         "check": "docs-text",
         "inputs": [
           "info.yaml",
@@ -821,10 +984,6 @@
         "label": "Tiny Tapeout precheck",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "precheck"
-        },
         "check": null,
         "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
         "after": []
@@ -834,10 +993,6 @@
         "label": "GDS viewer page",
         "mode": "run",
         "local": false,
-        "ci": {
-          "workflow": ".github/workflows/gds.yaml",
-          "job": "viewer"
-        },
         "check": null,
         "inputs": [
           "src/**",
@@ -856,7 +1011,6 @@
         "label": "Submit on Tiny Tapeout",
         "mode": "submit",
         "local": false,
-        "ci": null,
         "check": null,
         "inputs": [],
         "after": [],

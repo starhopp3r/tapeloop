@@ -40,7 +40,9 @@ When the shape of the interface itself is in question, load the module-design sk
 1. **Red.** Write one test for one behaviour. Run `tt_test`. It must fail, and for the right reason: an assertion about the behaviour, not a syntax error or a missing file. A compile error is not red; fix it and run again.
 2. **Green.** Write the least RTL that passes it. Run `tt_test` until it passes. If `src/` gained a file, list it in `info.yaml` `source_files` and in the test Makefile's source list.
 3. **Lint.** Run `tt_lint` after RTL changes. A warning about width, an unused or undriven signal, or a latch is a design question: fix it or record why it stays.
-4. Next behaviour. One seam, one test, one minimal change per cycle.
+4. Next behaviour. One seam, one test, one minimal change per cycle: add exactly one new test before each `tt_test` run.
+
+**A new test that passes on its first run was never red.** Either the behaviour already exists, or the test cannot fail. Before moving on, show it can fail: name the earlier RTL or the one-line change to the expected value that makes it fail, and say which. Keep a list of the tests that were never red and give it in your report.
 
 `tt_test` passes only when every test passed; its summary names each test. Quote it.
 

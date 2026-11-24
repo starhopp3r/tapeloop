@@ -59,6 +59,7 @@ Read the changed files whole, not only the diff. Run `tt_lint` on digital projec
 - **Widths**: no silent truncation or extension; constants sized.
 - **Drivers**: each signal driven from one place; registers with nonblocking assignments, combinational logic with blocking ones.
 - **Area and timing**: only from a passed `tt_harden` on the current inputs, quoted from its summary. With no such harden, say "not hardened".
+- **Tool warnings**: every warning the latest lint and harden summaries list is either a finding or explained in one line from what you read (a floating net traced to an input the spec leaves unused, a fallback the template's configuration expects). A warning left unexplained is a finding.
 
 **Analog (sky-analog):**
 
@@ -71,6 +72,6 @@ Then the project's own written standards, if it has any (a `CODING_STANDARDS.md`
 
 ## 5. Report
 
-Present the two axes under `## Spec` and `## Hardware`, unmerged and unranked across axes. End with one line: the number of findings on each axis and the worst one within each. List the evidence used (tool runs and their stages, with stale ones marked stale).
+Present the two axes under `## Spec` and `## Hardware`, unmerged and unranked across axes. Under each, go through every check above, one line each: **OK** with the evidence (the lines read, the tool result), a **finding** with `file:line`, or **not checked** with the reason. "No violations found" on its own is not a report: the reader must see what was looked at. End with one line: the number of findings on each axis and the worst one within each. List the evidence used (tool runs and their stages, with stale ones marked stale).
 
 If this review was run by `/implement`, return to it with the findings; fixing them is its job.

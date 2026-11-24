@@ -21,7 +21,7 @@ A relentless interview about the chip the user wants to build, which leaves a pa
 
 ## Interview
 
-Load the grilling skill (`skill:grilling`) and the domain-modeling skill (`skill:domain-modeling`), and run them together: grilling drives the rounds through the `question` tool, domain-modeling sharpens each term and writes it down as it settles.
+Load the grilling skill (`skill:grilling`) and the domain-modeling skill (`skill:domain-modeling`), and run them together: grilling drives the rounds through the `question` tool, domain-modeling sharpens each term and writes it down as it settles. After each round, update `GLOSSARY.md` with the terms that round settled before asking the next round.
 
 The plan is settled when the design tree covers at least these branches. Skip a branch only when the user decides it does not apply, and record why.
 

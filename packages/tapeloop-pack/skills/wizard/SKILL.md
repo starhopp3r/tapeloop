@@ -23,9 +23,9 @@ Call `tt_status`, then read what the project already says, rather than asking:
 - **Tool setup**: which tool the failing or next stage needs (the tool's own summary names what is missing), the template's kind, and the machine (`uname -s`, `uname -m`, and which package manager is on `PATH`).
 - **Bench bring-up**: `info.yaml` (`clock_hz`, the pinout and its labels), the spec's Pinout and Interface, and what the user wants to see work.
 
-Every instruction comes from a source fetched in this session: the tool's own installation page, tinytapeout.com's guides, the demo board's documentation. Use the research skill (`skill:research`) for any you do not have. Where no source gives a step, ask the user or leave the stage out: never invent a menu path or a command.
+Every instruction comes from a source fetched in this session: the tool's own installation page, tinytapeout.com's guides, the demo board's documentation. Use the research skill (`skill:research`) for any you do not have. Where no source gives a step, ask the user with the `question` tool or leave the stage out: never invent a menu path or a command.
 
-Show the user the ordered stages and what each records, and confirm with the `question` tool: "Write it" (recommended) or "Change something".
+List the stages and what each records in your reply, and go on to write the wizard: it is a file in the temporary directory, and the user can ask for changes after reading it.
 
 **Done when** every stage is named in order, each has its source, and for each recorded value you know what the person reads it from.
 

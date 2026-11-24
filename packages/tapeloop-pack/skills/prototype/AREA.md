@@ -22,4 +22,4 @@ If one cell type dominates (thousands of flip-flops for a memory), say so: it is
 
 ## 5. Back to work
 
-Commit the rough RTL on the prototype branch if the user keeps it, then switch back to the branch you noted. The rough RTL never reaches the main branch. The answer (the tile size, or the part to shrink) goes into the spec as the prototype skill says; changing `tiles` in `info.yaml` is a decision for the user, with its cost in tiles.
+Commit the rough RTL on the prototype branch by name (the guard asks: the only confirmation), then switch back to the branch you noted. The rough RTL never reaches the main branch. The answer (the tile size, or the part to shrink) goes into the spec as the prototype skill says; changing `tiles` in `info.yaml` is a decision for the user, with its cost in tiles.

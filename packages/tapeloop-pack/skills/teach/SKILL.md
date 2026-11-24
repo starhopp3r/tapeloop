@@ -32,7 +32,7 @@ If `MISSION.md` is missing or vague, ask the user why they want to learn this, w
 
 ## Knowledge: fetched, never recalled
 
-Facts come from sources fetched in this session, never from memory. Until `RESOURCES.md` holds good sources for the topic, finding them is the job: load the research skill (`skill:research`) for each fact a lesson needs. Primary sources first: tinytapeout.com's guides and spec pages, the template's own files, the tool's manual (cocotb, Icarus Verilog, Verilator, Yosys, LibreLane, OpenROAD, Magic, ngspice, xschem), the PDK's documentation. Every claim in a lesson links its source.
+Facts come from sources fetched in this session, never from memory. Until `RESOURCES.md` holds good sources for the topic, finding them is the job: load the research skill (`skill:research`) once per lesson, with every fact that lesson needs in one question. Primary sources first: tinytapeout.com's guides and spec pages, the template's own files, the tool's manual (cocotb, Icarus Verilog, Verilator, Yosys, LibreLane, OpenROAD, Magic, ngspice, xschem), the PDK's documentation. Every claim in a lesson links its source.
 
 ## Lessons
 
@@ -59,4 +59,3 @@ Read the learning records, then teach the next thing the mission needs that is j
 
 For judgement that comes from practice, give your best answer, then point to a community where people who build chips answer: the Tiny Tapeout community the site links (fetch the link from tinytapeout.com, do not recall it). Respect a user who prefers not to join one, and note it in `NOTES.md`.
 
-Lessons explain how designs and tools work; they never promise how the user's chip will behave in silicon.

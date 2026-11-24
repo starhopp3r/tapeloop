@@ -23,9 +23,9 @@ Find where the design's modules get in the way, and propose restructurings that 
 
 If the user named a module or a pain point, start there. Otherwise find the hot spots: `git log --oneline --stat -30 -- src test` shows the files that keep changing together, and those get looked at first. If the changes are scattered, widen the net.
 
-## 3. Walk the RTL in a fresh context
+## 3. Walk the RTL
 
-Start one `researcher` sub-agent with the `subagent` tool. Its sources are the project's own files, not the web. The task names the hot spots and asks it to read `src/` and `test/` and report, with `file:line` for each point:
+For a design of one or two RTL files, read them yourself. When the RTL is spread over more modules, start one `researcher` sub-agent with the `subagent` tool, so the walk does not fill this context; its sources are the project's own files, not the web. The task names the hot spots and asks it to read `src/` and `test/` and report, with `file:line` for each point:
 
 - where understanding one behaviour means reading many small modules;
 - modules with a wide interface: ports that expose internal registers, several protocols on one module;
@@ -34,7 +34,7 @@ Start one `researcher` sub-agent with the `subagent` tool. Its sources are the p
 - behaviours the tests cannot reach through the ports in a reasonable number of cycles, or tests that read internal signals;
 - for each suspect module, the flatten test: would flattening it into its instantiating modules spread complexity, or change nothing?
 
-If the `subagent` tool is not available, walk the RTL yourself and say so.
+If you walk it yourself, use the same list.
 
 ## 4. Candidates
 

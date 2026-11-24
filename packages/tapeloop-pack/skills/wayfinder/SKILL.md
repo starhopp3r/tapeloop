@@ -54,12 +54,11 @@ Work beyond the destination is **out of scope**, not fog: it never becomes a tic
 The user brings a loose idea.
 
 1. Call `tt_status` and read `docs/spec.md` and `info.yaml`: the template, its kind and the tile size frame the effort.
-2. **Name the destination**: grill (`skill:grilling`) until it is settled. Every question goes through the `question` tool.
-3. **Find the open decisions**: grill again, breadth first, across the whole effort: the decisions that can be taken now and the ones that wait. If the way is already clear and the effort fits one session, there is no need for a map: say so and ask the user how to proceed.
-4. **Write the map**: Destination and Notes filled, Decisions so far empty, the fog in Not yet specified.
-5. **Write the tickets** you can state now, then the blocking edges in a second pass, once every ticket has its number.
-6. **Resolve the research tickets** now, one researcher each, in one `subagent` call through the research skill. Record each answer as MAP.md says.
-7. Stop. Charting is one session's work.
+2. **Name the destination and find the open decisions**, grilling (`skill:grilling`) through the `question` tool. When the request already makes the destination clear, propose it in the same call as the breadth-first questions, across the whole effort: the decisions that can be taken now and the ones that wait. Ask the destination on its own first only when the request leaves it open. If the way is already clear and the effort fits one session, there is no need for a map: say so and suggest `/grill-with-docs` or `/to-spec` instead.
+3. **Write the map**: Destination and Notes filled, Decisions so far empty, the fog in Not yet specified.
+4. **Write the tickets** you can state now, then the blocking edges in a second pass, once every ticket has its number.
+5. **Resolve the research tickets** now, one researcher each, in one `subagent` call through the research skill. Record each answer as MAP.md says.
+6. Stop. Charting is one session's work.
 
 ## Work through the map
 
@@ -71,4 +70,4 @@ The user brings the map, and maybe a ticket. Never resolve more than one ticket 
 4. Record the answer, close the ticket, and add one line to Decisions so far: the ticket's title, linked, and the gist of the answer.
 5. Write tickets the answer made possible, moving what became sharp out of Not yet specified. Rule out of scope what now lies beyond the destination. Change or remove tickets the decision made wrong.
 
-When no tickets are left, the way is clear: suggest `/to-spec`, which writes the decisions into the spec. Nothing on the map says how the chip behaves; only the stages' evidence does.
+When no tickets are left, the way is clear: suggest `/to-spec`, which writes the decisions into the spec.

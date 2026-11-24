@@ -17,7 +17,7 @@ A prototype is **throwaway work that answers one question**. The question decide
 - **"Does this logic behave right?"** A state machine, a protocol on the pins, a counter scheme, what happens when two inputs change in the same cycle. Build a Python model and step it through the awkward cases: [LOGIC.md](LOGIC.md).
 - **"Will it fit?"** Which tile size, whether a memory or a multiplier is affordable. Synthesise rough RTL with `tt_synth` (digital templates): [AREA.md](AREA.md).
 
-The two give very different results, so a wrong branch wastes the prototype. If the question is unclear and the user is not there to ask, pick the one that fits the question's words (behaviour or size), and say which at the top of the prototype.
+The two give very different results, so a wrong branch wastes the prototype. If the question could be either, ask which with the `question` tool; if no one can answer, pick the one that fits the question's words (behaviour or size), and say which at the top of the prototype.
 
 **Analog projects** have no prototype branch yet: `tt_analog_sim` records the simulation stage for any testbench it runs, so a throwaway circuit would become stage evidence. Answer a topology question with a hand calculation against the spec's bounds, or build the circuit test-first with the tdd skill (`skill:tdd`).
 
@@ -34,5 +34,5 @@ The two give very different results, so a wrong branch wastes the prototype. If 
 When the prototype has answered its question:
 
 1. Write the answer as a decision: a line in the spec's "Decisions and assumptions" (light: "agreed" when the user chose it, "assumed" with the reason otherwise), or an ADR (full; the domain-modeling skill has the format). Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says.
-2. Keep the prototype out of the main branch. Ask with the `question` tool: keep it on its throwaway branch `prototype/<name>` (recommended; a commit there, which TapeLoop's guard confirms) or delete it. Either way the main branch keeps only the decision.
+2. Keep the prototype out of the main branch. A logic model stays untracked in `prototype/<name>/`: say in one line that it can be deleted, or kept on a throwaway branch if the user asks. Rough RTL is committed on its throwaway branch (AREA.md); the guard's dialog is the one confirmation.
 3. Report the question, the answer, and the case that settled it. A prototype shows how a model behaves, not the chip.

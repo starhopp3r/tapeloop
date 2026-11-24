@@ -58,12 +58,13 @@ export function keepReports(
   run: RunDir,
   from: string,
   files: readonly string[],
+  keptAs: Readonly<Record<string, string>> = {},
 ): Map<string, string> {
   const kept = new Map<string, string>();
   for (const file of files) {
     const src = join(from, file);
     if (!existsSync(src)) continue;
-    const dest = join(run.dir, "reports", file);
+    const dest = join(run.dir, "reports", keptAs[file] ?? file);
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(src, dest);
     kept.set(file, projectPath(root, dest));

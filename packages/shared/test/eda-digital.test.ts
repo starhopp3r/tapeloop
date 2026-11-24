@@ -438,7 +438,7 @@ describe("tt_test and tt_gl_test", () => {
   it("runs the same make in the simulation container, with the same summary shape", async () => {
     const run = async (mode: "local" | "docker") => {
       const p = project();
-      const { exec, calls } = fakeExec((spec) => {
+      const { exec, calls } = fakeExec(() => {
         writeFileSync(join(p.root, "test", "results.xml"), results("sky/test/rtl-results.xml"));
         return { code: 0 };
       });
@@ -693,7 +693,7 @@ describe("tt_test options (ADR 0004, Amendments)", () => {
     expect(calls[0]?.args).toEqual(["-B", "FST=-vcd"]);
     expect(calls[0]?.env.COCOTB_TESTCASE).toBe("[.]test_project");
     expect(r.summary).toMatchObject({ only: ["test_project"], waveFormat: "vcd" });
-    expect(r.summary.waveformKept).toMatch(/^\.tapeloop\/runs\/.*\/reports\/tb\.fst$/);
+    expect(r.summary.waveformKept).toMatch(/^\.tapeloop\/runs\/.*\/reports\/tb\.vcd$/);
     expect(r.headline).toBe(
       "rtl-test passed: 1 test (only test_project; not recorded as rtl-test evidence)",
     );

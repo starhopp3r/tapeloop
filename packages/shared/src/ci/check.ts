@@ -20,6 +20,8 @@ import {
   ensureCiDir,
   failedRecoveries,
   readRecoveries,
+  type SavedViewerFinding,
+  saveViewerFindings,
 } from "./recoveries.js";
 import { type CiJob, type CiSnapshot, fetchSnapshot, type JobOutcome } from "./runs.js";
 import {
@@ -348,10 +350,43 @@ export async function viewerFindings(
       failedRecoveries: failed,
     });
   }
+  const viewerJobs = reading.verdicts.filter((v) =>
+    v.job.mapped?.stages.some((s) => s.stage === "viewer"),
+  );
+  if (viewerJobs.length > 0) {
+    const now = new Date().toISOString();
+    saveViewerFindings(
+      ctx.root,
+      ctx.gh.repo,
+      out.map((f) => savedFinding(ctx.gh.repo, f, now)),
+    );
+  }
   return out;
 }
 
-const OFFER_TEXT: Record<RecoveryAction, string> = {
+/** A finding as `.tapeloop/ci/viewer.json` keeps it. */
+export function savedFinding(repo: string, f: ViewerFinding, savedAt: string): SavedViewerFinding {
+  return {
+    repo,
+    commit: f.job.run.head_sha,
+    runId: f.job.run.id,
+    attempt: f.job.job.run_attempt,
+    jobId: f.job.job.id,
+    cause: f.diagnosis.cause,
+    ...(f.diagnosis.line === undefined ? {} : { line: f.diagnosis.line }),
+    ...(f.diagnosis.text === undefined ? {} : { text: f.diagnosis.text }),
+    notYourDesign: f.advice.notYourDesign,
+    explanation: f.advice.explanation,
+    offers: [...f.advice.offers],
+    ...(f.advice.upstream ? { upstream: f.advice.upstream } : {}),
+    ...(f.rerun ? { rerun: { supported: f.rerun.supported, why: f.rerun.why } } : {}),
+    failedRecoveries: f.failedRecoveries,
+    savedAt,
+  };
+}
+
+/** What each recovery does, as one phrase ("start a fresh run of the gds workflow"). */
+export const OFFER_TEXT: Record<RecoveryAction, string> = {
   "enable-pages": "enable Pages (GitHub Actions as the source), then start a fresh run",
   "fresh-run": "start a fresh run of the gds workflow",
   "rerun-failed": "re-run only the failed viewer job",

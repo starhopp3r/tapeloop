@@ -84,3 +84,68 @@ export function failedRecoveries(
   return records.filter((r) => r.repo === repo && r.cause === cause && r.at < failedJobStartedAt)
     .length;
 }
+
+const VIEWER = `${CI_DIR}/viewer.json`;
+
+/**
+ * A classified viewer failure as the last CI read saw it, kept in `.tapeloop/ci/viewer.json` so
+ * views (the dashboard) can show the cause and the recovery on offer without calling GitHub. The
+ * job ids tie it to the viewer stage's CI evidence; a finding for another job is out of date.
+ */
+export interface SavedViewerFinding {
+  repo: string;
+  commit: string;
+  runId: number;
+  attempt: number;
+  jobId: number;
+  cause: ViewerCause;
+  /** The failed-step log line that decided the cause. */
+  line?: number;
+  text?: string;
+  notYourDesign: boolean;
+  explanation: string;
+  offers: RecoveryAction[];
+  /** Set once TapeLoop has stopped offering for this cause. */
+  upstream?: { message: string; url: string };
+  /** Whether re-running only the failed job can work on the ref the viewer ran, and why. */
+  rerun?: { supported: boolean; why: string };
+  failedRecoveries: number;
+  savedAt: string;
+}
+
+/** Saved findings for the repository; empty when there are none or the file is unusable. */
+export function readViewerFindings(root: string, repo?: string): SavedViewerFinding[] {
+  const path = join(root, VIEWER);
+  if (!existsSync(path)) return [];
+  try {
+    const json = JSON.parse(readFileSync(path, "utf8")) as { findings?: unknown };
+    const all = Array.isArray(json.findings) ? (json.findings as SavedViewerFinding[]) : [];
+    return all.filter(
+      (f) =>
+        typeof f?.jobId === "number" &&
+        typeof f.explanation === "string" &&
+        (repo === undefined || f.repo === repo),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Replaces the repository's saved findings. An empty list clears them, as a passing viewer does.
+ * Findings for other repositories (a changed remote) are kept.
+ */
+export function saveViewerFindings(
+  root: string,
+  repo: string,
+  findings: readonly SavedViewerFinding[],
+): void {
+  const kept = readViewerFindings(root).filter((f) => f.repo !== repo);
+  const all = [...kept, ...findings];
+  if (all.length === 0 && !existsSync(join(root, VIEWER))) return;
+  ensureCiDir(root);
+  writeFileAtomic(
+    join(root, VIEWER),
+    `${JSON.stringify({ schemaVersion: 1, findings: all }, null, 2)}\n`,
+  );
+}

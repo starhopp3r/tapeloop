@@ -186,3 +186,4 @@ export {
   type WorkflowArtifact,
   type WorkflowJob,
 } from "./templates.js";
+export * from "./wording.js";

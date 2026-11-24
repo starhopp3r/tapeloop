@@ -332,6 +332,9 @@ describe("tt_test and tt_gl_test", () => {
       /^PATH=.*\/venvs\/cocotb-[0-9a-f]{12}-sim-0123456789ab\/bin:/,
     );
     expect(args).toContain(`PDK=sky130A`);
+    // test/Makefile uses $(PWD): both modes set it to the test directory.
+    expect(args).toContain(`PWD=${join(docker.root, "test")}`);
+    expect(local.call.env.PWD).toBe(join(local.root, "test"));
     // Identical in form: same keys, same values apart from where it ran and the run directory.
     const strip = (x: typeof local.r.summary) => ({ ...x, results: "", simulator: undefined });
     expect(Object.keys(docker.r.summary).sort()).toEqual(Object.keys(local.r.summary).sort());

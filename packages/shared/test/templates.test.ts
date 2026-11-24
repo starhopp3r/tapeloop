@@ -78,21 +78,12 @@ function withJobs(jobs: unknown[]) {
  * that stage only when `ciJob` is true.
  */
 function withStage(stage: Record<string, unknown>, ciJob = true) {
+  const job = ciJob
+    ? { id: "gds", stages: ["harden"], artifacts: [] }
+    : { id: "gds", stages: [], unmapped: "Proves nothing.", artifacts: [] };
   return {
-    ...withJobs([
-      { id: "gds", stages: ciJob ? ["harden"] : [], artifacts: [], unmapped: ciJob ? undefined : "x" },
-    ]),
-    workflows: [
-      {
-        ...entry.workflows[0],
-        runsOnPush: ciJob,
-        jobs: [
-          ciJob
-            ? { id: "gds", stages: ["harden"], artifacts: [] }
-            : { id: "gds", stages: [], unmapped: "Proves nothing.", artifacts: [] },
-        ],
-      },
-    ],
+    ...entry,
+    workflows: [{ ...entry.workflows[0], runsOnPush: ciJob, jobs: [job] }],
     stages: [{ ...entry.stages[0], ...stage }, entry.stages[2]],
   };
 }

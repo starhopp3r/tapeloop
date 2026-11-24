@@ -17,6 +17,7 @@ import {
   type ProjectIdentity,
   type ProjectStatus,
   projectStatus,
+  type RecordOptions,
   recordStage,
   type StageRecord,
   startStage,
@@ -50,11 +51,16 @@ export interface ProjectModel {
     runId: string,
     outcome: { passed: boolean } & Pick<Evidence, "exitCode" | "log" | "summary">,
   ): StageRecord;
+  /**
+   * Records a finished result. CI recorders pass the commit's input fingerprint and the job's
+   * times in `options`, so the result is measured against the commit it ran on.
+   */
   recordStage(
     cwd: string,
     stage: string,
     source: "local" | "ci",
     outcome: { passed: boolean } & Omit<Evidence, "pid">,
+    options?: Pick<RecordOptions, "inputs" | "times">,
   ): StageRecord;
 }
 
@@ -115,9 +121,9 @@ export function projectModel(events: EventBus, deps: ProjectModelDeps = {}): Pro
       const id = identity(cwd);
       return recorded(id, stage, finishStage(id, stage, runId, outcome));
     },
-    recordStage(cwd, stage, source, outcome) {
+    recordStage(cwd, stage, source, outcome, options) {
       const id = identity(cwd);
-      return recorded(id, stage, recordStage(id, stage, source, outcome));
+      return recorded(id, stage, recordStage(id, stage, source, outcome, options));
     },
   };
 }

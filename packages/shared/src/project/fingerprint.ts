@@ -3,6 +3,7 @@
  * file and the value of each `info.yaml#<section>.<key>` field. Comparing a stored fingerprint with
  * the current one says what changed, file by file.
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,6 +27,50 @@ export interface InputFingerprint {
 
 function hash(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex").slice(0, 16);
+}
+
+/** True when a project-relative file path lies in a directory the walk skips. */
+export function inSkippedDir(path: string): boolean {
+  return path
+    .split("/")
+    .slice(0, -1)
+    .some((seg) => SKIP_DIRS.has(seg));
+}
+
+/**
+ * Where a Fingerprinter reads files: the working tree by default, or a commit (commitSource), so
+ * a CI result can carry the inputs of the commit it ran on.
+ */
+export interface FileSource {
+  /** Every file, project-relative, sorted, outside SKIP_DIRS. */
+  list(): string[];
+  /** A file's bytes, or undefined when it is not there. */
+  read(path: string): Buffer | undefined;
+}
+
+/**
+ * The files of a commit, under the project root (which may be a subdirectory of the repository).
+ * Throws when git cannot read the commit, for example when it was never fetched.
+ */
+export function commitSource(root: string, sha: string): FileSource {
+  const git = (args: string[]) =>
+    execFileSync("git", args, { cwd: root, maxBuffer: 256 * 1024 * 1024 });
+  git(["cat-file", "-e", `${sha}^{commit}`]);
+  let files: string[] | undefined;
+  return {
+    list() {
+      files ??= git(["ls-tree", "-r", "-z", "--name-only", sha])
+        .toString("utf8")
+        .split("\0")
+        .filter((f) => f !== "" && !inSkippedDir(f))
+        .sort();
+      return files;
+    },
+    read(path) {
+      if (!this.list().includes(path)) return undefined;
+      return git(["cat-file", "blob", `${sha}:./${path}`]);
+    },
+  };
 }
 
 /** Every file in the project, project-relative, sorted, outside SKIP_DIRS. */
@@ -54,14 +99,23 @@ export class Fingerprinter {
   private info?: Record<string, unknown> | null;
 
   readonly root: string;
+  private readonly source: FileSource | undefined;
 
-  constructor(root: string) {
+  /** Reads the working tree under `root`, or `source` (a commit) when given. */
+  constructor(root: string, source?: FileSource) {
     this.root = root;
+    this.source = source;
   }
 
   allFiles(): string[] {
-    this.files ??= projectFiles(this.root);
+    this.files ??= this.source ? this.source.list() : projectFiles(this.root);
     return this.files;
+  }
+
+  private read(path: string): Buffer | undefined {
+    if (this.source) return this.source.read(path);
+    const abs = join(this.root, path);
+    return existsSync(abs) ? readFileSync(abs) : undefined;
   }
 
   /** Files matching the stage's glob inputs. */
@@ -75,7 +129,7 @@ export class Fingerprinter {
   fileHash(path: string): string {
     let h = this.hashes.get(path);
     if (h === undefined) {
-      h = hash(readFileSync(join(this.root, path)));
+      h = hash(this.read(path) ?? "");
       this.hashes.set(path, h);
     }
     return h;
@@ -83,11 +137,9 @@ export class Fingerprinter {
 
   private infoData(): Record<string, unknown> | null {
     if (this.info === undefined) {
-      const path = join(this.root, "info.yaml");
       try {
-        const data = existsSync(path)
-          ? parseDocument(readFileSync(path, "utf8"), { version: "1.1" }).toJS()
-          : null;
+        const text = this.read("info.yaml")?.toString("utf8");
+        const data = text !== undefined ? parseDocument(text, { version: "1.1" }).toJS() : null;
         this.info =
           typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
       } catch {

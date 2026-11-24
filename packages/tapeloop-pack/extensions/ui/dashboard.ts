@@ -1,4 +1,4 @@
-// The dashboard overlay (/dash, or ctrl+alt+d): a rounded panel with tile utilisation as a grid of
+// The dashboard overlay (/dash, or the ui.dashboardKey shortcut, F2 by default): a rounded panel with tile utilisation as a grid of
 // cells, timing, DRC and LVS, test results, CI jobs by stage, readiness with its blockers and recent
 // runs with their log paths, then the stage list. Selecting a stage opens its evidence from both
 // sources, the full wording of what a setup stage needs, and for a classified viewer failure the

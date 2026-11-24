@@ -10,11 +10,20 @@ export interface UiSettings {
   motion: boolean;
   /** Frame-rate cap for the wafer while it moves. */
   maxFps: number;
-  /** Lines between dies drawn with partial blocks ("thin"), or a one-pixel gap ("square"). */
-  waferGaps: "thin" | "square";
+  /**
+   * The key that opens the dashboard, in Pi's key syntax ("f2", "ctrl+alt+d"), or "" for none. F2
+   * by default: macOS Terminal and iTerm2 do not send Option as Alt unless set up to, so a default
+   * with Alt would not arrive. (On Mac laptop keyboards press fn+F2 unless the F keys are set to
+   * act as standard function keys.)
+   */
+  dashboardKey: string;
 }
 
-export const DEFAULT_UI_SETTINGS: UiSettings = { motion: true, maxFps: 12, waferGaps: "thin" };
+export const DEFAULT_UI_SETTINGS: UiSettings = { motion: true, maxFps: 12, dashboardKey: "f2" };
+
+/** A key in Pi's syntax: optional modifiers, then one key name. */
+const KEY =
+  /^(?:(?:ctrl|alt|shift|super)\+)*(?:[a-z0-9]|f(?:[1-9]|1[0-2])|[a-z]+|[-[\]\\;',./`=])$/;
 
 export function settingsPath(home: string = homedir()): string {
   return join(home, ".tapeloop", "tapeloop.json");
@@ -41,7 +50,10 @@ export function readUiSettings(
   return {
     motion: env.TAPELOOP_MOTION === "0" ? false : ui.motion !== false,
     maxFps: fps ?? DEFAULT_UI_SETTINGS.maxFps,
-    waferGaps: ui.waferGaps === "square" ? "square" : "thin",
+    dashboardKey:
+      typeof ui.dashboardKey === "string" && (ui.dashboardKey === "" || KEY.test(ui.dashboardKey))
+        ? ui.dashboardKey
+        : DEFAULT_UI_SETTINGS.dashboardKey,
   };
 }
 

@@ -234,3 +234,7 @@ So a pass from one source never hides a failure from the other. When local and C
 
 **Consequences.** CI never overwrites a local result, and the reverse holds too, so ADR 0005's record rules only choose between CI results (see its amendment). Clearing a disagreement takes a new result from either source: a new local run, or a new CI run.
 
+
+### 2026-11-24: what the spec stage accepts (ADR 0008)
+
+Decided in the skills session, as the first amendment above left to it. The spec stage still reads `docs/spec.md` and stays advisory. It now passes only when the file has a heading starting with each name in the stage's `sections` (registry data), each with text under it: Pinout, Interface, Timing, Tile budget and Verification on the digital templates, Operating conditions instead of Timing on the analog one. A spec with some of them is in progress and names what is missing. The `to-spec` skill writes these sections.

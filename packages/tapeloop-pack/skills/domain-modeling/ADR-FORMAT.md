@@ -1,0 +1,36 @@
+# ADR format
+
+ADRs live in the project's `docs/adr/` (or where `docs/agents/tapeloop.md` says) and are numbered in order: `0001-slug.md`, `0002-slug.md`. Find the highest number there and add one. Create the directory only when the first ADR is needed.
+
+## Template
+
+```md
+# {Short title of the decision}
+
+{One to three sentences: the context, what was decided, and why.}
+```
+
+That is enough. An ADR records that a decision was made and why; it does not need sections.
+
+## Optional sections
+
+Add these only when they carry something:
+
+- **Status** (`proposed | accepted | superseded by ADR-NNNN`): when the decision may be revisited.
+- **Considered options**: when the rejected options are worth remembering.
+- **Consequences**: when a downstream effect is not obvious (a test that now runs for a million cycles, a pin the datasheet must explain).
+
+## When to offer an ADR
+
+All three must hold: hard to reverse, surprising without context, and the result of a real trade-off. Chip decisions that usually qualify:
+
+- **Pin assignment.** Which signals use `ui`, `uo` and `uio`, and which `uio` pins are outputs. The demo board, the datasheet and the tests all depend on it.
+- **Clock frequency and clocking.** Running slower than the template's clock period, needing no clock at all, or dividing the clock internally instead of taking a slower one.
+- **Tile count.** A larger tile costs more; a smaller one may not fit.
+- **Reset and start-up behaviour.** What the chip does before and after `rst_n`, and whether `ena` is honoured.
+- **Treatment of asynchronous inputs.** Synchronising button and board inputs, debouncing in logic or not.
+- **Deliberate deviations.** Anything a reader would "fix": a deliberately unregistered output, an unused input, a count that wraps on purpose.
+- **Analog choices.** Using the 3.3 V supply, the number of analog pins (each costs extra), a topology picked over an obvious alternative, a margin left against the analog spec's limits.
+- **Rejected options that will come up again.** "We considered SPI and chose a parallel bus because the demo board has no SPI host."
+
+A decision that is easy to change before tapeout (a counter's internal name, a test's structure) gets no ADR.

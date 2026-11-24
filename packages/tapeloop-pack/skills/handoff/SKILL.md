@@ -15,7 +15,7 @@ Write a handoff document so a fresh session can carry on the work. If the user p
 
 ## 1. Gather
 
-Ask for these reads in one turn:
+Make these tool calls together, in one batch:
 
 - `tt_status`: every stage's status and its evidence.
 - The process, as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says.
@@ -41,4 +41,4 @@ Leave out secrets: tokens, passwords, and personal details the project's files d
 
 ## 3. Tell the user
 
-Give the path, and how to start the next session from the project directory: `tapeloop @.tapeloop/handoffs/<file>.md`. The file becomes the first message of that session. Report only what the evidence shows; say nothing about how the chip will behave in silicon.
+Give the path, and how to start the next session from the project directory: `tapeloop @.tapeloop/handoffs/<file>.md`. The file becomes the first message of that session.

@@ -1,0 +1,893 @@
+// biome-ignore-all lint/suspicious/noControlCharactersInRegex: these tests match terminal escape sequences.
+// The UI extension's parts, one at a time: capabilities, themes against the mock, settings, the
+// wafer's geometry, the rail's rules, the tool renderers, the question tool, skill aliases, motion,
+// the flow store, the pin planner's keys, the no-models rewording and the mode guards.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  createEventBus,
+  type ExtensionAPI,
+  type ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
+import { Container, stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
+import {
+  detectProject,
+  loadTemplates,
+  NO_MODELS_TUI,
+  projectStatus,
+  type Template,
+} from "@tapeloop/shared";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
+import { projectModel } from "../extensions/core/project.ts";
+import {
+  aliasConflict,
+  PI_COMMANDS,
+  parseAliases,
+  readAliases,
+  registerSkillAliases,
+  TAPELOOP_COMMANDS,
+} from "../extensions/ui/aliases.ts";
+import { bannerSize, fullWidth, PLAIN_BELOW, renderBanner } from "../extensions/ui/banner.ts";
+import { colorDepth, glyphSet } from "../extensions/ui/caps.ts";
+import {
+  FLOW_CHANGED,
+  FlowStore,
+  type FlowView,
+  flowView,
+  projectTag,
+} from "../extensions/ui/flow.ts";
+import { drcTotal, elapsed, percent, slack, tokens } from "../extensions/ui/footer.ts";
+import ui, { rewordNoModels } from "../extensions/ui/index.ts";
+import { ink } from "../extensions/ui/ink.ts";
+import { Motion } from "../extensions/ui/motion.ts";
+import { hexRgb, hsl, MOCK } from "../extensions/ui/palette.ts";
+import {
+  type PinCursor,
+  pinEdits,
+  pinGroups,
+  pinInput,
+  readPinPlan,
+} from "../extensions/ui/pins.ts";
+import {
+  answerText,
+  askWithDialogs,
+  normalize,
+  OTHER_LABEL,
+  questionComponent,
+} from "../extensions/ui/question.ts";
+import {
+  nodeGlyph,
+  PITCH,
+  type RailNode,
+  railTracks,
+  renderRail,
+  solidLink,
+} from "../extensions/ui/rail.ts";
+import {
+  chipRenderers,
+  humanStep,
+  outcomeText,
+  parseProgress,
+  progressBar,
+} from "../extensions/ui/renderers.ts";
+import { DEFAULT_UI_SETTINGS, readUiSettings, writeUiSetting } from "../extensions/ui/settings.ts";
+import { loadTheme, readThemeFile, resolveColor, THEME_NAMES } from "../extensions/ui/themes.ts";
+import {
+  compactWafer,
+  renderWafer,
+  STILL,
+  waferFor,
+  waferGrid,
+  waferSize,
+  xterm256,
+} from "../extensions/ui/wafer.ts";
+import {
+  renderWordmark,
+  WORDMARK_COMPACT_WIDTH,
+  WORDMARK_FULL_WIDTH,
+} from "../extensions/ui/wordmark.ts";
+import { buildState, type UiState } from "./ui-states.ts";
+
+const PI_DIR = fileURLToPath(
+  new URL("../../../node_modules/@earendil-works/pi-coding-agent/", import.meta.url),
+);
+const templates = loadTemplates();
+const sky = templates.find((t) => t.id === "sky") as Template;
+const analog = templates.find((t) => t.id === "sky-analog") as Template;
+const tmp = tempDir("tapeloop-ui-units-");
+let restoreGit: () => void;
+beforeAll(() => {
+  restoreGit = isolateGit(tmp.path);
+});
+afterAll(() => {
+  restoreGit();
+  tmp.cleanup();
+});
+let n = 0;
+const fresh = () => join(tmp.path, `case-${n++}`);
+const viewOf = (t: string, s: UiState): FlowView =>
+  flowView(projectStatus(detectProject(buildState(t, s, fresh()), templates)));
+const dark = (
+  color: "truecolor" | "256" | "none" = "truecolor",
+  glyphs: "unicode" | "ascii" = "unicode",
+) => ink(loadTheme("tapeloop-dark"), { color, glyphs });
+
+describe("terminal capabilities", () => {
+  it("turns colour off for NO_COLOR (set and not empty), TERM=dumb and FORCE_COLOR=0", () => {
+    expect(colorDepth({ NO_COLOR: "1" }, "truecolor")).toBe("none");
+    expect(colorDepth({ NO_COLOR: "" }, "truecolor")).toBe("truecolor");
+    expect(colorDepth({ TERM: "dumb" }, "truecolor")).toBe("none");
+    expect(colorDepth({ FORCE_COLOR: "0" }, "256color")).toBe("none");
+    expect(colorDepth({}, "256color")).toBe("256");
+  });
+
+  it("uses ASCII when asked, on a dumb terminal, or with a non-UTF-8 locale", () => {
+    expect(glyphSet({})).toBe("unicode");
+    expect(glyphSet({ LANG: "C" })).toBe("unicode");
+    expect(glyphSet({ LANG: "en_GB.UTF-8" })).toBe("unicode");
+    expect(glyphSet({ LC_ALL: "en_US.ISO-8859-1" })).toBe("ascii");
+    expect(glyphSet({ TAPELOOP_ASCII: "1" })).toBe("ascii");
+  });
+});
+
+describe("themes", () => {
+  const piTokens = Object.keys(
+    (
+      JSON.parse(readFileSync(join(PI_DIR, "dist/modes/interactive/theme/dark.json"), "utf8")) as {
+        colors: object;
+      }
+    ).colors,
+  ).sort();
+
+  it.each(THEME_NAMES)("%s defines exactly Pi's tokens, with every value resolvable", (name) => {
+    const file = readThemeFile(name);
+    expect(Object.keys(file.colors).sort()).toEqual(piTokens);
+    for (const value of Object.values(file.colors))
+      expect(resolveColor(file, value)).toMatch(/^#[0-9a-fA-F]{6}$/);
+    expect(loadTheme(name).appearance).toBe(name.endsWith("dark") ? "dark" : "light");
+  });
+
+  it.each(["dark", "light"] as const)("takes its colours from the mock (%s)", (appearance) => {
+    const file = readThemeFile(`tapeloop-${appearance}`);
+    const c = (token: string) => resolveColor(file, file.colors[token] as string).toLowerCase();
+    const m = MOCK[appearance];
+    expect([c("text"), c("dim"), c("success"), c("error"), c("warning"), c("accent")]).toEqual(
+      [m.fg, m.dim, m.green, m.red, m.yellow, m.blue].map((x) => x.toLowerCase()),
+    );
+    expect(file.appearance).toBe(appearance);
+  });
+});
+
+describe("colour helpers", () => {
+  it("converts HSL and hex as CSS does, and xterm indices exactly", () => {
+    expect(hsl(0, 100, 50)).toEqual([255, 0, 0]);
+    expect(hsl(240, 100, 50)).toEqual([0, 0, 255]);
+    expect(hexRgb("#7fd6a1")).toEqual([127, 214, 161]);
+    expect(xterm256(196)).toEqual([255, 0, 0]);
+    expect(xterm256(16)).toEqual([0, 0, 0]);
+    expect(xterm256(244)).toEqual([128, 128, 128]);
+  });
+});
+
+describe("UI settings", () => {
+  it("reads defaults, the file, and TAPELOOP_MOTION, and writes one key keeping the others", () => {
+    const file = join(fresh(), "tapeloop.json");
+    expect(readUiSettings(file, {})).toEqual(DEFAULT_UI_SETTINGS);
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(
+      file,
+      JSON.stringify({ telemetry: true, ui: { maxFps: 99, waferGaps: "square" } }),
+    );
+    expect(readUiSettings(file, {})).toEqual({ motion: true, maxFps: 30, waferGaps: "square" });
+    expect(readUiSettings(file, { TAPELOOP_MOTION: "0" }).motion).toBe(false);
+    writeUiSetting("motion", false, file);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
+      telemetry: true,
+      ui: { maxFps: 99, waferGaps: "square", motion: false },
+    });
+  });
+});
+
+describe("the wafer", () => {
+  it("is 3×3 for the nine digital stages and 4×3 for the twelve analog ones", () => {
+    const before = (t: Template) => t.stages.filter((s) => s.mode !== "submit").length;
+    expect(before(sky)).toBe(9);
+    expect(waferGrid(before(sky))).toEqual({ cols: 3, rows: 3 });
+    expect(before(analog)).toBe(12);
+    expect(waferGrid(before(analog))).toEqual({ cols: 4, rows: 3 });
+    expect(waferGrid(10)).toEqual({ cols: 4, rows: 3 });
+    expect(waferGrid(0)).toEqual({ cols: 3, rows: 3 });
+  });
+
+  it("lights every die outside a project, and maps statuses to die states", () => {
+    expect(waferFor(undefined).dies).toEqual(Array(9).fill("lit"));
+    const w = waferFor(["passed", "in-progress", "failed", "stale", "not-started"]);
+    expect(w.dies).toEqual(["lit", "running", "failed", "dark", "dark", "blank"]);
+  });
+
+  it("folds into 2×2 for narrow screens, each die a quarter of the stages", () => {
+    const w = waferFor([
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "in-progress",
+      "not-started",
+      "not-started",
+      "not-started",
+      "not-started",
+    ]);
+    // Four of nine passed: two quarters lit, the harden's quarter running (the mock rounds the same).
+    expect(compactWafer(w).dies).toEqual(["lit", "lit", "running", "dark"]);
+    expect(compactWafer(waferFor(undefined)).dies).toEqual(["lit", "lit", "lit", "lit"]);
+    expect(compactWafer(waferFor(["failed", "passed", "passed", "passed"])).dies[0]).toBe("failed");
+  });
+
+  it("draws square pixels with half blocks and thin partial-block gaps, at its stated size", () => {
+    const spec = waferFor(undefined);
+    const caps = { color: "truecolor" as const, glyphs: "unicode" as const };
+    const lines = renderWafer(spec, STILL, caps, "thin");
+    expect(lines).toHaveLength(waferSize(spec, caps, "thin").height);
+    const text = lines.map((l) => stripTerminalSequences(l));
+    expect(text[0]).toBe("▀▀▀▕▀▀▀▕▀▀▀▀");
+    expect(text[1]).toBe("▁▁▁▕▁▁▁▕▁▁▁▁");
+    expect(text[5]).toBe("▀▀▀▕▀▀▀▕▀▀▀▀");
+    for (const l of lines) expect(visibleWidth(l)).toBe(waferSize(spec, caps, "thin").width);
+    const square = renderWafer(spec, STILL, caps, "square");
+    expect(square).toHaveLength(7);
+    expect(visibleWidth(square[0] as string)).toBe(14);
+  });
+
+  it("is still when idle and changes while it moves", () => {
+    const spec = waferFor(undefined);
+    const caps = { color: "truecolor" as const, glyphs: "unicode" as const };
+    expect(renderWafer(spec, STILL, caps)).toEqual(renderWafer(spec, STILL, caps));
+    expect(renderWafer(spec, { t: 1, moving: true }, caps)).not.toEqual(
+      renderWafer(spec, { t: 1.5, moving: true }, caps),
+    );
+  });
+
+  it("uses only xterm colours from its stepped palette on 256-colour terminals", () => {
+    const lines = renderWafer(waferFor(undefined), STILL, { color: "256", glyphs: "unicode" });
+    const codes = new Set(lines.join("").match(/\x1b\[[34]8;5;(\d+)m/g));
+    expect(codes.size).toBeGreaterThan(4);
+    expect(lines.join("")).not.toMatch(/\x1b\[[34]8;2;/);
+  });
+
+  it("falls back to shades without colour and to ASCII without block glyphs", () => {
+    const spec = waferFor(["passed", "in-progress", "failed", "not-started"]);
+    expect(renderWafer(spec, STILL, { color: "none", glyphs: "unicode" })).toEqual([
+      "███ ▒▒▒",
+      "       ",
+      "╳╳╳ ░░░",
+    ]);
+    expect(renderWafer(spec, STILL, { color: "none", glyphs: "ascii" })).toEqual([
+      "### ~~~",
+      "       ",
+      "xxx ...",
+    ]);
+  });
+});
+
+describe("the banner", () => {
+  it("uses the full wordmark from about 85 columns, the compact one below, and plain text below 50", () => {
+    const k = dark();
+    expect(WORDMARK_FULL_WIDTH).toBe(67);
+    expect(WORDMARK_COMPACT_WIDTH).toBe(31);
+    const digital = waferFor(Array(9).fill("passed"));
+    const analogWafer = waferFor(Array(12).fill("passed"));
+    expect(fullWidth(digital, k, "thin")).toBe(82);
+    expect(fullWidth(analogWafer, k, "thin")).toBe(86);
+    expect(bannerSize(82, digital, k, "thin")).toBe("full");
+    expect(bannerSize(81, digital, k, "thin")).toBe("compact");
+    expect(bannerSize(PLAIN_BELOW, digital, k, "thin")).toBe("compact");
+    expect(bannerSize(PLAIN_BELOW - 1, digital, k, "thin")).toBe("plain");
+  });
+
+  it("puts the subtitle directly under the wordmark, in one colour", () => {
+    const lines = renderBanner(undefined, 100, STILL, dark(), { gaps: "thin" }).map((l) =>
+      stripTerminalSequences(l),
+    );
+    expect(lines[6]?.trim()).toBe("Chip design harness for Tiny Tapeout");
+    expect(lines[6]?.indexOf("Chip")).toBe(lines[0]?.indexOf("█"));
+    const word = renderWordmark("full", { color: "truecolor", glyphs: "unicode" }, "dark");
+    const colours = new Set(word.join("").match(/\x1b\[38;2;[0-9;]+m/g));
+    expect([...colours]).toEqual(["\x1b[38;2;236;238;243m"]);
+    const light = renderWordmark("full", { color: "truecolor", glyphs: "unicode" }, "light");
+    expect(new Set(light.join("").match(/\x1b\[38;2;[0-9;]+m/g))).toEqual(
+      new Set(["\x1b[38;2;44;44;42m"]),
+    );
+  });
+
+  it("says how to start a project outside one, and shows the project card inside one", () => {
+    const outside = renderBanner(undefined, 80, STILL, dark("none"), { gaps: "thin" }).join("\n");
+    expect(outside).toContain("/new-project");
+    const v = viewOf("sky", "progress");
+    const inside = renderBanner(v, 80, STILL, dark("none"), { gaps: "thin" }).join("\n");
+    expect(inside).toContain("Adder");
+    expect(inside).toContain("tt_um_octocat_adder");
+    expect(inside).toContain("sky130A · 1x1");
+    expect(inside).toContain(`${v.passed} of 9 stages passed · next: Harden to GDS (running)`);
+    for (const cmd of ["/dash", "/pins", "/doctor", "/ship"]) expect(inside).toContain(cmd);
+  });
+});
+
+describe("the flow view", () => {
+  it("tags a project with its PDK, analog where it applies, and tiles", () => {
+    expect(projectTag("sky130A", "analog", "1x2")).toBe("sky130A analog · 1x2");
+    expect(projectTag("gf180mcuD", "digital", "1x1")).toBe("gf180mcuD · 1x1");
+    expect(projectTag()).toBeUndefined();
+  });
+
+  it("reads the last harden's summary and the saved viewer finding", () => {
+    expect(viewOf("sky", "failed").harden?.utilisationPct).toBe(104.6);
+    expect(viewOf("sky", "ready").harden?.setupWorstSlackNs).toBe(3.214);
+    expect(viewOf("gf", "viewer-failure").viewerFinding?.offers).toEqual(["fresh-run"]);
+    expect(viewOf("sky", "ready").ci).toMatchObject({ stages: 6, seen: 6, passed: 6, failed: 0 });
+  });
+
+  it("announces on pi.events when the project changes or a tool runs, and not otherwise", () => {
+    const dir = buildState("sky", "fresh", fresh());
+    const events = createEventBus();
+    const model = projectModel(events);
+    const store = new FlowStore(events, (cwd) => model.status(cwd));
+    const seen: FlowView[] = [];
+    events.on(FLOW_CHANGED, (v) => seen.push(v as FlowView));
+    store.load(dir);
+    expect(seen).toHaveLength(1);
+    store.setRunning({ tool: "tt_harden", startedAt: 1 });
+    store.setRunning({ tool: "tt_harden", startedAt: 1 });
+    expect(seen).toHaveLength(2);
+    expect(seen.at(-1)?.running?.tool).toBe("tt_harden");
+    model.editInfo(dir, { pinout: { "ui[2]": "carry" } });
+    expect(seen.length).toBeGreaterThanOrEqual(3);
+    store.dispose();
+  });
+});
+
+describe("the rail", () => {
+  const node = (status: RailNode["status"], extra: Partial<RailNode> = {}): RailNode => ({
+    short: "x",
+    status,
+    role: "design",
+    advisory: false,
+    disagreement: false,
+    ...extra,
+  });
+
+  it("gives each status and role its own glyph", () => {
+    const g = (n: RailNode) => nodeGlyph(n, "unicode")[0];
+    expect(
+      ["passed", "in-progress", "failed", "not-started", "stale"].map((s) =>
+        g(node(s as RailNode["status"])),
+      ),
+    ).toEqual(["●", "◉", "✗", "○", "◌"]);
+    expect(g(node("passed", { advisory: true }))).toBe("◆");
+    expect(g(node("not-started", { advisory: true }))).toBe("◇");
+    expect(g(node("passed", { role: "setup" }))).toBe("■");
+    expect(g(node("not-started", { role: "setup" }))).toBe("□");
+    expect(g(node("failed", { disagreement: true }))).toBe("◐");
+    expect(g(node("passed", { role: "submit", ready: true }))).toBe("◎");
+  });
+
+  it("draws solid links between finished stages, looking through an unpassed advisory stage", () => {
+    const nodes = [
+      node("passed"),
+      node("not-started", { advisory: true }),
+      node("passed"),
+      node("in-progress"),
+      node("not-started"),
+    ];
+    expect([0, 1, 2, 3].map((i) => solidLink(nodes, i))).toEqual([true, true, true, false]);
+  });
+
+  it("fits the digital rail on one row from 80 columns, wraps it below, and wraps analog below 100", () => {
+    expect(railTracks(10, 80)).toEqual({ tracks: 1, per: 10 });
+    expect(railTracks(10, 60)).toEqual({ tracks: 2, per: 5 });
+    expect(railTracks(13, 80)).toEqual({ tracks: 2, per: 7 });
+    expect(railTracks(13, 100)).toEqual({ tracks: 1, per: 13 });
+    const v = viewOf("sky-analog", "progress");
+    const lines = renderRail(v, 80, dark("none"));
+    expect(lines).toHaveLength(4);
+    expect(lines[1]).toMatch(/^ info {3}spec {3}schem {2}sim {4}layout drc {4}lvs$/);
+    expect(PITCH).toBe(7);
+  });
+});
+
+describe("tool renderers", () => {
+  it("names LibreLane steps in words and reads the progress line", () => {
+    expect(humanStep("OpenROAD.DetailedRouting")).toBe("detailed routing");
+    expect(humanStep("OpenROAD.STAMidPNR-1")).toBe("STA mid PNR 1");
+    expect(parseProgress("Harden: step 31 of 74, OpenROAD.DetailedRouting")).toEqual({
+      step: 31,
+      total: 74,
+      what: "detailed routing",
+    });
+    expect(parseProgress("Harden: step 3, Yosys.Synthesis")).toEqual({
+      step: 3,
+      what: "synthesis",
+    });
+    expect(parseProgress("Checking the tool environment")).toEqual({
+      what: "Checking the tool environment",
+    });
+    const bar = stripTerminalSequences(
+      progressBar({ step: 37, total: 74, what: "" }, 40, dark()) as string,
+    );
+    expect(bar).toBe(`${"━".repeat(14)}${"┄".repeat(14)}  50%`);
+  });
+
+  it("puts the outcome on the tool's line", () => {
+    const k = dark("none");
+    expect(
+      outcomeText(
+        "tt_test",
+        {
+          summary: {
+            stage: "rtl-test",
+            passed: true,
+            tests: 12,
+            failures: 0,
+            errors: 0,
+            skipped: 0,
+            failed: [],
+            simulator: { mode: "local" },
+            problems: [],
+          },
+        },
+        k,
+      ),
+    ).toBe("12 passed · 0 failed");
+    expect(
+      outcomeText(
+        "tt_harden",
+        { summary: { passed: false, utilisationPct: 104.6, drc: {}, warnings: [], errors: [] } },
+        k,
+      ),
+    ).toBe("failed · utilisation 104.6%");
+    expect(
+      outcomeText(
+        "tt_ci_status",
+        {
+          status: "ok",
+          jobs: [
+            { workflow: "gds", job: "gds", outcome: "passed" },
+            { workflow: "gds", job: "viewer", outcome: "failed" },
+          ],
+        },
+        k,
+      ),
+    ).toBe("1 passed · 1 failed");
+    expect(
+      outcomeText(
+        "tt_status",
+        {
+          stages: [
+            { id: "info", status: "passed" },
+            { id: "submit", status: "not-started" },
+          ],
+          ready: false,
+        },
+        k,
+      ),
+    ).toBe("1 of 1 passed");
+    expect(
+      outcomeText("tt_harden", { status: "blocked", headline: "tt_harden cannot run yet:" }, k),
+    ).toBe("blocked · tt_harden cannot run yet:");
+  });
+
+  it("draws a running harden as a header, its step and a progress bar, then one line when done", () => {
+    const theme = loadTheme("tapeloop-dark");
+    const r = chipRenderers("tt_harden", { color: "none", glyphs: "unicode" });
+    const state: Record<string, unknown> = {};
+    const context = {
+      state,
+      outputPad: 0,
+      invalidate: () => {},
+      durationMs: undefined,
+      isError: false,
+      args: {},
+    } as never;
+    const partial = r.renderResult?.(
+      {
+        content: [{ type: "text", text: "x" }],
+        details: {
+          tool: "tt_harden",
+          status: "running",
+          progress: "Harden: step 31 of 74, OpenROAD.DetailedRouting",
+        },
+      },
+      { expanded: false, isPartial: true },
+      theme,
+      context,
+    ) as Text;
+    const lines = stripTerminalSequences(partial.render(80).join("\n"))
+      .split("\n")
+      .map((l) => l.trimEnd());
+    expect(lines[0]).toMatch(/^▾ tt_harden {2}running · 00:0\d$/);
+    expect(lines[1]).toBe("    step 31/74  detailed routing");
+    expect(lines[2]).toMatch(/^ {4}━+┄+ {2}42%$/);
+    clearInterval(state.timer as ReturnType<typeof setInterval>);
+    const call = r.renderCall?.({}, theme, context) as Container | undefined;
+    expect(call?.children ?? []).toHaveLength(0);
+    const done = r.renderResult?.(
+      {
+        content: [],
+        details: {
+          tool: "tt_harden",
+          status: "passed",
+          summary: {
+            passed: true,
+            utilisationPct: 47.3,
+            setupWorstSlackNs: 3.214,
+            drc: { magic: 0 },
+            warnings: [],
+            errors: [],
+          },
+        },
+      },
+      { expanded: false, isPartial: false },
+      theme,
+      { ...(context as object), durationMs: 4100 } as never,
+    ) as Text;
+    expect(stripTerminalSequences(done.render(100)[0] as string).trimEnd()).toBe(
+      "▸ tt_harden  ● 47.3% util · +3.21 ns slack · DRC 0 · 4.1 s",
+    );
+  });
+});
+
+describe("the question tool", () => {
+  const questions = normalize({
+    questions: [
+      {
+        id: "tiles",
+        prompt: "How many tiles?",
+        options: [{ label: "1x1" }, { label: "1x2", description: "twice the area" }],
+      },
+      {
+        id: "clock",
+        label: "Clock",
+        prompt: "Clock speed?",
+        options: [{ label: "10 MHz" }],
+        allowOther: true,
+      },
+    ],
+  });
+
+  it("asks through plain dialogs in RPC mode, including a typed answer", async () => {
+    const select = vi
+      .fn()
+      .mockResolvedValueOnce("2. 1x2 (twice the area)")
+      .mockResolvedValueOnce(OTHER_LABEL);
+    const input = vi.fn().mockResolvedValueOnce("  25 MHz ");
+    const d = await askWithDialogs({ ui: { select, input } } as never, questions);
+    expect(select.mock.calls[0]).toEqual([
+      "How many tiles?",
+      ["1. 1x1", "2. 1x2 (twice the area)", OTHER_LABEL],
+    ]);
+    expect(d.answers).toEqual([
+      { id: "tiles", label: "1x2", wasCustom: false, index: 2 },
+      { id: "clock", label: "25 MHz", wasCustom: true },
+    ]);
+    expect(answerText(d)).toBe("Q1: the user chose 2. 1x2\nClock: the user wrote: 25 MHz");
+  });
+
+  it("reports a cancel", async () => {
+    const d = await askWithDialogs(
+      { ui: { select: vi.fn().mockResolvedValue(undefined), input: vi.fn() } } as never,
+      questions,
+    );
+    expect(answerText(d)).toBe("The user cancelled the question without answering.");
+  });
+
+  it("answers with keys in the TUI component, one tab per question", () => {
+    const theme = loadTheme("tapeloop-dark");
+    let result: unknown;
+    const c = questionComponent(
+      questions,
+      theme,
+      { requestRender: () => {} },
+      (d) => {
+        result = d;
+      },
+      () => ({ render: () => [], handleInput: () => {}, setText: () => {} }) as never,
+    );
+    expect(stripTerminalSequences(c.render(60).join("\n"))).toContain("How many tiles?");
+    c.handleInput("2");
+    c.handleInput("\r");
+    expect(stripTerminalSequences(c.render(60).join("\n"))).toContain("Clock speed?");
+    c.handleInput("\r");
+    c.handleInput("\r");
+    expect(result).toMatchObject({
+      cancelled: false,
+      answers: [
+        { id: "tiles", label: "1x2" },
+        { id: "clock", label: "10 MHz" },
+      ],
+    });
+    for (const l of c.render(30)) expect(visibleWidth(l)).toBeLessThanOrEqual(30);
+  });
+});
+
+describe("skill aliases", () => {
+  it("lists every built-in command of the pinned Pi version as reserved", () => {
+    const docs = readFileSync(join(PI_DIR, "docs/slash-commands.md"), "utf8");
+    const documented = [...docs.matchAll(/^\| `\/([a-z-]+)/gm)].map((m) => m[1]);
+    const runtime = [
+      ...readFileSync(join(PI_DIR, "dist/core/slash-commands.js"), "utf8").matchAll(
+        /name: "([a-z-]+)"/g,
+      ),
+    ].map((m) => m[1]);
+    for (const name of [...documented, ...runtime]) expect(PI_COMMANDS).toContain(name);
+  });
+
+  it("validates the data file, and never shadows a Pi or TapeLoop command", () => {
+    expect(readAliases().problems).toEqual([]);
+    expect(
+      parseAliases({ aliases: [{ command: "Bad", skill: "x", description: "d" }] }).problems,
+    ).toHaveLength(1);
+    const alias = (command: string) => ({
+      command,
+      skill: "grill-me",
+      description: "Talk an idea through",
+    });
+    expect(aliasConflict(alias("new"), new Set())).toMatch(/Pi command/);
+    expect(aliasConflict(alias("dash"), new Set())).toMatch(/TapeLoop command/);
+    expect(aliasConflict(alias("skill-x"), new Set())).toMatch(/skill/);
+    expect(aliasConflict(alias("grill-me"), new Set())).toBeUndefined();
+    expect(TAPELOOP_COMMANDS).toContain("new-project");
+  });
+
+  it("registers /command to run /skill:<name>, and says so when the skill is missing", async () => {
+    const commands = new Map<string, { handler: (args: string, ctx: unknown) => Promise<void> }>();
+    const sent: [string, unknown][] = [];
+    let installed = false;
+    const pi = {
+      registerCommand: (name: string, c: never) => commands.set(name, c),
+      getCommands: () => (installed ? [{ name: "skill:grill-me" }] : []),
+      sendUserMessage: (text: string, opts: unknown) => sent.push([text, opts]),
+    };
+    const skipped = registerSkillAliases(pi as never, [
+      { command: "grill-me", skill: "grill-me", description: "Talk an idea through" },
+      { command: "model", skill: "x", description: "y" },
+    ]);
+    expect([...commands.keys()]).toEqual(["grill-me"]);
+    expect(skipped).toEqual(["model: /model is a Pi command"]);
+    const notify = vi.fn();
+    await commands
+      .get("grill-me")
+      ?.handler("a counter", { hasUI: true, ui: { notify }, isIdle: () => true });
+    expect(notify).toHaveBeenCalledWith(
+      "The grill-me skill is not installed, so /grill-me cannot run it.",
+      "warning",
+    );
+    installed = true;
+    await commands
+      .get("grill-me")
+      ?.handler("a counter", { hasUI: true, ui: { notify }, isIdle: () => true });
+    expect(sent).toEqual([["/skill:grill-me a counter", { expandPromptTemplates: true }]]);
+  });
+});
+
+describe("motion", () => {
+  it("moves only at startup and while working, capped to its frame rate, then settles once", () => {
+    let now = 0;
+    let fn: (() => void) | undefined;
+    const intervals: number[] = [];
+    const m = new Motion({
+      enabled: true,
+      maxFps: 10,
+      now: () => now,
+      setInterval: (f, ms) => {
+        fn = f;
+        intervals.push(ms);
+        return 1;
+      },
+      clearInterval: () => {
+        fn = undefined;
+      },
+    });
+    const frames: boolean[] = [];
+    m.onFrame(() => frames.push(m.moving));
+    expect(m.moving).toBe(false);
+    m.burst(500);
+    expect(intervals).toEqual([100]);
+    now = 250;
+    fn?.();
+    expect(m.frame()).toEqual({ t: 0.2, moving: true });
+    now = 600;
+    fn?.();
+    expect(fn).toBeUndefined();
+    expect(frames).toEqual([true, false]);
+    expect(m.frame().moving).toBe(false);
+    m.setWorking(true);
+    expect(m.moving).toBe(true);
+    m.setWorking(false);
+    expect(m.moving).toBe(false);
+    const off = new Motion({ enabled: false, maxFps: 10 });
+    off.burst(1000);
+    expect(off.moving).toBe(false);
+  });
+});
+
+describe("the pin planner", () => {
+  it("offers the template's pin groups, with analog pins up to analog_pins", () => {
+    expect(pinGroups(sky, undefined).map((g) => [g.id, g.pins.length])).toEqual([
+      ["ui", 8],
+      ["uo", 8],
+      ["uio", 8],
+    ]);
+    expect(pinGroups(analog, 4).map((g) => [g.id, g.pins.length])).toEqual([
+      ["ui", 8],
+      ["uo", 8],
+      ["uio", 8],
+      ["ua", 4],
+    ]);
+    expect(pinGroups(analog, 0).map((g) => g.id)).toEqual(["ui", "uo", "uio"]);
+  });
+
+  it("edits a label with keys, refuses a bad one, and asks before discarding", () => {
+    const dir = buildState("sky", "fresh", fresh());
+    const plan = readPinPlan(dir, sky);
+    const cursor: PinCursor = { group: 0, index: 0 };
+    pinInput(plan, cursor, "\x1b[B");
+    pinInput(plan, cursor, "\r");
+    for (const ch of "load") pinInput(plan, cursor, ch);
+    pinInput(plan, cursor, "\r");
+    expect(pinEdits(plan)).toEqual({ "ui[1]": "load" });
+    pinInput(plan, cursor, "\x1b[C");
+    expect(cursor).toMatchObject({ group: 1, index: 1 });
+    expect(pinInput(plan, cursor, "\x1b")).toBeUndefined();
+    expect(cursor.confirmDiscard).toBe(true);
+    expect(pinInput(plan, cursor, "s")).toBe("save");
+    expect(pinInput(plan, cursor, "\x1b")).toBe("close");
+  });
+
+  it("saves through the project model, keeping info.yaml's comments", () => {
+    const dir = buildState("sky", "fresh", fresh());
+    const before = readFileSync(join(dir, "info.yaml"), "utf8");
+    const model = projectModel(createEventBus());
+    expect(model.editInfo(dir, { pinout: { "uo[0]": "sum0" } }).written).toBe(true);
+    const after = readFileSync(join(dir, "info.yaml"), "utf8");
+    expect(after).toContain('uo[0]: "sum0"');
+    expect(after.split("\n").filter((l) => l.includes("#"))).toEqual(
+      before.split("\n").filter((l) => l.includes("#")),
+    );
+  });
+});
+
+describe("footer figures", () => {
+  it("formats tokens, times, percentages, slack and DRC", () => {
+    expect([tokens(950), tokens(18_400), tokens(2_150), tokens(1_500_000)]).toEqual([
+      "950",
+      "18k",
+      "2.1k",
+      "1.5M",
+    ]);
+    expect(elapsed(134_000)).toBe("02:14");
+    expect([percent(2.786), percent(104.6), percent(61)]).toEqual(["2.8%", "104.6%", "61%"]);
+    expect([slack(3.214), slack(-0.5)]).toEqual(["+3.21 ns", "-0.50 ns"]);
+    expect(drcTotal({ magic: 1, route: 2 })).toBe(3);
+    expect(drcTotal({})).toBeUndefined();
+  });
+});
+
+describe("rewording Pi's no-models warning", () => {
+  it("finds the warning in the chat and replaces it, and leaves other text alone", () => {
+    const theme = loadTheme("tapeloop-dark");
+    const chat = new Container();
+    chat.addChild(new Text("hello", 1, 0));
+    chat.addChild(
+      new Text(
+        "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:\n  /x/node_modules/p/docs/providers.md\n  /x/node_modules/p/docs/models.md",
+        1,
+        0,
+      ),
+    );
+    const doc = new Container();
+    doc.addChild(new Container());
+    doc.addChild(chat);
+    expect(rewordNoModels({ children: [doc] as never }, theme)).toBe(true);
+    const text = stripTerminalSequences(chat.render(300).join("\n"));
+    expect(text).toContain(NO_MODELS_TUI);
+    expect(text).not.toContain("node_modules");
+    expect(text).toContain("hello");
+    expect(rewordNoModels({ children: [doc] as never }, theme)).toBe(false);
+  });
+});
+
+describe("the extension in each mode", () => {
+  function fakePi() {
+    const events = createEventBus();
+    const handlers = new Map<string, ((e: unknown, ctx: ExtensionContext) => Promise<void>)[]>();
+    const commands = new Map<
+      string,
+      { handler: (a: string, c: ExtensionContext) => Promise<void> }
+    >();
+    const tools: string[] = [];
+    const shortcuts: string[] = [];
+    const pi = {
+      events,
+      on: (name: string, h: never) => handlers.set(name, [...(handlers.get(name) ?? []), h]),
+      registerTool: (t: { name: string }) => tools.push(t.name),
+      registerCommand: (name: string, c: never) => commands.set(name, c),
+      registerShortcut: (key: string) => shortcuts.push(key),
+      registerToolRenderer: () => {},
+      getCommands: () => [],
+      sendUserMessage: () => {},
+      getThinkingLevel: () => "off",
+    };
+    const fire = async (name: string, e: unknown, ctx: ExtensionContext) => {
+      for (const h of handlers.get(name) ?? []) await h(e, ctx);
+    };
+    return { pi: pi as unknown as ExtensionAPI, fire, commands, tools, shortcuts };
+  }
+
+  it("registers /dash, /pins, the dashboard shortcut and the question tool", () => {
+    const f = fakePi();
+    ui(f.pi, {
+      caps: { color: "none", glyphs: "unicode" },
+      settings: { ...DEFAULT_UI_SETTINGS, motion: false },
+    });
+    expect([...f.commands.keys()]).toEqual(expect.arrayContaining(["dash", "pins"]));
+    expect(f.shortcuts).toEqual(["ctrl+alt+d"]);
+    expect(f.tools).toEqual(["question"]);
+  });
+
+  it("touches no TUI-only API in print or RPC mode, and gives the dashboard as text", async () => {
+    const dir = buildState("sky", "progress", fresh());
+    for (const mode of ["print", "json", "rpc"] as const) {
+      const f = fakePi();
+      ui(f.pi, {
+        caps: { color: "none", glyphs: "unicode" },
+        settings: { ...DEFAULT_UI_SETTINGS, motion: false },
+      });
+      const notify = vi.fn();
+      const forbidden = () => {
+        throw new Error(`TUI-only call in ${mode} mode`);
+      };
+      const ctx = {
+        mode,
+        hasUI: mode === "rpc",
+        cwd: dir,
+        model: undefined,
+        ui: {
+          notify,
+          setHeader: forbidden,
+          setWidget: forbidden,
+          setFooter: forbidden,
+          custom: forbidden,
+          setWorkingIndicator: forbidden,
+          setWorkingMessage: forbidden,
+        },
+      } as unknown as ExtensionContext;
+      await f.fire("session_start", {}, ctx);
+      await f.fire("tool_execution_start", { toolCallId: "1", toolName: "tt_harden" }, ctx);
+      await f.fire(
+        "tool_execution_update",
+        {
+          toolCallId: "1",
+          toolName: "tt_harden",
+          partialResult: {
+            details: { tool: "tt_harden", progress: "Harden: step 1, Verilator.Lint" },
+          },
+        },
+        ctx,
+      );
+      await f.fire("tool_execution_end", { toolCallId: "1", toolName: "tt_harden" }, ctx);
+      const write = vi.spyOn(process.stderr, "write").mockImplementation(((
+        _s: string,
+        cb?: () => void,
+      ) => {
+        cb?.();
+        return true;
+      }) as never);
+      await f.commands.get("dash")?.handler("", ctx);
+      const wrote = write.mock.calls.map((c) => String(c[0])).join("");
+      write.mockRestore();
+      if (mode === "rpc") expect(notify.mock.calls[0]?.[0]).toContain("harden");
+      else expect(wrote).toContain("harden");
+    }
+  });
+});

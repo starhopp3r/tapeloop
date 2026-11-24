@@ -1,0 +1,4 @@
+{
+  "$comment": "Short commands for TapeLoop's skills: /<command> runs /skill:<skill>. Later sessions add an entry when they add a skill. A command Pi or TapeLoop already owns is never registered.",
+  "aliases": []
+}

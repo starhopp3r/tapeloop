@@ -1,4 +1,447 @@
-// UI components beyond the core header. Stub: built in a later session.
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+// TapeLoop's terminal UI: the welcome banner with the wafer, the compact header and flow rail above
+// the editor, the footer, the dashboard (/dash) and pin planner (/pins) overlays, renderers for every
+// tt_ tool, the question tool, a working indicator that names the chip tool step, skill aliases, and
+// TapeLoop's wording where Pi's would mislead.
+//
+// Every TUI-only call is behind ctx.mode === "tui". RPC mode gets dialogs and notifications; print
+// and JSON modes get text on stderr. Components subscribe to FLOW_CHANGED and invalidate; nothing
+// polls the project.
+import type {
+  ExtensionAPI,
+  ExtensionCommandContext,
+  ExtensionContext,
+  Theme,
+} from "@earendil-works/pi-coding-agent";
+import { Text, type TUI } from "@earendil-works/pi-tui";
+import { formatProjectStatus, isNoModelsMessage, NO_MODELS_TUI } from "@tapeloop/shared";
+import { projectModel } from "../core/project.ts";
+import { registerSkillAliases } from "./aliases.ts";
+import { compactHeader, renderBanner } from "./banner.ts";
+import { detectCaps, type UiCaps } from "./caps.ts";
+import { type DashState, renderDashboard } from "./dashboard.ts";
+import { FLOW_CHANGED, FlowStore, type FlowView } from "./flow.ts";
+import { type PiFooterInfo, renderFooter } from "./footer.ts";
+import { ink } from "./ink.ts";
+import { Motion } from "./motion.ts";
+import {
+  labelProblems,
+  type PinCursor,
+  pinEdits,
+  pinInput,
+  readPinPlan,
+  renderPins,
+  saveMessage,
+} from "./pins.ts";
+import { registerQuestionTool } from "./question.ts";
+import { renderRail } from "./rail.ts";
+import { isTapeloopTool, parseProgress, registerToolRenderers } from "./renderers.ts";
+import { readUiSettings, type UiSettings } from "./settings.ts";
+import { waferMark } from "./wafer.ts";
 
-export default function ui(_pi: ExtensionAPI) {}
+export const FLOW_WIDGET = "tapeloop-flow";
+const STARTUP_MOTION_MS = 2500;
+
+/** Text for print and JSON modes, which send extension output to stderr. */
+async function toStderr(text: string): Promise<void> {
+  await new Promise<void>((resolve) => process.stderr.write(`${text}\n`, () => resolve()));
+}
+
+interface Component {
+  render(width: number): readonly string[];
+  invalidate(): void;
+  children?: Component[];
+}
+
+/**
+ * Finds Pi's "No models available" warning in the chat and rewords it. Pi shows it as a warning
+ * right after session start; extensions get no hook for it, so TapeLoop looks for it in the
+ * component tree. Returns true once replaced. A Pi change that moves it makes this a no-op.
+ */
+export function rewordNoModels(root: { children?: Component[] }, theme: Theme, depth = 0): boolean {
+  for (const [i, child] of (root.children ?? []).entries()) {
+    if (depth < 3 && child.children && rewordNoModels(child, theme, depth + 1)) return true;
+    if (child.children) continue;
+    let text = "";
+    try {
+      text = child.render(200).join("\n");
+    } catch {
+      continue;
+    }
+    if (isNoModelsMessage(text)) {
+      (root.children as Component[])[i] = new Text(
+        theme.fg("warning", `Warning: ${NO_MODELS_TUI}`),
+        1,
+        0,
+      );
+      return true;
+    }
+  }
+  return false;
+}
+
+export interface UiDeps {
+  caps?: UiCaps;
+  settings?: UiSettings;
+}
+
+export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
+  const model = projectModel(pi.events);
+  const store = new FlowStore(pi.events, (cwd) => model.status(cwd));
+  const caps = deps.caps ?? detectCaps();
+  const settings = deps.settings ?? readUiSettings();
+  const motion = new Motion({ enabled: settings.motion, maxFps: settings.maxFps });
+  let workStarted = false;
+  let pendingNoModels = false;
+  const running = new Map<string, string>();
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+  registerToolRenderers(pi, caps);
+  registerQuestionTool(pi);
+  registerSkillAliases(pi);
+
+  const view = () => store.view;
+
+  /** The header. In regular mode it freezes once work starts, since it may have scrolled away. */
+  const header = (tui: TUI, theme: Theme) => {
+    let cache: { key: string; lines: string[] } | undefined;
+    let frozen: { view: FlowView | undefined; t: number } | undefined;
+    const offFlow = pi.events.on(FLOW_CHANGED, () => {
+      if (!frozen) cache = undefined;
+      tui.requestRender();
+    });
+    const offMotion = motion.onFrame(() => {
+      if (!frozen) tui.requestRender();
+    });
+    return {
+      render(width: number): string[] {
+        if (pendingNoModels)
+          pendingNoModels = !rewordNoModels(tui.children[0] as { children?: Component[] }, theme);
+        if (!frozen && workStarted && tui.mode === "regular")
+          frozen = { view: view(), t: motion.frame().t };
+        const frame = frozen ? { t: frozen.t, moving: false } : motion.frame();
+        const key = `${width}|${frame.t}|${frame.moving}`;
+        if (cache?.key !== key) {
+          cache = {
+            key,
+            lines: renderBanner(frozen ? frozen.view : view(), width, frame, ink(theme, caps), {
+              gaps: settings.waferGaps,
+            }),
+          };
+        }
+        return cache.lines;
+      },
+      invalidate() {
+        cache = undefined;
+      },
+      dispose() {
+        offFlow();
+        offMotion();
+      },
+    };
+  };
+
+  /** The compact header (once work starts) and the flow rail, above the editor. */
+  const widget = (tui: TUI, theme: Theme) => {
+    let cache: { key: string; lines: string[] } | undefined;
+    const offFlow = pi.events.on(FLOW_CHANGED, () => {
+      cache = undefined;
+      tui.requestRender();
+    });
+    const offMotion = motion.onFrame(() => {
+      if (workStarted) tui.requestRender();
+    });
+    return {
+      render(width: number): string[] {
+        const frame = motion.frame();
+        const key = `${width}|${workStarted}|${frame.t}`;
+        if (cache?.key !== key) {
+          const k = ink(theme, caps);
+          const lines = workStarted
+            ? [compactHeader(view(), width, waferMark(caps, k.appearance, frame), k)]
+            : [];
+          lines.push(...renderRail(view(), width, k));
+          cache = { key, lines };
+        }
+        return cache.lines;
+      },
+      invalidate() {
+        cache = undefined;
+      },
+      dispose() {
+        offFlow();
+        offMotion();
+      },
+    };
+  };
+
+  pi.on("session_start", async (_event, ctx) => {
+    workStarted = false;
+    store.load(ctx.cwd);
+    if (ctx.mode !== "tui") return;
+    pendingNoModels = !ctx.model;
+    ctx.ui.setHeader(header);
+    ctx.ui.setWidget(FLOW_WIDGET, widget);
+    ctx.ui.setFooter((tui, theme, footerData) => {
+      let ticker: ReturnType<typeof setInterval> | undefined;
+      const offFlow = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
+      const offBranch = footerData.onBranchChange(() => tui.requestRender());
+      const info = (): PiFooterInfo => {
+        let tokensIn = 0;
+        let tokensOut = 0;
+        for (const e of ctx.sessionManager.getBranch()) {
+          if (e.type === "message" && e.message.role === "assistant") {
+            tokensIn += e.message.usage.input;
+            tokensOut += e.message.usage.output;
+          }
+        }
+        const usage = ctx.getContextUsage();
+        const branch = footerData.getGitBranch();
+        return {
+          ...(ctx.model ? { model: ctx.model.id } : {}),
+          ...(ctx.model?.reasoning ? { thinking: pi.getThinkingLevel() } : {}),
+          tokensIn,
+          tokensOut,
+          ...(usage?.percent != null ? { contextPercent: usage.percent } : {}),
+          ...(branch ? { branch } : {}),
+          statuses: [...footerData.getExtensionStatuses().values()].filter(Boolean),
+        };
+      };
+      return {
+        render(width: number): string[] {
+          const v = view();
+          const busy = Boolean(v?.stages.some((s) => s.status === "in-progress"));
+          if (busy && !ticker) {
+            ticker = setInterval(() => tui.requestRender(), 1000);
+            ticker.unref?.();
+          } else if (!busy && ticker) {
+            clearInterval(ticker);
+            ticker = undefined;
+          }
+          return renderFooter(v, width, ink(theme, caps), info(), Date.now());
+        },
+        invalidate() {},
+        dispose() {
+          offFlow();
+          offBranch();
+          if (ticker) clearInterval(ticker);
+        },
+      };
+    });
+    motion.burst(STARTUP_MOTION_MS);
+  });
+
+  pi.on("agent_start", async () => {
+    if (workStarted) return;
+    workStarted = true;
+    store.republish();
+  });
+
+  pi.on("tool_execution_start", async (event, ctx) => {
+    running.set(event.toolCallId, event.toolName);
+    motion.setWorking(true);
+    if (!isTapeloopTool(event.toolName)) return;
+    store.setRunning({ tool: event.toolName, startedAt: Date.now() });
+    if (ctx.mode === "tui") {
+      ctx.ui.setWorkingMessage(`${event.toolName} starting`);
+      ctx.ui.setWorkingIndicator({
+        frames: (caps.glyphs === "ascii" ? ["-", "\\", "|", "/"] : ["▖", "▘", "▝", "▗"]).map((f) =>
+          ctx.ui.theme.fg("warning", f),
+        ),
+        intervalMs: 140,
+      });
+    }
+  });
+
+  pi.on("tool_execution_update", async (event, ctx) => {
+    const details = (
+      event.partialResult as { details?: { tool?: string; stage?: string; progress?: string } }
+    )?.details;
+    const tool = details?.tool?.startsWith("tt_") ? details.tool : event.toolName;
+    if (!isTapeloopTool(tool)) return;
+    const before = store.running;
+    store.setRunning({
+      tool,
+      ...(details?.stage ? { stage: details.stage } : {}),
+      ...(details?.progress ? { progress: details.progress } : {}),
+      startedAt: before?.tool === tool ? before.startedAt : Date.now(),
+    });
+    if (ctx.mode === "tui" && details?.progress) {
+      const p = parseProgress(details.progress);
+      const step = p?.step ? `step ${p.step}${p.total ? ` of ${p.total}` : ""} · ` : "";
+      ctx.ui.setWorkingMessage(`${tool} · ${step}${p?.what ?? ""}`);
+    }
+  });
+
+  pi.on("tool_execution_end", async (event, ctx) => {
+    running.delete(event.toolCallId);
+    motion.setWorking(false);
+    if (running.size > 0) motion.burst(400);
+    if (isTapeloopTool(event.toolName) || store.running) {
+      store.setRunning(undefined);
+      if (ctx.mode === "tui") {
+        ctx.ui.setWorkingMessage();
+        ctx.ui.setWorkingIndicator();
+      }
+    }
+    // A tool may have changed project files: re-read status soon, announcing only real changes.
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => model.refresh(ctx.cwd), 250);
+    refreshTimer.unref?.();
+  });
+
+  pi.on("session_shutdown", async () => {
+    motion.dispose();
+    if (refreshTimer) clearTimeout(refreshTimer);
+  });
+
+  const openDashboard = async (ctx: ExtensionContext) => {
+    store.load(ctx.cwd);
+    if (ctx.mode !== "tui") {
+      const text = model.summary(ctx.cwd);
+      if (ctx.hasUI) ctx.ui.notify(text, "info");
+      else await toStderr(text);
+      return;
+    }
+    await ctx.ui.custom<void>(
+      (tui, theme, keys, done) => {
+        const state: DashState = { selected: 0, detail: false, scroll: 0 };
+        const off = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
+        let last: { bodyLength: number } = { bodyLength: 0 };
+        const rows = () => Math.max(8, Math.floor((tui.terminal.rows ?? 30) * 0.9));
+        return {
+          render(width: number): string[] {
+            const frame = renderDashboard(view(), width, rows(), state, ink(theme, caps));
+            last = frame;
+            return frame.lines;
+          },
+          handleInput(data: string): void {
+            const count = view()?.stages.length ?? 0;
+            if (keys.matches(data, "tui.select.cancel")) {
+              if (state.detail) {
+                state.detail = false;
+                state.scroll = 0;
+              } else {
+                off();
+                done();
+                return;
+              }
+            } else if (keys.matches(data, "tui.select.up"))
+              state.selected = Math.max(0, state.selected - 1);
+            else if (keys.matches(data, "tui.select.down"))
+              state.selected = Math.min(count - 1, state.selected + 1);
+            else if (keys.matches(data, "tui.select.confirm")) state.detail = !state.detail;
+            else if (keys.matches(data, "tui.select.pageUp"))
+              state.scroll = Math.max(0, state.scroll - 5);
+            else if (keys.matches(data, "tui.select.pageDown"))
+              state.scroll = Math.min(last.bodyLength, state.scroll + 5);
+            else return;
+            tui.requestRender();
+          },
+          invalidate() {},
+          dispose: off,
+        };
+      },
+      { overlay: true, overlayOptions: { anchor: "center", width: "94%", maxHeight: "92%" } },
+    );
+  };
+
+  pi.registerCommand("dash", {
+    description:
+      "Open the TapeLoop dashboard: utilisation, timing, DRC, tests, CI and each stage's evidence",
+    handler: async (_args, ctx) => openDashboard(ctx),
+  });
+  pi.registerShortcut("ctrl+alt+d", {
+    description: "Open the TapeLoop dashboard",
+    handler: async (ctx) => openDashboard(ctx),
+  });
+
+  pi.registerCommand("pins", {
+    description: "Plan the project's pins: label them in a table that writes back to info.yaml",
+    handler: async (_args, ctx) => openPins(ctx),
+  });
+
+  const openPins = async (ctx: ExtensionCommandContext) => {
+    const status = model.status(ctx.cwd);
+    const template = status.identity.template;
+    if (!template) {
+      const msg = "/pins needs a TapeLoop project: none here. Start one with /new-project.";
+      if (ctx.hasUI) ctx.ui.notify(msg, "warning");
+      else await toStderr(msg);
+      return;
+    }
+    const root = status.identity.root;
+    const plan = readPinPlan(root, template);
+    const save = (): string => {
+      const edits = pinEdits(plan);
+      const count = Object.keys(edits).length;
+      if (count === 0) return "Nothing to save: info.yaml already has these labels.";
+      const result = model.editInfo(ctx.cwd, { pinout: edits });
+      if (result.written) Object.assign(plan.original, edits);
+      return saveMessage(result, count);
+    };
+    if (ctx.mode === "tui") {
+      const said = await ctx.ui.custom<string | undefined>(
+        (tui, theme, _keys, done) => {
+          const cursor: PinCursor = { group: 0, index: 0 };
+          return {
+            render(width: number): string[] {
+              return renderPins(
+                plan,
+                cursor,
+                width,
+                Math.max(10, (tui.terminal.rows ?? 30) - 4),
+                ink(theme, caps),
+              );
+            },
+            handleInput(data: string): void {
+              const action = pinInput(plan, cursor, data);
+              if (action === "close") {
+                done(undefined);
+                return;
+              }
+              if (action === "save") {
+                const message = save();
+                const ok = message.startsWith("Saved") || message.startsWith("Nothing");
+                cursor.message = { text: message, level: ok ? "info" : "error" };
+                if (ok) delete cursor.confirmDiscard;
+              }
+              tui.requestRender();
+            },
+            invalidate() {},
+          };
+        },
+        { overlay: true, overlayOptions: { anchor: "center", width: "90%", maxHeight: "90%" } },
+      );
+      if (said) ctx.ui.notify(said, "info");
+      return;
+    }
+    if (!ctx.hasUI) {
+      await toStderr(
+        `/pins needs a UI (the TUI or RPC mode). The project's pins:\n${formatProjectStatus(status).split("\n")[0]}`,
+      );
+      return;
+    }
+    // RPC: choose a pin, type its label, repeat; then save.
+    const SAVE = "Save to info.yaml";
+    const CANCEL = "Cancel";
+    for (;;) {
+      const options = [
+        ...plan.groups.flatMap((g) => g.pins.map((p) => `${p} = ${plan.labels[p] || "(unused)"}`)),
+        SAVE,
+        CANCEL,
+      ];
+      const picked = await ctx.ui.select("Pin planner: choose a pin to label", options);
+      if (picked === undefined || picked === CANCEL) return;
+      if (picked === SAVE) {
+        ctx.ui.notify(save(), "info");
+        return;
+      }
+      const pin = picked.split(" = ")[0] as string;
+      const label = await ctx.ui.input(`Label for ${pin} (empty: unused)`, plan.labels[pin] ?? "");
+      if (label === undefined) continue;
+      const problems = labelProblems(plan, pin, label.trim());
+      if (problems.length > 0) ctx.ui.notify(problems[0] as string, "warning");
+      else plan.labels[pin] = label.trim();
+    }
+  };
+}

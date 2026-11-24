@@ -25,6 +25,7 @@ export * from "./eda/sim.js";
 export * from "./eda/toolenv.js";
 export * from "./guard/allow.js";
 export * from "./guard/commands.js";
+export * from "./guard/commit.js";
 export * from "./guard/env.js";
 export * from "./guard/files.js";
 export * from "./guard/shell.js";

@@ -129,6 +129,9 @@ describe("command gate: git", () => {
     ["git push origin :old", "git-force-push"],
     ["git push --mirror", "git-force-push"],
     ["git commit --amend --no-edit", "git-history"],
+    ["git commit -m x", "git-commit"],
+    ["git add -A && git commit -qam 'Build the PWM'", "git-commit"],
+    ["bash -c 'git commit -m x'", "git-commit"],
     ["git rebase -i HEAD~3", "git-history"],
     ["git reset --hard", "git-history"],
     ["git reset HEAD~1", "git-history"],
@@ -142,6 +145,7 @@ describe("command gate: git", () => {
     expect(f.map((x) => x.id)).toEqual([id]);
     expect(f[0]?.decision).toBe("ask");
     expect(f[0]?.reason).toMatch(/push|history|untracked/);
+    if (id === "git-commit") expect(f[0]?.reason).toMatch(/only with your yes/);
   });
 
   it("says why for a push and a force push", () => {
@@ -153,7 +157,8 @@ describe("command gate: git", () => {
 
   it.each([
     "git status",
-    "git commit -m x",
+    "git commit --dry-run -m x",
+    "git add -A",
     "git reset",
     "git reset HEAD src/project.v",
     "git rebase --abort",

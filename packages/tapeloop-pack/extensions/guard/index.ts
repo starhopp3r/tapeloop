@@ -3,8 +3,9 @@
 // - Protected paths and evidence: edits with the edit and write tools, and the writes and deletes
 //   the guard can read in a shell command, are checked against the template's protected rules
 //   (data/templates.json) and TapeLoop's evidence files. Rules block outright or ask.
-// - The command gate: the agent's shell commands are asked about before pushes, history rewrites,
-//   gh writes, sudo, package installs, Docker deletions, and writes or deletes outside the project.
+// - The command gate: the agent's shell commands are asked about before commits (the dialog lists
+//   the files the commit would take), pushes, history rewrites, gh writes, sudo, package installs,
+//   Docker deletions, and writes or deletes outside the project.
 // - Without a UI (print and JSON modes) every ask is blocked, unless the run names it with
 //   --tapeloop-allow.
 // - Tamper detection: a shell command that changes .tapeloop/state.json is undone and reported.
@@ -23,9 +24,11 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import {
   type AllowList,
-  analyzeCommand,
+  analyzeCommandDetailed,
   applyEdits,
   childEnv,
+  commitPreview,
+  commitPreviewLines,
   compileRules,
   defaultScratchDirs,
   detectProject,
@@ -227,6 +230,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     findings: Finding[],
     ctx: ExtensionContext,
     subject: string,
+    details: readonly string[] = [],
   ): Promise<ToolCallEventResult | undefined> {
     if (findings.length === 0) return undefined;
     const blocks = findings.filter((f) => f.decision === "block");
@@ -257,6 +261,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
         reason: [
           `TapeLoop guard blocked this: it needs the user's confirmation, and this run (${ctx.mode} mode) has no one to ask.`,
           ...findings.map(line),
+          ...details,
           ...extra,
           `To permit it in an automated run, start TapeLoop with --${ALLOW_FLAG} ${ids.join(",")}.`,
         ].join("\n"),
@@ -267,6 +272,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       [
         subject,
         "",
+        ...(details.length > 0 ? [...details, ""] : []),
         ...findings.map((f) => `• ${f.reason} (${f.detail}) [${f.id}]`),
         "",
         "The agent proposed this. The guard is a safety net, not a security boundary.",
@@ -327,7 +333,12 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     if (event.toolName === "bash") {
       const command = typeof input.command === "string" ? input.command : "";
       const { gctx, inProject } = contextFor(ctx.cwd);
-      const result = await gate(analyzeCommand(command, gctx, ctx.cwd), ctx, command);
+      const { findings, gitOps } = analyzeCommandDetailed(command, gctx, ctx.cwd);
+      // A commit's dialog lists the files it would take, read from git before it runs.
+      const details = findings.some((f) => f.id === "git-commit" && f.decision === "ask")
+        ? commitPreviewLines(commitPreview(gitOps))
+        : [];
+      const result = await gate(findings, ctx, command, details);
       if (result?.block) return result;
       if (inProject) {
         const root = gctx.projectRoot;

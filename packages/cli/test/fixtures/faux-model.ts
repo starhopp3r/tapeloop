@@ -2,6 +2,7 @@
 // TAPELOOP_TEST_BASH_CMD: the first reply is a bash tool call running that command.
 // TAPELOOP_TEST_TOOL: the first reply calls that tool with no arguments (after the bash call).
 // TAPELOOP_TEST_LOG: each session_start appends "mode=<mode> hasUI=<bool>".
+// TAPELOOP_TEST_PROMPT_LOG: each user prompt that starts a run is appended as one JSON line.
 import { appendFileSync } from "node:fs";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -22,6 +23,12 @@ export default function fauxModel(pi: ExtensionAPI) {
   for (let i = 0; i < 20; i++) steps.push(() => fauxAssistantMessage("pong from faux model"));
   faux.setResponses(steps);
   pi.registerProvider(faux.provider);
+
+  pi.on("before_agent_start", async (event) => {
+    const log = process.env.TAPELOOP_TEST_PROMPT_LOG;
+    if (log && event.messageType === "user")
+      appendFileSync(log, `${JSON.stringify(event.prompt)}\n`);
+  });
 
   pi.on("session_start", async (_event, ctx) => {
     const log = process.env.TAPELOOP_TEST_LOG;

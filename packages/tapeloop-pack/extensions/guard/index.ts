@@ -1,4 +1,504 @@
-// Guard for the destructive-command rule in CLAUDE.md. Stub: built in a later session.
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+// The guard: a safety net against the model's mistakes, not a security boundary (docs/security.md).
+//
+// - Protected paths and evidence: edits with the edit and write tools, and the writes and deletes
+//   the guard can read in a shell command, are checked against the template's protected rules
+//   (data/templates.json) and TapeLoop's evidence files. Rules block outright or ask.
+// - The command gate: the agent's shell commands are asked about before pushes, history rewrites,
+//   gh writes, sudo, package installs, Docker deletions, and writes or deletes outside the project.
+// - Without a UI (print and JSON modes) every ask is blocked, unless the run names it with
+//   --tapeloop-allow.
+// - Tamper detection: a shell command that changes .tapeloop/state.json is undone and reported.
+// - Child environment: the agent's shell gets the user's own PI_TELEMETRY and PI_SKIP_VERSION_CHECK.
+// - After an edit to src/ or info.yaml, the project model's invariants are reported to the model.
+// - The domain prompt (prompt.ts) and the evidence check on claims (claims.ts).
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  createBashToolDefinition,
+  type ExtensionAPI,
+  type ExtensionContext,
+  type ToolCallEventResult,
+} from "@earendil-works/pi-coding-agent";
+import {
+  type AllowList,
+  analyzeCommand,
+  applyEdits,
+  childEnv,
+  compileRules,
+  defaultScratchDirs,
+  detectProject,
+  type Finding,
+  fileChangeFindings,
+  type GuardContext,
+  launchEnvRecorded,
+  loadTemplates,
+  parseAllowList,
+  parseInfoYaml,
+  projectInvariants,
+  type Template,
+  toolDirs,
+  writeFileAtomic,
+} from "@tapeloop/shared";
+import {
+  PROJECT_CHANGED,
+  type ProjectChangedEvent,
+  type ProjectModel,
+  projectModel,
+} from "../core/project.ts";
+import { flowView } from "../ui/flow.ts";
+import { correctClaims, findClaims } from "./claims.ts";
+import { FIXED_SECTION, fixedPrompt, PROJECT_SECTION, projectPrompt } from "./prompt.ts";
 
-export default function guard(_pi: ExtensionAPI) {}
+export const ALLOW_FLAG = "tapeloop-allow";
+export const EVIDENCE_MESSAGE = "tapeloop-evidence";
+
+export interface GuardDeps {
+  templates?: readonly Template[];
+  home?: string;
+  /** Directories outside the project where writing is allowed: ~/.tapeloop/tools. */
+  managedDirs?: string[];
+  scratchDirs?: string[];
+  model?: ProjectModel;
+}
+
+interface Snapshot {
+  root: string;
+  state?: string;
+  evidence: string;
+  design?: string;
+  writes: number;
+  toolsRunning: number;
+}
+
+const STATE = join(".tapeloop", "state.json");
+
+function readText(path: string): string | undefined {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Names, sizes and times of every file under the given directories. */
+function listing(root: string, dirs: string[]): string {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    let entries: import("node:fs").Dirent[];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else {
+        try {
+          const st = statSync(p);
+          out.push(`${relative(root, p)}:${st.size}:${st.mtimeMs}`);
+        } catch {
+          // Gone meanwhile.
+        }
+      }
+    }
+  };
+  for (const d of dirs) walk(join(root, d));
+  return out.sort().join("\n");
+}
+
+/** A digest of info.yaml and src/, to notice a shell command that changed the design. */
+function designDigest(root: string): string {
+  const h = createHash("sha256");
+  h.update(readText(join(root, "info.yaml")) ?? "");
+  const walk = (dir: string) => {
+    let entries: import("node:fs").Dirent[];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      );
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else {
+        h.update(p);
+        h.update(readText(p) ?? "");
+      }
+    }
+  };
+  walk(join(root, "src"));
+  return h.digest("hex");
+}
+
+function textOf(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((c) =>
+      c && typeof c === "object" && (c as { type?: string }).type === "text"
+        ? String((c as { text?: unknown }).text ?? "")
+        : "",
+    )
+    .join("\n");
+}
+
+export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
+  const home = deps.home ?? homedir();
+  const managedDirs = deps.managedDirs ?? [toolDirs(home).tools];
+  const scratchDirs = deps.scratchDirs ?? defaultScratchDirs();
+  let templates = deps.templates;
+  const registry = () => {
+    templates ??= loadTemplates();
+    return templates;
+  };
+  const model = deps.model ?? projectModel(pi.events);
+  let allow: AllowList | undefined;
+  const pending = new Map<string, Snapshot>();
+  const evidenceWrites = new Map<string, number>();
+  let toolsRunning = 0;
+  let lastReply = "";
+  let checkedReply = "";
+  const sessionNotes: string[] = [];
+
+  pi.registerFlag(ALLOW_FLAG, {
+    description:
+      "Comma-separated guard actions this run may take without asking, for print and JSON modes, e.g. git-push. See docs/security.md.",
+    type: "string",
+  });
+
+  const allowList = (): AllowList => {
+    if (!allow) {
+      const value = pi.getFlag(ALLOW_FLAG);
+      allow = parseAllowList(typeof value === "string" ? value : undefined, registry());
+    }
+    return allow;
+  };
+
+  pi.events.on(PROJECT_CHANGED, (data) => {
+    const e = data as ProjectChangedEvent;
+    if (e.reason === "recorded") evidenceWrites.set(e.root, (evidenceWrites.get(e.root) ?? 0) + 1);
+  });
+
+  /** The guard's view of the working directory: project root, rules and allowed places. */
+  function contextFor(cwd: string): {
+    gctx: GuardContext;
+    inProject: boolean;
+    template?: Template;
+    top?: string;
+  } {
+    const identity = detectProject(cwd, registry());
+    const inProject = identity.isTinyTapeout;
+    let top: string | undefined;
+    if (inProject) {
+      const info = readText(join(identity.root, "info.yaml"));
+      top = info ? parseInfoYaml(info).info?.project.topModule : undefined;
+    }
+    // Outside a project the working directory stands in for it, except the home directory or the
+    // file system root, which would make everything "inside".
+    const root = inProject ? identity.root : cwd;
+    const tooBroad =
+      !inProject &&
+      (resolve(root) === resolve(home) ||
+        resolve(home).startsWith(resolve(root) + sep) ||
+        resolve(root) === sep);
+    const gctx: GuardContext = {
+      projectRoot: tooBroad ? join(home, ".tapeloop", "no-project") : root,
+      home,
+      managedDirs,
+      scratchDirs,
+      rules: compileRules(inProject ? identity.template : undefined, top),
+    };
+    return {
+      gctx,
+      inProject,
+      ...(identity.template ? { template: identity.template } : {}),
+      ...(top ? { top } : {}),
+    };
+  }
+
+  const line = (f: Finding) => `- [${f.id}] ${f.reason} (${f.detail})`;
+
+  async function gate(
+    findings: Finding[],
+    ctx: ExtensionContext,
+    subject: string,
+  ): Promise<ToolCallEventResult | undefined> {
+    if (findings.length === 0) return undefined;
+    const blocks = findings.filter((f) => f.decision === "block");
+    if (blocks.length > 0) {
+      const reason = ["TapeLoop guard blocked this.", ...blocks.map(line)].join("\n");
+      if (ctx.hasUI)
+        ctx.ui.notify(
+          `Guard blocked: ${blocks.map((b) => `${b.id} (${b.detail})`).join(", ")}`,
+          "warning",
+        );
+      return { block: true, reason };
+    }
+    const ids = [...new Set(findings.map((f) => f.id))];
+    const list = allowList();
+    if (ids.every((id) => list.ids.has(id))) {
+      const note = `tapeloop guard: allowed by --${ALLOW_FLAG} (${ids.join(", ")}): ${subject}`;
+      if (ctx.hasUI) ctx.ui.notify(note, "info");
+      else process.stderr.write(`${note}\n`);
+      return undefined;
+    }
+    if (!ctx.hasUI) {
+      const extra =
+        list.errors.length > 0
+          ? [`The --${ALLOW_FLAG} value was refused: ${list.errors.join(" ")}`]
+          : [];
+      return {
+        block: true,
+        reason: [
+          `TapeLoop guard blocked this: it needs the user's confirmation, and this run (${ctx.mode} mode) has no one to ask.`,
+          ...findings.map(line),
+          ...extra,
+          `To permit it in an automated run, start TapeLoop with --${ALLOW_FLAG} ${ids.join(",")}.`,
+        ].join("\n"),
+      };
+    }
+    const ok = await ctx.ui.confirm(
+      "TapeLoop guard: allow this?",
+      [
+        subject,
+        "",
+        ...findings.map((f) => `• ${f.reason} (${f.detail}) [${f.id}]`),
+        "",
+        "The agent proposed this. The guard is a safety net, not a security boundary.",
+      ].join("\n"),
+    );
+    if (ok) return undefined;
+    return {
+      block: true,
+      reason: ["TapeLoop guard: the user declined this.", ...findings.map(line)].join("\n"),
+    };
+  }
+
+  function pathOf(ctx: ExtensionContext, raw: unknown): string | undefined {
+    if (typeof raw !== "string" || raw === "") return undefined;
+    let p = raw.startsWith("@") ? raw.slice(1) : raw;
+    if (p === "~" || p.startsWith("~/")) p = join(home, p.slice(1));
+    return isAbsolute(p) ? p : resolve(ctx.cwd, p);
+  }
+
+  pi.on("session_start", async (_event, ctx) => {
+    allow = undefined;
+    const list = allowList();
+    if (list.errors.length > 0) {
+      const message = `tapeloop guard: --${ALLOW_FLAG} refused, so nothing is allowed without asking: ${list.errors.join(" ")}`;
+      if (ctx.hasUI) ctx.ui.notify(message, "error");
+      else process.stderr.write(`${message}\n`);
+    }
+  });
+
+  pi.on("tool_execution_start", (event) => {
+    if (event.toolName.startsWith("tt_")) toolsRunning++;
+  });
+  pi.on("tool_execution_end", (event) => {
+    if (event.toolName.startsWith("tt_")) toolsRunning = Math.max(0, toolsRunning - 1);
+  });
+
+  pi.on("tool_call", async (event, ctx) => {
+    const input = event.input as Record<string, unknown>;
+    if (event.toolName === "edit" || event.toolName === "write") {
+      const path = pathOf(ctx, input.path);
+      if (!path) return undefined;
+      const { gctx } = contextFor(ctx.cwd);
+      const before = readText(path);
+      let after: string | undefined;
+      if (event.toolName === "write")
+        after = typeof input.content === "string" ? input.content : undefined;
+      else {
+        const edits = Array.isArray(input.edits)
+          ? (input.edits as { oldText: string; newText: string }[])
+          : typeof input.oldText === "string" && typeof input.newText === "string"
+            ? [{ oldText: input.oldText, newText: input.newText }]
+            : [];
+        after = before === undefined ? undefined : applyEdits(before, edits);
+      }
+      const findings = fileChangeFindings(gctx, path, before, after);
+      return gate(findings, ctx, `${event.toolName} ${relative(ctx.cwd, path) || path}`);
+    }
+    if (event.toolName === "bash") {
+      const command = typeof input.command === "string" ? input.command : "";
+      const { gctx, inProject } = contextFor(ctx.cwd);
+      const result = await gate(analyzeCommand(command, gctx, ctx.cwd), ctx, command);
+      if (result?.block) return result;
+      if (inProject) {
+        const root = gctx.projectRoot;
+        pending.set(event.toolCallId, {
+          root,
+          ...(readText(join(root, STATE)) !== undefined
+            ? { state: readText(join(root, STATE)) as string }
+            : {}),
+          evidence: listing(root, [join(".tapeloop", "runs"), join(".tapeloop", "ci")]),
+          design: designDigest(root),
+          writes: evidenceWrites.get(root) ?? 0,
+          toolsRunning,
+        });
+      }
+      return undefined;
+    }
+    return undefined;
+  });
+
+  /** The invariants, as a short message for the model. */
+  function invariantsMessage(cwd: string): string | undefined {
+    const { inProject, template } = contextFor(cwd);
+    if (!inProject || !template) return undefined;
+    const root = detectProject(cwd, registry()).root;
+    const inv = projectInvariants(root, template);
+    if (inv.problems.length === 0) {
+      const what =
+        template.kind === "analog"
+          ? "top module, ports and file names"
+          : "top module, source_files and ports";
+      return `TapeLoop checks after this edit: ${what} OK (${inv.topModule ?? "?"}, ${inv.sources.length} source file${inv.sources.length === 1 ? "" : "s"}).`;
+    }
+    const shown = inv.problems.slice(0, 6).map((p) => `- ${p.severity}: ${p.message}`);
+    const more =
+      inv.problems.length > 6
+        ? [`- and ${inv.problems.length - 6} more (tt_status shows the stages they affect)`]
+        : [];
+    return ["TapeLoop checks after this edit:", ...shown, ...more].join("\n");
+  }
+
+  pi.on("tool_result", async (event, ctx) => {
+    const input = event.input as Record<string, unknown>;
+    const notes: string[] = [];
+    if ((event.toolName === "edit" || event.toolName === "write") && !event.isError) {
+      const path = pathOf(ctx, input.path);
+      const identity = path ? detectProject(ctx.cwd, registry()) : undefined;
+      if (path && identity?.isTinyTapeout) {
+        const rel = relative(identity.root, path).split(sep).join("/");
+        if (rel === "info.yaml" || rel.startsWith("src/")) {
+          const msg = invariantsMessage(ctx.cwd);
+          if (msg) notes.push(msg);
+        }
+      }
+    }
+    if (event.toolName === "bash") {
+      const snap = pending.get(event.toolCallId);
+      pending.delete(event.toolCallId);
+      if (snap) {
+        const quiet =
+          (evidenceWrites.get(snap.root) ?? 0) === snap.writes &&
+          snap.toolsRunning === 0 &&
+          toolsRunning === 0;
+        const statePath = join(snap.root, STATE);
+        const now = readText(statePath);
+        if (quiet && now !== snap.state) {
+          if (snap.state === undefined) rmSync(statePath, { force: true });
+          else writeFileAtomic(statePath, snap.state);
+          const msg =
+            "TapeLoop guard: this command changed .tapeloop/state.json, which only TapeLoop's tools may write. TapeLoop put its last copy back; the change is not evidence. Run the stage's tt_ tool to record a result.";
+          notes.push(msg);
+          sessionNotes.push(
+            `A shell command changed .tapeloop/state.json at ${new Date().toISOString().slice(11, 16)}; TapeLoop restored it.`,
+          );
+          if (ctx.hasUI)
+            ctx.ui.notify(
+              "Guard: a shell command changed .tapeloop/state.json; TapeLoop restored it.",
+              "warning",
+            );
+        }
+        const evidence = listing(snap.root, [join(".tapeloop", "runs"), join(".tapeloop", "ci")]);
+        if (quiet && evidence !== snap.evidence) {
+          notes.push(
+            "TapeLoop guard: this command changed files in .tapeloop/runs/ or .tapeloop/ci/, which only TapeLoop's tools may write. The guard cannot put them back; logs and reports there may no longer match the recorded results.",
+          );
+          sessionNotes.push("A shell command changed files in .tapeloop/runs/ or .tapeloop/ci/.");
+          if (ctx.hasUI)
+            ctx.ui.notify(
+              "Guard: a shell command changed TapeLoop's run or CI evidence files.",
+              "warning",
+            );
+        }
+        if (snap.design !== undefined && designDigest(snap.root) !== snap.design) {
+          const msg = invariantsMessage(ctx.cwd);
+          if (msg) notes.push(msg);
+        }
+      }
+    }
+    if (notes.length === 0) return undefined;
+    return { content: [...event.content, { type: "text" as const, text: notes.join("\n\n") }] };
+  });
+
+  // The domain prompt: the fixed part and the project's state, as named sections Pi patches in.
+  pi.on("before_agent_start", async (event, ctx) => {
+    const sections = event.systemPromptOptions.sections as Record<
+      string,
+      string | null | undefined
+    >;
+    sections[FIXED_SECTION] = fixedPrompt();
+    const extra: string[] = [];
+    const list = allowList();
+    if (list.ids.size > 0)
+      extra.push(`Automation allow-list for this run: ${[...list.ids].join(", ")}.`);
+    extra.push(...sessionNotes.slice(-3));
+    sections[PROJECT_SECTION] = projectPrompt(flowView(model.status(ctx.cwd)), extra);
+    if (event.messageType === "user") checkedReply = "";
+  });
+
+  // The evidence check on claims, at the last moment Pi lets an extension add to the run.
+  pi.on("message_end", async (event) => {
+    const message = event.message as { role?: string; content?: unknown };
+    if (message.role === "assistant") lastReply = textOf(message.content);
+  });
+
+  pi.on("agent_before_settle", async (event, ctx) => {
+    if (!lastReply || lastReply === checkedReply) return undefined;
+    checkedReply = lastReply;
+    const view = flowView(model.status(ctx.cwd));
+    if (!view.inProject) return undefined;
+    const correction = correctClaims(
+      findClaims(
+        lastReply,
+        view.stages.map((s) => s.id),
+      ),
+      view,
+    );
+    if (!correction) return undefined;
+    return {
+      entries: [
+        ...event.entries,
+        {
+          type: "custom_message" as const,
+          customType: EVIDENCE_MESSAGE,
+          content: correction,
+          display: true,
+        },
+      ],
+      continue: true,
+    };
+  });
+
+  // The agent's shell gets the user's own PI_TELEMETRY and PI_SKIP_VERSION_CHECK (guard/env.ts).
+  // Only needed under the launcher, which records them; plain Pi keeps its own bash tool.
+  if (launchEnvRecorded()) {
+    const base = createBashToolDefinition(process.cwd());
+    pi.registerTool({
+      ...base,
+      async execute(id, params, signal, onUpdate, ctx) {
+        const settings = pi.getSettings() as { shellCommandPrefix?: string; shellPath?: string };
+        const tool = createBashToolDefinition(ctx.cwd, {
+          ...(settings.shellCommandPrefix ? { commandPrefix: settings.shellCommandPrefix } : {}),
+          ...(settings.shellPath ? { shellPath: settings.shellPath } : {}),
+          spawnHook: (c) => ({ ...c, env: childEnv(c.env) }),
+        });
+        return tool.execute(id, params, signal, onUpdate, ctx);
+      },
+    });
+  }
+
+  return { contextFor, allowList, gate };
+}
+
+export default function guard(pi: ExtensionAPI) {
+  createGuard(pi);
+}

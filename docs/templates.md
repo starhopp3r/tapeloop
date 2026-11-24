@@ -293,7 +293,7 @@ PDK `gf180mcuD`, shuttle `ttgf26c`, LibreLane `3.0.14`.
 
 ## Local hardening (https://tinytapeout.com/guides/local-hardening/)
 
-For the digital templates. The page sets `PDK_ROOT`, `PDK` and `LIBRELANE_TAG` per PDK: sky130A with `3.0.14`, gf180mcuD with `3.0.14`, and ihp-sg13cmos5l with `3.1.0.dev4` ("IHP SG13CMOS5L requires LibreLane 3.1.0.dev4 or newer"). It says these "may change in the future" and points to tt-gds-action's `librelane-version`. Commands:
+For the digital templates. The page asks for Python 3.11 or newer; TapeLoop accepts only 3.11 or 3.12, because tt-support-tools' `requirements.txt` pins `numpy==1.26.4`, which has no wheels after 3.12 (ADR 0004). The page sets `PDK_ROOT`, `PDK` and `LIBRELANE_TAG` per PDK: sky130A with `3.0.14`, gf180mcuD with `3.0.14`, and ihp-sg13cmos5l with `3.1.0.dev4` ("IHP SG13CMOS5L requires LibreLane 3.1.0.dev4 or newer"). It says these "may change in the future" and points to tt-gds-action's `librelane-version`. Commands:
 
 - `pip install librelane==$LIBRELANE_TAG`
 - `./tt/tt_tool.py --pdk $PDK --create-user-config`, then `./tt/tt_tool.py --pdk $PDK --harden`, then `./tt/tt_tool.py --pdk $PDK --print-warnings`
@@ -315,6 +315,7 @@ Two more facts from those hardens (ADR 0004): tt-support-tools refuses to load a
 | `pdk` | `data/versions.json` | `pdk:` in `.github/workflows/gds.yaml` |
 | `librelane` | `data/versions.json` | tt-gds-action's `librelane-version` default at the shuttle ref for that PDK; `null` when the workflows install none |
 | `precheckPdk` | `data/versions.json` | `PDK_VERSION` for the template's PDK in tt-gds-action's `precheck/action.yml` at the shuttle ref |
+| `simulation` | `data/versions.json` | TapeLoop's own choice, not a template value: the base image (by digest) and Icarus Verilog package of the container TapeLoop runs cocotb tests in when Icarus Verilog is not installed (ADR 0004) |
 | `gateLevelNetlist` | `data/templates.json` | The local hardening guide's gate-level test tab for the PDK (`final/pnl` for SKY and GF, `final/nl` for IHP), confirmed by real hardens |
 | `tiles.allowed`, `tiles.default` | `data/templates.json` | The `tiles` line and its comment in `info.yaml` |
 | `placeholderTopModule` | `data/templates.json` | `top_module` in `info.yaml` |

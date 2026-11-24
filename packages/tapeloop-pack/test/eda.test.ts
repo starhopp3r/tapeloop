@@ -271,7 +271,7 @@ describe("setup before a tool runs", () => {
 
   it("with a UI, shows the exact commands and runs them only after the user agrees", async () => {
     const fixed = { done: false };
-    const run = async (command: string, args: string[]): Promise<RunResult> => {
+    const run = async (command: string): Promise<RunResult> => {
       if (command === "iverilog")
         return fixed.done
           ? { code: 0, stdout: "Icarus Verilog version 12.0\n", stderr: "" }

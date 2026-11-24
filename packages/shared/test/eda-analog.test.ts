@@ -179,7 +179,8 @@ describe("tt_analog_check", () => {
       return b;
     };
     const xy = Buffer.alloc(40);
-    [0, 0, 1000, 0, 1000, 1000, 0, 1000, 0, 0].forEach((v, k) => xy.writeInt32BE(v, k * 4));
+    for (const [k, v] of [0, 0, 1000, 0, 1000, 1000, 0, 1000, 0, 0].entries())
+      xy.writeInt32BE(v, k * 4);
     const shape = Buffer.concat([
       rec(0x08, 0, Buffer.alloc(0)),
       rec(0x0d, 2, i16(72)),

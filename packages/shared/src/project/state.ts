@@ -45,6 +45,10 @@ export interface Evidence {
   job?: string;
   runUrl?: string;
   commit?: string;
+  /** CI results: GitHub's run id, run attempt and job id, which identify the result exactly. */
+  runId?: number;
+  attempt?: number;
+  jobId?: number;
 }
 
 export interface StageRecord {
@@ -343,6 +347,8 @@ export interface RecordOptions {
   inputs?: InputFingerprint;
   /** Run ids; defaults to a time-and-random id. */
   newId?: () => string;
+  /** When the result was produced, if not now: a CI job's start and finish (ISO 8601). */
+  times?: { startedAt: string; finishedAt: string };
 }
 
 function newRecordId(now: Date): string {
@@ -444,8 +450,8 @@ export function recordStage(
     stage: stage.id,
     source,
     result: passed ? "passed" : "failed",
-    startedAt: now.toISOString(),
-    finishedAt: now.toISOString(),
+    startedAt: options.times?.startedAt ?? now.toISOString(),
+    finishedAt: options.times?.finishedAt ?? now.toISOString(),
     inputs: currentInputs(identity, stage, options.inputs),
     evidence,
   });

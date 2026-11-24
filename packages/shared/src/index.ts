@@ -1,3 +1,15 @@
+export * from "./ci/artifacts.js";
+export * from "./ci/check.js";
+export * from "./ci/evidence.js";
+export * from "./ci/gh.js";
+export * from "./ci/git.js";
+export * from "./ci/logs.js";
+export * from "./ci/recover.js";
+export * from "./ci/recoveries.js";
+export * from "./ci/runs.js";
+export * from "./ci/setup.js";
+export * from "./ci/viewer.js";
+export * from "./ci/watch.js";
 export { dataDir } from "./data.js";
 export * from "./eda/analog.js";
 export * from "./eda/digital.js";
@@ -58,7 +70,9 @@ export {
   workflowFacts,
 } from "./project/detect.js";
 export {
+  commitSource,
   digest,
+  type FileSource,
   Fingerprinter,
   fingerprintChanges,
   type InputFingerprint,

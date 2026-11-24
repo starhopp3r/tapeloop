@@ -87,3 +87,7 @@ A read-only sub-agent runs in the project, and its parent appends the sub-agent'
 ### 2026-11-25 (second revision): the skip names one directory
 
 The owner found the first fix too broad: skipping every folder named `*-subagents` let a sub-agent change any such folder unnoticed. The parent now passes the one log directory it made for the run, `<project>/.tapeloop/runs/<run>-subagents`, to each task as `TAPELOOP_SUBAGENT_LOG_DIR`, and the guard skips that exact directory, compared by real path, and nothing else. Tests: the run's own directory is skipped; another folder with a matching name is still reported (the test fails against the broad rule); a sub-agent with no directory named watches everything; the parent passes the exact directory.
+
+### 2026-11-25 (third revision): implementers only where files do not overlap
+
+`implement-spec` no longer starts implementers by default (ADR 0008, Amendments, third revision): a Tiny Tapeout design usually lives in one top module and one test module, and in the Batch B runs two implementers on items in the same file meant two waves, squash merges and four commit dialogs for what one context built with one. Implementers run only when the ready items touch different files and the project is in full process or the user asks. The `subagent` tool, the roles, the working copies and the merge gates are unchanged; reviewers, designers and researchers are used as before.

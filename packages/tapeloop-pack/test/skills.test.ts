@@ -9,8 +9,10 @@ import { readAliases } from "../extensions/ui/aliases.ts";
 import {
   checkSkills,
   DEFAULT_PATHS,
+  MAX_BODY_WORDS,
   nameProblems,
   parseSkillMap,
+  parseVocabulary,
   piCommands,
   registeredTools,
   type SkillsCheckPaths,
@@ -73,6 +75,22 @@ describe("the shipped skills", () => {
       "question",
     ]) {
       expect(tools).toContain(t);
+    }
+  });
+
+  it("take the vocabulary to avoid from docs/skill-voice.md", () => {
+    const terms = parseVocabulary(readFileSync(DEFAULT_PATHS.skillVoice, "utf8"));
+    for (const t of ["seam", "tracer bullet", "vertical slice", "fixed point", "adapter"]) {
+      expect(terms).toContain(t);
+    }
+    // Only the first column of the Vocabulary table: the replacements are not banned.
+    expect(terms).not.toContain("base commit");
+  });
+
+  it("link the shared settings from every user skill except the one that writes them", () => {
+    for (const s of result.skills.filter((x) => x.userInvoked && x.name !== "setup-tapeloop")) {
+      const text = readFileSync(join(s.dir, "SKILL.md"), "utf8");
+      expect(text, s.name).toContain("](../setup-tapeloop/SETTINGS.md)");
     }
   });
 
@@ -248,6 +266,47 @@ describe("the check catches", () => {
     );
     expect(problems()).toMatch(/\/compact is a command built into the pinned Pi version/);
     expect(problems()).not.toMatch(/\/beta is a command built into/);
+  });
+
+  it("a software term in the body or description, but not in the upstream metadata", () => {
+    writeFileSync(
+      join(paths.skillsDir, "alpha", "SKILL.md"),
+      fm("alpha")
+        .replace("description: A test skill.", "description: Find the test seam.")
+        .replace("upstream-skill: grilling", "upstream-skill: codebase-design") +
+        "Build a vertical slice. Review since the fixed point.\n",
+    );
+    const p = problems();
+    expect(p).toMatch(/alpha\/SKILL.md:3: "seam" is a software term/);
+    expect(p).toMatch(/"vertical slice" is a software term/);
+    expect(p).toMatch(/"fixed point" is a software term/);
+    expect(p).not.toMatch(/"codebase" is a software term/);
+  });
+
+  it("a user skill that repeats the settings instead of linking them", () => {
+    skill("setup-tapeloop", "Writes docs/agents/tapeloop.md.");
+    writeFileSync(join(paths.skillsDir, "setup-tapeloop", "SETTINGS.md"), "# Settings\n");
+    skill("alpha", "Read docs/agents/tapeloop.md first.");
+    const p = problems();
+    expect(p).toMatch(/beta\/SKILL.md: link the shared settings/);
+    expect(p).toMatch(/alpha\/SKILL.md:\d+: only setup-tapeloop names docs\/agents\/tapeloop.md/);
+    expect(p).not.toMatch(/setup-tapeloop\/SKILL.md:\d+: only setup-tapeloop names/);
+
+    skill(
+      "beta",
+      "See [SETTINGS.md](../setup-tapeloop/SETTINGS.md).",
+      "disable-model-invocation: true\n",
+    );
+    expect(problems()).not.toMatch(/beta\/SKILL.md: link the shared settings/);
+    rmSync(join(paths.skillsDir, "setup-tapeloop", "SETTINGS.md"));
+    expect(problems()).toMatch(/setup-tapeloop\/SETTINGS.md: missing/);
+  });
+
+  it("a SKILL.md body that is too long", () => {
+    skill("alpha", "word ".repeat(MAX_BODY_WORDS + 1));
+    expect(problems()).toMatch(/alpha\/SKILL.md: the body has 1501 words/);
+    skill("alpha", "word ".repeat(MAX_BODY_WORDS));
+    expect(problems()).not.toMatch(/the body has/);
   });
 
   it("a ported row with no skill", () => {

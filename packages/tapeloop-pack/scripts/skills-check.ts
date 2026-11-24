@@ -16,6 +16,9 @@
 // - Template code: no line of a template's code files is copied into a skill, and no code block
 //   holds Verilog, cocotb, test Makefile or info.yaml code. Skills tell the agent to read the
 //   project's own files instead (CLAUDE.md, "Skills never quote template code").
+// - Voice (docs/skill-voice.md): no software term from the guide's Vocabulary table; every
+//   user-invoked skill links the shared settings file (setup-tapeloop/SETTINGS.md), and only
+//   setup-tapeloop names the settings file's path; a SKILL.md body is at most MAX_BODY_WORDS.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,6 +42,7 @@ export interface SkillsCheckPaths {
   aliasesFile: string;
   templateFixtures: string;
   piDir: string;
+  skillVoice: string;
 }
 
 export const DEFAULT_PATHS: SkillsCheckPaths = {
@@ -48,7 +52,16 @@ export const DEFAULT_PATHS: SkillsCheckPaths = {
   aliasesFile: join(PACK_DIR, "extensions", "ui", "skill-aliases.json"),
   templateFixtures: join(REPO_DIR, "packages", "shared", "test", "fixtures", "templates"),
   piDir: join(REPO_DIR, "node_modules", "@earendil-works", "pi-coding-agent"),
+  skillVoice: join(REPO_DIR, "docs", "skill-voice.md"),
 };
+
+/** The shared settings file every user-invoked skill links (docs/skill-voice.md). */
+export const SETTINGS_SKILL = "setup-tapeloop";
+export const SETTINGS_FILE = "SETTINGS.md";
+/** The per-project settings file's path; only SETTINGS_SKILL names it. */
+export const PROJECT_SETTINGS_PATH = "docs/agents/tapeloop.md";
+/** The most words a SKILL.md body may have (docs/skill-voice.md, "Length and shape"). */
+export const MAX_BODY_WORDS = 1500;
 
 /** The Agent Skills specification's frontmatter fields (Pi docs/skills.md). */
 const SPEC_FIELDS = [
@@ -154,6 +167,25 @@ export function piCommands(piDir: string): Set<string> {
   for (const m of js.matchAll(/name: "([a-z-]+)"/g)) names.add(m[1] as string);
   return names;
 }
+
+/**
+ * The software terms docs/skill-voice.md replaces: the backticked terms in the first column of the
+ * table under its "## Vocabulary" heading.
+ */
+export function parseVocabulary(text: string): string[] {
+  const terms: string[] = [];
+  let inSection = false;
+  for (const line of text.split("\n")) {
+    if (/^## /.test(line)) inSection = /^## Vocabulary\b/.test(line);
+    if (!inSection) continue;
+    const cell = /^\|([^|]*)\|/.exec(line);
+    if (!cell) continue;
+    for (const m of (cell[1] as string).matchAll(/`([^`]+)`/g)) terms.push(m[1] as string);
+  }
+  return terms;
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -325,6 +357,27 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
   }
   const installed = new Map(skills.map((s) => [s.name, s]));
 
+  // Voice: the shared settings file.
+  const settingsDir = join(paths.skillsDir, SETTINGS_SKILL);
+  const settingsFile = join(settingsDir, SETTINGS_FILE);
+  if (installed.has(SETTINGS_SKILL)) {
+    if (!existsSync(settingsFile)) problems.push(`${rel(settingsFile)}: missing`);
+    for (const s of skills.filter((x) => x.userInvoked && x.name !== SETTINGS_SKILL)) {
+      const text = readFileSync(join(s.dir, "SKILL.md"), "utf8");
+      if (!text.includes(`](../${SETTINGS_SKILL}/${SETTINGS_FILE})`)) {
+        problems.push(
+          `${rel(join(s.dir, "SKILL.md"))}: link the shared settings, [${SETTINGS_FILE}](../${SETTINGS_SKILL}/${SETTINGS_FILE}), instead of repeating them`,
+        );
+      }
+    }
+  }
+  const vocabulary = existsSync(paths.skillVoice)
+    ? parseVocabulary(readFileSync(paths.skillVoice, "utf8"))
+    : [];
+  if (existsSync(paths.skillVoice) && vocabulary.length === 0)
+    problems.push(`${rel(paths.skillVoice)}: no Vocabulary table found`);
+  const vocabRes = vocabulary.map((t) => [t, new RegExp(`\\b${escapeRe(t)}`, "i")] as const);
+
   // Aliases.
   const { aliases, problems: aliasProblems } = readAliases(paths.aliasesFile);
   problems.push(...aliasProblems);
@@ -364,7 +417,32 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
       const lines = text.split("\n");
       const at = (i: number) => `${where}:${i + 1}`;
       const fmEnd = file.endsWith("SKILL.md") ? lines.indexOf("---", 1) : -1;
+      if (file.endsWith("SKILL.md")) {
+        const words = lines
+          .slice(fmEnd + 1)
+          .join(" ")
+          .split(/\s+/)
+          .filter((w) => w !== "").length;
+        if (words > MAX_BODY_WORDS)
+          problems.push(
+            `${where}: the body has ${words} words, more than ${MAX_BODY_WORDS}; move templates or examples into a reference file`,
+          );
+      }
       lines.forEach((line, i) => {
+        // Voice: vocabulary (body and description only, not the upstream metadata) and the
+        // settings file's path.
+        if (i > fmEnd || line.startsWith("description:")) {
+          for (const [term, re] of vocabRes) {
+            if (re.test(line))
+              problems.push(
+                `${at(i)}: "${term}" is a software term; see the Vocabulary in ${rel(paths.skillVoice)}`,
+              );
+          }
+        }
+        if (line.includes(PROJECT_SETTINGS_PATH) && dirname(file) !== settingsDir)
+          problems.push(
+            `${at(i)}: only ${SETTINGS_SKILL} names ${PROJECT_SETTINGS_PATH}; link ../${SETTINGS_SKILL}/${SETTINGS_FILE} instead`,
+          );
         // Tools.
         for (const m of line.matchAll(/\btt_[a-z_]+\b(?![./*])/g)) {
           const t = m[0];

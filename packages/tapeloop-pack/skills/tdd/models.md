@@ -1,6 +1,6 @@
 # What goes on the far side of a pin
 
-A software test mocks at the system boundary. A chip's system boundary is its pins, so the far side of a pin is where a test may put a stand-in.
+A chip's boundary is its pins, so the far side of a pin is the only place a test may put a stand-in.
 
 ## Model at the pins only
 

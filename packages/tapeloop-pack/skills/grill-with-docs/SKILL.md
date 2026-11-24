@@ -21,7 +21,7 @@ Settle the plan for the chip the user wants to build, scaled to its size. A smal
 
 ## Interview
 
-Load the grilling skill (`skill:grilling`) and follow its light or full process. In full process also load the domain-modeling skill (`skill:domain-modeling`) to sharpen terms as they settle.
+Load the grilling skill (`skill:grilling`) and follow its light or full process; every question goes through the `question` tool, as grilling describes. In full process also load the domain-modeling skill (`skill:domain-modeling`) to sharpen terms as they settle.
 
 The plan is settled when every branch below is decided by the user or assumed with a stated reason. Branches that do not apply to this design are assumed away in one line ("no external hardware: none needed").
 

@@ -1,0 +1,194 @@
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	﻿2026-11-24T01:11:42.5282891Z ##[group]Run TinyTapeout/tt-gds-action/viewer@ttsky26d
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5283570Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5336144Z ##[start-action display=Download GDS artifact;id=__TinyTapeout_tt-gds-action.__actions_download-artifact]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5414059Z ##[group]Run actions/download-artifact@v7
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5414386Z with:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5414601Z   name: tt_submission
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5414840Z   merge-multiple: false
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5415110Z   repository: starhopp3r/tapeloop-scratch-2026-11-24
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5415443Z   run-id: 45302743508
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.5415654Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:42.8939996Z Downloading single artifact
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:43.1142690Z Preparing to download the following artifacts:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:43.1143539Z - tt_submission (ID: 14878359641, Size: 291482, Expected Digest: sha256:11f5bdbb26e8c38841e7711ff6be0739e5632bf6480949773dd4706391fe8e3e)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:43.5598761Z Redirecting to blob download url: https://productionresultssa2.blob.core.windows.net/actions-results/50444094-a3c4-416c-8ca8-371e532f0386/workflow-job-run-a2810182-e66a-5129-b6bd-c80874e2c725/artifacts/a6af0e44e710fc652ee9cedf71e70f3e4b8573b2544ca1bf1bfd1d234fbf113f.zip
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:43.5600868Z Starting download of artifact to: /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:43.8805146Z (node:1990) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:43.8807053Z (Use `node --trace-deprecation ...` to show where the warning was created)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0805780Z SHA256 digest of downloaded artifact is 11f5bdbb26e8c38841e7711ff6be0739e5632bf6480949773dd4706391fe8e3e
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0806816Z Artifact download completed successfully.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0807174Z Total of 1 artifact(s) downloaded
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0813300Z Download artifact has finished successfully
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0953574Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_download-artifact;outcome=success;conclusion=success;duration_ms=1561]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0957236Z ##[start-action display=Read PDK information from submission;id=__TinyTapeout_tt-gds-action.__run]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0988828Z ##[group]Run PDK=$(jq -r '.PDK' pdk.json)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0989208Z ^[[36;1mPDK=$(jq -r '.PDK' pdk.json)^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.0989516Z ^[[36;1mecho "PDK=$PDK" >> $GITHUB_ENV^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1010998Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1011319Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1104305Z ##[end-action id=__TinyTapeout_tt-gds-action.__run;outcome=success;conclusion=success;duration_ms=14]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1106438Z ##[start-action display=Download gds_render (png) artifact;id=__TinyTapeout_tt-gds-action.__actions_download-artifact_2]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1153911Z ##[group]Run actions/download-artifact@v7
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1154174Z with:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1154396Z   name: gds_render
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1154595Z   path: gh-pages
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1154796Z   merge-multiple: false
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1155061Z   repository: starhopp3r/tapeloop-scratch-2026-11-24
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1155327Z   run-id: 45302743508
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1155506Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1155670Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.1155851Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.2422812Z Downloading single artifact
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.4550292Z Preparing to download the following artifacts:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.4551536Z - gds_render (ID: 14878284968, Size: 128227, Expected Digest: sha256:954a1d8a83781ee598e8b2a15f458104582f1b9f08ec905fc1f5b694ed801a2a)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.8899060Z Redirecting to blob download url: https://productionresultssa2.blob.core.windows.net/actions-results/50444094-a3c4-416c-8ca8-371e532f0386/workflow-job-run-a2810182-e66a-5129-b6bd-c80874e2c725/artifacts/0e1a954b7b3f8d2236a31cdc1b2300f4a72eac2eb8cf449a0d14714be17507f8.zip
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:44.8901184Z Starting download of artifact to: /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/gh-pages
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.1228072Z (node:2007) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.1229053Z (Use `node --trace-deprecation ...` to show where the warning was created)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2599419Z SHA256 digest of downloaded artifact is 954a1d8a83781ee598e8b2a15f458104582f1b9f08ec905fc1f5b694ed801a2a
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2600328Z Artifact download completed successfully.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2600720Z Total of 1 artifact(s) downloaded
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2606619Z Download artifact has finished successfully
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2700873Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_download-artifact_2;outcome=success;conclusion=success;duration_ms=1159]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2703695Z ##[start-action display=Copy OAS And GDSII;id=__TinyTapeout_tt-gds-action.__run_2]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2720345Z ##[group]Run cp tt_submission/*.gds gh-pages/tinytapeout.gds
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2720729Z ^[[36;1mcp tt_submission/*.gds gh-pages/tinytapeout.gds^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2721044Z ^[[36;1mcp tt_submission/*.oas gh-pages/tinytapeout.oas^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2738344Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2738623Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2738798Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2738987Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2806515Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_2;outcome=success;conclusion=success;duration_ms=10]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2808370Z ##[start-action display=Generate an HTML page that redirects to viewer;id=__TinyTapeout_tt-gds-action.__run_3]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2841331Z ##[group]Run cat << EOF >> gh-pages/index.html
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2841652Z ^[[36;1mcat << EOF >> gh-pages/index.html^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2841900Z ^[[36;1m  <!DOCTYPE html>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2842103Z ^[[36;1m  <html lang="en">^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2842312Z ^[[36;1m  <head>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2842500Z ^[[36;1m    <meta charset="UTF-8">^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2843093Z ^[[36;1m    <meta http-equiv="X-UA-Compatible" content="IE=edge">^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2843508Z ^[[36;1m    <meta name="viewport" content="width=device-width, initial-scale=1.0">^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2843890Z ^[[36;1m    <title>Redirecting to 3D Viewer...</title>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2844170Z ^[[36;1m  </head>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2844354Z ^[[36;1m  <body>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2844546Z ^[[36;1m    <script>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2845026Z ^[[36;1m      location.href = "https://gds-viewer.tinytapeout.com/?pdk=sky130A&model=" + encodeURIComponent(location.href + '/tinytapeout.oas');^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2845535Z ^[[36;1m    </script>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2845722Z ^[[36;1m  </body>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2845899Z ^[[36;1m  </html>^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2846065Z ^[[36;1mEOF^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2861000Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2861380Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2861581Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2861769Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2908240Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_3;outcome=success;conclusion=success;duration_ms=9]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2910003Z ##[start-action display=Upload artifact;id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2967631Z ##[group]Run actions/upload-pages-artifact@v5
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2967896Z with:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2968083Z   path: gh-pages
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2968268Z   name: github-pages
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2968451Z   retention-days: 1
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2968644Z   include-hidden-files: false
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2968848Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2969011Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2969189Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.2974018Z ##[start-action display=Archive artifact;id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.__run]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3003868Z ##[group]Run echo ::group::Archive artifact
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3004316Z ^[[36;1mecho ::group::Archive artifact^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3004544Z ^[[36;1mtar \^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3004765Z ^[[36;1m  --dereference --hard-dereference \^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3005029Z ^[[36;1m  --directory "$INPUT_PATH" \^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3005281Z ^[[36;1m  -cvf "$RUNNER_TEMP/artifact.tar" \^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3005527Z ^[[36;1m  --exclude=.git \^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3005735Z ^[[36;1m  --exclude=.github \^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3005949Z ^[[36;1m  --exclude=.[^/]* \^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3006156Z ^[[36;1m  .^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3006335Z ^[[36;1mecho ::endgroup::^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3029467Z shell: /usr/bin/sh -e {0}
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3029681Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3029847Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3030047Z   INPUT_PATH: gh-pages
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3030240Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3063807Z ##[group]Archive artifact
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3074173Z ./
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3074350Z ./tinytapeout.gds
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3079745Z ./gds_render.png
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3081083Z ./tinytapeout.oas
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3081533Z ./index.html
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3084067Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3088969Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.__run;outcome=success;conclusion=success;duration_ms=11]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3091337Z ##[start-action display=Archive artifact;id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.__run_2]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3095810Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.__run_2;outcome=skipped;conclusion=skipped;duration_ms=0]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3098285Z ##[start-action display=Archive artifact;id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.__run_3]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3101609Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3103549Z ##[start-action display=Upload artifact;id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.upload-artifact]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3154717Z ##[group]Run actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3155264Z with:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3155519Z   name: github-pages
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3155854Z   path: /home/runner/work/_temp/artifact.tar
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3156238Z   retention-days: 1
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3156526Z   if-no-files-found: error
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3156864Z   compression-level: 6
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3157180Z   overwrite: false
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3157484Z   include-hidden-files: false
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3157803Z   archive: true
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3158035Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3158197Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.3158375Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.4321392Z With the provided path, there will be 1 file uploaded
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.4342217Z Artifact name is valid!
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.4342722Z Root directory input is valid!
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.7783066Z Uploading artifact: github-pages.zip
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:45.7812781Z Beginning upload of artifact content to blob storage
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.3203726Z Uploaded bytes 279041
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.3825936Z Finished uploading artifact content to blob storage!
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.3827100Z SHA256 digest of uploaded artifact is 4148d03f920fa12264a16b11f978a7eb29ed5e276d62a7a9f11054465c1aeb44
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.3832338Z Finalizing artifact upload
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8663636Z Artifact github-pages successfully finalized. Artifact ID 14880095713
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8664510Z Artifact github-pages has been successfully uploaded! Final size is 279041 bytes. Artifact ID is 14880095713
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8668382Z Artifact download URL: https://github.com/starhopp3r/tapeloop-scratch-2026-11-24/actions/runs/45302743508/artifacts/14880095713
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8779347Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact.upload-artifact;outcome=success;conclusion=success;duration_ms=1567]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8807881Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-pages-artifact;outcome=success;conclusion=success;duration_ms=1589]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8810096Z ##[start-action display=Deploy to GitHub Pages;id=__TinyTapeout_tt-gds-action.deployment]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8842290Z ##[group]Run actions/deploy-pages@v5
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8842527Z with:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8844641Z   token: ***
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8844820Z   timeout: 600000
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8845009Z   error_count: 10
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8845196Z   reporting_interval: 5000
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8845433Z   artifact_name: github-pages
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8845653Z   preview: false
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8845829Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8846002Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:46.8846182Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.0452227Z (node:2047) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.0453138Z (Use `node --trace-deprecation ...` to show where the warning was created)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.2661656Z Fetching artifact metadata for "github-pages" in this workflow run
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.4695815Z Found 3 artifact(s)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.4713027Z ##[error]Fetching artifact metadata failed. Is githubstatus.com reporting issues with API requests, Pages, or Actions? Please re-run the deployment at a later time.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6119223Z ##[error]Error: No artifacts named "github-pages" were found for this workflow run. Ensure artifacts are uploaded with actions/upload-artifact@v4 or later.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	    at getArtifactMetadata (/home/runner/work/_actions/actions/deploy-pages/v5/src/internal/api-client.js:85:1)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	    at Deployment.create (/home/runner/work/_actions/actions/deploy-pages/v5/src/internal/deployment.js:74:1)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	    at main (/home/runner/work/_actions/actions/deploy-pages/v5/src/index.js:30:1)
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6123798Z ##[error]Error: No artifacts named "github-pages" were found for this workflow run. Ensure artifacts are uploaded with actions/upload-artifact@v4 or later.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6431660Z ##[end-action id=__TinyTapeout_tt-gds-action.deployment;outcome=failure;conclusion=failure;duration_ms=762]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6435810Z ##[start-action display=Check for failure;id=__TinyTapeout_tt-gds-action.__run_4]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6456151Z ##[group]Run echo "Failed to deploy to GitHub Pages, please follow the link to troubleshoot: https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part"
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6457136Z ^[[36;1mecho "Failed to deploy to GitHub Pages, please follow the link to troubleshoot: https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part"^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6457709Z ^[[36;1m^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6457915Z ^[[36;1mcat << EOF >> $GITHUB_STEP_SUMMARY^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6458176Z ^[[36;1m# Error^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6458687Z ^[[36;1mFailed to deploy to GitHub Pages. [Click here for instructions how to fix](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part).^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6459246Z ^[[36;1mEOF^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6459434Z ^[[36;1m^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6459606Z ^[[36;1mexit 1^[[0m
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6478329Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6478651Z env:
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6478834Z   PDK: sky130A
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6479038Z ##[endgroup]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6515483Z Failed to deploy to GitHub Pages, please follow the link to troubleshoot: https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6530262Z ##[error]Process completed with exit code 1.
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6543384Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_4;outcome=failure;conclusion=failure;duration_ms=10]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6545532Z ##[start-action display=Display preview in workflow summary;id=__TinyTapeout_tt-gds-action.__run_5]
+viewer	Run TinyTapeout/tt-gds-action/viewer@ttsky26d	2026-11-24T01:11:47.6547476Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_5;outcome=skipped;conclusion=skipped;duration_ms=0]

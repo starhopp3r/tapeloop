@@ -1,0 +1,672 @@
+gds	Build GDS	﻿2026-11-23T21:17:48.0257021Z ##[group]Run TinyTapeout/tt-gds-action@ttsky26d
+gds	Build GDS	2026-11-23T21:17:48.0257824Z with:
+gds	Build GDS	2026-11-23T21:17:48.0258097Z   pdk: sky130A
+gds	Build GDS	2026-11-23T21:17:48.0258380Z   tools-repo: TinyTapeout/tt-support-tools
+gds	Build GDS	2026-11-23T21:17:48.0258664Z   tools-ref: main
+gds	Build GDS	2026-11-23T21:17:48.0258907Z   librelane-version: 3.0.14
+gds	Build GDS	2026-11-23T21:17:48.0259132Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:17:48.0315861Z ##[start-action display=Set up environment variables;id=__TinyTapeout_tt-gds-action.__run]
+gds	Build GDS	2026-11-23T21:17:48.0374508Z ##[group]Run # Defaults:
+gds	Build GDS	2026-11-23T21:17:48.0374877Z ^[[36;1m# Defaults:^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0375134Z ^[[36;1mPDK="sky130A"^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0375389Z ^[[36;1mPDK_ROOT=/home/runner/pdk^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0375668Z ^[[36;1mTT_ARGS=""^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0375884Z ^[[36;1m^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0376176Z ^[[36;1m# Backward compatibility with old 'pdk' values^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0376521Z ^[[36;1mif [ "$PDK" == "sky130" ]; then^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0376799Z ^[[36;1m  PDK="sky130A"^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0377387Z ^[[36;1melif [ "$PDK" == "ihp" ]; then^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0377680Z ^[[36;1m  PDK="ihp-sg13g2"^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0377923Z ^[[36;1mfi^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0378117Z ^[[36;1m^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0378328Z ^[[36;1m# PDK-specific overrides^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0378622Z ^[[36;1mif [ "$PDK" == "gf180mcuD" ]; then^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0378900Z ^[[36;1m  TT_ARGS="--gf"^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0379186Z ^[[36;1melif [ "$PDK" == "ihp-sg13g2" ]; then^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0379486Z ^[[36;1m  TT_ARGS="--ihp"^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0379732Z ^[[36;1mfi^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0379923Z ^[[36;1m^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0380131Z ^[[36;1mcat << __EOF >> $GITHUB_ENV^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0380394Z ^[[36;1mPDK=$PDK^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0380609Z ^[[36;1mTT_ARGS=$TT_ARGS^[[0m
+gds	Build GDS	2026-11-23T21:17:48.0380834Z ^[[36;1m__EOF^[[0m
+gds	Build GDS	2026-11-23T21:17:48.2844402Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+gds	Build GDS	2026-11-23T21:17:48.2844705Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:17:48.2940173Z ##[end-action id=__TinyTapeout_tt-gds-action.__run;outcome=success;conclusion=success;duration_ms=262]
+gds	Build GDS	2026-11-23T21:17:48.2942257Z ##[start-action display=Install prerequisites;id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action]
+gds	Build GDS	2026-11-23T21:17:48.3017654Z ##[group]Run awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9
+gds	Build GDS	2026-11-23T21:17:48.3018298Z with:
+gds	Build GDS	2026-11-23T21:17:48.3018500Z   packages: librsvg2-bin pngquant ghdl-llvm
+gds	Build GDS	2026-11-23T21:17:48.3018790Z   version: tinytapeout_gds_action
+gds	Build GDS	2026-11-23T21:17:48.3019005Z   execute_install_scripts: false
+gds	Build GDS	2026-11-23T21:17:48.3019210Z   empty_packages_behavior: error
+gds	Build GDS	2026-11-23T21:17:48.3019455Z   debug: false
+gds	Build GDS	2026-11-23T21:17:48.3019608Z env:
+gds	Build GDS	2026-11-23T21:17:48.3019757Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:17:48.3019912Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:17:48.3020068Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:17:48.3026239Z ##[start-action display=Run ${GITHUB_ACTION_PATH}/pre_cache_action.sh \;id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.pre-cache]
+gds	Build GDS	2026-11-23T21:17:48.3038054Z ##[group]Run ${GITHUB_ACTION_PATH}/pre_cache_action.sh \
+gds	Build GDS	2026-11-23T21:17:48.3038398Z ^[[36;1m${GITHUB_ACTION_PATH}/pre_cache_action.sh \^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3038631Z ^[[36;1m  ~/cache-apt-pkgs \^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3038821Z ^[[36;1m  "$VERSION" \^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3039004Z ^[[36;1m  "$EXEC_INSTALL_SCRIPTS" \^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3039200Z ^[[36;1m  "$DEBUG" \^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3039375Z ^[[36;1m  "$ADD_REPOSITORY" \^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3039560Z ^[[36;1m  "$PACKAGES"^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3039816Z ^[[36;1mif [ -f ~/cache-apt-pkgs/cache_key.md5 ]; then^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3040218Z ^[[36;1m  echo "CACHE_KEY=$(cat ~/cache-apt-pkgs/cache_key.md5)" >> $GITHUB_ENV^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3040496Z ^[[36;1melse^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3040663Z ^[[36;1m  echo "CACHE_KEY=" >> $GITHUB_ENV^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3040861Z ^[[36;1mfi^[[0m
+gds	Build GDS	2026-11-23T21:17:48.3065078Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+gds	Build GDS	2026-11-23T21:17:48.3065337Z env:
+gds	Build GDS	2026-11-23T21:17:48.3065486Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:17:48.3065836Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:17:48.3065995Z   VERSION: tinytapeout_gds_action
+gds	Build GDS	2026-11-23T21:17:48.3066189Z   EXEC_INSTALL_SCRIPTS: false
+gds	Build GDS	2026-11-23T21:17:48.3066378Z   EMPTY_PACKAGES_BEHAVIOR: error
+gds	Build GDS	2026-11-23T21:17:48.3066552Z   DEBUG: false
+gds	Build GDS	2026-11-23T21:17:48.3066700Z   ADD_REPOSITORY: 
+gds	Build GDS	2026-11-23T21:17:48.3066889Z   PACKAGES: librsvg2-bin pngquant ghdl-llvm
+gds	Build GDS	2026-11-23T21:17:48.3067231Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:17:48.3145137Z Normalizing package list...
+gds	Build GDS	2026-11-23T21:18:01.2830160Z done
+gds	Build GDS	2026-11-23T21:18:01.2842753Z Validating action arguments (version='tinytapeout_gds_action', packages='ghdl-llvm=4.1.0+dfsg-0ubuntu2.1 librsvg2-bin=2.58.0+dfsg-1ubuntu0.1 pngquant=2.18.0-1build2')...
+gds	Build GDS	2026-11-23T21:18:01.2853966Z done
+gds	Build GDS	2026-11-23T21:18:01.2854485Z 
+gds	Build GDS	2026-11-23T21:18:01.2858120Z Creating cache key...
+gds	Build GDS	2026-11-23T21:18:01.2885491Z - CPU architecture is 'x86_64'.
+gds	Build GDS	2026-11-23T21:18:01.2886337Z - Value to hash is 'ghdl-llvm=4.1.0+dfsg-0ubuntu2.1 librsvg2-bin=2.58.0+dfsg-1ubuntu0.1 pngquant=2.18.0-1build2 @ tinytapeout_gds_action 3'.
+gds	Build GDS	2026-11-23T21:18:01.2903571Z - Value hashed as 'c64598ebb40a937a93d97cceb7dfde03'.
+gds	Build GDS	2026-11-23T21:18:01.2904104Z done
+gds	Build GDS	2026-11-23T21:18:01.2904512Z Hash value written to /home/runner/cache-apt-pkgs/cache_key.md5
+gds	Build GDS	2026-11-23T21:18:01.2924514Z ##[end-action id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.pre-cache;outcome=success;conclusion=success;duration_ms=12989]
+gds	Build GDS	2026-11-23T21:18:01.2931583Z ##[start-action display=Run actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9;id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.load-cache]
+gds	Build GDS	2026-11-23T21:18:01.2967752Z ##[group]Run actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+gds	Build GDS	2026-11-23T21:18:01.2968051Z with:
+gds	Build GDS	2026-11-23T21:18:01.2968203Z   path: ~/cache-apt-pkgs
+gds	Build GDS	2026-11-23T21:18:01.2968415Z   key: cache-apt-pkgs_c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:18:01.2968659Z   enableCrossOsArchive: false
+gds	Build GDS	2026-11-23T21:18:01.2968849Z   fail-on-cache-miss: false
+gds	Build GDS	2026-11-23T21:18:01.2969040Z   lookup-only: false
+gds	Build GDS	2026-11-23T21:18:01.2969191Z env:
+gds	Build GDS	2026-11-23T21:18:01.2969328Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:18:01.2969472Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:18:01.2969637Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:18:01.2969850Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:18:01.5751943Z Cache not found for input keys: cache-apt-pkgs_c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:18:01.5813930Z ##[end-action id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.load-cache;outcome=success;conclusion=success;duration_ms=288]
+gds	Build GDS	2026-11-23T21:18:01.5819395Z ##[start-action display=Run ${GITHUB_ACTION_PATH}/post_cache_action.sh \;id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.post-cache]
+gds	Build GDS	2026-11-23T21:18:01.5833027Z ##[group]Run ${GITHUB_ACTION_PATH}/post_cache_action.sh \
+gds	Build GDS	2026-11-23T21:18:01.5833360Z ^[[36;1m${GITHUB_ACTION_PATH}/post_cache_action.sh \^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5833594Z ^[[36;1m  ~/cache-apt-pkgs \^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5833769Z ^[[36;1m  / \^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5833937Z ^[[36;1m  "$CACHE_HIT" \^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5834119Z ^[[36;1m  "$EXEC_INSTALL_SCRIPTS" \^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5834310Z ^[[36;1m  "$DEBUG" \^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5834477Z ^[[36;1m  "$ADD_REPOSITORY" \^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5834658Z ^[[36;1m  "$PACKAGES"^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5835014Z ^[[36;1mfunction create_list { local list=$(cat ~/cache-apt-pkgs/manifest_${1}.log | tr '\n' ','); echo ${list:0:-1}; };^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5835472Z ^[[36;1mecho "package-version-list=$(create_list main)" >> $GITHUB_OUTPUT^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5835832Z ^[[36;1mecho "all-package-version-list=$(create_list all)" >> $GITHUB_OUTPUT^[[0m
+gds	Build GDS	2026-11-23T21:18:01.5862239Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+gds	Build GDS	2026-11-23T21:18:01.5862503Z env:
+gds	Build GDS	2026-11-23T21:18:01.5862659Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:18:01.5862814Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:18:01.5862984Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:18:01.5863196Z   CACHE_HIT: 
+gds	Build GDS	2026-11-23T21:18:01.5863355Z   EXEC_INSTALL_SCRIPTS: false
+gds	Build GDS	2026-11-23T21:18:01.5863673Z   DEBUG: false
+gds	Build GDS	2026-11-23T21:18:01.5863828Z   ADD_REPOSITORY: 
+gds	Build GDS	2026-11-23T21:18:01.5864024Z   PACKAGES: librsvg2-bin pngquant ghdl-llvm
+gds	Build GDS	2026-11-23T21:18:01.5864234Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:18:01.5967512Z Installing apt-fast for optimized installs...
+gds	Build GDS	2026-11-23T21:18:01.6698927Z --2026-11-23 21:18:01--  https://raw.githubusercontent.com/ilikenwf/apt-fast/master/apt-fast
+gds	Build GDS	2026-11-23T21:18:01.6844356Z Resolving raw.githubusercontent.com (raw.githubusercontent.com)... 185.199.108.133, 185.199.111.133, 185.199.109.133, ...
+gds	Build GDS	2026-11-23T21:18:01.6859453Z Connecting to raw.githubusercontent.com (raw.githubusercontent.com)|185.199.108.133|:443... connected.
+gds	Build GDS	2026-11-23T21:18:01.7364257Z HTTP request sent, awaiting response... 200 OK
+gds	Build GDS	2026-11-23T21:18:01.7364724Z Length: 23941 (23K) [text/plain]
+gds	Build GDS	2026-11-23T21:18:01.7365594Z Saving to: ‘/usr/local/bin/apt-fast’
+gds	Build GDS	2026-11-23T21:18:01.7365771Z 
+gds	Build GDS	2026-11-23T21:18:01.7431374Z      0K .......... .......... ...                             100% 3.42M=0.007s
+gds	Build GDS	2026-11-23T21:18:01.7431679Z 
+gds	Build GDS	2026-11-23T21:18:01.7438220Z 2026-11-23 21:18:01 (3.42 MB/s) - ‘/usr/local/bin/apt-fast’ saved [23941/23941]
+gds	Build GDS	2026-11-23T21:18:01.7438673Z 
+gds	Build GDS	2026-11-23T21:18:01.7560528Z --2026-11-23 21:18:01--  https://raw.githubusercontent.com/ilikenwf/apt-fast/master/apt-fast.conf
+gds	Build GDS	2026-11-23T21:18:01.7710646Z Resolving raw.githubusercontent.com (raw.githubusercontent.com)... 185.199.110.133, 185.199.108.133, 185.199.111.133, ...
+gds	Build GDS	2026-11-23T21:18:01.7726403Z Connecting to raw.githubusercontent.com (raw.githubusercontent.com)|185.199.110.133|:443... connected.
+gds	Build GDS	2026-11-23T21:18:01.7808200Z HTTP request sent, awaiting response... 200 OK
+gds	Build GDS	2026-11-23T21:18:01.7808628Z Length: 5052 (4.9K) [text/plain]
+gds	Build GDS	2026-11-23T21:18:01.7809429Z Saving to: ‘/etc/apt-fast.conf’
+gds	Build GDS	2026-11-23T21:18:01.7809871Z 
+gds	Build GDS	2026-11-23T21:18:01.7810119Z      0K ....                                                  100% 63.9M=0s
+gds	Build GDS	2026-11-23T21:18:01.7810476Z 
+gds	Build GDS	2026-11-23T21:18:01.7810846Z 2026-11-23 21:18:01 (63.9 MB/s) - ‘/etc/apt-fast.conf’ saved [5052/5052]
+gds	Build GDS	2026-11-23T21:18:01.7811277Z 
+gds	Build GDS	2026-11-23T21:18:01.7825800Z done
+gds	Build GDS	2026-11-23T21:18:01.7830060Z 
+gds	Build GDS	2026-11-23T21:18:01.7845313Z Updating APT package list...
+gds	Build GDS	2026-11-23T21:18:01.7850472Z 
+gds	Build GDS	2026-11-23T21:18:02.9282266Z Clean installing and caching 3 package(s).
+gds	Build GDS	2026-11-23T21:18:02.9282849Z 
+gds	Build GDS	2026-11-23T21:18:02.9283133Z Package list:
+gds	Build GDS	2026-11-23T21:18:02.9283537Z - ghdl-llvm=4.1.0+dfsg-0ubuntu2.1
+gds	Build GDS	2026-11-23T21:18:02.9283918Z - librsvg2-bin=2.58.0+dfsg-1ubuntu0.1
+gds	Build GDS	2026-11-23T21:18:02.9284298Z - pngquant=2.18.0-1build2
+gds	Build GDS	2026-11-23T21:18:02.9284765Z Writing main packages manifest to /home/runner/cache-apt-pkgs/manifest_main.log...
+gds	Build GDS	2026-11-23T21:18:02.9302208Z done
+gds	Build GDS	2026-11-23T21:18:02.9302594Z 
+gds	Build GDS	2026-11-23T21:18:02.9302992Z Clean installing 3 packages...
+gds	Build GDS	2026-11-23T21:20:41.9682195Z 
+gds	Build GDS	2026-11-23T21:20:41.9683144Z Running kernel seems to be up-to-date.
+gds	Build GDS	2026-11-23T21:20:41.9683596Z 
+gds	Build GDS	2026-11-23T21:20:41.9683777Z No services need to be restarted.
+gds	Build GDS	2026-11-23T21:20:41.9684113Z 
+gds	Build GDS	2026-11-23T21:20:41.9684331Z No containers need to be restarted.
+gds	Build GDS	2026-11-23T21:20:41.9684570Z 
+gds	Build GDS	2026-11-23T21:20:41.9684767Z No user sessions are running outdated binaries.
+gds	Build GDS	2026-11-23T21:20:41.9685069Z 
+gds	Build GDS	2026-11-23T21:20:41.9685339Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+gds	Build GDS	2026-11-23T21:20:43.0230939Z done
+gds	Build GDS	2026-11-23T21:20:43.0231743Z Installation log written to /home/runner/cache-apt-pkgs/install.log
+gds	Build GDS	2026-11-23T21:20:43.0232231Z 
+gds	Build GDS	2026-11-23T21:20:43.0255172Z Installed package list:
+gds	Build GDS	2026-11-23T21:20:43.0274858Z - ghdl-common (4.1.0+dfsg-0ubuntu2.1)
+gds	Build GDS	2026-11-23T21:20:43.0292855Z - libgnat-13 (13.3.0-6ubuntu2~24.04.1)
+gds	Build GDS	2026-11-23T21:20:43.0309934Z - ghdl-llvm (4.1.0+dfsg-0ubuntu2.1)
+gds	Build GDS	2026-11-23T21:20:43.0326908Z - libimagequant0 (2.18.0-1build1)
+gds	Build GDS	2026-11-23T21:20:43.0358347Z - librsvg2-2 (2.58.0+dfsg-1ubuntu0.1)
+gds	Build GDS	2026-11-23T21:20:43.0383260Z - librsvg2-bin (2.58.0+dfsg-1ubuntu0.1)
+gds	Build GDS	2026-11-23T21:20:43.0388818Z - librsvg2-common (2.58.0+dfsg-1ubuntu0.1)
+gds	Build GDS	2026-11-23T21:20:43.0404065Z - pngquant (2.18.0-1build2)
+gds	Build GDS	2026-11-23T21:20:43.0404790Z 
+gds	Build GDS	2026-11-23T21:20:43.0415547Z Caching 8 installed packages...
+gds	Build GDS	2026-11-23T21:20:43.0419777Z   * Caching ghdl-common to /home/runner/cache-apt-pkgs/ghdl-common=4.1.0+dfsg-0ubuntu2.1.tar...
+gds	Build GDS	2026-11-23T21:20:43.0633561Z     done (compressed size 2.4M).
+gds	Build GDS	2026-11-23T21:20:43.0638543Z   * Caching libgnat-13 to /home/runner/cache-apt-pkgs/libgnat-13=13.3.0-6ubuntu2~24.04.1.tar...
+gds	Build GDS	2026-11-23T21:20:43.0819193Z     done (compressed size 4.7M).
+gds	Build GDS	2026-11-23T21:20:43.0835031Z   * Caching ghdl-llvm to /home/runner/cache-apt-pkgs/ghdl-llvm=4.1.0+dfsg-0ubuntu2.1.tar...
+gds	Build GDS	2026-11-23T21:20:43.1061344Z     done (compressed size 16M).
+gds	Build GDS	2026-11-23T21:20:43.1063886Z   * Caching libimagequant0 to /home/runner/cache-apt-pkgs/libimagequant0=2.18.0-1build1.tar...
+gds	Build GDS	2026-11-23T21:20:43.1228525Z     done (compressed size 80K).
+gds	Build GDS	2026-11-23T21:20:43.1232705Z   * Caching librsvg2-2 to /home/runner/cache-apt-pkgs/librsvg2-2=2.58.0+dfsg-1ubuntu0.1.tar...
+gds	Build GDS	2026-11-23T21:20:43.1416479Z     done (compressed size 6.5M).
+gds	Build GDS	2026-11-23T21:20:43.1429540Z   * Caching librsvg2-bin to /home/runner/cache-apt-pkgs/librsvg2-bin=2.58.0+dfsg-1ubuntu0.1.tar...
+gds	Build GDS	2026-11-23T21:20:43.1604077Z     done (compressed size 7.1M).
+gds	Build GDS	2026-11-23T21:20:43.1608087Z   * Caching librsvg2-common to /home/runner/cache-apt-pkgs/librsvg2-common=2.58.0+dfsg-1ubuntu0.1.tar...
+gds	Build GDS	2026-11-23T21:20:43.1770699Z     done (compressed size 52K).
+gds	Build GDS	2026-11-23T21:20:43.1774147Z   * Caching pngquant to /home/runner/cache-apt-pkgs/pngquant=2.18.0-1build2.tar...
+gds	Build GDS	2026-11-23T21:20:43.1928941Z     done (compressed size 60K).
+gds	Build GDS	2026-11-23T21:20:43.1952545Z done (total cache size 37M)
+gds	Build GDS	2026-11-23T21:20:43.1952929Z 
+gds	Build GDS	2026-11-23T21:20:43.1953476Z Writing all packages manifest to /home/runner/cache-apt-pkgs/manifest_all.log...
+gds	Build GDS	2026-11-23T21:20:43.1969454Z done
+gds	Build GDS	2026-11-23T21:20:43.1971350Z 
+gds	Build GDS	2026-11-23T21:20:43.2009337Z ##[end-action id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.post-cache;outcome=success;conclusion=success;duration_ms=161618]
+gds	Build GDS	2026-11-23T21:20:43.2012810Z ##[start-action display=Run actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f;id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.upload-logs]
+gds	Build GDS	2026-11-23T21:20:43.2025483Z ##[end-action id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.upload-logs;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:43.2027970Z ##[start-action display=Run actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9;id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.save-cache]
+gds	Build GDS	2026-11-23T21:20:43.2053108Z ##[group]Run actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+gds	Build GDS	2026-11-23T21:20:43.2053397Z with:
+gds	Build GDS	2026-11-23T21:20:43.2053554Z   path: ~/cache-apt-pkgs
+gds	Build GDS	2026-11-23T21:20:43.2053769Z   key: cache-apt-pkgs_c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:43.2054010Z   enableCrossOsArchive: false
+gds	Build GDS	2026-11-23T21:20:43.2054191Z env:
+gds	Build GDS	2026-11-23T21:20:43.2054331Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:43.2054480Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:43.2054650Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:43.2054867Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:43.3261189Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24 --files-from manifest.txt --use-compress-program zstdmt
+gds	Build GDS	2026-11-23T21:20:43.5934897Z Failed to save: Unable to reserve cache with key cache-apt-pkgs_c64598ebb40a937a93d97cceb7dfde03, another job may be creating this cache.
+gds	Build GDS	2026-11-23T21:20:43.5985988Z ##[end-action id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.save-cache;outcome=success;conclusion=success;duration_ms=395]
+gds	Build GDS	2026-11-23T21:20:43.5990156Z ##[start-action display=Run rm -rf ~/cache-apt-pkgs;id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.clean-cache]
+gds	Build GDS	2026-11-23T21:20:43.6002453Z ##[group]Run rm -rf ~/cache-apt-pkgs
+gds	Build GDS	2026-11-23T21:20:43.6002693Z ^[[36;1mrm -rf ~/cache-apt-pkgs^[[0m
+gds	Build GDS	2026-11-23T21:20:43.6028484Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+gds	Build GDS	2026-11-23T21:20:43.6028894Z env:
+gds	Build GDS	2026-11-23T21:20:43.6029047Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:43.6029200Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:43.6029376Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:43.6029579Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:43.6114261Z ##[end-action id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action.clean-cache;outcome=success;conclusion=success;duration_ms=12]
+gds	Build GDS	2026-11-23T21:20:43.6144509Z ##[end-action id=__TinyTapeout_tt-gds-action.__awalsh128_cache-apt-pkgs-action;outcome=success;conclusion=success;duration_ms=175320]
+gds	Build GDS	2026-11-23T21:20:43.6146363Z ##[start-action display=Checkout tt-support-tools repo;id=__TinyTapeout_tt-gds-action.__actions_checkout]
+gds	Build GDS	2026-11-23T21:20:43.6185483Z ##[group]Run actions/checkout@v6
+gds	Build GDS	2026-11-23T21:20:43.6185684Z with:
+gds	Build GDS	2026-11-23T21:20:43.6185856Z   repository: TinyTapeout/tt-support-tools
+gds	Build GDS	2026-11-23T21:20:43.6186062Z   ref: main
+gds	Build GDS	2026-11-23T21:20:43.6186205Z   path: tt
+gds	Build GDS	2026-11-23T21:20:43.6188259Z   token: ***
+gds	Build GDS	2026-11-23T21:20:43.6188437Z   ssh-strict: true
+gds	Build GDS	2026-11-23T21:20:43.6188592Z   ssh-user: git
+gds	Build GDS	2026-11-23T21:20:43.6188758Z   persist-credentials: true
+gds	Build GDS	2026-11-23T21:20:43.6188939Z   clean: true
+gds	Build GDS	2026-11-23T21:20:43.6189103Z   sparse-checkout-cone-mode: true
+gds	Build GDS	2026-11-23T21:20:43.6189340Z   fetch-depth: 1
+gds	Build GDS	2026-11-23T21:20:43.6189494Z   fetch-tags: false
+gds	Build GDS	2026-11-23T21:20:43.6189661Z   show-progress: true
+gds	Build GDS	2026-11-23T21:20:43.6189822Z   lfs: false
+gds	Build GDS	2026-11-23T21:20:43.6189967Z   submodules: false
+gds	Build GDS	2026-11-23T21:20:43.6190131Z   set-safe-directory: true
+gds	Build GDS	2026-11-23T21:20:43.6190322Z   allow-unsafe-pr-checkout: false
+gds	Build GDS	2026-11-23T21:20:43.6190516Z env:
+gds	Build GDS	2026-11-23T21:20:43.6190658Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:43.6190804Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:43.6190967Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:43.6191178Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:43.6910857Z Syncing repository: TinyTapeout/tt-support-tools
+gds	Build GDS	2026-11-23T21:20:43.6911648Z ##[group]Getting Git version info
+gds	Build GDS	2026-11-23T21:20:43.6912305Z Working directory is '/home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/tt'
+gds	Build GDS	2026-11-23T21:20:43.6957882Z [command]/usr/bin/git version
+gds	Build GDS	2026-11-23T21:20:43.7027793Z git version 2.56.1
+gds	Build GDS	2026-11-23T21:20:43.7034185Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:43.7039450Z Temporarily overriding HOME='/home/runner/work/_temp/5aa44d44-3392-4ffa-a5bd-f8b2048c6ca9' before making global git config changes
+gds	Build GDS	2026-11-23T21:20:43.7040369Z Adding repository directory to the temporary git global config as a safe directory
+gds	Build GDS	2026-11-23T21:20:43.7051768Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/tt
+gds	Build GDS	2026-11-23T21:20:43.7108121Z ##[group]Determining repository object format
+gds	Build GDS	2026-11-23T21:20:43.9580845Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:43.9581573Z ##[group]Initializing the repository
+gds	Build GDS	2026-11-23T21:20:43.9584708Z [command]/usr/bin/git init /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/tt
+gds	Build GDS	2026-11-23T21:20:43.9616094Z hint: Using 'master' as the name for the initial branch. This default branch name
+gds	Build GDS	2026-11-23T21:20:43.9623045Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+gds	Build GDS	2026-11-23T21:20:43.9623833Z hint: to use in all of your new repositories, which will suppress this warning,
+gds	Build GDS	2026-11-23T21:20:43.9624386Z hint: call:
+gds	Build GDS	2026-11-23T21:20:43.9624675Z hint:
+gds	Build GDS	2026-11-23T21:20:43.9625034Z hint: 	git config --global init.defaultBranch <name>
+gds	Build GDS	2026-11-23T21:20:43.9625422Z hint:
+gds	Build GDS	2026-11-23T21:20:43.9625802Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+gds	Build GDS	2026-11-23T21:20:43.9626664Z hint: 'development'. The just-created branch can be renamed via this command:
+gds	Build GDS	2026-11-23T21:20:43.9628204Z hint:
+gds	Build GDS	2026-11-23T21:20:43.9628568Z hint: 	git branch -m <name>
+gds	Build GDS	2026-11-23T21:20:43.9628909Z hint:
+gds	Build GDS	2026-11-23T21:20:43.9629328Z hint: Disable this message with "git config set advice.defaultBranchName false"
+gds	Build GDS	2026-11-23T21:20:43.9630156Z Initialized empty Git repository in /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/tt/.git/
+gds	Build GDS	2026-11-23T21:20:43.9631710Z [command]/usr/bin/git remote add origin https://github.com/TinyTapeout/tt-support-tools
+gds	Build GDS	2026-11-23T21:20:43.9658784Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:43.9659356Z ##[group]Disabling automatic garbage collection
+gds	Build GDS	2026-11-23T21:20:43.9661897Z [command]/usr/bin/git config --local gc.auto 0
+gds	Build GDS	2026-11-23T21:20:43.9686873Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:43.9687653Z ##[group]Setting up auth
+gds	Build GDS	2026-11-23T21:20:43.9688117Z Removing SSH command configuration
+gds	Build GDS	2026-11-23T21:20:43.9693086Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+gds	Build GDS	2026-11-23T21:20:43.9718362Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+gds	Build GDS	2026-11-23T21:20:43.9873360Z Removing HTTP extra header
+gds	Build GDS	2026-11-23T21:20:43.9878288Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+gds	Build GDS	2026-11-23T21:20:43.9901737Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+gds	Build GDS	2026-11-23T21:20:44.0042385Z Removing includeIf entries pointing to credentials config files
+gds	Build GDS	2026-11-23T21:20:44.0045525Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+gds	Build GDS	2026-11-23T21:20:44.0068760Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+gds	Build GDS	2026-11-23T21:20:44.0210280Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-68a1cd6f-59ed-4606-8266-14eb935b875a.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+gds	Build GDS	2026-11-23T21:20:44.0244652Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/tt/.git.path /home/runner/work/_temp/git-credentials-68a1cd6f-59ed-4606-8266-14eb935b875a.config
+gds	Build GDS	2026-11-23T21:20:44.0266743Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/tt/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-68a1cd6f-59ed-4606-8266-14eb935b875a.config
+gds	Build GDS	2026-11-23T21:20:44.0290243Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/tt/.git.path /github/runner_temp/git-credentials-68a1cd6f-59ed-4606-8266-14eb935b875a.config
+gds	Build GDS	2026-11-23T21:20:44.0312376Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/tt/.git/worktrees/*.path /github/runner_temp/git-credentials-68a1cd6f-59ed-4606-8266-14eb935b875a.config
+gds	Build GDS	2026-11-23T21:20:44.0332196Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:44.0332695Z ##[group]Fetching the repository
+gds	Build GDS	2026-11-23T21:20:44.0339177Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+gds	Build GDS	2026-11-23T21:20:44.4455978Z From https://github.com/TinyTapeout/tt-support-tools
+gds	Build GDS	2026-11-23T21:20:44.4463431Z  * [new branch]      main       -> origin/main
+gds	Build GDS	2026-11-23T21:20:44.4464735Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:44.4465171Z ##[group]Determining the checkout info
+gds	Build GDS	2026-11-23T21:20:44.4465562Z [command]/usr/bin/git branch --list --remote origin/main
+gds	Build GDS	2026-11-23T21:20:44.4480389Z   origin/main
+gds	Build GDS	2026-11-23T21:20:44.4484280Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:44.4488681Z [command]/usr/bin/git sparse-checkout disable
+gds	Build GDS	2026-11-23T21:20:44.4525538Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+gds	Build GDS	2026-11-23T21:20:44.4548460Z ##[group]Checking out the ref
+gds	Build GDS	2026-11-23T21:20:44.4551704Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+gds	Build GDS	2026-11-23T21:20:44.4858807Z Switched to a new branch 'main'
+gds	Build GDS	2026-11-23T21:20:44.4860763Z branch 'main' set up to track 'origin/main'.
+gds	Build GDS	2026-11-23T21:20:44.4867699Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:44.4897713Z [command]/usr/bin/git log -1 --format=%H
+gds	Build GDS	2026-11-23T21:20:44.4915458Z 7d2d2ef5261eb1df16d0bc342834d48a8a276881
+gds	Build GDS	2026-11-23T21:20:44.4990296Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_checkout;outcome=success;conclusion=success;duration_ms=884]
+gds	Build GDS	2026-11-23T21:20:44.4992993Z ##[start-action display=Setup python;id=__TinyTapeout_tt-gds-action.__actions_setup-python]
+gds	Build GDS	2026-11-23T21:20:44.5025696Z ##[group]Run actions/setup-python@v6
+gds	Build GDS	2026-11-23T21:20:44.5025946Z with:
+gds	Build GDS	2026-11-23T21:20:44.5026184Z   python-version: 3.11
+gds	Build GDS	2026-11-23T21:20:44.5026418Z   cache: pip
+gds	Build GDS	2026-11-23T21:20:44.5026634Z   check-latest: false
+gds	Build GDS	2026-11-23T21:20:44.5028912Z   token: ***
+gds	Build GDS	2026-11-23T21:20:44.5029123Z   update-environment: true
+gds	Build GDS	2026-11-23T21:20:44.5029394Z   allow-prereleases: false
+gds	Build GDS	2026-11-23T21:20:44.5029655Z   freethreaded: false
+gds	Build GDS	2026-11-23T21:20:44.5029871Z env:
+gds	Build GDS	2026-11-23T21:20:44.5030058Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:44.5030245Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:44.5030478Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:44.5030766Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:44.5998133Z ##[group]Installed versions
+gds	Build GDS	2026-11-23T21:20:44.7332987Z Successfully set up CPython (3.11.18)
+gds	Build GDS	2026-11-23T21:20:44.7334923Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:44.8630930Z [command]/opt/hostedtoolcache/Python/3.11.18/x64/bin/pip cache dir
+gds	Build GDS	2026-11-23T21:20:47.2987776Z /home/runner/.cache/pip
+gds	Build GDS	2026-11-23T21:20:47.3843610Z pip cache is not found
+gds	Build GDS	2026-11-23T21:20:47.3918707Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_setup-python;outcome=success;conclusion=success;duration_ms=2892]
+gds	Build GDS	2026-11-23T21:20:47.3921161Z ##[start-action display=Install tt-support-tools dependencies;id=__TinyTapeout_tt-gds-action.__run_2]
+gds	Build GDS	2026-11-23T21:20:47.3935410Z ##[group]Run pip install -r tt/requirements.txt
+gds	Build GDS	2026-11-23T21:20:47.3935745Z ^[[36;1mpip install -r tt/requirements.txt^[[0m
+gds	Build GDS	2026-11-23T21:20:47.3964918Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+gds	Build GDS	2026-11-23T21:20:47.3965371Z env:
+gds	Build GDS	2026-11-23T21:20:47.3965580Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:47.3965810Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:47.3966076Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:47.3966392Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:47.3966791Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gds	Build GDS	2026-11-23T21:20:47.3967485Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:47.3967850Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:47.3968240Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:47.3968566Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gds	Build GDS	2026-11-23T21:20:47.3968886Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:48.9014507Z Collecting cairocffi==1.7.1 (from -r tt/requirements.txt (line 7))
+gds	Build GDS	2026-11-23T21:20:48.9583168Z   Downloading cairocffi-1.7.1-py3-none-any.whl.metadata (3.3 kB)
+gds	Build GDS	2026-11-23T21:20:48.9856297Z Collecting cairosvg==2.8.2 (from -r tt/requirements.txt (line 9))
+gds	Build GDS	2026-11-23T21:20:48.9955128Z   Downloading cairosvg-2.8.2-py3-none-any.whl.metadata (2.7 kB)
+gds	Build GDS	2026-11-23T21:20:49.0169797Z Collecting certifi==2025.8.3 (from -r tt/requirements.txt (line 11))
+gds	Build GDS	2026-11-23T21:20:49.0270997Z   Downloading certifi-2025.8.3-py3-none-any.whl.metadata (2.4 kB)
+gds	Build GDS	2026-11-23T21:20:49.1201641Z Collecting cffi==1.17.1 (from -r tt/requirements.txt (line 13))
+gds	Build GDS	2026-11-23T21:20:49.1302004Z   Downloading cffi-1.17.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (1.5 kB)
+gds	Build GDS	2026-11-23T21:20:49.1454006Z Collecting cfgv==3.4.0 (from -r tt/requirements.txt (line 15))
+gds	Build GDS	2026-11-23T21:20:49.1565480Z   Downloading cfgv-3.4.0-py2.py3-none-any.whl.metadata (8.5 kB)
+gds	Build GDS	2026-11-23T21:20:49.2397763Z Collecting charset-normalizer==3.4.2 (from -r tt/requirements.txt (line 17))
+gds	Build GDS	2026-11-23T21:20:49.2496514Z   Downloading charset_normalizer-3.4.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (35 kB)
+gds	Build GDS	2026-11-23T21:20:49.2740398Z Collecting chevron==0.14.0 (from -r tt/requirements.txt (line 19))
+gds	Build GDS	2026-11-23T21:20:49.2836811Z   Downloading chevron-0.14.0-py3-none-any.whl.metadata (4.9 kB)
+gds	Build GDS	2026-11-23T21:20:49.3002345Z Collecting click==8.2.1 (from -r tt/requirements.txt (line 21))
+gds	Build GDS	2026-11-23T21:20:49.3102148Z   Downloading click-8.2.1-py3-none-any.whl.metadata (2.5 kB)
+gds	Build GDS	2026-11-23T21:20:49.3271797Z Collecting configupdater==3.2 (from -r tt/requirements.txt (line 23))
+gds	Build GDS	2026-11-23T21:20:49.3370589Z   Downloading ConfigUpdater-3.2-py2.py3-none-any.whl.metadata (10 kB)
+gds	Build GDS	2026-11-23T21:20:49.3788927Z Collecting contourpy==1.3.3 (from -r tt/requirements.txt (line 25))
+gds	Build GDS	2026-11-23T21:20:49.3885585Z   Downloading contourpy-1.3.3-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (5.5 kB)
+gds	Build GDS	2026-11-23T21:20:49.4046145Z Collecting cssselect2==0.8.0 (from -r tt/requirements.txt (line 27))
+gds	Build GDS	2026-11-23T21:20:49.4140905Z   Downloading cssselect2-0.8.0-py3-none-any.whl.metadata (2.9 kB)
+gds	Build GDS	2026-11-23T21:20:49.4454111Z Collecting cycler==0.12.1 (from -r tt/requirements.txt (line 29))
+gds	Build GDS	2026-11-23T21:20:49.4551980Z   Downloading cycler-0.12.1-py3-none-any.whl.metadata (3.8 kB)
+gds	Build GDS	2026-11-23T21:20:49.4697766Z Collecting defusedxml==0.7.1 (from -r tt/requirements.txt (line 31))
+gds	Build GDS	2026-11-23T21:20:49.4804889Z   Downloading defusedxml-0.7.1-py2.py3-none-any.whl.metadata (32 kB)
+gds	Build GDS	2026-11-23T21:20:49.4977064Z Collecting distlib==0.4.0 (from -r tt/requirements.txt (line 33))
+gds	Build GDS	2026-11-23T21:20:49.5081000Z   Downloading distlib-0.4.0-py2.py3-none-any.whl.metadata (5.2 kB)
+gds	Build GDS	2026-11-23T21:20:49.5303095Z Collecting filelock==3.18.0 (from -r tt/requirements.txt (line 35))
+gds	Build GDS	2026-11-23T21:20:49.5402069Z   Downloading filelock-3.18.0-py3-none-any.whl.metadata (2.9 kB)
+gds	Build GDS	2026-11-23T21:20:49.6473360Z Collecting fonttools==4.60.1 (from -r tt/requirements.txt (line 37))
+gds	Build GDS	2026-11-23T21:20:49.6581235Z   Downloading fonttools-4.60.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (112 kB)
+gds	Build GDS	2026-11-23T21:20:49.7196905Z Collecting gdstk==0.9.60 (from -r tt/requirements.txt (line 39))
+gds	Build GDS	2026-11-23T21:20:49.7301265Z   Downloading gdstk-0.9.60-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (8.8 kB)
+gds	Build GDS	2026-11-23T21:20:49.7455096Z Collecting gitdb==4.0.12 (from -r tt/requirements.txt (line 41))
+gds	Build GDS	2026-11-23T21:20:49.7563898Z   Downloading gitdb-4.0.12-py3-none-any.whl.metadata (1.2 kB)
+gds	Build GDS	2026-11-23T21:20:49.7765464Z Collecting gitpython==3.1.45 (from -r tt/requirements.txt (line 43))
+gds	Build GDS	2026-11-23T21:20:49.7863969Z   Downloading gitpython-3.1.45-py3-none-any.whl.metadata (13 kB)
+gds	Build GDS	2026-11-23T21:20:49.8099511Z Collecting identify==2.6.12 (from -r tt/requirements.txt (line 45))
+gds	Build GDS	2026-11-23T21:20:49.8197603Z   Downloading identify-2.6.12-py2.py3-none-any.whl.metadata (4.4 kB)
+gds	Build GDS	2026-11-23T21:20:49.8346976Z Collecting idna==3.10 (from -r tt/requirements.txt (line 47))
+gds	Build GDS	2026-11-23T21:20:49.8446820Z   Downloading idna-3.10-py3-none-any.whl.metadata (10 kB)
+gds	Build GDS	2026-11-23T21:20:49.8634594Z Collecting importlib-resources==6.5.2 (from -r tt/requirements.txt (line 49))
+gds	Build GDS	2026-11-23T21:20:49.8741527Z   Downloading importlib_resources-6.5.2-py3-none-any.whl.metadata (3.9 kB)
+gds	Build GDS	2026-11-23T21:20:49.8903446Z Collecting iniconfig==2.1.0 (from -r tt/requirements.txt (line 51))
+gds	Build GDS	2026-11-23T21:20:49.9015386Z   Downloading iniconfig-2.1.0-py3-none-any.whl.metadata (2.7 kB)
+gds	Build GDS	2026-11-23T21:20:49.9463124Z Collecting kiwisolver==1.4.9 (from -r tt/requirements.txt (line 53))
+gds	Build GDS	2026-11-23T21:20:49.9563704Z   Downloading kiwisolver-1.4.9-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.3 kB)
+gds	Build GDS	2026-11-23T21:20:50.0024691Z Collecting klayout==0.29.12 (from -r tt/requirements.txt (line 55))
+gds	Build GDS	2026-11-23T21:20:50.0126021Z   Downloading klayout-0.29.12-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (915 bytes)
+gds	Build GDS	2026-11-23T21:20:50.0931250Z Collecting matplotlib==3.10.6 (from -r tt/requirements.txt (line 57))
+gds	Build GDS	2026-11-23T21:20:50.1036630Z   Downloading matplotlib-3.10.6-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (11 kB)
+gds	Build GDS	2026-11-23T21:20:50.1216946Z Collecting mistune==3.1.3 (from -r tt/requirements.txt (line 59))
+gds	Build GDS	2026-11-23T21:20:50.1318383Z   Downloading mistune-3.1.3-py3-none-any.whl.metadata (1.8 kB)
+gds	Build GDS	2026-11-23T21:20:50.1472178Z Collecting mpremote==1.27.0 (from -r tt/requirements.txt (line 61))
+gds	Build GDS	2026-11-23T21:20:50.1569164Z   Downloading mpremote-1.27.0-py3-none-any.whl.metadata (4.3 kB)
+gds	Build GDS	2026-11-23T21:20:50.1727626Z Collecting nodeenv==1.9.1 (from -r tt/requirements.txt (line 63))
+gds	Build GDS	2026-11-23T21:20:50.1827643Z   Downloading nodeenv-1.9.1-py2.py3-none-any.whl.metadata (21 kB)
+gds	Build GDS	2026-11-23T21:20:50.3186107Z Collecting numpy==1.26.4 (from -r tt/requirements.txt (line 65))
+gds	Build GDS	2026-11-23T21:20:50.3296207Z   Downloading numpy-1.26.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (61 kB)
+gds	Build GDS	2026-11-23T21:20:50.3529318Z Collecting packaging==25.0 (from -r tt/requirements.txt (line 71))
+gds	Build GDS	2026-11-23T21:20:50.3639033Z   Downloading packaging-25.0-py3-none-any.whl.metadata (3.3 kB)
+gds	Build GDS	2026-11-23T21:20:50.4658763Z Collecting pillow==11.3.0 (from -r tt/requirements.txt (line 75))
+gds	Build GDS	2026-11-23T21:20:50.4764506Z   Downloading pillow-11.3.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.0 kB)
+gds	Build GDS	2026-11-23T21:20:50.4978517Z Collecting platformdirs==4.3.8 (from -r tt/requirements.txt (line 79))
+gds	Build GDS	2026-11-23T21:20:50.5092553Z   Downloading platformdirs-4.3.8-py3-none-any.whl.metadata (12 kB)
+gds	Build GDS	2026-11-23T21:20:50.5274858Z Collecting pluggy==1.6.0 (from -r tt/requirements.txt (line 84))
+gds	Build GDS	2026-11-23T21:20:50.5374814Z   Downloading pluggy-1.6.0-py3-none-any.whl.metadata (4.8 kB)
+gds	Build GDS	2026-11-23T21:20:50.5651461Z Collecting pre-commit==4.2.0 (from -r tt/requirements.txt (line 86))
+gds	Build GDS	2026-11-23T21:20:50.5750205Z   Downloading pre_commit-4.2.0-py2.py3-none-any.whl.metadata (1.3 kB)
+gds	Build GDS	2026-11-23T21:20:50.5928225Z Collecting pycparser==2.22 (from -r tt/requirements.txt (line 88))
+gds	Build GDS	2026-11-23T21:20:50.6025566Z   Downloading pycparser-2.22-py3-none-any.whl.metadata (943 bytes)
+gds	Build GDS	2026-11-23T21:20:50.6214210Z Collecting pygments==2.19.2 (from -r tt/requirements.txt (line 90))
+gds	Build GDS	2026-11-23T21:20:50.6312485Z   Downloading pygments-2.19.2-py3-none-any.whl.metadata (2.5 kB)
+gds	Build GDS	2026-11-23T21:20:50.6562935Z Collecting pyparsing==3.2.5 (from -r tt/requirements.txt (line 92))
+gds	Build GDS	2026-11-23T21:20:50.6669942Z   Downloading pyparsing-3.2.5-py3-none-any.whl.metadata (5.0 kB)
+gds	Build GDS	2026-11-23T21:20:50.6826959Z Collecting pyserial==3.5 (from -r tt/requirements.txt (line 94))
+gds	Build GDS	2026-11-23T21:20:50.6936481Z   Downloading pyserial-3.5-py2.py3-none-any.whl.metadata (1.6 kB)
+gds	Build GDS	2026-11-23T21:20:50.7160739Z Collecting pytest==8.4.2 (from -r tt/requirements.txt (line 96))
+gds	Build GDS	2026-11-23T21:20:50.7264034Z   Downloading pytest-8.4.2-py3-none-any.whl.metadata (7.7 kB)
+gds	Build GDS	2026-11-23T21:20:50.7424457Z Collecting python-dateutil==2.9.0.post0 (from -r tt/requirements.txt (line 98))
+gds	Build GDS	2026-11-23T21:20:50.7523725Z   Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata (8.4 kB)
+gds	Build GDS	2026-11-23T21:20:50.7669389Z Collecting python-frontmatter==1.1.0 (from -r tt/requirements.txt (line 100))
+gds	Build GDS	2026-11-23T21:20:50.7772183Z   Downloading python_frontmatter-1.1.0-py3-none-any.whl.metadata (4.1 kB)
+gds	Build GDS	2026-11-23T21:20:50.8303541Z Collecting pyyaml==6.0.2 (from -r tt/requirements.txt (line 102))
+gds	Build GDS	2026-11-23T21:20:50.8405156Z   Downloading PyYAML-6.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (2.1 kB)
+gds	Build GDS	2026-11-23T21:20:50.8597833Z Collecting requests==2.32.4 (from -r tt/requirements.txt (line 107))
+gds	Build GDS	2026-11-23T21:20:50.8702356Z   Downloading requests-2.32.4-py3-none-any.whl.metadata (4.9 kB)
+gds	Build GDS	2026-11-23T21:20:50.8858405Z Collecting six==1.17.0 (from -r tt/requirements.txt (line 109))
+gds	Build GDS	2026-11-23T21:20:50.8956427Z   Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+gds	Build GDS	2026-11-23T21:20:50.9105531Z Collecting smmap==5.0.2 (from -r tt/requirements.txt (line 111))
+gds	Build GDS	2026-11-23T21:20:50.9213644Z   Downloading smmap-5.0.2-py3-none-any.whl.metadata (4.3 kB)
+gds	Build GDS	2026-11-23T21:20:50.9365121Z Collecting tinycss2==1.4.0 (from -r tt/requirements.txt (line 113))
+gds	Build GDS	2026-11-23T21:20:50.9476921Z   Downloading tinycss2-1.4.0-py3-none-any.whl.metadata (3.0 kB)
+gds	Build GDS	2026-11-23T21:20:50.9662865Z Collecting urllib3==2.5.0 (from -r tt/requirements.txt (line 117))
+gds	Build GDS	2026-11-23T21:20:50.9763493Z   Downloading urllib3-2.5.0-py3-none-any.whl.metadata (6.5 kB)
+gds	Build GDS	2026-11-23T21:20:51.0047301Z Collecting virtualenv==20.33.1 (from -r tt/requirements.txt (line 119))
+gds	Build GDS	2026-11-23T21:20:51.0198518Z   Downloading virtualenv-20.33.1-py3-none-any.whl.metadata (4.5 kB)
+gds	Build GDS	2026-11-23T21:20:51.0524370Z Collecting wasmtime==35.0.0 (from -r tt/requirements.txt (line 121))
+gds	Build GDS	2026-11-23T21:20:51.0643443Z   Downloading wasmtime-35.0.0-py3-none-manylinux1_x86_64.whl.metadata (7.6 kB)
+gds	Build GDS	2026-11-23T21:20:51.0779816Z Collecting webencodings==0.5.1 (from -r tt/requirements.txt (line 123))
+gds	Build GDS	2026-11-23T21:20:51.0992779Z   Downloading webencodings-0.5.1-py2.py3-none-any.whl.metadata (2.1 kB)
+gds	Build GDS	2026-11-23T21:20:51.1164036Z Collecting yowasp-runtime==1.78 (from -r tt/requirements.txt (line 127))
+gds	Build GDS	2026-11-23T21:20:51.1292405Z   Downloading yowasp_runtime-1.78-py3-none-any.whl.metadata (2.4 kB)
+gds	Build GDS	2026-11-23T21:20:51.1491313Z Collecting yowasp-yosys==0.55.0.0.post944 (from -r tt/requirements.txt (line 129))
+gds	Build GDS	2026-11-23T21:20:51.1619348Z   Downloading yowasp_yosys-0.55.0.0.post944-py3-none-any.whl.metadata (2.6 kB)
+gds	Build GDS	2026-11-23T21:20:51.2286488Z Downloading cairocffi-1.7.1-py3-none-any.whl (75 kB)
+gds	Build GDS	2026-11-23T21:20:51.2424087Z Downloading cairosvg-2.8.2-py3-none-any.whl (45 kB)
+gds	Build GDS	2026-11-23T21:20:51.2559655Z Downloading certifi-2025.8.3-py3-none-any.whl (161 kB)
+gds	Build GDS	2026-11-23T21:20:51.2695669Z Downloading cffi-1.17.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (467 kB)
+gds	Build GDS	2026-11-23T21:20:51.2897812Z Downloading cfgv-3.4.0-py2.py3-none-any.whl (7.2 kB)
+gds	Build GDS	2026-11-23T21:20:51.3007019Z Downloading charset_normalizer-3.4.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (147 kB)
+gds	Build GDS	2026-11-23T21:20:51.3115702Z Downloading chevron-0.14.0-py3-none-any.whl (11 kB)
+gds	Build GDS	2026-11-23T21:20:51.3227328Z Downloading click-8.2.1-py3-none-any.whl (102 kB)
+gds	Build GDS	2026-11-23T21:20:51.3337515Z Downloading ConfigUpdater-3.2-py2.py3-none-any.whl (34 kB)
+gds	Build GDS	2026-11-23T21:20:51.3448576Z Downloading contourpy-1.3.3-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (355 kB)
+gds	Build GDS	2026-11-23T21:20:51.3568727Z Downloading cssselect2-0.8.0-py3-none-any.whl (15 kB)
+gds	Build GDS	2026-11-23T21:20:51.3689845Z Downloading cycler-0.12.1-py3-none-any.whl (8.3 kB)
+gds	Build GDS	2026-11-23T21:20:51.3801737Z Downloading defusedxml-0.7.1-py2.py3-none-any.whl (25 kB)
+gds	Build GDS	2026-11-23T21:20:51.3923632Z Downloading distlib-0.4.0-py2.py3-none-any.whl (469 kB)
+gds	Build GDS	2026-11-23T21:20:51.4082026Z Downloading filelock-3.18.0-py3-none-any.whl (16 kB)
+gds	Build GDS	2026-11-23T21:20:51.4222296Z Downloading fonttools-4.60.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.0 MB)
+gds	Build GDS	2026-11-23T21:20:51.4808771Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.0/5.0 MB 193.5 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:51.4931825Z Downloading gdstk-0.9.60-cp311-cp311-manylinux_2_28_x86_64.whl (534 kB)
+gds	Build GDS	2026-11-23T21:20:51.4965062Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 534.7/534.7 kB 170.1 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:51.5070375Z Downloading gitdb-4.0.12-py3-none-any.whl (62 kB)
+gds	Build GDS	2026-11-23T21:20:51.5193465Z Downloading smmap-5.0.2-py3-none-any.whl (24 kB)
+gds	Build GDS	2026-11-23T21:20:51.5310816Z Downloading gitpython-3.1.45-py3-none-any.whl (208 kB)
+gds	Build GDS	2026-11-23T21:20:51.5439336Z Downloading identify-2.6.12-py2.py3-none-any.whl (99 kB)
+gds	Build GDS	2026-11-23T21:20:51.5582918Z Downloading idna-3.10-py3-none-any.whl (70 kB)
+gds	Build GDS	2026-11-23T21:20:51.5703657Z Downloading importlib_resources-6.5.2-py3-none-any.whl (37 kB)
+gds	Build GDS	2026-11-23T21:20:51.5812047Z Downloading iniconfig-2.1.0-py3-none-any.whl (6.0 kB)
+gds	Build GDS	2026-11-23T21:20:51.5924919Z Downloading kiwisolver-1.4.9-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (1.4 MB)
+gds	Build GDS	2026-11-23T21:20:51.6010391Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.4/1.4 MB 179.7 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:51.6138061Z Downloading klayout-0.29.12-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (23.8 MB)
+gds	Build GDS	2026-11-23T21:20:51.7725796Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 23.8/23.8 MB 152.0 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:51.7852605Z Downloading matplotlib-3.10.6-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (8.7 MB)
+gds	Build GDS	2026-11-23T21:20:51.8570691Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.7/8.7 MB 120.2 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:51.8714630Z Downloading mistune-3.1.3-py3-none-any.whl (53 kB)
+gds	Build GDS	2026-11-23T21:20:51.8839593Z Downloading mpremote-1.27.0-py3-none-any.whl (36 kB)
+gds	Build GDS	2026-11-23T21:20:51.8955985Z Downloading nodeenv-1.9.1-py2.py3-none-any.whl (22 kB)
+gds	Build GDS	2026-11-23T21:20:51.9071172Z Downloading numpy-1.26.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (18.3 MB)
+gds	Build GDS	2026-11-23T21:20:51.9666064Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 18.3/18.3 MB 314.0 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:51.9766904Z Downloading packaging-25.0-py3-none-any.whl (66 kB)
+gds	Build GDS	2026-11-23T21:20:51.9891845Z Downloading pillow-11.3.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (6.6 MB)
+gds	Build GDS	2026-11-23T21:20:52.0146390Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.6/6.6 MB 272.3 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:52.0244552Z Downloading platformdirs-4.3.8-py3-none-any.whl (18 kB)
+gds	Build GDS	2026-11-23T21:20:52.0355400Z Downloading pluggy-1.6.0-py3-none-any.whl (20 kB)
+gds	Build GDS	2026-11-23T21:20:52.0467400Z Downloading pre_commit-4.2.0-py2.py3-none-any.whl (220 kB)
+gds	Build GDS	2026-11-23T21:20:52.0579494Z Downloading pycparser-2.22-py3-none-any.whl (117 kB)
+gds	Build GDS	2026-11-23T21:20:52.0688138Z Downloading pygments-2.19.2-py3-none-any.whl (1.2 MB)
+gds	Build GDS	2026-11-23T21:20:52.0734935Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 333.3 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:52.0832056Z Downloading pyparsing-3.2.5-py3-none-any.whl (113 kB)
+gds	Build GDS	2026-11-23T21:20:52.0947016Z Downloading pyserial-3.5-py2.py3-none-any.whl (90 kB)
+gds	Build GDS	2026-11-23T21:20:52.1052513Z Downloading pytest-8.4.2-py3-none-any.whl (365 kB)
+gds	Build GDS	2026-11-23T21:20:52.1185921Z Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+gds	Build GDS	2026-11-23T21:20:52.1322719Z Downloading python_frontmatter-1.1.0-py3-none-any.whl (9.8 kB)
+gds	Build GDS	2026-11-23T21:20:52.1433956Z Downloading PyYAML-6.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (762 kB)
+gds	Build GDS	2026-11-23T21:20:52.1470831Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 763.0/763.0 kB 278.3 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:52.1565432Z Downloading requests-2.32.4-py3-none-any.whl (64 kB)
+gds	Build GDS	2026-11-23T21:20:52.1671255Z Downloading urllib3-2.5.0-py3-none-any.whl (129 kB)
+gds	Build GDS	2026-11-23T21:20:52.1781717Z Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+gds	Build GDS	2026-11-23T21:20:52.1889347Z Downloading tinycss2-1.4.0-py3-none-any.whl (26 kB)
+gds	Build GDS	2026-11-23T21:20:52.1996875Z Downloading virtualenv-20.33.1-py3-none-any.whl (6.1 MB)
+gds	Build GDS	2026-11-23T21:20:52.2184058Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.1/6.1 MB 345.0 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:52.2284697Z Downloading wasmtime-35.0.0-py3-none-manylinux1_x86_64.whl (9.2 MB)
+gds	Build GDS	2026-11-23T21:20:52.2708197Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.2/9.2 MB 221.7 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:52.2805562Z Downloading webencodings-0.5.1-py2.py3-none-any.whl (11 kB)
+gds	Build GDS	2026-11-23T21:20:52.2915235Z Downloading yowasp_runtime-1.78-py3-none-any.whl (5.2 kB)
+gds	Build GDS	2026-11-23T21:20:52.3036613Z Downloading yowasp_yosys-0.55.0.0.post944-py3-none-any.whl (9.5 MB)
+gds	Build GDS	2026-11-23T21:20:52.3465189Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.5/9.5 MB 225.9 MB/s  0:00:00
+gds	Build GDS	2026-11-23T21:20:52.8604356Z Installing collected packages: webencodings, pyserial, klayout, distlib, chevron, urllib3, tinycss2, smmap, six, pyyaml, pyparsing, pygments, pycparser, pluggy, platformdirs, pillow, packaging, numpy, nodeenv, mistune, kiwisolver, iniconfig, importlib-resources, idna, identify, fonttools, filelock, defusedxml, cycler, configupdater, click, charset-normalizer, cfgv, certifi, wasmtime, virtualenv, requests, python-frontmatter, python-dateutil, pytest, mpremote, gitdb, gdstk, cssselect2, contourpy, cffi, yowasp-runtime, pre-commit, matplotlib, gitpython, cairocffi, yowasp-yosys, cairosvg
+gds	Build GDS	2026-11-23T21:20:57.9009796Z 
+gds	Build GDS	2026-11-23T21:20:57.9030208Z Successfully installed cairocffi-1.7.1 cairosvg-2.8.2 certifi-2025.8.3 cffi-1.17.1 cfgv-3.4.0 charset-normalizer-3.4.2 chevron-0.14.0 click-8.2.1 configupdater-3.2 contourpy-1.3.3 cssselect2-0.8.0 cycler-0.12.1 defusedxml-0.7.1 distlib-0.4.0 filelock-3.18.0 fonttools-4.60.1 gdstk-0.9.60 gitdb-4.0.12 gitpython-3.1.45 identify-2.6.12 idna-3.10 importlib-resources-6.5.2 iniconfig-2.1.0 kiwisolver-1.4.9 klayout-0.29.12 matplotlib-3.10.6 mistune-3.1.3 mpremote-1.27.0 nodeenv-1.9.1 numpy-1.26.4 packaging-25.0 pillow-11.3.0 platformdirs-4.3.8 pluggy-1.6.0 pre-commit-4.2.0 pycparser-2.22 pygments-2.19.2 pyparsing-3.2.5 pyserial-3.5 pytest-8.4.2 python-dateutil-2.9.0.post0 python-frontmatter-1.1.0 pyyaml-6.0.2 requests-2.32.4 six-1.17.0 smmap-5.0.2 tinycss2-1.4.0 urllib3-2.5.0 virtualenv-20.33.1 wasmtime-35.0.0 webencodings-0.5.1 yowasp-runtime-1.78 yowasp-yosys-0.55.0.0.post944
+gds	Build GDS	2026-11-23T21:20:58.0220786Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_2;outcome=success;conclusion=success;duration_ms=10629]
+gds	Build GDS	2026-11-23T21:20:58.0223316Z ##[start-action display=Fetch verilog and build config;id=__TinyTapeout_tt-gds-action.__run_3]
+gds	Build GDS	2026-11-23T21:20:58.0241714Z ##[group]Run ./tt/tt_tool.py --create-user-config $TT_ARGS
+gds	Build GDS	2026-11-23T21:20:58.0242226Z ^[[36;1m./tt/tt_tool.py --create-user-config $TT_ARGS^[[0m
+gds	Build GDS	2026-11-23T21:20:58.0275061Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+gds	Build GDS	2026-11-23T21:20:58.0275605Z env:
+gds	Build GDS	2026-11-23T21:20:58.0275888Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:58.0276166Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:58.0276489Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:58.0276925Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.0277570Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gds	Build GDS	2026-11-23T21:20:58.0277973Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.0278327Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.0278715Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.0279045Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gds	Build GDS	2026-11-23T21:20:58.0279319Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:58.8401952Z 2026-11-23 21:20:58,839 - project    - ERROR    - Error loading /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/info.yaml: Project title cannot be empty, Project author cannot be empty, Project description cannot be empty
+gds	Build GDS	2026-11-23T21:20:58.8875640Z ##[error]Process completed with exit code 1.
+gds	Build GDS	2026-11-23T21:20:58.8882509Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_3;outcome=failure;conclusion=failure;duration_ms=865]
+gds	Build GDS	2026-11-23T21:20:58.8885680Z ##[start-action display=Install LibreLane;id=__TinyTapeout_tt-gds-action.__run_4]
+gds	Build GDS	2026-11-23T21:20:58.8888272Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_4;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:58.8890014Z ##[start-action display=Make GDS with LibreLane;id=__TinyTapeout_tt-gds-action.__run_5]
+gds	Build GDS	2026-11-23T21:20:58.8891641Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_5;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:58.8893257Z ##[start-action display=Show build files (for debugging);id=__TinyTapeout_tt-gds-action.__run_6]
+gds	Build GDS	2026-11-23T21:20:58.8894722Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_6;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:58.8896220Z ##[start-action display=Linter output;id=__TinyTapeout_tt-gds-action.__run_7]
+gds	Build GDS	2026-11-23T21:20:58.8911705Z ##[group]Run LINTER_LOG=(runs/wokwi/*-verilator-lint/verilator-lint.log)
+gds	Build GDS	2026-11-23T21:20:58.8912174Z ^[[36;1mLINTER_LOG=(runs/wokwi/*-verilator-lint/verilator-lint.log)^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8912534Z ^[[36;1mLINTER_LOG=${LINTER_LOG[0]}^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8912772Z ^[[36;1m^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8913001Z ^[[36;1mecho "DEBUG LINTER_LOG *$LINTER_LOG*"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8913484Z ^[[36;1mcat $LINTER_LOG^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8913717Z ^[[36;1mecho "END DEBUG"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8913960Z ^[[36;1m^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8914190Z ^[[36;1mif [ -s "$LINTER_LOG" ]; then^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8914428Z ^[[36;1m  set +e^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8914698Z ^[[36;1m  count_error=$(egrep -i "^%Error"   $LINTER_LOG | wc -l)^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8915042Z ^[[36;1m  count_warn=$( egrep -i "^%Warning" $LINTER_LOG | wc -l)^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8915520Z ^[[36;1m  count_other=$(egrep -i "^%"        $LINTER_LOG | egrep -v "%(Warning|Error)" | wc -l)^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8915851Z ^[[36;1m  set -e^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8916036Z ^[[36;1m^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8916259Z ^[[36;1m  open=""^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8916510Z ^[[36;1m  summary=""^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8916744Z ^[[36;1m  icon=":green_circle:"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8916992Z ^[[36;1m  if [ $count_other -gt 0 ]; then^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8917458Z ^[[36;1m    summary="$count_other message(s)"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8917754Z ^[[36;1m    icon=":orange_circle:"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8918019Z ^[[36;1m  fi^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8918230Z ^[[36;1m  if [ $count_warn -gt 0 ]; then^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8918502Z ^[[36;1m    summary="$count_warn warning(s)"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8918761Z ^[[36;1m    icon=":orange_circle:"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8919036Z ^[[36;1m  fi^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8919261Z ^[[36;1m  if [ $count_error -gt 0 ]; then^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8919528Z ^[[36;1m    summary="$count_error error(s)"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8919797Z ^[[36;1m    icon=":red_circle:"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8920037Z ^[[36;1m    open="open"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8920302Z ^[[36;1m  fi^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8920522Z ^[[36;1m  if [ -n "$summary" ]; then^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8920757Z ^[[36;1m    summary="[$summary]"^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8921014Z ^[[36;1m  fi^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8921227Z ^[[36;1m^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8921469Z ^[[36;1m  echo "<details ${open}>" >> $GITHUB_STEP_SUMMARY^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8921922Z ^[[36;1m  echo "<summary><h1>Linter output&nbsp;&nbsp;<h4>${summary} ${icon}</h4></h1></summary>" >> $GITHUB_STEP_SUMMARY^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8922338Z ^[[36;1m  echo "<pre>" >> $GITHUB_STEP_SUMMARY^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8922677Z ^[[36;1m  # Print each line of the file preceeded by four spaces:^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8923009Z ^[[36;1m  sed 's/^/    /' < $LINTER_LOG >> $GITHUB_STEP_SUMMARY^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8923308Z ^[[36;1m  echo "</pre>" >> $GITHUB_STEP_SUMMARY^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8923648Z ^[[36;1m  echo "</details>" >> $GITHUB_STEP_SUMMARY^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8923893Z ^[[36;1mfi^[[0m
+gds	Build GDS	2026-11-23T21:20:58.8949279Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+gds	Build GDS	2026-11-23T21:20:58.8949659Z env:
+gds	Build GDS	2026-11-23T21:20:58.8949900Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:58.8950097Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:58.8950335Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:58.8950647Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.8951050Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gds	Build GDS	2026-11-23T21:20:58.8951445Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.8951771Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.8952117Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.8952444Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gds	Build GDS	2026-11-23T21:20:58.8952737Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:58.8998079Z DEBUG LINTER_LOG *runs/wokwi/*-verilator-lint/verilator-lint.log*
+gds	Build GDS	2026-11-23T21:20:58.9006025Z cat: 'runs/wokwi/*-verilator-lint/verilator-lint.log': No such file or directory
+gds	Build GDS	2026-11-23T21:20:58.9009459Z ##[error]Process completed with exit code 1.
+gds	Build GDS	2026-11-23T21:20:58.9013291Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_7;outcome=failure;conclusion=failure;duration_ms=11]
+gds	Build GDS	2026-11-23T21:20:58.9015500Z ##[start-action display=Yosys warnings;id=__TinyTapeout_tt-gds-action.__run_8]
+gds	Build GDS	2026-11-23T21:20:58.9017645Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_8;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:58.9019740Z ##[start-action display=Routing summary;id=__TinyTapeout_tt-gds-action.__run_9]
+gds	Build GDS	2026-11-23T21:20:58.9021389Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_9;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:58.9022901Z ##[start-action display=Cell usage summary;id=__TinyTapeout_tt-gds-action.__run_10]
+gds	Build GDS	2026-11-23T21:20:58.9024386Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_10;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:58.9026064Z ##[start-action display=Publish build logs;id=__TinyTapeout_tt-gds-action.__actions_upload-artifact]
+gds	Build GDS	2026-11-23T21:20:58.9058978Z ##[group]Run actions/upload-artifact@v7
+gds	Build GDS	2026-11-23T21:20:58.9059264Z with:
+gds	Build GDS	2026-11-23T21:20:58.9059465Z   name: GDS_logs
+gds	Build GDS	2026-11-23T21:20:58.9059703Z   path: src/*
+gds	Build GDS	runs/wokwi/*
+gds	Build GDS	
+gds	Build GDS	2026-11-23T21:20:58.9059943Z   if-no-files-found: warn
+gds	Build GDS	2026-11-23T21:20:58.9060190Z   compression-level: 6
+gds	Build GDS	2026-11-23T21:20:58.9060409Z   overwrite: false
+gds	Build GDS	2026-11-23T21:20:58.9060668Z   include-hidden-files: false
+gds	Build GDS	2026-11-23T21:20:58.9060933Z   archive: true
+gds	Build GDS	2026-11-23T21:20:58.9061140Z env:
+gds	Build GDS	2026-11-23T21:20:58.9061345Z   PDK: sky130A
+gds	Build GDS	2026-11-23T21:20:58.9061543Z   TT_ARGS: 
+gds	Build GDS	2026-11-23T21:20:58.9061759Z   CACHE_KEY: c64598ebb40a937a93d97cceb7dfde03
+gds	Build GDS	2026-11-23T21:20:58.9062116Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.9062488Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+gds	Build GDS	2026-11-23T21:20:58.9062857Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.9063228Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.9063552Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+gds	Build GDS	2026-11-23T21:20:58.9063930Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+gds	Build GDS	2026-11-23T21:20:58.9064231Z ##[endgroup]
+gds	Build GDS	2026-11-23T21:20:59.0328854Z Multiple search paths detected. Calculating the least common ancestor of all paths
+gds	Build GDS	2026-11-23T21:20:59.0378201Z The least common ancestor is /home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24. This will be the root directory of the artifact
+gds	Build GDS	2026-11-23T21:20:59.0384883Z With the provided path, there will be 2 files uploaded
+gds	Build GDS	2026-11-23T21:20:59.0418032Z Artifact name is valid!
+gds	Build GDS	2026-11-23T21:20:59.0418778Z Root directory input is valid!
+gds	Build GDS	2026-11-23T21:20:59.2257395Z Uploading artifact: GDS_logs.zip
+gds	Build GDS	2026-11-23T21:20:59.2285480Z Beginning upload of artifact content to blob storage
+gds	Build GDS	2026-11-23T21:20:59.3560821Z Uploaded bytes 1892
+gds	Build GDS	2026-11-23T21:20:59.3821803Z Finished uploading artifact content to blob storage!
+gds	Build GDS	2026-11-23T21:20:59.3823139Z SHA256 digest of uploaded artifact is 8d9de48c041039b6d67a0b80bb7116c4761b88bffa91a853900af56c1e522031
+gds	Build GDS	2026-11-23T21:20:59.3824978Z Finalizing artifact upload
+gds	Build GDS	2026-11-23T21:20:59.7933673Z Artifact GDS_logs successfully finalized. Artifact ID 14863128788
+gds	Build GDS	2026-11-23T21:20:59.7934512Z Artifact GDS_logs has been successfully uploaded! Final size is 1892 bytes. Artifact ID is 14863128788
+gds	Build GDS	2026-11-23T21:20:59.7938198Z Artifact download URL: https://github.com/starhopp3r/tapeloop-scratch-2026-11-24/actions/runs/45268169723/artifacts/14863128788
+gds	Build GDS	2026-11-23T21:20:59.8005748Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-artifact;outcome=success;conclusion=success;duration_ms=897]
+gds	Build GDS	2026-11-23T21:20:59.8009721Z ##[start-action display=Prepare tt_submission artifact;id=__TinyTapeout_tt-gds-action.__run_11]
+gds	Build GDS	2026-11-23T21:20:59.8013321Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_11;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:59.8015932Z ##[start-action display=Publish tt_submission artifact;id=__TinyTapeout_tt-gds-action.__actions_upload-artifact_2]
+gds	Build GDS	2026-11-23T21:20:59.8019056Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-artifact_2;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:59.8021570Z ##[start-action display=Render PNG from GDS;id=__TinyTapeout_tt-gds-action.__run_12]
+gds	Build GDS	2026-11-23T21:20:59.8024047Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_12;outcome=skipped;conclusion=skipped;duration_ms=0]
+gds	Build GDS	2026-11-23T21:20:59.8026690Z ##[start-action display=Upload gds_render (png) artifact;id=__TinyTapeout_tt-gds-action.__actions_upload-artifact_3]
+gds	Build GDS	2026-11-23T21:20:59.8030539Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-artifact_3;outcome=skipped;conclusion=skipped;duration_ms=0]

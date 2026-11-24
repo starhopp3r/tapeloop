@@ -1,0 +1,10 @@
+{
+ "command": [
+  "gh",
+  "api",
+  "repos/starhopp3r/tapeloop-scratch-2026-11-24/actions/runs?per_page=1"
+ ],
+ "code": 4,
+ "stdout": "",
+ "stderr": "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+}

@@ -1,0 +1,10 @@
+{
+ "command": [
+  "gh",
+  "api",
+  "repos/starhopp3r/tapeloop-no-such-repo-2026-11-24/actions/runs"
+ ],
+ "code": 1,
+ "stdout": "{\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/actions/workflow-runs#list-workflow-runs-for-a-repository\",\"status\":\"404\"}",
+ "stderr": "gh: Not Found (HTTP 404)\n"
+}

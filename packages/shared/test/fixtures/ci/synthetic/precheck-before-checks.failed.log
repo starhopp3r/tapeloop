@@ -1,0 +1,6 @@
+precheck	Run Tiny Tapeout Precheck	2026-11-24T10:00:00.0000000Z ##[start-action display=Run precheck;id=__TinyTapeout_tt-gds-action.__run_4]
+precheck	Run Tiny Tapeout Precheck	2026-11-24T10:00:01.0000000Z Traceback (most recent call last):
+precheck	Run Tiny Tapeout Precheck	2026-11-24T10:00:02.0000000Z   File "/home/runner/work/tapeloop-scratch-2026-11-24/tapeloop-scratch-2026-11-24/tt/precheck/precheck.py", line 466, in main
+precheck	Run Tiny Tapeout Precheck	2026-11-24T10:00:03.0000000Z precheck_failure.PrecheckFailure: info.yaml not found
+precheck	Run Tiny Tapeout Precheck	2026-11-24T10:00:04.0000000Z ##[error]Process completed with exit code 1.
+precheck	Run Tiny Tapeout Precheck	2026-11-24T10:00:05.0000000Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_4;outcome=failure;conclusion=failure;duration_ms=1203]

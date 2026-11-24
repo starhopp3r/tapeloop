@@ -72,3 +72,43 @@ Follow-ups for the next skills session:
 8. **Independent review.** design-review runs in the context that wrote the code. Once a subagent tool exists, it runs as an independent reviewer with a fresh context; the same question applies to module-design's alternative designs and grilling's fact lookups.
 9. **tdd's fix** (one new test per run) was not re-run live; the next live test re-runs it.
 10. **Analog branches** of every skill are untested with a real model; the chip-skills session tests them.
+
+## Amendments
+
+### 2026-11-24: scale the process to the design, ask where it matters
+
+The owner reviewed the live run and three skills: the engineering result was good, but the experience was too heavy for a small design and too autonomous in the wrong places (a commit without asking, a 50 MHz `clock_hz` after a 1 MHz demo clock was agreed, two floating nets passed over). Batch A was revised; no skill was ported.
+
+**Facts this rests on.**
+
+11. **`clock_hz` is the run clock.** No tinytapeout.com page defines it (checked: specs/clock, faq, hdl/important, guides/local-hardening, guides/get-started-demoboard, specs/pcb). The demo board's firmware (TinyTapeout/tt-micropython-firmware `15ba5ce`, `src/ttboard/demoboard.py:539`) clocks a selected project at the shuttle index's `clock_hz` when the user has no config for it, and Tiny Tapeout Commander (TinyTapeout/tt-commander-app `012a1b0`, `src/components/BoardConfigPanel.tsx:65` and `:169`) sets the clock to it on selection. tt-support-tools (`7d2d2ef`) only validates it (`project_info.py:184`) and prints it in the datasheet and the shuttle index (`project.py:679`, `doc_utils.py`). It does not reach the harden.
+12. **`CLOCK_PERIOD` is the timing target.** The template's `src/config.json` ("The value is in nanoseconds, so 20ns == 50MHz"), and https://tinytapeout.com/faq/: "synthesis only uses `CLOCK_PERIOD`, not your SDC file".
+13. **The two floating nets** of the first run were `VGND` and `VPWR`: `[WARNING RSZ-0020] found 2 floating nets.` is followed by their names in `32-openroad-repairdesignpostgpl/openroad-repairdesignpostgpl.log`; `warning.log`, which the harden summary cites, has only the count.
+
+**Decisions.**
+
+- **Process setting**: `light` (default) or `full`, on the Process line of `docs/agents/tapeloop.md`. `/setup-tapeloop` records light without asking and confirms its draft as one bundle; the user switches by saying so, and the domain prompt names the line so a switch works outside a skill. Skills suggest full, once and in one line, for more than one tile, several modules, analog, or work over many sessions.
+- **Light**: one bundle of proposed defaults plus questions only for real trade-offs; one document, `docs/spec.md`, with "Decisions and assumptions" and, from `/to-tickets`, a "Build checklist"; no `GLOSSARY.md`, ADRs or tracker. **Full**: rounds of questions, ADRs, the tracker, and `GLOSSARY.md` written once at the end of an interview or when a term's meaning changes (the update-after-every-round rule is removed).
+- **Settling branches**: a branch is settled by the user or by a stated assumption; the rule that only the user may skip a branch is removed. What a beginner cannot judge (synchronisers, multi-bit crossings, reset style, debouncing, the DUT of a simple design) is decided with a one-line reason, and no question is asked about a problem the design plainly does not have.
+- **Asking where it matters**: `/implement` shows the changed files and commits only after a yes (the domain prompt says the same for any commit). Agreed values are binding and are read back from the spec, `info.yaml` and `docs/info.md`. Every tool warning is explained from evidence, fixed, or put to the user; a harden with an unexplained warning is not finished.
+- **The clock**: `/to-spec` writes the agreed run clock to `clock_hz` and leaves `CLOCK_PERIOD` alone unless the run clock is faster; the spec's Timing section names both; design-review checks both and any frequency-derived count. The domain prompt's "The clock period is CLOCK_PERIOD" became "The harden's timing target is CLOCK_PERIOD …; clock_hz … is a separate value, the run clock the demo board drives."
+- **Cut**: `/to-spec` asks no DUT question for a simple digital design and runs the docs check without asking (the tool asks before downloads); `/implement` takes the DUT from the spec; `tt_lint` runs when the RTL changed and before a harden.
+- **Shared settings**: `skills/setup-tapeloop/SETTINGS.md` is the one statement of the settings, the processes, deciding and asking, and agreed values; every user skill links it.
+- **Pinout table**: Verilog port bit, `info.yaml` pin and label, direction, meaning.
+- **Voice**: `docs/skill-voice.md`, the guide for later skill sessions, with the vocabulary (seam → DUT, tracer bullet and vertical slice → feature, fixed point → base commit, adapter → wrapper, deep and shallow module → narrow and wide interface, deletion test → flatten test, blast radius → affects, one-way and two-way door → reversible before tapeout). `module-design/DEEPENING.md` became `MERGING.md`. `check:skills` reads the vocabulary from the guide and refuses those terms, requires the SETTINGS.md link in every user skill and the settings path only in setup-tapeloop, and caps a SKILL.md body at 1,500 words.
+
+**Live runs** (`openai-codex`, the user's default model, over RPC, the session playing a hobbyist who accepts the proposed defaults; same idea, same template commit `a42e6662fab3`, same creation flags as the first run). Transcripts are in `~/tapeloop-live/transcripts/` (`2026-11-24-light-setup-grill-spec-implement.md`, `2026-11-24-full-switch-grill.md`).
+
+| | First run (before) | Light run (after) |
+|---|---|---|
+| Questions, `/grill-with-docs` + `/to-spec` | 14 (12 in four calls, then the test seam and "run the docs check?") | 3 in one call (the bundle of 8 assumptions; code 255; the run clock), 0 in `/to-spec` |
+| Other questions | harden | setup (1, the bundle), harden, commit; one tool download confirmation in both runs |
+| Artifacts | `GLOSSARY.md`, `docs/adr/0001`, `docs/spec.md`, `info.yaml`, `docs/info.md` | `docs/agents/tapeloop.md`, `AGENTS.md`, `docs/spec.md` (with Decisions and assumptions), `info.yaml`, `docs/info.md` |
+| Committed without a yes | yes | no: seven files listed, committed after "Commit" |
+| `info.yaml` against agreed values | `clock_hz: 50000000`, agreed demo clock 1 MHz | `clock_hz: 1000000` (agreed 1 MHz), labels match the pinout table, `tiles` 1x1, `CLOCK_PERIOD` left at the template's 20 ns |
+| Tool warnings | lint could not run; floating nets passed over; review said "no RTL violation" | lint 0 warnings; floating nets traced to `VGND`/`VPWR` in the step log and the final DEF; antenna metadata matched to the 8 unused inputs and 23 tied outputs in the LEF; SDC, library reload, via-enclosure, long-wire and IR-drop warnings each explained; the KLayout DRC warning was stated but not traced to `RUN_KLAYOUT_DRC: 0` (implement now asks for the setting) |
+| Results | 5/5 RTL and gate-level, harden 10.485 %, 196 cells, +12.319 ns setup | 5/5 RTL and gate-level, harden 10.37 %, 190 cells, +11.481 / +0.116 ns; a first gate-level failure (output X with the clock starting high at time zero) was fixed in the test, not the RTL |
+
+tdd's one-new-test-per-run rule held (follow-up 9): five tests, one per run; three failed first, and for the two that passed at once the report named the change that would make each fail.
+
+**Full mode** (a fresh project; the user said "switch to the full process" before any setup): the agent wrote `docs/agents/tapeloop.md` with only the Process section, then `/grill-with-docs` asked 8 questions in three rounds (enable source, code 255, run clock, duty update timing, enable behaviour, two ADR offers, the shared understanding), stated its assumptions in the prompts, and wrote `GLOSSARY.md` once after the confirmation and two ADRs. No design file changed.

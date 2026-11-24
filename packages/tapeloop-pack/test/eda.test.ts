@@ -309,7 +309,7 @@ describe("setup before a tool runs", () => {
     expect(declined.content[0]?.text).toMatch(/the user declined the setup commands/);
     expect(calls).toEqual([]);
     expect(asked[0]).toMatch(
-      /^TapeLoop needs to set up tools for tt_test\n- Icarus Verilog: iverilog is not installed/,
+      /^TapeLoop needs to set up tools for tt_test\n- Simulator: Icarus Verilog is not installed and Docker is not running/,
     );
     expect(asked[0]).toContain("$ brew install icarus-verilog");
 

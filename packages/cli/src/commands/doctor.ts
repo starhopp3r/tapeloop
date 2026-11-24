@@ -162,6 +162,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
       if (!c?.fix) break;
       handled.add(c.id);
       out("");
+      for (const p of c.fix.preview ?? []) out(p);
       out(`${c.name}: ${c.fix.summary}. TapeLoop will run:`);
       for (const cmd of c.fix.commands) out(`  $ ${formatFixCommand(cmd, identity.root)}`);
       if (!(await ask("Run these commands?"))) continue;

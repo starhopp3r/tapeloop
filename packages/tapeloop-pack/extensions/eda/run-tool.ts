@@ -5,6 +5,7 @@
 import type { AgentToolResult, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
   blockingChecks,
+  chooseSimulator,
   createRunDir,
   type DoctorCheck,
   type DoctorDeps,
@@ -12,9 +13,11 @@ import {
   doctorChecks,
   type Fix,
   formatFixCommand,
+  loadPins,
   type ProjectIdentity,
   type Runner,
   runStep,
+  type Simulator,
   StageError,
   type StepRunner,
   type Template,
@@ -50,6 +53,8 @@ export interface ChipToolDeps {
   env?: (template: Template) => ToolEnv;
   /** Skip the doctor checks (tests that fake the tools). */
   skipPreflight?: boolean;
+  /** Where tests run. Chosen from the machine (eda/sim.ts) when omitted. */
+  simulator?: Simulator;
   /** Platform, home and file checks for the doctor checks. Replaced in tests. */
   doctor?: Omit<DoctorDeps, "run">;
 }
@@ -65,6 +70,8 @@ export interface ChipToolSpec<S> {
     result: ToolResult<S>,
     tctx: ToolContext,
   ) => AgentToolResult<ChipToolDetails>["content"];
+  /** Runs cocotb tests: needs a simulator, local or the simulation container. */
+  simulation?: boolean;
   /** After a cancel: clean up, such as stopping a LibreLane container. */
   onCancel?: (tctx: ToolContext) => Promise<void>;
 }
@@ -84,6 +91,7 @@ function blocked(tool: string, message: string): AgentToolResult<ChipToolDetails
 function fixLines(fixes: readonly Fix[], root: string): string[] {
   return fixes.flatMap((f) => [
     `# ${f.summary}`,
+    ...(f.preview ?? []).map((p) => `# ${p}`),
     ...f.commands.map((c) => `$ ${formatFixCommand(c, root)}`),
   ]);
 }
@@ -237,6 +245,14 @@ export async function runChipTool<S>(
       details: { tool: spec.name, status: "cancelled" },
     };
 
+  let simulator: Simulator | undefined;
+  if (spec.simulation) {
+    simulator =
+      deps.simulator ??
+      (await chooseSimulator(deps.run ?? defaultRunner, loadPins().simulation)).simulator;
+    if (!simulator)
+      return blocked(spec.name, `${spec.name}: no simulator. Run /doctor or tapeloop doctor.`);
+  }
   const run = createRunDir(identity.root, spec.name.replace(/^tt_/, "").replace(/_/g, "-"));
   const env = deps.env ? deps.env(template) : toolEnv(template.pin);
   const tctx: ToolContext = {
@@ -247,6 +263,7 @@ export async function runChipTool<S>(
     ...(signal ? { signal } : {}),
     progress: update,
     ...(deps.exec ? { exec: deps.exec } : {}),
+    ...(simulator ? { simulator } : {}),
   };
 
   let runId: string | undefined;

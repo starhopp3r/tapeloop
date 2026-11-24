@@ -94,7 +94,7 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
     executionMode: "sequential",
     async execute(_id, _params, signal, onUpdate, ctx) {
       return runChipTool(
-        { name: "tt_test", stage: "rtl-test", kind: "digital", run: rtlTest },
+        { name: "tt_test", stage: "rtl-test", kind: "digital", simulation: true, run: rtlTest },
         deps,
         ctx,
         signal,
@@ -112,7 +112,7 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
     executionMode: "sequential",
     async execute(_id, _params, signal, onUpdate, ctx) {
       return runChipTool(
-        { name: "tt_gl_test", stage: "gl-test", kind: "digital", run: glTest },
+        { name: "tt_gl_test", stage: "gl-test", kind: "digital", simulation: true, run: glTest },
         deps,
         ctx,
         signal,

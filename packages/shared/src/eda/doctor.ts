@@ -8,12 +8,20 @@
  * directory. It detects the analog tools (Magic, netgen, ngspice, xschem, KLayout) and never
  * installs them (CLAUDE.md).
  */
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { loadPins, type Pins } from "../pins.js";
 import type { Runner } from "../project/run.js";
 import type { Template } from "../templates.js";
 import { shellQuote } from "./process.js";
+import {
+  chooseSimulator,
+  containerRun,
+  containerTestVenv,
+  simImage,
+  writeSimDockerfile,
+} from "./sim.js";
 import {
   librelaneImage,
   pdkFamily,
@@ -38,6 +46,8 @@ export interface Fix {
   commands: FixCommand[];
   /** Needs a terminal (sudo, a password, a GUI app): TapeLoop shows it but only the CLI runs it. */
   interactive?: boolean;
+  /** Shown before the user decides, such as the files a first commit would contain. */
+  preview?: string[];
 }
 
 export type CheckStatus = "ok" | "warn" | "fail" | "skip";
@@ -47,6 +57,8 @@ export interface DoctorCheck {
   name: string;
   status: CheckStatus;
   detail: string;
+  /** Further lines of information, such as each image and its size. */
+  notes?: string[];
   fix?: Fix;
 }
 
@@ -57,7 +69,13 @@ export interface DoctorDeps {
   env?: Record<string, string | undefined>;
   home?: string;
   exists?: (path: string) => boolean;
+  /** Defaults to data/versions.json. */
+  pins?: Pins;
 }
+
+/** The reason TapeLoop accepts only Python 3.11 and 3.12, for messages. */
+export const PYTHON_REASON =
+  "TapeLoop needs Python 3.11 or 3.12: tt-support-tools needs 3.11 or newer (the local hardening guide), and its numpy==1.26.4 pin has no wheels after 3.12";
 
 /** Python versions the managed environment accepts. */
 export const PYTHON_MIN = [3, 11] as const;
@@ -74,6 +92,10 @@ export function formatFixCommand(c: FixCommand, root?: string): string {
   return `(cd ${shellQuote([c.cwd])} && ${cmd})`;
 }
 
+export function pythonVersionOk(v: string): boolean {
+  return versionOk(v);
+}
+
 function versionOk(v: string): boolean {
   const [maj, min] = v.split(".").map(Number) as [number, number];
   return (
@@ -87,7 +109,7 @@ const firstLine = (s: string) => s.trim().split("\n")[0]?.trim() ?? "";
 interface Ctx {
   root: string;
   template: Template;
-  deps: Required<Omit<DoctorDeps, "dirs">> & { dirs: ToolDirs };
+  deps: Required<Omit<DoctorDeps, "dirs" | "pins">> & { dirs: ToolDirs; pins: Pins };
   checks: DoctorCheck[];
 }
 
@@ -189,8 +211,16 @@ async function dockerCheck(ctx: Ctx): Promise<boolean> {
   return false;
 }
 
-/** Finds a Python the managed environment can be made from. */
-async function findPython(ctx: Ctx): Promise<{ argv0: string; version: string } | undefined> {
+interface PythonFound {
+  /** An interpreter TapeLoop accepts. */
+  ok?: { argv0: string; version: string };
+  /** Every interpreter found, accepted or not. */
+  seen: { argv0: string; version: string }[];
+}
+
+/** Finds a Python 3.11 or 3.12 the managed environments can be made from. */
+async function findPython(ctx: Ctx): Promise<PythonFound> {
+  const seen: PythonFound["seen"] = [];
   for (const name of ["python3.12", "python3.11", "python3"]) {
     const r = await ctx.deps.run(
       name,
@@ -198,9 +228,122 @@ async function findPython(ctx: Ctx): Promise<{ argv0: string; version: string } 
       { timeoutMs: 10_000, env: ctx.deps.env },
     );
     const v = firstLine(r.stdout);
-    if (r.code === 0 && versionOk(v)) return { argv0: name, version: v };
+    if (r.code !== 0 || !/^\d+\.\d+$/.test(v)) continue;
+    seen.push({ argv0: name, version: v });
+    if (versionOk(v)) return { ok: { argv0: name, version: v }, seen };
   }
-  return undefined;
+  return { seen };
+}
+
+function seenText(seen: PythonFound["seen"]): string {
+  return seen.length === 0
+    ? "no python3 found"
+    : `found ${seen.map((p) => `${p.argv0} ${p.version}`).join(", ")}`;
+}
+
+/**
+ * The files a first commit would hold: untracked files the project's .gitignore (and git's other
+ * exclude rules) let through, listed by git itself against a scratch repository. tt/ is left out:
+ * it is the tt-support-tools clone, a repository of its own.
+ */
+async function firstCommitFiles(ctx: Ctx): Promise<string[] | undefined> {
+  const scratch = mkdtempSync(join(tmpdir(), "tapeloop-git-preview-"));
+  try {
+    const init = await ctx.deps.run("git", ["init", "-q", scratch], { timeoutMs: 10_000 });
+    if (init.code !== 0) return undefined;
+    const ls = await ctx.deps.run(
+      "git",
+      [
+        "--git-dir",
+        join(scratch, ".git"),
+        "--work-tree",
+        ctx.root,
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+      ],
+      { timeoutMs: 30_000 },
+    );
+    if (ls.code !== 0) return undefined;
+    return ls.stdout
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l !== "" && l !== "tt" && !l.startsWith("tt/"));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+/** Bytes as "7.5 GB". */
+export function formatBytes(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1)} GB`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(0)} MB`;
+  return `${Math.round(n / 1e3)} kB`;
+}
+
+/** Every image TapeLoop pulls or builds, from the pins: the LibreLane images and the simulation images. */
+export function tapeloopImages(pins: Pins): string[] {
+  const librelane = [
+    ...new Set(Object.values(pins.templates).flatMap((t) => (t.librelane ? [t.librelane] : []))),
+  ];
+  return [...librelane.map(librelaneImage), pins.simulation.image, simImage(pins.simulation).tag];
+}
+
+/**
+ * Which of TapeLoop's images are in Docker's storage and how big they are. Docker keeps them, not
+ * ~/.tapeloop/tools; this says what they cost and how to remove them.
+ */
+async function imagesReport(ctx: Ctx): Promise<DoctorCheck> {
+  const present: { ref: string; size: number }[] = [];
+  const missing: string[] = [];
+  for (const ref of tapeloopImages(ctx.deps.pins)) {
+    const r = await ctx.deps.run("docker", ["image", "inspect", ref, "--format", "{{.Size}}"], {
+      timeoutMs: 20_000,
+      env: ctx.deps.env,
+    });
+    const size = Number(firstLine(r.stdout));
+    if (r.code === 0 && Number.isFinite(size)) present.push({ ref, size });
+    else missing.push(ref);
+  }
+  const total = present.reduce((a, b) => a + b.size, 0);
+  return {
+    id: "images",
+    name: "TapeLoop's Docker images",
+    status: "ok",
+    detail:
+      present.length === 0
+        ? "none in Docker's storage yet"
+        : `${present.length} in Docker's storage, ${formatBytes(total)} in all`,
+    notes: [
+      ...present.map((p) => `${p.ref}  ${formatBytes(p.size)}`),
+      ...missing.map((m) => `${m}  not pulled or built`),
+      ...(present.length > 0
+        ? [`Remove them with: docker image rm ${present.map((p) => p.ref).join(" ")}`]
+        : []),
+    ],
+  };
+}
+
+/** git init and a first commit of the files .gitignore lets through, shown before it runs. */
+async function firstCommitFix(ctx: Ctx): Promise<Fix> {
+  const files = await firstCommitFiles(ctx);
+  const preview =
+    files === undefined
+      ? ["git could not list the files; the commit holds what `git add -A` adds, minus tt/."]
+      : [
+          `The first commit will hold these ${files.length} file${files.length === 1 ? "" : "s"} (the project's .gitignore applies; tt/, the tt-support-tools clone, is left out):`,
+          ...files.slice(0, 100).map((f) => `  ${f}`),
+          ...(files.length > 100 ? [`  and ${files.length - 100} more`] : []),
+        ];
+  return {
+    summary: "Make the project a git repository with a first commit",
+    preview,
+    commands: [
+      { argv: ["git", "init", "-q"] },
+      { argv: ["git", "add", "-A", "--", ".", ":(exclude)tt"] },
+      { argv: ["git", "commit", "-q", "-m", "Initial commit"] },
+    ],
+  };
 }
 
 export interface DoctorOptions {
@@ -226,6 +369,7 @@ export async function doctorChecks(
       env: deps.env ?? process.env,
       home: deps.home ?? homedir(),
       exists: deps.exists ?? existsSync,
+      pins: deps.pins ?? loadPins(),
     },
   };
   const { run, dirs, exists } = ctx.deps;
@@ -280,18 +424,7 @@ export async function doctorChecks(
           : isRepo
             ? "the project has no commit yet; tt_tool.py --harden records the commit it hardened. Commit your work first."
             : "the project is not a git repository; tt_tool.py --harden records the commit it hardened",
-      ...(ok || isRepo || !ttRepo
-        ? {}
-        : {
-            fix: {
-              summary: "Make the project a git repository with a first commit",
-              commands: [
-                { argv: ["git", "init", "-q"] },
-                { argv: ["git", "add", "-A"] },
-                { argv: ["git", "commit", "-q", "-m", "Initial commit"] },
-              ],
-            },
-          }),
+      ...(ok || isRepo || !ttRepo ? {} : { fix: await firstCommitFix(ctx) }),
     });
   }
 
@@ -310,17 +443,48 @@ export async function doctorChecks(
         env: te.env,
       },
     );
-    venvOk = r.code === 0;
-    add(ctx, {
-      id: "python",
-      name: "Python",
-      status: "ok",
-      detail: `the managed environment uses Python ${firstLine(r.stdout) || "(unknown)"}`,
+    const v = await run(venvPython, ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"], {
+      timeoutMs: 30_000,
+      env: te.env,
     });
+    const version = firstLine(v.stdout);
+    if (v.code === 0 && !versionOk(version)) {
+      // An environment made with another Python is rejected and remade.
+      const py = await findPython(ctx);
+      const uv = await which(ctx, "uv");
+      add(ctx, {
+        id: "python",
+        name: "Python",
+        status: "fail",
+        detail: `${venvShown} uses Python ${version}. ${PYTHON_REASON}.`,
+        ...(py.ok || uv
+          ? {
+              fix: {
+                summary: `Remake ${venvShown} with Python ${py.ok?.version ?? "3.12"}`,
+                commands: [
+                  { argv: ["rm", "-rf", te.venv] },
+                  uv && !py.ok
+                    ? { argv: ["uv", "venv", "--python", "3.12", "--seed", te.venv] }
+                    : { argv: [py.ok?.argv0 ?? "python3.12", "-m", "venv", te.venv] },
+                ],
+              },
+            }
+          : {}),
+      });
+      venvOk = false;
+    } else {
+      venvOk = r.code === 0;
+      add(ctx, {
+        id: "python",
+        name: "Python",
+        status: "ok",
+        detail: `the managed environment uses Python ${version || firstLine(r.stdout) || "(unknown)"}`,
+      });
+    }
     add(ctx, {
       id: "venv",
       name: "Managed Python environment",
-      status: venvOk ? "ok" : ttOk ? "fail" : "skip",
+      status: venvOk ? "ok" : ttOk && ctx.checks.at(-1)?.status !== "fail" ? "fail" : "skip",
       detail: venvOk
         ? `${venvShown} has tt-support-tools' requirements`
         : `${venvShown} exists but tt-support-tools' requirements are missing`,
@@ -345,14 +509,18 @@ export async function doctorChecks(
           }),
     });
   } else {
-    const py = await findPython(ctx);
+    const found = await findPython(ctx);
+    const py = found.ok;
     const uv = await which(ctx, "uv");
+    const rejected = found.seen.filter((p) => !versionOk(p.version));
     if (py || uv) {
       add(ctx, {
         id: "python",
         name: "Python",
         status: "ok",
-        detail: py ? `${py.argv0} is Python ${py.version}` : "uv can provide Python 3.12",
+        detail: py
+          ? `${py.argv0} is Python ${py.version}`
+          : `uv will provide Python 3.12 (${seenText(rejected)}, which TapeLoop does not use: ${PYTHON_REASON})`,
       });
     } else {
       const fix: Fix | undefined =
@@ -366,7 +534,7 @@ export async function doctorChecks(
         id: "python",
         name: "Python",
         status: "fail",
-        detail: `no Python ${PYTHON_MIN.join(".")} to ${PYTHON_MAX.join(".")} found (python3.12, python3.11, python3), and no uv. tt-support-tools needs 3.11 or newer and its numpy pin has no wheels after 3.12.`,
+        detail: `no Python 3.11 or 3.12 (${seenText(found.seen)}; no uv). ${PYTHON_REASON}.`,
         ...(fix ? { fix } : {}),
       });
     }
@@ -555,6 +723,7 @@ export async function doctorChecks(
           : { fix: { summary: `Pull ${image}`, commands: [{ argv: ["docker", "pull", image] }] } }),
       });
     }
+    if (dockerOk) add(ctx, await imagesReport(ctx));
     // LibreLane mounts the home directory and the working directory into its container
     // (librelane/container.py). Docker VMs such as Colima share only the home directory by default.
     const rel = relative(ctx.deps.home, root);
@@ -569,59 +738,126 @@ export async function doctorChecks(
   }
 
   if (digital && (options.tests ?? true)) {
-    // RTL and gate-level tests: cocotb with Icarus Verilog (test/Makefile, SIM ?= icarus).
-    const iv = await run("iverilog", ["-V"], { timeoutMs: 10_000, env: shell });
-    const ivOk = iv.code === 0;
-    const ivFix = ivOk
-      ? undefined
-      : brewOrApt(ctx, "Install Icarus Verilog", ["icarus-verilog"], ["iverilog"]);
-    add(ctx, {
-      id: "iverilog",
-      name: "Icarus Verilog",
-      status: ivOk ? "ok" : "fail",
-      detail: ivOk
-        ? firstLine(iv.stdout)
-        : "iverilog is not installed; test/Makefile runs cocotb with SIM ?= icarus",
-      ...(ivFix ? { fix: ivFix } : {}),
-    });
+    // RTL and gate-level tests: cocotb with Icarus Verilog (test/Makefile, SIM ?= icarus), locally
+    // when it is installed, otherwise in the pinned simulation image.
+    const simPin = ctx.deps.pins.simulation;
+    const img = simImage(simPin);
+    const choice = await chooseSimulator(run, simPin, shell);
+    const sim = choice.simulator;
+    if (sim?.mode === "local") {
+      add(ctx, {
+        id: "simulator",
+        name: "Simulator",
+        status: "ok",
+        detail: `tests run locally with ${sim.version}`,
+      });
+    } else if (sim?.mode === "docker") {
+      add(ctx, {
+        id: "simulator",
+        name: "Simulator",
+        status: "ok",
+        detail: `tests run in the container ${img.tag} (Icarus Verilog ${simPin.iverilog}), because Icarus Verilog is not installed locally`,
+      });
+    } else if (choice.dockerRunning) {
+      const context = writeSimDockerfile(dirs, img);
+      add(ctx, {
+        id: "simulator",
+        name: "Simulator",
+        status: "fail",
+        detail: `Icarus Verilog is not installed locally, so tests run in the container ${img.tag}, which is not built yet. Installing Icarus Verilog instead makes them run locally.`,
+        fix: {
+          summary: `Build the simulation image ${img.tag} from ${simPin.image} (pulled if missing) with Icarus Verilog ${simPin.iverilog}`,
+          commands: [{ argv: ["docker", "build", "-t", img.tag, context] }],
+        },
+      });
+    } else {
+      const ivFix = brewOrApt(ctx, "Install Icarus Verilog", ["icarus-verilog"], ["iverilog"]);
+      add(ctx, {
+        id: "simulator",
+        name: "Simulator",
+        status: "fail",
+        detail:
+          "Icarus Verilog is not installed and Docker is not running. Install Icarus Verilog, or start Docker to run tests in the simulation container.",
+        ...(ivFix ? { fix: ivFix } : {}),
+      });
+    }
     const req = testRequirements(root);
     if (req !== undefined) {
       const tv = testVenvFor(dirs, req);
-      const tvPython = venvBin(tv, "python");
-      const tvOk =
-        exists(tvPython) &&
-        (await run(tvPython, ["-c", "import cocotb"], { timeoutMs: 30_000 })).code === 0;
-      const uv = await which(ctx, "uv");
-      add(ctx, {
-        id: "cocotb",
-        name: "cocotb environment",
-        status: tvOk ? "ok" : "fail",
-        detail: tvOk
-          ? `${tv} has test/requirements.txt installed`
-          : `test/requirements.txt is not installed in ${tv} yet (the guide: pip install -r requirements.txt)`,
-        ...(tvOk
-          ? {}
-          : {
-              fix: {
-                summary: "Create the test environment from test/requirements.txt",
-                commands: [
-                  uv
-                    ? { argv: ["uv", "venv", "--python", "3.12", "--seed", tv] }
-                    : { argv: ["python3", "-m", "venv", tv] },
-                  {
-                    argv: [
-                      tvPython,
-                      "-m",
-                      "pip",
-                      "install",
-                      "-r",
-                      join(root, "test", "requirements.txt"),
-                    ],
-                  },
-                ],
-              },
-            }),
-      });
+      const reqPath = join(root, "test", "requirements.txt");
+      if (sim?.mode === "docker") {
+        const cv = containerTestVenv(tv, img.tag);
+        const ok = exists(join(cv, "bin", "python"));
+        add(ctx, {
+          id: "cocotb",
+          name: "cocotb environment",
+          status: ok ? "ok" : "fail",
+          detail: ok
+            ? `${cv} has test/requirements.txt installed, for the container`
+            : `test/requirements.txt is not installed for the container yet (${cv})`,
+          ...(ok
+            ? {}
+            : {
+                fix: {
+                  summary: "Create the container's test environment from test/requirements.txt",
+                  commands: [
+                    {
+                      argv: containerRun({
+                        image: img.tag,
+                        name: `tapeloop-cocotb-setup-${process.pid}`,
+                        cwd: root,
+                        root,
+                        home: ctx.deps.home,
+                        env: {},
+                        command: [
+                          "sh",
+                          "-c",
+                          `python3 -m venv ${shellQuote([cv])} && ${shellQuote([`${cv}/bin/python`])} -m pip install -r ${shellQuote([reqPath])}`,
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              }),
+        });
+      } else if (sim?.mode === "local") {
+        const tvPython = venvBin(tv, "python");
+        const tvOk =
+          exists(tvPython) &&
+          (await run(tvPython, ["-c", "import cocotb"], { timeoutMs: 30_000 })).code === 0;
+        const uv = await which(ctx, "uv");
+        const py = uv ? undefined : (await findPython(ctx)).ok;
+        add(ctx, {
+          id: "cocotb",
+          name: "cocotb environment",
+          status: tvOk ? "ok" : uv || py ? "fail" : "skip",
+          detail: tvOk
+            ? `${tv} has test/requirements.txt installed`
+            : uv || py
+              ? `test/requirements.txt is not installed in ${tv} yet (the guide: pip install -r requirements.txt)`
+              : `needs Python 3.11 or 3.12 or uv to make ${tv}`,
+          ...(tvOk || !(uv || py)
+            ? {}
+            : {
+                fix: {
+                  summary: "Create the test environment from test/requirements.txt",
+                  commands: [
+                    uv
+                      ? { argv: ["uv", "venv", "--python", "3.12", "--seed", tv] }
+                      : { argv: [py?.argv0 ?? "python3.12", "-m", "venv", tv] },
+                    { argv: [tvPython, "-m", "pip", "install", "-r", reqPath] },
+                  ],
+                },
+              }),
+        });
+      } else {
+        add(ctx, {
+          id: "cocotb",
+          name: "cocotb environment",
+          status: "skip",
+          detail: "needs a simulator",
+        });
+      }
     }
     // PNG render (guide: librsvg2-bin and pngquant).
     const rsvg = await run("rsvg-convert", ["--version"], { timeoutMs: 10_000, env: shell });
@@ -730,8 +966,10 @@ export function formatDoctor(checks: readonly DoctorCheck[], root?: string): str
   const lines: string[] = [];
   for (const c of checks) {
     lines.push(`${mark[c.status]} ${c.name}: ${c.detail}`);
+    for (const n of c.notes ?? []) lines.push(`     ${n}`);
     if (c.fix) {
       lines.push(`     fix: ${c.fix.summary}`);
+      for (const p of c.fix.preview ?? []) lines.push(`       ${p}`);
       for (const cmd of c.fix.commands) lines.push(`       $ ${formatFixCommand(cmd, root)}`);
     }
   }
@@ -758,8 +996,8 @@ export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
   tt_lint: ["docker", "tt-support-tools", "python", "venv", "cairo", "librelane", "pdk", "image"],
   tt_render: ["tt-support-tools", "python", "venv", "cairo", "render"],
   tt_view: ["tt-support-tools", "python", "venv", "cairo"],
-  tt_test: ["iverilog", "cocotb"],
-  tt_gl_test: ["tt-support-tools", "python", "venv", "cairo", "pdk", "iverilog", "cocotb"],
+  tt_test: ["simulator", "cocotb"],
+  tt_gl_test: ["tt-support-tools", "python", "venv", "cairo", "pdk", "simulator", "cocotb"],
   tt_docs_check: ["tt-support-tools", "python", "venv", "cairo"],
   tt_analog_check: ["tt-support-tools"],
   tt_analog_drc: ["magic", "python", "venv", "pdk"],

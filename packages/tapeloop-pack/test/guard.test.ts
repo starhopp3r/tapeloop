@@ -592,6 +592,15 @@ describe("domain prompt", () => {
     expect(p).toContain("TapeLoop never submits a design");
   });
 
+  it("keeps clock_hz apart from the timing target, asks before commits and names the process", () => {
+    const p = fixedPrompt();
+    expect(p).toContain("The harden's timing target is CLOCK_PERIOD in src/config.json");
+    expect(p).toContain("clock_hz in info.yaml is a separate value, the run clock");
+    expect(p).toContain("Nothing is committed or pushed without the user's yes");
+    expect(p).toContain("Write agreed values exactly as agreed");
+    expect(SKILLS.join("\n")).toMatch(/light \(default\) or full.*docs\/agents\/tapeloop\.md/);
+  });
+
   it("keeps general synthesis practice apart from the templates' rules", () => {
     const p = fixedPrompt();
     const fromTemplates = p.indexOf("From the templates:");

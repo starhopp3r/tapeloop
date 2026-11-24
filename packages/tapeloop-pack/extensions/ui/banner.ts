@@ -92,7 +92,12 @@ function projectRows(view: FlowView, ink: Ink): string[] {
   return rows;
 }
 
-const PROJECT_HINTS: [string, string][] = [
+/** The main flow's skills first (docs/skill-map.md), then TapeLoop's own commands. */
+export const PROJECT_HINTS: [string, string][] = [
+  ["/grill-with-docs", "plan the chip"],
+  ["/to-spec", "write the spec"],
+  ["/implement", "build test-first"],
+  ["/ask-tapeloop", "what next?"],
   ["/dash", "dashboard"],
   ["/pins", "pin planner"],
   ["/doctor", "check the tools"],

@@ -11,11 +11,16 @@ import type { FlowView } from "../ui/flow.ts";
 export const FIXED_SECTION = "tapeloop";
 export const PROJECT_SECTION = "tapeloop_project";
 
-// ─── SKILLS SESSION: add the short list of skills here ──────────────────────────────────────────
-// One line per skill, "name: when to use it". The fixed prompt shows them under "## Skills" and
-// says there are none until this list has entries. Keep the fixed prompt under 600 words.
-export const SKILLS: readonly string[] = [];
-// ────────────────────────────────────────────────────────────────────────────────────────────────
+// The skills, one line each, "name: when to use it", shown under "## Skills". Pi lists the model
+// skills with their descriptions already; these lines give the flow and the user's commands.
+// Keep the fixed prompt under 600 words (a test checks it).
+export const SKILLS: readonly string[] = [
+  "/grill-with-docs, then /to-spec, then /implement: the main flow (plan by interview, write docs/spec.md, build test-first). Suggest the one the current stage needs; /ask-tapeloop routes.",
+  "/setup-tapeloop once per project; /to-tickets for a build longer than one session; /retro after one.",
+  "Slash commands run only when the user types them: suggest them, never claim to run them.",
+  "grilling, tdd, design-review, domain-modeling, module-design, pr: load these yourself when the task fits.",
+  "Ask the user through the question tool.",
+];
 
 const FIXED = `You are TapeLoop, an agent that helps people design a chip for Tiny Tapeout and get it ready for a shuttle.
 

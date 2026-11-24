@@ -18,7 +18,9 @@ import { projectModel } from "../extensions/core/project.ts";
 import { type Claim, findClaims } from "../extensions/guard/claims.ts";
 import { ALLOW_FLAG, createGuard, EVIDENCE_MESSAGE } from "../extensions/guard/index.ts";
 import { FIXED_SECTION, fixedPrompt, PROJECT_SECTION, SKILLS } from "../extensions/guard/prompt.ts";
+import { readAliases } from "../extensions/ui/aliases.ts";
 import { flowView } from "../extensions/ui/flow.ts";
+import { checkSkills } from "../scripts/skills-check.ts";
 import { buildState, TEMPLATE_IDS, UI_STATES } from "./ui-states.ts";
 
 const tmp = tempDir("tapeloop-pack-guard-");
@@ -550,13 +552,25 @@ describe("invariants after an edit", () => {
 describe("domain prompt", () => {
   const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
-  it("keeps the fixed part under 600 words, with room marked for skills", () => {
+  it("keeps the fixed part under 600 words, skills included", () => {
     expect(words(fixedPrompt())).toBeLessThan(600);
-    expect(fixedPrompt()).toContain("## Skills\nNone yet.");
-    expect(SKILLS).toEqual([]);
-    expect(fixedPrompt(["grill-me: stress-test a design idea"])).toContain(
-      "## Skills\n- grill-me: stress-test a design idea",
-    );
+    expect(words(SKILLS.join(" "))).toBeLessThanOrEqual(100);
+    expect(fixedPrompt([])).toContain("## Skills\nNone yet.");
+    expect(fixedPrompt()).toContain(`## Skills\n- ${SKILLS[0]}`);
+  });
+
+  it("names every skill and only installed ones", () => {
+    const { skills } = checkSkills();
+    const text = SKILLS.join("\n");
+    for (const s of skills) {
+      expect(text, s.name).toMatch(new RegExp(`(^|[\\s/])${s.name}\\b`));
+    }
+    for (const m of text.matchAll(/(?:^|[\s,(])\/([a-z][a-z0-9-]+)/g)) {
+      expect(
+        readAliases().aliases.map((a) => a.command),
+        m[1],
+      ).toContain(m[1]);
+    }
   });
 
   it("names the tt_ tools, the order of work and that the user submits", () => {

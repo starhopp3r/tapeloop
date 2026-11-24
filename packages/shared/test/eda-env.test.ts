@@ -467,6 +467,22 @@ describe("doctor", () => {
     expect(blockingChecks(checks, "tt_analog_lvs").map((c) => c.id)).toContain("analog-image");
   });
 
+  it("warns when the analog image would not see a project outside the home directory", async () => {
+    const run = fakeRunner({ "docker info": { stdout: "29\n" } });
+    const outside = join(tmp.path, "elsewhere");
+    mkdirSync(outside, { recursive: true });
+    const checks = await doctorChecks(outside, tpl("sky-analog"), {
+      run,
+      home,
+      platform: "darwin",
+      env: {},
+      exists: () => false,
+    });
+    expect(checks.find((c) => c.id === "mount")?.detail).toMatch(
+      /outside your home directory.*the analog image cannot see the project/,
+    );
+  });
+
   it("runs the missing analog tools in the built image", async () => {
     const run = fakeRunner({
       "docker info": { stdout: "29\n" },

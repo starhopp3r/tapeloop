@@ -1042,6 +1042,15 @@ async function analogToolChecks(ctx: Ctx): Promise<void> {
   if (choice.dockerRunning) add(ctx, await imagesReport(ctx));
   // The image check: needed only for the commands missing locally.
   if (missing.length === 0) return;
+  // The container sees the home directory; Docker VMs such as Colima share only that by default.
+  if (choice.dockerRunning && relative(ctx.deps.home, ctx.root).startsWith("..")) {
+    add(ctx, {
+      id: "mount",
+      name: "Project location",
+      status: "warn",
+      detail: `${ctx.root} is outside your home directory. If Docker runs in a VM (Colima, Docker Desktop), the VM must share this path or the analog image cannot see the project.`,
+    });
+  }
   if (choice.imagePresent) {
     add(ctx, {
       id: "analog-image",

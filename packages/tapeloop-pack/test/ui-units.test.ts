@@ -39,7 +39,7 @@ import {
   projectTag,
 } from "../extensions/ui/flow.ts";
 import { drcTotal, elapsed, percent, slack, tokens } from "../extensions/ui/footer.ts";
-import ui, { rewordNoModels } from "../extensions/ui/index.ts";
+import ui, { hasModel, rewordNoModels } from "../extensions/ui/index.ts";
 import { ink } from "../extensions/ui/ink.ts";
 import { Motion } from "../extensions/ui/motion.ts";
 import { hexRgb, hsl, MOCK } from "../extensions/ui/palette.ts";
@@ -794,6 +794,9 @@ describe("rewording Pi's no-models warning", () => {
     expect(text).not.toContain("node_modules");
     expect(text).toContain("hello");
     expect(rewordNoModels({ children: [doc] as never }, theme)).toBe(false);
+    expect(hasModel({ id: "unknown", provider: "unknown" })).toBe(false);
+    expect(hasModel({ id: "echo", provider: "faux" })).toBe(true);
+    expect(hasModel(undefined)).toBe(false);
   });
 });
 

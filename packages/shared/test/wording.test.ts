@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { isNoModelsMessage, NO_MODELS_CLI, NO_MODELS_TUI, rewriteNoModels } from "../src/index.ts";
+import {
+  isNoModelsMessage,
+  LOGIN_HELP_CLI,
+  LOGIN_HELP_TUI,
+  NO_MODELS_CLI,
+  NO_MODELS_TUI,
+  rewriteNoModels,
+} from "../src/index.ts";
 
 // Pi's own message at the pinned version, built the way core/auth-guidance.js builds it.
 const piDir = fileURLToPath(
@@ -28,9 +35,18 @@ describe("the no-models wording", () => {
     const out = rewriteNoModels(red);
     expect(out).toBe(`\x1b[31m${NO_MODELS_CLI}\x1b[39m`);
     expect(out).not.toContain("node_modules");
-    expect(rewriteNoModels(`Warning: ${PI_MESSAGE}`, NO_MODELS_TUI)).toBe(
-      `Warning: ${NO_MODELS_TUI}`,
+    expect(rewriteNoModels(`Warning: ${PI_MESSAGE}`, "tui")).toBe(`Warning: ${NO_MODELS_TUI}`);
+  });
+
+  it("rewords the same login help in Pi's other messages", () => {
+    const help = PI_MESSAGE.slice("No models available. ".length);
+    const noKey = `No API key found for the selected model.\n\n${help}`;
+    expect(rewriteNoModels(noKey)).toBe(
+      `No API key found for the selected model.\n\n${LOGIN_HELP_CLI}`,
     );
+    expect(
+      rewriteNoModels(`No model selected.\n\n${help}\n\nThen use /model to select a model.`, "tui"),
+    ).toBe(`No model selected.\n\n${LOGIN_HELP_TUI}\n\nThen use /model to select a model.`);
   });
 
   it("leaves other text alone", () => {

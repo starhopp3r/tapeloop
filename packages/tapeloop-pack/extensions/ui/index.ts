@@ -12,8 +12,8 @@ import type {
   ExtensionContext,
   Theme,
 } from "@earendil-works/pi-coding-agent";
-import { Text, type TUI } from "@earendil-works/pi-tui";
-import { formatProjectStatus, isNoModelsMessage, NO_MODELS_TUI } from "@tapeloop/shared";
+import { stripTerminalSequences, Text, type TUI } from "@earendil-works/pi-tui";
+import { formatProjectStatus, isNoModelsMessage, rewriteNoModels } from "@tapeloop/shared";
 import { projectModel } from "../core/project.ts";
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
@@ -53,30 +53,44 @@ interface Component {
 }
 
 /**
- * Finds Pi's "No models available" warning in the chat and rewords it. Pi shows it as a warning
- * right after session start; extensions get no hook for it, so TapeLoop looks for it in the
- * component tree. Returns true once replaced. A Pi change that moves it makes this a no-op.
+ * Finds Pi's messages about a missing model or API key in the chat and rewords their login help
+ * (see packages/shared/src/wording.ts). Pi gives extensions no hook for them, so TapeLoop looks for
+ * them among the newest entries of the component tree. Returns true when it replaced one. A Pi
+ * change that moves them makes this a no-op; a launcher test catches that.
  */
 export function rewordNoModels(root: { children?: Component[] }, theme: Theme, depth = 0): boolean {
-  for (const [i, child] of (root.children ?? []).entries()) {
-    if (depth < 3 && child.children && rewordNoModels(child, theme, depth + 1)) return true;
-    if (child.children) continue;
+  const children = root.children ?? [];
+  let replaced = false;
+  for (let i = Math.max(0, children.length - 8); i < children.length; i++) {
+    const child = children[i] as Component;
+    if (child.children) {
+      if (depth < 3 && rewordNoModels(child, theme, depth + 1)) replaced = true;
+      continue;
+    }
     let text = "";
     try {
-      text = child.render(200).join("\n");
+      text = child
+        .render(300)
+        .map((l) => stripTerminalSequences(l).trimEnd())
+        .join("\n");
     } catch {
       continue;
     }
-    if (isNoModelsMessage(text)) {
-      (root.children as Component[])[i] = new Text(
-        theme.fg("warning", `Warning: ${NO_MODELS_TUI}`),
-        1,
-        0,
-      );
-      return true;
-    }
+    if (!isNoModelsMessage(text)) continue;
+    const warning = text.trimStart().startsWith("Warning:");
+    const reworded = rewriteNoModels(text.trim(), "tui");
+    children[i] = new Text(theme.fg(warning ? "warning" : "error", reworded), 1, 0);
+    replaced = true;
   }
-  return false;
+  return replaced;
+}
+
+/**
+ * Whether a real model is selected. Without one, Pi's agent keeps pi-agent-core's placeholder
+ * (DEFAULT_MODEL in its agent.js: id and provider "unknown"), not undefined.
+ */
+export function hasModel(model: { id?: string; provider?: string } | undefined): boolean {
+  return Boolean(model) && model?.provider !== "unknown";
 }
 
 export interface UiDeps {
@@ -92,6 +106,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   const motion = new Motion({ enabled: settings.motion, maxFps: settings.maxFps });
   let workStarted = false;
   let pendingNoModels = false;
+  let walking = false;
+  let nextWalk = 0;
   const running = new Map<string, string>();
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -114,8 +130,17 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     });
     return {
       render(width: number): string[] {
-        if (pendingNoModels)
-          pendingNoModels = !rewordNoModels(tui.children[0] as { children?: Component[] }, theme);
+        if (pendingNoModels && !walking && Date.now() >= nextWalk) {
+          // Look after this frame, not inside it: the walk renders other components. While no
+          // model is set up, look at most once a second, since a prompt can add another message.
+          walking = true;
+          nextWalk = Date.now() + 1000;
+          setTimeout(() => {
+            if (rewordNoModels(tui.children[0] as { children?: Component[] }, theme))
+              tui.requestRender();
+            walking = false;
+          }, 0);
+        }
         if (!frozen && workStarted && tui.mode === "regular")
           frozen = { view: view(), t: motion.frame().t };
         const frame = frozen ? { t: frozen.t, moving: false } : motion.frame();
@@ -178,7 +203,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     workStarted = false;
     store.load(ctx.cwd);
     if (ctx.mode !== "tui") return;
-    pendingNoModels = !ctx.model;
+    pendingNoModels = !hasModel(ctx.model);
     ctx.ui.setHeader(header);
     ctx.ui.setWidget(FLOW_WIDGET, widget);
     ctx.ui.setFooter((tui, theme, footerData) => {
@@ -197,7 +222,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
         const usage = ctx.getContextUsage();
         const branch = footerData.getGitBranch();
         return {
-          ...(ctx.model ? { model: ctx.model.id } : {}),
+          ...(ctx.model && hasModel(ctx.model) ? { model: ctx.model.id } : {}),
           ...(ctx.model?.reasoning ? { thinking: pi.getThinkingLevel() } : {}),
           tokensIn,
           tokensOut,
@@ -228,6 +253,10 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       };
     });
     motion.burst(STARTUP_MOTION_MS);
+  });
+
+  pi.on("model_select", async (_event, ctx) => {
+    pendingNoModels = !hasModel(ctx.model);
   });
 
   pi.on("agent_start", async () => {

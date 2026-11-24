@@ -23,6 +23,12 @@ export * from "./eda/process.js";
 export * from "./eda/runs.js";
 export * from "./eda/sim.js";
 export * from "./eda/toolenv.js";
+export * from "./guard/allow.js";
+export * from "./guard/commands.js";
+export * from "./guard/env.js";
+export * from "./guard/files.js";
+export * from "./guard/shell.js";
+export * from "./guard/targets.js";
 export { INTEGRATION_KINDS, type IntegrationKind, integrationEnabled } from "./integration.js";
 export { loadPins, type Pins, type PiPin, parsePins, type TemplatePin } from "./pins.js";
 export {
@@ -62,6 +68,7 @@ export {
   ProjectError,
   type ProjectFields,
 } from "./project/customize.js";
+export * from "./project/design.js";
 export {
   detectProject,
   findProjectRoot,
@@ -160,6 +167,7 @@ export {
   writeState,
 } from "./project/state.js";
 export { formatProjectStatus } from "./project/summary.js";
+export * from "./project/verilog.js";
 export {
   describeRequest,
   GITHUB_CHOICE,

@@ -29,6 +29,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
+import { childEnv, LAUNCH_ENV_VARS } from "../guard/env.js";
 import type { TemplatePin } from "../pins.js";
 
 export interface ToolDirs {
@@ -153,8 +154,14 @@ export function toolEnv(
     PATH: [bin, base.PATH].filter(Boolean).join(delimiter),
     PYTHONUNBUFFERED: "1",
   };
-  // The launcher's Pi identity override must never reach tools (ADR 0001).
+  // The launcher's Pi identity override must never reach tools (ADR 0001), and neither must the
+  // variables it sets for Pi alone (guard/env.ts).
   delete env.PI_PACKAGE_DIR;
+  const user = childEnv(env);
+  for (const name of LAUNCH_ENV_VARS) {
+    if (user[name] === undefined) delete env[name];
+    else env[name] = user[name];
+  }
   return {
     dirs,
     venv,

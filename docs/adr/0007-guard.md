@@ -1,0 +1,49 @@
+# 0007. Guard the model's edits and shell commands, and add TapeLoop's prompt through Pi's prompt sections
+
+- Status: Proposed
+- Date: 2026-11-24
+
+## Context
+
+CLAUDE.md: Pi has no permission system; nothing TapeLoop runs is destructive outside the project; TapeLoop never pushes without confirmation, every time. The guard follow-ups in CLAUDE.md ask for the agent's own shell to be gated for gh writes and `git push`, and for a decision on the launcher variables that reach child processes. The brief for this session also asked for protected paths per template, evidence integrity, fail-closed non-interactive modes with one allow-list, invariant reports, a check on claims, a domain prompt, and docs that say what this does not protect against.
+
+Facts from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agent`):
+
+1. **`tool_call` can block** a call before it runs, with a reason the model sees; `tool_result` can add to the result (Pi `docs/extensions.md`, "tool_call", "tool_result"). A blocked call skips execution. The examples `permission-gate.ts` and `protected-paths.ts` do this with regular expressions and block when `!ctx.hasUI`.
+2. **`ctx.hasUI`** is true in TUI and RPC modes and false in print and JSON modes; dialogs in RPC go to the client ("Mode Behavior").
+3. **Prompt sections.** `before_agent_start` exposes `systemPromptOptions.sections`, "custom XML-wrapped sections keyed by tag name". Pi's docs: "Prefer changing `sections` … Pi diffs the resulting prompt sections against what the model already has and appends one system message patching only the changed sections. Returning `systemPrompt` … replaces the whole prompt" (`docs/extensions.md`, "before_agent_start"; the example is `prompt-customizer.ts`). `APPEND_SYSTEM.md` and `--append-system-prompt` are the user's, not an extension's.
+4. **Spawn hooks.** `createBashToolDefinition(cwd, { spawnHook })` lets a tool registered under the name `bash` change the command's environment; a tool under a built-in name replaces it and inherits its renderer (`docs/extensions.md`, "Remote Execution", "Overriding Built-in Tools"; example `bash-spawn-hook.ts`). Pi builds its own bash tool with the `shellCommandPrefix` and `shellPath` settings (`dist/core/agent-session.js`), which an override must pass on.
+5. **Pi reads `PI_TELEMETRY` and `PI_SKIP_VERSION_CHECK` while it runs** (telemetry and provider attribution headers; the version check at interactive start), so the launcher cannot remove them from its own process after start-up (ADR 0001, facts 6 and 7; `docs/environment-variables.md`).
+6. **`agent_before_settle`** "is the final actionable boundary: it can append session entries and request one continuation"; a `custom_message` entry reaches the model and can be displayed (`docs/extensions.md`).
+7. **`user_bash`** (`!` commands) can be intercepted, but only by replacing Pi's local shell backend or the result.
+
+## Options
+
+**Where the protected-path list lives.** In the guard's code, or as registry data per template. A new template must stay a data-only change (CLAUDE.md), and the paths come from template files, so: registry data (`protected`), checked against the fixtures.
+
+**How to read shell commands.** Regular expressions over the whole string, as Pi's examples do, or a small parser. Regular expressions miss `cd /etc && rm passwd`, quoting, subshells and wrappers, and flag `echo "rm -rf"`. Chosen: a small parser that follows the nesting it can see and marks everything it cannot expand as unknown, so deletes and writes at unknown paths ask.
+
+**Deny-list or allow-list for gh.** gh has many write commands; a deny-list misses new ones. Chosen: a read-only list; every other gh command asks.
+
+**What happens without a UI.** Allow, block, or block unless allowed. CLAUDE.md requires confirmation every time for pushes, so: block, unless the run names the action with `--tapeloop-allow`. One flag, per run, nothing by default, never covering what is blocked outright.
+
+**Detecting tampering with evidence.** A signature in `state.json` (the key would be readable by the same user account), or an in-process copy. Chosen: the guard copies `state.json` before each of the agent's shell commands and puts it back when the command changed it while no TapeLoop tool was recording. Changes to `runs/` and `ci/` are reported, not undone.
+
+**The launcher variables in child processes.** Leave them (harmless privacy defaults, but a `pi` the agent runs then ignores the user's own telemetry choice and update checks), scrub them (the user's own values would be lost too), or restore the user's values. Chosen: restore. The launcher records the user's values in the process (`recordLaunchEnv`, not another environment variable, which would leak in turn); the guard's bash spawn hook and TapeLoop's tool environment apply them (`childEnv`).
+
+**Invariants.** A second checker in the guard, or the project model's. Chosen: the project model's (`projectInvariants` in `packages/shared/src/project/design.ts`), which the rtl stage's check now also uses for the source and port rules. It needed the template's port list, now registry data (`ports`).
+
+**Claims.** Block replies (not possible: replies are not tool calls) or correct them afterwards. Chosen: a keyword check at `agent_before_settle` that appends a visible correction and asks for one continuation.
+
+## Decision
+
+`extensions/guard` gates `edit`, `write` and `bash` on `tool_call`, with rules from the registry plus TapeLoop's evidence rule and the command gate in `packages/shared/src/guard/`; asks with `ctx.ui.confirm`; blocks every ask without a UI unless `--tapeloop-allow` names it; restores `state.json` after a shell command that changed it; reports the project model's invariants after edits to `src/` and `info.yaml`; corrects unbacked claims at `agent_before_settle`; restores the user's `PI_TELEMETRY` and `PI_SKIP_VERSION_CHECK` in the agent's shell through a bash spawn hook (only under the launcher); and adds TapeLoop's domain prompt as the `tapeloop` and `tapeloop_project` sections of Pi's prompt. `docs/security.md` says what it protects against and what it does not. The guard is a safety net against the model's mistakes, not a security boundary.
+
+## Consequences
+
+- **For the owner's review:** which rules block and which ask (the table in `docs/security.md`); allowing writes in the temporary directories, which the brief did not list; restoring the user's values rather than scrubbing; and the RTL rules in the fixed prompt, which are general synthesis practice rather than facts from a Tiny Tapeout page.
+- The guard overrides Pi's bash tool under the launcher. If Pi changes how it builds that tool (new settings beyond `shellCommandPrefix` and `shellPath`), the override must follow; the pi-upgrade-gate test that reads the agent's environment covers the spawn hook.
+- The rtl stage now also fails on a wrong port list or a used module in an unlisted file. Projects that passed before can show rtl in progress.
+- The domain prompt's fixed part is about 490 words, leaving about 100 for the skills session's list before the 600-word limit (`SKILLS` in `prompt.ts`; a test enforces the limit).
+- The claim check reads English by keyword. False corrections are possible, and paraphrased claims are missed.
+- Every gap in `docs/security.md`, "What the guard cannot stop", stays open by design.

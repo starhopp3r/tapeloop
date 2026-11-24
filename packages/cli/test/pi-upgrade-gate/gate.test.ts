@@ -193,18 +193,22 @@ describe("pi-upgrade-gate", () => {
       expect(readLines(sb.testLog)).toContain("mode=tui hasUI=true");
     });
 
-    it("PI_PACKAGE_DIR does not reach child processes", async () => {
-      const envFile = join(sb.root, "child-env.txt");
+    it("PI_PACKAGE_DIR and the launcher's own Pi settings do not reach child processes", async () => {
+      // In the working directory: the guard asks before writes outside it, and print mode cannot ask.
+      const envFile = join(sb.cwd, "child-env.txt");
+      // The user had PI_TELEMETRY=1 and no PI_SKIP_VERSION_CHECK. The launcher sets 0 and 1 for Pi
+      // itself; the agent's shell gets the user's values back (guard extension, docs/security.md).
       const r = await runLauncher(sb, [...FAUX_ARGS, "-p", "run the command"], {
         TAPELOOP_TEST_BASH_CMD: `env > '${envFile}'`,
+        PI_TELEMETRY: "1",
       });
       expect(r.code, r.stderr).toBe(0);
       const env = readLines(envFile);
       expect(env.some((l) => l.startsWith("PI_PACKAGE_DIR="))).toBe(false);
       expect(env).toContain("AI_AGENT=tapeloop");
       expect(env).toContain("PI_CODING_AGENT=true");
-      expect(env).toContain("PI_SKIP_VERSION_CHECK=1");
-      expect(env).toContain("PI_TELEMETRY=0");
+      expect(env.some((l) => l.startsWith("PI_SKIP_VERSION_CHECK="))).toBe(false);
+      expect(env).toContain("PI_TELEMETRY=1");
     });
 
     it.each([

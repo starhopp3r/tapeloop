@@ -29,7 +29,7 @@ The commands below are typed by the user. This router only points; it never runs
 2. **`/grill-with-docs`** settles the plan: in light process one bundle of defaults and the real trade-offs; in full process a thorough interview that writes the glossary and ADRs. Start here whenever the spec stage is not started.
 3. **`/to-spec`** turns the interview into `docs/spec.md` and brings `info.yaml` and `docs/info.md` in step. It owns the spec stage.
 4. **Branch: will the build take more than one session?**
-   - **Yes**: **`/to-tickets`** (a build checklist in the spec in light process, the tracker in full), then **`/implement`** per ticket, each in a fresh session (Pi's `/new`). A build that long is a sign to suggest full process.
+   - **Yes**: **`/to-tickets`** (a build checklist in the spec in light process, the tracker in full), then either **`/implement-spec`**, which builds every item with implementer sub-agents and ends with one harden and one review, or **`/implement`** per item, each in a fresh session. A build that long is a sign to suggest full process.
    - **No**: **`/implement`** in this session.
 
    `/implement` builds test-first with the tdd skill and ends with the design-review skill. Both are model skills: the agent loads them itself, and the user can type `/skill:tdd` or `/skill:design-review` to run them alone.
@@ -46,38 +46,50 @@ When the project is ready (every blocking stage passed), there is no skill: give
 |---|---|
 | info | Fix the problems `tt_status` lists in `info.yaml`. |
 | spec (advisory) not started or in progress | `/grill-with-docs`, then `/to-spec`. A spec is advisory, but every later skill reads it. |
-| rtl, rtl-test | `/implement` (or `/to-tickets` first for a large design). A failed rtl-test: read the test summary's cited lines, then `/skill:tdd`. |
+| rtl, rtl-test | `/implement` (or `/to-tickets` first for a large design). A failed rtl-test: `/skill:diagnosing-bugs`. |
 | harden | `/implement` continues with `tt_harden` once the tests pass. A failed harden: read the summary's cited warnings; timing or area problems go back to `/grill-with-docs` as a design decision. |
-| gl-test | `tt_gl_test` after a passing harden. |
+| gl-test | `tt_gl_test` after a passing harden. Failing where rtl-test passes: `/skill:diagnosing-bugs`, which compares the two runs' waves. |
 | docs | `/to-spec` fills `docs/info.md`; `tt_docs_check` is the evidence. |
 | precheck, viewer | `/ship`, then `tt_ci_status`. A viewer failure: `/ci-setup`, or the recovery `tt_ci_recover` offers. |
 | a stage stale | Re-run its tool; nothing else is needed unless it fails. |
 | local and CI disagree | Compare the two logs (`tt_ci_logs`) before changing the design. |
+| several things failing or unexplained | `/triage` sorts them into work. |
 
 **Analog (sky-analog):**
 
 | Current stage or state | Next step |
 |---|---|
 | info, spec | As for digital. The spec has Operating conditions instead of Timing. |
-| schematic, simulation | `/implement`: testbench with bounds first, then the schematic, `tt_analog_sim`. |
+| schematic, simulation | `/implement`: testbench with bounds first, then the schematic, `tt_analog_sim`. A measurement out of bounds that resists a fix: `/skill:diagnosing-bugs`. |
 | layout | A person draws it in Magic; `/implement` says what and where, then continues. |
 | drc, lvs, post-layout-sim | `/implement` runs `tt_analog_drc`, `tt_analog_lvs` and post-layout `tt_analog_sim`. |
 | export | `tt_analog_check`. |
 | docs, precheck, viewer | As for digital. |
 
-## Vocabulary underneath
+## Beside the main flow
 
-Model skills the agent loads when the words, not the process, are the problem. The user can run any of them with `/skill:<name>`.
+User commands, by situation:
 
-- **domain-modeling** (`/skill:domain-modeling`): sharpen the project's terms (signals, registers, units, modes) and record ADRs.
-- **module-design** (`/skill:module-design`): the vocabulary for splitting RTL into modules with narrow interfaces.
-- **grilling** (`/skill:grilling`): the interview on its own, writing no files.
-- **pr** (`/skill:pr`): the shape of a pull request body; the agent uses it whenever it writes one.
+| Situation | Command |
+|---|---|
+| Work too big for one session, with open decisions in the way | `/wayfinder`: a map of decision tickets, one per session. |
+| Unsure about a plan and want it questioned, without writing anything | `/grill-me` |
+| A question only someone else can answer (a mentor, a PMOD's maker) | `/to-questionnaire` |
+| Failed stages, CI failures, warnings or issues piling up | `/triage` |
+| The RTL's modules make changes or tests hard | `/improve-rtl-architecture` |
+| Ending a session with work still open | `/handoff`, then `tapeloop @<file>` next time. |
+| Wanting to learn chip design from this project | `/teach` |
+| The last message did not make sense | `/wait-what` |
+
+Model skills the agent loads when a task fits; the user can run any of them with `/skill:<name>`:
+
+- **diagnosing-bugs**: a failing test, X on the outputs, a gate-level test failing where the RTL test passes, a measurement out of bounds.
+- **research**: a fact outside the project (a spec page, a tool's limit, a datasheet), fetched and cited by a researcher sub-agent.
+- **prototype**: a throwaway answer to one question: a Python model of the logic, or a synthesis to see what fits a tile.
+- **wizard**: a script that walks the user through a step only they can do: installing a tool TapeLoop never installs, or bench bring-up.
+- **grilling**, **domain-modeling**, **module-design**: the interview, the project's terms and ADRs, and the vocabulary for splitting RTL into modules.
+- **tdd**, **design-review**, **pr**, **writing-for-agents**: test-first building, the review, a pull request body, writing skills and `AGENTS.md`.
 
 ## Phase boundaries
 
-A **phase** is a chunk of work: the interview, the spec, one ticket's build. Between phases, choose whether to continue in this session, start a fresh one with `/new`, or `/compact`. Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) for how to choose. Keep steps 2 to 4 of the main flow in one session until the tickets exist, so the spec builds on the interview verbatim.
-
-## Not here yet
-
-Some skills of the upstream set are not ported yet (`docs/skill-map.md` in TapeLoop's repository lists them). For a hard bug with no skill to route to, read the failing tool's summary and its cited log lines, and build a failing test that shows the bug before changing the design.
+A **phase** is a chunk of work: the interview, the spec, one ticket's build. Between phases, choose whether to continue in this session, write a `/handoff` and start a fresh one, start a fresh one with `/new`, or `/compact`. Read [PHASE-BOUNDARIES.md](PHASE-BOUNDARIES.md) for how to choose. Keep steps 2 to 4 of the main flow in one session until the tickets exist, so the spec builds on the interview verbatim.

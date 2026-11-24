@@ -26,5 +26,7 @@ The user asked for a **retrospective**. Suggest changes to the **environment** t
 - **Tool economy**: long tool runs repeated without need (a harden before the tests passed, a full test run where one test would do), or a long log read whole where the summary cited the lines.
 - **Information access**: something the agent needed and could not see: a datasheet for an external device, the demo board's wiring, a measurement the testbench did not print.
 
+Before writing a candidate that changes a document an agent reads (a TapeLoop skill, the project's `AGENTS.md` or `CLAUDE.md`, a pointer in the settings), load the writing-for-agents skill (`skill:writing-for-agents`) and write the change the way it says: the pointer's wording, the step's completion criterion, the positive target instead of a prohibition.
+
 4. **Present** the candidates most severe first: what happened, the change, and what it would have prevented. Then ask with the `question` tool which to apply now (one question per candidate, "Apply" or "Skip", recommending the ones that touch only the project's own tests and documents).
 5. **Apply** only what the user chose. Run the affected tool once to show the change took (`tt_test` for a new test, `tt_status` for a spec section) and report the result.

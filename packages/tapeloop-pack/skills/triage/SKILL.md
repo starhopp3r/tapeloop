@@ -24,7 +24,7 @@ The user says what they want in their own words: "what needs my attention?", "lo
 
 ## Roles (full process)
 
-Category: `bug` (something is broken) or `enhancement` (new behaviour). State: `needs-triage`, `needs-info`, `ready-for-agent` (fully specified; an agent can build it unattended), `ready-for-human` (needs a person: a judgement call, bench work, layout in Magic), `wontfix`. A triaged issue has one of each. The label strings are in the settings' Triage labels section; on a local tracker the state is the ticket's `Status:` line. If state labels conflict, ask before anything else.
+Category: `bug` (something is broken) or `enhancement` (new behaviour). State: `needs-triage`, `needs-info`, `ready-for-agent` (fully specified; an agent can build it unattended), `ready-for-human` (needs a person: a judgement call, bench work, layout in Magic), `wontfix`. A triaged issue has one of each. The label strings are in the settings' Triage labels section (without one, the role names themselves); on a local tracker they are the ticket's `Category:` and `Triage:` lines. If state labels conflict, ask before anything else.
 
 ## Show what needs attention
 

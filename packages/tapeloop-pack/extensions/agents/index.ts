@@ -240,7 +240,7 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
     promptSnippet:
       "Run sub-agents in fresh contexts: implementers in their own working copies, read-only reviewers, designers and researchers",
     promptGuidelines: [
-      "Use subagent only when a skill calls for it (design-review, module-design's alternatives, implement-spec); pass pointers to files and commits rather than copying their text.",
+      "Use subagent only when a skill calls for it (design-review, module-design's alternatives, implement-spec, research, improve-rtl-architecture); pass pointers to files and commits rather than copying their text.",
     ],
     parameters: Params,
 

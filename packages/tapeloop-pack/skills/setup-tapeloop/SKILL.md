@@ -20,7 +20,7 @@ Read what exists; do not assume.
 - `tt_status`: the template id, kind (digital or analog), PDK and tile size. `.tapeloop/project.json` records where the project came from, including the shuttle of the template it was created from.
 - `.github/workflows/gds.yaml`: the shuttle the template's GitHub Actions build for is the ref of the Tiny Tapeout action it uses.
 - `info.yaml`: the current `tiles`, and the comment beside it that lists the template's valid tile sizes.
-- `git remote -v`: is there a GitHub remote, and which repository?
+- `git remote -v`: is there a GitHub remote, and which repository? If there is, `gh label list` shows the labels it already has.
 - `AGENTS.md` and `CLAUDE.md` at the project root: does either exist, and does either already have a `## TapeLoop skills` section?
 - `docs/agents/tapeloop.md`: an earlier run's output. Keep its Process line unless the user asks to change it.
 - `GLOSSARY.md`, `docs/adr/`, `docs/spec.md`, `docs/info.md`, and `.scratch/` (a sign of local tickets).
@@ -34,6 +34,7 @@ Build the draft of `docs/agents/tapeloop.md` from [tapeloop-config.md](tapeloop-
 - **Tile budget**: the current `tiles`. The real area is known only after a harden (digital) or a layout (analog).
 - **Issue tracker**: light: none, the build checklist lives in `docs/spec.md`. Full: GitHub Issues ([issue-tracker-github.md](issue-tracker-github.md)) when `gh repo view` prints the repository from the project directory, else local Markdown ([issue-tracker-local.md](issue-tracker-local.md)). Creating GitHub issues goes through `gh`, and TapeLoop's guard asks before every `gh` command that writes. Do not create a repository or a remote here.
 - **Glossary and ADRs**: light: none. Full: `GLOSSARY.md` and `docs/adr/` at the project root.
+- **Triage labels**: light: none; the triage skill writes to the build checklist. Full: the five triage roles, each label equal to its name (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `bug` and `enhancement`. Where the repository already has a label for a role under another name (`gh label list`), map the role to it instead, so no duplicate is made.
 
 The specification and the datasheet are not choices: the spec stage reads `docs/spec.md`, and Tiny Tapeout's docs check reads `docs/info.md`.
 
@@ -51,6 +52,8 @@ Show the draft and the `## TapeLoop skills` block below in one message, as a bun
 
 Project settings for TapeLoop's skills (process, template, shuttle, tile budget, issue tracker, documents): see `docs/agents/tapeloop.md`.
 ```
+
+In full process with GitHub Issues, create each triage label the repository lacks with `gh label create <name>`, one command per label. TapeLoop's guard asks before each; say first how many to expect. If the user declines one, keep it in the file and say it is missing from the repository.
 
 Do not touch `info.yaml` here; a different tile size is a design decision for `/grill-with-docs` or `/to-spec`.
 

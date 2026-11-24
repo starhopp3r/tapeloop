@@ -11,6 +11,7 @@ import {
   DEFAULT_PATHS,
   nameProblems,
   parseSkillMap,
+  piCommands,
   registeredTools,
   type SkillsCheckPaths,
   splitFrontmatter,
@@ -53,6 +54,12 @@ describe("the shipped skills", () => {
     );
     const aliases = readAliases().aliases;
     for (const name of user) expect(aliases.map((a) => a.skill)).toContain(name);
+  });
+
+  it("read Pi's built-in commands from the pinned package", () => {
+    const pi = piCommands(DEFAULT_PATHS.piDir);
+    for (const c of ["new", "compact", "model", "resume", "reload"]) expect(pi).toContain(c);
+    for (const a of readAliases().aliases) expect(pi).not.toContain(a.command);
   });
 
   it("name the TapeLoop tools the pack registers", () => {
@@ -226,6 +233,21 @@ describe("the check catches", () => {
       }),
     );
     expect(problems()).toMatch(/\/gone names gone, which is not installed/);
+  });
+
+  it("an alias that is a command built into the pinned Pi version", () => {
+    skill("beta", "Fine.", "disable-model-invocation: true\n");
+    writeFileSync(
+      paths.aliasesFile,
+      JSON.stringify({
+        aliases: [
+          { command: "beta", skill: "beta", description: "b" },
+          { command: "compact", skill: "beta", description: "c" },
+        ],
+      }),
+    );
+    expect(problems()).toMatch(/\/compact is a command built into the pinned Pi version/);
+    expect(problems()).not.toMatch(/\/beta is a command built into/);
   });
 
   it("a ported row with no skill", () => {

@@ -18,9 +18,8 @@ import { projectModel } from "../extensions/core/project.ts";
 import { type Claim, findClaims } from "../extensions/guard/claims.ts";
 import { ALLOW_FLAG, createGuard, EVIDENCE_MESSAGE } from "../extensions/guard/index.ts";
 import { FIXED_SECTION, fixedPrompt, PROJECT_SECTION, SKILLS } from "../extensions/guard/prompt.ts";
-import { readAliases } from "../extensions/ui/aliases.ts";
+import { readAliases, TAPELOOP_COMMANDS } from "../extensions/ui/aliases.ts";
 import { flowView } from "../extensions/ui/flow.ts";
-import { checkSkills } from "../scripts/skills-check.ts";
 import { buildState, TEMPLATE_IDS, UI_STATES } from "./ui-states.ts";
 
 const tmp = tempDir("tapeloop-pack-guard-");
@@ -559,18 +558,21 @@ describe("domain prompt", () => {
     expect(fixedPrompt()).toContain(`## Skills\n- ${SKILLS[0]}`);
   });
 
-  it("names every skill and only installed ones", () => {
-    const { skills } = checkSkills();
+  it("names the main flow in order and points to /ask-tapeloop, with commands that exist", () => {
     const text = SKILLS.join("\n");
-    for (const s of skills) {
-      expect(text, s.name).toMatch(new RegExp(`(^|[\\s/])${s.name}\\b`));
-    }
-    for (const m of text.matchAll(/(?:^|[\s,(])\/([a-z][a-z0-9-]+)/g)) {
-      expect(
-        readAliases().aliases.map((a) => a.command),
-        m[1],
-      ).toContain(m[1]);
-    }
+    const commands = [...text.matchAll(/(?:^|[\s,(])\/([a-z][a-z0-9-]+)/g)].map((m) => m[1]);
+    expect(commands).toEqual([
+      "setup-tapeloop",
+      "grill-with-docs",
+      "to-spec",
+      "to-tickets",
+      "implement",
+      "ship",
+      "retro",
+      "ask-tapeloop",
+    ]);
+    const known = [...TAPELOOP_COMMANDS, ...readAliases().aliases.map((a) => a.command)];
+    for (const c of commands) expect(known, c).toContain(c);
   });
 
   it("names the tt_ tools, the order of work and that the user submits", () => {

@@ -142,6 +142,19 @@ export function piTools(piDir: string): Set<string> {
   return tools;
 }
 
+/**
+ * The pinned Pi version's built-in slash commands: the table in its docs/slash-commands.md and the
+ * names in dist/core/slash-commands.js. An alias must never take one of these.
+ */
+export function piCommands(piDir: string): Set<string> {
+  const names = new Set<string>();
+  const docs = readFileSync(join(piDir, "docs", "slash-commands.md"), "utf8");
+  for (const m of docs.matchAll(/^\| `\/([a-z-]+)/gm)) names.add(m[1] as string);
+  const js = readFileSync(join(piDir, "dist", "core", "slash-commands.js"), "utf8");
+  for (const m of js.matchAll(/name: "([a-z-]+)"/g)) names.add(m[1] as string);
+  return names;
+}
+
 function walk(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
@@ -322,7 +335,13 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
         `${rel(paths.aliasesFile)}: no short command for the user-invoked skill ${s.name}`,
       );
   }
+  const builtIn = piCommands(paths.piDir);
   for (const a of aliases) {
+    if (builtIn.has(a.command)) {
+      problems.push(
+        `${rel(paths.aliasesFile)}: /${a.command} is a command built into the pinned Pi version`,
+      );
+    }
     if (!installed.has(a.skill))
       problems.push(
         `${rel(paths.aliasesFile)}: /${a.command} names ${a.skill}, which is not installed`,

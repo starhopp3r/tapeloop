@@ -10,7 +10,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { STATE_FILE } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -328,7 +328,7 @@ const path = require("node:path");
 const args = process.argv.slice(2);
 const say = (e) => process.stdout.write(JSON.stringify(e) + "\\n");
 const role = process.env.TAPELOOP_SUBAGENT;
-const record = { role, cwd: process.cwd(), args, start: Date.now() };
+const record = { role, cwd: process.cwd(), args, logDir: process.env.TAPELOOP_SUBAGENT_LOG_DIR, start: Date.now() };
 const sleep = Number(process.env.FAKE_SLEEP || "300");
 if (process.env.FAKE_HANG) { setInterval(() => {}, 1000); return; }
 setTimeout(() => {
@@ -398,6 +398,7 @@ describe("the subagent tool", () => {
             role: string;
             cwd: string;
             args: string[];
+            logDir?: string;
             start: number;
             end: number;
           },
@@ -455,6 +456,10 @@ describe("the subagent tool", () => {
     });
     // The sub-agents' events are saved; the project's state.json is untouched.
     for (const t of r.details.tasks) expect(existsSync(join(root, t.log as string))).toBe(true);
+    // Each sub-agent is told the one directory its parent writes the run's logs to, exactly.
+    const logDir = join(root, dirname(r.details.tasks[0]?.log as string));
+    expect(logDir.endsWith(`${r.details.run}-subagents`)).toBe(true);
+    for (const g of got) expect(g.logDir).toBe(logDir);
     expect(existsSync(join(root, STATE_FILE))).toBe(stateBefore);
     // The main working tree is unchanged.
     expect(git(root, "status", "--porcelain")).toBe("?? tt/");

@@ -388,7 +388,11 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
             allow: grants,
             task: taskMessage(s, tasks.length, t.task, role, grants.includes("git-commit")),
           }),
-          env: { ...childEnv({ ...process.env }), TAPELOOP_SUBAGENT: role.name },
+          env: {
+            ...childEnv({ ...process.env }),
+            TAPELOOP_SUBAGENT: role.name,
+            TAPELOOP_SUBAGENT_LOG_DIR: join(root, RUNS_DIR, `${run}-subagents`),
+          },
           signal,
           logPath: join(root, logRel),
           onChange: update,

@@ -44,7 +44,7 @@ Facts from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agent`):
 - The guard overrides Pi's bash tool under the launcher. If Pi changes how it builds that tool (new settings beyond `shellCommandPrefix` and `shellPath`), the override must follow; the pi-upgrade-gate test that reads the agent's environment covers the spawn hook.
 - The rtl stage now also fails on a wrong port list or a used module in an unlisted file. Projects that passed before can show rtl in progress.
 - The domain prompt's fixed part is about 500 words, leaving about 100 for the skills session's list before the 600-word limit (`SKILLS` in `prompt.ts`; a test enforces the limit).
-- The claim check reads English by keyword. False corrections are possible, and paraphrased claims are missed.
+- The claim check reads English by pattern. Paraphrased claims are missed; see the amendment below for how it avoids false corrections.
 - Every gap in `docs/security.md`, "What the guard cannot stop", stays open by design.
 
 ## Owner's decisions (2026-11-24)
@@ -54,3 +54,16 @@ Facts from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agent`):
 3. **RTL rules in the prompt:** accepted. The fixed prompt labels them as general synthesis practice, separate from the rules that come from the templates.
 4. **Accepted as built:** restoring the user's own `PI_TELEMETRY` and `PI_SKIP_VERSION_CHECK` in child processes; the protected-path rules beyond the brief (`config-json` keys, `metal5`, writes inside `.git/`); and the rtl stage failing on a wrong port list.
 5. Recorded in CLAUDE.md.
+
+## Amendments
+
+### 2026-11-24: the claim check reads assertions only
+
+The owner's live check with a real model passed on tool choice, the workflow guard and readiness, and found one defect: a reply listing next steps ("Push the final revision and verify that Tiny Tapeout CI passes, including precheck and the viewer.") was corrected as if it claimed precheck and the viewer had passed. The old check looked for a stage name and a pass word anywhere in a sentence.
+
+Decided by the owner, and built:
+
+- The check fires only when a reply asserts that a stage passed, states a timing or area figure as a result, or says the project is ready. The stage must be the subject of its clause (at most four words before it) and the verb must report a result. Imperatives, items under a next-steps lead-in, questions, negations, future, modal and conditional wording, "verify/ensure/confirm that", and quoted text never count.
+- When it cannot tell, it stays silent.
+- **Two strengths.** A definite claim (past or perfect tense, "is clean", "now pass", a figure, readiness) that the evidence does not back gets the correction and one continuation. A borderline claim (a bare present tense, "the tests pass", which can describe expected behaviour) gets a visible note through the same `agent_before_settle` entry with `continue: false`: the user sees it and the model has it in context on the next turn, but no extra turn is forced. Pi's `agent_before_settle` supports appending entries without a continuation (`docs/extensions.md`), so no other mechanism was needed.
+- The live check's sentence, in a next-steps reply, is a regression test, with 25 sentences that must not fire and 14 that must (`packages/tapeloop-pack/test/guard.test.ts`).

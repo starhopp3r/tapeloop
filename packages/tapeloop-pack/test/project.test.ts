@@ -1,6 +1,6 @@
 // The project model as extensions see it: tt_status, the core extension's wiring, and the
 // announcements on Pi's inter-extension event bus.
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   createEventBus,
@@ -201,5 +201,36 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
       "  viewer    not started  Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions",
       "  submit    not ready    blocked by rtl, rtl-test, harden, gl-test, docs, precheck, viewer",
     ]);
+  });
+});
+
+describe("editing info.yaml through the project model", () => {
+  it("changes pin labels in place, keeps comments, and announces the change", () => {
+    const dir = createdFixture("sky", work);
+    const events = createEventBus();
+    const seen: ProjectChangedEvent[] = [];
+    events.on(PROJECT_CHANGED, (data) => seen.push(data as ProjectChangedEvent));
+    const model = projectModel(events);
+    model.refresh(dir);
+    const before = readFileSync(join(dir, "info.yaml"), "utf8");
+    const r = model.editInfo(dir, { pinout: { "ui[1]": "load", "uo[7]": "" } });
+    expect(r).toEqual({ written: true, problems: [] });
+    const after = readFileSync(join(dir, "info.yaml"), "utf8");
+    expect(after).toContain('ui[1]: "load"');
+    // Only the edited lines change: every comment line is kept.
+    const comments = (t: string) => t.split("\n").filter((l) => l.trim().startsWith("#"));
+    expect(comments(after)).toEqual(comments(before));
+    expect(after.split("\n")).toHaveLength(before.split("\n").length);
+    expect(seen.at(-1)?.reason).toBe("refreshed");
+  });
+
+  it("writes nothing when an edit leaves an error on a field it touched, and says why", () => {
+    const dir = createdFixture("sky", work);
+    const model = projectModel(createEventBus());
+    const before = readFileSync(join(dir, "info.yaml"), "utf8");
+    const r = model.editInfo(dir, { project: { tiles: "9x9" } });
+    expect(r.written).toBe(false);
+    expect(r.problems[0]?.path).toBe("project.tiles");
+    expect(readFileSync(join(dir, "info.yaml"), "utf8")).toBe(before);
   });
 });

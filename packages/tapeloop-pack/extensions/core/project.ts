@@ -7,12 +7,17 @@
 // as PROJECT_CHANGED. Other extensions call projectModel(pi.events) and subscribe with
 // pi.events.on(PROJECT_CHANGED, ...). Nothing is cached between calls: state.json and the files are
 // the truth, so separate model instances never disagree.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { EventBus } from "@earendil-works/pi-coding-agent";
 import {
   detectProject,
   type Evidence,
+  editInfoYaml,
   finishStage,
   formatProjectStatus,
+  type InfoEdits,
+  type InfoProblem,
   loadTemplates,
   type ProjectIdentity,
   type ProjectStatus,
@@ -22,6 +27,8 @@ import {
   type StageRecord,
   startStage,
   type Template,
+  validateInfoYaml,
+  writeFileAtomic,
 } from "@tapeloop/shared";
 
 /** Channel on pi.events for project changes. Payload: ProjectChangedEvent. */
@@ -44,6 +51,12 @@ export interface ProjectModel {
   summary(cwd: string): string;
   /** Re-reads status and announces it when it differs from the last one this model announced. */
   refresh(cwd: string): ProjectStatus;
+  /**
+   * Changes info.yaml values in place, keeping its comments and layout (editInfoYaml). Nothing is
+   * written when the edit leaves an error on a field it touched; those problems are returned.
+   * A written edit is announced like any other change.
+   */
+  editInfo(cwd: string, edits: InfoEdits): { written: boolean; problems: InfoProblem[] };
   startStage(cwd: string, stage: string, evidence: Pick<Evidence, "command" | "log">): StageRecord;
   finishStage(
     cwd: string,
@@ -112,6 +125,22 @@ export function projectModel(events: EventBus, deps: ProjectModelDeps = {}): Pro
         announce({ root, reason: "refreshed", status });
       }
       return status;
+    },
+    editInfo(cwd, edits) {
+      const id = identity(cwd);
+      const path = join(id.root, "info.yaml");
+      const next = editInfoYaml(readFileSync(path, "utf8"), edits);
+      const touched = [
+        ...Object.keys(edits.project ?? {}).map((k) => `project.${k}`),
+        ...Object.keys(edits.pinout ?? {}).map((k) => `pinout.${k}`),
+      ];
+      const problems = validateInfoYaml(next, id.template).problems.filter(
+        (p) => p.severity === "error" && touched.includes(p.path),
+      );
+      if (problems.length > 0) return { written: false, problems };
+      writeFileAtomic(path, next);
+      this.refresh(cwd);
+      return { written: true, problems: [] };
     },
     startStage(cwd, stage, evidence) {
       const id = identity(cwd);

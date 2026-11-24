@@ -62,7 +62,7 @@ export async function launchPi(args: string[], options: { loadPack: boolean; hel
   // TUI shows the message as a warning; the pack's ui extension rewords it there.)
   const error = console.error.bind(console);
   console.error = (...args: unknown[]) =>
-    error(...args.map((a) => (typeof a === "string" ? rewriteNoModels(a) : a)));
+    error(...args.map((a) => (typeof a === "string" ? rewriteNoModels(a, "cli") : a)));
 
   if (options.help) process.stdout.write(TAPELOOP_HELP);
   const agentDir = process.env.TAPELOOP_CODING_AGENT_DIR ?? join(home, "agent");

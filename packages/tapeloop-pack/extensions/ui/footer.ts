@@ -14,6 +14,8 @@ export interface PiFooterInfo {
   tokensOut: number;
   contextPercent?: number;
   branch?: string;
+  /** TapeLoop's sub-agents this session (ADR 0009), counted as the session's own tokens are. */
+  subagents?: { tokensIn: number; tokensOut: number; cost: number };
   /** Statuses other extensions set with ctx.ui.setStatus. */
   statuses: string[];
 }
@@ -145,9 +147,23 @@ function piPart(pi: PiFooterInfo, room: number, ink: Ink): string {
   const ctx = pi.contextPercent === undefined ? undefined : `${percent(pi.contextPercent)} ctx`;
   const used =
     pi.tokensIn || pi.tokensOut ? `↑${tokens(pi.tokensIn)} ↓${tokens(pi.tokensOut)}` : undefined;
-  const options = [[pi.branch, used, model, ctx], [used, model, ctx], [model, ctx], [model]].map(
-    (parts) => parts.filter((p): p is string => Boolean(p)).join(" · "),
-  );
+  const s = pi.subagents;
+  const sub =
+    s && (s.tokensIn || s.tokensOut || s.cost)
+      ? `sub-agents ↑${tokens(s.tokensIn)} ↓${tokens(s.tokensOut)}${s.cost > 0 ? ` $${s.cost.toFixed(2)}` : ""}`
+      : undefined;
+  // Sub-agents' usage stays beside the session's own, and is the last thing dropped but the model.
+  const layouts = sub
+    ? [
+        [pi.branch, used, sub, model, ctx],
+        [used, sub, model, ctx],
+        [used, sub, model],
+        [sub, model],
+        [model, ctx],
+        [model],
+      ]
+    : [[pi.branch, used, model, ctx], [used, model, ctx], [model, ctx], [model]];
+  const options = layouts.map((parts) => parts.filter((p): p is string => Boolean(p)).join(" · "));
   const fits = options.find((o) => visibleWidth(o) <= room);
   return ink.fg("dim", fits ?? "");
 }

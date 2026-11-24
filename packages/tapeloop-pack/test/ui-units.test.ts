@@ -46,7 +46,15 @@ import {
   flowView,
   projectTag,
 } from "../extensions/ui/flow.ts";
-import { clock, drcTotal, elapsed, percent, slack, tokens } from "../extensions/ui/footer.ts";
+import {
+  clock,
+  drcTotal,
+  elapsed,
+  percent,
+  renderFooter,
+  slack,
+  tokens,
+} from "../extensions/ui/footer.ts";
 import ui, { hasModel, rewordNoModels } from "../extensions/ui/index.ts";
 import { ink } from "../extensions/ui/ink.ts";
 import { hexRgb, MOCK } from "../extensions/ui/palette.ts";
@@ -822,5 +830,38 @@ describe("the extension in each mode", () => {
       if (mode === "rpc") expect(notify.mock.calls[0]?.[0]).toContain("harden");
       else expect(wrote).toContain("harden");
     }
+  });
+});
+
+describe("sub-agent usage in the footer (ADR 0009)", () => {
+  const base = {
+    model: "gpt",
+    tokensIn: 18_400,
+    tokensOut: 2_150,
+    contextPercent: 9.2,
+    branch: "main",
+    statuses: [],
+  };
+  const line = (width: number, sub?: { tokensIn: number; tokensOut: number; cost: number }) =>
+    stripTerminalSequences(
+      renderFooter(undefined, width, dark("none"), {
+        ...base,
+        ...(sub ? { subagents: sub } : {}),
+      })[0] ?? "",
+    );
+
+  it("shows the sub-agents' tokens and cost beside the session's own, labelled", () => {
+    const text = line(140, { tokensIn: 50_200, tokensOut: 3_300, cost: 0.1538 });
+    expect(text).toContain("↑18k ↓2.1k · sub-agents ↑50k ↓3.3k $0.15 · gpt");
+  });
+
+  it("keeps the sub-agents' figure when the line is short, dropping the branch and context first", () => {
+    const text = line(75, { tokensIn: 50_200, tokensOut: 3_300, cost: 0.1538 });
+    expect(text).toContain("sub-agents ↑50k ↓3.3k $0.15");
+    expect(text).not.toContain("main");
+  });
+
+  it("shows nothing for sub-agents in a session that started none", () => {
+    expect(line(140)).not.toContain("sub-agents");
   });
 });

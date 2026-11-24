@@ -267,12 +267,15 @@ export function formatTokens(n: number): string {
   return `${(n / 1_000_000).toFixed(1)}M`;
 }
 
-/** "3 turns · 12k in · 2.1k out · $0.0420", or "" before the first turn. */
+/**
+ * "3 turns · 12k in + 40k cached · 2.1k out · $0.0420", or "" before the first turn. Cached input
+ * is the context re-sent each turn and read from the provider's cache, billed apart from new input.
+ */
 export function usageLine(u: Usage): string {
   if (u.turns === 0) return "";
   const parts = [
     `${u.turns} turn${u.turns === 1 ? "" : "s"}`,
-    `${formatTokens(u.input + u.cacheRead)} in`,
+    `${formatTokens(u.input)} in${u.cacheRead > 0 ? ` + ${formatTokens(u.cacheRead)} cached` : ""}`,
     `${formatTokens(u.output)} out`,
   ];
   if (u.cost > 0) parts.push(`$${u.cost.toFixed(4)}`);

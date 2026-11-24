@@ -19,6 +19,7 @@ import {
   usageLine,
 } from "./run.ts";
 import { MAX_TASKS, readSubagentSettings, type SubagentSettings } from "./settings.ts";
+import { addUsage, emptyTotals, SUBAGENTS_RUNNING, type SubagentTotals } from "./usage.ts";
 import {
   createWorkingCopy,
   type Git,
@@ -108,7 +109,7 @@ export function resultText(d: SubagentDetails, git: Git = runGit): string {
   const done = d.tasks.filter((t) => t.status === "done").length;
   const total = totals(d.tasks);
   const lines = [
-    `Sub-agents: ${done} of ${d.tasks.length} done (run ${d.run}; at most ${d.maxConcurrent} at once). Tokens: ${formatTokens(total.input + total.cacheRead)} in, ${formatTokens(total.output)} out${total.cost > 0 ? `, $${total.cost.toFixed(4)}` : ""}.`,
+    `Sub-agents: ${done} of ${d.tasks.length} done (run ${d.run}; at most ${d.maxConcurrent} at once). Tokens: ${formatTokens(total.input)} in${total.cacheRead > 0 ? ` + ${formatTokens(total.cacheRead)} cached` : ""}, ${formatTokens(total.output)} out${total.cost > 0 ? `, $${total.cost.toFixed(4)}` : ""}.`,
     "Their tt_ results were not recorded: only this session records stage evidence, so re-run the stage tools after integrating.",
   ];
   for (const s of d.tasks) {
@@ -357,7 +358,9 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
         }
       }
 
+      const announce = (t: SubagentTotals) => pi.events?.emit(SUBAGENTS_RUNNING, t);
       const update = () => {
+        announce(states.reduce((t, s) => addUsage(t, s.usage), emptyTotals()));
         if (!onUpdate) return;
         const now = Date.now();
         onUpdate({
@@ -395,6 +398,8 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
         running.delete(key);
       });
 
+      // From here the session's tool result carries this run's usage (usage.ts).
+      announce(emptyTotals());
       const d = details();
       const text = [...notes, resultText(d, git)].join("\n");
       return { content: [{ type: "text", text }], details: d };

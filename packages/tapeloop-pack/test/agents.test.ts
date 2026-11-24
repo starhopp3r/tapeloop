@@ -32,6 +32,12 @@ import {
 } from "../extensions/agents/run.ts";
 import { readSubagentSettings } from "../extensions/agents/settings.ts";
 import {
+  emptyTotals,
+  SUBAGENTS_RUNNING,
+  type SubagentTotals,
+  subagentTotals,
+} from "../extensions/agents/usage.ts";
+import {
   createWorkingCopy,
   removeWorkingCopies,
   workingCopyState,
@@ -185,7 +191,7 @@ describe("events", () => {
     expect(s.usage.cost).toBeCloseTo(0.02);
     expect(s.output).toBe("Report");
     expect(s.model).toBe("gpt");
-    expect(taskLine(s)).toContain("2 turns · 300 in · 20 out · $0.0200");
+    expect(taskLine(s)).toContain("2 turns · 200 in + 100 cached · 20 out · $0.0200");
   });
 });
 
@@ -344,13 +350,19 @@ type Handler = (args: string, ctx: unknown) => Promise<void>;
 function fakePi() {
   const tools = new Map<string, { execute: (...a: unknown[]) => Promise<unknown> }>();
   const commands = new Map<string, { handler: Handler }>();
+  const announced: SubagentTotals[] = [];
   const pi = {
+    events: {
+      emit: (name: string, data: unknown) => {
+        if (name === SUBAGENTS_RUNNING) announced.push(data as SubagentTotals);
+      },
+    },
     registerTool: (t: { name: string; execute: (...a: unknown[]) => Promise<unknown> }) =>
       tools.set(t.name, t),
     registerCommand: (name: string, c: { handler: Handler }) => commands.set(name, c),
     on: () => {},
   } as unknown as ExtensionAPI;
-  return { pi, tools, commands };
+  return { pi, tools, commands, announced };
 }
 
 interface ToolResult {
@@ -396,7 +408,7 @@ describe("the subagent tool", () => {
     const record = join(tmp.path, `record-${++n}.jsonl`);
     process.env.FAKE_RECORD = record;
     const stateBefore = existsSync(join(root, STATE_FILE));
-    const { call } = setup(2);
+    const { call, announced } = setup(2);
     const r = await call(
       {
         tasks: [
@@ -426,6 +438,21 @@ describe("the subagent tool", () => {
     expect(text).toContain("Report from implementer");
     expect(text).toContain("Tokens: 2.0k in, 200 out, $0.0020");
     expect(text).toContain("git merge --squash");
+    // The footer saw the running total, then zero once the result carries it.
+    expect(announced.some((t) => t.count === 2 && t.output === 200)).toBe(true);
+    expect(announced.at(-1)).toEqual(emptyTotals());
+    // The session's tool result is what the footer sums afterwards.
+    const entry = {
+      type: "message",
+      message: { role: "toolResult", toolName: "subagent", details: r.details },
+    };
+    expect(
+      subagentTotals([entry, { type: "message", message: { role: "assistant" } }]),
+    ).toMatchObject({
+      input: 2000,
+      output: 200,
+      count: 2,
+    });
     // The sub-agents' events are saved; the project's state.json is untouched.
     for (const t of r.details.tasks) expect(existsSync(join(root, t.log as string))).toBe(true);
     expect(existsSync(join(root, STATE_FILE))).toBe(stateBefore);

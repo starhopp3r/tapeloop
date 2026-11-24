@@ -1,0 +1,112 @@
+=== fresh · 50 columns · dark/truecolor=a8a59e5578fc dark/256=8228a9ba272f light/truecolor=da8e8cd63f86 light/256=2bc0b90a43a1
+| ●┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== fresh · 60 columns · dark/truecolor=a8a59e5578fc dark/256=8228a9ba272f light/truecolor=da8e8cd63f86 light/256=2bc0b90a43a1
+| ●┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== fresh · 80 columns · dark/truecolor=a47865871b79 dark/256=3b51b4167b5e light/truecolor=bf2b1d984c59 light/256=aa361c6d3f9d
+| ●┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== fresh · 100 columns · dark/truecolor=a47865871b79 dark/256=3b51b4167b5e light/truecolor=bf2b1d984c59 light/256=aa361c6d3f9d
+| ●┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== progress · 50 columns · dark/truecolor=2ffdfaa72965 dark/256=55744c05982a light/truecolor=bd47582e9551 light/256=7102ea5999d2
+| ●━━━━━━◇━━━━━━●━━━━━━●━━━━━━◉
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== progress · 60 columns · dark/truecolor=2ffdfaa72965 dark/256=55744c05982a light/truecolor=bd47582e9551 light/256=7102ea5999d2
+| ●━━━━━━◇━━━━━━●━━━━━━●━━━━━━◉
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== progress · 80 columns · dark/truecolor=58359eb42dc7 dark/256=d2b9fb73585b light/truecolor=0bd1e9beb970 light/256=c63cecb33e59
+| ●━━━━━━◇━━━━━━●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== progress · 100 columns · dark/truecolor=58359eb42dc7 dark/256=d2b9fb73585b light/truecolor=0bd1e9beb970 light/256=c63cecb33e59
+| ●━━━━━━◇━━━━━━●━━━━━━●━━━━━━◉┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== failed · 50 columns · dark/truecolor=5bce8d337c33 dark/256=e480e8798791 light/truecolor=afccce12baf1 light/256=b83b94d62dc4
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━✗
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== failed · 60 columns · dark/truecolor=5bce8d337c33 dark/256=e480e8798791 light/truecolor=afccce12baf1 light/256=b83b94d62dc4
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━✗
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== failed · 80 columns · dark/truecolor=3a56b65668cd dark/256=c8c765f8d0d3 light/truecolor=22270b5e5066 light/256=4682ed95f2b0
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━✗┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== failed · 100 columns · dark/truecolor=3a56b65668cd dark/256=c8c765f8d0d3 light/truecolor=22270b5e5066 light/256=4682ed95f2b0
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━✗┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== stale · 50 columns · dark/truecolor=3c9c090aa58f dark/256=89514d967835 light/truecolor=3114bb193231 light/256=64874869e424
+| ●━━━━━━◆━━━━━━●━━━━━━◌┄┄┄┄┄┄◌
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== stale · 60 columns · dark/truecolor=3c9c090aa58f dark/256=89514d967835 light/truecolor=3114bb193231 light/256=64874869e424
+| ●━━━━━━◆━━━━━━●━━━━━━◌┄┄┄┄┄┄◌
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== stale · 80 columns · dark/truecolor=59978384dd85 dark/256=392b6965df05 light/truecolor=25fd471b7860 light/256=454848e079d1
+| ●━━━━━━◆━━━━━━●━━━━━━◌┄┄┄┄┄┄◌┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== stale · 100 columns · dark/truecolor=59978384dd85 dark/256=392b6965df05 light/truecolor=25fd471b7860 light/256=454848e079d1
+| ●━━━━━━◆━━━━━━●━━━━━━◌┄┄┄┄┄┄◌┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== disagreement · 50 columns · dark/truecolor=2644c1a5d17a dark/256=8003087c8037 light/truecolor=4e6a3d4a5d5a light/256=1b572a76a6e5
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━◐
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== disagreement · 60 columns · dark/truecolor=2644c1a5d17a dark/256=8003087c8037 light/truecolor=4e6a3d4a5d5a light/256=1b572a76a6e5
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━◐
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== disagreement · 80 columns · dark/truecolor=c7633d055d93 dark/256=60b117adbc22 light/truecolor=0e48cbd5ff8c light/256=5591f8e637c5
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━◐┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== disagreement · 100 columns · dark/truecolor=c7633d055d93 dark/256=60b117adbc22 light/truecolor=0e48cbd5ff8c light/256=5591f8e637c5
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━◐┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== viewer-failure · 50 columns · dark/truecolor=b6df1d0d7143 dark/256=f083be815d64 light/truecolor=413745539ced light/256=9b91630272d3
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●
+| info   spec   rtl    test   harden
+| ●━━━━━━●━━━━━━●━━━━━━✗┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== viewer-failure · 60 columns · dark/truecolor=b6df1d0d7143 dark/256=f083be815d64 light/truecolor=413745539ced light/256=9b91630272d3
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●
+| info   spec   rtl    test   harden
+| ●━━━━━━●━━━━━━●━━━━━━✗┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== viewer-failure · 80 columns · dark/truecolor=d5daa7bdff92 dark/256=631656fb3a7d light/truecolor=0c267fe712d7 light/256=9019974569ed
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━✗┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== viewer-failure · 100 columns · dark/truecolor=d5daa7bdff92 dark/256=631656fb3a7d light/truecolor=0c267fe712d7 light/256=9019974569ed
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━✗┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== ready · 50 columns · dark/truecolor=93c4234bde77 dark/256=93f9891e2f93 light/truecolor=5244f342514d light/256=995c53a11ce8
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●
+| info   spec   rtl    test   harden
+| ●━━━━━━●━━━━━━●━━━━━━■━━━━━━◎
+| gl     docs   check  viewer submit
+=== ready · 60 columns · dark/truecolor=93c4234bde77 dark/256=93f9891e2f93 light/truecolor=5244f342514d light/256=995c53a11ce8
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●
+| info   spec   rtl    test   harden
+| ●━━━━━━●━━━━━━●━━━━━━■━━━━━━◎
+| gl     docs   check  viewer submit
+=== ready · 80 columns · dark/truecolor=1df1a6e88749 dark/256=5a25aa237d8a light/truecolor=a61e6a02f86c light/256=c5324142d189
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━■━━━━━━◎
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== ready · 100 columns · dark/truecolor=1df1a6e88749 dark/256=5a25aa237d8a light/truecolor=a61e6a02f86c light/256=c5324142d189
+| ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━●━━━━━━■━━━━━━◎
+| info   spec   rtl    test   harden gl     docs   check  viewer submit

@@ -1,0 +1,64 @@
+=== outside · 50 columns · dark/truecolor=3a26346f5b52 dark/256=8eaaec2c0130 light/truecolor=18b76f4d94d9 light/256=6686e2172bba
+| no project · /new-project                        
+=== outside · 60 columns · dark/truecolor=f719baedbc7b dark/256=c8f6adb7acbd light/truecolor=6aa87e932f34 light/256=f96b3b4ec770
+| no project · /new-project         claude-opus-5-5 · medium 
+=== outside · 80 columns · dark/truecolor=5f55426885e5 dark/256=39f9d86dbb55 light/truecolor=8c9b2cd541e7 light/256=98ba967fd8e9
+| no project · /new-project     ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== outside · 100 columns · dark/truecolor=f11003fe1a56 dark/256=903e5567f5e2 light/truecolor=e2c3d8cf63fd light/256=20c24763601e
+| no project · /new-project                  main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== fresh · 50 columns · dark/truecolor=b8b4210142eb dark/256=b829e6f349b4 light/truecolor=436f564539c2 light/256=540dd53fc775
+| next schem · no DRC yet · CI —                   
+=== fresh · 60 columns · dark/truecolor=f450f3b5cc77 dark/256=7d3a167c875c light/truecolor=1b1f9036a80d light/256=7120d00acf59
+| next schem · no DRC yet · CI —    claude-opus-5-5 · medium 
+=== fresh · 80 columns · dark/truecolor=7c0309792680 dark/256=ed120f56200a light/truecolor=77c246c6511a light/256=e976b5cbb593
+| next schem · no DRC yet · CI —             claude-opus-5-5 · medium · 9.2% ctx 
+=== fresh · 100 columns · dark/truecolor=01adec4fbdad dark/256=90ea9f54be89 light/truecolor=dea4def8cc7c light/256=190efbc6a67c
+| next schem · no DRC yet · CI —             main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== progress · 50 columns · dark/truecolor=137400807f1b dark/256=05ba39db2457 light/truecolor=84211e885dcf light/256=a6e204dad131
+| drc ◉ running 17:00 · no DRC yet · CI —          
+=== progress · 60 columns · dark/truecolor=6a729b40ea0f dark/256=fe73aa83ff84 light/truecolor=648617d19d24 light/256=60e2f6f6d0fe
+| drc ◉ running 17:00 · no DRC yet · CI —                    
+=== progress · 80 columns · dark/truecolor=c5afc8fc7c75 dark/256=4b7518dd30e2 light/truecolor=5c6a5a22de79 light/256=b19d70a46920
+| drc ◉ running 17:00 · no DRC yet · CI —    claude-opus-5-5 · medium · 9.2% ctx 
+=== progress · 100 columns · dark/truecolor=faa9eebf230a dark/256=a6b794ac0cd0 light/truecolor=157b6e15cc71 light/256=15c6f6818523
+| drc ◉ running 17:00 · no DRC yet · CI —    main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== failed · 50 columns · dark/truecolor=3cc15ee375d7 dark/256=4390a015d787 light/truecolor=dd65aa3dfe20 light/256=69b15abd9e20
+| drc ✗ failed · DRC 3 · CI —                      
+=== failed · 60 columns · dark/truecolor=598e943e982d dark/256=8b3564ee65bf light/truecolor=3bf9f9c4d11f light/256=c8a81ce05b9b
+| drc ✗ failed · DRC 3 · CI —       claude-opus-5-5 · medium 
+=== failed · 80 columns · dark/truecolor=f3bab2e5058e dark/256=b504eca651de light/truecolor=f92202b0c601 light/256=de183ae6d1cd
+| drc ✗ failed · DRC 3 · CI —   ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== failed · 100 columns · dark/truecolor=03f9d4af4f37 dark/256=4065977c52c2 light/truecolor=46c9683971b7 light/256=166360540f24
+| drc ✗ failed · DRC 3 · CI —                main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== stale · 50 columns · dark/truecolor=54be243c9340 dark/256=8c8ad64242df light/truecolor=c7357926e9cb light/256=3c1525996c74
+| next drc · DRC 0 · CI —                          
+=== stale · 60 columns · dark/truecolor=510eedfdc52d dark/256=afb85be749c3 light/truecolor=3cbe4e931479 light/256=b2f777971241
+| next drc · DRC 0 · CI —           claude-opus-5-5 · medium 
+=== stale · 80 columns · dark/truecolor=ba58fc5bf85d dark/256=e44bfe36454b light/truecolor=cf1e13021357 light/256=9e841f2fe015
+| next drc · DRC 0 · CI —       ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== stale · 100 columns · dark/truecolor=1dee94920c9e dark/256=d7384dbd2c33 light/truecolor=b457ace5f016 light/256=e591694101a8
+| next drc · DRC 0 · CI —                    main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== disagreement · 50 columns · dark/truecolor=8d8d7ac2e96f dark/256=9c5bcffa4c10 light/truecolor=77678c72f9e7 light/256=5232452e0184
+| drc ✗ failed · DRC 0 · CI ✗ 1 failed             
+=== disagreement · 60 columns · dark/truecolor=5adc3f4c920c dark/256=5f5619ffad1a light/truecolor=cb4995ae1c57 light/256=7deae14fcb46
+| drc ✗ failed · DRC 0 · CI ✗ 1 failed                       
+=== disagreement · 80 columns · dark/truecolor=4ee7141c2655 dark/256=e9203d91a1b6 light/truecolor=c8d459a6325c light/256=c1d139e0a804
+| drc ✗ failed · DRC 0 · CI ✗ 1 failed       claude-opus-5-5 · medium · 9.2% ctx 
+=== disagreement · 100 columns · dark/truecolor=4651c287309d dark/256=41cf67bb73de light/truecolor=1ef150b34727 light/256=c82e7f81b4a7
+| drc ✗ failed · DRC 0 · CI ✗ 1 failed       main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== viewer-failure · 50 columns · dark/truecolor=16b849c02ff4 dark/256=4651982005e6 light/truecolor=5227e563e3e0 light/256=59d8a5775f54
+| viewer ✗ failed · DRC 0 · LVS match · CI ✗ 1 fai…
+=== viewer-failure · 60 columns · dark/truecolor=4923fe1d754f dark/256=58cdcef19293 light/truecolor=2413aebfc9a0 light/256=7fae16f91c0c
+| viewer ✗ failed · DRC 0 · LVS match · CI ✗ 1 failed        
+=== viewer-failure · 80 columns · dark/truecolor=72f8a4cbf969 dark/256=539a268e7b4f light/truecolor=1edb60d2aa36 light/256=b5a96589c0eb
+| viewer ✗ failed · DRC 0 · LVS match · CI ✗ 1 failed   claude-opus-5-5 · medium 
+=== viewer-failure · 100 columns · dark/truecolor=33ee5dfc2399 dark/256=f7fa2cf7fe2a light/truecolor=bb2d17914247 light/256=0aae0f1800bf
+| viewer ✗ failed · DRC 0 · LVS match · CI ✗ 1 failed            claude-opus-5-5 · medium · 9.2% ctx 
+=== ready · 50 columns · dark/truecolor=c47546f42e58 dark/256=2825e6b145e6 light/truecolor=6485e8f7a42b light/256=dc5908e93a6b
+| ● ready to submit · DRC 0 · LVS match · CI ● 5/5 
+=== ready · 60 columns · dark/truecolor=3bd4a2dfb642 dark/256=11b392a88aba light/truecolor=9288089fd762 light/256=f240992f57a3
+| ● ready to submit · DRC 0 · LVS match · CI ● 5/5           
+=== ready · 80 columns · dark/truecolor=d41c28f9e2a8 dark/256=a18f9da13e1f light/truecolor=11b8d8e9d371 light/256=790288f38f38
+| ● ready to submit · DRC 0 · LVS match · CI ● 5/5      claude-opus-5-5 · medium 
+=== ready · 100 columns · dark/truecolor=235bdfeb291b dark/256=e1f2f15dd527 light/truecolor=35432512f23e light/256=dd91968eb114
+| ● ready to submit · DRC 0 · LVS match · CI ● 5/5  ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 

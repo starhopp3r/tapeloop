@@ -1,0 +1,885 @@
+=== outside · 50 columns · dark/truecolor=c963ff0ddd03 dark/256=749130e667c0 light/truecolor=d0fb28f321e1 light/256=ab305288b166
+|╭ Dashboard ────────────────────────── esc close ╮
+|│ No TapeLoop project here. Start one with /new… │
+|╰────────────────────────────────────────────────╯
+=== outside · 60 columns · dark/truecolor=d6b74ebecc11 dark/256=5ae49126939d light/truecolor=d3af1d39a3d2 light/256=11ca95609d9c
+|╭ Dashboard ──────────────────────────────────── esc close ╮
+|│ No TapeLoop project here. Start one with /new-project.   │
+|╰──────────────────────────────────────────────────────────╯
+=== outside · 80 columns · dark/truecolor=5ae9ffac2a55 dark/256=403d011c5b9b light/truecolor=4544dcb3eed6 light/256=fe9380b1fd25
+|╭ Dashboard ──────────────────────────────────────────────────────── esc close ╮
+|│ No TapeLoop project here. Start one with /new-project.                       │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== outside · 100 columns · dark/truecolor=77db17641d6d dark/256=e90d32ed4eda light/truecolor=3d7c686ca6f7 light/256=d531aac50960
+|╭ Dashboard ──────────────────────────────────────────────────────────────────────────── esc close ╮
+|│ No TapeLoop project here. Start one with /new-project.                                           │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== fresh · 50 columns · dark/truecolor=8ea9a3a903d6 dark/256=d0a8816aa577 light/truecolor=fbc6aa018951 light/256=04afc3507153
+|╭ Dashboard · Bandgap reference ─────────────────╮
+|│ DRC      not run (tt_analog_drc)               │
+|│ LVS      not run (tt_analog_lvs)               │
+|│ Sim      pre-layout not run · post-layout not… │
+|│                                                │
+|│ CI       drc ○  export ○  docs ○  check ○  vi… │
+|│ Ready    no · blocked by schematic (not start… │
+|│ Runs     none yet                              │
+|│                                                │
+|│ Stages                                         │
+|│ › ● info    Project info (info.yaml)  passed … │
+|│   ◇ spec    Design specification      not sta… │
+|│   ○ schem   Schematic                 not sta… │
+|│   ○ sim     Simulation                not sta… │
+|│   ○ layout  Layout                    not sta… │
+|│   ○ drc     DRC                       not sta… │
+|│   ○ lvs     LVS                       not sta… │
+|│   ○ pl-sim  Post-layout simulation    not sta… │
+|│   ○ export  GDS and LEF export        not sta… │
+|│   ○ docs    Docs check                not sta… │
+|│   ○ check   Tiny Tapeout precheck     not sta… │
+|│   □ viewer  GDS viewer page           not sta… │
+|│                                                │
+|│ Checklist (a person confirms these; TapeLoop … │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are  │
+|│     connected to GND: "Do not leave any        │
+|│     floating digital output pins in your       │
+|│     design."                                   │
+|│  ☐ Undriven, floating pins are tied to GND or  │
+|│     use conb cells.                            │
+|│  ☐ The path from each used ua pin into your    │
+|│     circuit stays within the sky130A limits:   │
+|│     resistance < 500 ohm, capacitance < 5 pF,  │
+|│     current < 4 mA.                            │
+|│  ☐ Your design tolerates the supply drop:      │
+|│     about 20 mA from the supply gives 0.1 V    │
+|│     through the power network.                 │
+|│  ☐ The version of Magic you used matches the   │
+|│     PDK ("Make sure the version of Magic       │
+|╰────────────────────────────────────────────────╯
+=== fresh · 60 columns · dark/truecolor=ddd5dce8eb02 dark/256=4273ebc6ad50 light/truecolor=7cab1498190a light/256=5f7e210c1965
+|╭ Dashboard · Bandgap reference ───────────────────────────╮
+|│ DRC      not run (tt_analog_drc)                         │
+|│ LVS      not run (tt_analog_lvs)                         │
+|│ Sim      pre-layout not run · post-layout not run        │
+|│                                                          │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
+|│ Ready    no · blocked by schematic (not started), simul… │
+|│ Runs     none yet                                        │
+|│                                                          │
+|│ Stages                                                   │
+|│ › ● info    Project info (info.yaml)  passed             │
+|│   ◇ spec    Design specification      not started  advi… │
+|│   ○ schem   Schematic                 not started        │
+|│   ○ sim     Simulation                not started        │
+|│   ○ layout  Layout                    not started        │
+|│   ○ drc     DRC                       not started        │
+|│   ○ lvs     LVS                       not started        │
+|│   ○ pl-sim  Post-layout simulation    not started        │
+|│   ○ export  GDS and LEF export        not started        │
+|│   ○ docs    Docs check                not started        │
+|│   ○ check   Tiny Tapeout precheck     not started        │
+|│   □ viewer  GDS viewer page           not started  setup │
+|│                                                          │
+|│ Checklist (a person confirms these; TapeLoop cannot)     │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected  │
+|│     to GND: "Do not leave any floating digital output    │
+|│     pins in your design."                                │
+|│  ☐ Undriven, floating pins are tied to GND or use conb   │
+|│     cells.                                               │
+|│  ☐ The path from each used ua pin into your circuit      │
+|│     stays within the sky130A limits: resistance < 500    │
+|│     ohm, capacitance < 5 pF, current < 4 mA.             │
+|│  ☐ Your design tolerates the supply drop: about 20 mA    │
+|│     from the supply gives 0.1 V through the power        │
+|│     network.                                             │
+|│  ☐ The version of Magic you used matches the PDK ("Make  │
+|│     sure the version of Magic matches the PDK.").        │
+|│  ☐ Every ua pin you paid for is wired to your circuit,   │
+|│     and no other ua pin touches metal (precheck's Analog │
+|╰──────────────────────────────────────────────────────────╯
+=== fresh · 80 columns · dark/truecolor=03fb064fe865 dark/256=cc38f524c781 light/truecolor=7bed827f0660 light/256=08dd2fc04c56
+|╭ Dashboard · Bandgap reference ────────── ↑↓ stage · enter detail · esc close ╮
+|│ DRC      not run (tt_analog_drc)                                             │
+|│ LVS      not run (tt_analog_lvs)                                             │
+|│ Sim      pre-layout not run · post-layout not run                            │
+|│                                                                              │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
+|│ Ready    no · blocked by schematic (not started), simulation (not started),… │
+|│ Runs     none yet                                                            │
+|│                                                                              │
+|│ Stages                                                                       │
+|│ › ● info    Project info (info.yaml)  passed                                 │
+|│   ◇ spec    Design specification      not started  advisory                  │
+|│   ○ schem   Schematic                 not started                            │
+|│   ○ sim     Simulation                not started                            │
+|│   ○ layout  Layout                    not started                            │
+|│   ○ drc     DRC                       not started                            │
+|│   ○ lvs     LVS                       not started                            │
+|│   ○ pl-sim  Post-layout simulation    not started                            │
+|│   ○ export  GDS and LEF export        not started                            │
+|│   ○ docs    Docs check                not started                            │
+|│   ○ check   Tiny Tapeout precheck     not started                            │
+|│   □ viewer  GDS viewer page           not started  setup                     │
+|│                                                                              │
+|│ Checklist (a person confirms these; TapeLoop cannot)                         │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not      │
+|│     leave any floating digital output pins in your design."                  │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                │
+|│  ☐ The path from each used ua pin into your circuit stays within the         │
+|│     sky130A limits: resistance < 500 ohm, capacitance < 5 pF, current < 4    │
+|│     mA.                                                                      │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives  │
+|│     0.1 V through the power network.                                         │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of  │
+|│     Magic matches the PDK.").                                                │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
+|│     touches metal (precheck's Analog pin check verifies this in CI).         │
+|│  ☐ You simulated with the correct PDK for the shuttle, after layout          │
+|│     extraction (post-layout simulation).                                     │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== fresh · 100 columns · dark/truecolor=62ad69e482ed dark/256=3febfc662ccf light/truecolor=6090ddfd1b1f light/256=96e200329d54
+|╭ Dashboard · Bandgap reference ────────────────────────────── ↑↓ stage · enter detail · esc close ╮
+|│ DRC      not run (tt_analog_drc)                                                                 │
+|│ LVS      not run (tt_analog_lvs)                                                                 │
+|│ Sim      pre-layout not run · post-layout not run                                                │
+|│                                                                                                  │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
+|│ Ready    no · blocked by schematic (not started), simulation (not started), layout (not started… │
+|│ Runs     none yet                                                                                │
+|│                                                                                                  │
+|│ Stages                                                                                           │
+|│ › ● info    Project info (info.yaml)  passed                                                     │
+|│   ◇ spec    Design specification      not started  advisory                                      │
+|│   ○ schem   Schematic                 not started                                                │
+|│   ○ sim     Simulation                not started                                                │
+|│   ○ layout  Layout                    not started                                                │
+|│   ○ drc     DRC                       not started                                                │
+|│   ○ lvs     LVS                       not started                                                │
+|│   ○ pl-sim  Post-layout simulation    not started                                                │
+|│   ○ export  GDS and LEF export        not started                                                │
+|│   ○ docs    Docs check                not started                                                │
+|│   ○ check   Tiny Tapeout precheck     not started                                                │
+|│   □ viewer  GDS viewer page           not started  setup                                         │
+|│                                                                                                  │
+|│ Checklist (a person confirms these; TapeLoop cannot)                                             │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not leave any floating       │
+|│     digital output pins in your design."                                                         │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                                    │
+|│  ☐ The path from each used ua pin into your circuit stays within the sky130A limits: resistance  │
+|│     < 500 ohm, capacitance < 5 pF, current < 4 mA.                                               │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives 0.1 V through the    │
+|│     power network.                                                                               │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of Magic matches the    │
+|│     PDK.").                                                                                      │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin touches metal         │
+|│     (precheck's Analog pin check verifies this in CI).                                           │
+|│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
+|│     simulation).                                                                                 │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== progress · 50 columns · dark/truecolor=0df57bc01550 dark/256=ce9bc75ce5ac light/truecolor=50d09e7fe087 light/256=fb9bd63f4a32
+|╭ Dashboard · Bandgap reference ─────────────────╮
+|│ DRC      not run (tt_analog_drc)               │
+|│ LVS      not run (tt_analog_lvs)               │
+|│ Sim      pre-layout 0 errors · post-layout no… │
+|│                                                │
+|│ CI       drc ○  export ○  docs ○  check ○  vi… │
+|│ Ready    no · blocked by drc (in progress), l… │
+|│ Runs     09:01 analog-sim   ●  .tapeloop/runs… │
+|│                                                │
+|│ Stages                                         │
+|│ › ● info    Project info (info.yaml)  passed … │
+|│   ◆ spec    Design specification      passed … │
+|│   ● schem   Schematic                 passed … │
+|│   ● sim     Simulation                passed … │
+|│   ● layout  Layout                    passed … │
+|│   ◉ drc     DRC                       running… │
+|│   ○ lvs     LVS                       not sta… │
+|│   ○ pl-sim  Post-layout simulation    not sta… │
+|│   ○ export  GDS and LEF export        not sta… │
+|│   ○ docs    Docs check                not sta… │
+|│   ○ check   Tiny Tapeout precheck     not sta… │
+|│   □ viewer  GDS viewer page           not sta… │
+|│                                                │
+|│ Checklist (a person confirms these; TapeLoop … │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are  │
+|│     connected to GND: "Do not leave any        │
+|│     floating digital output pins in your       │
+|│     design."                                   │
+|│  ☐ Undriven, floating pins are tied to GND or  │
+|│     use conb cells.                            │
+|│  ☐ The path from each used ua pin into your    │
+|│     circuit stays within the sky130A limits:   │
+|│     resistance < 500 ohm, capacitance < 5 pF,  │
+|│     current < 4 mA.                            │
+|│  ☐ Your design tolerates the supply drop:      │
+|│     about 20 mA from the supply gives 0.1 V    │
+|│     through the power network.                 │
+|│  ☐ The version of Magic you used matches the   │
+|│     PDK ("Make sure the version of Magic       │
+|╰────────────────────────────────────────────────╯
+=== progress · 60 columns · dark/truecolor=f74d7fdaf526 dark/256=8735dd003b14 light/truecolor=179babf9ea45 light/256=9651134a6b0d
+|╭ Dashboard · Bandgap reference ───────────────────────────╮
+|│ DRC      not run (tt_analog_drc)                         │
+|│ LVS      not run (tt_analog_lvs)                         │
+|│ Sim      pre-layout 0 errors · post-layout not run       │
+|│                                                          │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
+|│ Ready    no · blocked by drc (in progress), lvs (not st… │
+|│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
+|│                                                          │
+|│ Stages                                                   │
+|│ › ● info    Project info (info.yaml)  passed             │
+|│   ◆ spec    Design specification      passed       advi… │
+|│   ● schem   Schematic                 passed             │
+|│   ● sim     Simulation                passed             │
+|│   ● layout  Layout                    passed             │
+|│   ◉ drc     DRC                       running            │
+|│   ○ lvs     LVS                       not started        │
+|│   ○ pl-sim  Post-layout simulation    not started        │
+|│   ○ export  GDS and LEF export        not started        │
+|│   ○ docs    Docs check                not started        │
+|│   ○ check   Tiny Tapeout precheck     not started        │
+|│   □ viewer  GDS viewer page           not started  setup │
+|│                                                          │
+|│ Checklist (a person confirms these; TapeLoop cannot)     │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected  │
+|│     to GND: "Do not leave any floating digital output    │
+|│     pins in your design."                                │
+|│  ☐ Undriven, floating pins are tied to GND or use conb   │
+|│     cells.                                               │
+|│  ☐ The path from each used ua pin into your circuit      │
+|│     stays within the sky130A limits: resistance < 500    │
+|│     ohm, capacitance < 5 pF, current < 4 mA.             │
+|│  ☐ Your design tolerates the supply drop: about 20 mA    │
+|│     from the supply gives 0.1 V through the power        │
+|│     network.                                             │
+|│  ☐ The version of Magic you used matches the PDK ("Make  │
+|│     sure the version of Magic matches the PDK.").        │
+|│  ☐ Every ua pin you paid for is wired to your circuit,   │
+|│     and no other ua pin touches metal (precheck's Analog │
+|╰──────────────────────────────────────────────────────────╯
+=== progress · 80 columns · dark/truecolor=8cc483c60bd3 dark/256=ef1db5d2bf83 light/truecolor=3784a3eb0746 light/256=0453db19be0a
+|╭ Dashboard · Bandgap reference ────────── ↑↓ stage · enter detail · esc close ╮
+|│ DRC      not run (tt_analog_drc)                                             │
+|│ LVS      not run (tt_analog_lvs)                                             │
+|│ Sim      pre-layout 0 errors · post-layout not run                           │
+|│                                                                              │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
+|│ Ready    no · blocked by drc (in progress), lvs (not started), post-layout-… │
+|│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
+|│                                                                              │
+|│ Stages                                                                       │
+|│ › ● info    Project info (info.yaml)  passed                                 │
+|│   ◆ spec    Design specification      passed       advisory                  │
+|│   ● schem   Schematic                 passed                                 │
+|│   ● sim     Simulation                passed                                 │
+|│   ● layout  Layout                    passed                                 │
+|│   ◉ drc     DRC                       running                                │
+|│   ○ lvs     LVS                       not started                            │
+|│   ○ pl-sim  Post-layout simulation    not started                            │
+|│   ○ export  GDS and LEF export        not started                            │
+|│   ○ docs    Docs check                not started                            │
+|│   ○ check   Tiny Tapeout precheck     not started                            │
+|│   □ viewer  GDS viewer page           not started  setup                     │
+|│                                                                              │
+|│ Checklist (a person confirms these; TapeLoop cannot)                         │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not      │
+|│     leave any floating digital output pins in your design."                  │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                │
+|│  ☐ The path from each used ua pin into your circuit stays within the         │
+|│     sky130A limits: resistance < 500 ohm, capacitance < 5 pF, current < 4    │
+|│     mA.                                                                      │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives  │
+|│     0.1 V through the power network.                                         │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of  │
+|│     Magic matches the PDK.").                                                │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
+|│     touches metal (precheck's Analog pin check verifies this in CI).         │
+|│  ☐ You simulated with the correct PDK for the shuttle, after layout          │
+|│     extraction (post-layout simulation).                                     │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== progress · 100 columns · dark/truecolor=ae0eba9abca4 dark/256=a2fd7d30d5a5 light/truecolor=e3869e9808dd light/256=e2b91f3905f4
+|╭ Dashboard · Bandgap reference ────────────────────────────── ↑↓ stage · enter detail · esc close ╮
+|│ DRC      not run (tt_analog_drc)                                                                 │
+|│ LVS      not run (tt_analog_lvs)                                                                 │
+|│ Sim      pre-layout 0 errors · post-layout not run                                               │
+|│                                                                                                  │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
+|│ Ready    no · blocked by drc (in progress), lvs (not started), post-layout-sim (not started), e… │
+|│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
+|│                                                                                                  │
+|│ Stages                                                                                           │
+|│ › ● info    Project info (info.yaml)  passed                                                     │
+|│   ◆ spec    Design specification      passed       advisory                                      │
+|│   ● schem   Schematic                 passed                                                     │
+|│   ● sim     Simulation                passed                                                     │
+|│   ● layout  Layout                    passed                                                     │
+|│   ◉ drc     DRC                       running                                                    │
+|│   ○ lvs     LVS                       not started                                                │
+|│   ○ pl-sim  Post-layout simulation    not started                                                │
+|│   ○ export  GDS and LEF export        not started                                                │
+|│   ○ docs    Docs check                not started                                                │
+|│   ○ check   Tiny Tapeout precheck     not started                                                │
+|│   □ viewer  GDS viewer page           not started  setup                                         │
+|│                                                                                                  │
+|│ Checklist (a person confirms these; TapeLoop cannot)                                             │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not leave any floating       │
+|│     digital output pins in your design."                                                         │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                                    │
+|│  ☐ The path from each used ua pin into your circuit stays within the sky130A limits: resistance  │
+|│     < 500 ohm, capacitance < 5 pF, current < 4 mA.                                               │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives 0.1 V through the    │
+|│     power network.                                                                               │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of Magic matches the    │
+|│     PDK.").                                                                                      │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin touches metal         │
+|│     (precheck's Analog pin check verifies this in CI).                                           │
+|│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
+|│     simulation).                                                                                 │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== failed · 50 columns · dark/truecolor=36fa51da052a dark/256=f16f394c585c light/truecolor=4d6a2a69f7b7 light/256=34dd3dec4a83
+|╭ Dashboard · Bandgap reference ─────── esc back ╮
+|│ DRC      3 errors                              │
+|│ LVS      not run (tt_analog_lvs)               │
+|│ Sim      pre-layout 0 errors · post-layout no… │
+|│                                                │
+|│ CI       drc ○  export ○  docs ○  check ○  vi… │
+|│ Ready    no · blocked by drc (failed), lvs (n… │
+|│ Runs     09:03 analog-drc   ✗  .tapeloop/runs… │
+|│          09:01 analog-sim   ●  .tapeloop/runs… │
+|│                                                │
+|│ ✗ DRC · drc · failed                           │
+|│                                                │
+|│ local    failed · 11-24 09:04 · tt_analog_drc  │
+|│          3 DRC errors                          │
+|│          .tapeloop/runs/20261124T090300Z-anal… │
+|│ CI       no result yet                         │
+|╰────────────────────────────────────────────────╯
+=== failed · 60 columns · dark/truecolor=88903fe239db dark/256=1ac31e99bcf8 light/truecolor=9b3b9808b7de light/256=5786fe0427ee
+|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+|│ DRC      3 errors                                        │
+|│ LVS      not run (tt_analog_lvs)                         │
+|│ Sim      pre-layout 0 errors · post-layout not run       │
+|│                                                          │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
+|│ Ready    no · blocked by drc (failed), lvs (not started… │
+|│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T… │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
+|│                                                          │
+|│ ✗ DRC · drc · failed                                     │
+|│                                                          │
+|│ local    failed · 11-24 09:04 · tt_analog_drc            │
+|│          3 DRC errors                                    │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-… │
+|│ CI       no result yet                                   │
+|╰──────────────────────────────────────────────────────────╯
+=== failed · 80 columns · dark/truecolor=8979f3636887 dark/256=27a2c6c38e36 light/truecolor=7d0a4b08c12a light/256=a1149e8e8d7f
+|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+|│ DRC      3 errors                                                            │
+|│ LVS      not run (tt_analog_lvs)                                             │
+|│ Sim      pre-layout 0 errors · post-layout not run                           │
+|│                                                                              │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (… │
+|│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
+|│                                                                              │
+|│ ✗ DRC · drc · failed                                                         │
+|│                                                                              │
+|│ local    failed · 11-24 09:04 · tt_analog_drc                                │
+|│          3 DRC errors                                                        │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log        │
+|│ CI       no result yet                                                       │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== failed · 100 columns · dark/truecolor=605b0a6dd731 dark/256=a91a0822dc21 light/truecolor=c7593e7acff6 light/256=a22d71aa180a
+|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+|│ DRC      3 errors                                                                                │
+|│ LVS      not run (tt_analog_lvs)                                                                 │
+|│ Sim      pre-layout 0 errors · post-layout not run                                               │
+|│                                                                                                  │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export… │
+|│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
+|│                                                                                                  │
+|│ ✗ DRC · drc · failed                                                                             │
+|│                                                                                                  │
+|│ local    failed · 11-24 09:04 · tt_analog_drc                                                    │
+|│          3 DRC errors                                                                            │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log                            │
+|│ CI       no result yet                                                                           │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== stale · 50 columns · dark/truecolor=c63534e0dbe7 dark/256=d9bad762bc48 light/truecolor=ceb4a5b7d4cb light/256=713009f68a2d
+|╭ Dashboard · Bandgap reference ─────── esc back ╮
+|│ DRC      0 errors                              │
+|│ LVS      not run (tt_analog_lvs)               │
+|│ Sim      pre-layout 0 errors · post-layout no… │
+|│                                                │
+|│ CI       drc ○  export ○  docs ○  check ○  vi… │
+|│ Ready    no · blocked by drc (stale), lvs (no… │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs… │
+|│          09:01 analog-sim   ●  .tapeloop/runs… │
+|│                                                │
+|│ ◌ DRC · drc · stale                            │
+|│                                                │
+|│ local    stale · 11-24 09:04 · tt_analog_drc   │
+|│          0 DRC errors                          │
+|│          .tapeloop/runs/20261124T090300Z-anal… │
+|│          mag/tt_um_octocat_bandgap.mag changed │
+|│ CI       no result yet                         │
+|╰────────────────────────────────────────────────╯
+=== stale · 60 columns · dark/truecolor=93c6b085fafb dark/256=966956f439b4 light/truecolor=e0a6e72dabaf light/256=a17d26ce069b
+|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+|│ DRC      0 errors                                        │
+|│ LVS      not run (tt_analog_lvs)                         │
+|│ Sim      pre-layout 0 errors · post-layout not run       │
+|│                                                          │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
+|│ Ready    no · blocked by drc (stale), lvs (not started)… │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T… │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
+|│                                                          │
+|│ ◌ DRC · drc · stale                                      │
+|│                                                          │
+|│ local    stale · 11-24 09:04 · tt_analog_drc             │
+|│          0 DRC errors                                    │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-… │
+|│          mag/tt_um_octocat_bandgap.mag changed           │
+|│ CI       no result yet                                   │
+|╰──────────────────────────────────────────────────────────╯
+=== stale · 80 columns · dark/truecolor=317b3ff20c08 dark/256=dbe7451f3eac light/truecolor=e302ebde7f2f light/256=09ff7fa5f615
+|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+|│ DRC      0 errors                                                            │
+|│ LVS      not run (tt_analog_lvs)                                             │
+|│ Sim      pre-layout 0 errors · post-layout not run                           │
+|│                                                                              │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
+|│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim (n… │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
+|│                                                                              │
+|│ ◌ DRC · drc · stale                                                          │
+|│                                                                              │
+|│ local    stale · 11-24 09:04 · tt_analog_drc                                 │
+|│          0 DRC errors                                                        │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log        │
+|│          mag/tt_um_octocat_bandgap.mag changed                               │
+|│ CI       no result yet                                                       │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== stale · 100 columns · dark/truecolor=1b98bfe93768 dark/256=bf9ff6cfcd7b light/truecolor=98ed03b8fb84 light/256=a5f5079bb5df
+|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+|│ DRC      0 errors                                                                                │
+|│ LVS      not run (tt_analog_lvs)                                                                 │
+|│ Sim      pre-layout 0 errors · post-layout not run                                               │
+|│                                                                                                  │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
+|│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim (not started), export … │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
+|│                                                                                                  │
+|│ ◌ DRC · drc · stale                                                                              │
+|│                                                                                                  │
+|│ local    stale · 11-24 09:04 · tt_analog_drc                                                     │
+|│          0 DRC errors                                                                            │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log                            │
+|│          mag/tt_um_octocat_bandgap.mag changed                                                   │
+|│ CI       no result yet                                                                           │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== disagreement · 50 columns · dark/truecolor=8d62df6e724d dark/256=81187e07f48e light/truecolor=163dfc8664aa light/256=83330ac2640d
+|╭ Dashboard · Bandgap reference ─────── esc back ╮
+|│ DRC      0 errors                              │
+|│ LVS      not run (tt_analog_lvs)               │
+|│ Sim      pre-layout 0 errors · post-layout no… │
+|│                                                │
+|│ CI       drc ✗  export ○  docs ○  check ○  vi… │
+|│ Ready    no · blocked by drc (failed), lvs (n… │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs… │
+|│          09:01 analog-sim   ●  .tapeloop/runs… │
+|│                                                │
+|│ ◐ DRC · drc · failed                           │
+|│                                                │
+|│ !        the local run passed but CI           │
+|│          failed on the same inputs             │
+|│ local    passed · 11-24 09:04 · tt_analog_drc  │
+|│          0 DRC errors                          │
+|│          .tapeloop/runs/20261124T090300Z-anal… │
+|│ CI       failed · 11-24 09:05 · .github/workf… │
+|│          precheck failed in CI: Magic DRC (3 … │
+|│          https://github.com/octocat/tt-demo/a… │
+|╰────────────────────────────────────────────────╯
+=== disagreement · 60 columns · dark/truecolor=f55c42319a91 dark/256=38d967fe73f7 light/truecolor=830a54f9a3e5 light/256=542c6eceac9a
+|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+|│ DRC      0 errors                                        │
+|│ LVS      not run (tt_analog_lvs)                         │
+|│ Sim      pre-layout 0 errors · post-layout not run       │
+|│                                                          │
+|│ CI       drc ✗  export ○  docs ○  check ○  viewer ○      │
+|│ Ready    no · blocked by drc (failed), lvs (not started… │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T… │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
+|│                                                          │
+|│ ◐ DRC · drc · failed                                     │
+|│                                                          │
+|│ !        the local run passed but CI failed on           │
+|│          the same inputs                                 │
+|│ local    passed · 11-24 09:04 · tt_analog_drc            │
+|│          0 DRC errors                                    │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-… │
+|│ CI       failed · 11-24 09:05 · .github/workflows/gds.y… │
+|│          precheck failed in CI: Magic DRC (3 errors)     │
+|│          https://github.com/octocat/tt-demo/actions/run… │
+|╰──────────────────────────────────────────────────────────╯
+=== disagreement · 80 columns · dark/truecolor=85ed91bfaec7 dark/256=66887f523ca7 light/truecolor=cad09fb75e6b light/256=49455c216534
+|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+|│ DRC      0 errors                                                            │
+|│ LVS      not run (tt_analog_lvs)                                             │
+|│ Sim      pre-layout 0 errors · post-layout not run                           │
+|│                                                                              │
+|│ CI       drc ✗  export ○  docs ○  check ○  viewer ○                          │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (… │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
+|│                                                                              │
+|│ ◐ DRC · drc · failed                                                         │
+|│                                                                              │
+|│ !        the local run passed but CI failed on the same inputs               │
+|│ local    passed · 11-24 09:04 · tt_analog_drc                                │
+|│          0 DRC errors                                                        │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log        │
+|│ CI       failed · 11-24 09:05 · .github/workflows/gds.yaml precheck @4f2a9c1 │
+|│          precheck failed in CI: Magic DRC (3 errors)                         │
+|│          https://github.com/octocat/tt-demo/actions/runs/9105/job/105        │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== disagreement · 100 columns · dark/truecolor=314096a3b814 dark/256=ca509e11a9da light/truecolor=f005fa55df29 light/256=ea0c4bbde647
+|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+|│ DRC      0 errors                                                                                │
+|│ LVS      not run (tt_analog_lvs)                                                                 │
+|│ Sim      pre-layout 0 errors · post-layout not run                                               │
+|│                                                                                                  │
+|│ CI       drc ✗  export ○  docs ○  check ○  viewer ○                                              │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export… │
+|│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
+|│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
+|│                                                                                                  │
+|│ ◐ DRC · drc · failed                                                                             │
+|│                                                                                                  │
+|│ !        the local run passed but CI failed on the same inputs                                   │
+|│ local    passed · 11-24 09:04 · tt_analog_drc                                                    │
+|│          0 DRC errors                                                                            │
+|│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log                            │
+|│ CI       failed · 11-24 09:05 · .github/workflows/gds.yaml precheck @4f2a9c1                     │
+|│          precheck failed in CI: Magic DRC (3 errors)                                             │
+|│          https://github.com/octocat/tt-demo/actions/runs/9105/job/105                            │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== viewer-failure · 50 columns · dark/truecolor=628bb5c3104a dark/256=daeeca453eb0 light/truecolor=ba49799c28b3 light/256=4ac7c4783f1a
+|╭ Dashboard · Bandgap reference ─────────────────╮
+|│ CI       drc ●  export ●  docs ●  check ●  vi… │
+|│ Ready    no · blocked by viewer (failed)       │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs… │
+|│          09:09 analog-check ●  .tapeloop/runs… │
+|│          09:07 analog-sim   ●  .tapeloop/runs… │
+|│          09:05 analog-lvs   ●  .tapeloop/runs… │
+|│                                                │
+|│ ✗ GDS viewer page · viewer · failed · reposit… │
+|│                                                │
+|│ local    runs only in CI                       │
+|│ CI       failed · 11-24 09:17 · .github/workf… │
+|│          viewer failed in CI: No artifacts na… │
+|│          https://github.com/octocat/tt-demo/a… │
+|│                                                │
+|│ cause    missing artifact                      │
+|│          This is not a problem with            │
+|│          your design: the Pages artifact       │
+|│          uploaded, and deploy-pages looked for │
+|│          it a moment later and found none. It  │
+|│          is a known intermittent race in       │
+|│          actions/deploy-pages                  │
+|│          (https://github.com/actions/deploy-pa │
+|│          ges/issues/451). On this ref a re-run │
+|│          would also trip over the first        │
+|│          attempt's artifact, so start a fresh  │
+|│          run.                                  │
+|│          log line 212: No artifacts            │
+|│          named "github-pages" were found for   │
+|│          this workflow run                     │
+|│ re-run   tt-gds-action@ttsky26d                │
+|│          uploads every attempt's Pages         │
+|│          artifact under one name, so a re-run  │
+|│          would find the first attempt's        │
+|│          artifact.                             │
+|│ offer    TapeLoop can start a fresh            │
+|│          run of the gds workflow. Ask the      │
+|│          agent (tt_ci_recover) or run /ship;   │
+|│          it asks before running anything.      │
+|╰────────────────────────────────────────────────╯
+=== viewer-failure · 60 columns · dark/truecolor=09334290939c dark/256=3ecbce33add7 light/truecolor=3da26a46b756 light/256=8af8b057c5d1
+|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+|│ DRC      0 errors                                        │
+|│ LVS      netlists match                                  │
+|│ Sim      pre-layout 0 errors · post-layout 0 errors      │
+|│                                                          │
+|│ CI       drc ●  export ●  docs ●  check ●  viewer ✗      │
+|│ Ready    no · blocked by viewer (failed)                 │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T… │
+|│          09:09 analog-check ●  .tapeloop/runs/20261124T… │
+|│          09:07 analog-sim   ●  .tapeloop/runs/20261124T… │
+|│          09:05 analog-lvs   ●  .tapeloop/runs/20261124T… │
+|│                                                          │
+|│ ✗ GDS viewer page · viewer · failed · repository setup   │
+|│                                                          │
+|│ local    runs only in CI                                 │
+|│ CI       failed · 11-24 09:17 · .github/workflows/gds.y… │
+|│          viewer failed in CI: No artifacts named "githu… │
+|│          https://github.com/octocat/tt-demo/actions/run… │
+|│                                                          │
+|│ cause    missing artifact                                │
+|│          This is not a problem with your                 │
+|│          design: the Pages artifact uploaded, and        │
+|│          deploy-pages looked for it a moment later and   │
+|│          found none. It is a known intermittent race in  │
+|│          actions/deploy-pages                            │
+|│          (https://github.com/actions/deploy-pages/issues │
+|│          /451). On this ref a re-run would also trip     │
+|│          over the first attempt's artifact, so start a   │
+|│          fresh run.                                      │
+|│          log line 212: No artifacts named                │
+|│          "github-pages" were found for this workflow run │
+|│ re-run   tt-gds-action@ttsky26d uploads every            │
+|│          attempt's Pages artifact under one name, so a   │
+|│          re-run would find the first attempt's artifact. │
+|│ offer    TapeLoop can start a fresh run of the           │
+|│          gds workflow. Ask the agent (tt_ci_recover) or  │
+|│          run /ship; it asks before running anything.     │
+|╰──────────────────────────────────────────────────────────╯
+=== viewer-failure · 80 columns · dark/truecolor=f484b2daeec9 dark/256=c9740fc3f542 light/truecolor=c51abcb50745 light/256=7ae567c8c7ac
+|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+|│ DRC      0 errors                                                            │
+|│ LVS      netlists match                                                      │
+|│ Sim      pre-layout 0 errors · post-layout 0 errors                          │
+|│                                                                              │
+|│ CI       drc ●  export ●  docs ●  check ●  viewer ✗                          │
+|│ Ready    no · blocked by viewer (failed)                                     │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/0… │
+|│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check… │
+|│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/0… │
+|│          09:05 analog-lvs   ●  .tapeloop/runs/20261124T090500Z-analog-lvs/0… │
+|│                                                                              │
+|│ ✗ GDS viewer page · viewer · failed · repository setup                       │
+|│                                                                              │
+|│ local    runs only in CI                                                     │
+|│ CI       failed · 11-24 09:17 · .github/workflows/gds.yaml viewer @4f2a9c1   │
+|│          viewer failed in CI: No artifacts named "github-pages" were found … │
+|│          https://github.com/octocat/tt-demo/actions/runs/9106/job/106        │
+|│                                                                              │
+|│ cause    missing artifact                                                    │
+|│          This is not a problem with your design: the Pages artifact          │
+|│          uploaded, and deploy-pages looked for it a moment later and found   │
+|│          none. It is a known intermittent race in actions/deploy-pages       │
+|│          (https://github.com/actions/deploy-pages/issues/451). On this ref a │
+|│          re-run would also trip over the first attempt's artifact, so start  │
+|│          a fresh run.                                                        │
+|│          log line 212: No artifacts named "github-pages" were found          │
+|│          for this workflow run                                               │
+|│ re-run   tt-gds-action@ttsky26d uploads every attempt's Pages                │
+|│          artifact under one name, so a re-run would find the first attempt's │
+|│          artifact.                                                           │
+|│ offer    TapeLoop can start a fresh run of the gds workflow. Ask             │
+|│          the agent (tt_ci_recover) or run /ship; it asks before running      │
+|│          anything.                                                           │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== viewer-failure · 100 columns · dark/truecolor=9db850746535 dark/256=3a8bdcde1f4b light/truecolor=4f4803c2fc99 light/256=f371e86e2d0c
+|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+|│ DRC      0 errors                                                                                │
+|│ LVS      netlists match                                                                          │
+|│ Sim      pre-layout 0 errors · post-layout 0 errors                                              │
+|│                                                                                                  │
+|│ CI       drc ●  export ●  docs ●  check ●  viewer ✗                                              │
+|│ Ready    no · blocked by viewer (failed)                                                         │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/01-docs-check.log      │
+|│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check/01-analog-check.log  │
+|│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/01-analog-sim.log      │
+|│          09:05 analog-lvs   ●  .tapeloop/runs/20261124T090500Z-analog-lvs/01-analog-lvs.log      │
+|│                                                                                                  │
+|│ ✗ GDS viewer page · viewer · failed · repository setup                                           │
+|│                                                                                                  │
+|│ local    runs only in CI                                                                         │
+|│ CI       failed · 11-24 09:17 · .github/workflows/gds.yaml viewer @4f2a9c1                       │
+|│          viewer failed in CI: No artifacts named "github-pages" were found for this workflow run │
+|│          https://github.com/octocat/tt-demo/actions/runs/9106/job/106                            │
+|│                                                                                                  │
+|│ cause    missing artifact                                                                        │
+|│          This is not a problem with your design: the Pages artifact uploaded, and                │
+|│          deploy-pages looked for it a moment later and found none. It is a known intermittent    │
+|│          race in actions/deploy-pages (https://github.com/actions/deploy-pages/issues/451). On   │
+|│          this ref a re-run would also trip over the first attempt's artifact, so start a fresh   │
+|│          run.                                                                                    │
+|│          log line 212: No artifacts named "github-pages" were found for this workflow            │
+|│          run                                                                                     │
+|│ re-run   tt-gds-action@ttsky26d uploads every attempt's Pages artifact under one name,           │
+|│          so a re-run would find the first attempt's artifact.                                    │
+|│ offer    TapeLoop can start a fresh run of the gds workflow. Ask the agent                       │
+|│          (tt_ci_recover) or run /ship; it asks before running anything.                          │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== ready · 50 columns · dark/truecolor=0794973e5969 dark/256=13fad50a56dd light/truecolor=4ed1f1db492a light/256=0b5081fe4f82
+|╭ Dashboard · Bandgap reference ─────────────────╮
+|│ DRC      0 errors                              │
+|│ LVS      netlists match                        │
+|│ Sim      pre-layout 0 errors · post-layout 0 … │
+|│                                                │
+|│ CI       drc ●  export ●  docs ●  check ●  vi… │
+|│ Ready    yes · submit on the Tiny Tapeout web… │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs… │
+|│          09:09 analog-check ●  .tapeloop/runs… │
+|│          09:07 analog-sim   ●  .tapeloop/runs… │
+|│          09:05 analog-lvs   ●  .tapeloop/runs… │
+|│                                                │
+|│ Stages                                         │
+|│ › ● info    Project info (info.yaml)  passed … │
+|│   ◆ spec    Design specification      passed … │
+|│   ● schem   Schematic                 passed … │
+|│   ● sim     Simulation                passed … │
+|│   ● layout  Layout                    passed … │
+|│   ● drc     DRC                       passed … │
+|│   ● lvs     LVS                       passed … │
+|│   ● pl-sim  Post-layout simulation    passed … │
+|│   ● export  GDS and LEF export        passed … │
+|│   ● docs    Docs check                passed … │
+|│   ● check   Tiny Tapeout precheck     passed … │
+|│   ■ viewer  GDS viewer page           passed … │
+|│                                                │
+|│ Checklist (a person confirms these; TapeLoop … │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are  │
+|│     connected to GND: "Do not leave any        │
+|│     floating digital output pins in your       │
+|│     design."                                   │
+|│  ☐ Undriven, floating pins are tied to GND or  │
+|│     use conb cells.                            │
+|│  ☐ The path from each used ua pin into your    │
+|│     circuit stays within the sky130A limits:   │
+|│     resistance < 500 ohm, capacitance < 5 pF,  │
+|│     current < 4 mA.                            │
+|│  ☐ Your design tolerates the supply drop:      │
+|│     about 20 mA from the supply gives 0.1 V    │
+|╰────────────────────────────────────────────────╯
+=== ready · 60 columns · dark/truecolor=1e78015e38d6 dark/256=9664d9fdcee2 light/truecolor=b01ab2228547 light/256=07e097e8113b
+|╭ Dashboard · Bandgap reference ───────────────────────────╮
+|│ DRC      0 errors                                        │
+|│ LVS      netlists match                                  │
+|│ Sim      pre-layout 0 errors · post-layout 0 errors      │
+|│                                                          │
+|│ CI       drc ●  export ●  docs ●  check ●  viewer ●      │
+|│ Ready    yes · submit on the Tiny Tapeout website when … │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T… │
+|│          09:09 analog-check ●  .tapeloop/runs/20261124T… │
+|│          09:07 analog-sim   ●  .tapeloop/runs/20261124T… │
+|│          09:05 analog-lvs   ●  .tapeloop/runs/20261124T… │
+|│                                                          │
+|│ Stages                                                   │
+|│ › ● info    Project info (info.yaml)  passed             │
+|│   ◆ spec    Design specification      passed       advi… │
+|│   ● schem   Schematic                 passed             │
+|│   ● sim     Simulation                passed             │
+|│   ● layout  Layout                    passed             │
+|│   ● drc     DRC                       passed             │
+|│   ● lvs     LVS                       passed             │
+|│   ● pl-sim  Post-layout simulation    passed             │
+|│   ● export  GDS and LEF export        passed             │
+|│   ● docs    Docs check                passed             │
+|│   ● check   Tiny Tapeout precheck     passed             │
+|│   ■ viewer  GDS viewer page           passed       setup │
+|│                                                          │
+|│ Checklist (a person confirms these; TapeLoop cannot)     │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected  │
+|│     to GND: "Do not leave any floating digital output    │
+|│     pins in your design."                                │
+|│  ☐ Undriven, floating pins are tied to GND or use conb   │
+|│     cells.                                               │
+|│  ☐ The path from each used ua pin into your circuit      │
+|│     stays within the sky130A limits: resistance < 500    │
+|│     ohm, capacitance < 5 pF, current < 4 mA.             │
+|│  ☐ Your design tolerates the supply drop: about 20 mA    │
+|│     from the supply gives 0.1 V through the power        │
+|│     network.                                             │
+|│  ☐ The version of Magic you used matches the PDK ("Make  │
+|╰──────────────────────────────────────────────────────────╯
+=== ready · 80 columns · dark/truecolor=f2bc5b6a75cd dark/256=f52e8d7dbe88 light/truecolor=a841a77049a6 light/256=d0bb222c7b9e
+|╭ Dashboard · Bandgap reference ───  38/40 ↑↓ stage · enter detail · esc close ╮
+|│ DRC      0 errors                                                            │
+|│ LVS      netlists match                                                      │
+|│ Sim      pre-layout 0 errors · post-layout 0 errors                          │
+|│                                                                              │
+|│ CI       drc ●  export ●  docs ●  check ●  viewer ●                          │
+|│ Ready    yes · submit on the Tiny Tapeout website when you like              │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/0… │
+|│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check… │
+|│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/0… │
+|│          09:05 analog-lvs   ●  .tapeloop/runs/20261124T090500Z-analog-lvs/0… │
+|│                                                                              │
+|│ Stages                                                                       │
+|│ › ● info    Project info (info.yaml)  passed                                 │
+|│   ◆ spec    Design specification      passed       advisory                  │
+|│   ● schem   Schematic                 passed                                 │
+|│   ● sim     Simulation                passed                                 │
+|│   ● layout  Layout                    passed                                 │
+|│   ● drc     DRC                       passed                                 │
+|│   ● lvs     LVS                       passed                                 │
+|│   ● pl-sim  Post-layout simulation    passed                                 │
+|│   ● export  GDS and LEF export        passed                                 │
+|│   ● docs    Docs check                passed                                 │
+|│   ● check   Tiny Tapeout precheck     passed                                 │
+|│   ■ viewer  GDS viewer page           passed       setup                     │
+|│                                                                              │
+|│ Checklist (a person confirms these; TapeLoop cannot)                         │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not      │
+|│     leave any floating digital output pins in your design."                  │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                │
+|│  ☐ The path from each used ua pin into your circuit stays within the         │
+|│     sky130A limits: resistance < 500 ohm, capacitance < 5 pF, current < 4    │
+|│     mA.                                                                      │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives  │
+|│     0.1 V through the power network.                                         │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of  │
+|│     Magic matches the PDK.").                                                │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
+|│     touches metal (precheck's Analog pin check verifies this in CI).         │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== ready · 100 columns · dark/truecolor=6cecdf2fbcd7 dark/256=e606946800f5 light/truecolor=1efcfb6f0d6b light/256=d22d6e53c160
+|╭ Dashboard · Bandgap reference ───────────────────────  38/39 ↑↓ stage · enter detail · esc close ╮
+|│ DRC      0 errors                                                                                │
+|│ LVS      netlists match                                                                          │
+|│ Sim      pre-layout 0 errors · post-layout 0 errors                                              │
+|│                                                                                                  │
+|│ CI       drc ●  export ●  docs ●  check ●  viewer ●                                              │
+|│ Ready    yes · submit on the Tiny Tapeout website when you like                                  │
+|│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/01-docs-check.log      │
+|│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check/01-analog-check.log  │
+|│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/01-analog-sim.log      │
+|│          09:05 analog-lvs   ●  .tapeloop/runs/20261124T090500Z-analog-lvs/01-analog-lvs.log      │
+|│                                                                                                  │
+|│ Stages                                                                                           │
+|│ › ● info    Project info (info.yaml)  passed                                                     │
+|│   ◆ spec    Design specification      passed       advisory                                      │
+|│   ● schem   Schematic                 passed                                                     │
+|│   ● sim     Simulation                passed                                                     │
+|│   ● layout  Layout                    passed                                                     │
+|│   ● drc     DRC                       passed                                                     │
+|│   ● lvs     LVS                       passed                                                     │
+|│   ● pl-sim  Post-layout simulation    passed                                                     │
+|│   ● export  GDS and LEF export        passed                                                     │
+|│   ● docs    Docs check                passed                                                     │
+|│   ● check   Tiny Tapeout precheck     passed                                                     │
+|│   ■ viewer  GDS viewer page           passed       setup                                         │
+|│                                                                                                  │
+|│ Checklist (a person confirms these; TapeLoop cannot)                                             │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not leave any floating       │
+|│     digital output pins in your design."                                                         │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                                    │
+|│  ☐ The path from each used ua pin into your circuit stays within the sky130A limits: resistance  │
+|│     < 500 ohm, capacitance < 5 pF, current < 4 mA.                                               │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives 0.1 V through the    │
+|│     power network.                                                                               │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of Magic matches the    │
+|│     PDK.").                                                                                      │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin touches metal         │
+|│     (precheck's Analog pin check verifies this in CI).                                           │
+|│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

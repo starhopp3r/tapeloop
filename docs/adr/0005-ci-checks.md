@@ -74,3 +74,16 @@ Facts this rests on, checked on 2026-11-24 with gh 2.105.0 against the scratch r
 - The DRC rule depends on precheck's table format. If tt-support-tools changes it, drc stays silent on a precheck failure rather than failing wrongly; `precheckFromXml` reads the artifact's `results.xml` as a second source if that is ever needed.
 - The integration test depends on the scratch repository's logs and artifacts, which GitHub deletes after 90 days (2027-02-21); its log and artifact parts skip once they are gone. The recorded fixtures stay.
 - Recoveries change the user's GitHub state and spend Actions minutes, so they exist only behind a dialog. The guard extension (a later session) should treat `gh workflow run`, `gh run rerun`, `gh repo edit` and `gh api -X` as outward-facing in the agent's own shell commands too.
+
+## Amendments
+
+### 2026-11-24: the owner's decisions on this ADR
+
+- **Precheck and DRC.** Accepted: Magic DRC, KLayout FEOL and KLayout BEOL fail the drc stage; any other precheck check fails only the precheck stage.
+- **Both results are kept** (ADR 0003, "Evidence per source"). CI writes only its own slot, so the "Which result wins" table above no longer applies to local results. Within the CI slot: the same job and outcome is not written again; a result on the working tree's inputs is written; otherwise it is written only over no CI result or an older CI result on other inputs, never over one on the working tree's inputs. A stage fails while any current result failed, and shows a disagreement when local and CI differ on the same inputs. CI summaries no longer carry a note about the local result.
+- **Recording on read.** Accepted, on two conditions, both met: `tt_ci_status` and `tt_ci_watch` say in their descriptions that they record what they read, and `tapeloop:project-changed` fires only for a result actually written. Reading the same results again writes nothing and announces nothing.
+- **Copied upstream text.** The recorded logs echo tt-gds-action's scripts. tt-gds-action is listed in NOTICE (Apache License 2.0), its LICENSE sits beside the fixtures in `packages/shared/test/fixtures/ci/scratch/`, and `packages/cli/test/unit/package-files.test.ts` checks that `npm pack` of every workspace package contains no test file or fixture.
+- **`/ship` no longer watches inside the command.** Pi gives extension commands no abort signal (Pi `docs/extensions.md`, `ctx.signal`: "usually `undefined` in idle or non-turn contexts such as session events, extension commands, and shortcuts"), so a watch there could not be stopped. After the confirmed push (or when there is nothing to push), `/ship` hands the watch to the agent with `pi.sendUserMessage`, as a follow-up when the agent is busy, asking it to run `tt_ci_watch` for that commit and offer any viewer recovery through `tt_ci_recover`. `tt_ci_watch` is a tool, so Esc cancels it. Without a way to hand off, `/ship` says how to watch.
+- **Expiry.** The integration test's log and artifact parts skip with a note naming the expiry and the CLAUDE.md follow-up to refresh the scratch runs.
+- **Guard.** The guard session gates the agent's own shell for gh commands that write and for `git push` (CLAUDE.md, Open questions).
+

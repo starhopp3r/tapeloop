@@ -14,6 +14,13 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, Text, type TUI } from "@earendil-works/pi-tui";
 import { formatProjectStatus, isNoModelsMessage, rewriteNoModels } from "@tapeloop/shared";
+import {
+  emptyTotals,
+  SUBAGENTS_RUNNING,
+  type SubagentTotals,
+  subagentTotals,
+  sumTotals,
+} from "../agents/usage.ts";
 import { projectModel } from "../core/project.ts";
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
@@ -204,8 +211,13 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     ctx.ui.setHeader(header);
     ctx.ui.setWidget(FLOW_WIDGET, widget);
     ctx.ui.setFooter((tui, theme, footerData) => {
+      let running = emptyTotals();
       const offFlow = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
       const offBranch = footerData.onBranchChange(() => tui.requestRender());
+      const offSub = pi.events.on(SUBAGENTS_RUNNING, (data) => {
+        running = data as SubagentTotals;
+        tui.requestRender();
+      });
       const info = (): PiFooterInfo => {
         let tokensIn = 0;
         let tokensOut = 0;
@@ -217,6 +229,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
         }
         const usage = ctx.getContextUsage();
         const branch = footerData.getGitBranch();
+        const sub = sumTotals(subagentTotals(ctx.sessionManager.getBranch()), running);
         return {
           ...(ctx.model && hasModel(ctx.model) ? { model: ctx.model.id } : {}),
           ...(ctx.model?.reasoning ? { thinking: pi.getThinkingLevel() } : {}),
@@ -224,6 +237,9 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           tokensOut,
           ...(usage?.percent != null ? { contextPercent: usage.percent } : {}),
           ...(branch ? { branch } : {}),
+          ...(sub.count > 0
+            ? { subagents: { tokensIn: sub.input, tokensOut: sub.output, cost: sub.cost } }
+            : {}),
           statuses: [...footerData.getExtensionStatuses().values()].filter(Boolean),
         };
       };
@@ -235,6 +251,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
         dispose() {
           offFlow();
           offBranch();
+          offSub();
         },
       };
     });

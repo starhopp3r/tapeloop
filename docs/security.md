@@ -1,0 +1,135 @@
+# Security and the guard
+
+TapeLoop runs on Pi, and Pi has no permission system. The agent reads, writes and runs commands with your user account's permissions. Pi's own security page says it plainly: "Treat model-generated commands and code as untrusted", and "Watching the transcript, using project trust, and reviewing changes do not create a security boundary" (Pi `docs/security.md`, in the pinned Pi package).
+
+TapeLoop adds a **guard** (`packages/tapeloop-pack/extensions/guard`). The guard is a **safety net against mistakes by the model. It is not a security boundary.** It reads the commands the model proposes and stops the risky ones it can recognise. A model that is trying to get around it, or a prompt injection in a file it reads, can get around it: through a Python one-liner, a script file, a computed command name and in other ways (see [What the guard cannot stop](#what-the-guard-cannot-stop)). If you need a boundary, run TapeLoop in a container or VM ([below](#running-tapeloop-in-a-container)).
+
+ADR 0007 (`docs/adr/0007-guard.md`) records the decisions behind it.
+
+## What the guard does
+
+The guard sees every call to Pi's `edit`, `write` and `bash` tools before it runs (Pi's `tool_call` event), and every result after it (`tool_result`). It does not see TapeLoop's own `tt_` tools, which are TapeLoop's code and ask for themselves where they change something (ADR 0004, ADR 0005), and it does not see the commands you type yourself with `!`.
+
+It does one of three things with a call:
+
+- **lets it through**, which is what happens to ordinary work;
+- **asks you** in a confirmation dialog, showing the command or file and the reason; if you decline, the model is told why;
+- **blocks it**, with a message that names the rule and says why. Blocks never ask.
+
+### Protected paths
+
+Files a Tiny Tapeout project should not change casually. The rules are registry data (`protected` in `data/templates.json`), so a new template brings its own; `packages/shared/test/templates.test.ts` checks them against the template files. Each rule's message is the reason shown below in short; the full text is in the registry.
+
+| Rule | Paths | Write | Delete | Why |
+|---|---|---|---|---|
+| `evidence` (all templates) | `.tapeloop/state.json`, `.tapeloop/runs/**`, `.tapeloop/ci/**` | block | block | The evidence that a stage passed. Only TapeLoop's tools write it. |
+| `workflows` | `.github/workflows/**` | ask | ask | The template's GitHub Actions are the final check before submission. Some edits are invited by the template's own comments (the fpga trigger, the IHP PDK choice), so this asks rather than blocks. |
+| `tt-tools` | `tt/**` | block | allowed | The tt-support-tools checkout. CI clones its own, so an edit only makes local results disagree with CI. `tapeloop doctor` can refresh it. |
+| `harden-output` (digital) | `runs/**`, `tt_submission/**`, `src/user_config.json`, `src/config_merged.json` | block | allowed | Written by a harden; the next harden overwrites it, and a hand edit would pass off output no tool produced. Deleting it is cleaning. |
+| `harden-output` (analog) | `runs/**`, `tt_submission/**`, `src/user_config.tcl` | block | allowed | Written by Tiny Tapeout's tools. |
+| `test-output` | `test/results.xml`, `test/gate_level_netlist.v`, `test/sim_build/**` | block | allowed | `results.xml` is the evidence `tt_test` reads; the netlist is copied from the harden by `tt_gl_test`. |
+| `config-json` (digital) | `src/config.json` | ask, only when a key below the template's "DO NOT CHANGE ANYTHING BELOW THIS POINT" line changes | ask | Those keys fit the design to the tile and power grid. The clock period, density, hold margins and linter settings above the line go through without asking. A shell write, whose new content the guard cannot see, asks. |
+| `def-template` (analog) | `**/tt_analog_*.def` | block | allowed | Tiny Tapeout's DEF template: "Do not change the pin sizes or positions." |
+| `analog-pins` (analog) | `**/<top_module>.mag` | ask, only when a port label or a power stripe under VGND, VDPWR or VAPWR is added, removed, moved or resized | allowed | The analog spec forbids moving or resizing pins; power pins are met4 stripes at least 1.2 µm wide spanning the cell. A shell write asks. |
+| `metal5` (analog) | `**/*.mag` | block, only when the edit adds shapes on metal 5, via 4 or the MiM cap layers built on them | allowed | "You are not allowed to use the metal 5 layer in your design." Shell writes are not checked; `tt_analog_check` and precheck still catch metal 5 in the GDS. |
+| `analog-export` (analog) | `gds/**`, `lef/**` | ask | allowed | Magic's export, which the GDS action packages. A hand edit can move pins, and the next export overwrites it. |
+
+Writing inside `.git/` asks too, under `git-history`.
+
+These rules apply to the `edit` and `write` tools, and to the shell commands whose targets the guard can read (redirections, `tee`, `cp`, `mv`, `rm`, `sed -i`, `find -delete` and others listed in `packages/shared/src/guard/commands.ts`).
+
+The block/ask split above is a proposal for the project owner to review (ADR 0007, Consequences).
+
+### Evidence integrity
+
+The model must not be able to mark its own work as passed. The `edit` and `write` tools are blocked from `.tapeloop/state.json`, `.tapeloop/runs/` and `.tapeloop/ci/`, and so are shell commands whose writes or deletes the guard can read there, such as `echo … > .tapeloop/state.json`, `sed -i … .tapeloop/state.json`, `rm -rf .tapeloop/runs` or `rm .tapeloop/*`.
+
+**What this cannot stop.** A shell command whose target the guard cannot read: `python3 -c "open('.tapeloop/state.json','w')…"`, a script file, a path built in a variable the guard cannot follow, `find .tapeloop -name state.json -delete` (a `find` with a name filter is judged by its starting directory only), or a process that is not the agent's shell.
+
+**What is detected.** Before each of the agent's shell commands the guard keeps a copy of `.tapeloop/state.json` and a listing of `.tapeloop/runs/` and `.tapeloop/ci/`. After the command:
+
+- if `state.json` changed while no TapeLoop tool was running or recording, the guard **puts its copy back**, tells the model the change is not evidence, notes it in the next turn's prompt and warns you;
+- if files under `runs/` or `ci/` changed, the guard reports it to the model and to you. It cannot put them back.
+
+**What is not detected.** Changes made between sessions, by another program, by your own `!` commands (which are yours to make), or while a TapeLoop tool is recording at the same time. `state.json` carries no signature: any key TapeLoop could keep is readable by the same user account the agent runs as, so a signature would only stop a careless edit, which the block above already stops. Every result in `state.json` also records the input fingerprint it was measured on and points at its log or CI run, so a forged result can be checked against its evidence by re-running the stage's tool or re-reading CI.
+
+### The command gate
+
+Before the agent's shell runs any of these, the guard asks you. Each has an id, used in messages and in the allow-list.
+
+| Id | What |
+|---|---|
+| `git-push` | `git push` without force. CLAUDE.md: never push without explicit confirmation, every time. |
+| `git-force-push` | `git push` with `--force`, `-f`, `--force-with-lease`, `--force-if-includes`, `--mirror`, `--delete`, `--prune`, or a `+` or `:` refspec. |
+| `git-history` | `commit --amend`, `rebase` (not `--abort`), `reset --hard/--soft/--keep/--merge`, `reset <commit>`, `filter-branch`, `filter-repo`, `replace`, `update-ref`, `reflog expire/delete`, `gc --prune`, `branch -D/-f/-M`, `tag -d/-f`, and writes inside `.git/`. |
+| `git-clean` | `git clean -f`: untracked files have no copy in git. |
+| `gh-write` | Every gh command not on the read-only list (`run list/view/watch/download`, `workflow list/view`, `repo view/list/clone`, `pr` and `issue` reads, `release list/view/download`, `auth status`, `search`, `browse`, `status`, and a few more in `commands.ts`). This covers `gh workflow run`, `gh run rerun`, `gh repo edit`, and `gh api` with a write method: `-X`/`--method` other than GET or HEAD, or, with no method given, `-f`, `-F`, `--field`, `--raw-field` or `--input`, which make gh send a POST. A `graphql` call counts as a write when a field holds a `mutation`. |
+| `delete-outside` | Deleting or moving away files outside the project and `~/.tapeloop/tools`, deleting the project directory itself or a directory that holds it, or deleting at a path the guard cannot work out (`rm -rf $DIR`, `xargs rm`). |
+| `write-outside` | Writing outside the project, `~/.tapeloop/tools` and the temporary directories (`$TMPDIR`, `/tmp`, `/var/tmp`), or at a path the guard cannot work out. Includes `git config --global`. |
+| `sudo` | `sudo` and `doas`. The wrapped command is checked too. |
+| `package-install` | Installing or removing software outside the project: `brew install`, `apt-get install`, `pip install` outside a virtual environment in the project or `~/.tapeloop/tools`, `npm -g`, `cargo install` and the like. TapeLoop never installs chip tools; `tapeloop doctor` shows the commands. |
+| `docker-delete` | `docker rmi`, `docker image rm`, and `prune` of images, containers, volumes, networks or build cache. Docker's storage is where TapeLoop's images live (ADR 0004), but these commands can delete images TapeLoop did not create. |
+
+"The project" is the Tiny Tapeout project at or above the working directory. Outside a project it is the working directory, unless that is your home directory or the file system root, in which case nothing counts as inside. Paths are resolved through symbolic links that exist when the command is checked.
+
+**How commands are read.** The guard parses the command (`packages/shared/src/guard/shell.ts`): lists (`;`, `&&`, `||`, `&`), pipes, subshells `( … )`, groups `{ …; }`, `$( … )`, backticks, `<( … )`, here-documents fed to a shell (`bash <<EOF`), `cd` and `pushd` (so `cd /etc && rm passwd` is outside), simple variable assignments (`D=/opt; rm -rf $D`), `~` and `$HOME`, loops and `case` branches. It unwraps `sudo`, `doas`, `env`, `nice`, `nohup`, `time`, `timeout`, `command`, `exec`, `stdbuf`, `ionice`, `caffeinate`, `xargs`, `watch`, `eval`, `bash -c`/`sh -c`/`zsh -c`, and `find -exec`. It follows `git -C <dir>` and `source <venv>/bin/activate`.
+
+### Print, JSON and RPC modes, and the allow-list
+
+In print (`-p`) and JSON (`--mode json`) modes nobody can answer a dialog. **Every action that would ask is blocked there**, and the model is told why and which flag would permit it. In RPC mode the dialog goes to the RPC client, as Pi's other dialogs do.
+
+For automation, one explicit allow-list names the gated actions a run may take without asking:
+
+```sh
+tapeloop -p --tapeloop-allow git-push "commit the fix and push it to origin"
+tapeloop --mode json --tapeloop-allow git-push,gh-write …
+```
+
+- The value is a comma- or space-separated list of the ids above, or of a protected-path rule that asks (`workflows`, `config-json`, `analog-pins`, `analog-export`).
+- **Nothing is allowed by default.** The flag applies to that run only and is not a setting.
+- `git-push` does not cover `git-force-push`; each is named separately.
+- What the guard blocks outright (`evidence`, `tt-tools`, `harden-output`, `test-output`, `def-template`, `metal5`) can never be allowed.
+- An unknown id, or one that names a block, makes the whole list allow nothing, and the run says why.
+- The flag works in every mode: in the TUI and RPC it skips the dialog for those actions. Each use is reported (on stderr without a UI).
+
+The end-to-end test session that pushes to the scratch repository needs `--tapeloop-allow git-push`, plus `gh-write` if it starts workflows from the shell.
+
+### The child environment
+
+The launcher sets `PI_TELEMETRY=0` and `PI_SKIP_VERSION_CHECK=1` for Pi (ADR 0001). Pi reads them while it runs, so they stay in TapeLoop's own process. The agent's shell commands and TapeLoop's chip tools get **the values you had before TapeLoop started** (or none), so a `pi` the agent runs is your own Pi, set up as you set it up. This is the same reasoning that keeps `PI_PACKAGE_DIR` out of child processes. It is done with a spawn hook on the bash tool (Pi `docs/extensions.md`, "Remote Execution"), active only under the launcher, which records your values. Your own `!` commands keep TapeLoop's values: they are yours, and Pi gives extensions no way to change their environment without replacing its shell backend.
+
+### Reports to the model
+
+- **Invariants.** After an `edit` or `write` to `src/` or `info.yaml`, or a shell command that changed either, the model gets a short report from the project model's validator (`projectInvariants`): the top module starts with `tt_um_` and matches info.yaml, `source_files` lists every Verilog file in use, the top module's ports match the template's, and on the analog template the GDS and LEF names match the top module.
+- **Claims.** When the model's reply says a stage passed, quotes timing or area, or says the project is ready, the guard compares that with the flow state at the end of the run. If the evidence is missing, stale or failed, it adds a visible "TapeLoop evidence check" message and asks the model to correct itself. It reads English sentences by keyword, skips sentences with negations or conditions, and misses paraphrases. It never blocks.
+- **Prompt.** TapeLoop's domain prompt (`prompt.ts`) is added to Pi's prompt as two sections, never replacing it: a fixed part, and the project's state each turn.
+
+## What the guard cannot stop
+
+The guard is pattern matching over what the model writes. Known gaps:
+
+- **Code in other languages:** `python3 -c`, `node -e`, `perl -e` without `-i`, `ruby -e`, and any program that opens files itself.
+- **Script files and build files:** `./clean.sh`, `make clean`, `npm run x`. The guard does not read them.
+- **Commands piped into a shell:** `cat <<EOF | bash`, `curl … | sh`. Only a here-document attached to the shell itself (`bash <<EOF`) is read.
+- **Shell features it does not expand:** aliases, functions defined earlier, `shellCommandPrefix`, git aliases (`git p` for `git push`), command names held in variables (`$CMD`), `IFS` tricks, brace expansion, and paths built by command substitution (these are treated as unknown, so deletes and writes there ask, but the command itself is not followed).
+- **Symbolic links created in the same command** before they are used.
+- **Docker volumes:** `docker run -v /:/host … rm -rf /host/x` deletes host files from inside a container.
+- **find with name filters** is judged by its starting directories, not by what the filter matches.
+- **Windows PowerShell:** the `powershell` tool is not gated. TapeLoop targets macOS and Linux.
+- **Other extensions' tools** and MCP servers you add. The guard gates only `edit`, `write` and `bash`.
+- **Prompt injection:** text in a file or command output can tell the model to work around the guard. The fixed prompt tells it not to; that is not enforcement.
+
+## Running TapeLoop in a container
+
+For a real boundary, run the whole TapeLoop process in a container, VM or sandbox, and expose only the project. Pi's options are in its `docs/containerization.md` (linked from its `docs/security.md`; the README itself lists none): **plain Docker**, **Docker Sandboxes** (`sbx`, which can keep the provider key on the host), **NVIDIA OpenShell** (filesystem, process, network and credential policies), and the **Gondolin** extension (a micro-VM for the built-in tools only, with Pi itself on the host). Read that page for setup; Pi's notes on credentials apply unchanged.
+
+TapeLoop-specific points:
+
+- **The launcher, not `pi`.** Install `tapeloop` in the image (`npm install -g --ignore-scripts tapeloop`, once it is published) and use `tapeloop` as the entry point, so the pack, the branding and the guard load.
+- **Agent directory.** TapeLoop's is `~/.tapeloop/agent`, not `~/.pi/agent`. Give the container its own (a named volume) rather than mounting your host's, which holds your credentials.
+- **Tools directory.** Mount or create `~/.tapeloop/tools` inside the container. The PDKs and Python environments are large (ADR 0004) and are built per architecture, so a Linux container cannot reuse a macOS host's environments.
+- **Docker for the chip tools.** Hardening and simulation run in Docker. Mounting the host's Docker socket into the container gives anything inside it control of the host's Docker daemon, which is root-equivalent on Linux, and so defeats the container. Use Docker-in-Docker, or a sandbox whose documentation says it provides a Docker daemon of its own (not checked here for any of Pi's options), and expect to pull the LibreLane images again there. Running chip tools in a container this way has not been tried.
+- **GitHub.** The CI tools use gh. Pass a narrowly scoped token for the one repository rather than mounting `~/.config/gh`.
+- **Gondolin** leaves the pack's own extensions (including the `tt_` tools, which start Docker) on the host. It isolates only the model's `bash`, `read`, `edit` and `write`.
+
+The guard still runs inside a container and still asks before pushes and gh writes, which leave any container.

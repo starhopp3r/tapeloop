@@ -258,6 +258,43 @@ export async function doctorChecks(
         }),
   });
 
+  // `tt_tool.py --harden` records the project's commit and tt/'s branch and commit
+  // (tt-support-tools project.py, get_git_commit_hash and get_tt_tools_version), so both must be
+  // git repositories with a commit. A remote is not needed.
+  if (digital) {
+    const head = await run("git", ["-C", root, "rev-parse", "--verify", "HEAD"], {
+      timeoutMs: 10_000,
+      env: ctx.deps.env,
+    });
+    const isRepo = head.code === 0 || exists(join(root, ".git"));
+    const ttRepo = !ttOk || exists(join(root, "tt", ".git"));
+    const ok = head.code === 0 && ttRepo;
+    add(ctx, {
+      id: "git",
+      name: "Git repository",
+      status: ok ? "ok" : "fail",
+      detail: ok
+        ? "the project and tt/ are git repositories with a commit"
+        : !ttRepo
+          ? "tt/ is not a git clone; tt_tool.py --harden reads its branch and commit. Replace it with a clone of tt-support-tools."
+          : isRepo
+            ? "the project has no commit yet; tt_tool.py --harden records the commit it hardened. Commit your work first."
+            : "the project is not a git repository; tt_tool.py --harden records the commit it hardened",
+      ...(ok || isRepo || !ttRepo
+        ? {}
+        : {
+            fix: {
+              summary: "Make the project a git repository with a first commit",
+              commands: [
+                { argv: ["git", "init", "-q"] },
+                { argv: ["git", "add", "-A"] },
+                { argv: ["git", "commit", "-q", "-m", "Initial commit"] },
+              ],
+            },
+          }),
+    });
+  }
+
   // The TapeLoop-managed Python environment (guide, step 3).
   const venvPython = te.python;
   let venvOk = false;
@@ -707,7 +744,17 @@ export function formatDoctor(checks: readonly DoctorCheck[], root?: string): str
  * first. `render` is only a warning in the doctor report, but tt_render needs it.
  */
 export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
-  tt_harden: ["docker", "tt-support-tools", "python", "venv", "cairo", "librelane", "pdk", "image"],
+  tt_harden: [
+    "docker",
+    "tt-support-tools",
+    "git",
+    "python",
+    "venv",
+    "cairo",
+    "librelane",
+    "pdk",
+    "image",
+  ],
   tt_lint: ["docker", "tt-support-tools", "python", "venv", "cairo", "librelane", "pdk", "image"],
   tt_render: ["tt-support-tools", "python", "venv", "cairo", "render"],
   tt_view: ["tt-support-tools", "python", "venv", "cairo"],

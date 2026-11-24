@@ -264,6 +264,12 @@ describe("doctor", () => {
       { argv: ["git", "clone", "https://github.com/TinyTapeout/tt-support-tools", "tt"] },
     ]);
     expect(byId.python?.status).toBe("ok");
+    // tt_tool.py --harden records the commit: not a repository yet, so git init and a first commit.
+    expect(byId.git?.fix?.commands.map((c) => c.argv.join(" "))).toEqual([
+      "git init -q",
+      "git add -A",
+      "git commit -q -m Initial commit",
+    ]);
     // The environment needs tt/ first (its requirements.txt), so it is skipped, not offered.
     expect(byId.venv?.status).toBe("skip");
     expect(byId.librelane?.status).toBe("skip");
@@ -272,7 +278,7 @@ describe("doctor", () => {
     const text = formatDoctor(checks, root).join("\n");
     expect(text).toContain("$ docker context use colima");
     expect(blockingChecks(checks, "tt_harden").map((c) => c.id)).toEqual(
-      ["docker", "tt-support-tools", "venv", "librelane", "pdk", "image"].filter(
+      ["docker", "tt-support-tools", "git", "venv", "librelane", "pdk", "image"].filter(
         (id) => byId[id]?.status === "fail",
       ),
     );

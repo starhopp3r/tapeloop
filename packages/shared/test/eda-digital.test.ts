@@ -11,6 +11,7 @@ import {
   docsCheck,
   docsWorkflowPdk,
   finishStage,
+  flowWarningSources,
   glTest,
   harden,
   hardenReportFiles,
@@ -100,7 +101,22 @@ function project(): {
 const flag = (spec: StepSpec, f: string) => spec.args.includes(f);
 
 /** Replays the real sky harden: its runs/wokwi reports and its console output. */
-function replayHarden(root: string, opts: { fail?: boolean } = {}): Handler {
+/**
+ * The resizer step's log as LibreLane writes it: the warning, then the nets it found, indented
+ * (the format of a real sky130A harden on 2026-11-24). The sky fixture keeps only the reports the
+ * summary always reads, so this step log is added for the tests that need it.
+ */
+const RESIZER_LOG = [
+  "[INFO RSZ-0035] Found 2 fanout violations.",
+  "[INFO RSZ-0042] Inserted 23 tie sky130_fd_sc_hd__conb_1 instances.",
+  "[WARNING RSZ-0020] found 2 floating nets.",
+  " VGND",
+  " VPWR",
+  "+ detailed_placement -max_displacement  500 100 ",
+  "",
+].join("\n");
+
+function replayHarden(root: string, opts: { fail?: boolean; resizerLog?: boolean } = {}): Handler {
   return (spec) => {
     if (flag(spec, "--create-user-config")) {
       writeFileSync(join(root, "src", "user_config.json"), "{}");
@@ -112,6 +128,11 @@ function replayHarden(root: string, opts: { fail?: boolean } = {}): Handler {
     }
     if (flag(spec, "--harden")) {
       cpSync(join(FIX, "sky", "runs"), join(root, "runs"), { recursive: true });
+      if (opts.resizerLog) {
+        const d = join(root, "runs", "wokwi", "32-openroad-repairdesignpostgpl");
+        mkdirSync(d, { recursive: true });
+        writeFileSync(join(d, "openroad-repairdesignpostgpl.log"), RESIZER_LOG);
+      }
       const console = lines(readFileSync(join(FIX, "sky", "harden-console.log"), "utf8"));
       if (opts.fail) {
         writeFileSync(
@@ -260,6 +281,79 @@ describe("tt_harden", () => {
     const second = p.ctx(fakeExec(replayHarden(p.root)).exec, (t) => progress.push(t));
     await harden({ ...second, run: createRunDir(p.root, "harden") });
     expect(progress).toContain("Harden: step 1 of 74, Verilator.Lint");
+  });
+
+  it("cites the step log that names what a warning counts, and keeps a copy of it", async () => {
+    const p = project();
+    const ctx = p.ctx(fakeExec(replayHarden(p.root, { resizerLog: true })).exec);
+    const r = await harden(ctx);
+    const reports = `${ctx.run.rel}/reports`;
+    const rsz = r.summary.warnings.find((w) => w.message.startsWith("[RSZ-0020]"));
+    expect(rsz).toMatchObject({
+      message: "[RSZ-0020] found 2 floating nets.",
+      at: {
+        path: `${reports}/32-openroad-repairdesignpostgpl/openroad-repairdesignpostgpl.log`,
+        line: 3,
+      },
+      details: ["VGND", "VPWR"],
+    });
+    expect(
+      existsSync(
+        join(
+          p.root,
+          reports,
+          "32-openroad-repairdesignpostgpl",
+          "openroad-repairdesignpostgpl.log",
+        ),
+      ),
+    ).toBe(true);
+    // A message no step log printed (LibreLane's own) is still cited in warning.log.
+    const sdc = r.summary.warnings.find((w) => w.message.startsWith("'PNR_SDC_FILE'"));
+    expect(sdc?.at?.path).toBe(`${reports}/warning.log`);
+    expect(sdc?.details).toBeUndefined();
+  });
+
+  it("finds where each step first printed a warning.log message", () => {
+    const run = join(tmp.path, "flow-sources");
+    for (const [d, f, text] of [
+      [
+        "12-openroad-staprepnr",
+        "openroad-staprepnr.log",
+        "[WARNING STA-1140] lib x already exists.\n",
+      ],
+      ["32-openroad-repairdesignpostgpl", "openroad-repairdesignpostgpl.log", RESIZER_LOG],
+      [
+        "27-odb-applydeftemplate",
+        "odb-applydeftemplate.log",
+        "[WARNING] Bterm VPWR is declared as a 'POWER' pin.\n",
+      ],
+    ] as const) {
+      mkdirSync(join(run, d), { recursive: true });
+      writeFileSync(join(run, d, f), text);
+    }
+    const found = flowWarningSources(run, [
+      "[STA-1140] lib x already exists.",
+      "[RSZ-0020] found 2 floating nets.",
+      "Bterm VPWR is declared as a 'POWER' pin.",
+      "'VSRC_LOC_FILES' was not given a value.",
+    ]);
+    expect(Object.fromEntries(found)).toEqual({
+      "[STA-1140] lib x already exists.": {
+        file: "12-openroad-staprepnr/openroad-staprepnr.log",
+        line: 1,
+        details: [],
+      },
+      "[RSZ-0020] found 2 floating nets.": {
+        file: "32-openroad-repairdesignpostgpl/openroad-repairdesignpostgpl.log",
+        line: 3,
+        details: ["VGND", "VPWR"],
+      },
+      "Bterm VPWR is declared as a 'POWER' pin.": {
+        file: "27-odb-applydeftemplate/odb-applydeftemplate.log",
+        line: 1,
+        details: [],
+      },
+    });
   });
 
   it("lists the reports it keeps from a real run directory", () => {

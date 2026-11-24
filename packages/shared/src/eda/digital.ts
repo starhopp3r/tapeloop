@@ -99,6 +99,73 @@ export function hardenReportFiles(runDir: string): string[] {
   return files.filter((f) => existsSync(join(runDir, f)));
 }
 
+/** Where a LibreLane step first printed a message of warning.log, with the lines that follow it. */
+export interface FlowSource {
+  /** The step log, relative to the run directory (`32-openroad-repairdesignpostgpl/…log`). */
+  file: string;
+  line: number;
+  /** The indented lines right after it, trimmed: often the names the message counts. */
+  details: string[];
+}
+
+const MAX_DETAILS = 20;
+
+/** Whether a step log line is the step's own print of a warning.log message. */
+function printsMessage(line: string, message: string): boolean {
+  const coded = /^\[([A-Z]+-\d+)\]\s*(.*)$/.exec(message);
+  if (coded) return line.includes(`${coded[1]}]`) && line.includes(coded[2] as string);
+  return line.includes(message);
+}
+
+/**
+ * Finds, for each warning.log message, the step log that first printed it. warning.log collects
+ * the messages without the lines a tool prints after them, so "[RSZ-0020] found 2 floating nets."
+ * names no nets there; the resizer's own log lists them on the next lines. Each step log is read
+ * once, in step order.
+ */
+export function flowWarningSources(
+  runDir: string,
+  messages: readonly string[],
+): Map<string, FlowSource> {
+  const found = new Map<string, FlowSource>();
+  if (!existsSync(runDir) || messages.length === 0) return found;
+  const steps = readdirSync(runDir)
+    .filter((d) => /^\d+-/.test(d))
+    .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
+  for (const d of steps) {
+    if (found.size === messages.length) break;
+    let logs: string[];
+    try {
+      logs = readdirSync(join(runDir, d))
+        .filter((f) => f.endsWith(".log"))
+        .sort();
+    } catch {
+      continue;
+    }
+    for (const f of logs) {
+      const text = readFileSync(join(runDir, d, f), "utf8");
+      if (
+        !messages.some((m) => !found.has(m) && text.includes(m.replace(/^\[[A-Z]+-\d+\]\s*/, "")))
+      )
+        continue;
+      const ls = lines(text);
+      for (const m of messages) {
+        if (found.has(m)) continue;
+        const i = ls.findIndex((l) => printsMessage(l, m));
+        if (i < 0) continue;
+        const details: string[] = [];
+        for (let j = i + 1; j < ls.length && details.length < MAX_DETAILS; j++) {
+          const next = ls[j] as string;
+          if (!/^\s+\S/.test(next)) break;
+          details.push(next.trim());
+        }
+        found.set(m, { file: `${d}/${f}`, line: i + 1, details });
+      }
+    }
+  }
+  return found;
+}
+
 export interface HardenSummary {
   stage: "harden";
   passed: boolean;
@@ -181,6 +248,8 @@ export function summariseHarden(
     gds?: string;
     netlist?: string;
     reports: string;
+    /** Step logs that printed the warning.log messages (flowWarningSources), already kept. */
+    flowSources?: Map<string, FlowSource>;
   },
 ): HardenSummary {
   const k = (suffix: string) => [...kept.entries()].find(([src]) => src.endsWith(suffix))?.[1];
@@ -228,10 +297,15 @@ export function summariseHarden(
   const wlog = k("warning.log");
   if (wlog) {
     for (const f of parseFlowMessages(readFileSync(join(root, wlog), "utf8"))) {
+      // Cite the step log that printed it, with the lines after it, when the harden kept that log;
+      // otherwise warning.log.
+      const src = opts.flowSources?.get(f.message);
+      const stepLog = src ? k(src.file) : undefined;
       warnings.push({
         message: f.message,
         ...(f.count > 1 ? { count: f.count } : {}),
-        at: cite(wlog, f.line),
+        at: src && stepLog ? cite(stepLog, src.line) : cite(wlog, f.line),
+        ...(src && stepLog && src.details.length > 0 ? { details: src.details } : {}),
       });
     }
   }
@@ -364,7 +438,20 @@ export async function harden(ctx: ToolContext): Promise<ToolResult<HardenSummary
   });
   const main = steps[1];
   const runDir = join(ctx.root, RUN);
-  const kept = keepReports(ctx.root, ctx.run, runDir, hardenReportFiles(runDir));
+  // The step logs that printed warning.log's messages are kept too, so the summary can cite the
+  // lines that name what each warning is about after the next harden overwrites runs/wokwi.
+  const warningLog = join(runDir, "warning.log");
+  const flowSources = flowWarningSources(
+    runDir,
+    existsSync(warningLog)
+      ? parseFlowMessages(readFileSync(warningLog, "utf8"))
+          .slice(0, 10)
+          .map((f) => f.message)
+      : [],
+  );
+  const kept = keepReports(ctx.root, ctx.run, runDir, [
+    ...new Set([...hardenReportFiles(runDir), ...[...flowSources.values()].map((s) => s.file)]),
+  ]);
   const consolePath = projectPath(ctx.root, hard.log);
   const consoleText = existsSync(hard.log) ? readFileSync(hard.log, "utf8") : "";
 
@@ -390,6 +477,7 @@ export async function harden(ctx: ToolContext): Promise<ToolResult<HardenSummary
     ...(gds && existsSync(join(ctx.root, gds)) ? { gds } : {}),
     ...(netlist && existsSync(join(ctx.root, netlist)) ? { netlist } : {}),
     reports: `${ctx.run.rel}/reports`,
+    flowSources,
   });
   if (hard.code !== 0 && summary.errors.length === 0)
     summary.errors.push(stepFailure(ctx, hard, "--harden"));

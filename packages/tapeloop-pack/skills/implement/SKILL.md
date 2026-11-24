@@ -43,7 +43,7 @@ Build one feature at a time, as tdd describes: a test that fails, the least desi
 
 Every warning in a tool summary (`tt_lint`, `tt_harden`, a test run's problems, the analog checks) ends in one of three ways, and you say which for each:
 
-- **Explained**, from evidence you read: the cited log line and what produced it. When a summary gives a count without names ("found 2 floating nets"), search the run's step logs for the warning's code and read the lines after it, which usually name the nets, pins or cells. "Probably harmless" is not an explanation.
+- **Explained**, from evidence you read: the cited log line and what produced it. When a summary gives a count without names ("found 2 floating nets"), search the run's step logs for the warning's code and read the lines after it, which usually name the nets, pins or cells. A warning that a check was skipped is explained by the setting that skipped it (read `src/config.json`), and the report says that check did not run. "Probably harmless" is not an explanation.
 - **Fixed**, and the tool run again to show it is gone.
 - **Put to the user** with the `question` tool, when you cannot explain it or fixing it changes the design.
 

@@ -6,6 +6,7 @@
 - **Sub-issue of a parent**: put `Part of #<parent>` on the first line of the child's body.
 - **Blocking**: put `Blocked by: #<n>, #<n>` on the first line of the body. A ticket is unblocked when every issue it lists is closed.
 - **Comment**: `gh issue comment <number> --body-file <file>`.
+- **Labels**: `gh issue edit <number> --add-label "<label>"` and `--remove-label "<label>"`, with the label strings from the Triage labels section.
 - **Close**: comment with the evidence first, then `gh issue close <number>`.
 
 File issues only in the user's own repository. Before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user when it is not theirs (a fork can default to its parent).

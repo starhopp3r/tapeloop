@@ -14,11 +14,14 @@ export const STATE_FILE = `${TAPELOOP_DIR}/state.json`;
 /** Tool run directories (eda/runs.ts), kept with the machine-local state. */
 export const RUNS_DIR = `${TAPELOOP_DIR}/runs`;
 const GITIGNORE = `${TAPELOOP_DIR}/.gitignore`;
-const GITIGNORE_TEXT = `# Written by TapeLoop. Stage results, run logs and CI downloads are machine-local; project.json is shared.
+const GITIGNORE_TEXT = `# Written by TapeLoop. Stage results, run logs, CI downloads, sub-agent working copies and handoffs are machine-local; project.json is shared.
 # See docs/adr/0003-project-model.md, 0004-chip-tools.md and 0005-ci-checks.md in TapeLoop's repository.
 state.json
+state.lock
 runs/
 ci/
+worktrees/
+handoffs/
 `;
 
 export interface ProjectManifest {
@@ -104,6 +107,20 @@ export function writeFileAtomic(path: string, text: string): void {
 export function ensureTapeloopDir(root: string): void {
   const ignore = join(root, GITIGNORE);
   if (!existsSync(ignore)) writeFileAtomic(ignore, GITIGNORE_TEXT);
+}
+
+/**
+ * Creates a machine-local directory under `.tapeloop/` that git ignores, whatever the project's
+ * `.tapeloop/.gitignore` says: projects created before the directory existed keep their older
+ * `.gitignore`, so the directory carries its own `*`. Returns its absolute path.
+ */
+export function ensureIgnoredDir(root: string, name: string): string {
+  ensureTapeloopDir(root);
+  const dir = join(root, TAPELOOP_DIR, name);
+  mkdirSync(dir, { recursive: true });
+  const ignore = join(dir, ".gitignore");
+  if (!existsSync(ignore)) writeFileAtomic(ignore, "# Written by TapeLoop: machine-local.\n*\n");
+  return dir;
 }
 
 export function writeManifest(root: string, manifest: ProjectManifest): void {

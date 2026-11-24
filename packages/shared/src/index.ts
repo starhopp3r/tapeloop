@@ -113,6 +113,7 @@ export {
   setProjectFields,
 } from "./project/info-yaml.js";
 export {
+  ensureIgnoredDir,
   ensureTapeloopDir,
   PROJECT_FILE,
   type ProjectManifest,
@@ -148,7 +149,9 @@ export {
   type Evidence,
   type EvidenceSource,
   emptyState,
+  fileStateStore,
   finishStage,
+  overlayStateStore,
   type ProjectState,
   type ProjectStatus,
   projectStatus,
@@ -159,12 +162,18 @@ export {
   recordStage,
   type SourceView,
   STAGE_STATUSES,
+  STATE_LOCK_FILE,
   StageError,
   type StageEvidence,
   type StageRecord,
   type StageStatus,
   type StageView,
+  type StateLockOptions,
+  type StateStore,
+  setStateStore,
   startStage,
+  stateStore,
+  withStateLock,
   writeState,
 } from "./project/state.js";
 export { formatProjectStatus } from "./project/summary.js";

@@ -79,7 +79,7 @@ export function registerCiTools(pi: ExtensionAPI, deps: CiDeps): void {
     name: "tt_ci_status",
     label: "CI status",
     description:
-      "Reads the template's GitHub Actions for a commit (default HEAD) through gh: the latest run of each workflow and every job in it, mapped to the flow stages. Records finished jobs as stage evidence for the commit they ran on (stale once the stage's inputs change), flags where a local result and CI disagree on the same inputs, and classifies a failed viewer job (Pages not enabled, duplicate artifact on a re-run, missing artifact right after upload, or unknown) with the recovery TapeLoop can offer. Read only: it never starts or re-runs a workflow.",
+      "Reads the template's GitHub Actions for a commit (default HEAD) through gh: the latest run of each workflow and every job in it, mapped to the flow stages. It records what it reads: each finished job is written to .tapeloop/state.json as CI evidence for its stages, for the commit it ran on (stale once the stage's inputs change); asking again writes nothing unless GitHub has new results. A stage fails while any current result, local or CI, failed, and shows where local and CI disagree on the same inputs. A failed viewer job is classified (Pages not enabled, duplicate artifact on a re-run, missing artifact right after upload, or unknown) with the recovery TapeLoop can offer. It never starts or re-runs a workflow.",
     promptSnippet: "Read the template's GitHub Actions results for the current commit, by stage",
     promptGuidelines: [
       "Use tt_ci_status after a push, and before telling the user a design is ready: the template's GitHub Actions are the final check before submission.",
@@ -102,7 +102,7 @@ export function registerCiTools(pi: ExtensionAPI, deps: CiDeps): void {
     name: "tt_ci_watch",
     label: "Watch CI",
     description:
-      "Waits for the template's GitHub Actions runs on a commit (default HEAD) to finish, streaming each job's state as it changes, then records the results and reports by stage, as tt_ci_status does. Waits up to 3 minutes for runs to appear after a push and up to timeoutMinutes (default 90) for them to finish. Can be cancelled. Never starts or re-runs a workflow.",
+      "Waits for the template's GitHub Actions runs on a commit (default HEAD) to finish, streaming each job's state as it changes, then records what it read as CI evidence and reports by stage, as tt_ci_status does. Waits up to 3 minutes for runs to appear after a push and up to timeoutMinutes (default 90) for them to finish. Can be cancelled. Never starts or re-runs a workflow.",
     promptSnippet: "Wait for the commit's GitHub Actions runs to finish, then report by stage",
     parameters: Type.Object({
       commit: COMMIT,

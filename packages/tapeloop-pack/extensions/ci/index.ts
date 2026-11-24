@@ -8,7 +8,11 @@ import { registerShip } from "./ship.ts";
 import { registerCiTools } from "./tools.ts";
 
 export default function ci(pi: ExtensionAPI) {
-  const deps = { model: projectModel(pi.events) };
+  const deps = {
+    model: projectModel(pi.events),
+    handOff: (message: string, idle: boolean) =>
+      idle ? pi.sendUserMessage(message) : pi.sendUserMessage(message, { deliverAs: "followUp" }),
+  };
   registerCiTools(pi, deps);
   registerShip(pi, deps);
 }

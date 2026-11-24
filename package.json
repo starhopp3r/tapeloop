@@ -15,9 +15,10 @@
     "typecheck": "tsc -b packages/cli && tsc -p packages/tapeloop-pack && tsc -p tsconfig.test.json",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "check": "npm run typecheck && npm run lint",
+    "check": "npm run typecheck && npm run lint && npm run check:skills",
     "test": "npm run build && vitest run",
-    "test:pi-upgrade-gate": "npm run build && vitest run --project pi-upgrade-gate"
+    "test:pi-upgrade-gate": "npm run build && vitest run --project pi-upgrade-gate",
+    "check:skills": "node packages/tapeloop-pack/scripts/check-skills.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

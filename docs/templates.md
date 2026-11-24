@@ -345,6 +345,7 @@ Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, 
 | `kind` | `data/templates.json` | `language` in `info.yaml` ("Analog" or not) |
 | `workflows` | `data/templates.json` | `.github/workflows/*.yaml`: `name`, job ids, and whether `push` is limited to `branches: none`; for each job, the stages it proves and the artifacts it uploads (CI jobs and stages, above) |
 | `stages` | `data/templates.json` | The workflows' jobs, local steps from the local hardening guide and the analog spec page, and the files each step reads (ADR 0003) |
+| `stages[].short` | `data/templates.json` | TapeLoop's own choice, not a template value: a label of at most six characters for the flow rail ("check" for precheck, "pl-sim" for post-layout simulation) |
 
 `packages/shared/test/templates.test.ts` checks every row except `commit` against the fixtures. For `stages` it checks that every CI job that runs on push has a stage, that no stage input matches a file the template's `.gitignore` treats as tool output, and that every info.yaml field an input names exists. A separate test ties the fixtures to the pinned commits.
 

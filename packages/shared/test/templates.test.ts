@@ -40,6 +40,7 @@ const entry = {
     {
       id: "harden",
       label: "Harden",
+      short: "harden",
       mode: "run",
       local: true,
       check: null,
@@ -49,6 +50,7 @@ const entry = {
     {
       id: "precheck",
       label: "Precheck",
+      short: "check",
       mode: "run",
       local: false,
       check: null,
@@ -58,6 +60,7 @@ const entry = {
     {
       id: "submit",
       label: "Submit",
+      short: "submit",
       mode: "submit",
       local: false,
       check: null,
@@ -268,6 +271,18 @@ describe("parseTemplateRegistry", () => {
   it("requires after to name an earlier stage", () => {
     expect(() => parseTemplateRegistry([withStage({ after: ["nope"] })])).toThrow(/unknown stage/);
     expect(() => parseTemplateRegistry([withStage({ after: ["harden"] })])).toThrow(/earlier/);
+  });
+
+  it("requires a unique short label of at most six lowercase characters", () => {
+    expect(parseTemplateRegistry([entry])[0]?.stages.map((s) => s.short)).toEqual([
+      "harden",
+      "check",
+      "submit",
+    ]);
+    expect(() => parseTemplateRegistry([withStage({ short: undefined })])).toThrow(/short/);
+    expect(() => parseTemplateRegistry([withStage({ short: "hardens" })])).toThrow(/short/);
+    expect(() => parseTemplateRegistry([withStage({ short: "Harden" })])).toThrow(/short/);
+    expect(() => parseTemplateRegistry([withStage({ short: "submit" })])).toThrow(/duplicated/);
   });
 
   it("defaults role to design and advisory to false", () => {

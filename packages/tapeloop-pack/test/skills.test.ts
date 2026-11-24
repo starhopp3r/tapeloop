@@ -28,7 +28,7 @@ describe("the shipped skills", () => {
     expect(result.problems).toEqual([]);
   });
 
-  it("are the thirteen Batch A skills of the skill map", () => {
+  it("are the ported rows of the skill map", () => {
     const map = parseSkillMap(readFileSync(DEFAULT_PATHS.skillMap, "utf8"));
     expect(map).toHaveLength(27);
     expect(
@@ -37,8 +37,8 @@ describe("the shipped skills", () => {
         .map((r) => r.tapeloop)
         .sort(),
     ).toEqual(result.skills.map((s) => s.name).sort());
-    expect(result.skills).toHaveLength(13);
-    expect(map.filter((r) => r.status === "not started")).toHaveLength(14);
+    expect(result.skills).toHaveLength(18);
+    expect(map.filter((r) => r.status === "not started")).toHaveLength(9);
   });
 
   it("keep upstream's invocation: user skills orchestrate, model skills hold the discipline", () => {
@@ -100,8 +100,10 @@ describe("the shipped skills", () => {
   });
 
   it("use the question tool in every skill that asks the user something", () => {
+    // These ask nothing: vocabulary, a pull request body, writing guidance, a handoff document.
+    const askNothing = ["module-design", "pr", "writing-for-agents"];
     for (const s of result.skills) {
-      if (["module-design", "pr"].includes(s.name)) continue;
+      if (askNothing.includes(s.name)) continue;
       const text = readFileSync(join(s.dir, "SKILL.md"), "utf8");
       expect(text, s.name).toMatch(/`question` tool/);
     }

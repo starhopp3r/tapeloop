@@ -17,8 +17,10 @@ mattpocock/skills (https://github.com/mattpocock/skills)
   MIT License. Copyright (c) 2026 Matt Pocock.
 
   The upstream `pr` skill credits the layout of its Summary section to the `show-me` skill by Dex
-  Horthy (HumanLayer, https://github.com/humanlayer/skills). TapeLoop's `pr` keeps that credit in
-  its frontmatter; it does not copy show-me's text.
+  Horthy (HumanLayer, https://github.com/humanlayer/skills, plugins/show-me). TapeLoop's `pr` keeps
+  that credit in its frontmatter; it does not copy show-me's text.
+  show-me: MIT License. Copyright (c) 2026 HumanLayer. Checked 2026-11-24 at humanlayer/skills
+  commit 4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329 (the plugin has no licence file of its own).
 
 yaml (https://github.com/eemeli/yaml)
   Used as a runtime npm dependency of packages/shared, to read info.yaml and workflow files.

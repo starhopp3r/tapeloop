@@ -519,7 +519,7 @@
         "local": true,
         "ci": null,
         "check": null,
-        "inputs": ["**/*.sch", "**/*.sym"],
+        "inputs": ["**/*.sch", "**/*.sym", "sim/**/*.spice", "sim/**/*.cir", "sim/**/*.sp"],
         "after": []
       },
       {
@@ -562,7 +562,14 @@
         "local": true,
         "ci": null,
         "check": null,
-        "inputs": ["**/*.mag", "**/*.sch", "**/*.sym"],
+        "inputs": [
+          "**/*.mag",
+          "**/*.sch",
+          "**/*.sym",
+          "sim/**/*.spice",
+          "sim/**/*.cir",
+          "sim/**/*.sp"
+        ],
         "after": []
       },
       {

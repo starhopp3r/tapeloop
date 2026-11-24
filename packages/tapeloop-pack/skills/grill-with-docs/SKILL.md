@@ -16,7 +16,7 @@ Settle the plan for the chip the user wants to build, scaled to its size. A smal
 ## Start
 
 1. Call `tt_status`. Note the template, its kind (digital or analog), the PDK, the tile size and where the spec stage stands. If there is no project, stop and say that `/new-project` creates one.
-2. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says.
+2. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. If the settings file is missing, carry on in light process with the defaults, and say in one line, in your first reply, that `/setup-tapeloop` records the settings. Do not stop or ask about it.
 3. Read what already exists: `info.yaml`, `docs/spec.md`, `docs/info.md`, and in full process `GLOSSARY.md` and the project's ADRs. Settled terms and decisions are not re-asked.
 
 ## Interview

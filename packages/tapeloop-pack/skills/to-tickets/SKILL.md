@@ -56,7 +56,7 @@ Write or publish nothing before the user approves.
 - **Full, local Markdown**: one file per ticket, `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order, with the template below.
 - **Full, GitHub Issues**: one issue per ticket with `gh issue create`, in dependency order, body as below, `Blocked by: #<n>` on its first line. TapeLoop's guard asks the user to confirm each `gh issue create`; say before you start how many confirmations to expect. If the user declines one, stop and ask whether to continue with the rest or switch to local files.
 
-Do not close or edit a parent issue.
+Do not close or edit a parent issue. The spec's checklist and the tracker are read by no check, so writing them needs no tool run afterwards ([SETTINGS.md](../setup-tapeloop/SETTINGS.md), "Re-running checks").
 
 <ticket-template>
 

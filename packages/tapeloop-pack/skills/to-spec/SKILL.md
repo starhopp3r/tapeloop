@@ -102,7 +102,7 @@ Then read the three files back and check each agreed value against the list from
 
 Call `tt_status` again. Done when the **spec** stage is passed and **info** is still passed. If spec is in progress, its reasons name the missing or empty section: fix it and check again. If info has problems, fix `info.yaml`.
 
-Run `tt_docs_check`, Tiny Tapeout's own docs check and the evidence for the docs stage. No question is needed: the tool asks before any download it needs.
+Run `tt_docs_check`, Tiny Tapeout's own docs check and the evidence for the docs stage, when this run changed `info.yaml` or `docs/info.md`, or `tt_status` shows the docs stage stale or not run; otherwise say it is current ([SETTINGS.md](../setup-tapeloop/SETTINGS.md), "Re-running checks"). No question is needed: the tool asks before any download it needs.
 
 ## 7. Publish
 

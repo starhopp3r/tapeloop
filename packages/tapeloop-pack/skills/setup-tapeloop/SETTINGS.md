@@ -33,6 +33,10 @@ The **Process** line of the settings file says `light` (the default) or `full`.
 
 Light process is for people new to chip design. The first time a reply uses a term such as DUT, timing target, synchroniser or tile, explain it in a few words in the same sentence ("the DUT, the module the testbench drives"). After that, use the term alone.
 
+## Re-running checks
+
+Run a check again only when something it reads has changed since its last result: `tt_status` shows its stage stale, failed or not run. The docs check (`tt_docs_check`) reads `info.yaml`, `docs/info.md` and the sources in `src/`; writing `docs/spec.md`, its Build checklist or a ticket changes none of them, so it needs no re-run.
+
 ## Commits and pushes
 
 TapeLoop's guard asks before every commit, listing the files it would take, and before every push. Skills do not ask separately: they commit or push and let the guard's dialog be the one confirmation.

@@ -12,10 +12,11 @@ export * from "./ci/viewer.js";
 export * from "./ci/watch.js";
 export { dataDir } from "./data.js";
 export * from "./eda/analog.js";
-export * from "./eda/digital.js";
 export * from "./eda/analog-container.js";
+export * from "./eda/digital.js";
 export * from "./eda/doctor.js";
 export * from "./eda/flow.js";
+export * from "./eda/limits.js";
 export * from "./eda/parsers/layout.js";
 export * from "./eda/parsers/librelane.js";
 export * from "./eda/parsers/results.js";
@@ -87,6 +88,7 @@ export {
   fingerprintChanges,
   type InputFingerprint,
   projectFiles,
+  sectionInput,
 } from "./project/fingerprint.js";
 export { globRegex, globSet } from "./project/glob.js";
 export {
@@ -127,6 +129,7 @@ export {
   writeFileAtomic,
   writeManifest,
 } from "./project/manifest.js";
+export { type MarkdownSection, markdownSections, sectionHasText } from "./project/markdown.js";
 export {
   githubRepoProblems,
   suggestDirName,
@@ -161,6 +164,7 @@ export {
   type Readiness,
   type RecordedInputs,
   type RecordOptions,
+  type RunOutcome,
   readState,
   recordStage,
   type SourceView,

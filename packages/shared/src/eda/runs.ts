@@ -81,7 +81,8 @@ export function writeRunRecord(run: RunDir, record: unknown): void {
 export interface RunRecordFile {
   tool: string;
   stage: string | null;
-  outcome: "passed" | "failed" | "cancelled";
+  /** "unjudged": an analog simulation that ran with no declared limits ("ran, not judged"). */
+  outcome: "passed" | "failed" | "unjudged" | "cancelled";
   headline: string;
   command: string;
   steps: { label: string; command: string; exitCode: number; log: string }[];
@@ -118,7 +119,10 @@ function isRunRecord(json: unknown): json is RunRecordFile {
   return (
     typeof r.tool === "string" &&
     typeof r.headline === "string" &&
-    (r.outcome === "passed" || r.outcome === "failed" || r.outcome === "cancelled")
+    (r.outcome === "passed" ||
+      r.outcome === "failed" ||
+      r.outcome === "unjudged" ||
+      r.outcome === "cancelled")
   );
 }
 

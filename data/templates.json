@@ -1002,8 +1002,15 @@
         "short": "sim",
         "mode": "run",
         "local": true,
-        "check": null,
-        "inputs": ["**/*.sch", "**/*.sym", "sim/**/*.spice", "sim/**/*.cir", "sim/**/*.sp"],
+        "check": "sim-limits",
+        "inputs": [
+          "**/*.sch",
+          "**/*.sym",
+          "sim/**/*.spice",
+          "sim/**/*.cir",
+          "sim/**/*.sp",
+          "docs/spec.md#Verification"
+        ],
         "after": []
       },
       {
@@ -1042,14 +1049,15 @@
         "short": "pl-sim",
         "mode": "run",
         "local": true,
-        "check": null,
+        "check": "sim-limits",
         "inputs": [
           "**/*.mag",
           "**/*.sch",
           "**/*.sym",
           "sim/**/*.spice",
           "sim/**/*.cir",
-          "sim/**/*.sp"
+          "sim/**/*.sp",
+          "docs/spec.md#Verification"
         ],
         "after": []
       },

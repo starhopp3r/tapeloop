@@ -2,7 +2,16 @@
 // export stage), and wrappers for Magic DRC, Magic + netgen LVS and ngspice simulation. TapeLoop
 // detects these tools and never installs them.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { analogCheck, analogDrc, analogLvs, analogSim, type ToolResult } from "@tapeloop/shared";
+import {
+  type AnalogSimOptions,
+  analogCheck,
+  analogDrc,
+  analogLvs,
+  analogSim,
+  planAnalogSim,
+  type SimStage,
+  type ToolResult,
+} from "@tapeloop/shared";
 import { Type } from "typebox";
 import type { ChipToolDeps } from "./run-tool.ts";
 import { runChipTool } from "./run-tool.ts";
@@ -110,30 +119,62 @@ export function registerAnalogTools(pi: ExtensionAPI, deps: ChipToolDeps): void 
   pi.registerTool({
     name: "tt_analog_sim",
     label: "Analog simulation (ngspice)",
-    description: `Runs ngspice in batch mode on a testbench: a .spice/.cir file (by convention in sim/) or an xschem .sch, which is netlisted first. stage "simulation" records the simulation stage; "post-layout-sim" records post-layout simulation, for a testbench that uses the extracted netlist. Reports errors, warnings and .meas results. ${LOGS}`,
-    promptSnippet: "Simulate an analog testbench with ngspice",
+    description: `Runs ngspice in batch mode and judges each .meas result against its limits, which are declared once in docs/spec.md's Verification section as a table | Testbench | Stage | Measurement | Min | Max | Unit | (testbenches hold .meas names, never limits). Without testbench: runs every testbench declared for the stage and records the stage: passed only when every measurement is inside its limits, failed when one is outside or missing, "ran, not judged" (not passed) when no limits are declared. With testbench: runs that one file (.spice/.cir/.sp, or an xschem .sch netlisted first) and records nothing, judged against its declared rows or limitsFrom's. record: false runs the declared set without recording. ngspice runs locally when installed, else in TapeLoop's analog image. ${LOGS}`,
+    promptSnippet:
+      "Simulate the declared analog testbenches with ngspice and judge them against the spec's limits",
+    promptGuidelines: [
+      "Use tt_analog_sim without testbench for stage evidence; name a testbench (or pass record: false) for diagnosis and throwaway testbenches, which record nothing.",
+    ],
     parameters: Type.Object({
-      testbench: Type.String({
-        description: "Project-relative testbench: .sch, .spice, .cir or .sp",
-      }),
+      testbench: Type.Optional(
+        Type.String({
+          description:
+            "One project-relative testbench to run without recording (.sch, .spice, .cir or .sp). Omit to run every testbench declared for the stage in docs/spec.md.",
+        }),
+      ),
       stage: Type.Optional(
         Type.Unsafe<"simulation" | "post-layout-sim">({
           type: "string",
           enum: ["simulation", "post-layout-sim"],
-          description: "Which stage this run is evidence for (default simulation)",
+          description: "Which stage's declared testbenches and limits apply (default simulation)",
+        }),
+      ),
+      limitsFrom: Type.Optional(
+        Type.String({
+          description:
+            "With testbench: judge it against this declared testbench's limits (for a shrunk copy).",
+        }),
+      ),
+      record: Type.Optional(
+        Type.Boolean({
+          description:
+            "Without testbench: false runs the declared testbenches without recording the stage (default true).",
         }),
       ),
     }),
     executionMode: "sequential",
     async execute(_id, params, signal, onUpdate, ctx) {
-      const p = params as { testbench: string; stage?: "simulation" | "post-layout-sim" };
-      const stage = p.stage ?? "simulation";
+      const p = params as {
+        testbench?: string;
+        stage?: SimStage;
+        limitsFrom?: string;
+        record?: boolean;
+      };
+      const opts = {
+        stage: p.stage ?? "simulation",
+        ...(p.testbench ? { testbench: p.testbench } : {}),
+        ...(p.limitsFrom ? { limitsFrom: p.limitsFrom } : {}),
+        ...(p.record === undefined ? {} : { record: p.record }),
+      } satisfies AnalogSimOptions;
+      const root = deps.model.status(ctx.cwd).identity.root;
+      const plan = planAnalogSim(root, opts);
       return runChipTool(
         {
           name: "tt_analog_sim",
-          stage,
+          // Only a run of every declared testbench is stage evidence (ADR 0004, Amendments).
+          ...(plan.record && !plan.blocked ? { stage: opts.stage } : {}),
           kind: "analog",
-          run: (tctx) => analogSim(tctx, { testbench: p.testbench, stage }),
+          run: (tctx) => analogSim(tctx, opts, plan),
         },
         deps,
         ctx,

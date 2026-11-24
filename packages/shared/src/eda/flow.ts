@@ -5,6 +5,7 @@
  */
 import { join } from "node:path";
 import type { Template } from "../templates.js";
+import type { AnalogRunner, ContainerTool } from "./analog-container.js";
 import {
   runStep,
   type StepOptions,
@@ -30,6 +31,8 @@ export interface ToolContext {
   exec?: StepRunner;
   /** Where cocotb tests run (eda/sim.ts). Local when omitted. */
   simulator?: Simulator;
+  /** Where Magic, netgen and ngspice run (eda/analog-container.ts). Local when omitted. */
+  analog?: Partial<Record<ContainerTool, AnalogRunner>>;
   now?: () => Date;
 }
 
@@ -71,6 +74,11 @@ export interface ToolResult<S = unknown> {
   exitCode: number;
   steps: StepRecord[];
   summary: S;
+  /**
+   * The run finished but nothing judged it (an analog simulation with no declared limits): recorded
+   * as "ran, not judged", which never passes a stage and is not a failure.
+   */
+  unjudged?: boolean;
 }
 
 export function cite(path: string, line: number): Cite {

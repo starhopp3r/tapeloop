@@ -12,14 +12,20 @@
  * - tt_analog_drc: Magic DRC with the PDK's magicrc (style drc(full), as precheck's Magic DRC).
  * - tt_analog_lvs: Magic extraction, an xschem (or given SPICE) netlist, then netgen with the PDK's
  *   setup file.
- * - tt_analog_sim: ngspice in batch mode on a testbench (.spice/.cir, or an xschem .sch netlisted
- *   first).
+ * - tt_analog_sim: ngspice in batch mode on the testbenches declared in docs/spec.md's Verification
+ *   table, each measurement judged against its limits there (eda/limits.ts); or on one named
+ *   testbench, recording nothing.
+ *
+ * Magic, netgen and ngspice run locally when installed and otherwise in TapeLoop's analog image
+ * (eda/analog-container.ts); xschem only ever runs locally.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { sourceProblems } from "../project/checks.js";
 import { projectFiles } from "../project/fingerprint.js";
 import { parseInfoYaml, validateInfoYaml } from "../project/info.js";
+import { defaultRunner } from "../project/run.js";
+import { analogArgv, type ContainerTool } from "./analog-container.js";
 import {
   type CitedMessage,
   cite,
@@ -29,6 +35,17 @@ import {
   type ToolContext,
   type ToolResult,
 } from "./flow.js";
+import {
+  type Judgement,
+  judgeRow,
+  type LimitRow,
+  nothingDeclaredMessage,
+  overallVerdict,
+  parseSimLimits,
+  type SimStage,
+  type SimVerdict,
+  SPEC_PATH,
+} from "./limits.js";
 import {
   type DefPin,
   type DefTemplate,
@@ -42,6 +59,7 @@ import {
 } from "./parsers/layout.js";
 import { lines } from "./parsers/librelane.js";
 import { parseMagicDrc, parseNetgenLvs, parseNgspice } from "./parsers/results.js";
+import type { StepResult } from "./process.js";
 import { projectPath } from "./runs.js";
 
 /** Spec rules for sky130A, quoted from https://tinytapeout.com/specs/analog/ (read 2026-11-24). */
@@ -397,6 +415,61 @@ export function findLyp(pdkRoot: string, pdk: string): string | undefined {
   return f ? join(dir, f) : undefined;
 }
 
+/**
+ * Runs a magic, netgen or ngspice step with the runner chosen for it: locally with `vars` added to
+ * the tool environment, or in the analog image with `vars`, PDK_ROOT and PDK passed in.
+ */
+async function toolStep(
+  ctx: ToolContext,
+  steps: StepRecord[],
+  tool: ContainerTool,
+  name: string,
+  label: string,
+  argv: string[],
+  opts: { cwd: string; vars?: Record<string, string>; onLine?: (l: string) => void },
+): Promise<StepResult> {
+  const runner = ctx.analog?.[tool];
+  const vars = opts.vars ?? {};
+  if (runner?.mode === "docker") {
+    const container = `tapeloop-${tool}-${ctx.run.stamp}-${process.pid}`;
+    const res = await step(
+      ctx,
+      steps,
+      name,
+      `${label} (in ${runner.image})`,
+      analogArgv(runner, argv, {
+        name: container,
+        cwd: opts.cwd,
+        root: ctx.root,
+        env: { PDK_ROOT: ctx.env.pdkRoot, PDK: ctx.env.pdk, ...vars },
+      }),
+      { cwd: opts.cwd, ...(opts.onLine ? { onLine: opts.onLine } : {}) },
+    );
+    if (res.cancelled)
+      await defaultRunner("docker", ["rm", "-f", container], { timeoutMs: 30_000 }).catch(
+        () => undefined,
+      );
+    return res;
+  }
+  return step(ctx, steps, name, label, argv, {
+    cwd: opts.cwd,
+    env: { ...ctx.env.env, ...vars },
+    ...(opts.onLine ? { onLine: opts.onLine } : {}),
+  });
+}
+
+/** Where a tool ran, for summaries. */
+function runnerOf(ctx: ToolContext, tool: ContainerTool): string {
+  const r = ctx.analog?.[tool];
+  return r?.mode === "docker" ? `container ${r.image}` : "local";
+}
+
+/** xschem needs a window, so it is never in the analog image (ADR 0004, Amendments). */
+const NO_XSCHEM_LVS =
+  "xschem is not installed. It needs a window, so TapeLoop never runs it in a container: install it yourself, or pass a SPICE netlist of the schematic as `schematic`.";
+const NO_XSCHEM_SIM =
+  "xschem is not installed. It needs a window, so TapeLoop never runs it in a container: install it yourself, or write the testbench as a SPICE file (sim/*.spice).";
+
 function magicrc(ctx: ToolContext): string {
   return join(ctx.env.pdkRoot, ctx.env.pdk, "libs.tech", "magic", `${ctx.env.pdk}.magicrc`);
 }
@@ -446,6 +519,8 @@ quit -noprompt
 export interface DrcSummary {
   stage: "drc";
   passed: boolean;
+  /** Where Magic ran: "local" or "container <image>". */
+  runner?: string;
   count?: number;
   rules: CitedMessage[];
   report?: string;
@@ -501,15 +576,16 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
   const where = useGds
     ? { TL_GDS: join(ctx.root, gds) }
     : { TL_MAGDIR: join(ctx.root, f.magicDir as string) };
-  const res = await step(
+  const res = await toolStep(
     ctx,
     steps,
+    "magic",
     "magic-drc",
     `Magic DRC on ${f.top}`,
     ["magic", "-dnull", "-noconsole", "-rcfile", rc, script],
     {
       cwd: ctx.run.dir,
-      env: { ...ctx.env.env, TL_CELL: f.top, TL_REPORT: report, ...where },
+      vars: { TL_CELL: f.top, TL_REPORT: report, ...where },
       onLine: (l) => {
         if (/^Loading|^Reading|^Processing/.test(l)) ctx.progress?.(`DRC: ${l.slice(0, 100)}`);
       },
@@ -537,6 +613,7 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
   const summary: DrcSummary = {
     stage: "drc",
     passed,
+    runner: runnerOf(ctx, "magic"),
     ...(r.count === undefined ? {} : { count: r.count }),
     rules: r.rules
       .slice(0, 15)
@@ -582,6 +659,8 @@ quit -noprompt
 export interface LvsSummary {
   stage: "lvs";
   passed: boolean;
+  /** Where Magic and netgen ran. */
+  runner?: string;
   result?: string;
   report?: string;
   problems: CitedMessage[];
@@ -616,16 +695,16 @@ export async function analogLvs(
   const out = ctx.run.dir;
 
   writeFileSync(join(out, "extract.tcl"), MAGIC_EXTRACT_TCL);
-  const ex = await step(
+  const ex = await toolStep(
     ctx,
     steps,
+    "magic",
     "magic-extract",
     `Extract ${f.top} with Magic`,
     ["magic", "-dnull", "-noconsole", "-rcfile", rc, join(out, "extract.tcl")],
     {
       cwd: out,
-      env: {
-        ...ctx.env.env,
+      vars: {
         TL_CELL: f.top,
         ...(useGds
           ? { TL_GDS: join(ctx.root, gds) }
@@ -666,6 +745,7 @@ export async function analogLvs(
       { cwd },
     );
     schematic = join(out, `${f.top}.schematic.spice`);
+    if (xs.code === 127) return fail(NO_XSCHEM_LVS);
     if (!existsSync(schematic))
       return fail(stepFailure(ctx, xs, "xschem netlisting").message, xs.cancelled);
   } else {
@@ -680,9 +760,10 @@ export async function analogLvs(
     `${ctx.env.pdk}_setup.tcl`,
   );
   const report = join(out, "lvs.netgen.rpt");
-  const ng = await step(
+  const ng = await toolStep(
     ctx,
     steps,
+    "netgen",
     "netgen-lvs",
     "Compare with netgen",
     ["netgen", "-batch", "lvs", `${layout} ${f.top}`, `${schematic} ${f.top}`, setup, report],
@@ -694,6 +775,7 @@ export async function analogLvs(
   const summary: LvsSummary = {
     stage: "lvs",
     passed: r.matched,
+    runner: `magic ${runnerOf(ctx, "magic")}, netgen ${runnerOf(ctx, "netgen")}`,
     ...(r.result ? { result: r.result } : {}),
     report: rel,
     problems: r.problems.slice(0, 15).map((p) => ({ message: p.message, at: cite(rel, p.line) })),
@@ -711,9 +793,42 @@ export async function analogLvs(
   );
 }
 
+/** One testbench's ngspice run. */
+export interface TestbenchRun {
+  testbench: string;
+  /** The netlist ngspice ran: the testbench, or xschem's netlist of a .sch. */
+  netlist: string;
+  /** False when ngspice did not finish cleanly. */
+  ran: boolean;
+  errors: CitedMessage[];
+  warnings: CitedMessage[];
+  /** Every .meas result ngspice printed, by its (lower-case) name. */
+  measurements: Record<string, string>;
+  log?: string;
+}
+
 export interface SimSummary {
-  stage: "simulation" | "post-layout-sim";
+  stage: SimStage;
   passed: boolean;
+  /**
+   * "passed": every declared limit holds; "failed": a measurement is outside its limits or missing,
+   * or ngspice failed; "not judged": no limits were declared for what ran.
+   */
+  verdict: SimVerdict;
+  /** True when this run is the stage's evidence (all declared testbenches, `record` not false). */
+  recorded: boolean;
+  /** Why the run is not evidence, when it is not. */
+  notRecorded?: string;
+  /** Each measurement against its limits from docs/spec.md, with the row it came from. */
+  judgements: Judgement[];
+  /** Measurements ngspice printed that no limits row names. */
+  unjudged: string[];
+  testbenches: TestbenchRun[];
+  /** Where ngspice ran: "local" or "container <image>". */
+  runner: string;
+  /** The PDK's ngspice model library, to include from a testbench (`.lib <path> tt`). */
+  models?: string;
+  /** Kept for the first testbench, as before. */
   netlist: string;
   errors: CitedMessage[];
   warnings: CitedMessage[];
@@ -721,31 +836,119 @@ export interface SimSummary {
   log?: string;
 }
 
-/** tt_analog_sim: ngspice in batch mode on a testbench (.sch netlisted with xschem first). */
-export async function analogSim(
+export interface AnalogSimOptions {
+  stage: SimStage;
+  /**
+   * The testbenches to run. Omitted: every testbench declared for the stage in docs/spec.md, and
+   * the run is the stage's evidence unless `record` is false.
+   */
+  testbench?: string;
+  /** Judge a named testbench (a shrunk copy) against this declared testbench's limits. */
+  limitsFrom?: string;
+  /** Whether a run of the declared testbenches records the stage (default true). */
+  record?: boolean;
+}
+
+/** Which testbenches a call runs, which limits judge them, and whether it is stage evidence. */
+export interface SimPlan {
+  testbenches: string[];
+  rows: LimitRow[];
+  record: boolean;
+  /** Why the run records nothing, when it does not. */
+  notRecorded?: string;
+  /** Set when the call cannot run at all: what is wrong and what to do. */
+  blocked?: string;
+}
+
+/**
+ * Plans a tt_analog_sim call from docs/spec.md's limits table (ADR 0004, Amendments, 2026-11-25).
+ * Only a run of every testbench declared for the stage records evidence; a named testbench is a
+ * narrowed run, like tt_test with `tests`, and records nothing.
+ */
+export function planAnalogSim(root: string, opts: AnalogSimOptions): SimPlan {
+  const specPath = join(root, SPEC_PATH);
+  const limits = existsSync(specPath)
+    ? parseSimLimits(readFileSync(specPath, "utf8"))
+    : { table: false, rows: [], problems: [] };
+  const forStage = limits.rows.filter((r) => r.stage === opts.stage);
+  const tb = opts.testbench?.replace(/^@/, "").replace(/^\.\//, "");
+  if (tb) {
+    const from = opts.limitsFrom?.replace(/^@/, "").replace(/^\.\//, "");
+    const rows = forStage.filter((r) => r.testbench === (from ?? tb));
+    if (from && rows.length === 0) {
+      return {
+        testbenches: [tb],
+        rows: [],
+        record: false,
+        blocked: `${from} has no limits declared for ${opts.stage} in ${SPEC_PATH}, so limitsFrom cannot judge ${tb} against it.`,
+      };
+    }
+    const declared = new Set(forStage.map((r) => r.testbench));
+    return {
+      testbenches: [tb],
+      rows: rows.map((r) => ({ ...r, testbench: tb })),
+      record: false,
+      notRecorded: declared.has(tb)
+        ? "a named testbench is a narrowed run; run without `testbench` to record the stage"
+        : `${tb} is not declared for ${opts.stage} in ${SPEC_PATH}`,
+    };
+  }
+  if (limits.problems.length > 0) {
+    return {
+      testbenches: [],
+      rows: [],
+      record: false,
+      blocked: `The limits table in ${SPEC_PATH} has problems, so the declared testbenches are not certain: ${limits.problems
+        .map((p) => `${p.line ? `line ${p.line}: ` : ""}${p.message}`)
+        .join(" ")}`,
+    };
+  }
+  const testbenches = [...new Set(forStage.map((r) => r.testbench))];
+  if (testbenches.length === 0) {
+    return { testbenches: [], rows: [], record: false, blocked: nothingDeclared(opts.stage) };
+  }
+  const record = opts.record !== false;
+  return {
+    testbenches,
+    rows: forStage,
+    record,
+    ...(record ? {} : { notRecorded: "record is false" }),
+  };
+}
+
+function nothingDeclared(stage: SimStage): string {
+  return nothingDeclaredMessage(stage);
+}
+
+/**
+ * The PDK's ngspice settings: open_pdks ships `libs.tech/ngspice/spinit`, meant to be used as a
+ * `.spiceinit`. TapeLoop copies it into the run directory and points ngspice there with
+ * SPICE_USERINIT_DIR, unless the testbench's directory has its own `.spiceinit`.
+ */
+function spiceInit(ctx: ToolContext, tbDir: string): Record<string, string> {
+  if (existsSync(join(tbDir, ".spiceinit"))) return {};
+  const spinit = join(ctx.env.pdkRoot, ctx.env.pdk, "libs.tech", "ngspice", "spinit");
+  if (!existsSync(spinit)) return {};
+  copyFileSync(spinit, join(ctx.run.dir, ".spiceinit"));
+  return { SPICE_USERINIT_DIR: ctx.run.dir };
+}
+
+async function runTestbench(
   ctx: ToolContext,
-  opts: { testbench: string; stage: "simulation" | "post-layout-sim" },
-): Promise<ToolResult<SimSummary>> {
-  const steps: StepRecord[] = [];
-  const tb = opts.testbench.replace(/^@/, "");
-  const fail = (message: string, cancelled = false): ToolResult<SimSummary> =>
-    analogResult(
-      ctx,
-      "tt_analog_sim",
-      steps,
-      false,
-      cancelled,
-      `simulation did not run: ${message}`,
-      {
-        stage: opts.stage,
-        passed: false,
-        netlist: tb,
-        errors: [{ message }],
-        warnings: [],
-        measurements: {},
-      },
-    );
-  if (!existsSync(join(ctx.root, tb))) return fail(`${tb} does not exist.`);
+  steps: StepRecord[],
+  tb: string,
+  index: number,
+): Promise<TestbenchRun & { cancelled: boolean }> {
+  const failed = (message: string, cancelled = false) => ({
+    testbench: tb,
+    netlist: tb,
+    ran: false,
+    errors: [{ message }],
+    warnings: [],
+    measurements: {},
+    cancelled,
+  });
+  if (!existsSync(join(ctx.root, tb))) return failed(`${tb} does not exist.`);
   let netlist = join(ctx.root, tb);
   if (tb.endsWith(".sch")) {
     const f = analogFiles(ctx.root);
@@ -759,18 +962,22 @@ export async function analogSim(
       { cwd: f.xschemDir ? join(ctx.root, f.xschemDir) : join(ctx.root, dirname(tb)) },
     );
     netlist = join(ctx.run.dir, name);
+    if (xs.code === 127) return failed(NO_XSCHEM_SIM);
     if (!existsSync(netlist))
-      return fail(stepFailure(ctx, xs, "xschem netlisting").message, xs.cancelled);
+      return failed(stepFailure(ctx, xs, "xschem netlisting").message, xs.cancelled);
   }
-  const log = join(ctx.run.dir, "ngspice.log");
-  const res = await step(
+  const tbDir = dirname(join(ctx.root, tb));
+  const log = join(ctx.run.dir, index === 0 ? "ngspice.log" : `ngspice-${index + 1}.log`);
+  const res = await toolStep(
     ctx,
     steps,
+    "ngspice",
     "ngspice",
     `ngspice ${basename(netlist)}`,
     ["ngspice", "-b", "-o", log, netlist],
     {
-      cwd: dirname(join(ctx.root, tb)),
+      cwd: tbDir,
+      vars: spiceInit(ctx, tbDir),
       onLine: (l) => {
         if (/^Doing analysis|^ Reference value|^No\. of Data/.test(l))
           ctx.progress?.(`ngspice: ${l.trim().slice(0, 100)}`);
@@ -782,26 +989,129 @@ export async function analogSim(
     : lines(readFileSync(res.log, "utf8")).join("\n");
   const rel = existsSync(log) ? projectPath(ctx.root, log) : projectPath(ctx.root, res.log);
   const r = parseNgspice(text);
-  const passed = res.code === 0 && r.errors.length === 0;
-  const summary: SimSummary = {
-    stage: opts.stage,
-    passed,
+  const ran = res.code === 0 && r.errors.length === 0;
+  const errors: CitedMessage[] = r.errors
+    .slice(0, 10)
+    .map((e) => ({ message: e.message, at: cite(rel, e.line) }));
+  if (!ran && errors.length === 0) errors.push(stepFailure(ctx, res, "ngspice"));
+  return {
+    testbench: tb,
     netlist: projectPath(ctx.root, netlist),
-    errors: r.errors.slice(0, 10).map((e) => ({ message: e.message, at: cite(rel, e.line) })),
+    ran,
+    errors,
     warnings: r.warnings.slice(0, 10).map((e) => ({ message: e.message, at: cite(rel, e.line) })),
     measurements: r.measurements,
     log: rel,
+    cancelled: res.cancelled,
   };
-  if (!passed && summary.errors.length === 0) summary.errors.push(stepFailure(ctx, res, "ngspice"));
-  return analogResult(
-    ctx,
-    "tt_analog_sim",
-    steps,
-    passed,
-    res.cancelled,
-    passed
-      ? `${opts.stage} ran: ${Object.keys(r.measurements).length} measurements`
-      : `${opts.stage} failed: ${summary.errors[0]?.message ?? ""}`,
-    summary,
+}
+
+function limitText(j: Judgement): string {
+  const unit = j.unit ? ` ${j.unit}` : "";
+  if (j.min !== undefined && j.max !== undefined) return `${j.min} to ${j.max}${unit}`;
+  if (j.min !== undefined) return `at least ${j.min}${unit}`;
+  if (j.max !== undefined) return `at most ${j.max}${unit}`;
+  return "no limits";
+}
+
+/**
+ * tt_analog_sim: ngspice in batch mode on each planned testbench (a .sch is netlisted with xschem
+ * first), every measurement judged against its declared limits.
+ */
+export async function analogSim(
+  ctx: ToolContext,
+  opts: AnalogSimOptions,
+  plan: SimPlan = planAnalogSim(ctx.root, opts),
+): Promise<ToolResult<SimSummary>> {
+  const steps: StepRecord[] = [];
+  const models = join(ctx.env.pdkRoot, ctx.env.pdk, "libs.tech", "ngspice", "sky130.lib.spice");
+  const base = {
+    stage: opts.stage,
+    recorded: plan.record,
+    ...(plan.notRecorded ? { notRecorded: plan.notRecorded } : {}),
+    runner: runnerOf(ctx, "ngspice"),
+    ...(existsSync(models) ? { models } : {}),
+  };
+  if (plan.blocked) {
+    return analogResult(ctx, "tt_analog_sim", steps, false, false, plan.blocked, {
+      ...base,
+      recorded: false,
+      passed: false,
+      verdict: "not judged",
+      judgements: [],
+      unjudged: [],
+      testbenches: [],
+      netlist: opts.testbench ?? "",
+      errors: [{ message: plan.blocked }],
+      warnings: [],
+      measurements: {},
+    });
+  }
+  const runs: TestbenchRun[] = [];
+  let cancelled = false;
+  for (const [i, tb] of plan.testbenches.entries()) {
+    const r = await runTestbench(ctx, steps, tb, i);
+    const { cancelled: c, ...run } = r;
+    runs.push(run);
+    if (c) {
+      cancelled = true;
+      break;
+    }
+  }
+  const judgements: Judgement[] = [];
+  for (const row of plan.rows) {
+    const run = runs.find((r) => r.testbench === row.testbench);
+    if (run) judgements.push(judgeRow(row, run.measurements));
+  }
+  const named = new Set(plan.rows.map((r) => `${r.testbench}\0${r.measurement.toLowerCase()}`));
+  const unjudged = runs.flatMap((r) =>
+    Object.keys(r.measurements)
+      .filter((m) => !named.has(`${r.testbench}\0${m.toLowerCase()}`))
+      .map((m) => (runs.length > 1 ? `${r.testbench}: ${m}` : m)),
   );
+  const allRan = runs.length === plan.testbenches.length && runs.every((r) => r.ran);
+  const verdict: SimVerdict = allRan ? overallVerdict(judgements) : "failed";
+  const passed = verdict === "passed";
+  const first = runs[0];
+  const summary: SimSummary = {
+    ...base,
+    passed,
+    verdict,
+    judgements,
+    unjudged,
+    testbenches: runs,
+    netlist: first?.netlist ?? "",
+    errors: runs.flatMap((r) => r.errors).slice(0, 10),
+    warnings: runs.flatMap((r) => r.warnings).slice(0, 10),
+    measurements: first?.measurements ?? {},
+    ...(first?.log ? { log: first.log } : {}),
+  };
+  const what =
+    plan.testbenches.length === 1 ? plan.testbenches[0] : `${plan.testbenches.length} testbenches`;
+  let headline: string;
+  if (!allRan) {
+    headline = `${opts.stage} failed: ${summary.errors[0]?.message ?? "ngspice did not finish"}`;
+  } else if (verdict === "failed") {
+    const bad = judgements.filter((j) => j.verdict === "outside" || j.verdict === "missing");
+    headline = `${opts.stage} failed: ${bad
+      .slice(0, 3)
+      .map((j) =>
+        j.verdict === "missing"
+          ? `${j.measurement} was not measured`
+          : `${j.measurement} = ${j.printed} outside ${limitText(j)}`,
+      )
+      .join("; ")}${bad.length > 3 ? `; ${bad.length - 3} more` : ""}`;
+  } else if (verdict === "passed") {
+    headline = `${opts.stage} passed: ${judgements.length} measurement${judgements.length === 1 ? "" : "s"} inside ${SPEC_PATH}'s limits (${what})`;
+  } else {
+    const open = judgements.filter((j) => j.verdict === "not judged").map((j) => j.measurement);
+    headline = `${opts.stage} ran, not judged: ${
+      plan.rows.length === 0
+        ? `no limits declared for ${what} in ${SPEC_PATH}`
+        : `${open.join(", ")} ${open.length === 1 ? "has" : "have"} no limits in ${SPEC_PATH}`
+    }`;
+  }
+  if (!plan.record && plan.notRecorded) headline += ` (not recorded: ${plan.notRecorded})`;
+  const result = analogResult(ctx, "tt_analog_sim", steps, passed, cancelled, headline, summary);
+  return allRan && verdict === "not judged" && !cancelled ? { ...result, unjudged: true } : result;
 }

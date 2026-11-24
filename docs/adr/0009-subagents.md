@@ -57,3 +57,23 @@ With the logged-in provider (`openai-codex`, `gpt-6.2-sol`) over RPC, on `~/tape
 - **Two implementers in parallel.** One `subagent` call with two tasks (a code-254 test in `test/test.py`; a code-2 test in a new `test/test_code2.py`, added to `COCOTB_TEST_MODULES`), `allow: ["git-commit"]`, concurrency 2. Both started at 13:29:07 and ran 47 s and 61 s, so they overlapped. Each ran `tt_test`, showed its new test could fail by changing the expectation and running only that test (`tests`, recorded as not evidence), restored it, ran `tt_lint` through the linked `tt/` (0 warnings), and committed in its working copy (147k and 233k tokens in, $0.09 and $0.11). The parent integrated each with `git merge --squash <branch> && git commit` in one command: **two guard dialogs, one per commit**, listing `M test/test.py`, then `M test/Makefile` and `A test/test_code2.py`. No question was asked.
 - **Only the parent wrote state.json.** Across the run the file changed once, during the parent's own `tt_test` after integrating (`rtl-test passed: 7 tests`); its rtl-test record is the only changed one. The sub-agents' four test runs and two lint runs recorded nothing.
 - `cleanup` removed both working copies and branches; `git worktree list` shows only the main tree.
+
+## Amendments
+
+### 2026-11-24: sub-agent usage in the footer, and a cheaper reviewer
+
+The owner found sub-agent cost not visible enough and the light reviewer's 262k input tokens too many for a small design.
+
+- **Usage for the session.** The footer shows `sub-agents ↑in ↓out $cost` beside the session's own `↑in ↓out`, counted the same way (input not read from the cache), and keeps it when the line is short until only the model is left (ADR 0006's footer). Finished runs are summed from the session's `subagent` tool results, whose details keep each task's usage, so the figure survives a resume; runs in progress are announced on `pi.events` (`tapeloop:subagents-running`). The progress line and the result now split input into new and cached: "12 turns · 50k in + 212k cached · 3.3k out · $0.15".
+- **Where the reviewer's tokens went** (the live check's event log): 50k tokens of new input over 12 turns, and 212k of the same context re-read from the cache each turn as it grew to 33k. The new input included a full `git diff` of a project whose files were mostly new (20k characters), read again file by file; three `tt_status` calls; SETTINGS.md and the settings file, though the task named the process; and six turns tracing harden warnings through `runs/wokwi/`, the netlist and step logs that the run summary already cited with the net names.
+- **Cut**, in design-review and the reviewer role: capture the change with `git diff --stat` and read each changed file once (diff only files that existed at the base); `tt_status` once; the task names the process; explain warnings from `run.json`'s cited lines and details, opening a step log only when they name nothing, never searching `runs/` or the netlist; and ask for every read already known in one turn, because each turn re-sends all that was read.
+- **Same change, before and after** (light process, `/skill:design-review` from `HEAD~1` on a copy of the PWM project at `06e39c6` with its flow state of that time; `gpt-6.2-sol`; transcripts `~/tapeloop-live/transcripts/2026-11-24-reviewer-tokens-*`):
+
+| Run | Turns | New input | Cached | Input + cached | Output | Cost |
+|---|---|---|---|---|---|---|
+| Live check (before the parent fix) | 12 | 50k | 212k | 262k | 3.3k | $0.154 |
+| Before the cut | 10 | 50k | 151k | 202k | 3.4k | $0.150 |
+| After the cut, run 1 | 5 | 55k | 45k | 101k | 2.6k | $0.141 |
+| After the cut, run 2 | 6 | 23k | 83k | 106k | 2.7k | $0.081 |
+
+  A third run after the cut ended on a network error (`getaddrinfo ENOTFOUND chatgpt.com`) and is left out. Every run gave each check an outcome and found the same Spec violation (the code-0 frame is sampled before phase 0). The run before the cut also reported the two floating nets as unexplained; the first run after it traced them to `VPWR` and `VGND` from the summary's details. The cost cut is uneven because cached input is cheaper: fewer turns cut the cached re-reads by half or more, while new input depends on how much the reviewer reads.

@@ -55,6 +55,21 @@ import { correctClaims, findClaims } from "./claims.ts";
 import { FIXED_SECTION, fixedPrompt, PROJECT_SECTION, projectPrompt } from "./prompt.ts";
 
 export const ALLOW_FLAG = "tapeloop-allow";
+
+/**
+ * Gates whose dialog offers a third choice, to allow that kind of action for the rest of the
+ * current run (ADR 0007, Amendments). Never pushes, visibility changes or anything else.
+ */
+export const RUN_SCOPED_GATES: Readonly<Record<string, string>> = {
+  "git-commit": "Allow commits for the rest of this run",
+  "gh-write": "Allow GitHub writes for the rest of this run",
+};
+export const DIALOG_TITLE = "TapeLoop guard: allow this?";
+
+/** A command that may change a repository's visibility: never allowed for the rest of a run. */
+export function changesVisibility(command: string): boolean {
+  return /--visibility\b|\b(visibility|private)=/.test(command);
+}
 export const EVIDENCE_MESSAGE = "tapeloop-evidence";
 
 export interface GuardDeps {
@@ -209,6 +224,9 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       : process.env.TAPELOOP_SUBAGENT_LOG_DIR || undefined;
   const skipParentLogs = subagent !== undefined && logDir ? realPath(resolve(logDir)) : undefined;
   let allow: AllowList | undefined;
+  // Kinds of action the user allowed for the rest of the current run; cleared when a run starts
+  // and when it settles.
+  const runAllowed = new Set<string>();
   const pending = new Map<string, Snapshot>();
   const evidenceWrites = new Map<string, number>();
   let toolsRunning = 0;
@@ -315,6 +333,14 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       else process.stderr.write(`${note}\n`);
       return undefined;
     }
+    const visibility = changesVisibility(subject);
+    if (!visibility && ids.every((id) => runAllowed.has(id))) {
+      ctx.ui.notify(
+        `Guard: allowed for the rest of this run (${ids.join(", ")}): ${subject}`,
+        "info",
+      );
+      return undefined;
+    }
     if (!ctx.hasUI) {
       const extra =
         list.errors.length > 0
@@ -331,18 +357,23 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
         ].join("\n"),
       };
     }
-    const ok = await ctx.ui.confirm(
-      "TapeLoop guard: allow this?",
-      [
-        subject,
-        "",
-        ...(details.length > 0 ? [...details, ""] : []),
-        ...findings.map((f) => `• ${f.reason} (${f.detail}) [${f.id}]`),
-        "",
-        "The agent proposed this. The guard is a safety net, not a security boundary.",
-      ].join("\n"),
-    );
-    if (ok) return undefined;
+    const body = [
+      subject,
+      "",
+      ...(details.length > 0 ? [...details, ""] : []),
+      ...findings.map((f) => `• ${f.reason} (${f.detail}) [${f.id}]`),
+      "",
+      "The agent proposed this. The guard is a safety net, not a security boundary.",
+    ].join("\n");
+    // One kind of action that may be allowed for the rest of the run: three choices.
+    const scoped = ids.length === 1 && !visibility ? RUN_SCOPED_GATES[ids[0] as string] : undefined;
+    if (scoped !== undefined && (ctx.mode === "tui" || ctx.mode === "rpc")) {
+      const choice = await ctx.ui.select(`${DIALOG_TITLE}\n\n${body}`, ["Allow", scoped, "Block"]);
+      if (choice === scoped) runAllowed.add(ids[0] as string);
+      if (choice === "Allow" || choice === scoped) return undefined;
+    } else if (await ctx.ui.confirm(DIALOG_TITLE, body)) {
+      return undefined;
+    }
     return {
       block: true,
       reason: ["TapeLoop guard: the user declined this.", ...findings.map(line)].join("\n"),
@@ -356,8 +387,12 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     return isAbsolute(p) ? p : resolve(ctx.cwd, p);
   }
 
+  pi.on("agent_start", () => runAllowed.clear());
+  pi.on("agent_settled", () => runAllowed.clear());
+
   pi.on("session_start", async (_event, ctx) => {
     allow = undefined;
+    runAllowed.clear();
     const list = allowList();
     if (list.errors.length > 0) {
       const message = `tapeloop guard: --${ALLOW_FLAG} refused, so nothing is allowed without asking: ${list.errors.join(" ")}`;

@@ -75,6 +75,10 @@ Before the agent's shell runs any of these, the guard asks you. Each has an id, 
 
 **How commands are read.** The guard parses the command (`packages/shared/src/guard/shell.ts`): lists (`;`, `&&`, `||`, `&`), pipes, subshells `( … )`, groups `{ …; }`, `$( … )`, backticks, `<( … )`, here-documents fed to a shell (`bash <<EOF`), `cd` and `pushd` (so `cd /etc && rm passwd` is outside), simple variable assignments (`D=/opt; rm -rf $D`), `~` and `$HOME`, loops and `case` branches. It unwraps `sudo`, `doas`, `env`, `nice`, `nohup`, `time`, `timeout`, `command`, `exec`, `stdbuf`, `ionice`, `caffeinate`, `xargs`, `watch`, `eval`, `bash -c`/`sh -c`/`zsh -c`, and `find -exec`. It follows `git -C <dir>` and `source <venv>/bin/activate`.
 
+### Allowing commits or GitHub writes for the rest of a run
+
+A dialog for a commit (`git-commit`) or a GitHub write (`gh-write`) alone has a third choice beside Allow and Block: **allow this kind of action for the rest of the run**. A run is one answer from TapeLoop to your message: it ends when the agent settles, and the next message asks again. The choice covers only that one kind (commits, or GitHub writes), never a push, a force push, a visibility change, a protected path or anything else; a command that also does one of those gets the ordinary yes/no dialog. TapeLoop says each time it lets one through under the choice. It exists only where someone answers dialogs (the TUI and RPC); print and JSON modes have no dialog, and there the allow-list below is the only way.
+
 ### Print, JSON and RPC modes, and the allow-list
 
 In print (`-p`) and JSON (`--mode json`) modes nobody can answer a dialog. **Every action that would ask is blocked there**, and the model is told why and which flag would permit it. In RPC mode the dialog goes to the RPC client, as Pi's other dialogs do.

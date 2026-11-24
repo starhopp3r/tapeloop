@@ -85,3 +85,14 @@ The sub-agent design (ADR 0009) integrates each sub-agent's work with a squash m
 - **Sub-agent mode** (`TAPELOOP_SUBAGENT`): the tools only the parent runs are blocked; the allow-list grants a sub-agent `git-commit` at most, and only an editing role; a working copy under `<main>/.tapeloop/worktrees/` gets the main project as `mainProject`, and any write or delete landing there is blocked (`working-copy`) with the main project's matching rule named; read-only roles get `readOnly`, which blocks project writes and deletes and every git command that does not only read.
 - **Symbolic links.** Paths were already resolved through existing links before matching (`resolveReal` in `targets.ts`). A test now covers the case ADR 0009 creates: `tt/` linked into a working copy is blocked as `tt-tools` from the main session and as `working-copy` naming `tt-tools` from a sub-agent.
 - The gaps in `docs/security.md` apply unchanged; read-only roles are documented as resting on them.
+
+### 2026-11-25: allow commits or GitHub writes for the rest of a run
+
+Batch B's `implement-spec` and `triage` can ask the same kind of confirmation several times in one run (a commit per checklist item, a `gh` write per issue). The owner decided (ADR 0008, Amendments, 2026-11-25, third revision):
+
+- A dialog whose findings are all `git-commit`, or all `gh-write`, offers three choices: Allow, "Allow commits (GitHub writes) for the rest of this run", and Block. Any other dialog, including one that mixes a commit with a push, stays yes/no.
+- The choice ends with the run: the guard clears it on `agent_start` and `agent_settled`, and on `session_start`. Each action it lets through is reported with a notice.
+- It never covers `git-push`, `git-force-push` or any other id, nor a protected path. A repository visibility change through the shell is a `gh-write` (`gh repo edit --visibility`, or a `gh api` call that sets `visibility` or `private`): it always gets the yes/no dialog and is never let through under the choice (`changesVisibility`).
+- It is offered only in the TUI and RPC (`ctx.mode`); print and JSON modes have no dialog and keep the allow-list as the only grant. Sub-agents run in JSON mode and are unaffected.
+- `docs/security.md` describes it. Tests: the three choices, no second dialog in the same run, a push still asked yes/no, the next run asking again, and the GitHub-write wording.
+

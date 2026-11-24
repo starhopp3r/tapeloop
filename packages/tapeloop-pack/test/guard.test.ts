@@ -87,13 +87,23 @@ interface Ctx {
   hasUI: boolean;
   ui: {
     confirm: (t: string, m: string) => Promise<boolean>;
+    select: (t: string, options: string[]) => Promise<string | undefined>;
     notify: (m: string, l?: string) => void;
   };
-  confirms: { title: string; message: string }[];
+  confirms: { title: string; message: string; options?: string[] }[];
   notes: string[];
 }
 
-function ctxOf(cwd: string, mode: "tui" | "print" | "json" | "rpc", answer = false): Ctx {
+/**
+ * `answer` is the user's reply: true or false to a yes/no dialog; on the guard's three-way dialog
+ * true picks "Allow", false "Block", and "run" the choice that allows it for the rest of the run.
+ * Both kinds of dialog are recorded in `confirms`, the three-way one with its `options`.
+ */
+function ctxOf(
+  cwd: string,
+  mode: "tui" | "print" | "json" | "rpc",
+  answer: boolean | "run" = false,
+): Ctx {
   const confirms: Ctx["confirms"] = [];
   const notes: string[] = [];
   return {
@@ -105,7 +115,12 @@ function ctxOf(cwd: string, mode: "tui" | "print" | "json" | "rpc", answer = fal
     ui: {
       confirm: async (title, message) => {
         confirms.push({ title, message });
-        return answer;
+        return answer === true;
+      },
+      select: async (title, options) => {
+        const [head, ...rest] = title.split("\n\n");
+        confirms.push({ title: head ?? "", message: rest.join("\n\n"), options });
+        return answer === "run" ? options[1] : answer ? options[0] : options[2];
       },
       notify: (m) => notes.push(m),
     },
@@ -351,6 +366,64 @@ describe("the git-commit gate", () => {
     expect(message).toContain("Files to be committed (1):\n  A docs/spec.md");
     expect(message).toContain("Message: Build the PWM");
     expect(message).toContain("[git-commit]");
+  });
+
+  it("offers to allow commits for the rest of the run, which ends with the run", async () => {
+    const dir = repo();
+    const { fire } = harness();
+    const ctx = ctxOf(dir, "tui", "run");
+    const commit = (m: string) => call("bash", { command: `git commit --allow-empty -m '${m}'` });
+    await fire("agent_start", {}, ctx);
+    expect(await fire("tool_call", commit("one"), ctx)).toBeUndefined();
+    expect(ctx.confirms).toHaveLength(1);
+    expect(ctx.confirms[0]?.options).toEqual([
+      "Allow",
+      "Allow commits for the rest of this run",
+      "Block",
+    ]);
+    // The rest of the run: no second dialog, and the user is told.
+    expect(await fire("tool_call", commit("two"), ctx)).toBeUndefined();
+    expect(ctx.confirms).toHaveLength(1);
+    expect(ctx.notes.join(" ")).toContain("allowed for the rest of this run (git-commit)");
+    // It never covers a push: that still gets its own yes/no dialog.
+    await fire("tool_call", call("bash", { command: "git push origin main" }), ctx);
+    expect(ctx.confirms).toHaveLength(2);
+    expect(ctx.confirms[1]?.options).toBeUndefined();
+    expect(ctx.confirms[1]?.message).toContain("[git-push]");
+    // The next run asks again.
+    await fire("agent_settled", { aborted: false }, ctx);
+    await fire("agent_start", {}, ctx);
+    await fire("tool_call", commit("three"), ctx);
+    expect(ctx.confirms).toHaveLength(3);
+  });
+
+  it("offers the third choice for GitHub writes, and only when one kind of action is asked", async () => {
+    const dir = repo();
+    const { fire } = harness();
+    const ctx = ctxOf(dir, "rpc", true);
+    await fire("tool_call", call("bash", { command: "gh issue comment 3 --body ok" }), ctx);
+    expect(ctx.confirms[0]?.options?.[1]).toBe("Allow GitHub writes for the rest of this run");
+    // A visibility change is never covered, even after GitHub writes were allowed for the run.
+    const scoped = ctxOf(dir, "rpc", "run");
+    await fire("tool_call", call("bash", { command: "gh issue comment 4 --body ok" }), scoped);
+    await fire("tool_call", call("bash", { command: "gh issue comment 5 --body ok" }), scoped);
+    expect(scoped.confirms).toHaveLength(1);
+    await fire(
+      "tool_call",
+      call("bash", {
+        command: "gh repo edit --visibility public --accept-visibility-change-consequences",
+      }),
+      scoped,
+    );
+    expect(scoped.confirms).toHaveLength(2);
+    expect(scoped.confirms[1]?.options).toBeUndefined();
+    // A commit and a push in one command: a yes/no dialog, no third choice.
+    await fire(
+      "tool_call",
+      call("bash", { command: "git commit --allow-empty -m x && git push" }),
+      ctx,
+    );
+    expect(ctx.confirms[1]?.options).toBeUndefined();
   });
 
   it("blocks the commit when the user declines", async () => {

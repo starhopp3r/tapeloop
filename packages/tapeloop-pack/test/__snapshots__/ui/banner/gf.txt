@@ -54,7 +54,7 @@
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== fresh · 50 columns · dark/truecolor=5cd3b3c442ff dark/256=dc6c349c263f light/truecolor=9c163e279cb3 light/256=e6969055ef68
+=== fresh · 50 columns · dark/truecolor=f5901be02c37 dark/256=fb1c4321b250 light/truecolor=a1f77531d319 light/256=c5fc4ebdd382
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -65,11 +65,15 @@
 | │ 1 of 9 stages passed · next: RTL design      │
 | ╰──────────────────────────────────────────────╯
 |
-| /dash    dashboard
-| /pins    pin planner
-| /doctor  check the tools
-| /ship    push and watch CI
-=== fresh · 60 columns · dark/truecolor=f6bb273e05dd dark/256=d0a8d1d65ced light/truecolor=ee32e6681c4d light/256=809671b5ad73
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== fresh · 60 columns · dark/truecolor=db8208ffe52c dark/256=145afb8881f2 light/truecolor=a103f3369a3f light/256=b9c4bced10dc
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -80,9 +84,15 @@
 | │ 1 of 9 stages passed · next: RTL design                │
 | ╰────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== fresh · 80 columns · dark/truecolor=429232cd0159 dark/256=227ee0e86091 light/truecolor=12df5e41fc93 light/256=65e9657dfb62
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== fresh · 80 columns · dark/truecolor=34201d77582a dark/256=8758c9c9701e light/truecolor=4964fc4b5555 light/256=d8760597cf18
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -96,9 +106,11 @@
 | │ 1 of 9 stages passed · next: RTL design                      │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== fresh · 100 columns · dark/truecolor=429232cd0159 dark/256=227ee0e86091 light/truecolor=12df5e41fc93 light/256=65e9657dfb62
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== fresh · 100 columns · dark/truecolor=34201d77582a dark/256=8758c9c9701e light/truecolor=4964fc4b5555 light/256=d8760597cf18
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -112,9 +124,11 @@
 | │ 1 of 9 stages passed · next: RTL design                      │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== progress · 50 columns · dark/truecolor=dfda07307393 dark/256=902c841d340f light/truecolor=80f363baab7b light/256=4a2bf4881ce4
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== progress · 50 columns · dark/truecolor=c77bc474e6a2 dark/256=b9e5c8c3299e light/truecolor=57fb24c89aa7 light/256=a2188f074834
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -125,11 +139,15 @@
 | │ 3 of 9 stages passed · next: Harden to GDS … │
 | ╰──────────────────────────────────────────────╯
 |
-| /dash    dashboard
-| /pins    pin planner
-| /doctor  check the tools
-| /ship    push and watch CI
-=== progress · 60 columns · dark/truecolor=82a5d2f59a83 dark/256=9606d44ce9e7 light/truecolor=7fa9ae2a4f2d light/256=15fef0aa8103
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== progress · 60 columns · dark/truecolor=8fc95d566816 dark/256=5271aebc1cca light/truecolor=1e0f5560185a light/256=7e570e4fd2da
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -140,9 +158,15 @@
 | │ 3 of 9 stages passed · next: Harden to GDS (running)   │
 | ╰────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== progress · 80 columns · dark/truecolor=888509683cb5 dark/256=a6d4198a3582 light/truecolor=04cd9d716fd1 light/256=ac99ee191f5b
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== progress · 80 columns · dark/truecolor=7a9423ba8e44 dark/256=5a467a0066e6 light/truecolor=56bd89118e51 light/256=238b48811952
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -156,9 +180,11 @@
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== progress · 100 columns · dark/truecolor=888509683cb5 dark/256=a6d4198a3582 light/truecolor=04cd9d716fd1 light/256=ac99ee191f5b
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== progress · 100 columns · dark/truecolor=7a9423ba8e44 dark/256=5a467a0066e6 light/truecolor=56bd89118e51 light/256=238b48811952
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -172,9 +198,11 @@
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== failed · 50 columns · dark/truecolor=ee581c5e8e03 dark/256=0e5628c72066 light/truecolor=c707cef1db42 light/256=9a89b5ec5e4b
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== failed · 50 columns · dark/truecolor=2311a5c66b4a dark/256=72be261bc3a0 light/truecolor=26edd19211fd light/256=b737b5a01b7a
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -185,11 +213,15 @@
 | │ 4 of 9 stages passed · next: Harden to GDS … │
 | ╰──────────────────────────────────────────────╯
 |
-| /dash    dashboard
-| /pins    pin planner
-| /doctor  check the tools
-| /ship    push and watch CI
-=== failed · 60 columns · dark/truecolor=61e5159b1df3 dark/256=39d1355c96b5 light/truecolor=a122ab17b05c light/256=e809d4045126
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== failed · 60 columns · dark/truecolor=151ea8a1ef13 dark/256=1864a3442e33 light/truecolor=55e35290d836 light/256=3413a0985ea4
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -200,9 +232,15 @@
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
 | ╰────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== failed · 80 columns · dark/truecolor=2e4b237684ce dark/256=dece507359fe light/truecolor=954b5f192ae3 light/256=092017119636
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== failed · 80 columns · dark/truecolor=f540f785a586 dark/256=e7679dfa2571 light/truecolor=38b48d596a89 light/256=8450c6862945
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -216,9 +254,11 @@
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== failed · 100 columns · dark/truecolor=2e4b237684ce dark/256=dece507359fe light/truecolor=954b5f192ae3 light/256=092017119636
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== failed · 100 columns · dark/truecolor=f540f785a586 dark/256=e7679dfa2571 light/truecolor=38b48d596a89 light/256=8450c6862945
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -232,9 +272,11 @@
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== stale · 50 columns · dark/truecolor=04cb0666fcf8 dark/256=804da434c8ce light/truecolor=b7947c87d0d0 light/256=6496e15aeae8
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== stale · 50 columns · dark/truecolor=fd5d15a410ee dark/256=416e0340d30b light/truecolor=23c52bc1e15c light/256=b1a2590ed269
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -245,11 +287,15 @@
 | │ 3 of 9 stages passed · next: RTL simulation… │
 | ╰──────────────────────────────────────────────╯
 |
-| /dash    dashboard
-| /pins    pin planner
-| /doctor  check the tools
-| /ship    push and watch CI
-=== stale · 60 columns · dark/truecolor=f3b380964950 dark/256=548b81fcbd66 light/truecolor=264923f9f648 light/256=9636cc6f4d7c
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== stale · 60 columns · dark/truecolor=809c69d4f1c7 dark/256=4fea5bfb5700 light/truecolor=5cb938d81dcc light/256=a7710df2cfef
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -260,9 +306,15 @@
 | │ 3 of 9 stages passed · next: RTL simulation (stale)    │
 | ╰────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== stale · 80 columns · dark/truecolor=5e4ed338e955 dark/256=ee9b878eb016 light/truecolor=9179b87418cc light/256=092d4e7d54b7
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== stale · 80 columns · dark/truecolor=4c303b0ffccc dark/256=b69e3a7f65f5 light/truecolor=df0101333638 light/256=c73e645bfaac
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -276,9 +328,11 @@
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== stale · 100 columns · dark/truecolor=5e4ed338e955 dark/256=ee9b878eb016 light/truecolor=9179b87418cc light/256=092d4e7d54b7
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== stale · 100 columns · dark/truecolor=4c303b0ffccc dark/256=b69e3a7f65f5 light/truecolor=df0101333638 light/256=c73e645bfaac
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -292,9 +346,11 @@
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== disagreement · 50 columns · dark/truecolor=ee581c5e8e03 dark/256=0e5628c72066 light/truecolor=c707cef1db42 light/256=9a89b5ec5e4b
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== disagreement · 50 columns · dark/truecolor=2311a5c66b4a dark/256=72be261bc3a0 light/truecolor=26edd19211fd light/256=b737b5a01b7a
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -305,11 +361,15 @@
 | │ 4 of 9 stages passed · next: Harden to GDS … │
 | ╰──────────────────────────────────────────────╯
 |
-| /dash    dashboard
-| /pins    pin planner
-| /doctor  check the tools
-| /ship    push and watch CI
-=== disagreement · 60 columns · dark/truecolor=61e5159b1df3 dark/256=39d1355c96b5 light/truecolor=a122ab17b05c light/256=e809d4045126
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== disagreement · 60 columns · dark/truecolor=151ea8a1ef13 dark/256=1864a3442e33 light/truecolor=55e35290d836 light/256=3413a0985ea4
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -320,9 +380,15 @@
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
 | ╰────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== disagreement · 80 columns · dark/truecolor=2e4b237684ce dark/256=dece507359fe light/truecolor=954b5f192ae3 light/256=092017119636
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== disagreement · 80 columns · dark/truecolor=f540f785a586 dark/256=e7679dfa2571 light/truecolor=38b48d596a89 light/256=8450c6862945
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -336,9 +402,11 @@
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== disagreement · 100 columns · dark/truecolor=2e4b237684ce dark/256=dece507359fe light/truecolor=954b5f192ae3 light/256=092017119636
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== disagreement · 100 columns · dark/truecolor=f540f785a586 dark/256=e7679dfa2571 light/truecolor=38b48d596a89 light/256=8450c6862945
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -352,9 +420,11 @@
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== viewer-failure · 50 columns · dark/truecolor=0be06d89446f dark/256=f4dc30f9ead4 light/truecolor=b4c112895b21 light/256=a24ffdc783ee
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== viewer-failure · 50 columns · dark/truecolor=0c65b67b85fb dark/256=ad807db3eb94 light/truecolor=743a159fc9a8 light/256=0684e4b62a04
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -365,11 +435,15 @@
 | │ 8 of 9 stages passed · next: GDS viewer pag… │
 | ╰──────────────────────────────────────────────╯
 |
-| /dash    dashboard
-| /pins    pin planner
-| /doctor  check the tools
-| /ship    push and watch CI
-=== viewer-failure · 60 columns · dark/truecolor=598fcb5f906e dark/256=5f702b788db9 light/truecolor=09908d1adf47 light/256=4bc0526de2b7
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== viewer-failure · 60 columns · dark/truecolor=6a13f50d6376 dark/256=838662973e37 light/truecolor=750d1224c13f light/256=5b9cc85385c2
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -380,9 +454,15 @@
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)  │
 | ╰────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== viewer-failure · 80 columns · dark/truecolor=f7c768f9c530 dark/256=e8f5a7be13a2 light/truecolor=bd9cbe2fd8c7 light/256=126fec190f3a
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== viewer-failure · 80 columns · dark/truecolor=d3c337b150dd dark/256=caff5c850b6b light/truecolor=ccae82b27152 light/256=fadeb6fb7dfd
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -396,9 +476,11 @@
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== viewer-failure · 100 columns · dark/truecolor=f7c768f9c530 dark/256=e8f5a7be13a2 light/truecolor=bd9cbe2fd8c7 light/256=126fec190f3a
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== viewer-failure · 100 columns · dark/truecolor=d3c337b150dd dark/256=caff5c850b6b light/truecolor=ccae82b27152 light/256=fadeb6fb7dfd
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -412,9 +494,11 @@
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== ready · 50 columns · dark/truecolor=e8afc328cf20 dark/256=6470fe88d509 light/truecolor=cd007e85eb43 light/256=fbd378cf6202
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== ready · 50 columns · dark/truecolor=66d192313326 dark/256=961b902ed784 light/truecolor=4c8b9b9dcf73 light/256=d88a2c11295f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -425,11 +509,15 @@
 | │ 9 of 9 stages passed · ready to submit       │
 | ╰──────────────────────────────────────────────╯
 |
-| /dash    dashboard
-| /pins    pin planner
-| /doctor  check the tools
-| /ship    push and watch CI
-=== ready · 60 columns · dark/truecolor=98935996605b dark/256=4ddfe9a11c01 light/truecolor=6b7f91a4b001 light/256=74d4009a3ce6
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== ready · 60 columns · dark/truecolor=a9d84ce39ab8 dark/256=467545945cc3 light/truecolor=7d06b0c396bc light/256=7d39e0ae2217
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -440,9 +528,15 @@
 | │ 9 of 9 stages passed · ready to submit                 │
 | ╰────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== ready · 80 columns · dark/truecolor=0bba0b80c15f dark/256=d7e1d99a772f light/truecolor=cf4d9ea8bf45 light/256=3a6a11676968
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== ready · 80 columns · dark/truecolor=af347f02662a dark/256=9f5fa69853e8 light/truecolor=1e39d80c1ff4 light/256=34cbe45a2667
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -456,9 +550,11 @@
 | │ 9 of 9 stages passed · ready to submit                       │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
-=== ready · 100 columns · dark/truecolor=0bba0b80c15f dark/256=d7e1d99a772f light/truecolor=cf4d9ea8bf45 light/256=3a6a11676968
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== ready · 100 columns · dark/truecolor=af347f02662a dark/256=9f5fa69853e8 light/truecolor=1e39d80c1ff4 light/256=34cbe45a2667
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -472,5 +568,7 @@
 | │ 9 of 9 stages passed · ready to submit                       │
 | ╰──────────────────────────────────────────────────────────────╯
 |
-| /dash    dashboard            /pins    pin planner
-| /doctor  check the tools      /ship    push and watch CI
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI

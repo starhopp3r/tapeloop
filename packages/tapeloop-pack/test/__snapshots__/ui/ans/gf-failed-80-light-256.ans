@@ -11,8 +11,10 @@
  [38;5;102m│[39m [38;5;102m4 of 9 stages passed · next: [39m[38;5;124mHarden to GDS (failed)[39m          [38;5;102m│[39m
  [38;5;102m╰──────────────────────────────────────────────────────────────╯[39m
 
- [38;5;25m/dash  [39m  [38;5;102mdashboard[39m            [38;5;25m/pins  [39m  [38;5;102mpin planner[39m
- [38;5;25m/doctor[39m  [38;5;102mcheck the tools[39m      [38;5;25m/ship  [39m  [38;5;102mpush and watch CI[39m
+ [38;5;25m/grill-with-docs[39m  [38;5;102mplan the chip[39m        [38;5;25m/to-spec        [39m  [38;5;102mwrite the spec[39m
+ [38;5;25m/implement      [39m  [38;5;102mbuild test-first[39m     [38;5;25m/ask-tapeloop   [39m  [38;5;102mwhat next?[39m
+ [38;5;25m/dash           [39m  [38;5;102mdashboard[39m            [38;5;25m/pins           [39m  [38;5;102mpin planner[39m
+ [38;5;25m/doctor         [39m  [38;5;102mcheck the tools[39m      [38;5;25m/ship           [39m  [38;5;102mpush and watch CI[39m
 
  [38;5;236mTapeLoop[39m  [38;5;236mAdder · tt_um_octocat_adder[39m[38;5;102m · gf180mcuD · 1x1[39m
  [38;5;58m●[39m[38;5;58m━━━━━━[39m[38;5;58m◆[39m[38;5;58m━━━━━━[39m[38;5;58m●[39m[38;5;58m━━━━━━[39m[38;5;58m●[39m[38;5;58m━━━━━━[39m[38;5;124m✗[39m[38;5;102m┄┄┄┄┄┄[39m[38;5;102m○[39m[38;5;102m┄┄┄┄┄┄[39m[38;5;102m○[39m[38;5;102m┄┄┄┄┄┄[39m[38;5;102m○[39m[38;5;102m┄┄┄┄┄┄[39m[38;5;102m□[39m[38;5;102m┄┄┄┄┄┄[39m[38;5;102m○[39m

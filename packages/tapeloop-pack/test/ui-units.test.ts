@@ -35,6 +35,7 @@ import {
   COMPACT_FROM,
   compactHeader,
   FULL_FROM,
+  PROJECT_HINTS,
   renderBanner,
 } from "../extensions/ui/banner.ts";
 import { colorDepth, glyphSet } from "../extensions/ui/caps.ts";
@@ -226,7 +227,17 @@ describe("the banner", () => {
     expect(inside).toContain("tt_um_octocat_adder");
     expect(inside).toContain("sky130A · 1x1");
     expect(inside).toContain(`${v.passed} of 9 stages passed · next: Harden to GDS (running)`);
-    for (const cmd of ["/dash", "/pins", "/doctor", "/ship"]) expect(inside).toContain(cmd);
+    for (const cmd of [
+      "/grill-with-docs",
+      "/to-spec",
+      "/implement",
+      "/ask-tapeloop",
+      "/dash",
+      "/pins",
+      "/doctor",
+      "/ship",
+    ])
+      expect(inside).toContain(cmd);
     expect(inside).not.toContain("/login");
   });
 
@@ -557,6 +568,11 @@ describe("skill aliases", () => {
       ),
     ].map((m) => m[1]);
     for (const name of [...documented, ...runtime]) expect(PI_COMMANDS).toContain(name);
+  });
+
+  it("hints on the welcome card only at commands that exist", () => {
+    const commands = [...TAPELOOP_COMMANDS, ...readAliases().aliases.map((a) => a.command)];
+    for (const [cmd] of PROJECT_HINTS) expect(commands).toContain(cmd.slice(1));
   });
 
   it("validates the data file, and never shadows a Pi or TapeLoop command", () => {

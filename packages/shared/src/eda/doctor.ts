@@ -5,8 +5,10 @@
  * anything runs. The caller asks the user and runs them (packages/cli doctor, the eda extension's
  * /doctor). TapeLoop offers fixes for the digital flow's environment, the way
  * https://tinytapeout.com/guides/local-hardening/ sets it up, inside the TapeLoop-managed tool
- * directory. It detects the analog tools (Magic, netgen, ngspice, xschem, KLayout) and never
- * installs them (CLAUDE.md).
+ * directory. It never installs an analog tool on the host: Magic, netgen and ngspice run locally
+ * when installed and otherwise in the pinned analog image, built on the user's agreement
+ * (eda/analog-container.ts); xschem and KLayout need a window and are only detected (CLAUDE.md,
+ * ADR 0004).
  */
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -14,6 +16,15 @@ import { join, relative } from "node:path";
 import { loadPins, type Pins } from "../pins.js";
 import type { Runner } from "../project/run.js";
 import type { Template } from "../templates.js";
+import {
+  ANALOG_TOOL_COMMANDS,
+  analogBuildCommand,
+  analogBuildFailureNote,
+  analogImage,
+  type ContainerTool,
+  chooseAnalogRunners,
+  writeAnalogDockerfile,
+} from "./analog-container.js";
 import { shellQuote } from "./process.js";
 import {
   chooseSimulator,
@@ -48,6 +59,8 @@ export interface Fix {
   interactive?: boolean;
   /** Shown before the user decides, such as the files a first commit would contain. */
   preview?: string[];
+  /** Said with a failure, such as what a failed image build leaves behind. */
+  onFailure?: string;
 }
 
 export type CheckStatus = "ok" | "warn" | "fail" | "skip";
@@ -60,6 +73,11 @@ export interface DoctorCheck {
   /** Further lines of information, such as each image and its size. */
   notes?: string[];
   fix?: Fix;
+  /**
+   * The analog commands this check is about. It blocks a tool only when the tool runs one of them
+   * (ANALOG_TOOL_COMMANDS): a missing ngspice never holds up DRC.
+   */
+  covers?: readonly string[];
 }
 
 export interface DoctorDeps {
@@ -281,12 +299,20 @@ export function formatBytes(n: number): string {
   return `${Math.round(n / 1e3)} kB`;
 }
 
-/** Every image TapeLoop pulls or builds, from the pins: the LibreLane images and the simulation images. */
+/**
+ * Every image TapeLoop pulls or builds, from the pins: the LibreLane images, the simulation images
+ * and the analog tool image.
+ */
 export function tapeloopImages(pins: Pins): string[] {
   const librelane = [
     ...new Set(Object.values(pins.templates).flatMap((t) => (t.librelane ? [t.librelane] : []))),
   ];
-  return [...librelane.map(librelaneImage), pins.simulation.image, simImage(pins.simulation).tag];
+  return [
+    ...librelane.map(librelaneImage),
+    pins.simulation.image,
+    simImage(pins.simulation).tag,
+    analogImage(pins.analog).tag,
+  ];
 }
 
 /**
@@ -894,6 +920,8 @@ export const ANALOG_TOOLS: readonly {
   args: string[];
   pattern: RegExp;
   required: boolean;
+  /** True when the analog image supplies it; otherwise it needs a window and is local-only. */
+  container: boolean;
 }[] = [
   {
     id: "magic",
@@ -902,6 +930,7 @@ export const ANALOG_TOOLS: readonly {
     args: ["--version"],
     pattern: /(\d+\.\d+\.\d+)/,
     required: true,
+    container: true,
   },
   {
     id: "netgen",
@@ -910,6 +939,7 @@ export const ANALOG_TOOLS: readonly {
     args: ["-batch", "quit"],
     pattern: /Netgen\s+(\S+)/i,
     required: false,
+    container: true,
   },
   {
     id: "ngspice",
@@ -918,6 +948,7 @@ export const ANALOG_TOOLS: readonly {
     args: ["--version"],
     pattern: /ngspice-?\s*(\S+)/i,
     required: false,
+    container: true,
   },
   {
     id: "xschem",
@@ -926,6 +957,7 @@ export const ANALOG_TOOLS: readonly {
     args: ["--version"],
     pattern: /XSCHEM V?(\S+)/i,
     required: false,
+    container: false,
   },
   {
     id: "klayout",
@@ -934,23 +966,103 @@ export const ANALOG_TOOLS: readonly {
     args: ["-v"],
     pattern: /KLayout\s+(\S+)/i,
     required: false,
+    container: false,
   },
 ];
 
+/**
+ * Magic, netgen and ngspice: local when installed, else the analog image (one "Analog tool image"
+ * check holds its build, shown before it runs). xschem and KLayout: detected only, local-only.
+ */
 async function analogToolChecks(ctx: Ctx): Promise<void> {
+  const { run, env, pins, dirs } = ctx.deps;
+  const choice = await chooseAnalogRunners(run, pins.analog, env);
+  const img = choice.image;
+  const missing = choice.missingLocally;
+  const pin = pins.analog;
+  const pinned: Record<ContainerTool, string> = {
+    magic: `Magic ${pin.magic.tag}`,
+    netgen: `netgen ${pin.netgen.tag}`,
+    ngspice: `ngspice ${pin.ngspice}`,
+  };
   for (const tool of ANALOG_TOOLS) {
-    const r = await ctx.deps.run(tool.command, tool.args, { timeoutMs: 15_000, env: ctx.deps.env });
+    if (tool.container) {
+      const t = tool.id as ContainerTool;
+      if (!missing.includes(t)) {
+        const r = await run(tool.command, tool.args, { timeoutMs: 15_000, env });
+        const version = tool.pattern.exec(`${r.stdout}\n${r.stderr}`)?.[1];
+        // CI's precheck runs Magic DRC with the pinned version; a different local one may disagree.
+        const differs = t === "magic" && version !== undefined && version !== pin.magic.tag;
+        add(ctx, {
+          id: tool.id,
+          name: tool.name,
+          status: "ok",
+          detail: `${tool.command}${version ? ` ${version}` : ""} found; it runs locally${
+            differs
+              ? `. CI's precheck uses Magic ${pin.magic.tag}, so local DRC may differ from CI's ("Make sure the version of Magic matches the PDK", tinytapeout.com/specs/analog)`
+              : ""
+          }`,
+        });
+      } else if (choice.imagePresent) {
+        add(ctx, {
+          id: tool.id,
+          name: tool.name,
+          status: "ok",
+          detail: `not installed locally; it runs in ${img.tag} (${pinned[t]})`,
+        });
+      } else if (choice.dockerRunning) {
+        add(ctx, {
+          id: tool.id,
+          name: tool.name,
+          status: "warn",
+          detail: `not installed locally; it runs in ${img.tag} once that image is built (see Analog tool image)`,
+        });
+      } else {
+        add(ctx, {
+          id: tool.id,
+          name: tool.name,
+          status: tool.required ? "fail" : "warn",
+          detail: `${tool.command} is not on PATH and Docker is not running. Install ${tool.name} yourself (TapeLoop never installs analog tools), or start Docker to run it in TapeLoop's analog image.`,
+        });
+      }
+      continue;
+    }
+    const r = await run(tool.command, tool.args, { timeoutMs: 15_000, env });
     const version = tool.pattern.exec(`${r.stdout}\n${r.stderr}`)?.[1];
     const found = r.code !== 127;
     add(ctx, {
       id: tool.id,
       name: tool.name,
-      status: found ? "ok" : tool.required ? "fail" : "warn",
+      status: found ? "ok" : "warn",
       detail: found
         ? `${tool.command}${version ? ` ${version}` : ""} found`
-        : `${tool.command} is not on PATH. TapeLoop detects analog tools and never installs them${
-            tool.required ? "; Tiny Tapeout's analog spec is written around Magic" : ""
-          }.`,
+        : `${tool.command} is not on PATH. It needs a window, so it is local-only: TapeLoop detects it and never installs it.`,
+    });
+  }
+  if (choice.dockerRunning) add(ctx, await imagesReport(ctx));
+  // The image check: needed only for the commands missing locally.
+  if (missing.length === 0) return;
+  if (choice.imagePresent) {
+    add(ctx, {
+      id: "analog-image",
+      name: "Analog tool image",
+      status: "ok",
+      detail: `${img.tag} is built (${missing.join(", ")} run there)`,
+      covers: missing,
+    });
+  } else if (choice.dockerRunning) {
+    const context = writeAnalogDockerfile(dirs, img);
+    add(ctx, {
+      id: "analog-image",
+      name: "Analog tool image",
+      status: "fail",
+      detail: `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not installed locally, so ${missing.length === 1 ? "it runs" : "they run"} in ${img.tag}, which is not built yet. Installing them yourself instead makes them run locally.`,
+      covers: missing,
+      fix: {
+        summary: `Build the analog tool image ${img.tag} from ${pin.image.split("@")[0]}: ${pinned.magic} (CI precheck's version) and ${pinned.netgen} from source, ${pinned.ngspice} from Ubuntu. Measured on arm64: about 2.5 minutes, 785 MB`,
+        commands: [{ argv: analogBuildCommand(img, context) }],
+        onFailure: analogBuildFailureNote(img),
+      },
     });
   }
 }
@@ -1000,17 +1112,19 @@ export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
   tt_gl_test: ["tt-support-tools", "python", "venv", "cairo", "pdk", "simulator", "cocotb"],
   tt_docs_check: ["tt-support-tools", "python", "venv", "cairo"],
   tt_analog_check: ["tt-support-tools"],
-  tt_analog_drc: ["magic", "python", "venv", "pdk"],
-  tt_analog_lvs: ["magic", "netgen", "python", "venv", "pdk"],
-  tt_analog_sim: ["ngspice"],
+  tt_analog_drc: ["magic", "analog-image", "python", "venv", "pdk"],
+  tt_analog_lvs: ["magic", "netgen", "analog-image", "python", "venv", "pdk"],
+  tt_analog_sim: ["ngspice", "analog-image", "python", "venv", "pdk"],
 };
 
 /** The checks standing in a tool's way: failed ones, and for tt_render the render tools' warning. */
 export function blockingChecks(checks: readonly DoctorCheck[], tool: string): DoctorCheck[] {
   const ids = TOOL_CHECKS[tool] ?? [];
+  const commands = ANALOG_TOOL_COMMANDS[tool];
   return checks.filter(
     (c) =>
       ids.includes(c.id) &&
-      (c.status === "fail" || (tool === "tt_render" && c.id === "render" && c.status === "warn")),
+      (c.status === "fail" || (tool === "tt_render" && c.id === "render" && c.status === "warn")) &&
+      !(c.covers && commands && !c.covers.some((x) => commands.includes(x as ContainerTool))),
   );
 }

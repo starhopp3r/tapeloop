@@ -11,10 +11,13 @@ import {
   formatDoctor,
   formatPinFindings,
   keepReports,
+  loadPins,
   loadTemplates,
+  PRECHECK_NIX_URL,
   parseActionDefaults,
   parseGdsWorkflow,
   parseGuide,
+  parsePrecheckNixpkgs,
   parsePrecheckPdks,
   pdkInstalled,
   pdkRootFor,
@@ -386,10 +389,11 @@ describe("doctor", () => {
     expect(byId.mount).toBeUndefined();
   });
 
-  it("detects analog tools and never offers to install them", async () => {
+  it("never offers to install analog tools: local when installed, otherwise the analog image", async () => {
     const run = fakeRunner({
       "magic --version": { stdout: "8.3.568\n" },
       "klayout -v": { stdout: "KLayout 0.29.12\n" },
+      "docker info": { code: 1, stderr: "Cannot connect" },
     });
     const checks = await doctorChecks(root, tpl("sky-analog"), {
       run,
@@ -400,12 +404,93 @@ describe("doctor", () => {
     });
     const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
     expect(byId.docker).toBeUndefined();
-    expect(byId.magic).toMatchObject({ status: "ok", detail: "magic 8.3.568 found" });
+    expect(byId.magic).toMatchObject({
+      status: "ok",
+      detail: "magic 8.3.568 found; it runs locally",
+    });
     expect(byId.klayout?.status).toBe("ok");
+    // Docker is not running: netgen and ngspice cannot run anywhere, and nothing offers an install.
     for (const id of ["netgen", "ngspice", "xschem"]) {
       expect(byId[id]?.status).toBe("warn");
       expect(byId[id]?.fix).toBeUndefined();
     }
+    expect(byId.ngspice?.detail).toMatch(/not on PATH and Docker is not running/);
+    expect(byId.xschem?.detail).toMatch(/needs a window, so it is local-only/);
+    expect(byId["analog-image"]).toBeUndefined();
+  });
+
+  it("offers to build the analog image for the tools not installed, shown first, and says what a failed build leaves", async () => {
+    const run = fakeRunner({
+      "magic --version": { stdout: "8.3.623\n" },
+      "docker info": { stdout: "29\n" },
+      "docker image inspect tapeloop-analog:": { code: 1 },
+    });
+    const checks = await doctorChecks(root, tpl("sky-analog"), {
+      run,
+      home,
+      platform: "darwin",
+      env: {},
+      exists: () => false,
+    });
+    const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
+    // A local Magic that is not CI's version still runs locally, with a note.
+    expect(byId.magic?.status).toBe("ok");
+    expect(byId.magic?.detail).toMatch(
+      /magic 8\.3\.623 found; it runs locally\. CI's precheck uses Magic 8\.3\.568/,
+    );
+    expect(byId.netgen?.status).toBe("warn");
+    expect(byId.netgen?.detail).toMatch(
+      /runs in tapeloop-analog:[0-9a-f]{12} once that image is built/,
+    );
+    const image = byId["analog-image"];
+    expect(image?.status).toBe("fail");
+    expect(image?.covers).toEqual(["netgen", "ngspice"]);
+    const argv = image?.fix?.commands[0]?.argv as string[];
+    expect(argv.slice(0, 5)).toEqual([
+      "docker",
+      "build",
+      "--force-rm",
+      "-t",
+      expect.stringMatching(/^tapeloop-analog:[0-9a-f]{12}$/),
+    ]);
+    expect(argv[5]).toMatch(/\.tapeloop\/tools\/analog\/[0-9a-f]{12}$/);
+    expect(readFileSync(join(argv[5] as string, "Dockerfile"), "utf8")).toContain(
+      "--branch 8.3.568",
+    );
+    expect(image?.fix?.summary).toMatch(
+      /Magic 8\.3\.568 \(CI precheck's version\) and netgen 1\.5\.316 from source, ngspice 42\+ds-3build1 from Ubuntu/,
+    );
+    expect(image?.fix?.onFailure).toMatch(/^No tapeloop-analog:[0-9a-f]{12} image was tagged/);
+    // It holds up LVS and simulation, never DRC, which needs only the local Magic.
+    expect(blockingChecks(checks, "tt_analog_drc").map((c) => c.id)).not.toContain("analog-image");
+    expect(blockingChecks(checks, "tt_analog_sim").map((c) => c.id)).toContain("analog-image");
+    expect(blockingChecks(checks, "tt_analog_lvs").map((c) => c.id)).toContain("analog-image");
+  });
+
+  it("runs the missing analog tools in the built image", async () => {
+    const run = fakeRunner({
+      "docker info": { stdout: "29\n" },
+      "docker image inspect tapeloop-analog:": { stdout: "785000000\n" },
+    });
+    const checks = await doctorChecks(root, tpl("sky-analog"), {
+      run,
+      home,
+      platform: "darwin",
+      env: {},
+      exists: () => false,
+    });
+    const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
+    for (const id of ["magic", "netgen", "ngspice"]) {
+      expect(byId[id]?.status).toBe("ok");
+      expect(byId[id]?.detail).toMatch(
+        /^not installed locally; it runs in tapeloop-analog:[0-9a-f]{12} \(/,
+      );
+    }
+    expect(byId["analog-image"]?.status).toBe("ok");
+    expect(byId.images?.notes).toContainEqual(
+      expect.stringMatching(/^tapeloop-analog:[0-9a-f]{12} {2}785 MB$/),
+    );
+    expect(blockingChecks(checks, "tt_analog_sim").map((c) => c.id)).not.toContain("analog-image");
   });
 });
 
@@ -508,6 +593,7 @@ describe("doctor: Python, simulation and images", () => {
       expect.stringMatching(/^ubuntu:24\.04@sha256:[0-9a-f]{64} {2}101 MB$/),
       expect.stringMatching(/^tapeloop-sim:[0-9a-f]{12} {2}850 MB$/),
       "ghcr.io/librelane/librelane:3.1.0.dev4  not pulled or built",
+      expect.stringMatching(/^tapeloop-analog:[0-9a-f]{12} {2}not pulled or built$/),
       expect.stringMatching(
         /^Remove them with: docker image rm ghcr\.io\/librelane\/librelane:3\.0\.14 ubuntu:24\.04@sha256:[0-9a-f]{64} tapeloop-sim:[0-9a-f]{12}$/,
       ),
@@ -610,6 +696,33 @@ runs:
     expect(text).toMatch(
       /warn sky: TinyTapeout\/ttsky-verilog-template has moved: HEAD f{12}, pin a42e6662fab3 \(shuttle ttsky26d → ttsky26e\)\. Compare: https:\/\/github\.com\/TinyTapeout\/ttsky-verilog-template\/compare\//,
     );
+  });
+
+  it("checks the analog image's Magic against precheck's Nix environment", async () => {
+    const analogPin = loadPins().analog;
+    const nix = (sha: string) =>
+      `{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${sha}.tar.gz")\n    { }\n,\n}:\nlet\n  klayoutPkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${"e".repeat(40)}.tar.gz") { };\nin pkgs.mkShell { buildInputs = [ pkgs.magic-vlsi ]; }\n`;
+    expect(parsePrecheckNixpkgs(nix(analogPin.magic.nixpkgs))).toBe(analogPin.magic.nixpkgs);
+    for (const [sha, expected] of [
+      [
+        analogPin.magic.nixpkgs,
+        /^ok {3}Precheck's Nix environment still takes Magic from nixpkgs [0-9a-f]{12}: the analog image's Magic 8\.3\.568 matches CI\.$/,
+      ],
+      [
+        "d".repeat(40),
+        /^warn Precheck's Nix environment now takes Magic from nixpkgs d{40}; the analog image's Magic 8\.3\.568 was pinned from/,
+      ],
+    ] as const) {
+      const findings = await checkPins([tpl("sky-analog")], {
+        fetchText: async (url) => {
+          if (url === PRECHECK_NIX_URL) return nix(sha);
+          throw new Error("offline");
+        },
+        run: fakeRunner({}),
+        analog: analogPin,
+      });
+      expect(formatPinFindings(findings)).toContainEqual(expect.stringMatching(expected));
+    }
   });
 
   it("turns network failures into warnings", async () => {

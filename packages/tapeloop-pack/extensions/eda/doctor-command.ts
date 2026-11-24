@@ -125,7 +125,7 @@ export async function handleDoctor(
         { onLine: (l) => ctx.ui.setStatus("tapeloop-doctor", `${c.name}: ${l.slice(0, 100)}`) },
       );
       if (res.code !== 0) {
-        failure = `${formatFixCommand(cmd, identity.root)} exited with ${res.code}; log in ${runDir.rel}`;
+        failure = `${formatFixCommand(cmd, identity.root)} exited with ${res.code}; log in ${runDir.rel}${c.fix.onFailure ? `. ${c.fix.onFailure}` : ""}`;
         break;
       }
     }

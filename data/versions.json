@@ -12,6 +12,20 @@
     "iverilog": "12.0-2build2",
     "verified": "2026-11-24"
   },
+  "analog": {
+    "image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
+    "magic": {
+      "tag": "8.3.568",
+      "commit": "0ac4d3a46554884c6e764556b63eb843574b4e14",
+      "nixpkgs": "cee01fe2c16da2d972b56c595d96b53fdd8ecc3f"
+    },
+    "netgen": {
+      "tag": "1.5.316",
+      "commit": "b76c9a17121f2b93e49889db7114fc6662657411"
+    },
+    "ngspice": "42+ds-3build1",
+    "verified": "2026-11-25"
+  },
   "mattpocockSkills": {
     "repository": "https://github.com/mattpocock/skills",
     "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",

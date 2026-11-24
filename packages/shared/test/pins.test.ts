@@ -16,6 +16,17 @@ const valid = {
     iverilog: "12.0-2build2",
     verified: "2026-01-01",
   },
+  analog: {
+    image: "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
+    magic: {
+      tag: "8.3.568",
+      commit: "0ac4d3a46554884c6e764556b63eb843574b4e14",
+      nixpkgs: "cee01fe2c16da2d972b56c595d96b53fdd8ecc3f",
+    },
+    netgen: { tag: "1.5.316", commit: "b76c9a17121f2b93e49889db7114fc6662657411" },
+    ngspice: "42+ds-3build1",
+    verified: "2026-01-01",
+  },
   mattpocockSkills: null,
   templates: {},
 };
@@ -53,6 +64,28 @@ describe("parsePins", () => {
     expect(() =>
       parsePins({ ...valid, mattpocockSkills: { repository: "x", commit: "bad", verified: "x" } }),
     ).toThrow(/mattpocockSkills\.commit/);
+  });
+
+  it("requires the analog image by digest, Magic and netgen by tag and commit, and an exact ngspice", () => {
+    const pins = parsePins(valid);
+    expect(pins.analog.magic.tag).toBe("8.3.568");
+    expect(() =>
+      parsePins({ ...valid, analog: { ...valid.analog, image: "ubuntu:24.04" } }),
+    ).toThrow(/pins\.analog\.image/);
+    expect(() =>
+      parsePins({
+        ...valid,
+        analog: { ...valid.analog, magic: { ...valid.analog.magic, commit: "0ac4d3a" } },
+      }),
+    ).toThrow(/pins\.analog\.magic\.commit/);
+    expect(() =>
+      parsePins({
+        ...valid,
+        analog: { ...valid.analog, netgen: { ...valid.analog.netgen, tag: "1.5" } },
+      }),
+    ).toThrow(/pins\.analog\.netgen\.tag/);
+    const { analog: _a, ...noAnalog } = valid;
+    expect(() => parsePins(noAnalog)).toThrow(/pins\.analog must be an object/);
   });
 
   it("requires the simulation image by digest and an exact Icarus Verilog version", () => {

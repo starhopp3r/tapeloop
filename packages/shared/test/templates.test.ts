@@ -6,6 +6,7 @@ import {
   Fingerprinter,
   globSet,
   joinPins,
+  loadPins,
   loadTemplates,
   modulePorts,
   parsePins,
@@ -123,6 +124,7 @@ const pins = parsePins({
     iverilog: "12.0-2build2",
     verified: "2026-01-01",
   },
+  analog: loadPins().analog,
   mattpocockSkills: null,
   templates: { sky: pin },
 });

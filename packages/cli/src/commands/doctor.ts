@@ -123,6 +123,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
     const findings = await checkPins(loadTemplates(), {
       fetchText: io.fetchText ?? defaultFetch,
       run,
+      analog: loadPins().analog,
     });
     for (const line of formatPinFindings(findings)) out(line);
     const moved = findings.filter((f) => f.status === "warn").length;
@@ -171,6 +172,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
         const code = await runFix(cmd, identity.root);
         if (code !== 0) {
           out(`${formatFixCommand(cmd, identity.root)} exited with ${code}.`);
+          if (c.fix.onFailure) out(c.fix.onFailure);
           ok = false;
           break;
         }

@@ -8,10 +8,13 @@
  * - that action.yml on tt-gds-action's main branch, and again at each template's pinned shuttle
  *   ref, for the LibreLane version the action installs per PDK;
  * - precheck/action.yml at the shuttle ref, for the PDK version precheck installs;
- * - each template repository's HEAD, and its gds.yaml there, for a new commit, shuttle or PDK.
+ * - each template repository's HEAD, and its gds.yaml there, for a new commit, shuttle or PDK;
+ * - for analog templates, tt-support-tools' precheck/default.nix on main (the ref precheck checks
+ *   out by default), whose base nixpkgs gives CI's Magic: the analog image's Magic pin follows it.
  *
  * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
  */
+import type { AnalogPin } from "../pins.js";
 import type { Runner } from "../project/run.js";
 import type { Template } from "../templates.js";
 
@@ -158,6 +161,20 @@ export function parseGdsWorkflow(yml: string): { ref?: string; pdk?: string } {
 export interface PinsCheckDeps {
   fetchText: FetchText;
   run: Runner;
+  /** The analog image's pins, checked when an analog template is among the templates. */
+  analog?: AnalogPin;
+}
+
+export const PRECHECK_NIX_URL =
+  "https://raw.githubusercontent.com/TinyTapeout/tt-support-tools/main/precheck/default.nix";
+
+/** The nixpkgs commit precheck/default.nix takes `pkgs` (and so magic-vlsi) from. */
+export function parsePrecheckNixpkgs(nix: string): string | undefined {
+  const pkgs =
+    /pkgs\s*\?\s*import\s*\(\s*fetchTarball\s*"https:\/\/github\.com\/NixOS\/nixpkgs\/archive\/([0-9a-f]{40})\.tar\.gz"/.exec(
+      nix,
+    );
+  return pkgs?.[1];
 }
 
 async function tryFetch(fetchText: FetchText, url: string): Promise<string | Error> {
@@ -318,6 +335,24 @@ export async function checkPins(
       t.id,
       `${t.githubRepo} has moved: HEAD ${sha.slice(0, 12)}, pin ${pin.commit.slice(0, 12)}${moved.length ? ` (${moved.join(", ")})` : ""}. Compare: https://github.com/${t.githubRepo}/compare/${pin.commit}...${sha}`,
     );
+  }
+  if (deps.analog && templates.some((t) => t.kind === "analog")) {
+    const nix = await tryFetch(deps.fetchText, PRECHECK_NIX_URL);
+    const pin = deps.analog.magic;
+    if (nix instanceof Error) warn(null, `Could not read ${PRECHECK_NIX_URL}: ${nix.message}`);
+    else {
+      const sha = parsePrecheckNixpkgs(nix);
+      if (sha === pin.nixpkgs)
+        ok(
+          null,
+          `Precheck's Nix environment still takes Magic from nixpkgs ${sha.slice(0, 12)}: the analog image's Magic ${pin.tag} matches CI.`,
+        );
+      else
+        warn(
+          null,
+          `Precheck's Nix environment now takes Magic from nixpkgs ${sha ?? "(not found)"}; the analog image's Magic ${pin.tag} was pinned from ${pin.nixpkgs}. Read magic-vlsi's version there and re-pin analog.magic.`,
+        );
+    }
   }
   return findings;
 }

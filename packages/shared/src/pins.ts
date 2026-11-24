@@ -45,9 +45,32 @@ export interface SimulationPin {
   verified: string;
 }
 
+/**
+ * The container TapeLoop runs Magic, netgen and ngspice in when they are not installed locally
+ * (ADR 0004, Amendments, 2026-11-25). TapeLoop builds `tapeloop-analog:<hash>` from this base image,
+ * Magic and netgen from source at these tags (each checked against its commit), and ngspice from
+ * the base image's apt package, once, on the user's agreement. xschem and KLayout need a window and
+ * are never in it.
+ */
+export interface AnalogPin {
+  /** Base image by digest: "ubuntu:24.04@sha256:…". */
+  image: string;
+  /**
+   * Magic at the version CI's precheck uses: the magic-vlsi of the nixpkgs commit that
+   * tt-support-tools' precheck/default.nix imports (`nixpkgs`, compared by doctor --check-pins).
+   */
+  magic: { tag: string; commit: string; nixpkgs: string };
+  /** netgen at the version LibreLane's image ships for the pinned LibreLane. */
+  netgen: { tag: string; commit: string };
+  /** The base image's apt package version of ngspice, installed exactly. */
+  ngspice: string;
+  verified: string;
+}
+
 export interface Pins {
   pi: PiPin;
   simulation: SimulationPin;
+  analog: AnalogPin;
   mattpocockSkills: { repository: string; commit: string; verified: string } | null;
   templates: Record<string, TemplatePin>;
 }
@@ -56,6 +79,7 @@ const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const INTEGRITY = /^sha512-[A-Za-z0-9+/]+={0,2}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const IMAGE = /^[a-z0-9./_-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$/;
 const SHUTTLE = /^[a-z0-9]+$/;
 const PDK = /^[A-Za-z0-9-]+$/;
 /** Exact LibreLane releases, including development releases such as 3.1.0.dev4. */
@@ -103,14 +127,30 @@ export function parsePins(json: unknown): Pins {
   const sim = json.simulation;
   if (!isRecord(sim)) throw new Error("pins.simulation must be an object");
   const simulation: SimulationPin = {
-    image: requireString(
-      sim,
-      "image",
-      "pins.simulation",
-      /^[a-z0-9./_-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$/,
-    ),
+    image: requireString(sim, "image", "pins.simulation", IMAGE),
     iverilog: requireString(sim, "iverilog", "pins.simulation", /^[0-9A-Za-z.+~:-]+$/),
     verified: requireString(sim, "verified", "pins.simulation", DATE),
+  };
+
+  const an = json.analog;
+  if (!isRecord(an)) throw new Error("pins.analog must be an object");
+  const magic = an.magic;
+  const netgen = an.netgen;
+  if (!isRecord(magic)) throw new Error("pins.analog.magic must be an object");
+  if (!isRecord(netgen)) throw new Error("pins.analog.netgen must be an object");
+  const analog: AnalogPin = {
+    image: requireString(an, "image", "pins.analog", IMAGE),
+    magic: {
+      tag: requireString(magic, "tag", "pins.analog.magic", /^\d+\.\d+\.\d+$/),
+      commit: requireString(magic, "commit", "pins.analog.magic", COMMIT),
+      nixpkgs: requireString(magic, "nixpkgs", "pins.analog.magic", COMMIT),
+    },
+    netgen: {
+      tag: requireString(netgen, "tag", "pins.analog.netgen", /^\d+\.\d+\.\d+$/),
+      commit: requireString(netgen, "commit", "pins.analog.netgen", COMMIT),
+    },
+    ngspice: requireString(an, "ngspice", "pins.analog", /^[0-9A-Za-z.+~:-]+$/),
+    verified: requireString(an, "verified", "pins.analog", DATE),
   };
 
   if (!isRecord(json.templates)) throw new Error("pins.templates must be an object");
@@ -133,7 +173,7 @@ export function parsePins(json: unknown): Pins {
       verified: requireString(raw, "verified", where, DATE),
     };
   }
-  return { pi: piPin, simulation, mattpocockSkills: skills, templates };
+  return { pi: piPin, simulation, analog, mattpocockSkills: skills, templates };
 }
 
 /** Reads and validates data/versions.json. */

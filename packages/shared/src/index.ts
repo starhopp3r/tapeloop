@@ -13,6 +13,7 @@ export * from "./ci/watch.js";
 export { dataDir } from "./data.js";
 export * from "./eda/analog.js";
 export * from "./eda/digital.js";
+export * from "./eda/analog-container.js";
 export * from "./eda/doctor.js";
 export * from "./eda/flow.js";
 export * from "./eda/parsers/layout.js";

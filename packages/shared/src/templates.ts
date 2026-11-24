@@ -91,6 +91,11 @@ export type StageRole = "design" | "setup";
 export interface TemplateStage {
   id: string;
   label: string;
+  /**
+   * A label of at most six characters for compact views such as the flow rail ("check" for
+   * precheck). Unique within the template.
+   */
+  short: string;
   mode: StageMode;
   /** True when the stage can run, or is checked, on the user's machine. */
   local: boolean;
@@ -301,6 +306,8 @@ function jobsByStage(
 }
 
 const MODES: readonly StageMode[] = ["check", "run", "submit"];
+/** Short stage labels: lowercase, at most six characters, so the flow rail can space nodes evenly. */
+export const SHORT_LABEL = /^[a-z][a-z0-9-]{0,5}$/;
 const INPUT =
   /^!?(?:[A-Za-z0-9_.*?[\]-]+\/)*[A-Za-z0-9_.*?[\]-]+$|^info\.yaml#(?:project|pinout)\.[A-Za-z0-9_[\]]+$/;
 
@@ -314,12 +321,16 @@ function parseStages(
   }
   const ciJobs = jobsByStage(workflows, where);
   const ids = new Set<string>();
+  const shorts = new Set<string>();
   const stages = value.map((raw, i): TemplateStage => {
     const w = `${where}[${i}]`;
     if (!isRecord(raw)) throw new Error(`${w} must be an object`);
     const id = str(raw, "id", w, ID);
     if (ids.has(id)) throw new Error(`${w}.id "${id}" is duplicated`);
     ids.add(id);
+    const short = str(raw, "short", w, SHORT_LABEL);
+    if (shorts.has(short)) throw new Error(`${w}.short "${short}" is duplicated`);
+    shorts.add(short);
     const mode = raw.mode as StageMode;
     if (!MODES.includes(mode)) throw new Error(`${w}.mode must be one of ${MODES.join(", ")}`);
     if (raw.ci !== undefined) {
@@ -362,6 +373,7 @@ function parseStages(
     const common = {
       id,
       label: str(raw, "label", w),
+      short,
       mode,
       local,
       ci,

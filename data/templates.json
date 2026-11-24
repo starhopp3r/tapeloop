@@ -133,6 +133,7 @@
       {
         "id": "info",
         "label": "Project info (info.yaml)",
+        "short": "info",
         "mode": "check",
         "local": true,
         "check": "info-yaml",
@@ -142,6 +143,7 @@
       {
         "id": "spec",
         "label": "Design specification",
+        "short": "spec",
         "mode": "check",
         "local": true,
         "check": "spec-doc",
@@ -152,6 +154,7 @@
       {
         "id": "rtl",
         "label": "RTL design",
+        "short": "rtl",
         "mode": "check",
         "local": true,
         "check": "rtl-sources",
@@ -167,6 +170,7 @@
       {
         "id": "rtl-test",
         "label": "RTL simulation",
+        "short": "test",
         "mode": "run",
         "local": true,
         "check": null,
@@ -189,6 +193,7 @@
       {
         "id": "harden",
         "label": "Harden to GDS",
+        "short": "harden",
         "mode": "run",
         "local": true,
         "check": null,
@@ -205,6 +210,7 @@
       {
         "id": "gl-test",
         "label": "Gate-level test",
+        "short": "gl",
         "mode": "run",
         "local": true,
         "check": null,
@@ -224,6 +230,7 @@
       {
         "id": "docs",
         "label": "Docs check",
+        "short": "docs",
         "mode": "run",
         "local": true,
         "check": "docs-text",
@@ -239,6 +246,7 @@
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "short": "check",
         "mode": "run",
         "local": false,
         "check": null,
@@ -248,6 +256,7 @@
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "short": "viewer",
         "mode": "run",
         "local": false,
         "check": null,
@@ -266,6 +275,7 @@
       {
         "id": "submit",
         "label": "Submit on Tiny Tapeout",
+        "short": "submit",
         "mode": "submit",
         "local": false,
         "check": null,
@@ -396,6 +406,7 @@
       {
         "id": "info",
         "label": "Project info (info.yaml)",
+        "short": "info",
         "mode": "check",
         "local": true,
         "check": "info-yaml",
@@ -405,6 +416,7 @@
       {
         "id": "spec",
         "label": "Design specification",
+        "short": "spec",
         "mode": "check",
         "local": true,
         "check": "spec-doc",
@@ -415,6 +427,7 @@
       {
         "id": "rtl",
         "label": "RTL design",
+        "short": "rtl",
         "mode": "check",
         "local": true,
         "check": "rtl-sources",
@@ -430,6 +443,7 @@
       {
         "id": "rtl-test",
         "label": "RTL simulation",
+        "short": "test",
         "mode": "run",
         "local": true,
         "check": null,
@@ -452,6 +466,7 @@
       {
         "id": "harden",
         "label": "Harden to GDS",
+        "short": "harden",
         "mode": "run",
         "local": true,
         "check": null,
@@ -468,6 +483,7 @@
       {
         "id": "gl-test",
         "label": "Gate-level test",
+        "short": "gl",
         "mode": "run",
         "local": true,
         "check": null,
@@ -487,6 +503,7 @@
       {
         "id": "docs",
         "label": "Docs check",
+        "short": "docs",
         "mode": "run",
         "local": true,
         "check": "docs-text",
@@ -502,6 +519,7 @@
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "short": "check",
         "mode": "run",
         "local": false,
         "check": null,
@@ -511,6 +529,7 @@
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "short": "viewer",
         "mode": "run",
         "local": false,
         "check": null,
@@ -529,6 +548,7 @@
       {
         "id": "submit",
         "label": "Submit on Tiny Tapeout",
+        "short": "submit",
         "mode": "submit",
         "local": false,
         "check": null,
@@ -621,6 +641,7 @@
       {
         "id": "info",
         "label": "Project info (info.yaml)",
+        "short": "info",
         "mode": "check",
         "local": true,
         "check": "info-yaml",
@@ -630,6 +651,7 @@
       {
         "id": "spec",
         "label": "Design specification",
+        "short": "spec",
         "mode": "check",
         "local": true,
         "check": "spec-doc",
@@ -640,6 +662,7 @@
       {
         "id": "schematic",
         "label": "Schematic",
+        "short": "schem",
         "mode": "check",
         "local": true,
         "check": "schematic-files",
@@ -649,6 +672,7 @@
       {
         "id": "simulation",
         "label": "Simulation",
+        "short": "sim",
         "mode": "run",
         "local": true,
         "check": null,
@@ -658,6 +682,7 @@
       {
         "id": "layout",
         "label": "Layout",
+        "short": "layout",
         "mode": "check",
         "local": true,
         "check": "layout-cell",
@@ -667,6 +692,7 @@
       {
         "id": "drc",
         "label": "DRC",
+        "short": "drc",
         "mode": "run",
         "local": true,
         "check": null,
@@ -676,6 +702,7 @@
       {
         "id": "lvs",
         "label": "LVS",
+        "short": "lvs",
         "mode": "run",
         "local": true,
         "check": null,
@@ -685,6 +712,7 @@
       {
         "id": "post-layout-sim",
         "label": "Post-layout simulation",
+        "short": "pl-sim",
         "mode": "run",
         "local": true,
         "check": null,
@@ -701,6 +729,7 @@
       {
         "id": "export",
         "label": "GDS and LEF export",
+        "short": "export",
         "mode": "run",
         "local": true,
         "check": "export-files",
@@ -717,6 +746,7 @@
       {
         "id": "docs",
         "label": "Docs check",
+        "short": "docs",
         "mode": "run",
         "local": true,
         "check": "docs-text",
@@ -726,6 +756,7 @@
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "short": "check",
         "mode": "run",
         "local": false,
         "check": null,
@@ -735,6 +766,7 @@
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "short": "viewer",
         "mode": "run",
         "local": false,
         "check": null,
@@ -746,6 +778,7 @@
       {
         "id": "submit",
         "label": "Submit on Tiny Tapeout",
+        "short": "submit",
         "mode": "submit",
         "local": false,
         "check": null,
@@ -876,6 +909,7 @@
       {
         "id": "info",
         "label": "Project info (info.yaml)",
+        "short": "info",
         "mode": "check",
         "local": true,
         "check": "info-yaml",
@@ -885,6 +919,7 @@
       {
         "id": "spec",
         "label": "Design specification",
+        "short": "spec",
         "mode": "check",
         "local": true,
         "check": "spec-doc",
@@ -895,6 +930,7 @@
       {
         "id": "rtl",
         "label": "RTL design",
+        "short": "rtl",
         "mode": "check",
         "local": true,
         "check": "rtl-sources",
@@ -910,6 +946,7 @@
       {
         "id": "rtl-test",
         "label": "RTL simulation",
+        "short": "test",
         "mode": "run",
         "local": true,
         "check": null,
@@ -932,6 +969,7 @@
       {
         "id": "harden",
         "label": "Harden to GDS",
+        "short": "harden",
         "mode": "run",
         "local": true,
         "check": null,
@@ -948,6 +986,7 @@
       {
         "id": "gl-test",
         "label": "Gate-level test",
+        "short": "gl",
         "mode": "run",
         "local": true,
         "check": null,
@@ -967,6 +1006,7 @@
       {
         "id": "docs",
         "label": "Docs check",
+        "short": "docs",
         "mode": "run",
         "local": true,
         "check": "docs-text",
@@ -982,6 +1022,7 @@
       {
         "id": "precheck",
         "label": "Tiny Tapeout precheck",
+        "short": "check",
         "mode": "run",
         "local": false,
         "check": null,
@@ -991,6 +1032,7 @@
       {
         "id": "viewer",
         "label": "GDS viewer page",
+        "short": "viewer",
         "mode": "run",
         "local": false,
         "check": null,
@@ -1009,6 +1051,7 @@
       {
         "id": "submit",
         "label": "Submit on Tiny Tapeout",
+        "short": "submit",
         "mode": "submit",
         "local": false,
         "check": null,

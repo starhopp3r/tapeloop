@@ -35,6 +35,26 @@
       "command": "retro",
       "skill": "retro",
       "description": "Look back over a session and propose improvements"
+    },
+    {
+      "command": "grill-me",
+      "skill": "grill-me",
+      "description": "Stress-test a plan by interview, writing nothing"
+    },
+    {
+      "command": "wait-what",
+      "skill": "wait-what",
+      "description": "Re-pitch the last message in plain words"
+    },
+    {
+      "command": "handoff",
+      "skill": "handoff",
+      "description": "Write a handoff so the next session can carry on"
+    },
+    {
+      "command": "to-questionnaire",
+      "skill": "to-questionnaire",
+      "description": "Turn an open question into a questionnaire for someone who knows"
     }
   ]
 }

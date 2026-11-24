@@ -2,7 +2,7 @@
 // fail-closed print and JSON modes, the --tapeloop-allow list, tamper restore, invariant reports,
 // the domain prompt for all four templates, claim corrections and the child environment.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { createEventBus, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
@@ -539,6 +539,42 @@ describe("tamper detection", () => {
       "this command changed .tapeloop/state.json, which only TapeLoop's tools may write. TapeLoop put its last copy back",
     );
     expect(ctx.notes.join(" ")).toContain("TapeLoop restored it");
+  });
+
+  it("in a sub-agent, ignores the parent appending to the sub-agents' logs during a command", async () => {
+    const dir = project("sky");
+    const logs = join(dir, ".tapeloop", "runs", "20261125-120000-001-subagents");
+    mkdirSync(logs, { recursive: true });
+    writeFileSync(join(logs, "1-reviewer.jsonl"), "{}\n");
+    const { fire } = harness({}, "reviewer");
+    const ctx = ctxOf(dir, "json");
+    const ev = call("bash", { command: "git status --short" });
+    await fire("tool_call", ev, ctx);
+    appendFileSync(join(logs, "1-reviewer.jsonl"), '{"type":"turn_start"}\n');
+    const r = (await fire(
+      "tool_result",
+      { ...ev, type: "tool_result", content: [{ type: "text", text: "" }], isError: false },
+      ctx,
+    )) as { content: { text: string }[] } | undefined;
+    expect(JSON.stringify(r?.content ?? [])).not.toContain("changed files in .tapeloop/runs/");
+  });
+
+  it("still reports a command that changes the sub-agents' logs in a session", async () => {
+    const dir = project("sky");
+    const logs = join(dir, ".tapeloop", "runs", "20261125-120000-001-subagents");
+    mkdirSync(logs, { recursive: true });
+    writeFileSync(join(logs, "1-reviewer.jsonl"), "{}\n");
+    const { fire } = harness();
+    const ctx = ctxOf(dir, "tui", true);
+    const ev = call("bash", { command: "python3 tidy.py" });
+    await fire("tool_call", ev, ctx);
+    appendFileSync(join(logs, "1-reviewer.jsonl"), "x\n");
+    const r = (await fire(
+      "tool_result",
+      { ...ev, type: "tool_result", content: [{ type: "text", text: "" }], isError: false },
+      ctx,
+    )) as { content: { text: string }[] };
+    expect(r.content.at(-1)?.text).toContain("changed files in .tapeloop/runs/ or .tapeloop/ci/");
   });
 
   it("leaves state.json alone when TapeLoop's own tools record during the command", async () => {

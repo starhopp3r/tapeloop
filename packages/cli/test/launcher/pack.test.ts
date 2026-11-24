@@ -82,3 +82,49 @@ describe("tt_status through the real launcher (print mode, JSON events)", () => 
     expect(results[0]?.isError).not.toBe(true);
   });
 });
+
+describe("the guard through the real launcher (JSON mode, nobody to ask)", () => {
+  let sb: Sandbox;
+  beforeAll(() => {
+    sb = makeSandbox();
+    cpSync(join(SHARED_FIXTURES, "sky"), sb.cwd, { recursive: true });
+  });
+  afterAll(() => sb.cleanup());
+
+  const bashEnd = (stdout: string) =>
+    stdout
+      .split("\n")
+      .filter((line) => line.startsWith("{"))
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .find((e) => e.type === "tool_execution_end" && e.toolName === "bash") as
+      | { result: { content: { text: string }[] }; isError?: boolean }
+      | undefined;
+
+  it("blocks a workflow edit and a push, and says which flag would allow the push", async () => {
+    const before = readFileSync(join(sb.cwd, ".github/workflows/gds.yaml"), "utf8");
+    const edit = await runLauncher(sb, [...FAUX_ARGS, "--mode", "json", "-p", "go"], {
+      TAPELOOP_TEST_BASH_CMD: "echo '# x' >> .github/workflows/gds.yaml",
+    });
+    expect(edit.code, edit.stderr).toBe(0);
+    expect(bashEnd(edit.stdout)?.result.content[0]?.text).toContain("[workflows]");
+    expect(readFileSync(join(sb.cwd, ".github/workflows/gds.yaml"), "utf8")).toBe(before);
+
+    const push = await runLauncher(sb, [...FAUX_ARGS, "--mode", "json", "-p", "go"], {
+      TAPELOOP_TEST_BASH_CMD: "git push origin main",
+    });
+    const text = bashEnd(push.stdout)?.result.content[0]?.text ?? "";
+    expect(text).toContain("this run (json mode) has no one to ask");
+    expect(text).toContain("--tapeloop-allow git-push");
+  });
+
+  it("runs the push when --tapeloop-allow names it", async () => {
+    const push = await runLauncher(
+      sb,
+      [...FAUX_ARGS, "--mode", "json", "--tapeloop-allow", "git-push", "-p", "go"],
+      { TAPELOOP_TEST_BASH_CMD: "git push origin main" },
+    );
+    expect(push.stderr).toContain("allowed by --tapeloop-allow (git-push): git push origin main");
+    // The sandbox is not a git repository, so git itself fails: the command ran.
+    expect(bashEnd(push.stdout)?.result.content[0]?.text).toMatch(/not a git repository/i);
+  });
+});

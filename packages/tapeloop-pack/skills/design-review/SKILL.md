@@ -26,7 +26,7 @@ The context that wrote the code does not review it: it reads its own intent into
   1. Pin the base commit (step 1) and confirm the diff is not empty with `git diff --stat <base>`. Read nothing else of the change: the reading is the reviewer's.
   2. On digital projects, call `tt_status`; run `tt_lint` unless a lint run is newer than the last change to `src/`, because reviewers cannot run it.
   3. Light process: one reviewer for both axes, Spec first. Full process: two reviewers in parallel, one per axis.
-  4. Each task gives pointers, never your conclusions: "Load the design-review skill. Review the change from <base> to the working tree on the <axis or axes> axis. The spec is docs/spec.md<, ticket …>." Add the agreed values the user settled in this session that are not yet in the spec.
+  4. Each task gives pointers, never your conclusions: "Load the design-review skill. Review the change from <base> to the working tree on the <axis or axes> axis. Process: <light or full>. The spec is docs/spec.md<, ticket …>." Add the agreed values the user settled in this session that are not yet in the spec.
   5. Quote each report verbatim, under `## Spec` and `## Hardware`: no rewording, merging or dropped lines. Then one line with the sub-agents' token use, and, marked as yours, anything you disagree with and why.
 - **If the `subagent` tool is not available** (TapeLoop's launcher is not running the session, or you are another kind of sub-agent), run steps 1 to 5 here, the Spec axis completely before the Hardware axis, and say in the report's first line that the review ran in the context that wrote the code.
 
@@ -34,9 +34,11 @@ The context that wrote the code does not review it: it reads its own intent into
 
 Use the commit, branch or tag the user named, or the one `/implement` passed. If none was given, ask with the `question` tool, recommending the commit before the current piece of work began (from `git log --oneline`), with the first commit of the project as the other option.
 
-Capture the change once: `git diff <base>` (committed and uncommitted changes) and `git log <base>..HEAD --oneline`. Confirm the base commit resolves (`git rev-parse`) and the diff is not empty before going on.
+Capture the change once, in one command: `git rev-parse <base>`, `git log <base>..HEAD --oneline` and `git diff --stat <base>` (committed and uncommitted changes). Stop if the diff is empty. Read each changed file whole, once; for a file that existed at the base, `git diff <base> -- <file>` shows what changed in it. A file added since the base is read, not diffed: its diff is the whole file again.
 
-Call `tt_status` and note each stage's status and evidence: the review cites it rather than re-running long tools.
+Call `tt_status` once and note each stage's status and evidence: the review cites it rather than re-running long tools.
+
+Every turn re-sends everything read so far, so gather in as few turns as you can: ask for all the reads you already know you need at once.
 
 ## 2. Find the spec
 
@@ -71,7 +73,7 @@ Read the changed files whole, not only the diff. On digital projects use the lat
 - **Widths**: no silent truncation or extension; constants sized.
 - **Drivers**: each signal driven from one place; registers with nonblocking assignments, combinational logic with blocking ones.
 - **Area and timing**: only from a passed `tt_harden` on the current inputs, quoted from its summary. With no such harden, say "not hardened".
-- **Tool warnings**: every warning the latest lint and harden summaries list is either a finding or explained in one line from what you read (a floating net traced to an input the spec leaves unused, a fallback the template's configuration expects). A warning left unexplained is a finding.
+- **Tool warnings**: every warning the latest lint and harden summaries list is either a finding or explained in one line (a floating net traced to an input the spec leaves unused, a fallback the template's configuration expects). Explain each from the run's summary (`run.json`: each warning's cited log line and the `details` lines that name its nets, pins or cells) and the design files you have read; open the cited step log only for a warning whose summary names nothing, and do not search the harden's working directory (`runs/`) or the netlist. A warning left unexplained is a finding.
 
 **Analog (sky-analog):**
 

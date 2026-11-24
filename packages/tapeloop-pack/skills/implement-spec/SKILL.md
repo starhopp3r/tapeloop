@@ -1,6 +1,6 @@
 ---
 name: implement-spec
-description: "Build the whole spec from its Build checklist or tickets with implementer sub-agents in their own working copies, several at once, integrating each with one commit the guard confirms; then one harden, the gate-level test and one design review."
+description: "Build every item of the spec's Build checklist (or every ticket) in order, test-first, then harden once, review once and commit. Light process ends in one commit; items run in parallel only when they touch different files and the project is in full process or you ask."
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -11,54 +11,57 @@ metadata:
 
 # Implement spec
 
-Build every item of the spec's Build checklist (light process) or every ticket (full process) on one **integration branch**, with `implementer` sub-agents doing the building and you integrating, recording the evidence and reviewing.
-
-The items are not a list of steps but a graph with blocking edges: at any time some items are **ready** (open, with every blocker done). Ready items can be built at the same time.
+Build the whole design the spec describes: every open item of its Build checklist (light process) or every ticket (full process), each test-first, then one harden, one review and the commit. Talk to the user about the design and its checklist items.
 
 ## 1. Start
 
 1. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. Call `tt_status`.
-2. Read `docs/spec.md` and its Build checklist (light), or fetch the tickets from the tracker (full). With neither, stop and suggest `/to-tickets`.
-3. Working copies start from commits, so uncommitted changes to the spec, `info.yaml` or `docs/info.md` would not reach the implementers. Commit them by name first (`git add -- <files> && git commit -m "<message>"`): TapeLoop's guard shows the files and asks, and that is the only confirmation; do not ask with the `question` tool as well.
-4. Note the **integration branch**. Light: the current branch. Full: make `tapeloop/<spec-slug>` from the current commit. Note that commit too: it is the review's base commit.
-5. Run `tt_test` once here, before any sub-agent starts. Any tool download is asked about now, while you can answer; sub-agents cannot answer. Every test that passes now must still pass after each integration.
+2. Read `docs/spec.md` and its Build checklist (light), or fetch the tickets from the tracker (full). With neither, stop and suggest `/to-tickets`. Take the items in dependency order: an item is ready when every item blocking it is done.
+3. Note the current commit: it is the review's base commit.
+4. Load the tdd skill (`skill:tdd`). Take each item's DUT and expected behaviour from the spec; what the spec settled is settled.
 
-## 2. Build in waves
+## 2. One after another, or in parallel
 
-A **wave** is one `subagent` call with one `implementer` task per ready item: `base` is the integration branch's current commit, `allow` is `["git-commit"]`. At most 8 tasks per call; the user's setting caps how many run at once.
+Build the items **one after another, here**. A Tiny Tapeout design usually lives in one top module and one test module, so items built at the same time would collide in the same files.
 
-- Each task gives pointers, not copies: "Build item <n> of the Build checklist in docs/spec.md, '<title>'. The behaviour is in the spec's <section>; agreed values are in Decisions and assumptions. Base: <commit>." Add any value the user agreed in this session that the spec does not hold yet.
-- Items that change the same logic (the same module's always block) go in different waves. Items that only add to the same file (two new tests in one test module) may share a wave; you resolve the overlap when integrating.
+Build ready items in parallel only when all of these hold:
 
-## 3. Integrate each finished task
+- the `subagent` tool is available;
+- the project is in full process, or the user asked for parallel work;
+- the items touch different files: list the files each item would change (RTL modules, test modules, `info.yaml`, `test/Makefile`) from the spec and the current design, and check that no file appears twice.
 
-As each task finishes, read its report: Built, Files changed, Tests, Lint, Commit, Open questions.
+When items overlap, say in one line why they are built one after another ("both items change the output logic in `src/project.v`").
 
-1. An open question, a failing test or no commit: stop and ask the user with the `question` tool before integrating it.
-2. Bring it in with one command: `git merge --squash <its branch> && git commit -m "<item title>: <behaviours built>"`. TapeLoop's guard shows the files and asks: one dialog per item, and the only confirmation. If the merge conflicts, resolve it here, run `tt_test`, then commit the same way.
-3. If the user declines the commit, leave the changes staged, stop and ask how to continue.
-4. Run `tt_test` on the integration branch: it records the rtl-test stage. A sub-agent's own results are working evidence only.
-5. Light: tick the item's checklist line. Full: note the ticket for closing at the end.
-6. If items are now ready, start the next wave from the new commit.
+## 3. Build each item
 
-## 4. Finish
+For each item in order:
 
-When every item is integrated:
+1. A failing test, then the least RTL that passes it, then `tt_test` until it passes, as tdd describes. Keep `info.yaml` `source_files` and the test Makefile's source list in step with `src/`.
+2. `tt_lint` when the RTL changed and the tests pass. Explain every warning from the log, fix it, or put it to the user.
+3. **Light**: tick the item's checklist line and go on; nothing is committed yet. **Full**: commit the item's files by name with a message naming the behaviour; the guard asks, and the user may allow commits for the rest of the run.
 
-1. `tt_lint`. Every warning is explained from the log, fixed, or put to the user.
-2. Ask with the `question` tool before hardening ("Harden now" recommended when the tests pass; several minutes). Then `tt_harden`. Account for every warning in its summary the way `/implement` does: explained from the cited step log and its details, fixed and re-run, or put to the user. A harden with an unexplained warning is not finished.
+Stop and ask with the `question` tool when a test fails for a reason the spec does not settle, or building shows an agreed value is wrong. Never write a value different from the one agreed.
+
+## 4. Parallel items (only when step 2 allows it)
+
+Mechanics for you, not for the user: tell the user which items are being built at the same time, and leave out working copies and branches.
+
+1. The working copies start from a commit: commit any uncommitted spec, `info.yaml` or `docs/info.md` changes by name first (the guard asks).
+2. Run `tt_test` once here, so any tool download is asked about while someone can answer.
+3. One `subagent` call, one `implementer` task per ready item, `base` the current commit, `allow` `["git-commit"]`. Each task points to the item and the spec sections, and adds any value agreed in this session that the spec does not hold yet.
+4. As each finishes, read its report. An open question or a failing test: ask the user before using it. Otherwise bring it in with `git merge --squash <branch> && git commit -m "<item>: <behaviour>"` in one command (the guard asks), run `tt_test` here (sub-agent results are not evidence), and tick or note the item.
+5. When all are in, remove the working copies with `subagent` and `cleanup`.
+
+## 5. Finish
+
+1. `tt_test` (it records rtl-test) and `tt_lint`, if not already current.
+2. Ask with the `question` tool before hardening ("Harden now" recommended when the tests pass; several minutes). Then `tt_harden`. Account for every warning in its summary: explained from the cited step log and its details, fixed and re-run, or put to the user. A harden with an unexplained warning is not finished.
 3. `tt_gl_test`.
-4. Load the design-review skill (`skill:design-review`) with the base commit noted in Start; it hands the review to a reviewer sub-agent. Fix every violation here, in this context, and re-run the tools the fixes affect.
-5. Commit the ticked checklist lines and any review fixes in one commit, by name; the guard asks. The work is not finished while the ticks are uncommitted.
-6. Remove the working copies: `subagent` with `cleanup` set to the run id, and list what it removed.
-7. Full: close each ticket with a comment citing its evidence (the guard asks before each `gh` write; say how many to expect). Report the integration branch; merging it and `/ship` are the user's.
+4. Load the design-review skill (`skill:design-review`) with the base commit from step 1. Fix every violation here, and re-run the tools the fixes affect.
+5. Commit. **Light**: one commit for the whole run, naming every file it changed (RTL, tests, `info.yaml`, the spec's ticked checklist), with a message naming the items built; the guard's dialog is the run's one confirmation. **Full**: commit the review fixes, then close each ticket with a comment citing its evidence (the guard asks before each `gh` write).
 
-Do not push.
+Do not push: the user pushes with `/ship`.
 
-## 5. Report
+## 6. Report
 
-Per item: what was built, its commit, its tests. Then the stages from `tt_status`, the harden's numbers quoted from its summary, each warning and what was done about it, the review's findings and fixes, and each sub-agent's tokens and cost with the total. Say which stages are not run or stale. Say nothing about how the chip will behave in silicon.
-
-## Without sub-agents
-
-If the `subagent` tool is not available (plain Pi, or you are a sub-agent), build the items one at a time here, test-first with the tdd skill (`skill:tdd`), and say so in the report's first line.
+Per item: what was built and its tests. Then the stages from `tt_status`, the harden's numbers quoted from its summary, each warning and what was done about it, the review's findings and fixes, the commit, and each sub-agent's tokens and cost if any ran. Say which stages are not run or stale. The evidence is about simulations and checks, not the chip in silicon.

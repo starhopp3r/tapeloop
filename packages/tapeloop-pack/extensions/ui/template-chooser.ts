@@ -36,9 +36,11 @@ export function renderCard(
 ): string[] {
   const edge = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
-  const heading = ` ${index + 1}  ${t.label} `;
+  // The mock's card: "╭ title ───╮", the title in the accent colour, bold when selected.
+  const heading = `${index + 1}  ${t.label} `;
   const headingText = truncateToWidth(heading, Math.max(1, width - 4), "…");
-  const top = `${edge("╭─")}${selected ? theme.bold(theme.fg("accent", headingText)) : theme.fg("text", headingText)}${edge(`${"─".repeat(Math.max(0, width - 3 - visibleWidth(headingText)))}╮`)}`;
+  const title = theme.fg("accent", headingText);
+  const top = `${edge("╭ ")}${selected ? theme.bold(title) : title}${edge(`${"─".repeat(Math.max(0, width - 3 - visibleWidth(headingText)))}╮`)}`;
   const facts = `PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`;
   const body = [
     theme.fg("muted", pad(facts, inner)),

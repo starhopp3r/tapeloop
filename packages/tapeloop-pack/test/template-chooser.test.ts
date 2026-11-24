@@ -41,13 +41,13 @@ describe("renderChooser", () => {
       expect(text).toContain(`PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`);
       expect(text).toContain(t.summary);
     }
-    expect(text.split("╭─")).toHaveLength(templates.length + 1);
+    expect(text.split("╭ ")).toHaveLength(templates.length + 1);
   });
 
   it("highlights only the selected card", () => {
     const lines = renderChooser(templates, 2, 100, theme);
     const tops = lines.filter((l) => l.includes("╭"));
-    expect(tops.map((l) => l.startsWith(`${ACCENT}╭─`))).toEqual(templates.map((_, i) => i === 2));
+    expect(tops.map((l) => l.startsWith(`${ACCENT}╭ `))).toEqual(templates.map((_, i) => i === 2));
   });
 
   it("wraps a long summary instead of cutting it off", () => {

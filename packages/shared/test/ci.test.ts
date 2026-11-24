@@ -33,12 +33,15 @@ import {
   precheckFromXml,
   progressLine,
   readCommit,
+  readViewerFindings,
   recordStage,
   rerunSupportFromAction,
   resolveRepo,
+  type SavedViewerFinding,
   type StageEvidence,
   type StageOutcome,
   type StageRecord,
+  saveViewerFindings,
   summarizeFailedLog,
   type Template,
   uncommitted,
@@ -140,6 +143,35 @@ describe("viewer failure classifier", () => {
 
   it("reads the tt-gds-action ref the viewer ran from its step name", () => {
     expect(viewerRefFromLog(VIEWER.pages)).toBe("ttsky26d");
+  });
+});
+
+describe("saved viewer findings (.tapeloop/ci/viewer.json)", () => {
+  it("keeps the last read's findings per repository, and clears them on an empty list", () => {
+    const dir = tempDir("tapeloop-viewer-saved-");
+    const finding = (repo: string, jobId: number): SavedViewerFinding => ({
+      repo,
+      commit: SHA_PASS,
+      runId: 1,
+      attempt: 1,
+      jobId,
+      cause: "pages-not-enabled",
+      notYourDesign: true,
+      explanation: "This is not a problem with your design.",
+      offers: ["enable-pages", "fresh-run"],
+      failedRecoveries: 0,
+      savedAt: "2026-11-24T10:00:00.000Z",
+    });
+    expect(readViewerFindings(dir.path)).toEqual([]);
+    saveViewerFindings(dir.path, "a/b", [finding("a/b", 7)]);
+    saveViewerFindings(dir.path, "c/d", [finding("c/d", 8)]);
+    expect(readViewerFindings(dir.path, "a/b").map((f) => f.jobId)).toEqual([7]);
+    saveViewerFindings(dir.path, "a/b", []);
+    expect(readViewerFindings(dir.path).map((f) => f.jobId)).toEqual([8]);
+    expect(readFileSync(join(dir.path, ".tapeloop/ci/.gitignore"), "utf8")).toContain("*");
+    writeFileSync(join(dir.path, ".tapeloop/ci/viewer.json"), "not json");
+    expect(readViewerFindings(dir.path)).toEqual([]);
+    dir.cleanup();
   });
 });
 

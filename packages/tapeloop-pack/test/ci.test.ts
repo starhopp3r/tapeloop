@@ -17,6 +17,7 @@ import {
   type Runner,
   type RunResult,
   readState,
+  readViewerFindings,
   recordStage,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -322,7 +323,19 @@ describe("tt_ci_status", () => {
     );
     expect(out).toMatch(/TapeLoop can start a fresh run of the gds workflow\. It asks first/);
     expect(r.details.viewer).toEqual([{ cause: "missing-artifact", offers: ["fresh-run"] }]);
-    expect(readState(p.dir).state.stages.viewer?.ci).toMatchObject({ result: "failed" });
+    const viewer = readState(p.dir).state.stages.viewer?.ci;
+    expect(viewer).toMatchObject({ result: "failed" });
+    // The finding is kept for views, tied to the job the viewer stage's evidence names.
+    const [saved] = readViewerFindings(p.dir);
+    expect(saved).toMatchObject({
+      cause: "missing-artifact",
+      jobId: viewer?.evidence.jobId,
+      runId: viewer?.evidence.runId,
+      offers: ["fresh-run"],
+      notYourDesign: true,
+      rerun: { supported: false },
+    });
+    expect(saved?.explanation).toMatch(/^This is not a problem with your design/);
   });
 
   it("says a commit with no runs has not been pushed", async () => {

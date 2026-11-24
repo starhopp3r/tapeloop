@@ -110,3 +110,16 @@ Left in CI for now: `tt_precheck` is not built. See Consequences.
 - `tt_lint`, `tt_render` and `tt_view` record no stage: none of them is a step of the flow.
 - The analog convention is a default, not a rule. A project laid out differently still works; the agent should use the convention for new files.
 - Precheck: the Nix environment works (fact 10), but `precheck.py` also needs pip packages that CI installs outside Nix, and the KLayout Python module did not install inside the `nixos/nix` image. Building `tt_precheck` means solving that (a different base image with Nix installed, or KLayout's Python module from Nix), pinning the image in `data/versions.json`, downloading the precheck PDK versions, and making the precheck stage local. That is the owner's call.
+
+## Amendments
+
+### 2026-11-24: the owner's decisions; simulation without a local simulator
+
+Decided by the project owner after reviewing this ADR.
+
+- **Precheck stays CI-only**, to be revisited (CLAUDE.md, Open questions, records what is known).
+- **Docker images stay in Docker's own storage.** Doctor's "TapeLoop's Docker images" item lists every image TapeLoop pulls or builds (the LibreLane images for the pinned versions, the simulation base image and the simulation image), which are present and their sizes, and prints `docker image rm …` for them. The pull or build command is still shown before the first pull.
+- **The analog convention and tools without a stage** (`tt_lint`, `tt_render`, `tt_view`) are accepted.
+- **The git fix** shows, before the user decides, the files the first commit will hold: git lists them itself against a scratch repository (`git ls-files --others --exclude-standard`), so the project's `.gitignore` applies. `tt/`, the tt-support-tools clone, is a repository of its own and is left out (`git add -A -- . ':(exclude)tt'`).
+- **Python 3.11 or 3.12 only**, everywhere. Doctor rejects any other interpreter with the reason, and an existing managed environment made with another version is offered to be remade.
+- **Simulation without a local simulator.** `tt_test` and `tt_gl_test` use Icarus Verilog when it is installed. Otherwise they run the same `make` in a container built from a pinned image: `simulation` in `data/versions.json` holds the base image by digest (`ubuntu:24.04@sha256:9c7f200c…`, Ubuntu 24.04.5) and the exact Icarus Verilog package (`12.0-2build2`). TapeLoop writes the Dockerfile into `~/.tapeloop/tools/sim/<hash>/` and builds `tapeloop-sim:<hash>` (the hash of the recipe) on the user's agreement; it adds `make`, Python 3 with its headers and a compiler, because cocotb builds from source on Linux arm64. The container runs as the user, with the home directory mounted at the same path, so the project, the PDK root and the cocotb environment (`venvs/cocotb-<hash>-sim-<hash>`, made inside the container on the user's agreement) keep their paths, and `results.xml` and every path in it are the same as a local run. The summary is the same shape either way; its `simulator` field says which mode ran. Doctor's "Simulator" item says which mode tests will use. The LibreLane image was not used: it has Icarus Verilog but no compiler, so cocotb does not install in it.

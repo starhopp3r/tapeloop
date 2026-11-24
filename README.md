@@ -8,6 +8,7 @@ Status: early. The launcher, the Pi package, the test gates, project creation, t
 
 - Node 22.19 or newer
 - npm
+- For the chip tools: Docker, git, and Python 3.11 or 3.12 (or uv, which provides 3.12). Other Python versions are rejected: tt-support-tools needs 3.11 or newer and its numpy pin has no wheels after 3.12. Icarus Verilog is optional: without it, tests run in a pinned simulation container. `tapeloop doctor` checks all of this.
 
 ## Develop
 
@@ -71,14 +72,15 @@ The agent runs Tiny Tapeout's local flow through tools, as https://tinytapeout.c
 |---|---|---|
 | `tt_harden` | `tt_tool.py --create-user-config`, `--harden` (LibreLane in Docker), `--print-warnings` | harden |
 | `tt_lint` | LibreLane's Verilator lint on its own | |
-| `tt_test` | the RTL cocotb tests (`cd test && make -B`) | rtl-test |
-| `tt_gl_test` | the testbench on the hardened netlist (`make -B GATES=yes`) | gl-test |
+| `tt_test` | the RTL cocotb tests (`cd test && make -B`), with local Icarus Verilog or in the simulation container | rtl-test |
+| `tt_gl_test` | the testbench on the hardened netlist (`make -B GATES=yes`), the same way | gl-test |
 | `tt_render`, `tt_view` | a PNG of the layout; KLayout or the OpenROAD GUI | |
 | `tt_docs_check` | Tiny Tapeout's own docs check | docs |
 | `tt_analog_check` | the analog spec's mechanical rules, plus a checklist for a person | export |
 | `tt_analog_drc`, `tt_analog_lvs`, `tt_analog_sim` | Magic DRC; Magic + netgen LVS; ngspice | drc, lvs, simulation |
 
-- **Tools live in `~/.tapeloop/tools`.** One Python environment per LibreLane version, the PDKs, the cocotb environments. Docker images stay in Docker. TapeLoop never installs the analog tools (Magic, netgen, ngspice, xschem, KLayout); it detects them.
+- **Tools live in `~/.tapeloop/tools`.** One Python environment per LibreLane version (Python 3.11 or 3.12), the PDKs, the cocotb environments. Docker images stay in Docker's storage; `tapeloop doctor` lists TapeLoop's images with their sizes and the command to remove them. TapeLoop never installs the analog tools (Magic, netgen, ngspice, xschem, KLayout); it detects them.
+- **Simulation works without a local simulator.** With Icarus Verilog installed, tests run locally. Otherwise they run in `tapeloop-sim:<hash>`, which TapeLoop builds once from the image and Icarus Verilog version pinned in `data/versions.json`. Results have the same form either way, and doctor says which mode will be used.
 - **Nothing downloads unannounced.** Before a tool runs, it checks what it needs. With a UI it shows the setup commands and runs them only after you agree; without one it returns them. `tapeloop doctor` does the same in a terminal.
 - **Logs stay out of the conversation.** Each run writes `.tapeloop/runs/<timestamp>-<tool>/` (ignored by git): one log per step, copies of the reports it cites, and `run.json`. The agent gets a short summary whose items cite a log path and line. Runs stream progress and can be cancelled.
 - **Results are stage evidence.** Each run records its stage through the project model, so `tt_status` shows it, and edits make it stale.
@@ -139,7 +141,7 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 
 Process tests block all network access and use a fake `~/.pi` to prove TapeLoop leaves it alone.
 
-Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates and runs tt-support-tools' own `info.yaml` check on it (needs `python3`). `TAPELOOP_INTEGRATION=docker,pdk,network npm test` also hardens a project from each digital template with LibreLane, runs the docs check, and runs the gate-level test when Icarus Verilog is installed; set the tools up with `tapeloop doctor` first. Each harden takes a few minutes.
+Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates and runs tt-support-tools' own `info.yaml` check on it (needs `python3`). `TAPELOOP_INTEGRATION=docker,pdk,network npm test` also hardens a project from each digital template with LibreLane, runs the docs check, and runs the RTL and gate-level tests (locally, or in the simulation container without Icarus Verilog); set the tools up with `tapeloop doctor` first. Each harden takes a few minutes.
 
 The chip tools' report parsers are tested against reports from real runs in `packages/shared/test/fixtures/harden/` and `fixtures/analog/`; each directory's README says how they were made.
 

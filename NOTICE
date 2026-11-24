@@ -9,6 +9,17 @@ Pi (https://github.com/earendil-works/pi)
   or modify Pi's code. The exact version is pinned in data/versions.json.
   MIT License. Copyright (c) 2025 Mario Zechner.
 
+mattpocock/skills (https://github.com/mattpocock/skills)
+  TapeLoop's skills in packages/tapeloop-pack/skills/ are ported from the skills in the plugin
+  manifest of this repository, at the commit pinned in data/versions.json, and rewritten for chip
+  design. Each ported skill's frontmatter names the upstream skill and commit it derives from;
+  docs/skill-map.md lists the whole mapping.
+  MIT License. Copyright (c) 2026 Matt Pocock.
+
+  The upstream `pr` skill credits the layout of its Summary section to the `show-me` skill by Dex
+  Horthy (HumanLayer, https://github.com/humanlayer/skills). TapeLoop's `pr` keeps that credit in
+  its frontmatter; it does not copy show-me's text.
+
 yaml (https://github.com/eemeli/yaml)
   Used as a runtime npm dependency of packages/shared, to read info.yaml and workflow files.
   TapeLoop does not bundle or modify it. The same version Pi depends on.

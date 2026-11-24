@@ -13,7 +13,7 @@
 // - After an edit to src/ or info.yaml, the project model's invariants are reported to the model.
 // - The domain prompt (prompt.ts) and the evidence check on claims (claims.ts).
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
@@ -66,6 +66,11 @@ export interface GuardDeps {
   model?: ProjectModel;
   /** The sub-agent role this process runs as (TAPELOOP_SUBAGENT, ADR 0009); undefined for a session. */
   subagent?: string | undefined;
+  /**
+   * In a sub-agent, the absolute path of the one log directory its parent made for this run
+   * (TAPELOOP_SUBAGENT_LOG_DIR): the parent writes there while the sub-agent's commands run.
+   */
+  subagentLogDir?: string | undefined;
 }
 
 /** Roles that may change files in their working copy; every other role is read-only (ADR 0009). */
@@ -105,16 +110,21 @@ function readText(path: string): string | undefined {
 
 const EVIDENCE_DIRS = [join(".tapeloop", "runs"), join(".tapeloop", "ci")];
 
+/** The path with symbolic links resolved, or the path itself when it does not exist yet. */
+function realPath(p: string): string {
+  try {
+    return realpathSync(p);
+  } catch {
+    return p;
+  }
+}
+
 /**
- * Names, sizes and times of every file under the given directories. `skipDir` leaves out folders
- * by name: in a sub-agent, the `<run>-subagents/` logs that the parent TapeLoop process keeps
- * appending to while the sub-agent's own commands run (ADR 0009).
+ * Names, sizes and times of every file under the given directories. `skipDir` leaves out one
+ * directory by its absolute path: in a sub-agent, the run's log directory that the parent TapeLoop
+ * process keeps appending to while the sub-agent's own commands run (ADR 0009).
  */
-function listing(
-  root: string,
-  dirs: string[],
-  skipDir: (name: string) => boolean = () => false,
-): string {
+function listing(root: string, dirs: string[], skipDir?: string): string {
   const out: string[] = [];
   const walk = (dir: string) => {
     let entries: import("node:fs").Dirent[];
@@ -126,7 +136,7 @@ function listing(
     for (const e of entries) {
       const p = join(dir, e.name);
       if (e.isDirectory()) {
-        if (!skipDir(e.name)) walk(p);
+        if (skipDir === undefined || realPath(p) !== skipDir) walk(p);
       } else {
         try {
           const st = statSync(p);
@@ -191,9 +201,13 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   const model = deps.model ?? projectModel(pi.events);
   const subagent = "subagent" in deps ? deps.subagent : process.env.TAPELOOP_SUBAGENT || undefined;
   const readOnly = subagent !== undefined && !EDITING_ROLES.has(subagent);
-  // A sub-agent's parent writes its event log under .tapeloop/runs/<run>-subagents/ while the
-  // sub-agent's commands run, so in a sub-agent those folders are not evidence a command changed.
-  const skipParentLogs = (name: string) => subagent !== undefined && name.endsWith("-subagents");
+  // A sub-agent's parent writes this run's event logs in one directory while the sub-agent's
+  // commands run; in that sub-agent, and only for that exact directory, a change is not evidence.
+  const logDir =
+    "subagentLogDir" in deps
+      ? deps.subagentLogDir
+      : process.env.TAPELOOP_SUBAGENT_LOG_DIR || undefined;
+  const skipParentLogs = subagent !== undefined && logDir ? realPath(resolve(logDir)) : undefined;
   let allow: AllowList | undefined;
   const pending = new Map<string, Snapshot>();
   const evidenceWrites = new Map<string, number>();

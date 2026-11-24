@@ -52,7 +52,7 @@ interface Tool {
   ) => Promise<{ content: { text?: string }[] }>;
 }
 
-function harness(flags: Record<string, string> = {}, subagent?: string) {
+function harness(flags: Record<string, string> = {}, subagent?: string, subagentLogDir?: string) {
   const events = createEventBus();
   const handlers = new Map<string, Handler[]>();
   const tools = new Map<string, Tool>();
@@ -71,6 +71,7 @@ function harness(flags: Record<string, string> = {}, subagent?: string) {
     scratchDirs: [],
     model: projectModel(events, { templates }),
     subagent,
+    subagentLogDir,
   });
   const fire = async (name: string, event: unknown, ctx: unknown) => {
     let last: unknown;
@@ -541,12 +542,12 @@ describe("tamper detection", () => {
     expect(ctx.notes.join(" ")).toContain("TapeLoop restored it");
   });
 
-  it("in a sub-agent, ignores the parent appending to the sub-agents' logs during a command", async () => {
+  it("in a sub-agent, ignores the parent appending to this run's log directory during a command", async () => {
     const dir = project("sky");
     const logs = join(dir, ".tapeloop", "runs", "20261125-120000-001-subagents");
     mkdirSync(logs, { recursive: true });
     writeFileSync(join(logs, "1-reviewer.jsonl"), "{}\n");
-    const { fire } = harness({}, "reviewer");
+    const { fire } = harness({}, "reviewer", logs);
     const ctx = ctxOf(dir, "json");
     const ev = call("bash", { command: "git status --short" });
     await fire("tool_call", ev, ctx);
@@ -557,6 +558,45 @@ describe("tamper detection", () => {
       ctx,
     )) as { content: { text: string }[] } | undefined;
     expect(JSON.stringify(r?.content ?? [])).not.toContain("changed files in .tapeloop/runs/");
+  });
+
+  it("in a sub-agent, still reports a change to another folder with a matching name", async () => {
+    const dir = project("sky");
+    const runs = join(dir, ".tapeloop", "runs");
+    const mine = join(runs, "20261125-120000-001-subagents");
+    const other = join(runs, "20261124-090000-002-subagents");
+    mkdirSync(mine, { recursive: true });
+    mkdirSync(other, { recursive: true });
+    writeFileSync(join(other, "1-implementer.jsonl"), "{}\n");
+    const { fire } = harness({}, "reviewer", mine);
+    const ctx = ctxOf(dir, "json");
+    const ev = call("bash", { command: "python3 tidy.py" });
+    await fire("tool_call", ev, ctx);
+    appendFileSync(join(other, "1-implementer.jsonl"), "x\n");
+    const r = (await fire(
+      "tool_result",
+      { ...ev, type: "tool_result", content: [{ type: "text", text: "" }], isError: false },
+      ctx,
+    )) as { content: { text: string }[] };
+    expect(r.content.at(-1)?.text).toContain("changed files in .tapeloop/runs/ or .tapeloop/ci/");
+  });
+
+  it("in a sub-agent with no log directory named, watches every folder", async () => {
+    const dir = project("sky");
+    const logs = join(dir, ".tapeloop", "runs", "20261125-120000-001-subagents");
+    mkdirSync(logs, { recursive: true });
+    writeFileSync(join(logs, "1-reviewer.jsonl"), "{}\n");
+    const { fire } = harness({}, "reviewer");
+    const ctx = ctxOf(dir, "json");
+    const ev = call("bash", { command: "python3 tidy.py" });
+    await fire("tool_call", ev, ctx);
+    appendFileSync(join(logs, "1-reviewer.jsonl"), "x\n");
+    const r = (await fire(
+      "tool_result",
+      { ...ev, type: "tool_result", content: [{ type: "text", text: "" }], isError: false },
+      ctx,
+    )) as { content: { text: string }[] };
+    expect(r.content.at(-1)?.text).toContain("changed files in .tapeloop/runs/ or .tapeloop/ci/");
   });
 
   it("still reports a command that changes the sub-agents' logs in a session", async () => {

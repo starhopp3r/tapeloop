@@ -34,7 +34,7 @@ import {
   stepDir,
 } from "./parsers/librelane.js";
 import { parseDocsCheck, parseJunit, type TestCase } from "./parsers/results.js";
-import { keepReports, projectPath } from "./runs.js";
+import { keepReports, listRunDirs, projectPath } from "./runs.js";
 import { containerPath, containerRun, containerTestVenv } from "./sim.js";
 import { testVenvFor, venvBin } from "./toolenv.js";
 
@@ -297,6 +297,27 @@ export function hardenHeadline(s: HardenSummary): string {
   return `harden passed: ${parts.join(", ")}`;
 }
 
+/**
+ * How many LibreLane steps the project's last finished harden ran, read from its console log, so a
+ * new harden can show "step 31 of 74". Undefined before the first harden. (The real hardens of all
+ * three digital templates in packages/shared/test/fixtures/harden ran 74 steps each.)
+ */
+export function previousHardenSteps(root: string, exclude?: string): number | undefined {
+  for (const run of listRunDirs(root, 50)) {
+    if (run.tool !== "harden" || run.rel === exclude || !run.record) continue;
+    const log = run.record.steps.find((s) => s.label === "Harden with LibreLane")?.log;
+    if (!log) continue;
+    try {
+      const text = readFileSync(join(root, log), "utf8");
+      const n = text.split("\n").filter((l) => consoleStep(l) !== undefined).length;
+      if (n > 0) return n;
+    } catch {
+      // Logs may have been removed; try an older run.
+    }
+  }
+  return undefined;
+}
+
 /** tt_harden: create the user config, harden, print warnings (the guide's step 6). */
 export async function harden(ctx: ToolContext): Promise<ToolResult<HardenSummary>> {
   const steps: StepRecord[] = [];
@@ -328,13 +349,14 @@ export async function harden(ctx: ToolContext): Promise<ToolResult<HardenSummary
 
   let current: string | undefined;
   let count = 0;
+  const total = previousHardenSteps(ctx.root, ctx.run.rel);
   const hard = await step(ctx, steps, "harden", "Harden with LibreLane", ttTool(ctx, "--harden"), {
     onLine: (line) => {
       const s = consoleStep(line);
       if (s) {
         current = s;
         count++;
-        ctx.progress?.(`Harden: step ${count}, ${s}`);
+        ctx.progress?.(`Harden: step ${count}${total ? ` of ${total}` : ""}, ${s}`);
       } else if (/^Downloading /.test(line)) {
         ctx.progress?.(`Harden: ${line.replace(/\s*━.*$/, "")}`);
       }

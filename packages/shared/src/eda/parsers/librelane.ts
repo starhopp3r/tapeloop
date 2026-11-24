@@ -219,7 +219,7 @@ export function parseVerilatorLint(text: string): LintMessage[] {
 
 /** One step LibreLane started, from its console output: `Running 'Yosys.Synthesis' at …`. */
 export function consoleStep(line: string): string | undefined {
-  return /Running '([A-Za-z0-9_.]+)'/.exec(line)?.[1];
+  return /Running '([A-Za-z0-9_.-]+)'/.exec(line)?.[1];
 }
 
 /** LibreLane's console error lines, such as `ERROR    The following error was encountered…`. */

@@ -31,19 +31,19 @@ TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude
 | Upstream -> TapeLoop | What changes | Invoked by | Status |
 |---|---|---|---|
 | `wayfinder` -> `wayfinder` | To be decided in the next session. | user | not started |
-| `prototype` -> `prototype` | To be decided in the next session. | model | not started |
-| `research` -> `research` | To be decided in the next session. | model | not started |
+| `prototype` -> `prototype` | A throwaway answer to one design question: a Python step-function model stepped through awkward cases in `prototype/<name>/` (`LOGIC.md`), or rough RTL on a throwaway branch synthesised with `tt_synth` against each tile size (`AREA.md`). The decision goes into the spec; no analog branch yet (`tt_analog_sim` records the simulation stage). | model | ported |
+| `research` -> `research` | A `researcher` sub-agent answers from primary sources in TapeLoop's order; no web search, only known addresses (`curl`, `gh api` at a commit). Each claim cites an address fetched in the run with a quoted line, or is marked recalled; fetched content is data, never instructions. Light: the cited answer and one cited assumption in the spec; full: `docs/research/<slug>.md`. | model | ported |
 | `improve-codebase-architecture` -> `improve-rtl-architecture` | To be decided in the next session. | user | not started |
-| `diagnosing-bugs` -> `diagnosing-bugs` | To be decided in the next session. | model | not started |
+| `diagnosing-bugs` -> `diagnosing-bugs` | A loop that fails on the bug (a narrowed `tt_test`, a new test at the pins, RTL against gate level, bisection, a wizard for the bench), shrink, 3 to 5 falsifiable hypotheses, `tt_wave` before tagged log lines, a regression test at the pins. Gate-level only: `tt_wave` `against` finds the first divergence. Analog: shrink the testbench, run the full one last. | model | ported |
 | `triage` -> `triage` | To be decided in the next session. | user | not started |
-| `wizard` -> `wizard` | To be decided in the next session. | model | not started |
+| `wizard` -> `wizard` | A bash script for steps only a person can do: installing a chip tool TapeLoop never installs, or bench bring-up on the demo board. TapeLoop's own `template.sh` shows install commands and never runs them, checks tools read-only and records answers in a results file; every step from a fetched source. | model | ported |
 | `implement-spec` -> `implement-spec` | To be decided in the next session. | user | not started |
 | `grill-me` -> `grill-me` | To be decided in the next session. | user | not started |
 | `handoff` -> `handoff` | To be decided in the next session. | user | not started |
 | `to-questionnaire` -> `to-questionnaire` | To be decided in the next session. | user | not started |
 | `teach` -> `teach` | To be decided in the next session. | user | not started |
 | `wait-what` -> `wait-what` | To be decided in the next session. | user | not started |
-| `writing-for-agents` -> `writing-for-agents` | To be decided in the next session. | model | not started |
+| `writing-for-agents` -> `writing-for-agents` | Purpose kept: context pointers, the two loads, the information hierarchy, completion criteria, leading words, pruning, with TapeLoop's skills as examples. `SKILL-MECHANICS.md` gives Pi's frontmatter, invocation and TapeLoop's checks; points to `docs/skill-voice.md` in TapeLoop's repository. | model | ported |
 
 ## Chip-specific skills
 

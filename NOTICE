@@ -21,6 +21,12 @@ mattpocock/skills (https://github.com/mattpocock/skills)
   docs/skill-map.md lists the whole mapping.
   MIT License. Copyright (c) 2026 Matt Pocock.
 
+  packages/tapeloop-pack/skills/wizard/template.sh is adapted from upstream's
+  skills/engineering/wizard/template.sh at the same commit: its library of stages, prompts and
+  browser opening is kept; TapeLoop's version shows install commands instead of running anything,
+  and records answers in a results file instead of .env files and GitHub secrets. Same licence and
+  copyright as above.
+
   The upstream `pr` skill credits the layout of its Summary section to the `show-me` skill by Dex
   Horthy (HumanLayer, https://github.com/humanlayer/skills, plugins/show-me). TapeLoop's `pr` keeps
   that credit in its frontmatter; it does not copy show-me's text.

@@ -166,8 +166,17 @@ export function registerAnalogTools(pi: ExtensionAPI, deps: ChipToolDeps): void 
         ...(p.limitsFrom ? { limitsFrom: p.limitsFrom } : {}),
         ...(p.record === undefined ? {} : { record: p.record }),
       } satisfies AnalogSimOptions;
-      const root = deps.model.status(ctx.cwd).identity.root;
-      const plan = planAnalogSim(root, opts);
+      const identity = deps.model.status(ctx.cwd).identity;
+      const plan = planAnalogSim(identity.root, opts);
+      // Nothing to run (nothing declared, or a table with problems): say what to add before any
+      // tool setup is offered.
+      if (plan.blocked && identity.template?.kind === "analog") {
+        return {
+          content: [{ type: "text" as const, text: plan.blocked }],
+          details: { tool: "tt_analog_sim", status: "blocked" as const, headline: plan.blocked },
+          isError: true,
+        };
+      }
       return runChipTool(
         {
           name: "tt_analog_sim",

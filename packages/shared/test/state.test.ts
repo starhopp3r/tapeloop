@@ -370,7 +370,7 @@ describe("recording", () => {
     const dir = createdFixture("sky", tmp.path);
     const run = startStage(detect(dir), "rtl-test", {
       command: "make -B",
-      log: ".tapeloop/logs/rtl-test.log",
+      log: ".tapeloop/runs/x/rtl-test.log",
     });
     expect(stage(dir, "rtl-test")).toMatchObject({ status: "in-progress" });
     expect(() => finishStage(detect(dir), "rtl-test", "other", { passed: true })).toThrow(
@@ -389,7 +389,7 @@ describe("recording", () => {
         command: "make -B",
         exitCode: 0,
         summary: "1 test passed",
-        log: ".tapeloop/logs/rtl-test.log",
+        log: ".tapeloop/runs/x/rtl-test.log",
       },
     });
     expect(
@@ -526,8 +526,8 @@ describe("state.json and git", () => {
       pass(dir, "rtl-test");
       expect(existsSync(join(dir, STATE_FILE))).toBe(true);
       expect(git(dir, "check-ignore", ".tapeloop/state.json")).toBe(".tapeloop/state.json");
-      expect(git(dir, "check-ignore", ".tapeloop/logs/harden.log")).toBe(
-        ".tapeloop/logs/harden.log",
+      expect(git(dir, "check-ignore", ".tapeloop/runs/x/harden.log")).toBe(
+        ".tapeloop/runs/x/harden.log",
       );
       expect(
         spawnSync("git", ["check-ignore", "-q", ".tapeloop/project.json"], { cwd: dir }).status,

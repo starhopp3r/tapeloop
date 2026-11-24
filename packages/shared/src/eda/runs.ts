@@ -8,9 +8,9 @@
  */
 import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { writeFileAtomic } from "../project/manifest.js";
+import { RUNS_DIR, writeFileAtomic } from "../project/manifest.js";
 
-export const RUNS_DIR = ".tapeloop/runs";
+export { RUNS_DIR };
 
 export interface RunDir {
   /** Absolute path. */

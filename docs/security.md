@@ -59,6 +59,7 @@ Before the agent's shell runs any of these, the guard asks you. Each has an id, 
 
 | Id | What |
 |---|---|
+| `git-commit` | `git commit` (not `--dry-run`; `--amend` is `git-history`). The dialog lists the files the commit would take, with their status and the message, read from git before the command runs: the files already staged, the files each `git add` earlier in the same command would stage (`git add --dry-run`), the tracked changes `-a` takes, or only the paths the commit names. A computed argument, an interactive `git add -p` or a directory git cannot read is named in the dialog as a reason the list may be incomplete. This is TapeLoop's only commit confirmation: the skills commit and let the guard ask. |
 | `git-push` | `git push` without force. CLAUDE.md: never push without explicit confirmation, every time. |
 | `git-force-push` | `git push` with `--force`, `-f`, `--force-with-lease`, `--force-if-includes`, `--mirror`, `--delete`, `--prune`, or a `+` or `:` refspec. |
 | `git-history` | `commit --amend`, `rebase` (not `--abort`), `reset --hard/--soft/--keep/--merge`, `reset <commit>`, `filter-branch`, `filter-repo`, `replace`, `update-ref`, `reflog expire/delete`, `gc --prune`, `branch -D/-f/-M`, `tag -d/-f`, and writes inside `.git/`. |
@@ -87,7 +88,8 @@ tapeloop --mode json --tapeloop-allow git-push,gh-write …
 
 - The value is a comma- or space-separated list of the ids above, or of a protected-path rule that asks (`workflows`, `config-json`, `analog-pins`, `analog-export`).
 - **Nothing is allowed by default.** The flag applies to that run only and is not a setting.
-- `git-push` does not cover `git-force-push`; each is named separately.
+- `git-push` does not cover `git-force-push`; each is named separately. `git-commit` covers commits only; a run that commits and pushes names both.
+- A blocked commit's message lists the files it would have taken, so the run's log shows what was refused.
 - What the guard blocks outright (`evidence`, `tt-tools`, `harden-output`, `test-output`, `def-template`, `metal5`) can never be allowed.
 - An unknown id, or one that names a block, makes the whole list allow nothing, and the run says why.
 - The flag works in every mode: in the TUI and RPC it skips the dialog for those actions. Each use is reported (on stderr without a UI).

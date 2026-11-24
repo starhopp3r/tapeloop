@@ -4,7 +4,7 @@
  *
  * - writes and deletes, with their targets: redirections, rm, mv, cp, tee, sed -i, find -delete,
  *   and the like (targets.ts decides what a target means);
- * - git push, force pushes and history rewrites;
+ * - git commits, git push, force pushes and history rewrites;
  * - gh commands that change GitHub;
  * - sudo, package installs and Docker deletions.
  *
@@ -107,8 +107,18 @@ const WRAPPERS: Record<string, Set<string>> = {
   arch: new Set(),
 };
 
+/** A `git add` or `git commit` the script runs, kept so the guard can list what a commit takes. */
+export interface GitOp {
+  kind: "add" | "commit";
+  /** Where git runs (after `cd` and `-C`); undefined when the guard cannot tell. */
+  cwd: string | undefined;
+  /** The subcommand's arguments. */
+  args: Word[];
+}
+
 class Analyzer {
   findings: Finding[] = [];
+  gitOps: GitOp[] = [];
   /** Inside `find ... -exec`: paths are places some files under them are changed in. */
   location = false;
   readonly ctx: GuardContext;
@@ -576,8 +586,21 @@ class Analyzer {
         }
         return;
       }
+      case "add":
+        this.gitOps.push({ kind: "add", cwd: gst.cwd, args: [...rest] });
+        return;
       case "commit":
-        if (flag(rest, "--amend")) history("commit --amend replaces the last commit");
+        if (flag(rest, "--amend")) {
+          history("commit --amend replaces the last commit");
+          return;
+        }
+        if (flag(rest, "--dry-run")) return;
+        this.gitOps.push({ kind: "commit", cwd: gst.cwd, args: [...rest] });
+        this.ask(
+          "git-commit",
+          "git commit records changes in the project's history. TapeLoop commits only with your yes; the files it would take are listed above.",
+          source,
+        );
         return;
       case "rebase":
         if (!flag(rest, "--abort", "--quit", "--show-current-patch"))
@@ -969,7 +992,16 @@ function existsInCwd(cwd: string | undefined, path: string): boolean {
 
 /** Everything the guard finds in a shell command run in `cwd`. */
 export function analyzeCommand(script: string, ctx: GuardContext, cwd: string): Finding[] {
+  return analyzeCommandDetailed(script, ctx, cwd).findings;
+}
+
+/** The findings, and the `git add` and `git commit` commands in the order the script runs them. */
+export function analyzeCommandDetailed(
+  script: string,
+  ctx: GuardContext,
+  cwd: string,
+): { findings: Finding[]; gitOps: GitOp[] } {
   const a = new Analyzer(ctx);
   a.walk(parseItems(script, { HOME: ctx.home }), { cwd });
-  return a.findings;
+  return { findings: a.findings, gitOps: a.gitOps };
 }

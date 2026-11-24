@@ -1,6 +1,7 @@
 // The guard extension as Pi drives it: tool_call gating for every rule, confirmation dialogs,
 // fail-closed print and JSON modes, the --tapeloop-allow list, tamper restore, invariant reports,
 // the domain prompt for all four templates, claim corrections and the child environment.
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createEventBus, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -308,12 +309,7 @@ describe("protected paths and evidence, through the edit, write and bash tools",
     const dir = project("sky");
     const { fire } = harness();
     const ctx = ctxOf(dir, "tui", false);
-    for (const c of [
-      "ls src",
-      "cd test && make -B",
-      "git add -A && git commit -m x",
-      "rm -rf runs",
-    ]) {
+    for (const c of ["ls src", "cd test && make -B", "git add -A", "rm -rf runs"]) {
       expect(await fire("tool_call", call("bash", { command: c }), ctx), c).toBeUndefined();
     }
     expect(
@@ -325,6 +321,77 @@ describe("protected paths and evidence, through the edit, write and bash tools",
     ).toBeUndefined();
     expect(ctx.confirms).toEqual([]);
   });
+});
+
+describe("the git-commit gate", () => {
+  /** A project that is a git repository with one commit, as `tapeloop new` leaves it. */
+  function repo(): string {
+    const dir = project("sky");
+    for (const args of [
+      ["init", "-q"],
+      ["add", "-A"],
+      ["commit", "-q", "-m", "init"],
+    ])
+      execFileSync("git", args, { cwd: dir, stdio: "pipe" });
+    return dir;
+  }
+
+  it("asks before a commit, listing the files it would take and the message", async () => {
+    const dir = repo();
+    writeFileSync(join(dir, "docs", "spec.md"), "# Spec\n");
+    const { fire } = harness();
+    const ctx = ctxOf(dir, "tui", true);
+    const command = "git add -A && git commit -m 'Build the PWM'";
+    expect(await fire("tool_call", call("bash", { command }), ctx)).toBeUndefined();
+    expect(ctx.confirms).toHaveLength(1);
+    const message = ctx.confirms[0]?.message ?? "";
+    expect(message).toContain(command);
+    expect(message).toContain("Files to be committed (1):\n  A docs/spec.md");
+    expect(message).toContain("Message: Build the PWM");
+    expect(message).toContain("[git-commit]");
+  });
+
+  it("blocks the commit when the user declines", async () => {
+    const dir = repo();
+    const { fire } = harness();
+    const r = (await fire(
+      "tool_call",
+      call("bash", { command: "git commit -am x" }),
+      ctxOf(dir, "tui", false),
+    )) as Result;
+    expect(r?.reason).toContain("TapeLoop guard: the user declined this.");
+  });
+
+  it("fails closed in JSON mode, with the files in the reason, unless git-commit is allowed", async () => {
+    const dir = repo();
+    writeFileSync(join(dir, "docs", "spec.md"), "# Spec\n");
+    const command = "git add docs/spec.md && git commit -m spec";
+    const blocked = (await fire0(command, ctxOf(dir, "json"))) as Result;
+    expect(blocked?.reason).toContain("has no one to ask");
+    expect(blocked?.reason).toContain("A docs/spec.md");
+    expect(blocked?.reason).toContain("--tapeloop-allow git-commit");
+
+    const { fire } = harness({ "tapeloop-allow": "git-commit" });
+    const writes: string[] = [];
+    const write = process.stderr.write.bind(process.stderr);
+    process.stderr.write = ((chunk: string) => {
+      writes.push(String(chunk));
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      expect(
+        await fire("tool_call", call("bash", { command }), ctxOf(dir, "json")),
+      ).toBeUndefined();
+    } finally {
+      process.stderr.write = write;
+    }
+    expect(writes.join("")).toContain("allowed by --tapeloop-allow (git-commit)");
+  });
+
+  async function fire0(command: string, ctx: Ctx) {
+    const { fire } = harness();
+    return fire("tool_call", call("bash", { command }), ctx);
+  }
 });
 
 describe("the command gate, through the bash tool", () => {

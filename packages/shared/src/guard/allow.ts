@@ -8,6 +8,7 @@ import type { TemplateEntry } from "../templates.js";
 
 /** The actions the command gate asks about, with what each covers. */
 export const COMMAND_ACTIONS: Record<string, string> = {
+  "git-commit": "git commit (the dialog lists the files it would take)",
   "git-push": "git push without force",
   "git-force-push": "git push with --force, --force-with-lease, --mirror, --delete or a + refspec",
   "git-history":

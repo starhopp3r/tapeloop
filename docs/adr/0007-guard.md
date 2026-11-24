@@ -67,3 +67,12 @@ Decided by the owner, and built:
 - When it cannot tell, it stays silent.
 - **Two strengths.** A definite claim (past or perfect tense, "is clean", "now pass", a figure, readiness) that the evidence does not back gets the correction and one continuation. A borderline claim (a bare present tense, "the tests pass", which can describe expected behaviour) gets a visible note through the same `agent_before_settle` entry with `continue: false`: the user sees it and the model has it in context on the next turn, but no extra turn is forced. Pi's `agent_before_settle` supports appending entries without a continuation (`docs/extensions.md`), so no other mechanism was needed.
 - The live check's sentence, in a next-steps reply, is a regression test, with 25 sentences that must not fire and 14 that must (`packages/tapeloop-pack/test/guard.test.ts`).
+
+### 2026-11-24: the guard asks before every commit
+
+The owner decided (ADR 0008, Amendments, second revision) that a commit is confirmed in one place, the guard, and that the dialog shows what will be committed. Before, `/implement` asked with the `question` tool and the guard let commits through; a skill that forgot to ask committed silently, as the first live run did.
+
+- **`git-commit`** is a new command-gate action. Every `git commit` the agent's shell runs asks, except `--dry-run`; `--amend` stays under `git-history`. Like the other gates it fails closed in print and JSON modes and can be named in `--tapeloop-allow`.
+- **The dialog lists the files** the commit would take, read from git before the command runs (`packages/shared/src/guard/commit.ts`): the staged files, plus what each `git add` earlier in the same command would stage (`git add --dry-run`, which does not touch the index), the tracked changes of `-a`, or only the named paths (`--only`, git's default, or `--include`). The analyser records each `git add` and `git commit` with the directory it runs in, after `cd`, `-C` and the wrappers it already unwraps. Where the list cannot be known (a computed argument, `git add -p`, a directory git cannot read), the dialog says so instead of guessing.
+- **Skills no longer ask.** `/implement` shows the summary of changed files and commits; the guard's dialog is the one confirmation.
+- The guard still reads only what it can parse: a commit made by a script or another language is not seen (docs/security.md, "What the guard cannot stop").

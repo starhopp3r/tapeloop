@@ -78,6 +78,7 @@ export const STAGE_CHECKS = [
   "layout-cell",
   "docs-text",
   "export-files",
+  "sim-limits",
 ] as const;
 export type StageCheck = (typeof STAGE_CHECKS)[number];
 
@@ -111,7 +112,8 @@ export interface TemplateStage {
   check: StageCheck | null;
   /**
    * What the stage reads, in the glob dialect of project/glob.ts, plus info.yaml fields as
-   * `info.yaml#project.tiles`. A recorded result is stale once any of them changes.
+   * `info.yaml#project.tiles` and Markdown sections as `docs/spec.md#Verification`. A recorded
+   * result is stale once any of them changes.
    */
   inputs: string[];
   /** Stages whose result this one builds on. A new result there, or one that is not passed, makes this one stale. */
@@ -440,7 +442,7 @@ const MODES: readonly StageMode[] = ["check", "run", "submit"];
 /** Short stage labels: lowercase, at most six characters, so the flow rail can space nodes evenly. */
 export const SHORT_LABEL = /^[a-z][a-z0-9-]{0,5}$/;
 const INPUT =
-  /^!?(?:[A-Za-z0-9_.*?[\]-]+\/)*[A-Za-z0-9_.*?[\]-]+$|^info\.yaml#(?:project|pinout)\.[A-Za-z0-9_[\]]+$/;
+  /^!?(?:[A-Za-z0-9_.*?[\]-]+\/)*[A-Za-z0-9_.*?[\]-]+$|^info\.yaml#(?:project|pinout)\.[A-Za-z0-9_[\]]+$|^(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.md#[A-Za-z][A-Za-z0-9 ]*$/;
 
 function parseStages(
   value: unknown,
@@ -485,7 +487,9 @@ function parseStages(
         .split("/")
         .some((seg) => seg === "." || seg === "..");
     if (!Array.isArray(inputs) || inputs.some(badInput)) {
-      throw new Error(`${w}.inputs must be an array of globs or info.yaml#<section>.<key> fields`);
+      throw new Error(
+        `${w}.inputs must be an array of globs, info.yaml#<section>.<key> fields or <file>.md#<Heading> sections`,
+      );
     }
     const after = raw.after;
     if (!Array.isArray(after) || after.some((x) => typeof x !== "string")) {

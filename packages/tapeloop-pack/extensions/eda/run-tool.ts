@@ -4,7 +4,11 @@
 // the model a short structured summary. The raw logs stay in .tapeloop/runs/.
 import type { AgentToolResult, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
+  ANALOG_TOOL_COMMANDS,
+  type AnalogRunner,
   blockingChecks,
+  type ContainerTool,
+  chooseAnalogRunners,
   chooseSimulator,
   createRunDir,
   type DoctorCheck,
@@ -33,7 +37,7 @@ import type { ProjectModel } from "../core/project.ts";
 /** What tools put in `details`: JSON only, so the session can store it. */
 export interface ChipToolDetails {
   tool: string;
-  status: "running" | "passed" | "failed" | "cancelled" | "blocked";
+  status: "running" | "passed" | "failed" | "unjudged" | "cancelled" | "blocked";
   stage?: string;
   run?: string;
   progress?: string;
@@ -57,6 +61,8 @@ export interface ChipToolDeps {
   simulator?: Simulator;
   /** Platform, home and file checks for the doctor checks. Replaced in tests. */
   doctor?: Omit<DoctorDeps, "run">;
+  /** Where Magic, netgen and ngspice run. Chosen from the machine (eda/analog-container.ts) when omitted. */
+  analogRunners?: Partial<Record<ContainerTool, AnalogRunner>>;
 }
 
 export interface ChipToolSpec<S> {
@@ -126,7 +132,8 @@ async function runFixes(
         },
         { ...(signal ? { signal } : {}), onLine: (l) => progress(`Setup: ${l.slice(0, 120)}`) },
       );
-      if (res.code !== 0) return `${shown} failed (exit ${res.code}); see ${run.rel}`;
+      if (res.code !== 0)
+        return `${shown} failed (exit ${res.code}); see ${run.rel}${fix.onFailure ? `. ${fix.onFailure}` : ""}`;
     }
   }
   return undefined;
@@ -245,6 +252,31 @@ export async function runChipTool<S>(
       details: { tool: spec.name, status: "cancelled" },
     };
 
+  // Magic, netgen and ngspice: local when installed, else the analog image (preflight offered its
+  // build). Tests that skip the preflight and name no runners run them "locally" (a fake exec).
+  let analog: Partial<Record<ContainerTool, AnalogRunner>> | undefined;
+  const needs = spec.kind === "analog" ? ANALOG_TOOL_COMMANDS[spec.name] : undefined;
+  if (needs) {
+    analog =
+      deps.analogRunners ??
+      (deps.skipPreflight
+        ? Object.fromEntries(needs.map((t) => [t, { mode: "local" } as AnalogRunner]))
+        : (
+            await chooseAnalogRunners(
+              deps.run ?? defaultRunner,
+              loadPins().analog,
+              process.env,
+              needs,
+            )
+          ).runners);
+    const none = needs.filter((t) => !analog?.[t]);
+    if (none.length > 0)
+      return blocked(
+        spec.name,
+        `${spec.name}: ${none.join(" and ")} cannot run: not installed locally, and TapeLoop's analog image is not built or Docker is not running. Run /doctor or tapeloop doctor.`,
+      );
+  }
+
   let simulator: Simulator | undefined;
   if (spec.simulation) {
     simulator =
@@ -264,6 +296,7 @@ export async function runChipTool<S>(
     progress: update,
     ...(deps.exec ? { exec: deps.exec } : {}),
     ...(simulator ? { simulator } : {}),
+    ...(analog ? { analog } : {}),
   };
 
   let runId: string | undefined;
@@ -291,15 +324,22 @@ export async function runChipTool<S>(
     throw err;
   }
   if (result.cancelled) await spec.onCancel?.(tctx).catch(() => undefined);
-  const outcome = result.cancelled ? "cancelled" : result.passed ? "passed" : "failed";
+  const outcome = result.cancelled
+    ? "cancelled"
+    : result.unjudged
+      ? "unjudged"
+      : result.passed
+        ? "passed"
+        : "failed";
   if (spec.stage && runId) {
     deps.model.finishStage(ctx.cwd, spec.stage, runId, {
       passed: result.passed && !result.cancelled,
+      ...(result.unjudged && !result.cancelled ? { unjudged: true } : {}),
       exitCode: result.exitCode,
       log: result.log,
       summary: result.cancelled ? "cancelled" : result.headline,
     });
-    stageNote = `Recorded as ${spec.stage} evidence (${outcome}).`;
+    stageNote = `Recorded as ${spec.stage} evidence (${outcome === "unjudged" ? "ran, not judged: it does not pass the stage" : outcome}).`;
   }
   writeRunRecord(run, {
     tool: spec.name,

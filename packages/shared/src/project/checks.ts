@@ -8,12 +8,21 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  declaredTestbenches,
+  nothingDeclaredMessage,
+  parseSimLimits,
+  SIM_STAGES,
+  type SimStage,
+  SPEC_PATH,
+} from "../eda/limits.js";
 import type { StageCheck } from "../templates.js";
 import { type DesignTemplate, sourceDesignProblems, sourceProblems } from "./design.js";
 import type { Fingerprinter } from "./fingerprint.js";
 import { digest } from "./fingerprint.js";
 import { formatInfoProblem, parseInfoYaml, validateInfoYaml } from "./info.js";
 import type { ProjectManifest } from "./manifest.js";
+import { markdownSections, sectionHasText } from "./markdown.js";
 
 export { sourceProblems } from "./design.js";
 
@@ -34,6 +43,8 @@ export interface CheckContext {
   inputs: readonly string[];
   /** The spec-doc check's required headings (registry data, `stages[].sections`). */
   sections?: readonly string[];
+  /** The stage being checked (sim-limits reads the rows declared for it). */
+  stage?: string;
 }
 
 /** The inputs that make up the rtl baseline in project.json. Shared with project creation. */
@@ -112,6 +123,47 @@ function specCheck(ctx: CheckContext): CheckResult {
     if (!found.has(name)) problems.push(`${evidence} has no "${name}" section.`);
     else if (!found.get(name)) problems.push(`The "${name}" section of ${evidence} is empty.`);
   }
+  // The analog simulation stages read their limits from the spec's Verification table; a row the
+  // tool cannot read is a spec problem too (the spec stage stays advisory).
+  for (const { file, text } of texts) {
+    for (const p of parseSimLimits(text).problems) {
+      problems.push(`${file}${p.line ? `:${p.line}` : ""}: ${p.message}`);
+    }
+  }
+  return { status: problems.length > 0 ? "in-progress" : "passed", evidence, problems };
+}
+
+/**
+ * Hints for the analog simulation stages (ADR 0004, Amendments, 2026-11-25): what the spec's
+ * Verification table declares for this stage. With nothing declared, the hint says exactly what to
+ * add and where, so an imported design without a spec knows how to reach simulation.
+ */
+function simLimitsHints(ctx: CheckContext): CheckResult {
+  const stage = (SIM_STAGES as readonly string[]).includes(ctx.stage ?? "")
+    ? (ctx.stage as SimStage)
+    : "simulation";
+  const evidence = `${SPEC_PATH} Verification table`;
+  const path = join(ctx.root, SPEC_PATH);
+  const limits = existsSync(path)
+    ? parseSimLimits(readFileSync(path, "utf8"))
+    : { table: false, rows: [], problems: [] };
+  const problems = limits.problems.map(
+    (p) => `${SPEC_PATH}${p.line ? `:${p.line}` : ""}: ${p.message}`,
+  );
+  const declared = declaredTestbenches(limits, stage);
+  if (declared.length === 0) {
+    return {
+      status: "not-started",
+      evidence,
+      problems: [nothingDeclaredMessage(stage), ...problems],
+    };
+  }
+  for (const tb of declared) {
+    if (!existsSync(join(ctx.root, tb))) {
+      const row = limits.rows.find((r) => r.testbench === tb);
+      problems.push(`${tb} is declared in ${SPEC_PATH}:${row?.line} but does not exist.`);
+    }
+  }
   return { status: problems.length > 0 ? "in-progress" : "passed", evidence, problems };
 }
 
@@ -122,25 +174,10 @@ function specCheck(ctx: CheckContext): CheckResult {
  * is skipped when looking for headings.
  */
 export function specSections(text: string, required: readonly string[]): Map<string, boolean> {
-  const lines = text.split(/\r?\n/);
-  const headings: { line: number; level: number; title: string }[] = [];
-  let fenced = false;
-  lines.forEach((line, i) => {
-    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-    if (fenced) return;
-    const m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
-    if (m) headings.push({ line: i, level: (m[1] as string).length, title: m[2] as string });
-  });
   const out = new Map<string, boolean>();
   for (const name of required) {
-    const want = name.toLowerCase();
-    for (const [k, h] of headings.entries()) {
-      if (h.level < 2 || h.level > 4 || !h.title.toLowerCase().startsWith(want)) continue;
-      const end = headings.slice(k + 1).find((x) => x.level <= h.level)?.line ?? lines.length;
-      const body = lines
-        .slice(h.line + 1, end)
-        .filter((l) => l.trim() !== "" && !/^#{1,6}\s/.test(l));
-      out.set(name, (out.get(name) ?? false) || body.length > 0);
+    for (const s of markdownSections(text, name)) {
+      out.set(name, (out.get(name) ?? false) || sectionHasText(s));
     }
   }
   return out;
@@ -262,6 +299,7 @@ const CHECKS: Record<StageCheck, (ctx: CheckContext) => CheckResult> = {
   "layout-cell": layoutCheck,
   "docs-text": docsHints,
   "export-files": exportHints,
+  "sim-limits": simLimitsHints,
 };
 
 export function runCheck(check: StageCheck, ctx: CheckContext): CheckResult {

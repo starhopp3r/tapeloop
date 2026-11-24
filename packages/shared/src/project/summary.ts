@@ -78,7 +78,7 @@ function designDetail(stage: StageView): string {
     case "passed":
       return phrases([evidenceText(stage), ...stage.hints.slice(0, 1)]);
     case "stale":
-      return `was ${stage.was}; ${phrases([stage.reasons.join(", ")])}`;
+      return `was ${stage.was === "unjudged" ? "ran, not judged" : stage.was}; ${phrases([stage.reasons.join(", ")])}`;
     case "failed":
     case "in-progress":
       // A disagreement between local and CI leads, so a clipped line still shows it.

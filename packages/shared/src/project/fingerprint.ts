@@ -1,7 +1,9 @@
 /**
  * Fingerprints of a stage's inputs (`stages[].inputs` in data/templates.json): a hash per matching
- * file and the value of each `info.yaml#<section>.<key>` field. Comparing a stored fingerprint with
- * the current one says what changed, file by file.
+ * file, the value of each `info.yaml#<section>.<key>` field, and a hash of each Markdown section
+ * named as `<file>.md#<Heading>` (the simulation stages' limits in `docs/spec.md#Verification`, so
+ * editing the rest of the spec leaves them current). Comparing a stored fingerprint with the current
+ * one says what changed, file by file.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -9,6 +11,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseDocument } from "yaml";
 import { globSet } from "./glob.js";
+import { markdownSections } from "./markdown.js";
 
 /**
  * Directories never walked: version control, TapeLoop's own state, and tool output the templates'
@@ -17,11 +20,22 @@ import { globSet } from "./glob.js";
  */
 const SKIP_DIRS = new Set([".git", ".tapeloop", "node_modules", "runs", "tt_submission", "tt"]);
 const FIELD = "info.yaml#";
+/** `<path>.md#<Heading>`: one Markdown section of a file. */
+const SECTION = /^((?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.md)#(.+)$/;
+
+/** Splits a section input into its file and heading, or undefined for any other input. */
+export function sectionInput(input: string): { path: string; heading: string } | undefined {
+  const m = SECTION.exec(input);
+  return m ? { path: m[1] as string, heading: m[2] as string } : undefined;
+}
 
 export interface InputFingerprint {
   /** Project-relative path to a short content hash. */
   files: Record<string, string>;
-  /** "project.tiles" to its value (null when absent). */
+  /**
+   * "project.tiles" to its value (null when absent); "docs/spec.md#Verification" to a hash of that
+   * section's text (null when the file or the section is absent).
+   */
   fields: Record<string, unknown>;
 }
 
@@ -120,7 +134,7 @@ export class Fingerprinter {
 
   /** Files matching the stage's glob inputs. */
   matching(inputs: readonly string[]): string[] {
-    const globs = inputs.filter((i) => !i.startsWith(FIELD));
+    const globs = inputs.filter((i) => !i.startsWith(FIELD) && !sectionInput(i));
     if (globs.length === 0) return [];
     const set = globSet(globs);
     return this.allFiles().filter((f) => set.matches(f));
@@ -156,12 +170,23 @@ export class Fingerprinter {
     return (sec as Record<string, unknown>)[key] ?? null;
   }
 
+  /** A hash of every section of `path` whose heading starts with `heading`; null when none. */
+  section(path: string, heading: string): string | null {
+    const text = this.read(path)?.toString("utf8");
+    if (text === undefined) return null;
+    const found = markdownSections(text, heading);
+    if (found.length === 0) return null;
+    return hash(JSON.stringify(found.map((s) => [s.title, s.lines.map((l) => l.trimEnd())])));
+  }
+
   fingerprint(inputs: readonly string[]): InputFingerprint {
     const files: Record<string, string> = {};
     for (const f of this.matching(inputs)) files[f] = this.fileHash(f);
     const fields: Record<string, unknown> = {};
     for (const i of inputs) {
       if (i.startsWith(FIELD)) fields[i.slice(FIELD.length)] = this.field(i.slice(FIELD.length));
+      const sec = sectionInput(i);
+      if (sec) fields[i] = this.section(sec.path, sec.heading);
     }
     return { files, fields };
   }
@@ -185,7 +210,8 @@ export function fingerprintChanges(before: InputFingerprint, after: InputFingerp
   const keys = new Set([...Object.keys(before.fields), ...Object.keys(after.fields)]);
   for (const key of keys) {
     if (JSON.stringify(before.fields[key] ?? null) !== JSON.stringify(after.fields[key] ?? null)) {
-      changes.push(`info.yaml ${key} changed`);
+      const sec = sectionInput(key);
+      changes.push(sec ? `${sec.path} ${sec.heading} section changed` : `info.yaml ${key} changed`);
     }
   }
   return changes;

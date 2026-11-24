@@ -66,7 +66,11 @@ export interface StageRecord {
   id: string;
   stage: string;
   source: "local" | "ci";
-  result: "running" | "passed" | "failed";
+  /**
+   * "unjudged": the run finished but nothing judged it, such as an analog simulation with no
+   * declared limits ("ran, not judged"). It never passes a stage and never counts as a failure.
+   */
+  result: "running" | "passed" | "failed" | "unjudged";
   startedAt: string;
   finishedAt?: string;
   inputs: RecordedInputs;
@@ -88,7 +92,7 @@ export interface ProjectState {
 /** One source's latest result, judged against the inputs now. */
 export interface SourceView {
   record: StageRecord;
-  status: "passed" | "failed" | "stale" | "in-progress";
+  status: "passed" | "failed" | "stale" | "in-progress" | "unjudged";
   /** Why it is stale or failed. */
   reasons: string[];
 }
@@ -113,7 +117,7 @@ export interface StageView {
   ci: TemplateStage["ci"];
   status: StageStatus;
   /** For "stale": what the result was before its inputs changed. */
-  was?: "passed" | "failed";
+  was?: "passed" | "failed" | "unjudged";
   /**
    * "check": the built-in check's evidence; "run": the result that decides the status (a failed
    * one when any current result failed, else the newest current one, else the newest stale one).
@@ -170,7 +174,10 @@ function validRecord(rec: unknown): rec is StageRecord {
     isRecord(rec) &&
     typeof rec.id === "string" &&
     typeof rec.stage === "string" &&
-    (rec.result === "running" || rec.result === "passed" || rec.result === "failed") &&
+    (rec.result === "running" ||
+      rec.result === "passed" ||
+      rec.result === "failed" ||
+      rec.result === "unjudged") &&
     (rec.source === "local" || rec.source === "ci") &&
     isRecord(rec.inputs) &&
     isRecord(rec.inputs.files) &&
@@ -498,6 +505,7 @@ export function projectStatus(
       ? runCheck(stage.check, {
           ...checkCtx,
           inputs: stage.inputs,
+          stage: stage.id,
           ...(stage.sections ? { sections: stage.sections } : {}),
         })
       : undefined;
@@ -549,7 +557,10 @@ function evaluateRecord(
   return {
     record: rec,
     status: rec.result,
-    reasons: rec.result === "failed" && rec.evidence.summary ? [rec.evidence.summary] : [],
+    reasons:
+      (rec.result === "failed" || rec.result === "unjudged") && rec.evidence.summary
+        ? [rec.evidence.summary]
+        : [],
   };
 }
 
@@ -603,6 +614,15 @@ function evaluateRun(
       };
       view.reasons.unshift(view.disagreement.message);
     }
+    return;
+  }
+  // A current result that ran but was not judged: the stage is under way, not passed, not failed.
+  const unjudged = all.filter((sv) => sv.status === "unjudged");
+  if (unjudged.length > 0) {
+    const u = newest(unjudged);
+    view.status = "in-progress";
+    show(u);
+    view.reasons = u.reasons.length > 0 ? u.reasons : ["ran, not judged"];
     return;
   }
   const latest = newest(all);
@@ -708,12 +728,22 @@ export function startStage(
   });
 }
 
+/**
+ * How a run ended: passed or failed, or `unjudged` (it ran, but nothing judged it: an analog
+ * simulation with no declared limits). `unjudged` wins over `passed`.
+ */
+export type RunOutcome = { passed: boolean; unjudged?: boolean };
+
+function resultOf(o: RunOutcome): StageRecord["result"] {
+  return o.unjudged ? "unjudged" : o.passed ? "passed" : "failed";
+}
+
 /** Records how a started local run ended. */
 export function finishStage(
   identity: ProjectIdentity,
   stageId: string,
   runId: string,
-  outcome: { passed: boolean } & Pick<Evidence, "exitCode" | "log" | "summary">,
+  outcome: RunOutcome & Pick<Evidence, "exitCode" | "log" | "summary">,
   options: Pick<RecordOptions, "now"> = {},
 ): StageRecord {
   requireTemplate(identity);
@@ -722,11 +752,11 @@ export function finishStage(
   if (!rec || rec.id !== runId || rec.result !== "running") {
     throw new StageError(`${stageId} has no run ${runId} in progress.`);
   }
-  const { passed, ...evidence } = outcome;
+  const { passed: _passed, unjudged: _unjudged, ...evidence } = outcome;
   const { pid: _pid, ...kept } = rec.evidence;
   return save(identity, {
     ...rec,
-    result: passed ? "passed" : "failed",
+    result: resultOf(outcome),
     finishedAt: (options.now ?? (() => new Date()))().toISOString(),
     evidence: { ...kept, ...evidence },
   });

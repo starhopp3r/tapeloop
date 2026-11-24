@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  customizeProject,
   detectProject,
   editInfoYaml,
   finishStage,
@@ -17,9 +18,22 @@ import {
   StageError,
   type StageView,
   startStage,
+  type Template,
   writeState,
 } from "../src/index.ts";
 import { copyFixture, createdFixture, git, isolateGit, tempDir } from "./helpers.ts";
+
+/** Fills in info.yaml the way a user would, without TapeLoop's project.json: an imported project. */
+function customizeProjectForTest(dir: string, template: Template): void {
+  customizeProject(dir, template, {
+    title: "Imported",
+    author: "Someone",
+    description: "Made elsewhere",
+    tiles: template.tiles.default,
+    topModule: "tt_um_imported",
+    pins: { "ua[0]": "vin" },
+  });
+}
 
 const templates = loadTemplates();
 
@@ -419,6 +433,103 @@ describe("analog staleness", () => {
   it("the analog template's src/user_config.tcl output is ignored", () => {
     write(dir, "src/user_config.tcl", "set x 1");
     expect(stage(dir, "export").status).toBe("passed");
+  });
+});
+
+describe("analog limits (docs/spec.md Verification)", () => {
+  const TABLE = [
+    "## Verification",
+    "",
+    "| Testbench | Stage | Measurement | Min | Max | Unit |",
+    "|---|---|---|---|---|---|",
+    "| sim/tb.spice | simulation | vout | 0.85 | 0.95 | V |",
+    "| sim/tb_pl.spice | post-layout-sim | vout | 0.8 | 1.0 | V |",
+    "",
+  ].join("\n");
+
+  it("with nothing declared, simulation says exactly what to add and where", () => {
+    const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    const sim = stage(dir, "simulation");
+    expect(sim.status).toBe("not-started");
+    expect(sim.hints[0]).toMatch(
+      /^No testbench is declared for simulation\. Add a "## Verification" section to docs\/spec\.md with the table \| Testbench \| Stage \| Measurement \| Min \| Max \| Unit \|.*The other spec sections are not needed\.$/,
+    );
+    expect(formatProjectStatus(status(dir))).toContain("No testbench is declared for simulation");
+    expect(stage(dir, "post-layout-sim").hints[0]).toMatch(/declared for post-layout-sim/);
+  });
+
+  it("a declared testbench that does not exist is a hint; a malformed row is a spec problem too", () => {
+    const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    write(dir, "docs/spec.md", `${TABLE}| sim/tb.spice | simulation | vmax | lots | — | V |\n`);
+    const sim = stage(dir, "simulation");
+    expect(sim.hints).toEqual([
+      expect.stringMatching(/^docs\/spec\.md:7: Limits row: Min "lots" is not a number/),
+      "sim/tb.spice is declared in docs/spec.md:5 but does not exist.",
+    ]);
+    expect(stage(dir, "spec").reasons).toContainEqual(
+      expect.stringMatching(/^docs\/spec\.md:7: Limits row: Min "lots"/),
+    );
+  });
+
+  it("'ran, not judged' is in progress: it never passes and never fails the stage", () => {
+    const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    write(dir, "sim/tb.spice", "* tb\n");
+    const id = detect(dir);
+    const run = startStage(id, "simulation", { command: "tt_analog_sim" });
+    finishStage(id, "simulation", run.id, {
+      passed: false,
+      unjudged: true,
+      summary: "simulation ran, not judged: no limits declared for sim/tb.spice in docs/spec.md",
+    });
+    expect(readState(dir).state.stages.simulation?.local?.result).toBe("unjudged");
+    const sim = stage(dir, "simulation");
+    expect(sim.status).toBe("in-progress");
+    expect(sim.reasons).toEqual([
+      "simulation ran, not judged: no limits declared for sim/tb.spice in docs/spec.md",
+    ]);
+    expect(status(dir).readiness?.blockers.map((b) => b.stage)).toContain("simulation");
+    // Stale, it says what it was.
+    write(dir, "sim/tb.spice", "* tb 2\n");
+    expect(stage(dir, "simulation")).toMatchObject({ status: "stale", was: "unjudged" });
+    expect(formatProjectStatus(status(dir))).toContain("was ran, not judged");
+  });
+
+  it("only the Verification section's limits make simulation stale, not the rest of the spec", () => {
+    const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
+    write(dir, "sim/tb.spice", "* tb\n");
+    write(dir, "docs/spec.md", `# Divider\n\n## Operating conditions\n\n1.8 V.\n\n${TABLE}`);
+    pass(dir, "simulation");
+    write(dir, "docs/spec.md", `# Divider\n\n## Operating conditions\n\n1.8 V, 27 C.\n\n${TABLE}`);
+    expect(stage(dir, "simulation").status).toBe("passed");
+    write(dir, "docs/spec.md", `# Divider\n\n${TABLE.replace("0.95", "0.96")}`);
+    expect(stage(dir, "simulation")).toMatchObject({
+      status: "stale",
+      reasons: ["docs/spec.md Verification section changed"],
+    });
+  });
+
+  it("an imported analog design with only a Verification table reaches readiness", () => {
+    // Imported: no .tapeloop/project.json, so the template is inferred from the files.
+    const dir = copyFixture("sky-analog", tmp.path);
+    const tpl = templates.find((t) => t.id === "sky-analog");
+    if (!tpl) throw new Error("no sky-analog");
+    customizeProjectForTest(dir, tpl);
+    expect(detect(dir).source).toBe("inferred");
+    write(dir, "docs/spec.md", TABLE);
+    write(dir, "sim/tb.spice", "* tb\n");
+    write(dir, "sim/tb_pl.spice", "* tb\n");
+    write(dir, "xschem/amp.sch", "v1");
+    write(dir, "mag/tt_um_imported.mag", "m1");
+    write(dir, "gds/tt_um_imported.gds", "g1");
+    write(dir, "lef/tt_um_imported.lef", "l1");
+    expect(stage(dir, "spec").status).toBe("in-progress");
+    expect(stage(dir, "simulation").hints).toEqual([]);
+    pass(dir, "simulation", "drc", "lvs", "post-layout-sim", "export", "docs");
+    for (const id of ["precheck", "viewer"])
+      recordStage(detect(dir), id, "ci", { passed: true, command: id });
+    const st = status(dir);
+    expect(st.readiness).toMatchObject({ ready: true, blockers: [] });
+    expect(st.stages.find((x) => x.id === "spec")?.status).toBe("in-progress");
   });
 });
 

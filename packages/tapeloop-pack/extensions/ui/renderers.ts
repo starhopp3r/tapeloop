@@ -28,7 +28,15 @@ import { type Ink, ink as makeInk } from "./ink.ts";
 /** What the chip tools put in details (extensions/eda/run-tool.ts, ChipToolDetails). */
 interface ChipDetails {
   tool?: string;
-  status?: "running" | "passed" | "failed" | "cancelled" | "blocked" | "ok" | "timeout";
+  status?:
+    | "running"
+    | "passed"
+    | "failed"
+    | "unjudged"
+    | "cancelled"
+    | "blocked"
+    | "ok"
+    | "timeout";
   stage?: string;
   run?: string;
   progress?: string;
@@ -191,9 +199,14 @@ export function outcomeText(name: string, details: ChipDetails & CiDetails, ink:
   }
   if (name === "tt_analog_sim") {
     const m = s as unknown as SimSummary;
+    const judged = m.judgements ?? [];
+    const inside = judged.filter((j) => j.verdict === "inside").length;
+    const note = m.recorded === false ? " · not recorded" : "";
+    if (m.verdict === "not judged")
+      return ink.fg("warning", "ran, not judged") + ink.fg("dim", `${note}`);
     return (
-      ink.fg(m.passed ? "text" : "error", `${m.errors.length} errors`) +
-      ink.fg("dim", ` · ${Object.keys(m.measurements).length} measurements`)
+      ink.fg(m.passed ? "success" : "error", `${inside} of ${judged.length} inside limits`) +
+      ink.fg("dim", `${m.errors.length ? ` · ${m.errors.length} errors` : ""}${note}`)
     );
   }
   const passed = (s as { passed?: unknown }).passed;

@@ -188,6 +188,7 @@ export function decideRecords(
     if (
       local &&
       local.result !== "running" &&
+      local.result !== "unjudged" &&
       local.result !== ciResult &&
       sameInputs(local.inputs, inputs)
     ) {

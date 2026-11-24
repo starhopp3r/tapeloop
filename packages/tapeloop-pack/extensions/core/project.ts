@@ -23,6 +23,7 @@ import {
   type ProjectStatus,
   projectStatus,
   type RecordOptions,
+  type RunOutcome,
   recordStage,
   type StageRecord,
   startStage,
@@ -62,7 +63,7 @@ export interface ProjectModel {
     cwd: string,
     stage: string,
     runId: string,
-    outcome: { passed: boolean } & Pick<Evidence, "exitCode" | "log" | "summary">,
+    outcome: RunOutcome & Pick<Evidence, "exitCode" | "log" | "summary">,
   ): StageRecord;
   /**
    * Records a finished result. CI recorders pass the commit's input fingerprint and the job's

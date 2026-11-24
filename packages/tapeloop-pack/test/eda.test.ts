@@ -380,6 +380,89 @@ describe("tt_analog_check through the extension", () => {
   });
 });
 
+describe("tt_analog_sim through the extension", () => {
+  const RC = fileURLToPath(new URL("../../shared/test/fixtures/analog/reports/", import.meta.url));
+  function simProject(rows: string[]) {
+    const { exec, calls } = fakeExec((spec) => {
+      const o = spec.args.indexOf("-o");
+      writeFileSync(spec.args[o + 1] as string, readFileSync(join(RC, "ngspice-rc.log")));
+      return { code: 0 };
+    });
+    const s = setup("sky-analog", { exec });
+    mkdirSync(join(s.root, "sim"), { recursive: true });
+    cpSync(join(RC, "rc.spice"), join(s.root, "sim", "rc.spice"));
+    mkdirSync(join(s.root, "docs"), { recursive: true });
+    writeFileSync(
+      join(s.root, "docs", "spec.md"),
+      `## Verification\n\n| Testbench | Stage | Measurement | Min | Max | Unit |\n|---|---|---|---|---|---|\n${rows.join("\n")}\n`,
+    );
+    return { ...s, calls };
+  }
+  const run = (s: ReturnType<typeof simProject>, params: unknown) =>
+    s.f.tools
+      .get("tt_analog_sim")
+      ?.execute("1", params, undefined, undefined, printCtx(s.root)) as Promise<Result>;
+
+  it("a run of the declared testbenches records the stage, judged against the spec's limits", async () => {
+    const s = simProject(["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    const r = await run(s, {});
+    expect(r.details).toMatchObject({ stage: "simulation", status: "passed" });
+    expect(r.content[0]?.text).toContain("Recorded as simulation evidence (passed).");
+    expect(readState(s.root).state.stages.simulation?.local?.result).toBe("passed");
+  });
+
+  it("without limits it records 'ran, not judged', which does not pass the stage", async () => {
+    const s = simProject(["| sim/rc.spice | simulation | vmax | — | — | V |"]);
+    const r = await run(s, {});
+    expect(r.details.status).toBe("unjudged");
+    expect(r.content[0]?.text).toContain(
+      "Recorded as simulation evidence (ran, not judged: it does not pass the stage).",
+    );
+    expect(readState(s.root).state.stages.simulation?.local?.result).toBe("unjudged");
+    expect(s.deps.model.status(s.root).stages.find((x) => x.id === "simulation")?.status).toBe(
+      "in-progress",
+    );
+  });
+
+  it("a named testbench or record: false records nothing, and the evidence stays", async () => {
+    const s = simProject(["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    await run(s, {});
+    const before = readState(s.root).state.stages.simulation?.local?.id;
+    writeFileSync(
+      join(s.root, "sim", "rc_try.spice"),
+      readFileSync(join(s.root, "sim", "rc.spice")),
+    );
+    const named = await run(s, { testbench: "sim/rc_try.spice", limitsFrom: "sim/rc.spice" });
+    expect(named.details.stage).toBeUndefined();
+    expect(named.details.status).toBe("passed");
+    expect(named.content[0]?.text).not.toContain("Recorded as");
+    const quiet = await run(s, { record: false });
+    expect(quiet.details.stage).toBeUndefined();
+    expect(readState(s.root).state.stages.simulation?.local?.id).toBe(before);
+  });
+
+  it("with nothing declared it runs nothing and says what to add", async () => {
+    const s = simProject([]);
+    writeFileSync(join(s.root, "docs", "spec.md"), "# Spec\n");
+    const r = await run(s, {});
+    expect(s.calls).toHaveLength(0);
+    expect(r.details.stage).toBeUndefined();
+    expect(r.details.headline).toMatch(/^No testbench is declared for simulation\./);
+    expect(readState(s.root).state.stages.simulation).toBeUndefined();
+  });
+
+  it("blocks with the doctor's advice when ngspice can run nowhere", async () => {
+    const s = setup("sky-analog", { analogRunners: {} });
+    const r = (await s.f.tools
+      .get("tt_analog_drc")
+      ?.execute("1", {}, undefined, undefined, printCtx(s.root))) as Result;
+    expect(r.details.status).toBe("blocked");
+    expect(r.content[0]?.text).toMatch(
+      /magic cannot run: not installed locally, and TapeLoop's analog image is not built/,
+    );
+  });
+});
+
 describe("/doctor", () => {
   it("reports the checks and offers each fix with its commands, running only what the user accepts", async () => {
     const f = fakePi();

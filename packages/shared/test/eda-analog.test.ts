@@ -14,6 +14,7 @@ import {
   createRunDir,
   loadTemplates,
   parseLef,
+  planAnalogSim,
   type StepOptions,
   type StepResult,
   type StepSpec,
@@ -313,22 +314,217 @@ describe("tt_analog_lvs", () => {
 });
 
 describe("tt_analog_sim", () => {
-  it("runs ngspice in batch mode and reads measurements", async () => {
+  /** docs/spec.md with only a Verification section holding these rows. */
+  function spec(root: string, rows: string[]): void {
+    mkdirSync(join(root, "docs"), { recursive: true });
+    writeFileSync(
+      join(root, "docs", "spec.md"),
+      [
+        "# RC filter",
+        "",
+        "## Verification",
+        "",
+        "| Testbench | Stage | Measurement | Min | Max | Unit |",
+        "|---|---|---|---|---|---|",
+        ...rows,
+        "",
+      ].join("\n"),
+    );
+  }
+  function rcProject(): string {
     const { root } = project();
-    mkdirSync(join(root, "sim"));
+    mkdirSync(join(root, "sim"), { recursive: true });
     cpSync(join(FIX, "reports", "rc.spice"), join(root, "sim", "rc.spice"));
-    const { exec, calls } = fakeExec((spec) => {
-      writeFileSync(spec.args[2] as string, readFileSync(join(FIX, "reports", "ngspice-rc.log")));
+    return root;
+  }
+  const rcLog = () =>
+    fakeExec((sp) => {
+      writeFileSync(sp.args[2] as string, readFileSync(join(FIX, "reports", "ngspice-rc.log")));
       return 0;
     });
-    const r = await analogSim(ctxFor(root, exec), {
-      testbench: "sim/rc.spice",
-      stage: "simulation",
-    });
+
+  it("runs the declared testbenches in batch mode and passes when every measurement is inside its limits", async () => {
+    const root = rcProject();
+    spec(root, [
+      "| sim/rc.spice | simulation | tdelay | 0.5n | 1n | s |",
+      "| `sim/rc.spice` | simulation | VMAX | 1.7 | — | V |",
+    ]);
+    const { exec, calls } = rcLog();
+    const plan = planAnalogSim(root, { stage: "simulation" });
+    expect(plan).toMatchObject({ testbenches: ["sim/rc.spice"], record: true });
+    const r = await analogSim(ctxFor(root, exec), { stage: "simulation" }, plan);
     expect(calls[0]?.args.slice(0, 2)).toEqual(["-b", "-o"]);
     expect(calls[0]?.cwd).toBe(join(root, "sim"));
     expect(r.passed).toBe(true);
+    expect(r.unjudged).toBeUndefined();
+    expect(r.summary.verdict).toBe("passed");
+    expect(r.summary.recorded).toBe(true);
     expect(r.summary.measurements).toEqual({ tdelay: "7.354593e-10", vmax: "1.800000e+00" });
+    expect(r.summary.judgements).toEqual([
+      expect.objectContaining({
+        measurement: "tdelay",
+        verdict: "inside",
+        declared: "docs/spec.md:7",
+      }),
+      expect.objectContaining({ measurement: "VMAX", verdict: "inside", min: "1.7" }),
+    ]);
+    expect(r.headline).toBe(
+      "simulation passed: 2 measurements inside docs/spec.md's limits (sim/rc.spice)",
+    );
+  });
+
+  it("fails when a measurement is outside its limits or was not produced", async () => {
+    const root = rcProject();
+    spec(root, [
+      "| sim/rc.spice | simulation | tdelay | 1n | 2n | s |",
+      "| sim/rc.spice | simulation | vmin | 0 | — | V |",
+    ]);
+    const { exec } = rcLog();
+    const r = await analogSim(ctxFor(root, exec), { stage: "simulation" });
+    expect(r.passed).toBe(false);
+    expect(r.summary.verdict).toBe("failed");
+    expect(r.headline).toBe(
+      "simulation failed: tdelay = 7.354593e-10 outside 1n to 2n s; vmin was not measured",
+    );
+  });
+
+  it("records 'ran, not judged' when the declared testbench has no limits, and lists unjudged measurements", async () => {
+    const root = rcProject();
+    spec(root, ["| sim/rc.spice | simulation | tdelay | — | — | s |"]);
+    const { exec } = rcLog();
+    const r = await analogSim(ctxFor(root, exec), { stage: "simulation" });
+    expect(r.passed).toBe(false);
+    expect(r.unjudged).toBe(true);
+    expect(r.summary.verdict).toBe("not judged");
+    expect(r.summary.unjudged).toEqual(["vmax"]);
+    expect(r.headline).toBe("simulation ran, not judged: tdelay has no limits in docs/spec.md");
+  });
+
+  it("refuses a full run when nothing is declared, saying exactly what to add", async () => {
+    const root = rcProject();
+    const plan = planAnalogSim(root, { stage: "simulation" });
+    expect(plan.record).toBe(false);
+    expect(plan.blocked).toMatch(
+      /^No testbench is declared for simulation\. Add a "## Verification" section to docs\/spec\.md with the table \| Testbench \| Stage \| Measurement \| Min \| Max \| Unit \|/,
+    );
+    const { exec, calls } = rcLog();
+    const r = await analogSim(ctxFor(root, exec), { stage: "simulation" }, plan);
+    expect(calls).toHaveLength(0);
+    expect(r.passed).toBe(false);
+    expect(r.summary.recorded).toBe(false);
+  });
+
+  it("refuses a full run while the limits table has problems", () => {
+    const root = rcProject();
+    spec(root, ["| sim/rc.spice | sim | tdelay | 1x | — | s |"]);
+    expect(planAnalogSim(root, { stage: "simulation" }).blocked).toMatch(
+      /^The limits table in docs\/spec\.md has problems.*line 7: Limits row: Stage is "sim"/,
+    );
+  });
+
+  it("runs a named testbench without recording, judged by its own rows or by limitsFrom", async () => {
+    const root = rcProject();
+    spec(root, ["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    cpSync(join(root, "sim", "rc.spice"), join(root, "sim", "rc_short.spice"));
+    const named = planAnalogSim(root, { stage: "simulation", testbench: "sim/rc.spice" });
+    expect(named).toMatchObject({
+      record: false,
+      notRecorded: expect.stringMatching(/narrowed run/),
+    });
+    const copy = planAnalogSim(root, {
+      stage: "simulation",
+      testbench: "sim/rc_short.spice",
+      limitsFrom: "sim/rc.spice",
+    });
+    expect(copy.rows).toEqual([
+      expect.objectContaining({ testbench: "sim/rc_short.spice", measurement: "vmax" }),
+    ]);
+    const { exec } = rcLog();
+    const r = await analogSim(
+      ctxFor(root, exec),
+      { stage: "simulation", testbench: "sim/rc_short.spice", limitsFrom: "sim/rc.spice" },
+      copy,
+    );
+    expect(r.passed).toBe(true);
+    expect(r.summary.recorded).toBe(false);
+    expect(r.headline).toMatch(
+      /\(not recorded: sim\/rc_short\.spice is not declared for simulation in docs\/spec\.md\)$/,
+    );
+    const loose = planAnalogSim(root, { stage: "simulation", testbench: "sim/rc_short.spice" });
+    expect(loose.rows).toEqual([]);
+    expect(
+      planAnalogSim(root, {
+        stage: "simulation",
+        testbench: "sim/x.spice",
+        limitsFrom: "sim/nope.spice",
+      }).blocked,
+    ).toMatch(/has no limits declared/);
+  });
+
+  it("record: false runs the declared set as evidence for no one", () => {
+    const root = rcProject();
+    spec(root, ["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    expect(planAnalogSim(root, { stage: "simulation", record: false })).toMatchObject({
+      testbenches: ["sim/rc.spice"],
+      record: false,
+      notRecorded: "record is false",
+    });
+  });
+
+  it("runs ngspice in TapeLoop's analog image when it is not installed, with the paths kept", async () => {
+    const root = rcProject();
+    spec(root, ["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    const { exec, calls } = fakeExec((sp) => {
+      const o = sp.args.indexOf("-o");
+      writeFileSync(sp.args[o + 1] as string, readFileSync(join(FIX, "reports", "ngspice-rc.log")));
+      return 0;
+    });
+    const ctx = {
+      ...ctxFor(root, exec),
+      analog: { ngspice: { mode: "docker" as const, image: "tapeloop-analog:abc" } },
+    };
+    const r = await analogSim(ctx, { stage: "simulation" });
+    const c = calls[0] as StepSpec;
+    expect(c.command).toBe("docker");
+    expect(c.args.slice(0, 4)).toEqual([
+      "run",
+      "--rm",
+      "--name",
+      expect.stringMatching(/^tapeloop-ngspice-/),
+    ]);
+    expect(c.args).toContain("tapeloop-analog:abc");
+    expect(c.args.slice(c.args.indexOf("-w"), c.args.indexOf("-w") + 2)).toEqual([
+      "-w",
+      join(root, "sim"),
+    ]);
+    expect(c.args).toContain(`PDK_ROOT=${ctx.env.pdkRoot}`);
+    expect(
+      c.args.slice(
+        c.args.indexOf("tapeloop-analog:abc") + 1,
+        c.args.indexOf("tapeloop-analog:abc") + 3,
+      ),
+    ).toEqual(["ngspice", "-b"]);
+    expect(r.passed).toBe(true);
+    expect(r.summary.runner).toBe("container tapeloop-analog:abc");
+  });
+
+  it("gives ngspice the PDK's spinit unless the testbench directory has a .spiceinit", async () => {
+    const root = rcProject();
+    spec(root, ["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    const { exec, calls } = rcLog();
+    const ctx = ctxFor(root, exec);
+    mkdirSync(join(ctx.env.pdkRoot, "sky130A", "libs.tech", "ngspice"), { recursive: true });
+    writeFileSync(
+      join(ctx.env.pdkRoot, "sky130A", "libs.tech", "ngspice", "spinit"),
+      "set ngbehavior=hsa\n",
+    );
+    await analogSim(ctx, { stage: "simulation" });
+    expect(calls[0]?.env.SPICE_USERINIT_DIR).toBe(ctx.run.dir);
+    expect(readFileSync(join(ctx.run.dir, ".spiceinit"), "utf8")).toBe("set ngbehavior=hsa\n");
+    writeFileSync(join(root, "sim", ".spiceinit"), "* own\n");
+    const again = rcLog();
+    await analogSim(ctxFor(root, again.exec), { stage: "simulation" });
+    expect(again.calls[0]?.env.SPICE_USERINIT_DIR).toBeUndefined();
   });
 
   it("reports ngspice's error with its line", async () => {
@@ -347,6 +543,7 @@ describe("tt_analog_sim", () => {
       stage: "post-layout-sim",
     });
     expect(r.passed).toBe(false);
+    expect(r.summary.verdict).toBe("failed");
     expect(r.summary.stage).toBe("post-layout-sim");
     expect(r.summary.errors[0]).toMatchObject({
       message: "Error on line 3 or its substitute:",

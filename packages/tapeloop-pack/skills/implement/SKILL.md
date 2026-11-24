@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Build the chip from its spec, a ticket or a checklist item, test-first: tests, RTL or schematic, lint, the stage tools, every tool warning accounted for, a design review, then a commit only after the user says yes."
+description: "Build the chip from its spec, a ticket or a checklist item, test-first: tests, RTL or schematic, lint, the stage tools, every tool warning accounted for, a design review, then a commit the guard confirms with the user."
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -43,7 +43,7 @@ Build one feature at a time, as tdd describes: a test that fails, the least desi
 
 Every warning in a tool summary (`tt_lint`, `tt_harden`, a test run's problems, the analog checks) ends in one of three ways, and you say which for each:
 
-- **Explained**, from evidence you read: the cited log line and what produced it. When a summary gives a count without names ("found 2 floating nets"), search the run's step logs for the warning's code and read the lines after it, which usually name the nets, pins or cells. A warning that a check was skipped is explained by the setting that skipped it (read `src/config.json`), and the report says that check did not run. "Probably harmless" is not an explanation.
+- **Explained**, from evidence you read: the cited log line and what produced it. A harden warning cites the step log that printed it, and its `details` are the lines the tool printed after it, which usually name the nets, pins or cells a count is about ("found 2 floating nets": `VGND`, `VPWR`). When a warning still gives a count without names, read the cited log around that line. A warning that a check was skipped is explained by the setting that skipped it (read `src/config.json`), and the report says that check did not run. "Probably harmless" is not an explanation.
 - **Fixed**, and the tool run again to show it is gone.
 - **Put to the user** with the `question` tool, when you cannot explain it or fixing it changes the design.
 
@@ -59,14 +59,14 @@ Stop and ask, with the `question` tool, when a test fails for a reason the spec 
 
 Load the design-review skill (`skill:design-review`) with the base commit from Start. Fix every violation it reports; for each judgement call, fix it or say why not. Re-run the tools the fixes affect.
 
-## Commit, only after a yes
+## Commit
 
-1. If the work came from the spec's Build checklist, tick the lines whose evidence is now recorded. Then show the user a summary of what will be committed: `git status --short`, one line per file saying what changed in it. Leave out the `tt/` checkout and anything a tool generated.
-2. Propose a commit message that names the behaviours built.
-3. Ask with the `question` tool: "Commit these files?", with "Commit (recommended)" and "Not yet".
-4. Commit only on a yes, with exactly the files shown. On anything else, leave the changes uncommitted and say so.
+1. If the work came from the spec's Build checklist, tick the lines whose evidence is now recorded.
+2. Show the user a short summary of what changed, one line per file. Leave out the `tt/` checkout and anything a tool generated.
+3. Commit those files by name, in one command (`git add -- <files> && git commit -m "<message>"`), with a message that names the behaviours built. TapeLoop's guard shows the user the files the commit would take and asks; that is the only confirmation, so do not ask separately with the `question` tool.
+4. If the guard reports that the user declined, leave the changes uncommitted and say so. In print and JSON modes the guard blocks the commit unless the run allows `git-commit`; say that too.
 
-Never commit without that yes. Do not push: the user pushes with `/ship`.
+Do not push: the user pushes with `/ship`.
 
 ## Report
 

@@ -129,6 +129,49 @@ export interface TemplateStage {
   url?: string;
 }
 
+/** One port of the top module's fixed port list (https://tinytapeout.com/hdl/important/). */
+export interface TemplatePort {
+  name: string;
+  direction: "input" | "output" | "inout";
+  /** Bits: 8 for ui_in[7:0], 1 for clk. */
+  width: number;
+  /** The template ships it commented out (the analog VAPWR): a project may add it. */
+  optional?: boolean;
+}
+
+/** What the guard does with a change to a protected path (docs/security.md). */
+export type GuardAction = "block" | "ask" | "allow";
+
+/** Content checks for protected files whose new text is known (edit and write tools). */
+export const PROTECTED_CHECKS = ["mag-pins", "mag-metal5"] as const;
+export type ProtectedCheck = (typeof PROTECTED_CHECKS)[number];
+
+/**
+ * A file a Tiny Tapeout project should not change casually, and what the guard does about it
+ * (extensions/guard). docs/templates.md is where each path comes from.
+ */
+export interface ProtectedRule {
+  /** Names the rule in messages and in the guard's allow-list. */
+  id: string;
+  /** Project-relative globs (project/glob.ts); `{top_module}` stands for info.yaml's top_module. */
+  paths: string[];
+  /** Writing the file: with the edit or write tool, or a shell command the guard can read. */
+  write: Exclude<GuardAction, "allow">;
+  /** Deleting or moving it away. */
+  delete: GuardAction;
+  /**
+   * For rules with `keys` or `check`: a shell write, whose new content the guard cannot see.
+   * Defaults to `write`.
+   */
+  shell?: GuardAction;
+  /** JSON files: only a change to one of these keys counts as a protected change. */
+  keys?: string[];
+  /** A content check that decides whether a write with known content is a protected change. */
+  check?: ProtectedCheck;
+  /** Why, in a sentence or two, for the block or confirmation message. */
+  reason: string;
+}
+
 export interface TemplateEntry {
   id: string;
   label: string;
@@ -158,6 +201,10 @@ export interface TemplateEntry {
    */
   gateLevelNetlist?: string;
   workflows: TemplateWorkflow[];
+  /** The top module's fixed port list, as the template's src/project.v declares it. */
+  ports: TemplatePort[];
+  /** Files the guard protects in projects made from this template. */
+  protected: ProtectedRule[];
   stages: TemplateStage[];
 }
 
@@ -219,6 +266,84 @@ function parsePinout(value: unknown, where: string): Record<string, number> {
     out[group] = count;
   }
   return out;
+}
+
+const PORT_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function parsePorts(value: unknown, where: string): TemplatePort[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${where} must be a non-empty array`);
+  }
+  const seen = new Set<string>();
+  return value.map((raw, i) => {
+    const w = `${where}[${i}]`;
+    if (!isRecord(raw)) throw new Error(`${w} must be an object`);
+    const name = str(raw, "name", w, PORT_NAME);
+    if (seen.has(name)) throw new Error(`${w}.name "${name}" is duplicated`);
+    seen.add(name);
+    const direction = raw.direction;
+    if (direction !== "input" && direction !== "output" && direction !== "inout") {
+      throw new Error(`${w}.direction must be input, output or inout`);
+    }
+    const width = raw.width;
+    if (typeof width !== "number" || !Number.isInteger(width) || width < 1) {
+      throw new Error(`${w}.width must be a positive integer`);
+    }
+    if (raw.optional !== undefined && raw.optional !== true) {
+      throw new Error(`${w}.optional must be true when given`);
+    }
+    return { name, direction, width, ...(raw.optional ? { optional: true } : {}) };
+  });
+}
+
+function guardAction(value: unknown, where: string, allowed: readonly GuardAction[]): GuardAction {
+  if (typeof value !== "string" || !(allowed as readonly string[]).includes(value)) {
+    throw new Error(`${where} must be one of ${allowed.join(", ")}`);
+  }
+  return value as GuardAction;
+}
+
+const PROTECTED_PATH = /^[A-Za-z0-9_.*{}/-]+$/;
+
+function parseProtected(value: unknown, where: string): ProtectedRule[] {
+  if (!Array.isArray(value)) throw new Error(`${where} must be an array`);
+  const seen = new Set<string>();
+  return value.map((raw, i) => {
+    const w = `${where}[${i}]`;
+    if (!isRecord(raw)) throw new Error(`${w} must be an object`);
+    const id = str(raw, "id", w, ID);
+    if (seen.has(id)) throw new Error(`${w}.id "${id}" is duplicated`);
+    seen.add(id);
+    const paths = strings(raw.paths, `${w}.paths`, PROTECTED_PATH);
+    for (const p of paths) {
+      if (p.startsWith("/") || p.split("/").includes("..")) {
+        throw new Error(`${w}.paths "${p}" must be project-relative`);
+      }
+      if (p.replace(/\{top_module\}/g, "").includes("{")) {
+        throw new Error(`${w}.paths "${p}" has an unknown placeholder`);
+      }
+    }
+    const rule: ProtectedRule = {
+      id,
+      paths,
+      write: guardAction(raw.write, `${w}.write`, ["block", "ask"]) as "block" | "ask",
+      delete: guardAction(raw.delete, `${w}.delete`, ["block", "ask", "allow"]),
+      reason: str(raw, "reason", w),
+    };
+    if (raw.keys !== undefined) rule.keys = strings(raw.keys, `${w}.keys`, PORT_NAME);
+    if (raw.check !== undefined) {
+      const check = raw.check;
+      if (typeof check !== "string" || !(PROTECTED_CHECKS as readonly string[]).includes(check)) {
+        throw new Error(`${w}.check must be one of ${PROTECTED_CHECKS.join(", ")}`);
+      }
+      rule.check = check as ProtectedCheck;
+    }
+    if (raw.shell !== undefined) {
+      if (!rule.keys && !rule.check) throw new Error(`${w}.shell needs keys or check`);
+      rule.shell = guardAction(raw.shell, `${w}.shell`, ["block", "ask", "allow"]);
+    }
+    return rule;
+  });
 }
 
 function parseJobStage(raw: unknown, where: string): JobStage {
@@ -472,6 +597,8 @@ export function parseTemplateRegistry(json: unknown): TemplateEntry[] {
       tiles: { allowed, default: defaultTiles },
       ...(gateLevelNetlist === undefined ? {} : { gateLevelNetlist }),
       workflows,
+      ports: parsePorts(raw.ports, `${where}.ports`),
+      protected: parseProtected(raw.protected, `${where}.protected`),
       stages: parseStages(raw.stages, workflows, `${where}.stages`),
     };
   });

@@ -129,6 +129,105 @@
         ]
       }
     ],
+    "ports": [
+      {
+        "name": "ui_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uo_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uio_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_oe",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "ena",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "clk",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "rst_n",
+        "direction": "input",
+        "width": 1
+      }
+    ],
+    "protected": [
+      {
+        "id": "workflows",
+        "paths": [".github/workflows/**"],
+        "write": "ask",
+        "delete": "ask",
+        "reason": "The template's GitHub Actions are the final check before submission: Tiny Tapeout asks for a passing GDS action, and TapeLoop counts only the jobs the template ships. Change a workflow only when the template's own comments invite it (the fpga trigger, the PDK choice) and you mean to."
+      },
+      {
+        "id": "tt-tools",
+        "paths": ["tt/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "tt/ is the tt-support-tools checkout. CI clones its own copy, so an edit here changes only local results and makes them disagree with CI. tapeloop doctor can refresh the checkout; report a tool problem upstream instead."
+      },
+      {
+        "id": "harden-output",
+        "paths": ["runs/**", "tt_submission/**", "src/user_config.json", "src/config_merged.json"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "A harden writes this (tt_tool.py --create-user-config and --harden, or the GDS action). The next harden overwrites it, and a hand edit would pass off output no tool produced. Change info.yaml, src/config.json or the Verilog and harden again."
+      },
+      {
+        "id": "test-output",
+        "paths": ["test/results.xml", "test/gate_level_netlist.v", "test/sim_build/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "A test run writes this: results.xml is the evidence tt_test and tt_gl_test read, and gate_level_netlist.v is copied from the harden by tt_gl_test. A hand edit would pass off results no test produced. Change the testbench or the design and run the tests again."
+      },
+      {
+        "id": "config-json",
+        "paths": ["src/config.json"],
+        "write": "ask",
+        "delete": "ask",
+        "shell": "ask",
+        "keys": [
+          "RUN_KLAYOUT_XOR",
+          "RUN_KLAYOUT_DRC",
+          "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS",
+          "TOP_MARGIN_MULT",
+          "BOTTOM_MARGIN_MULT",
+          "LEFT_MARGIN_MULT",
+          "RIGHT_MARGIN_MULT",
+          "FP_SIZING",
+          "GRT_ALLOW_CONGESTION",
+          "FP_IO_HLENGTH",
+          "FP_IO_VLENGTH",
+          "FP_PDN_VPITCH",
+          "FP_PDN_VWIDTH",
+          "RUN_CTS",
+          "FP_PDN_MULTILAYER",
+          "MAGIC_DEF_LABELS",
+          "MAGIC_WRITE_LEF_PINONLY"
+        ],
+        "reason": "src/config.json is the LibreLane configuration. The template marks these keys \"DO NOT CHANGE ANYTHING BELOW THIS POINT\": they fit the design to Tiny Tapeout's tile and power grid. The settings above that line (clock period, target density, hold margins, linter) are yours to change."
+      }
+    ],
     "stages": [
       {
         "id": "info",
@@ -402,6 +501,104 @@
         ]
       }
     ],
+    "ports": [
+      {
+        "name": "ui_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uo_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uio_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_oe",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "ena",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "clk",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "rst_n",
+        "direction": "input",
+        "width": 1
+      }
+    ],
+    "protected": [
+      {
+        "id": "workflows",
+        "paths": [".github/workflows/**"],
+        "write": "ask",
+        "delete": "ask",
+        "reason": "The template's GitHub Actions are the final check before submission: Tiny Tapeout asks for a passing GDS action, and TapeLoop counts only the jobs the template ships. Change a workflow only when the template's own comments invite it (the fpga trigger, the PDK choice) and you mean to."
+      },
+      {
+        "id": "tt-tools",
+        "paths": ["tt/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "tt/ is the tt-support-tools checkout. CI clones its own copy, so an edit here changes only local results and makes them disagree with CI. tapeloop doctor can refresh the checkout; report a tool problem upstream instead."
+      },
+      {
+        "id": "harden-output",
+        "paths": ["runs/**", "tt_submission/**", "src/user_config.json", "src/config_merged.json"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "A harden writes this (tt_tool.py --create-user-config and --harden, or the GDS action). The next harden overwrites it, and a hand edit would pass off output no tool produced. Change info.yaml, src/config.json or the Verilog and harden again."
+      },
+      {
+        "id": "test-output",
+        "paths": ["test/results.xml", "test/gate_level_netlist.v", "test/sim_build/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "A test run writes this: results.xml is the evidence tt_test and tt_gl_test read, and gate_level_netlist.v is copied from the harden by tt_gl_test. A hand edit would pass off results no test produced. Change the testbench or the design and run the tests again."
+      },
+      {
+        "id": "config-json",
+        "paths": ["src/config.json"],
+        "write": "ask",
+        "delete": "ask",
+        "shell": "ask",
+        "keys": [
+          "RUN_KLAYOUT_XOR",
+          "RUN_KLAYOUT_DRC",
+          "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS",
+          "TOP_MARGIN_MULT",
+          "BOTTOM_MARGIN_MULT",
+          "LEFT_MARGIN_MULT",
+          "RIGHT_MARGIN_MULT",
+          "FP_SIZING",
+          "GRT_ALLOW_CONGESTION",
+          "FP_IO_HLENGTH",
+          "FP_IO_VLENGTH",
+          "FP_PDN_VPITCH",
+          "RUN_CTS",
+          "FP_PDN_MULTILAYER",
+          "MAGIC_DEF_LABELS",
+          "MAGIC_WRITE_LEF_PINONLY"
+        ],
+        "reason": "src/config.json is the LibreLane configuration. The template marks these keys \"DO NOT CHANGE ANYTHING BELOW THIS POINT\": they fit the design to Tiny Tapeout's tile and power grid. The settings above that line (clock period, target density, hold margins, linter) are yours to change."
+      }
+    ],
     "stages": [
       {
         "id": "info",
@@ -635,6 +832,131 @@
             "artifacts": []
           }
         ]
+      }
+    ],
+    "ports": [
+      {
+        "name": "VGND",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "VDPWR",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "VAPWR",
+        "direction": "input",
+        "width": 1,
+        "optional": true
+      },
+      {
+        "name": "ui_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uo_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uio_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_oe",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "ua",
+        "direction": "inout",
+        "width": 8
+      },
+      {
+        "name": "ena",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "clk",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "rst_n",
+        "direction": "input",
+        "width": 1
+      }
+    ],
+    "protected": [
+      {
+        "id": "workflows",
+        "paths": [".github/workflows/**"],
+        "write": "ask",
+        "delete": "ask",
+        "reason": "The template's GitHub Actions are the final check before submission: Tiny Tapeout asks for a passing GDS action, and TapeLoop counts only the jobs the template ships. Change a workflow only when the template's own comments invite it (the fpga trigger, the PDK choice) and you mean to."
+      },
+      {
+        "id": "tt-tools",
+        "paths": ["tt/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "tt/ is the tt-support-tools checkout. CI clones its own copy, so an edit here changes only local results and makes them disagree with CI. tapeloop doctor can refresh the checkout; report a tool problem upstream instead."
+      },
+      {
+        "id": "harden-output",
+        "paths": ["runs/**", "tt_submission/**", "src/user_config.tcl"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "Tiny Tapeout's tools write this (the GDS action's tt_submission, tt-support-tools' user config). A hand edit would pass off output no tool produced."
+      },
+      {
+        "id": "test-output",
+        "paths": ["test/results.xml", "test/gate_level_netlist.v", "test/sim_build/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "A test run writes this: results.xml is the evidence tt_test and tt_gl_test read, and gate_level_netlist.v is copied from the harden by tt_gl_test. A hand edit would pass off results no test produced. Change the testbench or the design and run the tests again."
+      },
+      {
+        "id": "def-template",
+        "paths": ["**/tt_analog_*.def"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "This is Tiny Tapeout's DEF template for the analog tile. The analog spec says \"Do not change the pin sizes or positions\": the pins must match the template exactly. Use it as it ships from tt-support-tools."
+      },
+      {
+        "id": "analog-pins",
+        "paths": ["**/{top_module}.mag"],
+        "write": "ask",
+        "delete": "allow",
+        "shell": "ask",
+        "check": "mag-pins",
+        "reason": "This edit moves or resizes a pin or a power stripe of the top cell. The analog spec says \"Do not change the pin sizes or positions\" (they must match the DEF template), and power pins must stay vertical met4 stripes at least 1.2 um wide, from the bottom 10 um to the top 10 um."
+      },
+      {
+        "id": "metal5",
+        "paths": ["**/*.mag"],
+        "write": "block",
+        "delete": "allow",
+        "shell": "allow",
+        "check": "mag-metal5",
+        "reason": "This edit adds shapes on metal 5 or via 4. The analog spec says \"You are not allowed to use the metal 5 layer in your design, as it's used by Tiny Tapeout's power grid\"."
+      },
+      {
+        "id": "analog-export",
+        "paths": ["gds/**", "lef/**"],
+        "write": "ask",
+        "delete": "allow",
+        "reason": "gds/ and lef/ hold Magic's export of the top cell (gds write, lef write -pinonly), which the GDS action packages. A hand edit can move or resize pins, which the analog spec forbids, and the next export overwrites it. Edit the layout in mag/ and export again."
       }
     ],
     "stages": [
@@ -903,6 +1225,104 @@
             ]
           }
         ]
+      }
+    ],
+    "ports": [
+      {
+        "name": "ui_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uo_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_in",
+        "direction": "input",
+        "width": 8
+      },
+      {
+        "name": "uio_out",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "uio_oe",
+        "direction": "output",
+        "width": 8
+      },
+      {
+        "name": "ena",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "clk",
+        "direction": "input",
+        "width": 1
+      },
+      {
+        "name": "rst_n",
+        "direction": "input",
+        "width": 1
+      }
+    ],
+    "protected": [
+      {
+        "id": "workflows",
+        "paths": [".github/workflows/**"],
+        "write": "ask",
+        "delete": "ask",
+        "reason": "The template's GitHub Actions are the final check before submission: Tiny Tapeout asks for a passing GDS action, and TapeLoop counts only the jobs the template ships. Change a workflow only when the template's own comments invite it (the fpga trigger, the PDK choice) and you mean to."
+      },
+      {
+        "id": "tt-tools",
+        "paths": ["tt/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "tt/ is the tt-support-tools checkout. CI clones its own copy, so an edit here changes only local results and makes them disagree with CI. tapeloop doctor can refresh the checkout; report a tool problem upstream instead."
+      },
+      {
+        "id": "harden-output",
+        "paths": ["runs/**", "tt_submission/**", "src/user_config.json", "src/config_merged.json"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "A harden writes this (tt_tool.py --create-user-config and --harden, or the GDS action). The next harden overwrites it, and a hand edit would pass off output no tool produced. Change info.yaml, src/config.json or the Verilog and harden again."
+      },
+      {
+        "id": "test-output",
+        "paths": ["test/results.xml", "test/gate_level_netlist.v", "test/sim_build/**"],
+        "write": "block",
+        "delete": "allow",
+        "reason": "A test run writes this: results.xml is the evidence tt_test and tt_gl_test read, and gate_level_netlist.v is copied from the harden by tt_gl_test. A hand edit would pass off results no test produced. Change the testbench or the design and run the tests again."
+      },
+      {
+        "id": "config-json",
+        "paths": ["src/config.json"],
+        "write": "ask",
+        "delete": "ask",
+        "shell": "ask",
+        "keys": [
+          "RUN_KLAYOUT_XOR",
+          "RUN_KLAYOUT_DRC",
+          "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS",
+          "TOP_MARGIN_MULT",
+          "BOTTOM_MARGIN_MULT",
+          "LEFT_MARGIN_MULT",
+          "RIGHT_MARGIN_MULT",
+          "FP_SIZING",
+          "GRT_ALLOW_CONGESTION",
+          "FP_IO_HLENGTH",
+          "FP_IO_VLENGTH",
+          "FP_PDN_VPITCH",
+          "RUN_CTS",
+          "FP_PDN_MULTILAYER",
+          "MAGIC_DEF_LABELS",
+          "MAGIC_WRITE_LEF_PINONLY"
+        ],
+        "reason": "src/config.json is the LibreLane configuration. The template marks these keys \"DO NOT CHANGE ANYTHING BELOW THIS POINT\": they fit the design to Tiny Tapeout's tile and power grid. The settings above that line (clock period, target density, hold margins, linter) are yours to change."
       }
     ],
     "stages": [

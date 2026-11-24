@@ -2,10 +2,12 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  declaredModules,
   Fingerprinter,
   globSet,
   joinPins,
   loadTemplates,
+  modulePorts,
   parsePins,
   parseTemplateRegistry,
   pinNames,
@@ -25,6 +27,8 @@ const entry = {
   pinout: { ui: 8, uo: 8, uio: 8 },
   tiles: { allowed: ["1x1", "1x2"], default: "1x1" },
   gateLevelNetlist: "runs/wokwi/final/pnl/{top_module}.pnl.v",
+  ports: [{ name: "clk", direction: "input", width: 1 }],
+  protected: [],
   workflows: [
     {
       file: ".github/workflows/gds.yaml",
@@ -371,9 +375,93 @@ describe("joinPins", () => {
  * The registry and pins must match the real templates. These checks read the fixture copies,
  * which a test below ties to the pinned commits.
  */
+describe("ports and protected rules", () => {
+  const parse = (extra: Record<string, unknown>) => () =>
+    parseTemplateRegistry([{ ...entry, ...extra }]);
+
+  it("requires a port list with directions and widths", () => {
+    expect(parse({ ports: [] })).toThrow("templates[0].ports must be a non-empty array");
+    expect(parse({ ports: [{ name: "clk", direction: "in", width: 1 }] })).toThrow(
+      "direction must be input, output or inout",
+    );
+    expect(parse({ ports: [{ name: "clk", direction: "input", width: 0 }] })).toThrow(
+      "width must be a positive integer",
+    );
+  });
+
+  it("checks each protected rule's actions, paths and content check", () => {
+    const rule = { id: "x", paths: ["a/**"], write: "block", delete: "allow", reason: "Because." };
+    expect(parse({ protected: [rule] })().at(0)?.protected).toEqual([rule]);
+    expect(parse({ protected: [{ ...rule, write: "allow" }] })).toThrow(
+      "write must be one of block, ask",
+    );
+    expect(parse({ protected: [{ ...rule, paths: ["../x"] }] })).toThrow(
+      "must be project-relative",
+    );
+    expect(parse({ protected: [{ ...rule, paths: ["{top}.mag"] }] })).toThrow(
+      "unknown placeholder",
+    );
+    expect(parse({ protected: [{ ...rule, check: "nope" }] })).toThrow("check must be one of");
+    expect(parse({ protected: [{ ...rule, shell: "ask" }] })).toThrow("shell needs keys or check");
+    expect(parse({ protected: [rule, rule] })).toThrow('"x" is duplicated');
+  });
+});
+
 describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (id) => {
   const t = loadTemplates().find((x) => x.id === id);
   if (!t) throw new Error(`missing ${id}`);
+
+  it("lists the top module's ports as src/project.v declares them", () => {
+    const text = fixtureFile(id, "src/project.v");
+    expect(declaredModules(text)).toEqual([t.placeholderTopModule]);
+    const declared = modulePorts(text, t.placeholderTopModule) ?? [];
+    // The analog VAPWR is commented out in the template: optional.
+    expect(declared).toEqual(t.ports.filter((p) => !p.optional).map(({ optional: _, ...p }) => p));
+    if (id === "sky-analog") expect(text).toMatch(/^\/\/\s+input\s+wire\s+VAPWR,/m);
+  });
+
+  it("protects every workflow file the template ships", () => {
+    const rule = t.protected.find((r) => r.id === "workflows");
+    expect(rule?.write).toBe("ask");
+    const set = globSet(rule?.paths ?? []);
+    for (const w of t.workflows) expect(set.matches(w.file), w.file).toBe(true);
+  });
+
+  it("protects only generated files that the template's .gitignore marks as tool output", () => {
+    const ignored = fixtureFile(id, ".gitignore")
+      .split("\n")
+      .map((l) => l.trim().replace(/\/$/, ""))
+      .filter(Boolean);
+    for (const rule of t.protected.filter(
+      (r) => r.id === "harden-output" || r.id === "test-output",
+    )) {
+      expect(rule.write).toBe("block");
+      expect(rule.delete).toBe("allow");
+      for (const p of rule.paths) expect(ignored, p).toContain(p.replace(/\/\*\*$/, ""));
+    }
+  });
+
+  it("protects exactly the config.json keys below the template's DO NOT CHANGE line", () => {
+    const rule = t.protected.find((r) => r.id === "config-json");
+    if (t.kind === "analog") {
+      expect(rule).toBeUndefined();
+      return;
+    }
+    const lines = fixtureFile(id, "src/config.json").split("\n");
+    const marker = lines.findIndex((l) => l.includes("DO NOT CHANGE ANYTHING BELOW THIS POINT"));
+    expect(marker).toBeGreaterThan(0);
+    const below = lines
+      .slice(marker + 1)
+      .flatMap((l) => /^\s*"([A-Z0-9_]+)"\s*:/.exec(l)?.[1] ?? []);
+    expect(rule?.keys).toEqual(below);
+    expect(rule?.reason).toContain("DO NOT CHANGE ANYTHING BELOW THIS POINT");
+  });
+
+  it("protects the analog pins, metal 5 and the DEF templates only on the analog template", () => {
+    const analogRules = ["def-template", "analog-pins", "metal5", "analog-export"];
+    const present = t.protected.map((r) => r.id).filter((r) => analogRules.includes(r));
+    expect(present).toEqual(t.kind === "analog" ? analogRules : []);
+  });
 
   it("fixture is the pinned commit of the registry's repository", () => {
     expect(fixtureManifest()[id]).toEqual({ repository: t.repository, commit: t.pin.commit });

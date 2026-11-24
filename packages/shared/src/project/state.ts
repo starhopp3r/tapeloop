@@ -34,7 +34,7 @@ export interface Evidence {
   /** Local runs: the command line, as the user could run it again. */
   command?: string;
   exitCode?: number;
-  /** Project-relative path of the run's log, usually under .tapeloop/logs/. */
+  /** Project-relative path of the run's log, usually under .tapeloop/runs/. */
   log?: string;
   /** A one-line outcome, such as "12 tests passed" or "3 DRC errors". */
   summary?: string;

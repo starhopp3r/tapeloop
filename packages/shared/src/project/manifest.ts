@@ -11,13 +11,13 @@ import { dirname, join } from "node:path";
 export const TAPELOOP_DIR = ".tapeloop";
 export const PROJECT_FILE = `${TAPELOOP_DIR}/project.json`;
 export const STATE_FILE = `${TAPELOOP_DIR}/state.json`;
-/** Run logs, kept with the machine-local state. */
-export const LOGS_DIR = `${TAPELOOP_DIR}/logs`;
+/** Tool run directories (eda/runs.ts), kept with the machine-local state. */
+export const RUNS_DIR = `${TAPELOOP_DIR}/runs`;
 const GITIGNORE = `${TAPELOOP_DIR}/.gitignore`;
-const GITIGNORE_TEXT = `# Written by TapeLoop. Stage results and logs are machine-local; project.json is shared.
-# See docs/adr/0003-project-model.md in TapeLoop's repository.
+const GITIGNORE_TEXT = `# Written by TapeLoop. Stage results and run logs are machine-local; project.json is shared.
+# See docs/adr/0003-project-model.md and 0004-chip-tools.md in TapeLoop's repository.
 state.json
-logs/
+runs/
 `;
 
 export interface ProjectManifest {

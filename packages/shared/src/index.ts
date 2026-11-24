@@ -91,7 +91,6 @@ export {
 } from "./project/info-yaml.js";
 export {
   ensureTapeloopDir,
-  LOGS_DIR,
   PROJECT_FILE,
   type ProjectManifest,
   parseManifest,

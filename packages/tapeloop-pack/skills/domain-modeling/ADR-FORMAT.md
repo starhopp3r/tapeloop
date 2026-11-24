@@ -1,6 +1,6 @@
 # ADR format
 
-ADRs live in the project's `docs/adr/` (or where `docs/agents/tapeloop.md` says) and are numbered in order: `0001-slug.md`, `0002-slug.md`. Find the highest number there and add one. Create the directory only when the first ADR is needed.
+ADRs are written in full process only. They live in the project's `docs/adr/` (or where the project settings say) and are numbered in order: `0001-slug.md`, `0002-slug.md`. Find the highest number there and add one. Create the directory only when the first ADR is needed.
 
 ## Template
 

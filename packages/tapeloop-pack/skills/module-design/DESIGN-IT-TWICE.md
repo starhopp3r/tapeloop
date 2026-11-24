@@ -7,7 +7,7 @@ When the user wants to explore alternative interfaces for a module, design it se
 Write a short explanation for the user:
 
 - the constraints any interface must meet: the spec's pinout and timing, the clock, the reset behaviour, the tile budget;
-- what the module depends on, by the classes in [DEEPENING.md](DEEPENING.md);
+- what the module depends on, by the classes in [MERGING.md](MERGING.md);
 - a rough block sketch in plain text to make the constraints concrete, not a proposal.
 
 ## 2. Draft three designs
@@ -25,9 +25,9 @@ For each design give:
 1. the interface: ports, widths, the protocol, reset values, latency, behaviour on illegal input;
 2. how the top module and a testbench would use it, in words or a plain-text timing sketch;
 3. what the implementation hides;
-4. its dependencies and adapters;
-5. its trade-offs: where leverage is high and where it is thin, and anything that may cost area.
+4. its dependencies, and what wraps or models it;
+5. its trade-offs: where the interface is narrow and where it widens, and anything that may cost area.
 
 ## 3. Compare and recommend
 
-Present the designs one after another, then compare them in prose by depth, locality and where the seam sits. Recommend one, or a hybrid, and say why. Then ask with the `question` tool which design to take ("{your recommendation} (recommended)", the others, or type a hybrid).
+Present the designs one after another, then compare them in prose by how narrow each interface is, how well a change stays inside one module, and which module the tests drive as their DUT. Recommend one, or a hybrid, and say why. Then ask with the `question` tool which design to take ("{your recommendation} (recommended)", the others, or type a hybrid).

@@ -24,23 +24,23 @@ Use this template:
 
 ## Merge danger
 
-**Door:** <one-way or two-way>
+**Reversible before tapeout:** <yes or no>
 
 <optional: why>
 
-**Blast radius:** <one or two words>
+**Affects:** <one or two words>
 
 <optional: what it could affect>
 ```
 
-Skip preambles and keep prose short. Use the glossary's terms.
+Skip preambles and keep prose short. Use the spec's names (the glossary's, in full process).
 
 ## Summary
 
 Pick the smallest view that shows the point, and place it next to the sentence it supports:
 
 - **Pin changes**: a before-and-after of the spec's Pinout rows, as a `diff` block.
-- **Module structure**: a shallow tree of modules, with the top module as the adapter over the core.
+- **Module structure**: a short tree of modules, with the top module as the wrapper over the core.
 - **Behaviour**: a state machine or sequence in plain-text pseudocode, or a timing sketch in cycles.
 - **Analog**: the block's ports and the measurement targets that changed.
 
@@ -60,9 +60,9 @@ Evidence shows what was simulated and checked. Do not write that the chip works.
 
 ## Merge danger
 
-**Door.** Two-way when the change is easy to walk back before the shuttle closes: internal logic, tests, docs. One-way when it reaches what others build on: the pinout, the tile count, the top module's name, or anything submitted to a shuttle.
+**Reversible before tapeout.** Yes when the change is easy to walk back before the shuttle closes: internal logic, tests, docs. No when it reaches what others build on: the pinout, the tile count, the top module's name, or anything submitted to a shuttle.
 
-**Blast radius.** What the change could affect: the demo-board wiring, the datasheet, the gate-level test, timing at the clock, area in the tile, the analog pins.
+**Affects.** What the change could affect: the demo-board wiring, the datasheet, the gate-level test, timing at the clock, area in the tile, the analog pins.
 
 ## Opening the pull request
 

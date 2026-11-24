@@ -14,20 +14,22 @@ metadata:
 The user does not remember every skill, so they ask. Answer from where the project stands, not in general.
 
 1. Call `tt_status`. Note the template's kind (digital or analog), the current stage (the first one not passed), and any failed, stale or disagreeing stage.
-2. Check whether `docs/agents/tapeloop.md` and `docs/spec.md` exist.
+2. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says, and check whether `docs/spec.md` exists.
 3. Read what the user asked, if anything. Then recommend **one next step** from the map below, with one line on why, and at most two alternatives. Before saying what a skill does in detail or that a step can be skipped, read that skill's SKILL.md: the summaries here are for orientation.
 
 If the user's question and the project's state point to different steps (they ask about hardening while the spec is not started), ask with the `question` tool which they want, recommending the step the state suggests and saying what skipping it costs.
+
+If the user asks to switch between light and full process, do it as SETTINGS.md says; that is the one change this router makes.
 
 The commands below are typed by the user. This router only points; it never runs another skill itself.
 
 ## The main flow: idea to submission
 
-1. **`/setup-tapeloop`**, once per project, when `docs/agents/tapeloop.md` is missing. It records the tile budget, the target shuttle and where tickets go.
-2. **`/grill-with-docs`** sharpens the idea by interview and writes the glossary and ADRs. Start here whenever the spec stage is not started.
+1. **`/setup-tapeloop`**, once per project, when the settings file is missing. It records the process (light or full), the tile budget, the target shuttle and where tickets go.
+2. **`/grill-with-docs`** settles the plan: in light process one bundle of defaults and the real trade-offs; in full process a thorough interview that writes the glossary and ADRs. Start here whenever the spec stage is not started.
 3. **`/to-spec`** turns the interview into `docs/spec.md` and brings `info.yaml` and `docs/info.md` in step. It owns the spec stage.
 4. **Branch: will the build take more than one session?**
-   - **Yes**: **`/to-tickets`**, then **`/implement`** per ticket, each in a fresh session (Pi's `/new`).
+   - **Yes**: **`/to-tickets`** (a build checklist in the spec in light process, the tracker in full), then **`/implement`** per ticket, each in a fresh session (Pi's `/new`). A build that long is a sign to suggest full process.
    - **No**: **`/implement`** in this session.
 
    `/implement` builds test-first with the tdd skill and ends with the design-review skill. Both are model skills: the agent loads them itself, and the user can type `/skill:tdd` or `/skill:design-review` to run them alone.
@@ -68,8 +70,8 @@ When the project is ready (every blocking stage passed), there is no skill: give
 Model skills the agent loads when the words, not the process, are the problem. The user can run any of them with `/skill:<name>`.
 
 - **domain-modeling** (`/skill:domain-modeling`): sharpen the project's terms (signals, registers, units, modes) and record ADRs.
-- **module-design** (`/skill:module-design`): the deep-module vocabulary for splitting RTL into modules with small interfaces.
-- **grilling** (`/skill:grilling`): the interview on its own, with no glossary or ADRs.
+- **module-design** (`/skill:module-design`): the vocabulary for splitting RTL into modules with narrow interfaces.
+- **grilling** (`/skill:grilling`): the interview on its own, writing no files.
 - **pr** (`/skill:pr`): the shape of a pull request body; the agent uses it whenever it writes one.
 
 ## Phase boundaries

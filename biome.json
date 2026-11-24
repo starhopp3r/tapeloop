@@ -13,7 +13,8 @@
       "!packages/shared/test/fixtures/templates",
       "!packages/shared/test/fixtures/harden",
       "!packages/shared/test/fixtures/analog",
-      "!packages/shared/test/fixtures/ci"
+      "!packages/shared/test/fixtures/ci",
+      "!docs/design"
     ]
   },
   "formatter": {

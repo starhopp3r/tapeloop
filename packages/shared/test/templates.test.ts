@@ -30,7 +30,10 @@ const entry = {
       file: ".github/workflows/gds.yaml",
       name: "gds",
       runsOnPush: true,
-      jobs: ["gds", "precheck"],
+      jobs: [
+        { id: "gds", stages: ["harden"], artifacts: [{ name: "gds_render", kind: "render" }] },
+        { id: "precheck", stages: ["precheck"], artifacts: [] },
+      ],
     },
   ],
   stages: [
@@ -39,7 +42,6 @@ const entry = {
       label: "Harden",
       mode: "run",
       local: true,
-      ci: { workflow: ".github/workflows/gds.yaml", job: "gds" },
       check: null,
       inputs: ["src/**", "info.yaml#project.tiles"],
       after: [],
@@ -49,7 +51,6 @@ const entry = {
       label: "Precheck",
       mode: "run",
       local: false,
-      ci: { workflow: ".github/workflows/gds.yaml", job: "precheck" },
       check: null,
       inputs: ["src/**"],
       after: ["harden"],
@@ -59,7 +60,6 @@ const entry = {
       label: "Submit",
       mode: "submit",
       local: false,
-      ci: null,
       check: null,
       inputs: [],
       after: [],
@@ -68,9 +68,33 @@ const entry = {
   ],
 };
 
-/** entry with its first stage replaced by `stage`, keeping the submit stage. */
-function withStage(stage: Record<string, unknown>) {
-  return { ...entry, stages: [{ ...entry.stages[0], ...stage }, entry.stages[2]] };
+/** The gds workflow with its jobs replaced. */
+function withJobs(jobs: unknown[]) {
+  return { ...entry, workflows: [{ ...entry.workflows[0], jobs }] };
+}
+
+/**
+ * entry with its first stage replaced by `stage`, keeping the submit stage. The gds job proves
+ * that stage only when `ciJob` is true.
+ */
+function withStage(stage: Record<string, unknown>, ciJob = true) {
+  return {
+    ...withJobs([
+      { id: "gds", stages: ciJob ? ["harden"] : [], artifacts: [], unmapped: ciJob ? undefined : "x" },
+    ]),
+    workflows: [
+      {
+        ...entry.workflows[0],
+        runsOnPush: ciJob,
+        jobs: [
+          ciJob
+            ? { id: "gds", stages: ["harden"], artifacts: [] }
+            : { id: "gds", stages: [], unmapped: "Proves nothing.", artifacts: [] },
+        ],
+      },
+    ],
+    stages: [{ ...entry.stages[0], ...stage }, entry.stages[2]],
+  };
 }
 
 /** Directories the fingerprint walk skips (fingerprint.ts), which inputs can never reach. */
@@ -143,18 +167,86 @@ describe("parseTemplateRegistry", () => {
     ).toThrow(/tiles.allowed\[1\]/);
   });
 
-  it("rejects a stage whose CI job is not in its workflow", () => {
-    const bad = withStage({ ci: { workflow: ".github/workflows/gds.yaml", job: "nope" } });
-    expect(() => parseTemplateRegistry([bad])).toThrow(/not a job/);
+  it("derives each stage's CI job from the workflow jobs that prove it", () => {
+    const [t] = parseTemplateRegistry([entry]);
+    expect(t?.stages.map((st) => st.ci)).toEqual([
+      { workflow: ".github/workflows/gds.yaml", job: "gds" },
+      { workflow: ".github/workflows/gds.yaml", job: "precheck" },
+      null,
+    ]);
+    expect(t?.workflows[0]?.jobs[0]).toEqual({
+      id: "gds",
+      stages: [{ stage: "harden" }],
+      artifacts: [{ name: "gds_render", kind: "render" }],
+    });
   });
 
-  it("rejects a stage whose workflow is not declared", () => {
-    const bad = withStage({ ci: { workflow: ".github/workflows/x.yaml", job: "x" } });
-    expect(() => parseTemplateRegistry([bad])).toThrow(/not in workflows/);
+  it("refuses ci on a stage: the workflow jobs state it", () => {
+    const bad = withStage({ ci: { workflow: ".github/workflows/gds.yaml", job: "gds" } });
+    expect(() => parseTemplateRegistry([bad])).toThrow(/derived/);
+  });
+
+  it("rejects a job that names an unknown stage, or a stage two jobs prove", () => {
+    expect(() =>
+      parseTemplateRegistry([
+        withJobs([
+          { id: "gds", stages: ["harden", "nope"], artifacts: [] },
+          { id: "precheck", stages: ["precheck"], artifacts: [] },
+        ]),
+      ]),
+    ).toThrow(/unknown stage "nope"/);
+    expect(() =>
+      parseTemplateRegistry([
+        withJobs([
+          { id: "gds", stages: ["harden"], artifacts: [] },
+          { id: "precheck", stages: ["precheck", "harden"], artifacts: [] },
+        ]),
+      ]),
+    ).toThrow(/proved by both/);
+  });
+
+  it("requires a job to prove a stage or say why not, and push workflows to prove one", () => {
+    expect(() =>
+      parseTemplateRegistry([
+        withJobs([
+          { id: "gds", stages: [], artifacts: [] },
+          { id: "precheck", stages: ["precheck", "harden"], artifacts: [] },
+        ]),
+      ]),
+    ).toThrow(/unmapped/);
+    expect(() => parseTemplateRegistry([withStage({ local: true }, false)])).not.toThrow();
+    const pushed = withStage({ local: true }, false);
+    pushed.workflows[0] = { ...(pushed.workflows[0] as object), runsOnPush: true } as never;
+    expect(() => parseTemplateRegistry([pushed])).toThrow(/must prove a stage/);
+  });
+
+  it("accepts precheckChecks on a job stage and rejects unknown artifact kinds", () => {
+    const [t] = parseTemplateRegistry([
+      withJobs([
+        { id: "gds", stages: ["harden"], artifacts: [] },
+        {
+          id: "precheck",
+          stages: [{ stage: "precheck", precheckChecks: ["Magic DRC"] }],
+          artifacts: [{ name: "precheck_reports", kind: "report" }],
+        },
+      ]),
+    ]);
+    expect(t?.workflows[0]?.jobs[1]?.stages[0]).toEqual({
+      stage: "precheck",
+      precheckChecks: ["Magic DRC"],
+    });
+    expect(() =>
+      parseTemplateRegistry([
+        withJobs([
+          { id: "gds", stages: ["harden"], artifacts: [{ name: "x", kind: "zip" }] },
+          { id: "precheck", stages: ["precheck"], artifacts: [] },
+        ]),
+      ]),
+    ).toThrow(/kind/);
   });
 
   it("rejects a run stage that runs nowhere", () => {
-    expect(() => parseTemplateRegistry([withStage({ local: false, ci: null })])).toThrow(
+    expect(() => parseTemplateRegistry([withStage({ local: false }, false)])).toThrow(
       /neither locally nor in CI/,
     );
   });
@@ -165,11 +257,14 @@ describe("parseTemplateRegistry", () => {
   });
 
   it("requires a check stage to have a check, run locally and have no CI job", () => {
-    const check = { mode: "check", check: "info-yaml", ci: null };
-    expect(parseTemplateRegistry([withStage(check)])[0]?.stages[0]?.mode).toBe("check");
-    for (const bad of [{ check: null }, { local: false }, { ci: entry.stages[0]?.ci }]) {
-      expect(() => parseTemplateRegistry([withStage({ ...check, ...bad })])).toThrow(/check stage/);
+    const check = { mode: "check", check: "info-yaml" };
+    expect(parseTemplateRegistry([withStage(check, false)])[0]?.stages[0]?.mode).toBe("check");
+    for (const bad of [{ check: null }, { local: false }]) {
+      expect(() => parseTemplateRegistry([withStage({ ...check, ...bad }, false)])).toThrow(
+        /check stage/,
+      );
     }
+    expect(() => parseTemplateRegistry([withStage(check)])).toThrow(/check stage/);
   });
 
   it("requires inputs on every stage but submit, as globs or info.yaml fields", () => {
@@ -291,7 +386,7 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
       expect(text).toMatch(new RegExp(`^name: ${w.name}$`, "m"));
       const jobsBlock = text.slice(text.indexOf("\njobs:\n"));
       const jobs = [...jobsBlock.matchAll(/^ {2}([A-Za-z0-9_-]+):$/gm)].map((m) => m[1]);
-      expect(jobs).toEqual(w.jobs);
+      expect(jobs).toEqual(w.jobs.map((j) => j.id));
       const manualOnly = /push:\s*\n\s*#[^\n]*\n\s*branches: none/.test(text);
       expect(w.runsOnPush).toBe(!manualOnly);
     }
@@ -440,7 +535,26 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
       t.stages.flatMap((s) => (s.ci ? [`${s.ci.workflow}#${s.ci.job}`] : [])),
     );
     for (const w of t.workflows.filter((x) => x.runsOnPush)) {
-      for (const job of w.jobs) expect(covered).toContain(`${w.file}#${job}`);
+      for (const job of w.jobs) expect(covered).toContain(`${w.file}#${job.id}`);
+    }
+  });
+
+  it("names the artifacts the template's own workflows upload", () => {
+    for (const w of t.workflows) {
+      const text = fixtureFile(id, w.file);
+      if (text.includes("TinyTapeout/tt-gds-action")) continue; // names set by tt-gds-action
+      const uploaded = [...text.matchAll(/upload-artifact@\S+\s+with:\s+name: (\S+)/g)].map(
+        (m) => m[1],
+      );
+      expect(w.jobs.flatMap((j) => j.artifacts.map((a) => a.name))).toEqual(uploaded);
+    }
+  });
+
+  it("says why every job that proves no stage proves none", () => {
+    for (const w of t.workflows) {
+      for (const job of w.jobs) {
+        if (job.stages.length === 0) expect(job.unmapped).toMatch(/readiness/);
+      }
     }
   });
 });

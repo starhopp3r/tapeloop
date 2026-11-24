@@ -306,6 +306,28 @@ This gate-level netlist path differs from `test/README.md` (see Known source con
 
 Two more facts from those hardens (ADR 0004): tt-support-tools refuses to load a project whose `title`, `author` or `description` is empty, so a template as shipped cannot be hardened; and `--harden` records the project's git commit, so the project must be a git repository with a commit.
 
+## CI jobs and stages
+
+Every job of every template workflow is mapped, in `data/templates.json` (`workflows[].jobs[]`), to the stages its result proves. A workflow goes red when any one of its jobs fails, so TapeLoop records evidence per job, never per workflow. A stage's `ci` (the job that also performs it) is derived from this map; no stage states it.
+
+| Workflow | Job | Digital stages (ihp, sky, gf) | Analog stages (sky-analog) | Artifacts it uploads |
+|---|---|---|---|---|
+| docs | `docs` | docs | docs | `PDF` |
+| gds | `gds` | harden | export (`custom_gds` packages the committed GDS) | `GDS_logs` (digital only), `tt_submission`, `gds_render` |
+| gds | `precheck` | precheck | precheck, and drc (see below) | `precheck_reports` |
+| gds | `gl_test` | gl-test | (no such job) | `gatelevel_test_results` |
+| gds | `viewer` | viewer | viewer | (the Pages artifact, not fetched) |
+| test | `test` | rtl-test | (no such workflow) | `test-results` |
+| fpga | `fpga` | none | (no such workflow) | not listed |
+
+Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, `gl_test/action.yml`, `precheck/action.yml` and `docs/action.yml`, identical at `ttsky26d`, `ttihp27a` and `ttgf26c` (read 2026-11-24), and from the template's own `test.yaml` (`test-results`, checked against the fixtures).
+
+**Analog DRC from precheck.** A passing `precheck` job passes the drc stage. A failing one fails drc only when one of the checks listed in the job's `precheckChecks` failed: "Magic DRC", "KLayout FEOL" and "KLayout BEOL", the checks CLAUDE.md names. TapeLoop reads which checks failed from the table `precheck.py` prints when it fails ("Markdown report:" followed by `| <check> | ❌ Fail: <reason> |` rows; tt-support-tools `precheck/precheck.py` at `7d2d2ef`), or from `results.xml` in the `precheck_reports` artifact, which the action uploads even on failure (`if: always()`). A precheck that fails for another reason, or before its checks run, records nothing for drc.
+
+**Workflows that prove no stage.** The fpga workflow builds an iCE40UP5K bitstream and runs only on manual dispatch (`push: branches: none`). Its job is listed with `stages: []` and an `unmapped` reason. TapeLoop shows its result and records nothing. The registry refuses an unmapped job in a workflow that runs on push, so every check that runs automatically has a stage.
+
+**Workflows the template does not ship.** A workflow a user adds, or a job a newer template adds that the registry does not know, is shown under "not a template check" with its result. TapeLoop records no evidence from it, and it never blocks readiness, because TapeLoop runs only the CI checks a template ships (CLAUDE.md). A job missing from the registry in a template workflow also gets a note that the registry may be behind the template.
+
 ## Where the registry and pins come from
 
 | Value | Stored in | Source |
@@ -321,7 +343,7 @@ Two more facts from those hardens (ADR 0004): tt-support-tools refuses to load a
 | `placeholderTopModule` | `data/templates.json` | `top_module` in `info.yaml` |
 | `pinout` | `data/templates.json` | The `pinout:` keys in `info.yaml`; for `ua`, the count is `analog_pins` |
 | `kind` | `data/templates.json` | `language` in `info.yaml` ("Analog" or not) |
-| `workflows` | `data/templates.json` | `.github/workflows/*.yaml`: `name`, job ids, and whether `push` is limited to `branches: none` |
+| `workflows` | `data/templates.json` | `.github/workflows/*.yaml`: `name`, job ids, and whether `push` is limited to `branches: none`; for each job, the stages it proves and the artifacts it uploads (CI jobs and stages, above) |
 | `stages` | `data/templates.json` | The workflows' jobs, local steps from the local hardening guide and the analog spec page, and the files each step reads (ADR 0003) |
 
 `packages/shared/test/templates.test.ts` checks every row except `commit` against the fixtures. For `stages` it checks that every CI job that runs on push has a stage, that no stage input matches a file the template's `.gitignore` treats as tool output, and that every info.yaml field an input names exists. A separate test ties the fixtures to the pinned commits.

@@ -12,6 +12,41 @@ import { loadPins, type Pins, type TemplatePin } from "./pins.js";
 
 export type TemplateKind = "digital" | "analog";
 
+/**
+ * A stage a CI job's result is evidence for (docs/templates.md, "CI jobs and stages").
+ *
+ * By default a passing job passes the stage and a failing job fails it. With `precheckChecks`, the
+ * job is Tiny Tapeout's precheck: a pass still passes the stage, but a failure fails it only when
+ * one of these named precheck checks failed. Any other precheck failure says nothing about the
+ * stage, so nothing is recorded for it.
+ */
+export interface JobStage {
+  stage: string;
+  precheckChecks?: string[];
+}
+
+/** What an artifact a CI job uploads is for. */
+export type ArtifactKind = "render" | "report" | "submission";
+export const ARTIFACT_KINDS: readonly ArtifactKind[] = ["render", "report", "submission"];
+
+/** An artifact a job uploads, by the name tt-gds-action (or the template's workflow) gives it. */
+export interface WorkflowArtifact {
+  name: string;
+  kind: ArtifactKind;
+}
+
+/** One job of a template workflow and what its result proves. */
+export interface WorkflowJob {
+  /** The job id in the workflow file. */
+  id: string;
+  /** The stages its result is evidence for; empty only when `unmapped` says why. */
+  stages: JobStage[];
+  /** Why the job is evidence for no stage. */
+  unmapped?: string;
+  /** Artifacts the job uploads that tt_ci_artifacts can fetch. */
+  artifacts: WorkflowArtifact[];
+}
+
 /** A GitHub Actions workflow file the template ships. */
 export interface TemplateWorkflow {
   /** Path in the template repository, e.g. ".github/workflows/gds.yaml". */
@@ -20,8 +55,8 @@ export interface TemplateWorkflow {
   name: string;
   /** False when the workflow runs only on manual dispatch (e.g. `push: branches: none`). */
   runsOnPush: boolean;
-  /** Job ids in file order. */
-  jobs: string[];
+  /** The jobs in file order, each mapped to the stages it proves. */
+  jobs: WorkflowJob[];
 }
 
 /**
@@ -59,7 +94,10 @@ export interface TemplateStage {
   mode: StageMode;
   /** True when the stage can run, or is checked, on the user's machine. */
   local: boolean;
-  /** The template's CI job that also performs this stage, or null when there is none. */
+  /**
+   * The template's CI job that also performs this stage, or null when there is none. Derived from
+   * `workflows[].jobs[].stages`, which is where the registry states it.
+   */
   ci: { workflow: string; job: string } | null;
   /**
    * The built-in check: the status itself for "check" stages, hints only for "run" stages (it can
@@ -178,6 +216,39 @@ function parsePinout(value: unknown, where: string): Record<string, number> {
   return out;
 }
 
+function parseJobStage(raw: unknown, where: string): JobStage {
+  if (typeof raw === "string" && ID.test(raw)) return { stage: raw };
+  if (!isRecord(raw)) throw new Error(`${where} must be a stage id or { stage, precheckChecks }`);
+  const stage = str(raw, "stage", where, ID);
+  if (raw.precheckChecks === undefined) return { stage };
+  return { stage, precheckChecks: strings(raw.precheckChecks, `${where}.precheckChecks`) };
+}
+
+function parseJob(raw: unknown, where: string): WorkflowJob {
+  if (!isRecord(raw)) throw new Error(`${where} must be an object`);
+  const id = str(raw, "id", where, /^[A-Za-z0-9_-]+$/);
+  if (!Array.isArray(raw.stages)) throw new Error(`${where}.stages must be an array`);
+  const stages = raw.stages.map((s, i) => parseJobStage(s, `${where}.stages[${i}]`));
+  const unmapped = raw.unmapped === undefined ? undefined : str(raw, "unmapped", where);
+  if (stages.length === 0 && unmapped === undefined) {
+    throw new Error(`${where} proves no stage: give stages, or say why in unmapped`);
+  }
+  if (stages.length > 0 && unmapped !== undefined) {
+    throw new Error(`${where} has stages, so it cannot be unmapped`);
+  }
+  if (!Array.isArray(raw.artifacts)) throw new Error(`${where}.artifacts must be an array`);
+  const artifacts = raw.artifacts.map((a, i): WorkflowArtifact => {
+    const aw = `${where}.artifacts[${i}]`;
+    if (!isRecord(a)) throw new Error(`${aw} must be an object`);
+    const kind = a.kind as ArtifactKind;
+    if (!ARTIFACT_KINDS.includes(kind)) {
+      throw new Error(`${aw}.kind must be one of ${ARTIFACT_KINDS.join(", ")}`);
+    }
+    return { name: str(a, "name", aw), kind };
+  });
+  return { id, stages, ...(unmapped === undefined ? {} : { unmapped }), artifacts };
+}
+
 function parseWorkflows(value: unknown, where: string): TemplateWorkflow[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error(`${where} must be a non-empty array`);
@@ -189,13 +260,44 @@ function parseWorkflows(value: unknown, where: string): TemplateWorkflow[] {
     const file = str(raw, "file", w, WORKFLOW_FILE);
     if (files.has(file)) throw new Error(`${w}.file "${file}" is duplicated`);
     files.add(file);
-    return {
-      file,
-      name: str(raw, "name", w),
-      runsOnPush: bool(raw, "runsOnPush", w),
-      jobs: strings(raw.jobs, `${w}.jobs`),
-    };
+    if (!Array.isArray(raw.jobs) || raw.jobs.length === 0) {
+      throw new Error(`${w}.jobs must be a non-empty array`);
+    }
+    const jobs = raw.jobs.map((j, k) => parseJob(j, `${w}.jobs[${k}]`));
+    const ids = new Set<string>();
+    for (const job of jobs) {
+      if (ids.has(job.id)) throw new Error(`${w}.jobs "${job.id}" is duplicated`);
+      ids.add(job.id);
+    }
+    const runsOnPush = bool(raw, "runsOnPush", w);
+    const silent = jobs.find((j) => j.stages.length === 0);
+    if (runsOnPush && silent) {
+      throw new Error(`${w} runs on push, so its job "${silent.id}" must prove a stage`);
+    }
+    return { file, name: str(raw, "name", w), runsOnPush, jobs };
   });
+}
+
+/** The job each stage's CI evidence comes from. A stage has at most one. */
+function jobsByStage(
+  workflows: TemplateWorkflow[],
+  where: string,
+): Map<string, { workflow: string; job: string }> {
+  const out = new Map<string, { workflow: string; job: string }>();
+  for (const wf of workflows) {
+    for (const job of wf.jobs) {
+      for (const s of job.stages) {
+        const prev = out.get(s.stage);
+        if (prev) {
+          throw new Error(
+            `${where}: stage "${s.stage}" is proved by both ${prev.workflow}#${prev.job} and ${wf.file}#${job.id}`,
+          );
+        }
+        out.set(s.stage, { workflow: wf.file, job: job.id });
+      }
+    }
+  }
+  return out;
 }
 
 const MODES: readonly StageMode[] = ["check", "run", "submit"];
@@ -210,6 +312,7 @@ function parseStages(
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error(`${where} must be a non-empty array`);
   }
+  const ciJobs = jobsByStage(workflows, where);
   const ids = new Set<string>();
   const stages = value.map((raw, i): TemplateStage => {
     const w = `${where}[${i}]`;
@@ -219,18 +322,10 @@ function parseStages(
     ids.add(id);
     const mode = raw.mode as StageMode;
     if (!MODES.includes(mode)) throw new Error(`${w}.mode must be one of ${MODES.join(", ")}`);
-    let ci: TemplateStage["ci"] = null;
-    if (raw.ci !== null) {
-      if (!isRecord(raw.ci)) throw new Error(`${w}.ci must be an object or null`);
-      const workflow = str(raw.ci, "workflow", `${w}.ci`);
-      const job = str(raw.ci, "job", `${w}.ci`);
-      const declared = workflows.find((wf) => wf.file === workflow);
-      if (!declared) throw new Error(`${w}.ci.workflow "${workflow}" is not in workflows`);
-      if (!declared.jobs.includes(job)) {
-        throw new Error(`${w}.ci.job "${job}" is not a job of ${workflow}`);
-      }
-      ci = { workflow, job };
+    if (raw.ci !== undefined) {
+      throw new Error(`${w}.ci is derived from workflows[].jobs[].stages; remove it`);
     }
+    const ci = ciJobs.get(id) ?? null;
     const local = bool(raw, "local", w);
     let check: StageCheck | null = null;
     if (raw.check !== null) {
@@ -301,6 +396,15 @@ function parseStages(
       if (at >= i) throw new Error(`${where}[${i}].after "${dep}" must come earlier in the list`);
     }
   });
+  for (const stageId of ciJobs.keys()) {
+    const stage = stages.find((s) => s.id === stageId);
+    if (!stage) throw new Error(`${where}: a CI job names unknown stage "${stageId}"`);
+    if (stage.mode !== "run") {
+      throw new Error(
+        `${where}: CI jobs can prove only "run" stages, not ${stage.mode} stage "${stageId}"`,
+      );
+    }
+  }
   const submits = stages.filter((s) => s.mode === "submit");
   if (submits.length !== 1 || stages.at(-1)?.mode !== "submit") {
     throw new Error(`${where} must end with exactly one submit stage`);

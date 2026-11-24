@@ -148,6 +148,9 @@ export {
   type WizardUI,
 } from "./project/wizard.js";
 export {
+  ARTIFACT_KINDS,
+  type ArtifactKind,
+  type JobStage,
   joinPins,
   loadTemplates,
   parseTemplateRegistry,
@@ -160,4 +163,6 @@ export {
   type TemplateKind,
   type TemplateStage,
   type TemplateWorkflow,
+  type WorkflowArtifact,
+  type WorkflowJob,
 } from "./templates.js";

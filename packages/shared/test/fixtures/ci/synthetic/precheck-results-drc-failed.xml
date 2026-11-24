@@ -1,0 +1,10 @@
+<testsuites>
+  <testsuite name="Tiny Tapeout Prechecks">
+    <testcase name="Magic DRC" time="2.41">
+      <error message="Magic DRC failed">Traceback (most recent call last):
+PrecheckFailure: Magic DRC failed</error>
+    </testcase>
+    <testcase name="KLayout FEOL" time="2.84" />
+    <testcase name="Pin check" time="0.01" />
+  </testsuite>
+</testsuites>

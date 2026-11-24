@@ -1,0 +1,18 @@
+{
+ "command": [
+  "gh",
+  "run",
+  "view",
+  "45304198237",
+  "-R",
+  "starhopp3r/tapeloop-scratch-2026-11-24",
+  "--job",
+  "138145470466",
+  "--attempt",
+  "1",
+  "--log-failed"
+ ],
+ "code": 0,
+ "stdout": "",
+ "stderr": ""
+}

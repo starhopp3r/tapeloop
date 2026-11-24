@@ -12,12 +12,11 @@ TapeLoop's UI has been viewed only in xterm.js, through replays of real sessions
 
 Start `tapeloop` in the project, in a window at least 100 columns wide.
 
-- [ ] The wafer is three by three square dies, every die lit with textured colour, and one empty pixel between dies in both directions. The gaps show the window's own background: no lines, no fill, no border.
-- [ ] The wafer is seven rows tall, level with the wordmark and the subtitle "Chip design harness for Tiny Tapeout".
-- [ ] The wordmark is one colour: near-white on a dark background, near-black on a light one.
-- [ ] For about 2.5 s after start the colours drift and a soft highlight sweeps across; then the wafer is still.
-- [ ] Narrow the window to 60 columns and restart: the dies are smaller (two by two pixels), the grid is still three by three, and the wordmark is the three-row form. Below 50 columns the banner is plain text.
-- [ ] Switch the terminal to a light background (or start with `--use-theme tapeloop-light`): the gaps still show the background.
+- [ ] The banner is text only: the six-row TAPELOOP wordmark, left-aligned, with "Chip design harness for Tiny Tapeout" directly under it and nothing beside it.
+- [ ] The wordmark is one colour: near-white on a dark background, near-black on a light one, and its drop shadow lines up with the block letters.
+- [ ] Nothing on the banner moves.
+- [ ] Narrow the window to 67 columns or fewer and restart: the wordmark is the three-row form. At 36 columns or fewer the banner is the plain name and subtitle.
+- [ ] Start with `--use-theme tapeloop-light` on a light background: the wordmark is near-black.
 
 ## Rail and footer
 
@@ -25,7 +24,8 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 - [ ] Solid links run between finished stages, dotted links ahead.
 - [ ] At 60 columns the rail wraps into two tracks without overlapping.
 - [ ] The footer shows the current stage, the last harden (or "no harden yet"), CI, then the model and context.
-- [ ] Type a message: the one-line compact header appears above the rail and stays when the chat scrolls.
+- [ ] Type a message: the one-line compact header (TapeLoop, the project, its template and tiles) appears above the rail and stays when the chat scrolls.
+- [ ] While a tool runs, only the working indicator and the tool's own row change by themselves.
 
 ## Dashboard
 
@@ -35,7 +35,7 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 
 ## Glyphs
 
-- [ ] Every glyph renders with no boxes or question marks: `▀ ▄ █ ● ◉ ○ ◆ ◇ ■ □ ◌ ◐ ✗ ◎ ━ ┄ ╭ ╮ ╰ ╯ ▞ ▚`.
+- [ ] Every glyph renders with no boxes or question marks: `▀ █ ╗ ║ ╚ ═ ╝ ╔ ● ◉ ○ ◆ ◇ ■ □ ◌ ◐ ✗ ◎ ━ ┄ ╭ ╮ ╰ ╯`.
 
 ## Results
 

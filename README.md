@@ -93,7 +93,7 @@ On macOS, TapeLoop needs Homebrew's `cairo` (`brew install libpng qhull cairo`, 
 
 ADR 0006 has the details. `docs/terminal-checklist.md` is the manual check in Terminal.app, iTerm2 and Ghostty.
 
-- **The banner** shows a wafer of nine iridescent dies, the TAPELOOP wordmark, and a card with the project, its progress and the next stage (and, without a model, how to log in). The wafer moves briefly at startup and while a tool works; `/tapeloop motion off` (or `TAPELOOP_MOTION=0`) keeps it still.
+- **The banner** is text only: the TAPELOOP wordmark with its subtitle, then a card with the project, its progress and the next stage (and, without a model, how to log in).
 - **Above the editor**, once work starts, a one-line header names the project, and the flow rail shows every stage: circles for design stages, diamonds for advisory ones, squares for setup ones; `◌` is stale and `◐` means local and CI disagree.
 - **The footer** shows the current stage, the last harden (utilisation, worst slack, DRC) or the last DRC and LVS for analog projects, CI, and the model and tokens.
 - **`/dash`** (or F2; change it with `ui.dashboardKey` in `~/.tapeloop/tapeloop.json`) opens the dashboard; select a stage for its evidence from both sources. **`/pins`** edits pin labels and saves them to info.yaml, keeping its comments.

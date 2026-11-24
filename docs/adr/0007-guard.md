@@ -1,6 +1,6 @@
 # 0007. Guard the model's edits and shell commands, and add TapeLoop's prompt through Pi's prompt sections
 
-- Status: Proposed
+- Status: Accepted (2026-11-24, with the owner's decisions below)
 - Date: 2026-11-24
 
 ## Context
@@ -41,9 +41,16 @@ Facts from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agent`):
 
 ## Consequences
 
-- **For the owner's review:** which rules block and which ask (the table in `docs/security.md`); allowing writes in the temporary directories, which the brief did not list; restoring the user's values rather than scrubbing; and the RTL rules in the fixed prompt, which are general synthesis practice rather than facts from a Tiny Tapeout page.
 - The guard overrides Pi's bash tool under the launcher. If Pi changes how it builds that tool (new settings beyond `shellCommandPrefix` and `shellPath`), the override must follow; the pi-upgrade-gate test that reads the agent's environment covers the spawn hook.
 - The rtl stage now also fails on a wrong port list or a used module in an unlisted file. Projects that passed before can show rtl in progress.
-- The domain prompt's fixed part is about 490 words, leaving about 100 for the skills session's list before the 600-word limit (`SKILLS` in `prompt.ts`; a test enforces the limit).
+- The domain prompt's fixed part is about 500 words, leaving about 100 for the skills session's list before the 600-word limit (`SKILLS` in `prompt.ts`; a test enforces the limit).
 - The claim check reads English by keyword. False corrections are possible, and paraphrased claims are missed.
 - Every gap in `docs/security.md`, "What the guard cannot stop", stays open by design.
+
+## Owner's decisions (2026-11-24)
+
+1. **Block or ask:** accepted as proposed. Workflows ask; the `tt/` checkout and generated output are blocked; deleting generated output is allowed as cleaning.
+2. **Temporary directories:** writes to `$TMPDIR`, `/tmp` and `/var/tmp` are allowed. CLAUDE.md's rule on writing outside the project now names them alongside `~/.tapeloop/tools`.
+3. **RTL rules in the prompt:** accepted. The fixed prompt labels them as general synthesis practice, separate from the rules that come from the templates.
+4. **Accepted as built:** restoring the user's own `PI_TELEMETRY` and `PI_SKIP_VERSION_CHECK` in child processes; the protected-path rules beyond the brief (`config-json` keys, `metal5`, writes inside `.git/`); and the rtl stage failing on a wrong port list.
+5. Recorded in CLAUDE.md.

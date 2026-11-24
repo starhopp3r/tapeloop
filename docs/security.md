@@ -38,7 +38,7 @@ Writing inside `.git/` asks too, under `git-history`.
 
 These rules apply to the `edit` and `write` tools, and to the shell commands whose targets the guard can read (redirections, `tee`, `cp`, `mv`, `rm`, `sed -i`, `find -delete` and others listed in `packages/shared/src/guard/commands.ts`).
 
-The block/ask split above is a proposal for the project owner to review (ADR 0007, Consequences).
+The project owner accepted this block/ask split on 2026-11-24 (ADR 0007, Owner's decisions).
 
 ### Evidence integrity
 

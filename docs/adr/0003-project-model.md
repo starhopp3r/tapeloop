@@ -188,3 +188,11 @@ A project created by `tapeloop new` or `/new-project` starts with `info` passed 
 **Analog file locations.** Finding them by extension stays for now. Before fixing a convention, the EDA session looks at how real Tiny Tapeout analog projects lay out their schematic and layout files.
 
 **`project.json`'s template commit** records where a project came from. It is not a version pin.
+
+### 2026-11-24: run logs and analog files (ADR 0004)
+
+Decided with the chip tools in ADR 0004.
+
+- **Run logs.** Tools write `.tapeloop/runs/<timestamp>-<tool>/` instead of `logs/`. New projects' `.tapeloop/.gitignore` lists `runs/`; `.tapeloop/runs/.gitignore` ignores the runs in projects created before this change. Evidence `log` paths point into the run directory.
+- **Analog files.** The convention from real projects: the top cell in `mag/<top_module>.mag` with Magic run there, schematics in `xschem/`, hand-written SPICE testbenches in `sim/`. Files are still found by extension. `sim/**/*.spice`, `sim/**/*.cir` and `sim/**/*.sp` are now inputs of `simulation` and `post-layout-sim`; xschem's generated netlists are not.
+- **Evidence for the analog `export` stage** is a passing `tt_analog_check` run: the files exist and meet the spec's mechanical rules.

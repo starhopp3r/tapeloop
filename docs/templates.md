@@ -243,7 +243,7 @@ There is no `test.yaml`, `fpga.yaml` or `gl_test` job. `custom_gds` does no hard
 
 ### Stages
 
-info, spec (advisory), schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer (setup) and submit. ADR 0003 (docs/adr/0003-project-model.md) gives each stage's mode, inputs and CI job, and says which stages are local only. Simulation, LVS and post-layout simulation have no CI counterpart. DRC runs locally as a pre-flight, and `precheck` repeats it in CI. `export` (Magic's `gds write` and `lef write`) is what the `gds` job (`custom_gds`) packages. The template names no directory for schematics or layouts, so TapeLoop finds them by extension (`*.sch`, `*.sym`, `*.mag`).
+info, spec (advisory), schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer (setup) and submit. ADR 0003 (docs/adr/0003-project-model.md) gives each stage's mode, inputs and CI job, and says which stages are local only. Simulation, LVS and post-layout simulation have no CI counterpart. DRC runs locally as a pre-flight, and `precheck` repeats it in CI. `export` (Magic's `gds write` and `lef write`) is what the `gds` job (`custom_gds`) packages. The template names no directory for schematics or layouts. TapeLoop follows what real analog projects do (ADR 0004): the top cell in `mag/<top_module>.mag` with Magic run there, schematics in `xschem/`, hand-written testbenches in `sim/`. It still finds files by extension (`*.sch`, `*.sym`, `*.mag`) for projects laid out differently.
 
 ### From https://tinytapeout.com/specs/analog/
 
@@ -302,7 +302,9 @@ For the digital templates. The page sets `PDK_ROOT`, `PDK` and `LIBRELANE_TAG` p
 - `--open-in-openroad`, `--open-in-klayout`, and `--create-png` (needs librsvg2-bin and pngquant)
 - `--ihp` and `--gf` are deprecated in favour of `--pdk`.
 
-This gate-level netlist path differs from `test/README.md` (see Known source conflicts in CLAUDE.md). tt-support-tools' `project.py` reads `runs/wokwi/final/<pnl|nl>/<top_module>.<pnl|nl>.v`, which matches the guide.
+This gate-level netlist path differs from `test/README.md` (see Known source conflicts in CLAUDE.md). tt-support-tools' `project.py` reads `runs/wokwi/final/<pnl|nl>/<top_module>.<pnl|nl>.v`, which matches the guide. Real hardens of the sky, gf and ihp templates on 2026-11-24 confirmed the guide: the netlist is at `final/pnl/` and `final/nl/`, and `runs/wokwi/results/final/verilog/gl/` does not exist. The registry's `gateLevelNetlist` records the guide's path per template.
+
+Two more facts from those hardens (ADR 0004): tt-support-tools refuses to load a project whose `title`, `author` or `description` is empty, so a template as shipped cannot be hardened; and `--harden` records the project's git commit, so the project must be a git repository with a commit.
 
 ## Where the registry and pins come from
 
@@ -312,6 +314,8 @@ This gate-level netlist path differs from `test/README.md` (see Known source con
 | `shuttle` | `data/versions.json` | The tt-gds-action ref in the template's workflows |
 | `pdk` | `data/versions.json` | `pdk:` in `.github/workflows/gds.yaml` |
 | `librelane` | `data/versions.json` | tt-gds-action's `librelane-version` default at the shuttle ref for that PDK; `null` when the workflows install none |
+| `precheckPdk` | `data/versions.json` | `PDK_VERSION` for the template's PDK in tt-gds-action's `precheck/action.yml` at the shuttle ref |
+| `gateLevelNetlist` | `data/templates.json` | The local hardening guide's gate-level test tab for the PDK (`final/pnl` for SKY and GF, `final/nl` for IHP), confirmed by real hardens |
 | `tiles.allowed`, `tiles.default` | `data/templates.json` | The `tiles` line and its comment in `info.yaml` |
 | `placeholderTopModule` | `data/templates.json` | `top_module` in `info.yaml` |
 | `pinout` | `data/templates.json` | The `pinout:` keys in `info.yaml`; for `ua`, the count is `analog_pins` |

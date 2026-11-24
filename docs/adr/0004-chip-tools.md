@@ -1,0 +1,112 @@
+# 0004. Run chip tools locally in a managed environment and record every run as stage evidence
+
+- Status: Accepted
+- Date: 2026-11-24
+
+## Context
+
+The brief for this session asked for the local chip toolchain in `extensions/eda`:
+
+- `tapeloop doctor` and `/doctor`, offering fixes and showing commands first, and `--check-pins`;
+- agent tools for the commands in https://tinytapeout.com/guides/local-hardening/, plus Tiny Tapeout's docs check and, if possible, its precheck;
+- the gate-level netlist path settled by a real harden;
+- analog checks and tool wrappers, after looking at real analog projects;
+- long runs that stream progress, can be cancelled, keep full logs in `.tapeloop/runs/` and return a short summary;
+- every result recorded through the project model (ADR 0003);
+- report parsers in `packages/shared`, tested against fixture logs.
+
+Facts this rests on, all checked on 2026-11-24 on macOS (arm64) with Docker in Colima, against the pins in `data/versions.json`, tt-support-tools `main` at `7d2d2ef`, LibreLane 3.0.14 and 3.1.0.dev4.
+
+1. **The guide's commands.** `pip install librelane==$LIBRELANE_TAG`; `./tt/tt_tool.py --pdk $PDK --create-user-config`, `--harden`, `--print-warnings`; `cd test && make -B`; for gate-level tests `--print-top-module`, copy the netlist to `test/gate_level_netlist.v`, `make -B GATES=yes`; `--open-in-openroad`, `--open-in-klayout`, `--create-png`. It sets `PDK_ROOT`, `PDK` and `LIBRELANE_TAG` per PDK and says the values follow tt-gds-action's `librelane-version` default.
+2. **tt-support-tools refuses an empty `title`, `author` or `description`** when it loads a project ("Project title cannot be empty"), so a template as shipped cannot be hardened. Filling those three fields is enough.
+3. **`--harden` needs git.** It records the project's commit and tt/'s branch and commit (`project.py`, `get_git_commit_hash`, `get_tt_tools_version`), so the project and `tt/` must be git repositories with a commit. A remote is optional. A copy of a template that is not a repository fails with `InvalidGitRepositoryError`.
+4. **LibreLane in Docker** (`--dockerized`) runs `ghcr.io/librelane/librelane:<version>` and mounts the home directory, the PDK root and the working directory (`librelane/container.py`). Colima shares only the home directory with its VM by default, so a project under `/var/folders` or `/tmp` is invisible there. LibreLane passes display arguments to the container only on Linux (`gui_args`), so `--open-in-klayout` cannot show a window on macOS.
+5. **macOS.** tt-support-tools imports CairoSVG, which loads libcairo with dlopen; Homebrew's library directory is not searched by default. `DYLD_FALLBACK_LIBRARY_PATH` fixes that, but `./tt/tt_tool.py` starts through `/usr/bin/env`, which System Integrity Protection protects, and it drops `DYLD_*` variables. Running `python tt/tt_tool.py` keeps them.
+6. **PDKs.** LibreLane downloads the PDK version it is tested with (`librelane/pdk_hashes.yaml`: sky130 and gf180mcu at their 3.0.14 hashes, `ihp-sg13` `89d42ee6` for 3.1.0.dev4) into `<PDK_ROOT>/ciel/<family>/versions/<hash>/`, but does not enable it, so `$PDK_ROOT/sky130A` does not exist and the gate-level test fails with the guide's "No rule to make target …/primitives.v". `ciel enable` fixes it (the guide's troubleshooting). ciel enables one version per family in a root. tt-gds-action's precheck installs a different version (`0536d02d` for sky130A at `ttsky26d`). ciel 3 names the IHP family `ihp-sg13`; older ciel says `ihp-sg13g2`.
+7. **The gate-level netlist.** Real hardens of all three digital templates wrote `runs/wokwi/final/pnl/<top>.pnl.v` and `runs/wokwi/final/nl/<top>.nl.v`. `runs/wokwi/results/final/verilog/gl/`, the path in the templates' `test/README.md`, does not exist. The gate-level tests passed with `final/pnl` for sky and gf and `final/nl` for ihp, as the guide's two tabs say.
+8. **Harden outputs.** In `src/`, the harden writes only `user_config.json` and `config_merged.json`, which the stage inputs already exclude. `final/metrics.json` is written by Python's json module and contains bare `Infinity`. Utilisation in tt-support-tools' `--print-stats` is global placement's `GPL-0019` line; its `--print-cell-category` total equals `design__instance__count` minus fill and tap cells.
+9. **Magic** exits 0 even when it cannot load its technology file (seen with `PDK_ROOT` unset), and writes `.ext` files into its working directory.
+10. **Precheck** (tt-gds-action `precheck/action.yml`) runs `precheck.py` inside `nix-shell` on tt-support-tools' `precheck/default.nix` (pinned nixpkgs for KLayout and Magic), with Python packages from `precheck/requirements.txt` installed by `setup-python` outside Nix, and the PDK version above. In the `nixos/nix:2.19.1` image the Nix environment is 405 prebuilt aarch64 paths (561 MB, nothing to build) and gives Magic 8.3.568 and KLayout 0.30.8. Installing `precheck/requirements.txt` with pip in a Nix-provided Python 3.12 in that image did not give an importable `klayout` module.
+11. **Real analog projects.** A survey of the 150 analog projects submitted to tt06 to ttsky26a (each at its submitted commit) found the top cell at `mag/<top>.mag` in 120 of the 130 that have one; Magic run from `mag/` (`../gds`, as the spec page says) in 124. Schematics are in `xschem/` in 86 of 106, with `xschem/xschemrc` (57 of 68) and xschem netlists in `xschem/simulation/` (61). Hand-written testbenches have no majority; `sim/` (19) is the most common. No official source names a directory. tt-support-tools' `magic_init_project.tcl` writes `gds/` and `lef/` relative to Magic's working directory, which disagrees with the spec page; 13 projects have stray `mag/gds/` or `mag/lef/` from it.
+
+## Options
+
+**Where tools live.** Install into the user's environment as the guide does (`~/ttsetup`), or keep everything in TapeLoop's directory. CLAUDE.md requires the latter.
+
+**How a tool gets what it needs.** Download on first use, or check first and show the commands. CLAUDE.md requires showing the command before the first download, and a tool call may come from the model in a mode with no UI.
+
+**Lint.** The guide has no lint command. Run Verilator directly (another host dependency, and not the configuration CI uses), or run LibreLane's own lint steps, which hardening starts with and CI prints.
+
+**Analog file layout.** Keep finding files only by extension, or fix a convention. Real projects mostly agree (fact 11), but about one in ten does not.
+
+**Precheck.** Run it locally in Docker with its Nix environment, or leave it to CI.
+
+## Decision
+
+### The managed environment
+
+```
+~/.tapeloop/tools/
+  venvs/librelane-<version>/   tt-support-tools' requirements and LibreLane at the pin
+  venvs/tt-support-tools/      the same without LibreLane (templates that pin none)
+  venvs/cocotb-<hash>/         one per distinct test/requirements.txt
+  pdk/librelane-<version>/     PDK_ROOT for digital templates (fact 6)
+  pdk/precheck-<hash>/         PDK_ROOT for templates without LibreLane: the pin's precheckPdk
+```
+
+Docker images stay in Docker's own storage. Tools run with `python tt/tt_tool.py` (fact 5), the environment's `bin/` first on `PATH`, the guide's three variables, Homebrew's library directory in `DYLD_FALLBACK_LIBRARY_PATH` on macOS, and without `PI_PACKAGE_DIR`.
+
+Two pins are added to `data/versions.json`: `precheckPdk` per template, from `precheck/action.yml` at the shuttle ref. The registry gains `gateLevelNetlist` for digital templates (fact 7).
+
+### Doctor
+
+`packages/shared/src/eda/doctor.ts` checks, in order: Docker (and, when the current context does not answer, another context that does), tt-support-tools in `tt/`, the git repository (fact 3), Python 3.11 or 3.12 (tt-support-tools' `numpy==1.26.4` has no wheels after 3.12), the managed environment, Cairo, LibreLane at the pin, `PDK_ROOT`/`PDK`/`LIBRELANE_TAG`, the PDK enabled at the right version, the LibreLane image, a project outside the home directory, Icarus Verilog, the cocotb environment and the PNG tools. Analog templates check Magic, netgen, ngspice, xschem and KLayout and offer no fix for them.
+
+Each failed check offers a fix: exact commands. `tapeloop doctor` asks before each fix in a terminal, runs it with the terminal attached, and checks again, because fixes build on each other. `/doctor` does the same with `ctx.ui.confirm`; fixes that need a terminal (`sudo apt-get`) are shown for the user to run with `!`. Without a UI nothing runs.
+
+`tapeloop doctor --check-pins` reads the guide, tt-gds-action's `action.yml` on `main` and at each shuttle ref, `precheck/action.yml` at the ref, newer shuttle tags, and each template's `HEAD` and `gds.yaml`. It warns, never re-pins, and exits 1 when something moved.
+
+### Tools
+
+| Tool | Runs | Stage recorded |
+|---|---|---|
+| `tt_harden` | `--create-user-config`, `--harden`, `--print-warnings` | harden |
+| `tt_lint` | LibreLane with `--to Checker.LintWarnings` in `runs/lint/` | none |
+| `tt_test` | `cd test && make -B` | rtl-test |
+| `tt_gl_test` | `--print-top-module`, copy `gateLevelNetlist`, `make -B GATES=yes` | gl-test |
+| `tt_render` | `--create-png` with `--project-dir`, in the run directory | none |
+| `tt_view` | a local KLayout with the PDK's layer file; else, on Linux with `DISPLAY`, `--open-in-klayout` or `--open-in-openroad` | none |
+| `tt_docs_check` | `--check-docs`, with `--pdk` only when the docs workflow passes one | docs |
+| `tt_analog_check` | the spec's mechanical rules (below) | export |
+| `tt_analog_drc` | Magic DRC, `drc(full)`, Euclidean | drc |
+| `tt_analog_lvs` | Magic extraction, xschem netlist or a given SPICE file, netgen with the PDK's setup | lvs |
+| `tt_analog_sim` | `ngspice -b` on a testbench (an xschem `.sch` is netlisted first) | simulation or post-layout-sim |
+
+Before running, a tool runs the doctor checks it needs. If one fails, a tool with a UI shows the fix commands in a confirmation and runs them only when the user agrees; a tool without a UI returns the commands and runs nothing. This is how "show the command before the first download" holds for the PDK, the image and the Python packages.
+
+A tests' pass needs a `results.xml` newer than the run with every test passed, because `make` succeeds even when tests fail (the template's `test.yaml`). Magic runs in the run directory with the layout's directory on its search path, so `.ext` files and netlists never land in the project; a missing report is a failure whatever Magic's exit code (fact 9).
+
+### Runs and summaries
+
+Each run writes `.tapeloop/runs/<timestamp>-<tool>/`: one log per step (`01-create-user-config.log`, `02-harden.log`, …), copies of the reports its summary cites under `reports/`, and `run.json`. `.tapeloop/runs/.gitignore` and the `.tapeloop/.gitignore` written by new projects keep them out of git. Runs stream progress through the tool's update callback (LibreLane's step names for a harden), stop the whole process group on cancel (SIGTERM, then SIGKILL), stop any LibreLane container still working in the project, and record a cancelled run as failed with the summary "cancelled".
+
+The model gets a headline, a small JSON summary and where the logs are. The harden summary holds utilisation (cited at its `GPL-0019` line), cell count, worst setup and hold slack, Magic, KLayout and router DRC counts, LVS errors, antenna violations, the GDS and netlist paths, and up to ten warnings: `--print-warnings`' synthesis and clock warnings, Verilator's, then LibreLane's `warning.log` grouped by tool code. Each warning cites a path and line in the run's report copies, which a later harden cannot overwrite.
+
+### Analog
+
+The convention, by fact 11: the top cell `<top_module>.mag` in `mag/`, with Magic run there; schematics in `xschem/` with `xschemrc`; hand-written testbenches in `sim/`. Files are still found by extension, preferring these directories, so the other projects keep working. Hand-written SPICE testbenches in `sim/` (`*.spice`, `*.cir`, `*.sp`) are inputs of `simulation` and `post-layout-sim`; xschem's own netlists are outputs and are not.
+
+`tt_analog_check` checks: info.yaml with TapeLoop's validator (tiles, top module, analog pins); `gds/<top>.gds`, `lef/<top>.lef` and the `src/project.v` stub; the GDS top cell's name; no shapes on any `met5.*` or `via4.*` layer, by the PDK's KLayout layer file; hierarchy (a warning for a flattened top cell); the LEF size and every signal pin's layer and rectangle against tt-support-tools' DEF template for the tile size and supply; VGND, VDPWR and (exactly when `uses_vapwr`) VAPWR as vertical met4 stripes at least 1.2 µm wide, starting within 10 µm of the bottom and reaching within 10 µm of the top. It returns a checklist for what a person must confirm: floating digital outputs, the analog path limits, the supply drop, Magic's version, which ua pins are wired, and post-layout simulation.
+
+### Precheck
+
+Left in CI for now: `tt_precheck` is not built. See Consequences.
+
+## Consequences
+
+- A project TapeLoop did not create needs `git init` and a commit before it can be hardened; doctor offers that.
+- Each LibreLane version and each precheck PDK version costs its own download (the sky130 and gf180mcu PDKs are 2.1 GB and 3.8 GB unpacked; the images are about 7 GB each in Docker).
+- `tt_view` cannot show OpenROAD's GUI on macOS. KLayout works when installed locally.
+- `tt_lint`, `tt_render` and `tt_view` record no stage: none of them is a step of the flow.
+- The analog convention is a default, not a rule. A project laid out differently still works; the agent should use the convention for new files.
+- Precheck: the Nix environment works (fact 10), but `precheck.py` also needs pip packages that CI installs outside Nix, and the KLayout Python module did not install inside the `nixos/nix` image. Building `tt_precheck` means solving that (a different base image with Nix installed, or KLayout's Python module from Nix), pinning the image in `data/versions.json`, downloading the precheck PDK versions, and making the precheck stage local. That is the owner's call.

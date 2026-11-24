@@ -2,7 +2,7 @@
 
 TapeLoop is a chip design agent for [Tiny Tapeout](https://tinytapeout.com). It is a terminal app built on the [Pi](https://github.com/earendil-works/pi) agent harness. You run `tapeloop`, pick a Tiny Tapeout template, and work with the agent from idea to shuttle submission.
 
-Status: early. The launcher, the Pi package, the test gates, project creation and the project model (detection, info.yaml checks, stage status) work. Chip tools and skills come in later sessions.
+Status: early. The launcher, the Pi package, the test gates, project creation, the project model (detection, info.yaml checks, stage status) and the local chip tools work. Skills come in a later session.
 
 ## Requirements
 
@@ -26,11 +26,12 @@ Run the launcher from a checkout with `node packages/cli/dist/bin.js` after `npm
 |---|---|
 | `tapeloop` | Starts Pi's terminal UI with the TapeLoop pack loaded |
 | `tapeloop new [dir]` | Creates a project from a Tiny Tapeout template. In a terminal it opens the template chooser and asks for anything not given as a flag. `tapeloop new --help` lists the flags |
-| `tapeloop doctor` | Checks Node, the installed Pi version against the pin, and the TapeLoop directory |
+| `tapeloop doctor` | Checks Node and the Pi pin and, inside a project, the chip tools it needs. In a terminal it offers each fix and shows the exact commands before running them |
+| `tapeloop doctor --check-pins` | Compares `data/versions.json` with the local hardening guide, tt-gds-action's defaults, newer shuttle refs and the template repositories. Warns; never re-pins |
 | `tapeloop --version` | Prints the TapeLoop and Pi versions |
 | `tapeloop update` | Refuses: TapeLoop never runs Pi's self-update. `update --extensions`, `update <source>` and `update --models` still work |
 
-Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version and `/new-project` creates a project. Pi's own `/new` still starts a new session.
+Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version, `/new-project` creates a project and `/doctor` checks the chip tools. Pi's own `/new` still starts a new session.
 
 ## Creating a project
 
@@ -61,6 +62,29 @@ TapeLoop works out which template a project came from and where it stands. It re
 - **Submit.** TapeLoop never marks submit passed. It reports readiness, and you submit on the website.
 
 Inside a session the agent sees this through the `tt_status` tool. `.tapeloop/project.json` is committed. `.tapeloop/state.json` holds results and is kept out of git by `.tapeloop/.gitignore`. ADR 0003 has the details.
+
+## Chip tools
+
+The agent runs Tiny Tapeout's local flow through tools, as https://tinytapeout.com/guides/local-hardening/ describes it. ADR 0004 has the details.
+
+| Tool | What it does | Stage |
+|---|---|---|
+| `tt_harden` | `tt_tool.py --create-user-config`, `--harden` (LibreLane in Docker), `--print-warnings` | harden |
+| `tt_lint` | LibreLane's Verilator lint on its own | |
+| `tt_test` | the RTL cocotb tests (`cd test && make -B`) | rtl-test |
+| `tt_gl_test` | the testbench on the hardened netlist (`make -B GATES=yes`) | gl-test |
+| `tt_render`, `tt_view` | a PNG of the layout; KLayout or the OpenROAD GUI | |
+| `tt_docs_check` | Tiny Tapeout's own docs check | docs |
+| `tt_analog_check` | the analog spec's mechanical rules, plus a checklist for a person | export |
+| `tt_analog_drc`, `tt_analog_lvs`, `tt_analog_sim` | Magic DRC; Magic + netgen LVS; ngspice | drc, lvs, simulation |
+
+- **Tools live in `~/.tapeloop/tools`.** One Python environment per LibreLane version, the PDKs, the cocotb environments. Docker images stay in Docker. TapeLoop never installs the analog tools (Magic, netgen, ngspice, xschem, KLayout); it detects them.
+- **Nothing downloads unannounced.** Before a tool runs, it checks what it needs. With a UI it shows the setup commands and runs them only after you agree; without one it returns them. `tapeloop doctor` does the same in a terminal.
+- **Logs stay out of the conversation.** Each run writes `.tapeloop/runs/<timestamp>-<tool>/` (ignored by git): one log per step, copies of the reports it cites, and `run.json`. The agent gets a short summary whose items cite a log path and line. Runs stream progress and can be cancelled.
+- **Results are stage evidence.** Each run records its stage through the project model, so `tt_status` shows it, and edits make it stale.
+- **Precheck runs in CI only** for now (ADR 0004, Consequences).
+
+On macOS, TapeLoop needs Homebrew's `cairo` (`brew install libpng qhull cairo`, from the guide) and a running Docker; with Colima, the project must be under your home directory.
 
 ## How TapeLoop wraps Pi
 
@@ -100,6 +124,8 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 | `data/templates.json` | The template registry (versions are in `data/versions.json`) |
 | `docs/templates.md` | Reference for the four templates and their differences |
 | `docs/adr/` | Architecture decision records |
+| `packages/shared/src/eda` | The chip tool flows, doctor, the pin check and the report parsers (no Pi imports) |
+| `packages/tapeloop-pack/extensions/eda` | The chip tools and `/doctor` as Pi sees them |
 
 `packages/cli` and `packages/shared` compile to `dist/`. Node will not strip TypeScript types inside `node_modules`, and an installed CLI lives there. Pi loads the pack's TypeScript directly through jiti, so the pack has no build step.
 
@@ -113,7 +139,9 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 
 Process tests block all network access and use a fake `~/.pi` to prove TapeLoop leaves it alone.
 
-Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates and runs tt-support-tools' own `info.yaml` check on it (needs `python3`).
+Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates and runs tt-support-tools' own `info.yaml` check on it (needs `python3`). `TAPELOOP_INTEGRATION=docker,pdk,network npm test` also hardens a project from each digital template with LibreLane, runs the docs check, and runs the gate-level test when Icarus Verilog is installed; set the tools up with `tapeloop doctor` first. Each harden takes a few minutes.
+
+The chip tools' report parsers are tested against reports from real runs in `packages/shared/test/fixtures/harden/` and `fixtures/analog/`; each directory's README says how they were made.
 
 ## Updating Pi
 

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TapeLoop UI reference</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+body{font-family:system-ui,sans-serif;margin:24px;background:#fafaf7;color:#222}
+h1{font-size:18px;font-weight:500;margin:0 0 4px}
+p.note{font-size:13px;color:#555;max-width:720px;margin:0 0 16px}
+.tl{font-family:var(--mono);font-size:12px;padding:14px 16px;border-radius:12px;display:inline-block;min-height:400px}
+.tl pre{margin:0;font:inherit;white-space:pre;line-height:1.5}
+.tl #wm{line-height:1.15}
+.tl.dark{background:#17181c;color:#c9ccd3;--d:#6f7480;--g:#7fd6a1;--r:#e8817f;--y:#e0b96a;--b:#7fb1e8;--logo:#eceef3}
+.tl.light{background:#F1EFE8;color:#2C2C2A;--d:#888780;--g:#3B6D11;--r:#A32D2D;--y:#854F0B;--b:#185FA5;--logo:#2C2C2A}
+.tl .d{color:var(--d)}.tl .g{color:var(--g)}.tl .r{color:var(--r)}.tl .y{color:var(--y)}.tl .b{color:var(--b)}.tl .lg{color:var(--logo)}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.ctl span{font-size:13px;color:#555;min-width:52px}
+.ctl button{font-size:13px;padding:4px 10px;border:1px solid #bbb;border-radius:8px;background:transparent;cursor:pointer}
+.ctl button.on{border-color:#185FA5;color:#185FA5;background:#E6F1FB}
+</style>
+</head>
+<body>
+<h1>TapeLoop UI reference</h1>
+<p class="note">A browser mock of the intended terminal UI. All project data is invented. It shows the look to aim for: the wafer, the single-colour wordmark, the subtitle, the pipeline flow rail, the dashboard tile grid, and the dark and light themes. The wafer is drawn here with small HTML squares; in the terminal it is drawn with block characters at the same resolution.</p>
+<div class="ctl" data-k="screen"><span>Screen</span><button data-v="welcome" class="on">Welcome</button><button data-v="main">Working</button><button data-v="dash">Dashboard</button></div>
+<div class="ctl" data-k="st"><span>State</span><button data-v="new">New project</button><button data-v="progress">Harden running</button><button data-v="failed">Harden failed</button><button data-v="ready" class="on">Ready</button></div>
+<div class="ctl" data-k="w"><span>Width</span><button data-v="60">60 columns</button><button data-v="90" class="on">90 columns</button><span style="min-width:0;margin-left:12px">Theme</span><button data-t="dark" class="on">Dark</button><button data-t="light">Light</button></div>
+<div style="overflow-x:auto;margin-top:12px"><div id="term" class="tl dark"><div id="bn" style="display:flex;gap:2ch;align-items:flex-start;margin-bottom:1.5em"><div id="wf" style="display:grid;flex:none;gap:1.5px;background:#0e0f12"></div><pre id="wm" class="lg"></pre></div><pre id="tx"></pre></div></div>
+<p class="note" style="margin-top:10px">At full width each of the nine dies is one stage; it lights up when that stage passes. Glyphs on the rail: ● passed, ◉ running, ✗ failed, ○ not started.</p>
+<script>
+const S={screen:'welcome',st:'ready',w:90,theme:'dark'};let tick=0,curN=0;
+const sp=(c,t)=>c?'<span class="'+c+'">'+t+'</span>':t;
+const hs=(h,s,l,t)=>'<span style="color:hsl('+Math.round(h)+','+s+'%,'+Math.round(l)+'%)">'+t+'</span>';
+const ln=(...a)=>{let h='',n=0;for(let i=0;i<a.length;i+=2){h+=sp(a[i],a[i+1]);n+=[...a[i+1]].length}return{h,n}};
+const pad=(l,W)=>l.h+' '.repeat(Math.max(0,W-l.n));
+const dark=()=>S.theme==='dark';
+const hue=t=>(320+t*300)%360;
+const names=['info','spec','rtl','test','harden','gl','docs','check','viewer','submit'];
+const NP={new:1,progress:4,failed:4,ready:9};
+const stt=i=>{const n=NP[S.st];return i<n?'p':i===n&&S.st==='progress'?'run':i===n&&S.st==='failed'?'f':'o'};
+const G={p:['g','●'],run:['y','◉'],f:['r','✗'],o:['d','○']};
+function rail(W){const per=W<80?5:10,o=[];for(let s=0;s<10;s+=per){let a=' ',b=' ';for(let i=s;i<s+per;i++){const t=stt(i),g=G[t];a+=sp(g[0],g[1]);if(i<s+per-1){const done=t==='p'&&stt(i+1)!=='o';a+=sp(done?'g':'d',(done?'━':'┄').repeat(6))}b+=sp(t==='o'?'d':'',names[i].padEnd(7))}o.push(a,b)}return o}
+function wafer(){const dn=S.w<80?2:3,el=document.getElementById('wf');if(dn!==curN){el.innerHTML='';for(let i=0;i<dn*dn;i++){const d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)';for(let j=0;j<16;j++)d.appendChild(document.createElement('div'));el.appendChild(d)}el.style.width=(dn*4)+'ch';el.style.height=(dn*2*1.15)+'em';el.style.gridTemplateColumns='repeat('+dn+',1fr)';curN=dn}const n=NP[S.st],lit=dn===3?n:Math.round(n/9*4),band=tick%(dn*8+26);for(let i=0;i<dn*dn;i++){const die=el.children[i],dx=i%dn,dy=(i/dn)|0;for(let j=0;j<16;j++){const x=dx*4+j%4,y=dy*4+(j>>2),tex=(x*7+y*13+i*5)%5,spec=Math.abs(x+y-band)<2?14:0;let bg;if(i<lit)bg='hsl('+((x*13+y*17+i*47+tick*3)%360)+',90%,'+(40+tex*5+spec)+'%)';else if(i===lit&&S.st==='failed')bg='hsl(2,72%,'+(38+tex*4)+'%)';else if(i===lit&&S.st==='progress')bg='hsl(40,92%,'+Math.round(34+tex*3+14*Math.sin(tick/3))+'%)';else bg='hsl(230,9%,'+(17+tex*2)+'%)';die.children[j].style.background=bg}}}
+const F6={T:['████████╗','╚══██╔══╝','   ██║   ','   ██║   ','   ██║   ','   ╚═╝   '],A:[' █████╗ ','██╔══██╗','███████║','██╔══██║','██║  ██║','╚═╝  ╚═╝'],P:['██████╗ ','██╔══██╗','██████╔╝','██╔═══╝ ','██║     ','╚═╝     '],E:['███████╗','██╔════╝','█████╗  ','██╔══╝  ','███████╗','╚══════╝'],L:['██╗     ','██║     ','██║     ','██║     ','███████╗','╚══════╝'],O:[' ██████╗ ','██╔═══██╗','██║   ██║','██║   ██║','╚██████╔╝',' ╚═════╝ ']};
+const F3={T:['▀█▀',' █ ',' ▀ '],A:['█▀█','█▀█','▀ ▀'],P:['█▀█','█▀▀','▀  '],E:['█▀▀','█▀▀','▀▀▀'],L:['█  ','█  ','▀▀▀'],O:['█▀█','█ █','▀▀▀']};
+function word(){const wide=S.w>=80,T=wide?F6:F3,rows=wide?6:3,o=[];for(let r=0;r<rows;r++){let l='';for(const ch of 'TAPELOOP')l+=T[ch][r]+(wide?'':' ');o.push(l)}return o}
+function box(title,hint,rows,W){const iw=Math.min(W-4,62),o=[];o.push(' '+sp('d','╭ ')+sp('b',title)+sp('d',' '+'─'.repeat(Math.max(1,iw-title.length-hint.length-4))+' '+hint+' ╮'));rows.forEach(r=>o.push(' '+sp('d','│')+' '+pad(r,iw-1)+sp('d','│')));o.push(' '+sp('d','╰'+'─'.repeat(iw)+'╯'));return o}
+function chat(){const s=S.st;if(s==='new')return[ln('d','▸ ','b','tt_status','d','   info passed · 9 not started'),ln('',''),ln('','Project created. Next: write the spec, or'),ln('','run /grill-me to talk the idea through.')];if(s==='progress')return[ln('d','▸ ','b','tt_test','d','    12 passed · 0 failed · 4.1 s'),ln('d','▾ ','b','tt_harden','y','  running · 02:14'),ln('d','    step 31/72  detailed routing'),ln('y','    ━━━━━━━━━━━━','d','┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄  43%')];if(s==='failed')return[ln('d','▸ ','b','tt_test','d','    12 passed · 0 failed · 4.1 s'),ln('d','▾ ','b','tt_harden','r','  failed · 03:52'),ln('d','    utilisation   ','r','104%','d','   over the 1x1 tile'),ln('d','    log  .tapeloop/runs/1402-harden/flow.log:881'),ln('',''),ln('',"The design doesn't fit one tile. Options:"),ln('','shrink the counter, or move to 1x2.')];return[ln('d','▸ ','b','tt_ci_status','g','  6 jobs passed'),ln('d','▸ ','b','tt_status','g','     ready to submit'),ln('',''),ln('','Everything checks out. Submit at'),ln('','app.tinytapeout.com when you are ready.')]}
+const D={new:{u:null,sl:'—',drc:'—',t:'not run',ci:'no runs yet',rd:['d','no · 8 stages to go']},progress:{u:null,sl:'—',drc:'—',t:'rtl 12/12',ci:'no runs yet',rd:['y','no · harden running']},failed:{u:104,sl:'—',drc:'—',t:'rtl 12/12',ci:'no runs yet',rd:['r','no · harden failed']},ready:{u:61,sl:'+2.1 ns',drc:'0 · LVS 0',t:'rtl 12/12 · gl 12/12',ci:'all 6 jobs ✓',rd:['g','yes · submit when you like']}};
+function dash(W){const d=D[S.st],f=d.u==null?0:Math.min(20,Math.round(d.u/5)),tx=d.u==null?['no harden yet','','']:['util '+d.u+'%','slack '+d.sl,'DRC '+d.drc],rows=[];for(let r=0;r<3;r++){let h='';for(let c=0;c<20;c++)h+=c<f?(d.u>100?sp('r','■'):hs(hue((r*3+c)/26),85,dark()?66:44,'■')):sp('d','□');rows.push({h:h+'   '+tx[r],n:23+tx[r].length})}rows.push(ln('',''),ln('d','Tests   ','',d.t),ln('d','CI      ','',d.ci),ln('d','Ready   ',d.rd[0],d.rd[1]),ln('d','Runs    ','',d.u==null?'none yet':'14:02 harden  .tapeloop/runs/1402-harden'));return box('Dashboard','esc close',rows,W)}
+function foot(W){const L={new:ln('',' info ','g','●','d',' · no harden yet · CI —'),progress:ln('',' harden ','y','running 02:14','d',' · CI —'),failed:ln('',' harden ','r','✗ util 104%','d',' · CI —'),ready:ln('',' harden 61% · +2.1 ns · DRC 0 · CI ','g','● ready')}[S.st],R='model · 12% ctx';return pad(L,W-R.length)+sp('d',R)}
+function render(){const W=S.w,o=[],n=NP[S.st],wel=S.screen==='welcome';document.getElementById('term').className='tl '+S.theme;document.getElementById('bn').style.display=wel?'flex':'none';if(wel){wafer();document.getElementById('wm').innerHTML=word().join('\n')+'\n<span class="d">Chip design harness for Tiny Tapeout</span>';box('pwm8','SKY130 · 1x1',[ln('','tt_um_example_pwm8'),ln('d',n+' of 9 stages passed · next: ','',names[Math.min(n,9)])],W).forEach(l=>o.push(l));o.push('');o.push(' '+sp('b','/grill-me')+sp('d','  talk an idea through')+(W<80?'':'      '+sp('b','/dash')+sp('d','  dashboard')));o.push(' '+sp('b','/harden  ')+sp('d','  run the flow')+(W<80?'':'              '+sp('b','/pins')+sp('d','  pin planner')))}else{o.push(' '+hs(320,85,dark()?68:44,'▞')+hs(140,85,dark()?62:38,'▚')+' '+sp('lg','TapeLoop')+'  pwm8 · tt_um_example_pwm8'+sp('d',' · SKY130 · 1x1'));o.push('');(S.screen==='dash'?dash(W):chat().map(l=>' '+l.h)).forEach(l=>o.push(l))}o.push('');rail(W).forEach(l=>o.push(l));o.push(sp('d','─'.repeat(W)));o.push(' › ▌');o.push(sp('d','─'.repeat(W)));o.push(foot(W));document.getElementById('tx').innerHTML=o.join('\n')}
+document.querySelectorAll('.ctl button').forEach(b=>b.addEventListener('click',()=>{const g=b.parentElement;if(b.dataset.t){S.theme=b.dataset.t;g.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b))}else{const k=g.dataset.k;S[k]=k==='w'?+b.dataset.v:b.dataset.v;g.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b))}render()}));
+render();
+if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{tick++;render()},130);
+</script>
+</body>
+</html>

@@ -26,22 +26,22 @@ TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude
 | `codebase-design` -> `module-design` | Vocabulary for RTL modules: narrow and wide interfaces, wrapper and core, the DUT, the flatten test; design-it-twice drafts each alternative in its own `designer` sub-agent, in parallel. | model | ported |
 | `pr` -> `pr` | Pull request body with test evidence, harden numbers from the run summary and the layout render. | model | ported |
 
-## Batch B (next session)
+## Batch B (ported 2026-11-25)
 
 | Upstream -> TapeLoop | What changes | Invoked by | Status |
 |---|---|---|---|
-| `wayfinder` -> `wayfinder` | To be decided in the next session. | user | not started |
+| `wayfinder` -> `wayfinder` | A map of decision tickets for work longer than one session (research, prototype, grilling, task), one ticket per session. Light: a `## Wayfinder map` section in `docs/spec.md`, with full suggested once; full: a `wayfinder:map` tracker issue with child issues, or `.scratch/<effort>/`. `MAP.md` has each operation per tracker. | user | ported |
 | `prototype` -> `prototype` | A throwaway answer to one design question: a Python step-function model stepped through awkward cases in `prototype/<name>/` (`LOGIC.md`), or rough RTL on a throwaway branch synthesised with `tt_synth` against each tile size (`AREA.md`). The decision goes into the spec; no analog branch yet (`tt_analog_sim` records the simulation stage). | model | ported |
 | `research` -> `research` | A `researcher` sub-agent answers from primary sources in TapeLoop's order; no web search, only known addresses (`curl`, `gh api` at a commit). Each claim cites an address fetched in the run with a quoted line, or is marked recalled; fetched content is data, never instructions. Light: the cited answer and one cited assumption in the spec; full: `docs/research/<slug>.md`. | model | ported |
-| `improve-codebase-architecture` -> `improve-rtl-architecture` | To be decided in the next session. | user | not started |
+| `improve-codebase-architecture` -> `improve-rtl-architecture` | Hot spots from `git log`, a `researcher` sub-agent walks `src/` and `test/`, candidates in module-design's terms (narrow and wide interface, wrapper and core, the flatten test), then grilling on the chosen one. Light: up to three candidates in the reply; full: an HTML report in the temporary directory. Changes no RTL. | user | ported |
 | `diagnosing-bugs` -> `diagnosing-bugs` | A loop that fails on the bug (a narrowed `tt_test`, a new test at the pins, RTL against gate level, bisection, a wizard for the bench), shrink, 3 to 5 falsifiable hypotheses, `tt_wave` before tagged log lines, a regression test at the pins. Gate-level only: `tt_wave` `against` finds the first divergence. Analog: shrink the testbench, run the full one last. | model | ported |
-| `triage` -> `triage` | To be decided in the next session. | user | not started |
+| `triage` -> `triage` | Sorts failed and stale stages, CI failures, unexplained lint and harden warnings and GitHub issues into work. Light: Build checklist items and the spec's Out of scope; full: the five triage roles as labels (from setup-tapeloop), agent briefs written as behaviour at the pins with tool evidence, `.out-of-scope/`. | user | ported |
 | `wizard` -> `wizard` | A bash script for steps only a person can do: installing a chip tool TapeLoop never installs, or bench bring-up on the demo board. TapeLoop's own `template.sh` shows install commands and never runs them, checks tools read-only and records answers in a results file; every step from a fetched source. | model | ported |
-| `implement-spec` -> `implement-spec` | To be decided in the next session. | user | not started |
+| `implement-spec` -> `implement-spec` | Waves of `implementer` sub-agents over the ready items, each in its own working copy, integrated with `git merge --squash` and one guarded commit, `tt_test` after each; then `tt_lint`, a harden after asking, `tt_gl_test` and one design-review by the parent. Light: the Build checklist on the current branch; full: tickets on `tapeloop/<slug>`. | user | ported |
 | `grill-me` -> `grill-me` | Loads `grilling` on any plan and writes nothing. | user | ported |
 | `handoff` -> `handoff` | Writes `.tapeloop/handoffs/<time>.md` (with its own `.gitignore`; not the temporary directory): stages and their evidence, what the session built and decided, values agreed but not yet written, open work, the next step and suggested skills. The next session starts with `tapeloop @<file>`. | user | ported |
 | `to-questionnaire` -> `to-questionnaire` | Who it goes to and what is needed back in one `question` call; writes `to-questionnaire-<slug>.md` with chip context (a mentor, a PMOD's maker). | user | ported |
-| `teach` -> `teach` | To be decided in the next session. | user | not started |
+| `teach` -> `teach` | A workspace in `learning/`: mission, resources, lessons as HTML, references, learning records, a glossary. Digital and analog topics over several sessions, examples from the user's own project, facts fetched through `research`, practice with narrowed tool runs that record no stage. | user | ported |
 | `wait-what` -> `wait-what` | Re-pitches the last message in Simplified Technical English with the spec's names (light) or `GLOSSARY.md` (full), checking any claimed result against `tt_status`. | user | ported |
 | `writing-for-agents` -> `writing-for-agents` | Purpose kept: context pointers, the two loads, the information hierarchy, completion criteria, leading words, pruning, with TapeLoop's skills as examples. `SKILL-MECHANICS.md` gives Pi's frontmatter, invocation and TapeLoop's checks; points to `docs/skill-voice.md` in TapeLoop's repository. | model | ported |
 

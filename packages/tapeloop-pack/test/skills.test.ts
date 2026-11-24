@@ -37,8 +37,8 @@ describe("the shipped skills", () => {
         .map((r) => r.tapeloop)
         .sort(),
     ).toEqual(result.skills.map((s) => s.name).sort());
-    expect(result.skills).toHaveLength(22);
-    expect(map.filter((r) => r.status === "not started")).toHaveLength(5);
+    expect(result.skills).toHaveLength(27);
+    expect(map.filter((r) => r.status === "not started")).toHaveLength(0);
   });
 
   it("keep upstream's invocation: user skills orchestrate, model skills hold the discipline", () => {
@@ -50,12 +50,17 @@ describe("the shipped skills", () => {
         "grill-with-docs",
         "handoff",
         "implement",
+        "implement-spec",
+        "improve-rtl-architecture",
         "retro",
         "setup-tapeloop",
+        "teach",
         "to-spec",
         "to-questionnaire",
         "to-tickets",
+        "triage",
         "wait-what",
+        "wayfinder",
       ].sort(),
     );
     const aliases = readAliases().aliases;

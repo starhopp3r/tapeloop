@@ -55,6 +55,31 @@
       "command": "to-questionnaire",
       "skill": "to-questionnaire",
       "description": "Turn an open question into a questionnaire for someone who knows"
+    },
+    {
+      "command": "wayfinder",
+      "skill": "wayfinder",
+      "description": "Chart a map of decisions for work longer than one session"
+    },
+    {
+      "command": "triage",
+      "skill": "triage",
+      "description": "Sort failed stages, CI failures, warnings and issues into work"
+    },
+    {
+      "command": "implement-spec",
+      "skill": "implement-spec",
+      "description": "Build the whole checklist with sub-agents, then harden and review"
+    },
+    {
+      "command": "improve-rtl-architecture",
+      "skill": "improve-rtl-architecture",
+      "description": "Find module structure that makes changes or tests hard"
+    },
+    {
+      "command": "teach",
+      "skill": "teach",
+      "description": "Learn chip design over several sessions, from your own project"
     }
   ]
 }

@@ -58,15 +58,27 @@ interface Component {
  * them among the newest entries of the component tree. Returns true when it replaced one. A Pi
  * change that moves them makes this a no-op; a launcher test catches that.
  */
-export function rewordNoModels(root: { children?: Component[] }, theme: Theme, depth = 0): boolean {
-  const children = root.children ?? [];
+export function rewordNoModels(root: unknown, theme: Theme, depth = 0): boolean {
+  try {
+    return reword(root, theme, depth);
+  } catch {
+    // Pi's tree is not ours: if it is not shaped as expected, do nothing.
+    return false;
+  }
+}
+
+function reword(root: unknown, theme: Theme, depth: number): boolean {
+  const children = (root as { children?: unknown })?.children;
+  if (!Array.isArray(children)) return false;
   let replaced = false;
   for (let i = Math.max(0, children.length - 8); i < children.length; i++) {
-    const child = children[i] as Component;
-    if (child.children) {
-      if (depth < 3 && rewordNoModels(child, theme, depth + 1)) replaced = true;
+    const child = children[i] as Component | undefined;
+    if (!child || typeof child !== "object") continue;
+    if (Array.isArray(child.children)) {
+      if (depth < 3 && reword(child, theme, depth + 1)) replaced = true;
       continue;
     }
+    if (typeof child.render !== "function") continue;
     let text = "";
     try {
       text = child
@@ -106,6 +118,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   const motion = new Motion({ enabled: settings.motion, maxFps: settings.maxFps });
   let workStarted = false;
   let pendingNoModels = false;
+  /** No model is set up: the welcome card says how to log in. */
+  let noModel = false;
   let walking = false;
   let nextWalk = 0;
   const running = new Map<string, string>();
@@ -136,7 +150,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           walking = true;
           nextWalk = Date.now() + 1000;
           setTimeout(() => {
-            if (rewordNoModels(tui.children[0] as { children?: Component[] }, theme))
+            if (rewordNoModels((tui as { children?: unknown[] }).children?.[0], theme))
               tui.requestRender();
             walking = false;
           }, 0);
@@ -144,12 +158,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
         if (!frozen && workStarted && tui.mode === "regular")
           frozen = { view: view(), t: motion.frame().t };
         const frame = frozen ? { t: frozen.t, moving: false } : motion.frame();
-        const key = `${width}|${frame.t}|${frame.moving}`;
+        const key = `${width}|${frame.t}|${frame.moving}|${noModel}`;
         if (cache?.key !== key) {
           cache = {
             key,
             lines: renderBanner(frozen ? frozen.view : view(), width, frame, ink(theme, caps), {
-              gaps: settings.waferGaps,
+              noModel,
             }),
           };
         }
@@ -203,7 +217,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     workStarted = false;
     store.load(ctx.cwd);
     if (ctx.mode !== "tui") return;
-    pendingNoModels = !hasModel(ctx.model);
+    noModel = !hasModel(ctx.model);
+    pendingNoModels = noModel;
     ctx.ui.setHeader(header);
     ctx.ui.setWidget(FLOW_WIDGET, widget);
     ctx.ui.setFooter((tui, theme, footerData) => {
@@ -256,7 +271,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   pi.on("model_select", async (_event, ctx) => {
-    pendingNoModels = !hasModel(ctx.model);
+    noModel = !hasModel(ctx.model);
+    pendingNoModels = noModel;
   });
 
   pi.on("agent_start", async () => {
@@ -379,10 +395,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       "Open the TapeLoop dashboard: utilisation, timing, DRC, tests, CI and each stage's evidence",
     handler: async (_args, ctx) => openDashboard(ctx),
   });
-  pi.registerShortcut("ctrl+alt+d", {
-    description: "Open the TapeLoop dashboard",
-    handler: async (ctx) => openDashboard(ctx),
-  });
+  if (settings.dashboardKey) {
+    pi.registerShortcut(settings.dashboardKey as Parameters<ExtensionAPI["registerShortcut"]>[0], {
+      description: "Open the TapeLoop dashboard",
+      handler: async (ctx) => openDashboard(ctx),
+    });
+  }
 
   pi.registerCommand("pins", {
     description: "Plan the project's pins: label them in a table that writes back to info.yaml",

@@ -43,6 +43,11 @@ export interface CitedMessage {
   message: string;
   count?: number;
   at?: Cite;
+  /**
+   * The lines the tool printed right after the message, where it names what the message is about
+   * (the nets of "found 2 floating nets"). Only for LibreLane flow warnings cited in a step log.
+   */
+  details?: string[];
 }
 
 export interface StepRecord {

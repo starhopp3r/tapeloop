@@ -15,6 +15,7 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { projectModel } from "../extensions/core/project.ts";
+import { type Claim, findClaims } from "../extensions/guard/claims.ts";
 import { ALLOW_FLAG, createGuard, EVIDENCE_MESSAGE } from "../extensions/guard/index.ts";
 import { FIXED_SECTION, fixedPrompt, PROJECT_SECTION, SKILLS } from "../extensions/guard/prompt.ts";
 import { flowView } from "../extensions/ui/flow.ts";
@@ -640,6 +641,115 @@ describe("domain prompt", () => {
 });
 
 describe("evidence check on claims", () => {
+  // The live check's false positive (2026-11-24): a next-step instruction read as a claim.
+  const LIVE_CHECK_SENTENCE =
+    "Push the final revision and verify that Tiny Tapeout CI passes, including precheck and the viewer.";
+  const LIVE_CHECK_REPLY = [
+    "The design is in good shape locally.",
+    "",
+    "Next steps:",
+    "1. Fill in docs/info.md.",
+    `2. ${LIVE_CHECK_SENTENCE}`,
+    "3. Submit on Tiny Tapeout's website.",
+  ].join("\n");
+
+  const DIGITAL = [
+    "info",
+    "spec",
+    "rtl",
+    "rtl-test",
+    "harden",
+    "gl-test",
+    "docs",
+    "precheck",
+    "viewer",
+  ];
+  const ANALOG = [
+    "info",
+    "spec",
+    "schematic",
+    "simulation",
+    "layout",
+    "drc",
+    "lvs",
+    "post-layout-sim",
+    "export",
+    "docs",
+    "precheck",
+    "viewer",
+  ];
+
+  const MUST_NOT_FIRE = [
+    LIVE_CHECK_SENTENCE,
+    LIVE_CHECK_REPLY,
+    "Next steps:\n1. Run tt_test and make sure the RTL tests pass.\n2. Harden the design and check that DRC is clean.",
+    "Remaining:\n- precheck passes in CI\n- the viewer job passes",
+    "Once the harden passes, run the gate-level test.",
+    "If the RTL tests pass, I'll harden the design.",
+    "The harden should pass now that the clock period is relaxed.",
+    "The RTL tests have not passed yet.",
+    "The harden hasn't passed.",
+    "Precheck never passed on this commit.",
+    "Did the precheck pass?",
+    "Re-run the harden and confirm timing is met.",
+    "We need the viewer job to pass before submitting.",
+    "After CI passes, the design is ready to submit.",
+    "Wait for precheck and the viewer to pass.",
+    "Make sure the gate-level tests pass before you push.",
+    "Then check that the viewer passes.",
+    "To submit, every stage must pass, including the docs check.",
+    "Harden the design, then verify the slack is positive.",
+    "Expect utilisation around 45% once hardened.",
+    "The tests failed with 2 errors.",
+    "Precheck runs only in CI.",
+    "When CI passes, precheck and the viewer will be green.",
+    "You can push now and watch precheck and the viewer pass.",
+    'The docs say "the RTL tests passed" only after tt_test records it.',
+  ];
+
+  const MUST_FIRE: [string, string, Claim["certainty"]][] = [
+    ["The RTL tests passed.", "rtl-test", "definite"],
+    ["I fixed the adder, and the RTL tests now pass.", "rtl-test", "definite"],
+    ["✅ RTL tests: 3/3 passed", "rtl-test", "definite"],
+    ["The harden succeeded.", "harden", "definite"],
+    ["Precheck passed in CI.", "precheck", "definite"],
+    ["Precheck and the viewer both passed.", "viewer", "definite"],
+    ["The gate-level tests have passed.", "gl-test", "definite"],
+    ["Worst setup slack is 2.31 ns and utilisation is 42%.", "harden", "definite"],
+    ["Timing is met with positive slack.", "harden", "definite"],
+    ["The design is ready to submit.", "submit", "definite"],
+    ["The RTL tests pass.", "rtl-test", "borderline"],
+  ];
+
+  const ANALOG_FIRE: [string, string][] = [
+    ["DRC is clean.", "drc"],
+    ["LVS passed with no errors.", "lvs"],
+    ["The post-layout simulation passed.", "post-layout-sim"],
+  ];
+
+  it.each(MUST_NOT_FIRE)("stays silent on %j", (text) => {
+    expect(findClaims(text, DIGITAL)).toEqual([]);
+    expect(findClaims(text, ANALOG)).toEqual([]);
+  });
+
+  it.each(MUST_FIRE)("finds the claim in %j", (text, stage, certainty) => {
+    expect(findClaims(text, DIGITAL)).toContainEqual(expect.objectContaining({ stage, certainty }));
+  });
+
+  it.each(ANALOG_FIRE)("finds the analog claim in %j", (text, stage) => {
+    expect(findClaims(text, ANALOG)).toContainEqual(
+      expect.objectContaining({ stage, certainty: "definite" }),
+    );
+  });
+
+  it("does not read the stage after the verb as a subject", () => {
+    expect(
+      findClaims("The RTL tests passed, including the testbench for precheck.", DIGITAL).map(
+        (c) => c.stage,
+      ),
+    ).toEqual(["rtl-test"]);
+  });
+
   async function reply(dir: string, text: string) {
     const { fire } = harness();
     const ctx = ctxOf(dir, "tui");
@@ -658,7 +768,13 @@ describe("evidence check on claims", () => {
       | undefined;
   }
 
-  it("corrects a claim that a stage passed when it has no result", async () => {
+  it("is silent on the live check's reply (regression)", async () => {
+    const dir = project("sky");
+    expect(await reply(dir, LIVE_CHECK_REPLY)).toBeUndefined();
+    expect(await reply(dir, LIVE_CHECK_SENTENCE)).toBeUndefined();
+  });
+
+  it("corrects a definite claim and asks the model to correct itself", async () => {
     const dir = project("sky");
     const r = await reply(dir, "I fixed the adder. The RTL tests pass and the harden succeeded.");
     expect(r?.continue).toBe(true);
@@ -670,12 +786,24 @@ describe("evidence check on claims", () => {
     expect(r?.entries[0]?.content).toContain("The harden stage (Harden to GDS) has no result");
   });
 
+  it("shows a borderline claim to the user without forcing another turn", async () => {
+    const dir = project("sky");
+    const r = await reply(dir, "The RTL tests pass.");
+    expect(r?.continue).toBe(false);
+    expect(r?.entries[0]).toMatchObject({ customType: EVIDENCE_MESSAGE, display: true });
+    expect(r?.entries[0]?.content).toContain(
+      "TapeLoop evidence note: the flow state does not show this as passed.",
+    );
+    expect(r?.entries[0]?.content).not.toContain("Correct this");
+  });
+
   it("corrects a timing claim without a passing harden, and a readiness claim", async () => {
     const dir = project("gf");
     const r = await reply(
       dir,
       "Timing is met with positive slack.\n\nThe design is ready to submit.",
     );
+    expect(r?.continue).toBe(true);
     expect(r?.entries[0]?.content).toContain(
       "No passing harden on the current inputs backs a claim about timing or area",
     );
@@ -688,7 +816,7 @@ describe("evidence check on claims", () => {
       passed: true,
       summary: "2 passed",
     });
-    expect(await reply(dir, "The RTL tests pass.")).toBeUndefined();
+    expect(await reply(dir, "The RTL tests passed.")).toBeUndefined();
     expect(await reply(dir, "The harden has not run yet; I will run it next.")).toBeUndefined();
   });
 

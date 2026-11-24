@@ -180,7 +180,7 @@ describe("pi-upgrade-gate", () => {
     it("interactive mode opens the TUI with TapeLoop's header and pack", async () => {
       const tui = new PtySession(sb);
       try {
-        await tui.waitForText("TapeLoop  chip design for Tiny Tapeout");
+        await tui.waitForText("Chip design harness for Tiny Tapeout");
         await tui.waitForText("ci, core, eda");
         expect(tui.text()).toMatch(/ci, core, eda, faux-model\.ts, guard, ui/);
         await tui.command("/tapeloop");

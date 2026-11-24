@@ -35,7 +35,7 @@ For each stage, the exact path a person follows: the page to open, the command t
 
 ## 3. Write the wizard
 
-Copy `template.sh` to `$TMPDIR/tapeloop-wizard-<name>.sh` (or to `scripts/` in the project when the user wants to keep it). Replace the example with one `stage` per step, in order, using the helpers: `stage`, `say`, `step`, `note`, `source_url`, `open_url`, `show_cmd`, `pause`, `confirm`, `ask`, `check_tool`, `later`, `record`. Set `TOTAL_STAGES` to the number of stages, and `RESULTS_FILE` to `$TMPDIR/tapeloop-wizard-<name>.txt`.
+Copy `template.sh` to `tapeloop-wizard-<name>.sh` in the temporary directory (or to `scripts/` in the project when the user wants to keep it). Write the temporary directory as the literal path `echo "$TMPDIR"` prints, never as `$TMPDIR` or `${TMPDIR:-/tmp}` in the command: TapeLoop's guard cannot tell where a shell expansion points, so it would ask about a write outside the project. Replace the example with one `stage` per step, in order, using the helpers: `stage`, `say`, `step`, `note`, `source_url`, `open_url`, `show_cmd`, `pause`, `confirm`, `ask`, `check_tool`, `later`, `record`. Set `TOTAL_STAGES` to the number of stages, and `RESULTS_FILE` to `$TMPDIR/tapeloop-wizard-<name>.txt`.
 
 Keep one task per stage, so nothing the person needs scrolls away. Open the page before asking for what it shows. Follow every `show_cmd` with `pause` and a `check_tool` for what it installed.
 

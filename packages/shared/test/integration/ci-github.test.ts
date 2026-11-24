@@ -3,7 +3,7 @@
 // Needs gh, logged in. It clones the repository into a temporary directory and never writes to
 // GitHub: the runner refuses every gh command other than GET `api`, `run view` and `run download`,
 // and every git push. Logs and artifacts expire on GitHub after 90 days (2027-02-21 for these runs);
-// the parts that need them skip with a note once they are gone.
+// the parts that need them then skip, saying so and pointing at the follow-up to refresh the runs.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -51,7 +51,17 @@ const readOnly: Runner = async (command, args, options) => {
   return defaultRunner(command, args, options);
 };
 
-const expiredLog = (err: unknown) => /expired|not found|log not found|gone|410/i.test(String(err));
+/** GitHub deletes these runs' logs and artifacts 90 days after the runs (artifacts API, expires_at). */
+const EXPIRES = "2027-02-21";
+const GONE_NOTE = `GitHub has deleted the scratch repository's run logs or artifacts, which expire 90 days after the runs (${EXPIRES}). Refresh the scratch runs and the fixtures (CLAUDE.md, Open questions: "Scratch runs expire").`;
+const gone = (err: unknown) =>
+  /expired|not found|log not found|gone|410/i.test(String(err)) ||
+  new Date().toISOString().slice(0, 10) >= EXPIRES;
+/** Skips the test, saying why both in the report and on the console. */
+function skipGone(t: { skip: (note?: string) => never }): never {
+  console.warn(`Skipped: ${GONE_NOTE}`);
+  return t.skip(GONE_NOTE);
+}
 
 describe.skipIf(!enabled)("CI against the real scratch repository", { timeout: 180_000 }, () => {
   let tmp: ReturnType<typeof tempDir>;
@@ -122,7 +132,7 @@ describe.skipIf(!enabled)("CI against the real scratch repository", { timeout: 1
       try {
         log = (await failedLog(ctx, job)).text;
       } catch (err) {
-        if (expiredLog(err)) t.skip();
+        if (gone(err)) skipGone(t);
         throw err;
       }
       expect(classifyViewerFailure(log).cause).toBe(cause);
@@ -180,7 +190,7 @@ describe.skipIf(!enabled)("CI against the real scratch repository", { timeout: 1
       SHA_PASS,
       wantedArtifacts(snap, { kinds: ["render"] }),
     );
-    if (got[0]?.skipped?.startsWith("expired")) t.skip();
+    if (got[0]?.skipped?.startsWith("expired")) skipGone(t);
     expect(got[0]?.files.some((f) => f.endsWith("gds_render.png"))).toBe(true);
     const png = readFileSync(join(dir, got[0]?.files[0] as string));
     expect(png.subarray(1, 4).toString()).toBe("PNG");

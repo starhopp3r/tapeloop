@@ -36,7 +36,7 @@ Run the loop. Check that it fails the way the user described, not with a nearby 
 
 ## Phase 3: hypotheses
 
-Write **3 to 5 ranked hypotheses** before testing any. Each is falsifiable: "If <X> is the cause, then <changing Y> makes the test pass, and <Z> moves the failure." A hypothesis with no prediction is a guess: sharpen or drop it. Show the list to the user before probing; they may know which one is already ruled out. Carry on with your ranking if they say nothing.
+Write **3 to 5 ranked hypotheses** before testing any. One exception: when the bug arrived with a known commit and its diff points at one line, one hypothesis is enough; say that this is why, and test it. Each is falsifiable: "If <X> is the cause, then <changing Y> makes the test pass, and <Z> moves the failure." A hypothesis with no prediction is a guess: sharpen or drop it. Show the list to the user before probing; they may know which one is already ruled out. Carry on with your ranking if they say nothing.
 
 Causes worth a hypothesis on Tiny Tapeout designs: a register with no reset (X until written); an `initial` block, which synthesis ignores; a blocking assignment in clocked logic; a latch from a combinational path that misses an assignment; a `uio_oe` bit the wrong way; an off-by-one at a counter's wrap; the testbench changing inputs on the active clock edge or starting the clock in an unexpected state.
 
@@ -65,7 +65,7 @@ The loop is the testbench with the measurement out of bounds, run with `tt_analo
 2. Watch it fail.
 3. Fix the design.
 4. Watch it pass. Then run the original loop, and the full `tt_test` without `tests`, which records the rtl-test stage.
-5. Run `tt_lint` if `src/` changed. A gate-level fix needs a new harden: ask before it, with the `question` tool.
+5. Run `tt_lint` if `src/` changed, and stop there. A change to `src/` makes the harden and the gate-level test stale: say so in the report. A harden runs only after the user says yes to it with the `question` tool, as for any harden; a diagnosis never starts one on its own.
 
 ## Phase 6: clean up
 

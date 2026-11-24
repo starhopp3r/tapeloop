@@ -172,3 +172,37 @@ The second session of `docs/plans/skills-batch-b.md` ported the fourteen Batch B
 - **grill-with-docs** (light) asked three questions in one call (the bundle of six assumptions, enable mid-pulse, code 255), as the 2026-11-24 light run did, and wrote only the draft spec. It did not mention `/setup-tapeloop` once, as SETTINGS.md says to when the settings file is missing: noted, not changed.
 
 Not run live this session: wayfinder, prototype, research, improve-rtl-architecture, triage, wizard, grill-me, to-questionnaire, teach, wait-what and writing-for-agents, and every analog branch.
+
+### 2026-11-25 (second revision): the owner's decisions on the Batch B run, and a smoke pass
+
+**Decisions.**
+
+1. **Analog evidence.** A throwaway testbench never overwrites real evidence. Not built now: the chip-skills session, which reworks `tt_analog_sim`, records stage evidence only for the project's declared testbenches and adds a no-record option for diagnosis and prototypes (CLAUDE.md, Open questions).
+2. **A VCD dump is named `tb.vcd`**: `tt_test` and `tt_gl_test` with `waves: "vcd"` keep the dump as `reports/tb.vcd` (ADR 0004).
+3. **The guard's skip for sub-agent logs** is narrowed to the one directory the parent made for the run (ADR 0009, Amendments).
+4. **The two wanders are fixed.** SETTINGS.md now has "Re-running checks": a check runs again only when `tt_status` shows its stage stale, failed or not run, and the docs check reads `info.yaml`, `docs/info.md` and `src/`, not the spec. to-spec and to-tickets follow it. grill-with-docs without a settings file carries on in light process and says once that `/setup-tapeloop` records the settings. Re-runs: to-tickets ran no docs check ($0.066, one question); grill-with-docs opened with the one line and asked three questions in one call ($0.090).
+5. The old lint warning in `eda-digital.test.ts` is fixed.
+6. **Smoke pass** of the eleven skills not yet run (below).
+7. **`tapeloop @<handoff file>`** has a launcher test in a pseudo-terminal (`packages/cli/test/launcher/handoff.test.ts`): the first prompt the model receives is the handoff file, embedded as Pi embeds an `@file`. Run once by hand with the real model on session A's handoff: it checked the working tree, saw the ticks were already committed, and asked for the repository ($0.02).
+8. The other differences from the plan are accepted. prototype's missing analog branch is a follow-up for the chip-skills session.
+
+**Smoke pass** (one short request per skill on its own copy of the finished PWM project, `~/tapeloop-live/smoke-2026-11-25/<skill>`, no harden; same model and driver; transcripts `~/tapeloop-live/transcripts/2026-11-25-smoke-*`). Total $1.46, including a research run lost when the provider became unreachable (`getaddrinfo ENOTFOUND chatgpt.com`) for a few minutes.
+
+| Skill | Request | Questions | Guard dialogs | Sub-agents | Cost |
+|---|---|---|---|---|---|
+| grill-me | move the frame-start pulse to the frame's last clock | 2 in one call | 0 | none | $0.057 |
+| to-questionnaire | ask the LED PMOD's maker about 3.9 kHz PWM | 2 in one call | 0 | none | $0.074 |
+| writing-for-agents (not named) | a note in `AGENTS.md` about the scope trigger | 0 | 0 | none | $0.028 |
+| triage | "what needs my attention?" | 1 | 0 | none | $0.061 |
+| wait-what | after a two-sentence answer about the phase-0 bug | 0 | 0 | none | $0.041 (both turns) |
+| prototype (not named) | a 2-clock dead time between `pwm` and `pwm_n` | 0 | 0 | none | $0.047 |
+| research (not named) | which clocks the demo board can drive | 0 | 0 | 1 researcher | $0.184 (plus $0.164 lost to the outage) |
+| wizard (not named) | install KLayout on a Mac | 1 | 2 | 1 researcher | $0.263, over the outage |
+| improve-rtl-architecture | (no argument) | 2 | 0 | 1 researcher, 3 designers | $0.287 |
+| teach | what the last harden's warnings mean, first lesson | 1 | 0 | 1 researcher | $0.174 |
+| wayfinder | grow into a 4-channel SPI LED dimmer | 4 in two calls | 0 | none | $0.084 |
+
+- The four model skills loaded on their own from the user's words. writing-for-agents wrote the note as a positive rule; prototype wrote `prototype/pwm-dead-time/model.py` and showed a table of the four codes; research cited the clock spec page, the newer demo-board guide and the firmware line at a pinned commit, and kept the board's clock range apart from the timing target.
+- grill-me wrote nothing. to-questionnaire asked who and what-back in one call and wrote the file. triage gathered stages, CI, the lint and harden summaries, sorted them and asked which to take; it listed the harden warnings as not yet triaged, which is right by its rule (the reviewer's explanations are in a sub-agent report, not a spec line or commit). wait-what re-pitched in short sentences with the spec's names.
+- improve-rtl-architecture walked the RTL in a researcher, asked which candidate to explore, drafted the interface in three parallel designers, asked one bundle and recorded one decision in the spec; no RTL changed. teach asked the mission and wrote `learning/` with a mission, resources, a shared stylesheet and the first lesson, its facts fetched by a researcher. wayfinder settled the destination, wrote the light map with seven grilling tickets and blocking edges, and suggested full process once.
+- **One fault, fixed:** wizard copied its template with `cp … "${TMPDIR:-/tmp}/…"`. The guard cannot tell where an expansion points and asked about a write outside the project, twice. The skill now has the agent write the temporary directory as the literal path `echo "$TMPDIR"` printed. Not re-run live, to keep the pass within its budget. The script it wrote shows and opens pages and runs no install.

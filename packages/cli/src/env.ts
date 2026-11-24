@@ -1,3 +1,4 @@
+import { recordLaunchEnv } from "@tapeloop/shared";
 import type { TapeloopSettings } from "./settings.js";
 
 /**
@@ -5,11 +6,14 @@ import type { TapeloopSettings } from "./settings.js";
  * - PI_SKIP_VERSION_CHECK: pi.dev reports Pi releases, not TapeLoop releases (ADR 0001, fact 6).
  * - PI_TELEMETRY: off unless the user opted in through TapeLoop's own setting (ADR 0001, fact 7).
  *   Any PI_TELEMETRY inherited from the user's Pi setup is overridden.
+ * The user's own values are recorded first, so the agent's shell commands and TapeLoop's tools get
+ * them back (childEnv in @tapeloop/shared, applied by the guard extension's bash spawn hook).
  */
 export function applyLaunchEnv(
   env: Record<string, string | undefined>,
   settings: TapeloopSettings,
 ): void {
+  recordLaunchEnv(env);
   env.PI_SKIP_VERSION_CHECK = "1";
   env.PI_TELEMETRY = settings.telemetry ? "1" : "0";
 }

@@ -1,0 +1,320 @@
+/**
+ * Where a write or delete lands, and what the guard makes of it (docs/security.md):
+ *
+ * - inside the project: allowed, unless a protected rule covers the path (the template's rules in
+ *   data/templates.json, plus TapeLoop's evidence files) or it is git's own data in `.git/`;
+ * - in TapeLoop's tool directory (~/.tapeloop/tools), a temporary directory or a device such as
+ *   /dev/null: allowed;
+ * - anywhere else, or somewhere the guard cannot work out: confirmation.
+ */
+import { existsSync, realpathSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { globRegex } from "../project/glob.js";
+import type { GuardAction, ProtectedRule, TemplateEntry } from "../templates.js";
+import type { Word } from "./shell.js";
+
+export type Decision = "block" | "ask";
+
+/** Something the guard stops or asks about. */
+export interface Finding {
+  /** The rule or action id; ask findings can be named in the allow-list. */
+  id: string;
+  decision: Decision;
+  /** Why, in a sentence or two. */
+  reason: string;
+  /** What exactly: a path or a command. */
+  detail: string;
+}
+
+/** TapeLoop's evidence files. Only TapeLoop's own tools write them (ADR 0003). */
+export const EVIDENCE_RULE: ProtectedRule = {
+  id: "evidence",
+  paths: [".tapeloop/state.json", ".tapeloop/runs/**", ".tapeloop/ci/**"],
+  write: "block",
+  delete: "block",
+  reason:
+    "Only TapeLoop's tools write .tapeloop/state.json, .tapeloop/runs/ and .tapeloop/ci/: they hold the evidence that a stage passed, so the agent may not write or delete them. Run the stage's tt_ tool to record a result; to clear them yourself, use a ! command.",
+};
+
+export interface CompiledRule extends ProtectedRule {
+  regexes: RegExp[];
+  /** Each path's directory part before the first wildcard, for recursive deletes. */
+  prefixes: string[];
+}
+
+/**
+ * The rules for a project: evidence first, then the template's. `{top_module}` is filled in; a
+ * rule that needs it is left out while the top module is unknown.
+ */
+export function compileRules(
+  template: Pick<TemplateEntry, "protected"> | undefined,
+  topModule?: string,
+): CompiledRule[] {
+  const rules = [EVIDENCE_RULE, ...(template?.protected ?? [])];
+  const out: CompiledRule[] = [];
+  for (const rule of rules) {
+    if (rule.paths.some((p) => p.includes("{top_module}")) && !topModule) continue;
+    const paths = rule.paths.map((p) => p.replaceAll("{top_module}", topModule ?? ""));
+    out.push({
+      ...rule,
+      paths,
+      regexes: paths.map((p) => globRegex(p)),
+      prefixes: paths.map((p) => {
+        const segs = p.split("/");
+        const i = segs.findIndex((s) => /[*?[]/.test(s));
+        return (i < 0 ? segs : segs.slice(0, i)).join("/");
+      }),
+    });
+  }
+  return out;
+}
+
+export interface GuardContext {
+  /** The project root, or the working directory outside a project. */
+  projectRoot: string;
+  home: string;
+  /** TapeLoop-managed directories where writing is allowed: ~/.tapeloop/tools. */
+  managedDirs: string[];
+  /** Temporary directories where writing is allowed. */
+  scratchDirs: string[];
+  rules: CompiledRule[];
+}
+
+function real(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+}
+
+/** The usual temporary directories, resolved (on macOS /tmp is /private/tmp). */
+export function defaultScratchDirs(): string[] {
+  return [...new Set([tmpdir(), "/tmp", "/var/tmp"].map(real))];
+}
+
+/** Resolves symbolic links along the longest part of the path that exists. */
+export function resolveReal(path: string): string {
+  let dir = path;
+  const rest: string[] = [];
+  while (!existsSync(dir) && dirname(dir) !== dir) {
+    rest.unshift(basename(dir));
+    dir = dirname(dir);
+  }
+  return join(real(dir), ...rest);
+}
+
+function within(path: string, dir: string): boolean {
+  return path === dir || path.startsWith(dir.endsWith(sep) ? dir : dir + sep);
+}
+
+export type Place =
+  | { kind: "device" | "scratch" | "managed" }
+  | { kind: "project"; rel: string }
+  | { kind: "outside"; path: string; why?: string }
+  | { kind: "unknown"; text: string };
+
+const DEVICES = /^\/dev\/(null|zero|stdout|stderr|stdin|tty|fd\/\d+|random|urandom)$/;
+
+/** Where an absolute path is, after resolving symbolic links. */
+export function placeOf(
+  ctx: GuardContext,
+  path: string,
+  op: "write" | "delete",
+  location = false,
+): Place {
+  if (DEVICES.test(path)) return { kind: "device" };
+  const abs = resolveReal(resolve(path));
+  const root = real(ctx.projectRoot);
+  // Deleting the project, or a directory that holds it or TapeLoop's tools, is never "inside".
+  if (op === "delete" && !location) {
+    for (const d of [root, ...ctx.managedDirs.map(real)]) {
+      if (within(d, abs)) {
+        return {
+          kind: "outside",
+          path: abs,
+          why: abs === root ? "the project directory itself" : `a directory that contains ${d}`,
+        };
+      }
+    }
+  }
+  if (within(abs, root)) {
+    const rel = relative(root, abs).split(sep).join("/");
+    return { kind: "project", rel };
+  }
+  if (ctx.managedDirs.map(real).some((d) => within(abs, d))) return { kind: "managed" };
+  if (ctx.scratchDirs.map(real).some((d) => within(abs, d))) return { kind: "scratch" };
+  return { kind: "outside", path: abs };
+}
+
+/**
+ * Resolves a shell word to a path. A word with an unknown expansion is unknown; a glob becomes
+ * its directory part (the directory it can reach into).
+ */
+export function wordPlace(
+  ctx: GuardContext,
+  word: Word,
+  cwd: string | undefined,
+  op: "write" | "delete",
+  location = false,
+): { place: Place; glob?: { dir: string; rest: string[] } } {
+  if (word.dynamic) return { place: { kind: "unknown", text: word.text } };
+  let text = word.text;
+  let glob: { dir: string; rest: string[] } | undefined;
+  if (word.glob) {
+    const segs = text.split("/");
+    const i = segs.findIndex((s) => /[*?[]/.test(s));
+    glob = {
+      dir: segs.slice(0, i).join("/") || (text.startsWith("/") ? "/" : "."),
+      rest: segs.slice(i),
+    };
+    text = glob.dir;
+  }
+  if (!isAbsolute(text)) {
+    if (cwd === undefined) return { place: { kind: "unknown", text: word.text } };
+    text = resolve(cwd, text);
+  }
+  // A glob's directory is where files go, not what goes: it is judged as a place.
+  return { place: placeOf(ctx, text, op, location || Boolean(glob)), ...(glob ? { glob } : {}) };
+}
+
+function matches(rule: CompiledRule, rel: string): boolean {
+  return rule.regexes.some((re) => re.test(rel));
+}
+
+/** The rules a recursive delete of a project directory reaches: those with a path under it. */
+function reached(rule: CompiledRule, dirRel: string): boolean {
+  return rule.prefixes.some((prefix, i) => {
+    const path = rule.paths[i] as string;
+    return (
+      dirRel === "" || path.startsWith("**") || prefix === dirRel || prefix.startsWith(`${dirRel}/`)
+    );
+  });
+}
+
+function shellSegment(pattern: string): RegExp {
+  let out = "";
+  for (const ch of pattern) {
+    if (ch === "*") out += "[^/]*";
+    else if (ch === "?") out += "[^/]";
+    else out += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  // As in the shell, a wildcard does not match a leading dot.
+  return new RegExp(pattern.startsWith(".") ? `^${out}$` : `^(?!\\.)${out}$`);
+}
+
+/**
+ * The rules a shell glob such as `.tapeloop/*` or `*.o` reaches, under the project directory
+ * `dirRel`: those with a path whose segments the glob's segments match. Without `recursive`, only
+ * paths the glob names exactly; with it, everything below them as well.
+ */
+function globbed(rule: CompiledRule, dirRel: string, rest: string[], recursive: boolean): boolean {
+  const res = rest.map(shellSegment);
+  return rule.prefixes.some((prefix, i) => {
+    const path = rule.paths[i] as string;
+    if (path.startsWith("**")) return true;
+    if (dirRel !== "" && !(prefix === dirRel || prefix.startsWith(`${dirRel}/`))) return false;
+    const static_ = prefix === path ? path : prefix;
+    const segs = (dirRel === "" ? static_ : static_.slice(dirRel.length + 1))
+      .split("/")
+      .filter(Boolean);
+    const n = Math.min(segs.length, res.length);
+    for (let k = 0; k < n; k++) if (!(res[k] as RegExp).test(segs[k] as string)) return false;
+    if (segs.length < res.length) return true;
+    return segs.length === res.length || recursive;
+  });
+}
+
+/** What the rules say about a change to a project path. */
+export function ruleFindings(
+  ctx: GuardContext,
+  rel: string,
+  op: "write" | "delete",
+  options: { recursive?: boolean; glob?: string[]; shell?: boolean } = {},
+): Finding[] {
+  if (rel === ".git" || rel.startsWith(".git/")) {
+    return [
+      {
+        id: "git-history",
+        decision: "ask",
+        reason: "This changes git's own data in .git/, which can rewrite or lose history.",
+        detail: rel,
+      },
+    ];
+  }
+  const out: Finding[] = [];
+  for (const rule of ctx.rules) {
+    const below = options.glob
+      ? globbed(rule, rel, options.glob, Boolean(options.recursive))
+      : op === "delete" && options.recursive && reached(rule, rel);
+    const hit = matches(rule, rel) || below;
+    if (!hit) continue;
+    // A shell write's new content is unknown, so a rule that judges content uses its `shell` action.
+    const action: GuardAction =
+      op === "delete"
+        ? rule.delete
+        : options.shell && (rule.keys || rule.check)
+          ? (rule.shell ?? rule.write)
+          : rule.write;
+    if (action === "allow") continue;
+    out.push({ id: rule.id, decision: action, reason: rule.reason, detail: rel || "." });
+  }
+  return out;
+}
+
+/**
+ * Findings for a write or delete of a shell word. With `location`, the word is a directory some
+ * files under it are changed in (find with a name filter): it is judged as a place, and only rules
+ * that cover the directory itself apply.
+ */
+export function targetFindings(
+  ctx: GuardContext,
+  word: Word,
+  cwd: string | undefined,
+  op: "write" | "delete",
+  recursive = false,
+  location = false,
+): Finding[] {
+  const { place, glob } = wordPlace(ctx, word, cwd, op, location);
+  const verb = op === "delete" ? "deletes or moves away" : "writes";
+  switch (place.kind) {
+    case "device":
+    case "scratch":
+    case "managed":
+      return [];
+    case "project":
+      return ruleFindings(ctx, place.rel, op, {
+        recursive: !location && recursive,
+        ...(glob ? { glob: glob.rest } : {}),
+        shell: true,
+      });
+    case "outside":
+      return [
+        {
+          id: op === "delete" ? "delete-outside" : "write-outside",
+          decision: "ask",
+          reason: `This ${verb} ${place.why ?? "files"} outside the project and TapeLoop's tool directory.`,
+          detail: word.text,
+        },
+      ];
+    case "unknown":
+      return [
+        {
+          id: op === "delete" ? "delete-outside" : "write-outside",
+          decision: "ask",
+          reason: `This ${verb} files at ${place.text}, and TapeLoop cannot tell where that points, so it treats it as outside the project.`,
+          detail: word.text,
+        },
+      ];
+  }
+}
+
+/** Whether a path is an existing directory. */
+export function isDir(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}

@@ -60,7 +60,7 @@ When the project is ready (every blocking stage passed), there is no skill: give
 | Current stage or state | Next step |
 |---|---|
 | info, spec | As for digital. The spec has Operating conditions instead of Timing. |
-| schematic, simulation | `/implement`: testbench with bounds first, then the schematic, `tt_analog_sim`. A measurement out of bounds that resists a fix: `/skill:diagnosing-bugs`. |
+| schematic, simulation | `/implement`: the limits table in the spec's Verification section, the testbench, then the schematic, `tt_analog_sim`. A measurement outside its limits that resists a fix: `/skill:diagnosing-bugs`. Simulation in progress as "ran, not judged": limits are missing from the table. |
 | layout | A person draws it in Magic; `/implement` says what and where, then continues. |
 | drc, lvs, post-layout-sim | `/implement` runs `tt_analog_drc`, `tt_analog_lvs` and post-layout `tt_analog_sim`. |
 | export | `tt_analog_check`. |

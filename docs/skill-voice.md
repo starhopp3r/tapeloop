@@ -1,0 +1,51 @@
+# Skill voice
+
+How TapeLoop's skills are written. Every skill session follows it, for new skills and for edits. ADR 0008 (Amendments, 2026-11-24) records why. `npm run check:skills` checks the rules marked **(checked)**.
+
+## Light and full
+
+Each project has a process, `light` (the default) or `full`, on the Process line of `docs/agents/tapeloop.md`. `/setup-tapeloop` records light without asking; the user switches by saying so. A skill that asks questions or writes documents branches on it:
+
+- **Light**: one bundle of proposed defaults ("here is what I will assume; change anything you like"), a question only for a real trade-off, and one document, `docs/spec.md`, with its "Decisions and assumptions" and "Build checklist" sections. No `GLOSSARY.md`, no ADRs, no issue tracker. For a design the size of an 8-bit PWM generator, `/grill-with-docs` and `/to-spec` together ask five questions or fewer.
+- **Full**: a thorough interview in rounds, `GLOSSARY.md` written once at the end of an interview (and when a term's meaning changes), ADRs, and the tracker.
+- Suggest full, once and in one line, when the design grows: more than one tile, several modules, analog, or work over many sessions. Never switch on your own.
+
+The agent-facing statement of these rules is `packages/tapeloop-pack/skills/setup-tapeloop/SETTINGS.md`. Skills link it instead of repeating it. **(checked)**: every user-invoked skill links it, and only setup-tapeloop names the settings file's path.
+
+## When to ask, when to decide
+
+- **Ask** only where the options lead to different chips the user would notice: the pinout, what a value means at the pins, the tile count, the 3.3 V supply, the run clock when it changes what the user sees.
+- **Decide**, with a one-line reason recorded as an assumption, what a beginner cannot judge and any sensible answer handles: input synchronisers, multi-bit crossings, reset style, debouncing, the test DUT of a simple design.
+- **Never ask** about a problem the design plainly does not have.
+- **Always ask** before a commit, a push, a harden, or writing a value different from one the user agreed. Agreed values are written exactly as agreed in every file.
+- Ask through the `question` tool, recommended option first; batch what can be asked together into one call.
+
+## Vocabulary
+
+Use the words a chip designer already uses: module, interface, port, testbench, DUT, wrapper, core, hierarchy, feature, spec, ticket, harden, lint, gate-level test, base commit. Software process terms are replaced. **(checked)**: no skill uses a term in the left column, outside its frontmatter metadata.
+
+| Software term | Say instead |
+|---|---|
+| `seam` | the DUT (the module a testbench drives), or the module's ports |
+| `tracer bullet`, `vertical slice` | a feature, built end to end: RTL, its test, its stage evidence |
+| `horizontal slice`, `horizontal slicing` | writing the whole testbench before any RTL |
+| `fixed point` | base commit (the commit a review starts from) |
+| `adapter` | wrapper (the top module wraps the core) |
+| `deep module`, `shallow module` | narrow interface, wide interface |
+| `deletion test` | flatten test |
+| `leverage`, `locality` | say what it buys: easy to instantiate; a change stays in one module |
+| `frontier` | the open questions |
+| `codebase` | the design, the RTL |
+| `blast radius` | affects |
+| `one-way door`, `two-way door` | reversible before tapeout |
+| `refactor` | restructure the RTL |
+| `mock` | behavioural model |
+
+"Red" and "green" are too common to check: write "fails first" and "passes". The upstream names of skills (`tdd`, `to-tickets`) stay, because users type them.
+
+## Length and shape
+
+- A SKILL.md body stays under 1,000 words where it can. **(checked)**: at most 1,500. Long templates and examples go into reference files beside it.
+- One idea per bullet, one-line reasons, no preamble. Say what the agent does, in order, and when it stops and asks.
+- Never quote template code: tell the agent which project file to read (CLAUDE.md). **(checked)**
+- Every skill starts from `tt_status`, says what evidence it leaves, and never claims silicon behaviour (ADR 0008).

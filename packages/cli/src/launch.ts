@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { rewriteNoModels } from "@tapeloop/shared";
 import { applyLaunchEnv, applyProcessMarkers } from "./env.js";
 import { writeIdentity } from "./identity.js";
@@ -37,6 +38,11 @@ export function themeArgs(args: readonly string[], agentDir: string): string[] {
   return ["--use-theme", DEFAULT_THEME];
 }
 
+/** The TapeLoop bin this launcher belongs to (dist/bin.js beside dist/launch.js). */
+export function tapeloopBin(): string {
+  return join(dirname(fileURLToPath(import.meta.url)), "bin.js");
+}
+
 /**
  * Starts Pi branded as TapeLoop (docs/adr/0001-pi-wrapper.md, Candidate A):
  * 1. write the identity directory, 2. point PI_PACKAGE_DIR at it while Pi's config module loads,
@@ -55,6 +61,8 @@ export async function launchPi(args: string[], options: { loadPack: boolean; hel
 
   process.title = "tapeloop";
   applyProcessMarkers(process.env);
+  // The subagent tool starts sub-agents as TapeLoop processes through this bin (ADR 0009).
+  process.env.TAPELOOP_BIN = tapeloopBin();
   process.emitWarning = (() => {}) as typeof process.emitWarning;
 
   // Without a model, print, JSON and RPC modes print Pi's "No models available" message, which

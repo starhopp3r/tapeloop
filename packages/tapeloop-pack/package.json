@@ -12,6 +12,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "agents",
     "extensions",
     "skills",
     "prompts",
@@ -23,7 +24,8 @@
       "./extensions/ui/index.ts",
       "./extensions/eda/index.ts",
       "./extensions/ci/index.ts",
-      "./extensions/guard/index.ts"
+      "./extensions/guard/index.ts",
+      "./extensions/agents/index.ts"
     ],
     "skills": [
       "./skills"

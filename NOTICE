@@ -9,6 +9,11 @@ Pi (https://github.com/earendil-works/pi)
   or modify Pi's code. The exact version is pinned in data/versions.json.
   MIT License. Copyright (c) 2025 Mario Zechner.
 
+  TapeLoop's subagent extension (packages/tapeloop-pack/extensions/agents/) is adapted from Pi's
+  examples/extensions/subagent at the pinned Pi version: its way of starting each sub-agent as a
+  separate process in JSON print mode, reading the JSON events for progress and usage, and
+  cancelling with SIGTERM then SIGKILL. Same licence and copyright as above.
+
 mattpocock/skills (https://github.com/mattpocock/skills)
   TapeLoop's skills in packages/tapeloop-pack/skills/ are ported from the skills in the plugin
   manifest of this repository, at the commit pinned in data/versions.json, and rewritten for chip

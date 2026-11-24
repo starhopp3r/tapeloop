@@ -118,6 +118,7 @@ export {
   PROJECT_FILE,
   type ProjectManifest,
   parseManifest,
+  RUNS_DIR,
   readManifest,
   STATE_FILE,
   TAPELOOP_DIR,

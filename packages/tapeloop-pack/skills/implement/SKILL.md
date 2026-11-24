@@ -61,7 +61,7 @@ Load the design-review skill (`skill:design-review`) with the base commit from S
 
 ## Commit, only after a yes
 
-1. Show the user a summary of what will be committed: `git status --short`, one line per file saying what changed in it. Leave out the `tt/` checkout and anything a tool generated.
+1. If the work came from the spec's Build checklist, tick the lines whose evidence is now recorded. Then show the user a summary of what will be committed: `git status --short`, one line per file saying what changed in it. Leave out the `tt/` checkout and anything a tool generated.
 2. Propose a commit message that names the behaviours built.
 3. Ask with the `question` tool: "Commit these files?", with "Commit (recommended)" and "Not yet".
 4. Commit only on a yes, with exactly the files shown. On anything else, leave the changes uncommitted and say so.

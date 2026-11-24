@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: "Review the design changes since a fixed point on two axes: Spec (does the RTL or circuit do what docs/spec.md or the ticket asks?) and Hardware (synthesizability, reset, latches, clock crossings, pin directions; analog pins, supplies and layout rules). Use when the user wants a review of a branch or work in progress, or when implement finishes."
+description: "Review the design changes since a base commit on two axes: Spec (does the RTL or circuit do what docs/spec.md or the ticket asks, with the pinout, the clock and every agreed value the same in the spec, info.yaml and the RTL?) and Hardware (synthesizability, reset, latches, clock crossings, pin directions; analog pins, supplies and layout rules). Use when the user wants a review of a branch or work in progress, or when implement finishes."
 license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
@@ -10,7 +10,7 @@ metadata:
 
 # Design review
 
-Review the change between a fixed point and the working tree on two axes:
+Review the change between a base commit and the working tree on two axes:
 
 - **Spec**: does the design do what the spec or ticket asked, no more and no less?
 - **Hardware**: is it sound hardware: synthesizable, reset, free of latches and unsafe clock crossings, driving its pins the right way?
@@ -19,17 +19,17 @@ Run the axes one after the other and report them separately. Finish the Spec axi
 
 A review reports what was checked. It never says the design will work on the chip.
 
-## 1. Pin the fixed point
+## 1. Pin the base commit
 
-Use the commit, branch or tag the user named. If none was given, ask with the `question` tool, recommending the commit before the current piece of work began (from `git log --oneline`), with the first commit of the project as the other option.
+Use the commit, branch or tag the user named, or the one `/implement` passed. If none was given, ask with the `question` tool, recommending the commit before the current piece of work began (from `git log --oneline`), with the first commit of the project as the other option.
 
-Capture the change once: `git diff <fixed-point>` (committed and uncommitted changes) and `git log <fixed-point>..HEAD --oneline`. Confirm the fixed point resolves (`git rev-parse`) and the diff is not empty before going on.
+Capture the change once: `git diff <base>` (committed and uncommitted changes) and `git log <base>..HEAD --oneline`. Confirm the base commit resolves (`git rev-parse`) and the diff is not empty before going on.
 
 Call `tt_status` and note each stage's status and evidence: the review cites it rather than re-running long tools.
 
 ## 2. Find the spec
 
-In order: a ticket named in the commit messages or by the user (fetch it from the tracker in `docs/agents/tapeloop.md`), then `docs/spec.md`. If there is neither, the Spec axis reports "no spec available" and the Hardware axis still runs.
+In order: a ticket named in the commit messages or by the user (fetch it from the tracker, or find the item in the spec's Build checklist; [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says which), then `docs/spec.md`. If there is neither, the Spec axis reports "no spec available" and the Hardware axis still runs.
 
 ## 3. Spec axis
 
@@ -41,9 +41,10 @@ Report, quoting the spec line for each finding:
 
 Always check:
 
-- the spec's Pinout table, `info.yaml`'s pinout labels and the pins the RTL actually drives agree;
-- every behaviour in the spec's Verification plan has a test, and the latest test result (`tt_status`, rtl-test or simulation) is current, not stale;
-- on digital templates, the clock frequency in the spec agrees with `clock_hz` in `info.yaml`.
+- **Pinout**: each row's Verilog port bit, `info.yaml` pin and label in the spec's Pinout table, `info.yaml`'s pinout, and the pins the RTL actually drives and reads agree, including `uio_oe` directions and unused pins;
+- **Clock** (digital): the spec's run clock equals `clock_hz` in `info.yaml` exactly, and any clock `docs/info.md` mentions; the spec's timing target equals `CLOCK_PERIOD` in `src/config.json`; the timing target is at least as fast as the run clock; every count the RTL or the tests derive from a frequency (a divider, a tick, an output rate) matches the spec's run clock;
+- **Agreed values**: every value in the spec's "Decisions and assumptions" (and the ADRs, in full process) appears exactly as agreed in `info.yaml`, `docs/info.md`, the RTL and the tests ([SETTINGS.md](../setup-tapeloop/SETTINGS.md));
+- every behaviour in the spec's Verification plan has a test, and the latest test result (`tt_status`, rtl-test or simulation) is current, not stale.
 
 ## 4. Hardware axis
 

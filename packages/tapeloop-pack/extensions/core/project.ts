@@ -74,7 +74,7 @@ export function statusSignature(status: ProjectStatus): string {
       s.id,
       s.status,
       s.reasons,
-      s.evidence?.kind === "check" ? "" : s.evidence?.id,
+      Object.values(s.sources).map((sv) => sv.record.id),
     ]),
     status.readiness?.ready,
   ]);

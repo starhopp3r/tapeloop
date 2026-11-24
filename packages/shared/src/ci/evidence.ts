@@ -3,24 +3,23 @@
  *
  * Each completed job proves the stages the registry maps it to. A result is recorded for the
  * commit the job ran on, with that commit's input fingerprint, so it goes stale exactly when the
- * stage's inputs in the working tree differ from the commit's. state.json holds one result per
- * stage, so a CI result never displaces a newer one for the working tree:
+ * stage's inputs in the working tree differ from the commit's. state.json keeps the latest result
+ * per source (ADR 0003), so CI writes only its own slot and never touches a local result. Within
+ * that slot a CI result for an older commit never displaces one for the working tree:
  *
- * | CI result's inputs        | Existing result                         | Recorded? |
- * |---------------------------|-----------------------------------------|-----------|
- * | any                       | a local run still in progress           | no        |
- * | any                       | this same CI job and attempt            | no (already there) |
- * | same as the working tree  | current local result, same outcome      | no (kept; CI agrees) |
- * | same as the working tree  | anything else                           | yes: CI is the final check |
- * | differ from working tree  | none                                    | yes (shows as stale) |
- * | differ from working tree  | stale, and older than the CI job        | yes |
- * | differ from working tree  | current, or newer                       | no |
+ * | This CI result                     | CI result already recorded              | Recorded? |
+ * |------------------------------------|-----------------------------------------|-----------|
+ * | the same job and outcome           | (it is this one)                        | no        |
+ * | on the working tree's inputs       | anything                                | yes       |
+ * | on other inputs                    | none                                    | yes (shows as stale) |
+ * | on other inputs                    | one on the working tree's inputs        | no        |
+ * | on other inputs                    | an older one on other inputs            | yes       |
  *
- * A local result whose inputs equal the commit's ran on the same content as CI. When the two
- * disagree TapeLoop says so (compare), whatever is recorded.
+ * A local result whose inputs equal the commit's ran on the same content as CI; when the outcomes
+ * differ the stage shows the disagreement, and the CI report explains it.
  */
 import type { InputFingerprint } from "../project/fingerprint.js";
-import type { StageRecord, StageView } from "../project/state.js";
+import type { StageEvidence } from "../project/state.js";
 import type { Template } from "../templates.js";
 import { type FailedLogSummary, precheckFromLog, summarizeFailedLog } from "./logs.js";
 import type { CiJob, CiSnapshot } from "./runs.js";
@@ -155,17 +154,15 @@ function disagreementText(
 ): string {
   const head = `${stage}: the local run ${local} but CI's ${job} job ${ci} on the same inputs (commit ${commit.slice(0, 7)}).`;
   return local === "passed"
-    ? `${head} CI is the final check, so the stage now counts as failed. CI runs tt-support-tools' main branch and the pinned tool versions on GitHub's runner, so a difference in tool versions or environment is the likely cause; read CI's failed lines with tt_ci_logs.`
-    : `${head} The stage now counts as passed on CI's evidence, but the local failure may point at the local tool environment; /doctor checks it.`;
+    ? `${head} The stage counts as failed while either result failed. CI runs tt-support-tools' main branch and the pinned tool versions on GitHub's runner, so a difference in tool versions or environment is the likely cause; read CI's failed lines with tt_ci_logs.`
+    : `${head} The stage counts as failed while either result failed. The local failure may point at the local tool environment (/doctor checks it); a new local run replaces it.`;
 }
 
 export interface DecideContext {
   template: Template;
   commit: string;
-  /** Current stage views (projectStatus), before anything is recorded. */
-  views: readonly StageView[];
-  /** state.json's records, before anything is recorded. */
-  records: Readonly<Record<string, StageRecord>>;
+  /** state.json's results per stage and source, before anything is recorded. */
+  records: Readonly<Record<string, StageEvidence>>;
   /** The stage's inputs in the working tree now. */
   workingInputs: (stage: string) => InputFingerprint;
   /** The stage's inputs at the commit. */
@@ -183,23 +180,23 @@ export function decideRecords(
   );
   return sorted.map((outcome): RecordDecision => {
     const inputs = ctx.commitInputs(outcome.stage);
-    const existing = ctx.records[outcome.stage];
-    const view = ctx.views.find((v) => v.id === outcome.stage);
+    const local = ctx.records[outcome.stage]?.local;
+    const existing = ctx.records[outcome.stage]?.ci;
     const ciResult = outcome.passed ? "passed" : "failed";
     const job = outcome.job.job;
     let disagreement: Disagreement | undefined;
     if (
-      existing?.source === "local" &&
-      existing.result !== "running" &&
-      existing.result !== ciResult &&
-      sameInputs(existing.inputs, inputs)
+      local &&
+      local.result !== "running" &&
+      local.result !== ciResult &&
+      sameInputs(local.inputs, inputs)
     ) {
       disagreement = {
         stage: outcome.stage,
-        local: existing.result,
+        local: local.result,
         ci: ciResult,
         job: job.name,
-        message: disagreementText(outcome.stage, existing.result, ciResult, job.name, ctx.commit),
+        message: disagreementText(outcome.stage, local.result, ciResult, job.name, ctx.commit),
       };
     }
     const decide = (record: boolean, reason: string): RecordDecision => ({
@@ -209,36 +206,22 @@ export function decideRecords(
       reason,
       ...(disagreement ? { disagreement } : {}),
     });
-    if (existing?.result === "running" && view?.status === "in-progress") {
-      return decide(false, "a local run of it is in progress");
-    }
-    if (
-      existing?.source === "ci" &&
-      existing.evidence.jobId === job.id &&
-      existing.result === ciResult
-    ) {
+    if (existing?.evidence.jobId === job.id && existing.result === ciResult) {
       return decide(false, "already recorded");
     }
-    const current = view !== undefined && view.status !== "stale" && existing !== undefined;
-    if (sameInputs(inputs, ctx.workingInputs(outcome.stage))) {
-      if (current && existing?.source === "local" && existing.result === ciResult) {
-        return decide(false, `kept the local result; CI agrees (${ciResult})`);
-      }
+    const working = ctx.workingInputs(outcome.stage);
+    if (sameInputs(inputs, working))
       return decide(true, "recorded: CI ran on the working tree's inputs");
-    }
-    if (!existing)
+    if (!existing) {
       return decide(true, "recorded; it is stale, because the inputs changed since the commit");
-    const ciTime = job.completed_at ?? outcome.job.run.updated_at;
-    const existingTime = existing.finishedAt ?? existing.startedAt;
-    if (view?.status === "stale" && ciTime > existingTime) {
-      return decide(
-        true,
-        "recorded over an older stale result; it is stale too, because the inputs changed since the commit",
-      );
     }
-    return decide(
-      false,
-      "kept the newer result for the working tree; this commit's inputs differ from it",
-    );
+    if (sameInputs(existing.inputs, working)) {
+      return decide(false, "kept the CI result on the working tree's inputs; this commit's differ");
+    }
+    const ciTime = job.completed_at ?? outcome.job.run.updated_at;
+    if (ciTime > (existing.finishedAt ?? existing.startedAt)) {
+      return decide(true, "recorded over an older CI result; both are stale for the working tree");
+    }
+    return decide(false, "kept a newer CI result");
   });
 }

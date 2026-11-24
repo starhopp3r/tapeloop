@@ -2,7 +2,7 @@
  * The project summary and stage table as short text, for the tt_status tool and anything else that
  * shows status in plain text. One line per stage, so the model can always afford to read it.
  */
-import type { ProjectStatus, StageView } from "./state.js";
+import type { ProjectStatus, StageRecord, StageView } from "./state.js";
 
 const WIDTH = 130;
 
@@ -18,20 +18,34 @@ function phrases(items: (string | undefined)[]): string {
     .join("; ");
 }
 
+function recordText(r: StageRecord): string {
+  const when = (r.finishedAt ?? r.startedAt).slice(0, 16).replace("T", " ");
+  if (r.source === "ci") {
+    const where = [
+      r.evidence.job ?? "CI",
+      r.evidence.commit ? `@${r.evidence.commit.slice(0, 7)}` : "",
+    ].join("");
+    return `CI ${where}${r.evidence.runUrl ? ` ${r.evidence.runUrl}` : ""}, ${when}`;
+  }
+  const what = r.evidence.summary ?? r.evidence.command ?? "local run";
+  return `local: ${what}${r.evidence.log ? ` (log ${r.evidence.log})` : ""}, ${when}`;
+}
+
+/** The evidence: the check's, or each source's result (marked when it no longer counts). */
 function evidenceText(stage: StageView): string {
   const e = stage.evidence;
   if (!e) return "";
   if (e.kind === "check") return e.what;
-  const when = (e.finishedAt ?? e.startedAt).slice(0, 16).replace("T", " ");
-  if (e.kind === "ci") {
-    const where = [
-      e.evidence.job ?? "CI",
-      e.evidence.commit ? `@${e.evidence.commit.slice(0, 7)}` : "",
-    ].join("");
-    return `CI ${where}${e.evidence.runUrl ? ` ${e.evidence.runUrl}` : ""}, ${when}`;
-  }
-  const what = e.evidence.summary ?? e.evidence.command ?? "local run";
-  return `local: ${what}${e.evidence.log ? ` (log ${e.evidence.log})` : ""}, ${when}`;
+  const parts = (["local", "ci"] as const).flatMap((source) => {
+    const sv = stage.sources[source];
+    if (!sv) return [];
+    const mark =
+      sv.status === stage.status || stage.status === "stale"
+        ? ""
+        : ` [${sv.status.replace("-", " ")}]`;
+    return [`${recordText(sv.record)}${mark}`];
+  });
+  return parts.join("; ");
 }
 
 function whereItRuns(stage: StageView): string {
@@ -67,6 +81,10 @@ function designDetail(stage: StageView): string {
       return `was ${stage.was}; ${phrases([stage.reasons.join(", ")])}`;
     case "failed":
     case "in-progress":
+      // A disagreement between local and CI leads, so a clipped line still shows it.
+      if (stage.disagreement) {
+        return phrases([...stage.reasons, evidenceText(stage), ...stage.hints]);
+      }
       return phrases([evidenceText(stage), ...stage.reasons, ...stage.hints]);
     default:
       return phrases([

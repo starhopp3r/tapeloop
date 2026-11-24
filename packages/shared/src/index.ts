@@ -133,8 +133,11 @@ export {
 export { defaultRunner, type Runner, type RunOptions, type RunResult } from "./project/run.js";
 export {
   type Blocker,
+  type Disagreement as StageDisagreement,
+  EVIDENCE_SOURCES,
   type EvaluateOptions,
   type Evidence,
+  type EvidenceSource,
   emptyState,
   finishStage,
   type ProjectState,
@@ -145,8 +148,10 @@ export {
   type RecordOptions,
   readState,
   recordStage,
+  type SourceView,
   STAGE_STATUSES,
   StageError,
+  type StageEvidence,
   type StageRecord,
   type StageStatus,
   type StageView,

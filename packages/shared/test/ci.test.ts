@@ -36,8 +36,9 @@ import {
   recordStage,
   rerunSupportFromAction,
   resolveRepo,
+  type StageEvidence,
+  type StageOutcome,
   type StageRecord,
-  type StageView,
   summarizeFailedLog,
   type Template,
   uncommitted,
@@ -457,15 +458,13 @@ describe("verdicts: CI results as stage outcomes", () => {
 
 describe("deciding what to record", () => {
   const fp = (h: string) => ({ files: { "src/project.v": h }, fields: {} });
-  const outcome = (
-    stage: string,
-    passed: boolean,
-  ): ReturnType<typeof verdicts>[number]["outcomes"][number] => {
-    const job = passSnapshot().jobs.find((j) => j.job.name === "gds") as CiJob;
-    return { stage, job, passed, summary: `gds ${passed ? "passed" : "failed"}` };
-  };
-  const view = (id: string, status: StageView["status"]): StageView =>
-    ({ id, status }) as unknown as StageView;
+  const job = () => passSnapshot().jobs.find((j) => j.job.name === "gds") as CiJob;
+  const outcome = (passed: boolean): StageOutcome => ({
+    stage: "harden",
+    job: job(),
+    passed,
+    summary: `gds ${passed ? "passed" : "failed"}`,
+  });
   const rec = (over: Partial<StageRecord>): StageRecord => ({
     id: "r1",
     stage: "harden",
@@ -477,104 +476,77 @@ describe("deciding what to record", () => {
     evidence: {},
     ...over,
   });
-  const ctx = (
-    records: Record<string, StageRecord>,
-    views: StageView[],
-    working: string,
-    commit: string,
-  ) => ({
+  const ctx = (harden: StageEvidence, working: string, commit: string) => ({
     template: sky,
     commit: SHA_PASS,
-    views,
-    records,
+    records: { harden },
     workingInputs: () => fp(working),
     commitInputs: () => fp(commit),
   });
+  const decide = (passed: boolean, harden: StageEvidence, working: string, commit: string) =>
+    decideRecords([outcome(passed)], ctx(harden, working, commit))[0];
 
-  it("records CI when it ran on the working tree's inputs", () => {
-    const [d] = decideRecords(
-      [outcome("harden", true)],
-      ctx({}, [view("harden", "not-started")], "A", "A"),
-    );
-    expect(d?.record).toBe(true);
+  it("records CI on the working tree's inputs into its own slot, whatever the local result", () => {
+    expect(decide(true, {}, "A", "A")?.record).toBe(true);
+    expect(decide(true, { local: rec({}) }, "A", "A")?.record).toBe(true);
+    expect(decide(true, { local: rec({ result: "running" }) }, "A", "A")?.record).toBe(true);
   });
 
-  it("keeps a current local result CI agrees with", () => {
-    const [d] = decideRecords(
-      [outcome("harden", true)],
-      ctx({ harden: rec({}) }, [view("harden", "passed")], "A", "A"),
-    );
-    expect(d?.record).toBe(false);
-    expect(d?.reason).toMatch(/CI agrees/);
-  });
-
-  it("flags a local pass where CI failed on the same inputs, and records CI", () => {
-    const [d] = decideRecords(
-      [outcome("harden", false)],
-      ctx({ harden: rec({}) }, [view("harden", "passed")], "A", "A"),
-    );
+  it("explains a local result and CI that disagree on the same inputs", () => {
+    const d = decide(false, { local: rec({}) }, "A", "A");
     expect(d?.record).toBe(true);
     expect(d?.disagreement).toMatchObject({ stage: "harden", local: "passed", ci: "failed" });
     expect(d?.disagreement?.message).toMatch(
       /local run passed but CI's gds job failed on the same inputs/,
     );
+    // The same content, though the working tree has moved on since.
+    expect(decide(false, { local: rec({}) }, "B", "A")?.disagreement?.local).toBe("passed");
+    expect(decide(true, { local: rec({}) }, "A", "A")?.disagreement).toBeUndefined();
   });
 
-  it("flags a disagreement on the same content even when the working tree has moved on", () => {
-    const [d] = decideRecords(
-      [outcome("harden", false)],
-      ctx({ harden: rec({}) }, [view("harden", "stale")], "B", "A"),
+  it("never lets an older commit's CI result displace one for the working tree", () => {
+    const none = decide(true, {}, "B", "A");
+    expect(none?.record).toBe(true);
+    expect(none?.reason).toMatch(/stale/);
+    const current = decide(
+      true,
+      { ci: rec({ source: "ci", inputs: { ...fp("B"), after: {} } }) },
+      "B",
+      "A",
     );
-    expect(d?.disagreement?.local).toBe("passed");
+    expect(current?.record).toBe(false);
+    expect(current?.reason).toMatch(/kept the CI result on the working tree's inputs/);
+    const older = decide(
+      true,
+      { ci: rec({ source: "ci", inputs: { ...fp("C"), after: {} } }) },
+      "B",
+      "A",
+    );
+    expect(older?.record).toBe(true);
+    const newer = decide(
+      true,
+      {
+        ci: rec({
+          source: "ci",
+          inputs: { ...fp("C"), after: {} },
+          finishedAt: "2030-01-01T00:00:00Z",
+        }),
+      },
+      "B",
+      "A",
+    );
+    expect(newer?.reason).toBe("kept a newer CI result");
   });
 
-  it("records a stale CI result only when nothing newer is there", () => {
-    const none = decideRecords(
-      [outcome("harden", true)],
-      ctx({}, [view("harden", "not-started")], "B", "A"),
+  it("does not re-record the same CI job", () => {
+    const same = decide(
+      true,
+      { ci: rec({ source: "ci", evidence: { jobId: job().job.id } }) },
+      "A",
+      "A",
     );
-    expect(none[0]?.record).toBe(true);
-    expect(none[0]?.reason).toMatch(/stale/);
-    const current = decideRecords(
-      [outcome("harden", true)],
-      ctx(
-        { harden: rec({ inputs: { ...fp("B"), after: {} } }) },
-        [view("harden", "passed")],
-        "B",
-        "A",
-      ),
-    );
-    expect(current[0]?.record).toBe(false);
-    expect(current[0]?.reason).toMatch(/kept the newer result/);
-    const olderStale = decideRecords(
-      [outcome("harden", true)],
-      ctx(
-        { harden: rec({ inputs: { ...fp("C"), after: {} } }) },
-        [view("harden", "stale")],
-        "B",
-        "A",
-      ),
-    );
-    expect(olderStale[0]?.record).toBe(true);
-  });
-
-  it("never touches a local run in progress or re-records the same CI job", () => {
-    const running = decideRecords(
-      [outcome("harden", true)],
-      ctx({ harden: rec({ result: "running" }) }, [view("harden", "in-progress")], "A", "A"),
-    );
-    expect(running[0]?.record).toBe(false);
-    const job = passSnapshot().jobs.find((j) => j.job.name === "gds") as CiJob;
-    const same = decideRecords(
-      [outcome("harden", true)],
-      ctx(
-        { harden: rec({ source: "ci", evidence: { jobId: job.job.id } }) },
-        [view("harden", "passed")],
-        "A",
-        "A",
-      ),
-    );
-    expect(same[0]?.reason).toBe("already recorded");
+    expect(same?.record).toBe(false);
+    expect(same?.reason).toBe("already recorded");
   });
 });
 

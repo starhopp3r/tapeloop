@@ -57,7 +57,7 @@ Stop and ask, with the `question` tool, when a test fails for a reason the spec 
 
 ## Review
 
-Load the design-review skill (`skill:design-review`) with the base commit from Start. Fix every violation it reports; for each judgement call, fix it or say why not. Re-run the tools the fixes affect.
+Load the design-review skill (`skill:design-review`) with the base commit from Start; it hands the review to a reviewer sub-agent with a fresh context. Fix every violation it reports here; for each judgement call, fix it or say why not. Re-run the tools the fixes affect.
 
 ## Commit
 

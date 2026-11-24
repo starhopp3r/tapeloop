@@ -89,6 +89,16 @@ The agent runs Tiny Tapeout's local flow through tools, as https://tinytapeout.c
 
 On macOS, TapeLoop needs Homebrew's `cairo` (`brew install libpng qhull cairo`, from the guide) and a running Docker; with Colima, the project must be under your home directory.
 
+## The terminal UI
+
+ADR 0006 has the details.
+
+- **The banner** shows a wafer with one die per stage before submit (lit when passed, amber while running, red when failed), the TAPELOOP wordmark, and a card with the project, its progress and the next stage. It moves briefly at startup and while a tool works; `/tapeloop motion off` (or `TAPELOOP_MOTION=0`) keeps it still.
+- **Above the editor**, once work starts, a one-line header names the project, and the flow rail shows every stage: circles for design stages, diamonds for advisory ones, squares for setup ones; `◌` is stale and `◐` means local and CI disagree.
+- **The footer** shows the current stage, the last harden (utilisation, worst slack, DRC) or the last DRC and LVS for analog projects, CI, and the model and tokens.
+- **`/dash`** (or ctrl+alt+d) opens the dashboard; select a stage for its evidence from both sources. **`/pins`** edits pin labels and saves them to info.yaml, keeping its comments.
+- **Themes:** TapeLoop starts with `tapeloop-light/tapeloop-dark` unless you chose a theme in `/settings`. `NO_COLOR` turns TapeLoop's own colours off; `TAPELOOP_ASCII=1` draws everything in ASCII.
+
 ## GitHub Actions
 
 The template's own GitHub Actions are the final check before submission. TapeLoop reads them through the GitHub CLI (`gh`, logged in with `gh auth login`). ADR 0005 has the details.

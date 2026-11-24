@@ -29,6 +29,14 @@ The **Process** line of the settings file says `light` (the default) or `full`.
 - **Never ask about a problem the design plainly does not have**: what to do if a few registers do not fit a tile, how to meet timing for a counter far below the timing target.
 - **Ask** when the options lead to different chips the user would notice: the pinout, what a value means at the pins, the tile count and its cost, the 3.3 V supply, the run clock when it changes what the user sees.
 
+## Talking to a beginner
+
+Light process is for people new to chip design. The first time a reply uses a term such as DUT, timing target, synchroniser or tile, explain it in a few words in the same sentence ("the DUT, the module the testbench drives"). After that, use the term alone.
+
+## Commits and pushes
+
+TapeLoop's guard asks before every commit, listing the files it would take, and before every push. Skills do not ask separately: they commit or push and let the guard's dialog be the one confirmation.
+
 ## Agreed values are binding
 
 A value the user agreed, or accepted in a bundle of defaults, is written exactly as agreed everywhere it appears: `docs/spec.md`, `info.yaml`, `docs/info.md`, the RTL and the tests. A 1 MHz run clock is `clock_hz: 1000000`, never a different number that seems more useful. To change an agreed value, or to write a different one anywhere, ask first with the `question` tool and say why.

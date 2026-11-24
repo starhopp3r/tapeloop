@@ -19,7 +19,7 @@ This skill owns the **spec stage**. Its evidence is `docs/spec.md` with every se
 
 1. Call `tt_status`: the template, kind (digital or analog), PDK, tile size, and the spec stage's status. If the spec stage is in progress, its reasons name the missing sections.
 2. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. In full process read the glossary and the ADRs, use the glossary's terms throughout and respect the ADRs.
-3. Read any existing `docs/spec.md`.
+3. Read any existing `docs/spec.md`. In light process `/grill-with-docs` leaves a draft with only "Decisions and assumptions": those lines are what the conversation agreed. Keep them, and complete the spec around them.
 4. Read the project's real files, not your memory of the template: `info.yaml` (pinout, `clock_hz`, `tiles` and the comment listing valid sizes), the top module in `src/` (the fixed port list), and on digital templates `src/config.json` (the harden's timing target, `CLOCK_PERIOD`) and `test/` (how the template's cocotb tests are set up). On analog projects, also `xschem/`, `sim/` and `mag/` if they exist.
 
 ## 2. Fill the gaps

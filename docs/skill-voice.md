@@ -17,10 +17,13 @@ The agent-facing statement of these rules is `packages/tapeloop-pack/skills/setu
 - **Ask** only where the options lead to different chips the user would notice: the pinout, what a value means at the pins, the tile count, the 3.3 V supply, the run clock when it changes what the user sees.
 - **Decide**, with a one-line reason recorded as an assumption, what a beginner cannot judge and any sensible answer handles: input synchronisers, multi-bit crossings, reset style, debouncing, the test DUT of a simple design.
 - **Never ask** about a problem the design plainly does not have.
-- **Always ask** before a commit, a push, a harden, or writing a value different from one the user agreed. Agreed values are written exactly as agreed in every file.
+- **Always ask** before a harden, or before writing a value different from one the user agreed. Agreed values are written exactly as agreed in every file.
+- **Commits and pushes are confirmed by the guard**, whose dialog lists the files a commit would take. A skill commits or pushes and lets that dialog be the one confirmation; it never asks first with the `question` tool, so the user sees one dialog, not two (ADR 0007, Amendments).
 - Ask through the `question` tool, recommended option first; batch what can be asked together into one call.
 
 ## Vocabulary
+
+**Explain a term the first time the user sees it.** Light process is aimed at beginners, so text shown to the user explains a term such as DUT, timing target, synchroniser or tile in a few words the first time it appears ("the DUT, the module the testbench drives"), then uses it alone. Skills tell the agent to do this through SETTINGS.md ("Talking to a beginner"); a skill's own text, read only by the agent, need not.
 
 Use the words a chip designer already uses: module, interface, port, testbench, DUT, wrapper, core, hierarchy, feature, spec, ticket, harden, lint, gate-level test, base commit. Software process terms are replaced. **(checked)**: no skill uses a term in the left column, outside its frontmatter metadata.
 

@@ -196,7 +196,7 @@ describe("tt_harden through the extension", () => {
     expect(r.details).toMatchObject({ tool: "tt_harden", status: "passed", stage: "harden" });
     expect(updates.length).toBeGreaterThan(0);
     expect(updates.every((u) => u.details.status === "running")).toBe(true);
-    const rec = readState(root).state.stages.harden;
+    const rec = readState(root).state.stages.harden?.local;
     expect(rec).toMatchObject({
       result: "passed",
       source: "local",
@@ -233,7 +233,7 @@ describe("tt_harden through the extension", () => {
       .get("tt_harden")
       ?.execute("1", {}, ctl.signal, undefined, printCtx(root))) as Result;
     expect(r.details.status).toBe("cancelled");
-    expect(readState(root).state.stages.harden).toMatchObject({
+    expect(readState(root).state.stages.harden?.local).toMatchObject({
       result: "failed",
       evidence: { summary: "cancelled" },
     });
@@ -325,7 +325,7 @@ describe("setup before a tool runs", () => {
       "make -B",
     ]);
     expect(r.details).toMatchObject({ status: "passed", stage: "rtl-test" });
-    expect(readState(root).state.stages["rtl-test"]?.result).toBe("passed");
+    expect(readState(root).state.stages["rtl-test"]?.local?.result).toBe("passed");
   });
 
   it("blocks tools of the other kind and projects for another PDK", async () => {
@@ -352,7 +352,7 @@ describe("tt_analog_check through the extension", () => {
     expect(r.details.stage).toBe("export");
     expect(r.details.status).toBe("failed"); // a new project has no gds/ or lef/
     expect(r.content[0]?.text).toContain("gds/tt_um_octocat_adder.gds is missing.");
-    expect(readState(root).state.stages.export?.result).toBe("failed");
+    expect(readState(root).state.stages.export?.local?.result).toBe("failed");
   });
 });
 

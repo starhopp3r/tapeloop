@@ -411,7 +411,9 @@ describe("recording", () => {
     const id = detect(dir);
     startStage(id, "harden", { command: "tt_tool.py --harden" });
     const { state } = readState(dir);
-    (state.stages.harden as { evidence: { pid?: number } }).evidence.pid = dead;
+    const running = state.stages.harden?.local;
+    if (!running) throw new Error("no local harden run");
+    running.evidence.pid = dead;
     writeState(dir, state);
     expect(stage(dir, "harden")).toMatchObject({
       status: "failed",
@@ -588,5 +590,100 @@ describe("formatProjectStatus", () => {
 
   it("says plainly when the directory is not a project", () => {
     expect(formatProjectStatus(status(tmp.path))).toMatch(/^Not a Tiny Tapeout project: /);
+  });
+});
+
+describe("evidence per source", () => {
+  /** A created sky project and a way to record a result as of the current files. */
+  function proj() {
+    const dir = createdFixture("sky", tmp.path);
+    const rec = (stageId: string, source: "local" | "ci", passed: boolean, summary?: string) =>
+      recordStage(detect(dir), stageId, source, { passed, ...(summary ? { summary } : {}) });
+    return { dir, rec };
+  }
+
+  it("keeps a local and a CI result side by side", () => {
+    const { dir, rec } = proj();
+    rec("harden", "local", true);
+    rec("harden", "ci", true);
+    const s = readState(dir).state.stages.harden;
+    expect(s?.local?.source).toBe("local");
+    expect(s?.ci?.source).toBe("ci");
+    expect(stage(dir, "harden")).toMatchObject({ status: "passed" });
+    expect(Object.keys(stage(dir, "harden").sources)).toEqual(["local", "ci"]);
+  });
+
+  it("fails a stage when either current result failed, and shows a disagreement", () => {
+    const { dir, rec } = proj();
+    rec("harden", "local", true);
+    rec("harden", "ci", false, "gds failed in CI");
+    const h = stage(dir, "harden");
+    expect(h.status).toBe("failed");
+    expect(h.disagreement).toEqual({
+      passed: "local",
+      failed: "ci",
+      message: "the local run passed but CI failed on the same inputs",
+    });
+    expect(h.reasons).toEqual([
+      "the local run passed but CI failed on the same inputs",
+      "gds failed in CI",
+    ]);
+    expect(h.evidence).toMatchObject({ kind: "ci", result: "failed" });
+    // The other way round reads the same: a pass never hides a failure.
+    rec("harden", "local", false, "local harden failed");
+    rec("harden", "ci", true);
+    expect(stage(dir, "harden").disagreement?.failed).toBe("local");
+    expect(stage(dir, "harden").status).toBe("failed");
+  });
+
+  it("counts only results on the current inputs", () => {
+    const { dir, rec } = proj();
+    rec("harden", "ci", false, "old CI failure");
+    append(dir, "src/project.v", "// edit\n");
+    rec("harden", "local", true);
+    const h = stage(dir, "harden");
+    expect(h.status).toBe("passed");
+    expect(h.disagreement).toBeUndefined();
+    expect(h.sources.ci?.status).toBe("stale");
+    expect(formatProjectStatus(status(dir))).toMatch(/harden +passed +local: .*; CI .*\[stale\]/);
+  });
+
+  it("is stale only when every result is, and says what the newest was", () => {
+    const { dir, rec } = proj();
+    rec("harden", "local", true);
+    rec("harden", "ci", false, "CI failed");
+    append(dir, "src/project.v", "// edit\n");
+    const h = stage(dir, "harden");
+    expect(h.status).toBe("stale");
+    expect(h.was).toBe("failed");
+    expect(h.reasons).toEqual(["src/project.v changed"]);
+  });
+
+  it("measures `after` against the dependant's own source", () => {
+    const { dir, rec } = proj();
+    rec("harden", "local", true);
+    rec("gl-test", "local", true);
+    expect(stage(dir, "gl-test").status).toBe("passed");
+    // A CI harden does not invalidate the local gate-level test, which used the local netlist.
+    rec("harden", "ci", true);
+    expect(stage(dir, "gl-test").status).toBe("passed");
+    // A new local harden does.
+    rec("harden", "local", true);
+    expect(stage(dir, "gl-test")).toMatchObject({
+      status: "stale",
+      reasons: ["harden has a newer result"],
+    });
+  });
+
+  it("reads a version 1 state.json, one result per stage, into its source slot", () => {
+    const { dir, rec } = proj();
+    rec("harden", "ci", true);
+    const v2 = readState(dir).state;
+    const v1 = { schemaVersion: 1, stages: { harden: v2.stages.harden?.ci } };
+    write(dir, STATE_FILE, JSON.stringify(v1));
+    expect(readState(dir).state.stages.harden?.ci?.id).toBe(v2.stages.harden?.ci?.id);
+    expect(stage(dir, "harden").status).toBe("passed");
+    rec("harden", "local", true);
+    expect(JSON.parse(readFileSync(join(dir, STATE_FILE), "utf8")).schemaVersion).toBe(2);
   });
 });

@@ -1,14 +1,16 @@
 /**
  * Stage status and evidence (docs/adr/0003-project-model.md).
  *
- * `.tapeloop/state.json` holds the latest recorded result of each "run" stage: who produced it (a
- * local run or the template's CI), the evidence (command, exit code, log, CI run URL, commit), and
- * a fingerprint of the stage's inputs when the result was produced. Status is derived on every
+ * `.tapeloop/state.json` holds, for each "run" stage, the latest result from each source: a local
+ * run and the template's CI. Each carries its evidence (command, exit code, log, CI run URL,
+ * commit) and a fingerprint of the stage's inputs when it was produced. Status is derived on every
  * read:
  *
  * - "check" stages are evaluated from the files by TapeLoop's built-in check;
- * - "run" stages show their recorded result, or "stale" once an input or an `after` stage has
- *   changed since;
+ * - "run" stages look at the results whose inputs are still current. The stage passes only when
+ *   none of them failed, so a pass from one source never hides a failure from the other; when the
+ *   two sources disagree on the same inputs the stage says so. With no current result it is
+ *   "stale" once an input or an `after` stage has changed;
  * - "submit" is never passed: TapeLoop reports readiness and the user submits on the website.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -63,10 +65,31 @@ export interface StageRecord {
   evidence: Evidence;
 }
 
+export type EvidenceSource = "local" | "ci";
+export const EVIDENCE_SOURCES: readonly EvidenceSource[] = ["local", "ci"];
+
+/** A stage's latest result from each source. */
+export type StageEvidence = Partial<Record<EvidenceSource, StageRecord>>;
+
 export interface ProjectState {
-  schemaVersion: 1;
-  /** Latest result per stage id. */
-  stages: Record<string, StageRecord>;
+  schemaVersion: 2;
+  /** Latest result per stage id and source. */
+  stages: Record<string, StageEvidence>;
+}
+
+/** One source's latest result, judged against the inputs now. */
+export interface SourceView {
+  record: StageRecord;
+  status: "passed" | "failed" | "stale" | "in-progress";
+  /** Why it is stale or failed. */
+  reasons: string[];
+}
+
+/** Two sources that disagree on the same, current inputs. */
+export interface Disagreement {
+  passed: EvidenceSource;
+  failed: EvidenceSource;
+  message: string;
 }
 
 export interface StageView {
@@ -83,8 +106,15 @@ export interface StageView {
   status: StageStatus;
   /** For "stale": what the result was before its inputs changed. */
   was?: "passed" | "failed";
-  /** "check": the built-in check's evidence; "run": the recorded result. */
-  evidence?: { kind: "check"; what: string } | ({ kind: "local" | "ci" } & StageRecord);
+  /**
+   * "check": the built-in check's evidence; "run": the result that decides the status (a failed
+   * one when any current result failed, else the newest current one, else the newest stale one).
+   */
+  evidence?: { kind: "check"; what: string } | ({ kind: EvidenceSource } & StageRecord);
+  /** "run": each source's latest result and how it stands. */
+  sources: Partial<Record<EvidenceSource, SourceView>>;
+  /** "run": set when local and CI results on the current inputs disagree; the stage is failed. */
+  disagreement?: Disagreement;
   /** Why the stage is stale, failed or not passed: short phrases. */
   reasons: string[];
   /** Advice from the stage's built-in check that does not set its status. */
@@ -124,7 +154,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function emptyState(): ProjectState {
-  return { schemaVersion: 1, stages: {} };
+  return { schemaVersion: 2, stages: {} };
+}
+
+function validRecord(rec: unknown): rec is StageRecord {
+  return (
+    isRecord(rec) &&
+    typeof rec.id === "string" &&
+    typeof rec.stage === "string" &&
+    (rec.result === "running" || rec.result === "passed" || rec.result === "failed") &&
+    (rec.source === "local" || rec.source === "ci") &&
+    isRecord(rec.inputs) &&
+    isRecord(rec.inputs.files) &&
+    isRecord(rec.inputs.fields) &&
+    isRecord(rec.inputs.after)
+  );
 }
 
 /** Reads state.json. A missing file is an empty state; an unusable one is too, with a note. */
@@ -133,25 +177,23 @@ export function readState(root: string): { state: ProjectState; note?: string } 
   if (!existsSync(path)) return { state: emptyState() };
   try {
     const json: unknown = JSON.parse(readFileSync(path, "utf8"));
-    if (!isRecord(json) || json.schemaVersion !== 1 || !isRecord(json.stages)) {
+    if (
+      !isRecord(json) ||
+      (json.schemaVersion !== 1 && json.schemaVersion !== 2) ||
+      !isRecord(json.stages)
+    ) {
       throw new Error("unknown format");
     }
-    const stages: Record<string, StageRecord> = {};
-    for (const [id, rec] of Object.entries(json.stages)) {
-      if (
-        isRecord(rec) &&
-        typeof rec.id === "string" &&
-        (rec.result === "running" || rec.result === "passed" || rec.result === "failed") &&
-        (rec.source === "local" || rec.source === "ci") &&
-        isRecord(rec.inputs) &&
-        isRecord(rec.inputs.files) &&
-        isRecord(rec.inputs.fields) &&
-        isRecord(rec.inputs.after)
-      ) {
-        stages[id] = rec as unknown as StageRecord;
+    const stages: Record<string, StageEvidence> = {};
+    for (const [id, entry] of Object.entries(json.stages)) {
+      // Version 1 held one result per stage; it becomes that result's source slot.
+      const records =
+        json.schemaVersion === 1 ? [entry] : isRecord(entry) ? Object.values(entry) : [];
+      for (const rec of records) {
+        if (validRecord(rec) && rec.stage === id) stages[id] = { ...stages[id], [rec.source]: rec };
       }
     }
-    return { state: { schemaVersion: 1, stages } };
+    return { state: { schemaVersion: 2, stages } };
   } catch (err) {
     return {
       state: emptyState(),
@@ -181,15 +223,25 @@ function limit(items: string[], max = 3): string[] {
 
 interface Evaluated {
   view: StageView;
-  identity: string;
+  /** The identity a dependant from `source` records (see identityOf). */
+  identity: (source: EvidenceSource) => string;
 }
 
 /**
- * A stage's identity, which its dependants record: the id of its latest result for a "run" stage,
- * a digest of its inputs for a "check" stage.
+ * A stage's identity, which its dependants record: for a "run" stage the id of its latest result
+ * from the dependant's own source (a local gate-level test builds on the local harden), else from
+ * the other source; for a "check" stage a digest of its inputs.
  */
-function identityOf(stage: TemplateStage, rec: StageRecord | undefined, fp: Fingerprinter): string {
-  if (stage.mode === "run") return rec?.id ?? "none";
+function identityOf(
+  stage: TemplateStage,
+  entry: StageEvidence | undefined,
+  fp: Fingerprinter,
+  source: EvidenceSource,
+): string {
+  if (stage.mode === "run") {
+    const other: EvidenceSource = source === "local" ? "ci" : "local";
+    return (entry?.[source] ?? entry?.[other])?.id ?? "none";
+  }
   return digest(fp.fingerprint(stage.inputs));
 }
 
@@ -234,6 +286,7 @@ export function projectStatus(
       local: stage.local,
       ci: stage.ci,
       status: "not-started",
+      sources: {},
       reasons: [],
       hints: [],
     };
@@ -257,7 +310,7 @@ export function projectStatus(
     const check: CheckResult | undefined = stage.check
       ? runCheck(stage.check, { ...checkCtx, inputs: stage.inputs })
       : undefined;
-    const rec = read.state.stages[stage.id];
+    const entry = read.state.stages[stage.id];
     if (stage.mode === "check" && check) {
       view.status = check.status;
       view.evidence = { kind: "check", what: check.evidence };
@@ -265,49 +318,107 @@ export function projectStatus(
       else view.reasons = check.problems;
     } else {
       if (check && check.status !== "passed") view.hints = check.problems;
-      evaluateRun(stage, rec, view, fp, done);
+      evaluateRun(stage, entry, view, fp, done);
     }
-    done.set(stage.id, { view, identity: identityOf(stage, rec, fp) });
+    const checkIdentity = stage.mode === "run" ? undefined : identityOf(stage, entry, fp, "local");
+    done.set(stage.id, {
+      view,
+      identity: (source) => checkIdentity ?? identityOf(stage, entry, fp, source),
+    });
     stages.push(view);
   }
   return { identity, ...withProject, stages, ...(readiness ? { readiness } : {}), notes };
 }
 
+/** Judges one source's result against the inputs now. */
+function evaluateRecord(
+  stage: TemplateStage,
+  rec: StageRecord,
+  now: InputFingerprint,
+  done: Map<string, Evaluated>,
+): SourceView {
+  if (rec.result === "running") {
+    return alive(rec.evidence.pid)
+      ? { record: rec, status: "in-progress", reasons: [] }
+      : {
+          record: rec,
+          status: "failed",
+          reasons: ["The run was interrupted: its process is gone."],
+        };
+  }
+  const changes = fingerprintChanges(rec.inputs, now);
+  for (const dep of stage.after) {
+    const d = done.get(dep);
+    if (!d) continue;
+    if (d.identity(rec.source) !== rec.inputs.after[dep]) changes.push(`${dep} has a newer result`);
+    else if (d.view.status !== "passed")
+      changes.push(`${dep} is ${d.view.status.replace("-", " ")}`);
+  }
+  if (changes.length > 0) return { record: rec, status: "stale", reasons: limit(changes) };
+  return {
+    record: rec,
+    status: rec.result,
+    reasons: rec.result === "failed" && rec.evidence.summary ? [rec.evidence.summary] : [],
+  };
+}
+
+const finished = (r: StageRecord) => r.finishedAt ?? r.startedAt;
+const newest = (views: SourceView[]): SourceView =>
+  views.reduce((a, b) => (finished(b.record) > finished(a.record) ? b : a));
+
 function evaluateRun(
   stage: TemplateStage,
-  rec: StageRecord | undefined,
+  entry: StageEvidence | undefined,
   view: StageView,
   fp: Fingerprinter,
   done: Map<string, Evaluated>,
 ): void {
-  if (!rec) return;
-  view.evidence = { kind: rec.source, ...rec };
-  if (rec.result === "running") {
-    if (alive(rec.evidence.pid)) {
-      view.status = "in-progress";
+  if (!entry || EVIDENCE_SOURCES.every((s) => !entry[s])) return;
+  const now = fp.fingerprint(stage.inputs);
+  for (const source of EVIDENCE_SOURCES) {
+    const rec = entry[source];
+    if (rec) view.sources[source] = evaluateRecord(stage, rec, now, done);
+  }
+  const all = EVIDENCE_SOURCES.flatMap((s) => (view.sources[s] ? [view.sources[s]] : []));
+  const show = (sv: SourceView) => {
+    view.evidence = { kind: sv.record.source, ...sv.record };
+  };
+  const running = all.find((sv) => sv.status === "in-progress");
+  if (running) {
+    view.status = "in-progress";
+    show(running);
+    return;
+  }
+  const current = all.filter((sv) => sv.status === "passed" || sv.status === "failed");
+  if (current.length > 0) {
+    const failed = current.filter((sv) => sv.status === "failed");
+    const passed = current.filter((sv) => sv.status === "passed");
+    if (failed.length === 0) {
+      view.status = "passed";
+      show(newest(passed));
       return;
     }
     view.status = "failed";
-    view.reasons = ["The run was interrupted: its process is gone."];
-    return;
-  }
-  const changes = fingerprintChanges(rec.inputs, fp.fingerprint(stage.inputs));
-  for (const dep of stage.after) {
-    const now = done.get(dep);
-    if (!now) continue;
-    if (now.identity !== rec.inputs.after[dep]) changes.push(`${dep} has a newer result`);
-    else if (now.view.status !== "passed") {
-      changes.push(`${dep} is ${now.view.status.replace("-", " ")}`);
+    show(failed[0] as SourceView);
+    view.reasons = failed.flatMap((sv) => sv.reasons);
+    const p = passed[0];
+    const f = failed[0] as SourceView;
+    if (p) {
+      const name = (s: EvidenceSource) => (s === "ci" ? "CI" : "the local run");
+      view.disagreement = {
+        passed: p.record.source,
+        failed: f.record.source,
+        message: `${name(p.record.source)} passed but ${name(f.record.source)} failed on the same inputs`,
+      };
+      view.reasons.unshift(view.disagreement.message);
     }
-  }
-  if (changes.length > 0) {
-    view.status = "stale";
-    view.was = rec.result;
-    view.reasons = limit(changes);
     return;
   }
-  view.status = rec.result;
-  if (rec.result === "failed" && rec.evidence.summary) view.reasons = [rec.evidence.summary];
+  const latest = newest(all);
+  view.status = "stale";
+  view.was = latest.record.result === "running" ? "failed" : latest.record.result;
+  view.reasons = latest.reasons;
+  show(latest);
 }
 
 /** Thrown when a result cannot be recorded; the message says why. */
@@ -359,6 +470,7 @@ function newRecordId(now: Date): string {
 function currentInputs(
   identity: ProjectIdentity,
   stage: TemplateStage,
+  source: EvidenceSource,
   override?: InputFingerprint,
 ): RecordedInputs {
   const fp = new Fingerprinter(identity.root);
@@ -366,7 +478,7 @@ function currentInputs(
   const { state } = readState(identity.root);
   for (const dep of stage.after) {
     const depStage = identity.template?.stages.find((s) => s.id === dep);
-    if (depStage) after[dep] = identityOf(depStage, state.stages[dep], fp);
+    if (depStage) after[dep] = identityOf(depStage, state.stages[dep], fp, source);
   }
   return { ...(override ?? fp.fingerprint(stage.inputs)), after };
 }
@@ -380,7 +492,7 @@ function requireTemplate(identity: ProjectIdentity): Template {
 
 function save(identity: ProjectIdentity, record: StageRecord): StageRecord {
   const { state } = readState(identity.root);
-  state.stages[record.stage] = record;
+  state.stages[record.stage] = { ...state.stages[record.stage], [record.source]: record };
   writeState(identity.root, state);
   return record;
 }
@@ -400,7 +512,7 @@ export function startStage(
     source: "local",
     result: "running",
     startedAt: now.toISOString(),
-    inputs: currentInputs(identity, stage, options.inputs),
+    inputs: currentInputs(identity, stage, "local", options.inputs),
     evidence: { pid: process.pid, ...evidence },
   });
 }
@@ -415,7 +527,7 @@ export function finishStage(
 ): StageRecord {
   requireTemplate(identity);
   const { state } = readState(identity.root);
-  const rec = state.stages[stageId];
+  const rec = state.stages[stageId]?.local;
   if (!rec || rec.id !== runId || rec.result !== "running") {
     throw new StageError(`${stageId} has no run ${runId} in progress.`);
   }
@@ -452,7 +564,7 @@ export function recordStage(
     result: passed ? "passed" : "failed",
     startedAt: options.times?.startedAt ?? now.toISOString(),
     finishedAt: options.times?.finishedAt ?? now.toISOString(),
-    inputs: currentInputs(identity, stage, options.inputs),
+    inputs: currentInputs(identity, stage, source, options.inputs),
     evidence,
   });
 }

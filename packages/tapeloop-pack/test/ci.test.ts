@@ -254,7 +254,7 @@ describe("tt_ci_status", () => {
       "viewer",
     ]);
     const state = readState(p.dir).state.stages;
-    expect(state.precheck).toMatchObject({
+    expect(state.precheck?.ci).toMatchObject({
       source: "ci",
       result: "passed",
       evidence: {
@@ -266,15 +266,17 @@ describe("tt_ci_status", () => {
       },
     });
     // The job's own times (jobs/45304198237-1.json), not the time TapeLoop read them.
-    expect(state.precheck?.startedAt).toBe("2026-11-24T01:23:26Z");
-    expect(state.precheck?.finishedAt).toBe("2026-11-24T01:24:53Z");
+    expect(state.precheck?.ci?.startedAt).toBe("2026-11-24T01:23:26Z");
+    expect(state.precheck?.ci?.finishedAt).toBe("2026-11-24T01:24:53Z");
     expect(seen.filter((e) => e.reason === "recorded").map((e) => e.stage)).toEqual(
       r.details.recorded,
     );
-    // Asking again records nothing new.
+    // Asking again records nothing new, and announces nothing.
+    const events = seen.length;
     const again = await call(tools, "tt_ci_status", {}, printCtx(p.dir));
     expect(again.details.recorded).toEqual([]);
     expect(textOf(again)).toMatch(/already recorded/);
+    expect(seen.length).toBe(events);
   });
 
   it("flags a local harden that passed where CI's gds job failed on the same commit", async () => {
@@ -282,7 +284,7 @@ describe("tt_ci_status", () => {
     const identity = detectProject(p.dir, loadTemplates());
     recordStage(identity, "harden", "local", { passed: true, summary: "local harden passed" });
     const { run } = ghFor(p.head, runsBody("scratch/runs/09f94da.json"));
-    const { tools } = setup({ run });
+    const { tools, deps } = setup({ run });
     const out = textOf(await call(tools, "tt_ci_status", {}, printCtx(p.dir)));
     expect(out).toMatch(
       /Local and CI disagree:\n {2}harden: the local run passed but CI's gds job failed on the same inputs/,
@@ -290,9 +292,15 @@ describe("tt_ci_status", () => {
     expect(out).toMatch(
       /harden +gds\.yaml gds failed in CI: Error loading .*info\.yaml: Project title cannot be empty/,
     );
-    expect(readState(p.dir).state.stages.harden).toMatchObject({ source: "ci", result: "failed" });
-    expect(readState(p.dir).state.stages.harden?.evidence.summary).toMatch(
-      /the local run passed on the same inputs/,
+    // Both results are kept; the failure is not hidden by the local pass.
+    expect(readState(p.dir).state.stages.harden?.local).toMatchObject({ result: "passed" });
+    expect(readState(p.dir).state.stages.harden?.ci).toMatchObject({ result: "failed" });
+    const harden = deps.model.status(p.dir).stages.find((s) => s.id === "harden");
+    expect(harden?.status).toBe("failed");
+    expect(harden?.disagreement).toMatchObject({ passed: "local", failed: "ci" });
+    expect(harden?.reasons[0]).toBe("the local run passed but CI failed on the same inputs");
+    expect(deps.model.summary(p.dir)).toMatch(
+      /harden +failed +the local run passed but CI failed on the same inputs; gds\.yaml gds failed in CI/,
     );
   });
 
@@ -312,7 +320,7 @@ describe("tt_ci_status", () => {
     );
     expect(out).toMatch(/TapeLoop can start a fresh run of the gds workflow\. It asks first/);
     expect(r.details.viewer).toEqual([{ cause: "missing-artifact", offers: ["fresh-run"] }]);
-    expect(readState(p.dir).state.stages.viewer).toMatchObject({ source: "ci", result: "failed" });
+    expect(readState(p.dir).state.stages.viewer?.ci).toMatchObject({ result: "failed" });
   });
 
   it("says a commit with no runs has not been pushed", async () => {
@@ -577,7 +585,7 @@ describe("/ship", () => {
     expect(msgs.at(-1)).toMatch(
       /^CI for [\s\S]*By stage:[\s\S]*precheck +gds\.yaml precheck passed in CI/,
     );
-    expect(readState(p.dir).state.stages.viewer?.source).toBe("ci");
+    expect(readState(p.dir).state.stages.viewer?.ci?.result).toBe("passed");
   });
 
   it("watches without pushing when there is nothing new", async () => {

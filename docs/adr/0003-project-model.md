@@ -204,3 +204,33 @@ Decided with the CI checks in ADR 0005.
 - **Where a stage's CI job is stated.** `data/templates.json` now maps each workflow job to the stages it proves (`workflows[].jobs[].stages`), and a stage's `ci` is derived from that map instead of being written on the stage. The analog `precheck` job proves both precheck and drc; the drc mapping lists the precheck checks whose failure fails drc. The tables above still show each stage's job.
 - **CI records** carry the inputs of the commit the job ran on, not the working tree's, and the job's own start and finish times. Their evidence adds GitHub's `runId`, `attempt` and `jobId`. The rules for when a CI result replaces an existing one are in ADR 0005.
 - **`.tapeloop/ci/`** holds CI logs, artifacts and the viewer recovery record. New projects' `.tapeloop/.gitignore` lists it; the directory also writes its own `.gitignore`.
+
+### 2026-11-24: evidence per source
+
+Decided by the project owner after ADR 0005, before the UI session builds on the model.
+
+**What changed.** `.tapeloop/state.json` held one result per stage, so a CI result and a local result for the same stage replaced each other: a local pass recorded after a CI failure hid the failure. It now holds, per stage, the latest result from each source:
+
+```json
+{ "schemaVersion": 2, "stages": { "harden": { "local": { … }, "ci": { … } } } }
+```
+
+A version 1 file is read as each result in its source's slot and written back as version 2 on the next record.
+
+**How a run stage's status is derived.** Each source's result is judged on its own: in progress, failed (or interrupted), passed, or stale (its inputs, or an `after` stage, changed since). Then:
+
+| Results | Stage status |
+|---|---|
+| any in progress | in progress |
+| at least one current, and any current one failed | failed |
+| at least one current, none failed | passed |
+| none current | stale, and "was" the newest one's result |
+
+So a pass from one source never hides a failure from the other. When local and CI results are both current, which means both ran on the stage's current inputs, and one passed while the other failed, the stage is failed and carries a `disagreement` ("the local run passed but CI failed on the same inputs"), which leads its line in `tt_status`. A result on older inputs does not count, so a CI failure from an earlier commit does not fail a stage whose current local run passed; `tt_status` still lists it, marked stale.
+
+**`after` per source.** A dependant records, and is judged against, the identity of the `after` stage's result from its own source, falling back to the other source's when its own has none. A local gate-level test therefore builds on the local harden: a new CI harden does not make it stale, and a new local harden does.
+
+**Views.** Each `StageView` gains `sources` (each source's result and how it stands) and, when set, `disagreement`. `evidence` is the deciding result: a failed one when any current result failed, else the newest current one, else the newest stale one.
+
+**Consequences.** CI never overwrites a local result, and the reverse holds too, so ADR 0005's record rules only choose between CI results (see its amendment). Clearing a disagreement takes a new result from either source: a new local run, or a new CI run.
+

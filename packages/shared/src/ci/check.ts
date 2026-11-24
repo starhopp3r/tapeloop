@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { ProjectIdentity } from "../project/detect.js";
 import { commitSource, type FileSource, Fingerprinter } from "../project/fingerprint.js";
 import type { Runner } from "../project/run.js";
-import { projectStatus, readState, type StageView } from "../project/state.js";
+import { readState, type StageView } from "../project/state.js";
 import type { Template } from "../templates.js";
 import type { Disagreement, JobVerdict, RecordDecision } from "./evidence.js";
 import { decideRecords, verdicts } from "./evidence.js";
@@ -262,12 +262,10 @@ export function planEvidence(
   const atCommit = new Fingerprinter(identity.root, source);
   const working = new Fingerprinter(identity.root);
   const stage = (id: string) => template.stages.find((s) => s.id === id)?.inputs ?? [];
-  const status = projectStatus(identity);
   return {
     decisions: decideRecords(outcomes, {
       template,
       commit: reading.snapshot.commit,
-      views: status.stages,
       records: readState(identity.root).state.stages,
       workingInputs: (id) => working.fingerprint(stage(id)),
       commitInputs: (id) => atCommit.fingerprint(stage(id)),
@@ -278,9 +276,6 @@ export function planEvidence(
 /** The evidence fields and times a decision records. */
 export function evidenceOf(decision: RecordDecision, commit: string) {
   const { job, run, workflow } = decision.outcome.job;
-  const summary = decision.disagreement
-    ? `${decision.outcome.summary} (the local run ${decision.disagreement.local} on the same inputs)`
-    : decision.outcome.summary;
   return {
     outcome: {
       passed: decision.outcome.passed,
@@ -291,7 +286,7 @@ export function evidenceOf(decision: RecordDecision, commit: string) {
       runId: run.id,
       attempt: job.run_attempt,
       jobId: job.id,
-      summary,
+      summary: decision.outcome.summary,
     },
     options: {
       inputs: decision.inputs,

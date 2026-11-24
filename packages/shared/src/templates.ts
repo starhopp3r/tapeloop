@@ -125,6 +125,12 @@ export interface TemplateStage {
   advisory: boolean;
   /** What the user does to pass a setup stage, said exactly. Required for setup stages. */
   action?: string;
+  /**
+   * For the "spec-doc" check: the headings the design specification must have, each with text
+   * under it. A heading matches when it starts with the name, ignoring case ("Timing assumptions"
+   * matches "Timing"). The to-spec skill writes these sections (ADR 0008).
+   */
+  sections?: string[];
   /** For "submit": where the user submits. */
   url?: string;
 }
@@ -495,6 +501,19 @@ function parseStages(
     if (role === "setup" && action === undefined) {
       throw new Error(`${w} is a setup stage: it needs an action saying what to do`);
     }
+    let sections: string[] | undefined;
+    if (raw.sections !== undefined) {
+      const list = raw.sections;
+      if (
+        check !== "spec-doc" ||
+        !Array.isArray(list) ||
+        list.length === 0 ||
+        list.some((x) => typeof x !== "string" || x.trim() === "" || x.trim() !== x)
+      ) {
+        throw new Error(`${w}.sections must be a non-empty list of headings, on a spec-doc stage`);
+      }
+      sections = list as string[];
+    }
     const common = {
       id,
       label: str(raw, "label", w),
@@ -508,6 +527,7 @@ function parseStages(
       role: role as StageRole,
       advisory,
       ...(action === undefined ? {} : { action }),
+      ...(sections === undefined ? {} : { sections }),
     };
     if (mode === "submit") {
       if (local || ci !== null || check !== null || inputs.length > 0 || advisory) {

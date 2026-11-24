@@ -247,6 +247,7 @@
         "local": true,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
+        "sections": ["Pinout", "Interface", "Timing", "Tile budget", "Verification"],
         "after": [],
         "advisory": true
       },
@@ -618,6 +619,7 @@
         "local": true,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
+        "sections": ["Pinout", "Interface", "Timing", "Tile budget", "Verification"],
         "after": [],
         "advisory": true
       },
@@ -978,6 +980,7 @@
         "local": true,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
+        "sections": ["Pinout", "Interface", "Operating conditions", "Tile budget", "Verification"],
         "after": [],
         "advisory": true
       },
@@ -1344,6 +1347,7 @@
         "local": true,
         "check": "spec-doc",
         "inputs": ["docs/spec.md"],
+        "sections": ["Pinout", "Interface", "Timing", "Tile budget", "Verification"],
         "after": [],
         "advisory": true
       },

@@ -193,11 +193,62 @@ describe("check stages", () => {
     });
     write(dir, "docs/spec.md", "  \n");
     expect(stage(dir, "spec").status).toBe("not-started");
-    write(dir, "docs/spec.md", "# Adder\n\nAdds two 4-bit numbers.\n");
+  });
+
+  it("spec passes only when every required section has text (ADR 0008)", () => {
+    const dir = createdFixture("sky", tmp.path);
+    write(
+      dir,
+      "docs/spec.md",
+      "# Adder\n\nAdds two 4-bit numbers.\n\n## Pinout\n\n| ui[0] | a0 |\n\n## Timing\n",
+    );
+    expect(stage(dir, "spec")).toMatchObject({
+      status: "in-progress",
+      evidence: { kind: "check", what: "docs/spec.md" },
+      reasons: [
+        'docs/spec.md has no "Interface" section.',
+        'The "Timing" section of docs/spec.md is empty.',
+        'docs/spec.md has no "Tile budget" section.',
+        'docs/spec.md has no "Verification" section.',
+      ],
+    });
+    write(
+      dir,
+      "docs/spec.md",
+      [
+        "# Adder",
+        "## Pinout",
+        "| ui[0] | a0 |",
+        "## Interface",
+        "### Reset",
+        "rst_n low clears the sum.",
+        "## Timing assumptions",
+        "50 MHz.",
+        "## Tile budget",
+        "1x1.",
+        "```",
+        "## Verification plan",
+        "```",
+        "## Verification plan",
+        "cocotb: adds 3 and 4.",
+      ].join("\n"),
+    );
     expect(stage(dir, "spec")).toMatchObject({
       status: "passed",
       evidence: { kind: "check", what: "docs/spec.md" },
     });
+  });
+
+  it("spec on the analog template asks for operating conditions instead of timing", () => {
+    const dir = createdFixture("sky-analog", tmp.path);
+    write(
+      dir,
+      "docs/spec.md",
+      "## Pinout\nx\n## Interface\nx\n## Timing\nx\n## Tile budget\nx\n## Verification\nx\n",
+    );
+    expect(stage(dir, "spec").reasons).toEqual([
+      'docs/spec.md has no "Operating conditions" section.',
+    ]);
   });
 });
 

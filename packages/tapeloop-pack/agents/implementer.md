@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Builds one checklist item or ticket test-first in its own working copy, and commits there when the parent allows it.
-tools: read, bash, edit, write, grep, find, ls, tt_status, tt_lint, tt_test, tt_analog_sim
+tools: read, bash, edit, write, grep, find, ls, tt_status, tt_lint, tt_test, tt_wave, tt_analog_sim
 edits: true
 ---
 

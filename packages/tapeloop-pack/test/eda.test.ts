@@ -165,8 +165,10 @@ describe("tool registration", () => {
       "tt_harden",
       "tt_lint",
       "tt_render",
+      "tt_synth",
       "tt_test",
       "tt_view",
+      "tt_wave",
     ]);
     expect(f.commands.has("doctor")).toBe(true);
     for (const t of f.tools.values()) {
@@ -326,6 +328,28 @@ describe("setup before a tool runs", () => {
     ]);
     expect(r.details).toMatchObject({ status: "passed", stage: "rtl-test" });
     expect(readState(root).state.stages["rtl-test"]?.local?.result).toBe("passed");
+  });
+
+  it("records no stage for a run narrowed to named tests (ADR 0004, Amendments)", async () => {
+    const { f, root, deps } = setup("sky", { simulator: { mode: "local" } });
+    const results = readFileSync(join(FIX, "sky", "test", "rtl-results.xml"), "utf8");
+    const { exec, calls } = fakeExec(() => {
+      writeFileSync(join(root, "test", "results.xml"), results);
+      return { code: 0 };
+    });
+    deps.exec = exec;
+    const r = (await f.tools
+      .get("tt_test")
+      ?.execute("1", { tests: ["test_project"] }, undefined, undefined, printCtx(root))) as Result;
+    expect(r.details.status).toBe("passed");
+    expect(r.details.stage).toBeUndefined();
+    expect(calls[0]?.env.COCOTB_TESTCASE).toBe("[.]test_project");
+    expect(readState(root).state.stages["rtl-test"]).toBeUndefined();
+    await expect(
+      f.tools
+        .get("tt_test")
+        ?.execute("2", { tests: ["x;rm"] }, undefined, undefined, printCtx(root)),
+    ).rejects.toThrow(/Not a cocotb test function name: x;rm/);
   });
 
   it("blocks tools of the other kind and projects for another PDK", async () => {

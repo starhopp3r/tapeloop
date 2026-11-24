@@ -579,8 +579,234 @@ export async function lint(ctx: ToolContext): Promise<ToolResult<LintSummary>> {
   );
 }
 
+export interface SynthSummary {
+  passed: boolean;
+  /** The design synthesised: the top module. */
+  design?: string;
+  cells?: number;
+  /** Cell area in square micrometres, from Yosys's stat report. */
+  cellArea?: number;
+  sequentialArea?: number;
+  /** The most-used cells, most first. */
+  topCells: { cell: string; count: number }[];
+  /** info.yaml's tile size and its die area (LibreLane's DIE_AREA for this run). */
+  tiles?: string;
+  dieArea?: number;
+  /** The placer's target density, PL_TARGET_DENSITY_PCT in the run's configuration. */
+  targetDensityPct?: number;
+  /**
+   * Cell area against the die area of each tile size the template offers, from tt-support-tools'
+   * tech/<pdk>/tile_sizes.yaml in the project's tt/ checkout.
+   */
+  bySize: { tiles: string; dieArea: number; percent: number }[];
+  /** Where the stat report was kept. */
+  report?: string;
+  messages: CitedMessage[];
+}
+
+/** Yosys's stat.json: the design's totals and its cells by type. */
+export function parseYosysStat(
+  text: string,
+): Pick<SynthSummary, "design" | "cells" | "cellArea" | "sequentialArea" | "topCells"> {
+  const json = JSON.parse(text) as {
+    modules?: Record<string, unknown>;
+    design?: {
+      num_cells?: number;
+      area?: number;
+      sequential_area?: number;
+      num_cells_by_type?: Record<string, number>;
+    };
+  };
+  const d = json.design ?? {};
+  const design = Object.keys(json.modules ?? {})[0]?.replace(/^\\/, "");
+  const topCells = Object.entries(d.num_cells_by_type ?? {})
+    .map(([cell, count]) => ({ cell, count }))
+    .sort((a, b) => b.count - a.count || a.cell.localeCompare(b.cell))
+    .slice(0, 10);
+  return {
+    ...(design ? { design } : {}),
+    ...(typeof d.num_cells === "number" ? { cells: d.num_cells } : {}),
+    ...(typeof d.area === "number" ? { cellArea: d.area } : {}),
+    ...(typeof d.sequential_area === "number" ? { sequentialArea: d.sequential_area } : {}),
+    topCells,
+  };
+}
+
+/** tt-support-tools' tile_sizes.yaml: `1x1: "0 0 161.00 111.52"` per size, as die areas in um^2. */
+export function parseTileSizes(text: string): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const line of text.split("\n")) {
+    const m = /^\s*"?(\d+x\d+)"?\s*:\s*"?\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(line);
+    if (!m) continue;
+    const [x0, y0, x1, y1] = m.slice(2, 6).map(Number) as [number, number, number, number];
+    out.set(m[1] as string, (x1 - x0) * (y1 - y0));
+  }
+  return out;
+}
+
+/**
+ * tt_synth: synthesis only, to estimate area before choosing a tile size (ADR 0004, Amendments).
+ * TapeLoop runs LibreLane as tt_lint does, with `--to Yosys.Synthesis`, in `runs/synth/`, and reads
+ * Yosys's stat report. It records no stage: a harden adds buffers, clock tree and other cells.
+ */
+export async function synth(ctx: ToolContext): Promise<ToolResult<SynthSummary>> {
+  const steps: StepRecord[] = [];
+  const empty: SynthSummary = { passed: false, topCells: [], bySize: [], messages: [] };
+  const cfg = await step(
+    ctx,
+    steps,
+    "create-user-config",
+    "Create the LibreLane user config",
+    ttTool(ctx, "--create-user-config"),
+  );
+  if (cfg.code !== 0) {
+    const m = stepFailure(ctx, cfg, "--create-user-config");
+    return result(
+      ctx,
+      "tt_synth",
+      steps,
+      steps.at(-1),
+      false,
+      cfg.cancelled,
+      `synthesis did not run: ${m.message}`,
+      {
+        ...empty,
+        messages: [m],
+      },
+    );
+  }
+  mkdirSync(join(ctx.root, "runs", "synth"), { recursive: true });
+  const pdkRoot = ctx.env.pdkRoot;
+  const argv = [
+    ctx.env.python,
+    "-m",
+    "librelane",
+    "--pdk-root",
+    pdkRoot,
+    "--docker-no-tty",
+    "--dockerized",
+    "--pdk-root",
+    pdkRoot,
+    "--pdk",
+    ctx.env.pdk,
+    "--run-tag",
+    "synth",
+    "--force-run-dir",
+    "runs/synth",
+    "src/config_merged.json",
+    "--to",
+    "Yosys.Synthesis",
+  ];
+  const res = await step(ctx, steps, "synth", "Synthesis (LibreLane, Yosys)", argv, {
+    onLine: (line) => {
+      const s = consoleStep(line);
+      if (s) ctx.progress?.(`Synthesis: ${s}`);
+    },
+  });
+  const runDir = join(ctx.root, "runs", "synth");
+  const dirs = existsSync(runDir) ? readdirSync(runDir) : [];
+  const d = stepDir(dirs, "yosys-synthesis");
+  const kept = keepReports(
+    ctx.root,
+    ctx.run,
+    runDir,
+    d ? [`${d}/reports/stat.json`, `${d}/reports/stat.rpt`, `${d}/config.json`] : [],
+  );
+  const statRel = d ? kept.get(`${d}/reports/stat.json`) : undefined;
+  const configRel = d ? kept.get(`${d}/config.json`) : undefined;
+  const messages: CitedMessage[] = [];
+  if (res.code !== 0 || !statRel) {
+    messages.push(stepFailure(ctx, res, "synthesis"));
+    return result(
+      ctx,
+      "tt_synth",
+      steps,
+      steps.at(-1),
+      false,
+      res.cancelled,
+      `synthesis failed: ${messages[0]?.message ?? "no stat report"}`,
+      {
+        ...empty,
+        messages,
+      },
+    );
+  }
+  const stat = parseYosysStat(readFileSync(join(ctx.root, statRel), "utf8"));
+  const config = configRel
+    ? (JSON.parse(readFileSync(join(ctx.root, configRel), "utf8")) as Record<string, unknown>)
+    : {};
+  const die = Array.isArray(config.DIE_AREA) ? (config.DIE_AREA as number[]) : undefined;
+  const dieArea =
+    die && die.length === 4
+      ? ((die[2] ?? 0) - (die[0] ?? 0)) * ((die[3] ?? 0) - (die[1] ?? 0))
+      : undefined;
+  // The step's configuration does not carry PL_TARGET_DENSITY_PCT; the project's src/config.json does.
+  const projectConfig = (() => {
+    try {
+      return JSON.parse(readFileSync(join(ctx.root, "src", "config.json"), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    } catch {
+      return {};
+    }
+  })();
+  const densityValue = config.PL_TARGET_DENSITY_PCT ?? projectConfig.PL_TARGET_DENSITY_PCT;
+  const density = typeof densityValue === "number" ? densityValue : undefined;
+  const info = existsSync(join(ctx.root, "info.yaml"))
+    ? parseDocument(readFileSync(join(ctx.root, "info.yaml"), "utf8")).getIn(["project", "tiles"])
+    : undefined;
+  const sizesFile = join(ctx.root, "tt", "tech", ctx.env.pdk, "tile_sizes.yaml");
+  const sizes = existsSync(sizesFile) ? parseTileSizes(readFileSync(sizesFile, "utf8")) : new Map();
+  const area = stat.cellArea;
+  const bySize =
+    area === undefined
+      ? []
+      : ctx.template.tiles.allowed
+          .filter((t) => sizes.has(t))
+          .map((t) => {
+            const a = sizes.get(t) as number;
+            return { tiles: t, dieArea: round(a), percent: round((100 * area) / a) };
+          });
+  if (sizes.size === 0) {
+    messages.push({
+      message: `${projectPath(ctx.root, sizesFile)} was not found; only the current tile size is compared.`,
+    });
+  }
+  const summary: SynthSummary = {
+    passed: true,
+    ...stat,
+    ...(typeof info === "string" ? { tiles: info } : {}),
+    ...(dieArea !== undefined ? { dieArea: round(dieArea) } : {}),
+    ...(density !== undefined ? { targetDensityPct: density } : {}),
+    bySize,
+    report: statRel,
+    messages,
+  };
+  const pct =
+    area !== undefined && dieArea
+      ? ` (${round((100 * area) / dieArea)} % of the ${summary.tiles ?? "current"} die)`
+      : "";
+  return result(
+    ctx,
+    "tt_synth",
+    steps,
+    steps.at(-1),
+    true,
+    res.cancelled,
+    `synthesis passed: ${stat.cells ?? "?"} cells, ${area !== undefined ? round(area) : "?"} um^2 cell area${pct}`,
+    summary,
+  );
+}
+
 export interface TestSummary {
   stage: "rtl-test" | "gl-test";
+  /** Only these tests ran (tt_test `tests`); such a run is not stage evidence. */
+  only?: string[];
+  /** The waveform dump's format: FST as the template sets it, or VCD when asked for. */
+  waveFormat?: "fst" | "vcd";
+  /** A copy of the dump in the run directory, kept so a later run does not overwrite it. */
+  waveformKept?: string;
   passed: boolean;
   tests: number;
   failures: number;
@@ -609,6 +835,41 @@ export function testEnv(ctx: ToolContext): Record<string, string | undefined> {
   };
 }
 
+/** What a test run may narrow or change (ADR 0004, Amendments). */
+export interface TestOptions {
+  /** Run only these cocotb tests, by function name. */
+  tests?: readonly string[];
+  /** "vcd": dump VCD instead of the template's FST, so tt_wave can read it. */
+  waves?: "vcd";
+}
+
+/** A cocotb test name: a Python identifier, so it is safe where cocotb's makefile puts it. */
+const TEST_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** The names that are not test function names, for a refusal. */
+export function badTestNames(tests: readonly string[]): string[] {
+  return tests.filter((t) => !TEST_NAME.test(t));
+}
+
+/**
+ * cocotb's selection of the named tests. cocotb 2.0.1 and 2.1.0 (the templates' pins) turn each
+ * comma-separated COCOTB_TESTCASE entry into the regular expression `<entry>$`, searched in the
+ * test's full name `test.<name>` (`src/cocotb/regression.py`); `[.]` anchors it to the module's dot.
+ * COCOTB_TEST_FILTER, the newer variable, cannot carry alternatives: cocotb's Makefile.inc writes it
+ * unquoted into the simulator's shell command, where `(`, `|` and `$` break it.
+ */
+export function cocotbTestcase(tests: readonly string[]): string {
+  return tests.map((t) => `[.]${t}`).join(",");
+}
+
+/**
+ * The make variables for the options. The templates' test/Makefile passes `$(FST)` to vvp
+ * (`FST ?= -fst`, cocotb's Makefile.icarus); `-vcd` makes vvp write VCD to the same file name.
+ */
+export function testMakeArgs(opts: TestOptions): string[] {
+  return opts.waves === "vcd" ? ["FST=-vcd"] : [];
+}
+
 function simulatorOf(ctx: ToolContext): TestSummary["simulator"] {
   const sim = ctx.simulator;
   if (sim?.mode === "docker") return { mode: "docker", image: sim.image, version: sim.version };
@@ -620,11 +881,17 @@ async function runTests(
   stage: "rtl-test" | "gl-test",
   steps: StepRecord[],
   netlist?: string,
+  opts: TestOptions = {},
 ): Promise<ToolResult<TestSummary>> {
   const testDir = join(ctx.root, "test");
   const resultsPath = join(testDir, "results.xml");
   const started = (ctx.now ?? (() => new Date()))().getTime();
-  const make = stage === "gl-test" ? ["make", "-B", "GATES=yes"] : ["make", "-B"];
+  const make = [
+    ...(stage === "gl-test" ? ["make", "-B", "GATES=yes"] : ["make", "-B"]),
+    ...testMakeArgs(opts),
+  ];
+  const only = opts.tests && opts.tests.length > 0 ? [...opts.tests] : undefined;
+  const filterEnv: Record<string, string> = only ? { COCOTB_TESTCASE: cocotbTestcase(only) } : {};
   const sim = ctx.simulator ?? { mode: "local" as const };
   // The same make, either here or in the simulation container with the project, the PDK root and
   // the cocotb environment at the same paths, so results.xml and every path in it are the same.
@@ -647,6 +914,7 @@ async function runTests(
         PDK: ctx.env.pdk,
         VIRTUAL_ENV: venv,
         PATH: containerPath(venv),
+        ...filterEnv,
       },
       command: make,
     });
@@ -660,7 +928,7 @@ async function runTests(
     argv,
     {
       cwd: testDir,
-      env: sim.mode === "docker" ? ctx.env.env : { ...testEnv(ctx), PWD: testDir },
+      env: sim.mode === "docker" ? ctx.env.env : { ...testEnv(ctx), PWD: testDir, ...filterEnv },
       onLine: (line) => {
         const t = /^\s*[\d.]+\w*\s+INFO\s+cocotb\.regression\s+(.*)$/.exec(line)?.[1];
         if (t) ctx.progress?.(`${stage}: ${t.slice(0, 100)}`);
@@ -686,6 +954,8 @@ async function runTests(
     skipped: 0,
     failed: [],
     ...(netlist ? { netlist } : {}),
+    ...(only ? { only } : {}),
+    waveFormat: opts.waves === "vcd" ? "vcd" : "fst",
     simulator: simulatorOf(ctx),
     problems,
   };
@@ -694,6 +964,12 @@ async function runTests(
     const rel = kept.get("results.xml") as string;
     const r = parseJunit(readFileSync(resultsPath, "utf8"));
     const waveform = ["tb.fst", "tb.vcd"].find((f) => existsSync(join(testDir, f)));
+    // A VCD asked for is kept with the run: the next run overwrites test/tb.fst, and comparing an
+    // RTL dump with a gate-level one needs both.
+    const keptWave =
+      waveform && opts.waves === "vcd"
+        ? keepReports(ctx.root, ctx.run, testDir, [waveform]).get(waveform)
+        : undefined;
     summary = {
       ...summary,
       passed: res.code === 0 && r.tests > 0 && r.failures === 0 && r.errors === 0,
@@ -715,19 +991,26 @@ async function runTests(
         })),
       results: rel,
       ...(waveform ? { waveform: `test/${waveform}` } : {}),
+      ...(keptWave ? { waveformKept: keptWave } : {}),
     };
     if (r.tests === 0) problems.push({ message: "results.xml lists no tests" });
   } else {
     problems.push(stepFailure(ctx, res, argv.join(" ")));
     problems.push({ message: "No new test/results.xml: the simulation did not run to the end." });
   }
-  const headline = summary.passed
-    ? `${stage} passed: ${summary.tests} test${summary.tests === 1 ? "" : "s"}`
-    : res.cancelled
-      ? `${stage} cancelled`
-      : fresh
-        ? `${stage} failed: ${summary.failures + summary.errors} of ${summary.tests} tests failed`
-        : `${stage} failed: ${problems[0]?.message ?? "no results"}`;
+  const scope = only ? ` (only ${only.join(", ")}; not recorded as ${stage} evidence)` : "";
+  const headline = `${
+    summary.passed
+      ? `${stage} passed: ${summary.tests} test${summary.tests === 1 ? "" : "s"}`
+      : res.cancelled
+        ? `${stage} cancelled`
+        : fresh
+          ? `${stage} failed: ${summary.failures + summary.errors} of ${summary.tests} tests failed`
+          : `${stage} failed: ${problems[0]?.message ?? "no results"}`
+  }${scope}`;
+  if (only && fresh && summary.tests === 0) {
+    problems.push({ message: `No test matched ${only.join(", ")}.` });
+  }
   return result(
     ctx,
     stage === "gl-test" ? "tt_gl_test" : "tt_test",
@@ -741,8 +1024,11 @@ async function runTests(
 }
 
 /** tt_test: the RTL tests (`cd test && make -B`, the guide's "Running the RTL tests"). */
-export function rtlTest(ctx: ToolContext): Promise<ToolResult<TestSummary>> {
-  return runTests(ctx, "rtl-test", []);
+export function rtlTest(
+  ctx: ToolContext,
+  opts: TestOptions = {},
+): Promise<ToolResult<TestSummary>> {
+  return runTests(ctx, "rtl-test", [], undefined, opts);
 }
 
 /**
@@ -750,7 +1036,10 @@ export function rtlTest(ctx: ToolContext): Promise<ToolResult<TestSummary>> {
  * netlist to test/gate_level_netlist.v, `make -B GATES=yes`. The netlist path is the registry's
  * `gateLevelNetlist`, where real hardens put it (CLAUDE.md, Known source conflicts, item 9).
  */
-export async function glTest(ctx: ToolContext): Promise<ToolResult<TestSummary>> {
+export async function glTest(
+  ctx: ToolContext,
+  opts: TestOptions = {},
+): Promise<ToolResult<TestSummary>> {
   const steps: StepRecord[] = [];
   const top = await step(
     ctx,
@@ -802,7 +1091,7 @@ export async function glTest(ctx: ToolContext): Promise<ToolResult<TestSummary>>
     exitCode: 0,
     log: steps.at(-1)?.log ?? ctx.run.rel,
   });
-  return runTests(ctx, "gl-test", steps, netlist);
+  return runTests(ctx, "gl-test", steps, netlist, opts);
 }
 
 export interface RenderSummary {

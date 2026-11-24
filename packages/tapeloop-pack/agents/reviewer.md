@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Reviews design changes against the spec and hardware rules in a context that did not write them. Read-only.
-tools: read, bash, grep, find, ls, tt_status
+tools: read, bash, grep, find, ls, tt_status, tt_wave
 edits: false
 ---
 

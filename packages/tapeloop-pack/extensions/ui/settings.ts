@@ -1,15 +1,10 @@
 // TapeLoop's UI settings, under "ui" in ~/.tapeloop/tapeloop.json (TapeLoop's own settings file,
-// next to Pi's agent directory). TAPELOOP_MOTION=0 turns movement off for one run.
-import { mkdirSync, readFileSync } from "node:fs";
+// next to Pi's agent directory).
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { writeFileAtomic } from "@tapeloop/shared";
+import { join } from "node:path";
 
 export interface UiSettings {
-  /** The wafer's colour drift and highlight. Off: the wafer is always still. */
-  motion: boolean;
-  /** Frame-rate cap for the wafer while it moves. */
-  maxFps: number;
   /**
    * The key that opens the dashboard, in Pi's key syntax ("f2", "ctrl+alt+d"), or "" for none. F2
    * by default: macOS Terminal and iTerm2 do not send Option as Alt unless set up to, so a default
@@ -19,7 +14,7 @@ export interface UiSettings {
   dashboardKey: string;
 }
 
-export const DEFAULT_UI_SETTINGS: UiSettings = { motion: true, maxFps: 12, dashboardKey: "f2" };
+export const DEFAULT_UI_SETTINGS: UiSettings = { dashboardKey: "f2" };
 
 /** A key in Pi's syntax: optional modifiers, then one key name. */
 const KEY =
@@ -40,31 +35,13 @@ function readJson(path: string): Record<string, unknown> {
   }
 }
 
-export function readUiSettings(
-  path: string = settingsPath(),
-  env: Record<string, string | undefined> = process.env,
-): UiSettings {
+export function readUiSettings(path: string = settingsPath()): UiSettings {
   const raw = readJson(path).ui;
   const ui = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const fps = typeof ui.maxFps === "number" && ui.maxFps > 0 ? Math.min(30, ui.maxFps) : undefined;
   return {
-    motion: env.TAPELOOP_MOTION === "0" ? false : ui.motion !== false,
-    maxFps: fps ?? DEFAULT_UI_SETTINGS.maxFps,
     dashboardKey:
       typeof ui.dashboardKey === "string" && (ui.dashboardKey === "" || KEY.test(ui.dashboardKey))
         ? ui.dashboardKey
         : DEFAULT_UI_SETTINGS.dashboardKey,
   };
-}
-
-/** Changes one UI setting, keeping every other key in the file. */
-export function writeUiSetting<K extends keyof UiSettings>(
-  key: K,
-  value: UiSettings[K],
-  path: string = settingsPath(),
-): void {
-  const json = readJson(path);
-  const ui = typeof json.ui === "object" && json.ui !== null ? json.ui : {};
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileAtomic(path, `${JSON.stringify({ ...json, ui: { ...ui, [key]: value } }, null, 2)}\n`);
 }

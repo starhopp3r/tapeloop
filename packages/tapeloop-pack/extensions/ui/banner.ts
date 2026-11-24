@@ -1,20 +1,21 @@
-// The welcome banner (Pi's header): the wafer, the TAPELOOP wordmark and its subtitle, then the
-// project card and four command hints, or how to start a project. Three widths, as in the mock:
-// the full banner (about 85 columns) with 4×4-pixel dies, the compact wordmark with 2×2-pixel dies,
-// and plain text below 50 columns. The wafer is decoration; the card and the rail show progress.
-// Without a model the card also says how to log in, whether or not Pi's own warning was reworded.
+// The welcome banner (Pi's header): the TAPELOOP wordmark with its subtitle directly under it,
+// left-aligned and text only, then the project card and four command hints, or how to start a
+// project. Without a model the card also says how to log in, whether or not Pi's own warning was
+// reworded. Three widths, set by what fits: the six-row wordmark, the three-row one, plain text.
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { LOGIN_HELP_TUI } from "@tapeloop/shared";
 import { card, clip, fit } from "./box.ts";
 import type { FlowView } from "./flow.ts";
 import { finish, type Ink } from "./ink.ts";
-import { renderWafer, type WaferFrame, type WaferSize, waferSize } from "./wafer.ts";
-import { renderWordmark, SUBTITLE, WORDMARK_FULL_WIDTH } from "./wordmark.ts";
+import { hexRgb, MOCK, painter } from "./palette.ts";
+import {
+  renderWordmark,
+  SUBTITLE,
+  WORDMARK_COMPACT_WIDTH,
+  WORDMARK_FULL_WIDTH,
+} from "./wordmark.ts";
 
-/** Below this the banner is plain text. */
-export const PLAIN_BELOW = 50;
 const MARGIN = 1;
-const GAP = 2;
 
 export interface BannerOptions {
   /** No model is set up: the card says how to log in. */
@@ -23,31 +24,36 @@ export interface BannerOptions {
 
 export type BannerSize = "full" | "compact" | "plain";
 
-/** The columns the full banner needs: margin, the 14-pixel wafer, a gap and the wordmark. */
-export function fullWidth(ink: Ink): number {
-  return MARGIN + waferSize("full", ink.caps).width + GAP + WORDMARK_FULL_WIDTH;
-}
+/** The columns a wordmark needs: the margin, then the wordmark or the subtitle, whichever is wider. */
+const needs = (wordmark: number) => MARGIN + Math.max(wordmark, SUBTITLE.length);
+
+/** The full six-row wordmark from here up (68 columns). */
+export const FULL_FROM = needs(WORDMARK_FULL_WIDTH);
+/** The compact three-row wordmark from here up (37 columns); plain text below. */
+export const COMPACT_FROM = needs(WORDMARK_COMPACT_WIDTH);
 
 export function bannerSize(width: number, ink: Ink): BannerSize {
-  if (ink.caps.glyphs === "ascii") return width >= PLAIN_BELOW ? "compact" : "plain";
-  if (width >= fullWidth(ink)) return "full";
-  return width >= PLAIN_BELOW ? "compact" : "plain";
+  if (ink.caps.glyphs === "ascii") return "plain";
+  if (width >= FULL_FROM) return "full";
+  return width >= COMPACT_FROM ? "compact" : "plain";
 }
 
-/** The wafer beside the wordmark, with the subtitle under the wordmark. */
-function logoBlock(width: number, size: WaferSize, frame: WaferFrame, ink: Ink): string[] {
-  const wafer = renderWafer(size, frame, ink.caps);
-  const waferW = waferSize(size, ink.caps).width;
-  const word = renderWordmark(size, ink.caps, ink.appearance);
-  const right = [...word, ink.fg("dim", SUBTITLE)];
-  const rows = Math.max(wafer.length, right.length);
+/** The wordmark with the subtitle directly under it, left-aligned. */
+function logoBlock(width: number, size: BannerSize, ink: Ink): string[] {
   const pad = " ".repeat(MARGIN);
-  const out: string[] = [];
-  for (let i = 0; i < rows; i++) {
-    const left = wafer[i] ?? " ".repeat(waferW);
-    out.push(clip(`${pad}${left}${" ".repeat(GAP)}${right[i] ?? ""}`, width));
+  if (size === "plain") {
+    return [
+      clip(`${pad}${ink.bold(nameColor(ink, "TapeLoop"))}`, width),
+      clip(`${pad}${ink.fg("dim", SUBTITLE)}`, width),
+    ];
   }
-  return out;
+  const word = renderWordmark(size, ink.caps, ink.appearance);
+  return [...word, ink.fg("dim", SUBTITLE)].map((l) => clip(`${pad}${l}`, width));
+}
+
+/** Text in the wordmark's colour: near-white on dark themes, near-black on light ones. */
+export function nameColor(ink: Ink, text: string): string {
+  return painter(ink.caps.color).fg(hexRgb(MOCK[ink.appearance].logo), text);
 }
 
 /** How to log in, wrapped to the card. */
@@ -153,18 +159,10 @@ function infoBlock(
 export function renderBanner(
   view: FlowView | undefined,
   width: number,
-  frame: WaferFrame,
   ink: Ink,
   options: BannerOptions,
 ): string[] {
-  const size = bannerSize(width, ink);
-  const logo =
-    size === "plain"
-      ? [
-          clip(` ${ink.bold(ink.fg("text", "TapeLoop"))}`, width),
-          clip(` ${ink.fg("dim", SUBTITLE)}`, width),
-        ]
-      : logoBlock(width, size, frame, ink);
+  const logo = logoBlock(width, bannerSize(width, ink), ink);
   if (width < 12)
     return finish(
       logo.map((l) => clip(l, width)),
@@ -179,19 +177,15 @@ export function renderBanner(
 }
 
 /** The one-line header kept on screen once work starts. */
-export function compactHeader(
-  view: FlowView | undefined,
-  width: number,
-  mark: string,
-  ink: Ink,
-): string {
-  return finish([compactLine(view, width, mark, ink)], ink)[0] as string;
+export function compactHeader(view: FlowView | undefined, width: number, ink: Ink): string {
+  return finish([compactLine(view, width, ink)], ink)[0] as string;
 }
 
-function compactLine(view: FlowView | undefined, width: number, mark: string, ink: Ink): string {
-  const name = ink.bold(ink.fg("text", "TapeLoop"));
-  if (!view?.inProject) return clip(` ${mark} ${name}`, width);
+/** "TapeLoop" in the wordmark's colour, then title, top module, template and tile size. */
+function compactLine(view: FlowView | undefined, width: number, ink: Ink): string {
+  const name = ink.bold(nameColor(ink, "TapeLoop"));
+  if (!view?.inProject) return clip(` ${name}`, width);
   const parts = [view.title || "untitled", view.topModule].filter(Boolean).join(" · ");
   const tag = view.tag ? ink.fg("dim", ` · ${view.tag}`) : "";
-  return clip(` ${mark} ${name}  ${ink.fg("text", parts)}${tag}`, width);
+  return clip(` ${name}  ${ink.fg("text", parts)}${tag}`, width);
 }

@@ -1,4 +1,4 @@
-// What the terminal can show, for TapeLoop's own drawing (the wafer, the wordmark, the rail).
+// What the terminal can show, for TapeLoop's own drawing (the wordmark, the rail, the dashboard).
 // Pi decides truecolor or 256 colours (pi-tui getTerminalColorMode); TapeLoop adds "none" for
 // NO_COLOR (https://no-color.org: set and not empty), TERM=dumb and FORCE_COLOR=0, and an ASCII
 // glyph set for terminals that cannot show block and box characters.

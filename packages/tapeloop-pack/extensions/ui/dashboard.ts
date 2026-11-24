@@ -10,7 +10,6 @@ import { card, clip, fit } from "./box.ts";
 import { type FlowStage, type FlowView, runLog } from "./flow.ts";
 import { drcTotal, percent, slack } from "./footer.ts";
 import { finish, type Ink, type InkColor } from "./ink.ts";
-import { hsl, painter } from "./palette.ts";
 import { nodeGlyph } from "./rail.ts";
 
 export const DASH_TITLE = "Dashboard";
@@ -24,23 +23,16 @@ export interface DashState {
 const GRID_COLS = 20;
 const GRID_ROWS = 3;
 
-/** The tile-utilisation grid: cells filled column by column to the figure, red over 100%. */
+/** The tile-utilisation grid: cells filled column by column to the figure, in the theme's accent, red over 100%. */
 export function tileGrid(util: number | undefined, ink: Ink): string[] {
   const g = ink.caps.glyphs === "ascii";
   const [full, empty] = g ? ["#", "."] : ["■", "□"];
   const filled = util === undefined ? 0 : Math.min(GRID_COLS, Math.round((util / 100) * GRID_COLS));
-  const over = util !== undefined && util > 100;
-  const paint = painter(ink.caps.color);
-  const l = ink.appearance === "dark" ? 66 : 42;
-  return Array.from({ length: GRID_ROWS }, (_, r) => {
-    let line = "";
-    for (let c = 0; c < GRID_COLS; c++) {
-      if (c >= filled) line += ink.fg("dim", empty);
-      else if (over) line += ink.fg("error", full);
-      else line += paint.fg(hsl(195 + ((r * 3 + c) / 26) * 250, 66, l), full);
-    }
-    return line;
-  });
+  const color = util !== undefined && util > 100 ? "error" : "accent";
+  return Array.from(
+    { length: GRID_ROWS },
+    () => ink.fg(color, full.repeat(filled)) + ink.fg("dim", empty.repeat(GRID_COLS - filled)),
+  );
 }
 
 function when(rec: StageRecord): string {

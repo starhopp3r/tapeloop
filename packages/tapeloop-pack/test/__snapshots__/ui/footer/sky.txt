@@ -14,14 +14,14 @@
 | next rtl · no harden yet · CI —            claude-opus-5-5 · medium · 9.2% ctx 
 === fresh · 100 columns · dark/truecolor=b60dce4eea82 dark/256=779bd5b9c809 light/truecolor=ef46e1b7f1a6 light/256=efbf1be9e38f
 | next rtl · no harden yet · CI —            main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
-=== progress · 50 columns · dark/truecolor=1da949cba7a9 dark/256=99d1a9672fc9 light/truecolor=a769c0f34991 light/256=1edd9379480d
-| harden ◉ running 17:00 · no harden yet · CI —    
-=== progress · 60 columns · dark/truecolor=9672b800d9b2 dark/256=eb7377bddc47 light/truecolor=8fceb212a3bf light/256=2d2b403809c0
-| harden ◉ running 17:00 · no harden yet · CI —              
-=== progress · 80 columns · dark/truecolor=d66c5e956113 dark/256=01c4f830c419 light/truecolor=b86108b6d0a2 light/256=837700593d80
-| harden ◉ running 17:00 · no harden yet · CI —         claude-opus-5-5 · medium 
-=== progress · 100 columns · dark/truecolor=b8a921331f95 dark/256=512d567d6d0c light/truecolor=affa630c38c5 light/256=66ff7389e8ac
-| harden ◉ running 17:00 · no harden yet · CI —     ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== progress · 50 columns · dark/truecolor=cc0a3f489b8c dark/256=19289c795aff light/truecolor=181aed1c714c light/256=9c4be2e112ad
+| harden ◉ running since 09:03 · no harden yet · C…
+=== progress · 60 columns · dark/truecolor=08e8b43863c4 dark/256=8131d811d3d0 light/truecolor=ee393cc73630 light/256=2388eb7f44bd
+| harden ◉ running since 09:03 · no harden yet · CI —        
+=== progress · 80 columns · dark/truecolor=569004acd15e dark/256=e1b04211f25b light/truecolor=df18a76b6c0f light/256=7a0e76d0175e
+| harden ◉ running since 09:03 · no harden yet · CI —   claude-opus-5-5 · medium 
+=== progress · 100 columns · dark/truecolor=73b3baab2072 dark/256=519169bc4576 light/truecolor=11526d279689 light/256=8966c67922c6
+| harden ◉ running since 09:03 · no harden yet · CI —            claude-opus-5-5 · medium · 9.2% ctx 
 === failed · 50 columns · dark/truecolor=4ad342218f9b dark/256=85218734f3de light/truecolor=6f604ae1c9df light/256=cf6dca459bf0
 | harden ✗ failed · harden ✗ util 104.6% · CI —    
 === failed · 60 columns · dark/truecolor=abcf340b7368 dark/256=885cfce15933 light/truecolor=2652395ea670 light/256=8be5baa3155b

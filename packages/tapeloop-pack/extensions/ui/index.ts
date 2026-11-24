@@ -1,11 +1,11 @@
-// TapeLoop's terminal UI: the welcome banner with the wafer, the compact header and flow rail above
+// TapeLoop's terminal UI: the text-only welcome banner, the compact header and flow rail above
 // the editor, the footer, the dashboard (/dash) and pin planner (/pins) overlays, renderers for every
 // tt_ tool, the question tool, a working indicator that names the chip tool step, skill aliases, and
 // TapeLoop's wording where Pi's would mislead.
 //
 // Every TUI-only call is behind ctx.mode === "tui". RPC mode gets dialogs and notifications; print
 // and JSON modes get text on stderr. Components subscribe to FLOW_CHANGED and invalidate; nothing
-// polls the project.
+// polls the project. Nothing animates except Pi's working indicator and a running tool's row.
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
@@ -22,7 +22,6 @@ import { type DashState, renderDashboard } from "./dashboard.ts";
 import { FLOW_CHANGED, FlowStore, type FlowView } from "./flow.ts";
 import { type PiFooterInfo, renderFooter } from "./footer.ts";
 import { ink } from "./ink.ts";
-import { Motion } from "./motion.ts";
 import {
   labelProblems,
   type PinCursor,
@@ -36,10 +35,8 @@ import { registerQuestionTool } from "./question.ts";
 import { renderRail } from "./rail.ts";
 import { isTapeloopTool, parseProgress, registerToolRenderers } from "./renderers.ts";
 import { readUiSettings, type UiSettings } from "./settings.ts";
-import { waferMark } from "./wafer.ts";
 
 export const FLOW_WIDGET = "tapeloop-flow";
-const STARTUP_MOTION_MS = 2500;
 
 /** Text for print and JSON modes, which send extension output to stderr. */
 async function toStderr(text: string): Promise<void> {
@@ -115,14 +112,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   const store = new FlowStore(pi.events, (cwd) => model.status(cwd));
   const caps = deps.caps ?? detectCaps();
   const settings = deps.settings ?? readUiSettings();
-  const motion = new Motion({ enabled: settings.motion, maxFps: settings.maxFps });
   let workStarted = false;
   let pendingNoModels = false;
   /** No model is set up: the welcome card says how to log in. */
   let noModel = false;
   let walking = false;
   let nextWalk = 0;
-  const running = new Map<string, string>();
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   registerToolRenderers(pi, caps);
@@ -134,13 +129,10 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   /** The header. In regular mode it freezes once work starts, since it may have scrolled away. */
   const header = (tui: TUI, theme: Theme) => {
     let cache: { key: string; lines: string[] } | undefined;
-    let frozen: { view: FlowView | undefined; t: number } | undefined;
+    let frozen: { view: FlowView | undefined } | undefined;
     const offFlow = pi.events.on(FLOW_CHANGED, () => {
       if (!frozen) cache = undefined;
       tui.requestRender();
-    });
-    const offMotion = motion.onFrame(() => {
-      if (!frozen) tui.requestRender();
     });
     return {
       render(width: number): string[] {
@@ -155,14 +147,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
             walking = false;
           }, 0);
         }
-        if (!frozen && workStarted && tui.mode === "regular")
-          frozen = { view: view(), t: motion.frame().t };
-        const frame = frozen ? { t: frozen.t, moving: false } : motion.frame();
-        const key = `${width}|${frame.t}|${frame.moving}|${noModel}`;
+        if (!frozen && workStarted && tui.mode === "regular") frozen = { view: view() };
+        const key = `${width}|${noModel}`;
         if (cache?.key !== key) {
           cache = {
             key,
-            lines: renderBanner(frozen ? frozen.view : view(), width, frame, ink(theme, caps), {
+            lines: renderBanner(frozen ? frozen.view : view(), width, ink(theme, caps), {
               noModel,
             }),
           };
@@ -174,7 +164,6 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       },
       dispose() {
         offFlow();
-        offMotion();
       },
     };
   };
@@ -186,18 +175,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       cache = undefined;
       tui.requestRender();
     });
-    const offMotion = motion.onFrame(() => {
-      if (workStarted) tui.requestRender();
-    });
     return {
       render(width: number): string[] {
-        const frame = motion.frame();
-        const key = `${width}|${workStarted}|${frame.t}`;
+        const key = `${width}|${workStarted}`;
         if (cache?.key !== key) {
           const k = ink(theme, caps);
-          const lines = workStarted
-            ? [compactHeader(view(), width, waferMark(caps, k.appearance, frame), k)]
-            : [];
+          const lines = workStarted ? [compactHeader(view(), width, k)] : [];
           lines.push(...renderRail(view(), width, k));
           cache = { key, lines };
         }
@@ -208,7 +191,6 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       },
       dispose() {
         offFlow();
-        offMotion();
       },
     };
   };
@@ -222,7 +204,6 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     ctx.ui.setHeader(header);
     ctx.ui.setWidget(FLOW_WIDGET, widget);
     ctx.ui.setFooter((tui, theme, footerData) => {
-      let ticker: ReturnType<typeof setInterval> | undefined;
       const offFlow = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
       const offBranch = footerData.onBranchChange(() => tui.requestRender());
       const info = (): PiFooterInfo => {
@@ -248,26 +229,15 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       };
       return {
         render(width: number): string[] {
-          const v = view();
-          const busy = Boolean(v?.stages.some((s) => s.status === "in-progress"));
-          if (busy && !ticker) {
-            ticker = setInterval(() => tui.requestRender(), 1000);
-            ticker.unref?.();
-          } else if (!busy && ticker) {
-            clearInterval(ticker);
-            ticker = undefined;
-          }
-          return renderFooter(v, width, ink(theme, caps), info(), Date.now());
+          return renderFooter(view(), width, ink(theme, caps), info());
         },
         invalidate() {},
         dispose() {
           offFlow();
           offBranch();
-          if (ticker) clearInterval(ticker);
         },
       };
     });
-    motion.burst(STARTUP_MOTION_MS);
   });
 
   pi.on("model_select", async (_event, ctx) => {
@@ -282,8 +252,6 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   pi.on("tool_execution_start", async (event, ctx) => {
-    running.set(event.toolCallId, event.toolName);
-    motion.setWorking(true);
     if (!isTapeloopTool(event.toolName)) return;
     store.setRunning({ tool: event.toolName, startedAt: Date.now() });
     if (ctx.mode === "tui") {
@@ -318,9 +286,6 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   pi.on("tool_execution_end", async (event, ctx) => {
-    running.delete(event.toolCallId);
-    motion.setWorking(false);
-    if (running.size > 0) motion.burst(400);
     if (isTapeloopTool(event.toolName) || store.running) {
       store.setRunning(undefined);
       if (ctx.mode === "tui") {
@@ -335,7 +300,6 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   pi.on("session_shutdown", async () => {
-    motion.dispose();
     if (refreshTimer) clearTimeout(refreshTimer);
   });
 

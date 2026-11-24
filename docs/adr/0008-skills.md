@@ -1,6 +1,6 @@
 # 0008. Port mattpocock/skills as TapeLoop's skills, checked in npm run check, with the spec stage owned by to-spec
 
-- Status: Proposed
+- Status: Accepted (2026-11-24, with the owner's decisions below)
 - Date: 2026-11-24
 
 ## Context
@@ -37,7 +37,7 @@ Facts this rests on:
 - **Every skill** starts from `tt_status`, names the tools it uses, says what evidence it leaves and when to stop and ask, asks through the `question` tool (recommended option first), branches on digital and analog, reports what was checked and never claims silicon behaviour, and tells the agent to read the project's real files rather than quoting template code. Skills that write to GitHub say the guard asks first (`gh-write`).
 - **Analog pass criteria** (fact 7): the skills compare each measurement with its bound explicitly and say that the simulation stage passing is not the comparison.
 - **The spec stage**: `docs/spec.md`, passing when it has a heading starting with each of the stage's `sections`, each with text under it: Pinout, Interface, Timing, Tile budget and Verification on digital templates; Operating conditions instead of Timing on the analog one. `to-spec` owns it and also keeps `info.yaml` and `docs/info.md` in step.
-- **Wiring**: a short command per user skill in `skill-aliases.json` (the command equals the skill name); the SKILLS slot of the domain prompt names the main flow, the other commands and the model skills (75 words; the fixed prompt is 580 of its 600); the welcome card's hints lead with `/grill-with-docs`, `/to-spec`, `/implement` and `/ask-tapeloop`.
+- **Wiring**: a short command per user skill in `skill-aliases.json` (the command equals the skill name); the SKILLS slot of the domain prompt names the main flow and points to `/ask-tapeloop` (see the owner's decision 6); the welcome card's hints lead with `/grill-with-docs`, `/to-spec`, `/implement` and `/ask-tapeloop`.
 - **The validator**, `packages/tapeloop-pack/scripts/skills-check.ts`, runs as `npm run check:skills` inside `npm run check`. It checks Pi's frontmatter rules and only the Agent Skills fields; the map; aliases for every user skill; every `tt_` tool and every "`x` tool" against the tools the extensions register and Pi's built-ins (read from the pinned package); every skill reference and backticked command; relative links; and template code, both a line copied from a template fixture's code files and Verilog, cocotb, test Makefile or `info.yaml` code in a code block.
 
 ## Consequences
@@ -46,7 +46,6 @@ Facts this rests on:
 - A skill cannot quote a template to save the model a read. That costs a few tool calls per session and keeps skills right when a template moves.
 - The live run (below) depends on the model provider. It was run once, by the session, not in CI.
 - The spec stage of projects with a free-form `docs/spec.md` moves from passed to in progress, naming the missing sections. It is advisory, so readiness is unchanged.
-- The welcome card no longer matches `docs/design/ui-reference.html`, which shows four hints.
 
 ## Live run (2026-11-24)
 
@@ -57,3 +56,19 @@ With the logged-in provider (`openai-codex`, the user's default model) in a fres
 - **implement** went red then green through `tt_test`, asked before hardening, then hardened (passed: 10.485 % utilisation, 196 cells, +12.319 ns setup slack), ran the gate-level test (5 of 5) and the docs check, reviewed and committed without the `tt/` checkout, and pushed nothing. One edit added three tests that passed at once, never shown red; the review said "no RTL violation found" without saying what it checked; `tt_lint` failed because `runs/lint` did not exist, and the guard correctly stopped the agent from creating it.
 
 Fixed in the same session: `tt_lint` creates its run directory; tdd asks for one new test per run and a stated way a first-time pass could fail; design-review lists every check with its outcome and accounts for every tool warning (re-run on the same project, it did, and found an untested duty-update boundary); the glossary is updated after each interview round. Transcripts are outside the repository, with the test project.
+
+## Owner's decisions (2026-11-24)
+
+1. **Accepted**, including the spec rule and the one settings file, `docs/agents/tapeloop.md`.
+2. **Analog pass criteria: the tool judges.** Not built now. Follow-up for the chip-skills session: `tt_analog_sim` takes declared limits and passes only when every measurement is inside them; a run with no declared limits is recorded as "ran, not judged" and does not pass the stage. The analog branches of tdd and implement change with it; until then they compare by hand (fact 7).
+3. **UI mock** updated to the eight hints the banner shows.
+4. **Command names** equal to the upstream skill names are accepted. The validator refuses an alias that is a command built into the pinned Pi version, read from its `docs/slash-commands.md` and `dist/core/slash-commands.js`.
+5. **show-me's licence** checked: MIT, "Copyright (c) 2026 HumanLayer", at humanlayer/skills `4d69d20`; recorded in NOTICE beside the credit.
+6. **The 600-word limit stays.** Pi already lists every model-invoked skill with its description, so the SKILLS slot names only the main flow in order (`/setup-tapeloop`, `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement`, `/ship`, `/retro`) and points to `/ask-tapeloop` for the rest: 34 words instead of 75. The fixed prompt is 536 words, 44 fewer than before.
+7. **`~/tapeloop-live/`** (the live run's PWM project and transcripts) stays for reading and for the next session's live test; it is scratch, safe to delete after the skills sessions.
+
+Follow-ups for the next skills session:
+
+8. **Independent review.** design-review runs in the context that wrote the code. Once a subagent tool exists, it runs as an independent reviewer with a fresh context; the same question applies to module-design's alternative designs and grilling's fact lookups.
+9. **tdd's fix** (one new test per run) was not re-run live; the next live test re-runs it.
+10. **Analog branches** of every skill are untested with a real model; the chip-skills session tests them.

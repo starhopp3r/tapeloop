@@ -112,6 +112,7 @@ export {
   readManifest,
   STATE_FILE,
   TAPELOOP_DIR,
+  writeFileAtomic,
   writeManifest,
 } from "./project/manifest.js";
 export {

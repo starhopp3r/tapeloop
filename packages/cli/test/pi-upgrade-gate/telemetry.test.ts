@@ -12,7 +12,7 @@ const REPORT = "https://pi.dev/api/report-install";
 async function firstLaunch(sb: Sandbox, extraEnv: Record<string, string> = {}): Promise<string[]> {
   const tui = new PtySession(sb, [], extraEnv);
   try {
-    await tui.waitForText("TapeLoop  chip design for Tiny Tapeout");
+    await tui.waitForText("Chip design harness for Tiny Tapeout");
     await new Promise((r) => setTimeout(r, 1_000));
   } finally {
     await tui.quit();

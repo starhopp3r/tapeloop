@@ -22,13 +22,13 @@ export class PtySession {
     sb: Sandbox,
     args: string[] = [],
     extraEnv: Record<string, string> = {},
-    options: { raw?: boolean } = {},
+    options: { raw?: boolean; cols?: number; rows?: number } = {},
   ) {
     const argv = options.raw ? args : ["--tui-mode", "regular", ...FAUX_ARGS, ...args];
     this.pty = spawn(process.execPath, [LAUNCHER, ...argv], {
       name: "xterm-256color",
-      cols: 100,
-      rows: 30,
+      cols: options.cols ?? 100,
+      rows: options.rows ?? 30,
       cwd: sb.cwd,
       env: sandboxEnv(sb, extraEnv),
     });

@@ -32,7 +32,7 @@ Run the launcher from a checkout with `node packages/cli/dist/bin.js` after `npm
 | `tapeloop --version` | Prints the TapeLoop and Pi versions |
 | `tapeloop update` | Refuses: TapeLoop never runs Pi's self-update. `update --extensions`, `update <source>` and `update --models` still work |
 
-Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version, `/new-project` creates a project, `/doctor` checks the chip tools, `/ship` pushes for CI after asking and watches the result, and `/ci-setup` checks the repository's Actions and Pages settings. Pi's own `/new` still starts a new session.
+Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version, `/new-project` creates a project, `/doctor` checks the chip tools, `/ship` pushes for CI after asking and hands the watch to the agent, and `/ci-setup` checks the repository's Actions and Pages settings. Pi's own `/new` still starts a new session.
 
 ## Creating a project
 
@@ -57,6 +57,7 @@ TapeLoop works out which template a project came from and where it stands. It re
 
 - **Status.** A stage is not started, in progress, passed, failed or stale.
 - **Stale.** A result goes stale when the files or info.yaml fields the stage reads change. Editing `src/`, for example, makes the RTL test and hardening stale.
+- **Local and CI.** Each stage keeps its latest local result and its latest CI result. It passes only when no result on its current inputs failed, and shows a disagreement when local and CI differ on the same inputs.
 - **Docs.** The docs stage passes only on Tiny Tapeout's own docs check.
 - **Spec.** `spec` (a written design specification, `docs/spec.md` by default) is advisory: it is reported but never blocks submission.
 - **Viewer.** `viewer` is a setup stage. It passes once GitHub Pages is enabled on the repository (Settings → Pages → Source: GitHub Actions) and the viewer job runs.
@@ -94,16 +95,16 @@ The template's own GitHub Actions are the final check before submission. TapeLoo
 
 | Tool or command | What it does |
 |---|---|
-| `tt_ci_status` | The latest run of each workflow and job for a commit (HEAD by default), by stage. Records finished jobs as stage evidence |
+| `tt_ci_status` | The latest run of each workflow and job for a commit (HEAD by default), by stage. Records what it reads: finished jobs become CI evidence, and nothing is written or announced when nothing changed |
 | `tt_ci_watch` | Waits for the commit's runs to finish, streaming each job's state; can be cancelled |
 | `tt_ci_logs` | Only the failed steps of failed jobs, saved to `.tapeloop/ci/logs/`, summarised with cited lines |
 | `tt_ci_artifacts` | The layout render and reports, downloaded into `.tapeloop/ci/artifacts/` |
 | `tt_ci_recover` | For a viewer failure with a known cause: offers enabling Pages, a fresh run, or a re-run of the failed job, and runs it only after you agree |
 | `tt_ci_setup`, `/ci-setup` | Checks that Actions is enabled and Pages publishes from GitHub Actions; offers each fix as a `gh` command |
-| `/ship` | Refuses a dirty working tree, shows exactly what will be pushed and where, pushes only after you confirm, then watches and reports by stage |
+| `/ship` | Refuses a dirty working tree, shows exactly what will be pushed and where, pushes only after you confirm, then hands the watch to the agent's `tt_ci_watch` (Esc stops it), which reports by stage |
 
 - **Evidence per job, for the commit it ran on.** Each job is mapped to the stages it proves in `data/templates.json` (docs/templates.md, "CI jobs and stages"). A CI result carries the inputs of its commit, so it goes stale once the working tree's inputs differ. Any commit's results can be read again from GitHub, since `.tapeloop/state.json` is local.
-- **Local against CI.** When a local result and CI's result on the same inputs disagree, TapeLoop says so.
+- **Local and CI side by side.** `.tapeloop/state.json` keeps each stage's latest local result and latest CI result. A stage passes only when neither result on its current inputs failed; when the two disagree on the same inputs, the stage says so.
 - **Viewer failures.** TapeLoop recognises the three known causes (Pages not enabled, a duplicate artifact on a re-run, a missing artifact right after upload), says when it is not your design, and offers the right recovery. Whether a re-run can pass comes from the pinned tt-gds-action ref's `viewer/action.yml`. After two failed recoveries for the same cause it stops offering and links the upstream issue.
 - **Nothing changes on GitHub without asking.** No push, run, re-run or settings change happens without a dialog that shows the command. Making a repository public needs its own confirmation and the repository name typed back. Without a UI, TapeLoop only says what it would run.
 

@@ -32,7 +32,7 @@ Run the launcher from a checkout with `node packages/cli/dist/bin.js` after `npm
 | `tapeloop --version` | Prints the TapeLoop and Pi versions |
 | `tapeloop update` | Refuses: TapeLoop never runs Pi's self-update. `update --extensions`, `update <source>` and `update --models` still work |
 
-Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version, `/new-project` creates a project and `/doctor` checks the chip tools. Pi's own `/new` still starts a new session.
+Everything else goes to Pi unchanged, for example `tapeloop -p "…"`, `tapeloop --mode rpc` or `tapeloop auth login`. Inside the TUI, `/tapeloop` shows the loaded pack version, `/new-project` creates a project, `/doctor` checks the chip tools, `/ship` pushes for CI after asking and watches the result, and `/ci-setup` checks the repository's Actions and Pages settings. Pi's own `/new` still starts a new session.
 
 ## Creating a project
 
@@ -88,6 +88,25 @@ The agent runs Tiny Tapeout's local flow through tools, as https://tinytapeout.c
 
 On macOS, TapeLoop needs Homebrew's `cairo` (`brew install libpng qhull cairo`, from the guide) and a running Docker; with Colima, the project must be under your home directory.
 
+## GitHub Actions
+
+The template's own GitHub Actions are the final check before submission. TapeLoop reads them through the GitHub CLI (`gh`, logged in with `gh auth login`). ADR 0005 has the details.
+
+| Tool or command | What it does |
+|---|---|
+| `tt_ci_status` | The latest run of each workflow and job for a commit (HEAD by default), by stage. Records finished jobs as stage evidence |
+| `tt_ci_watch` | Waits for the commit's runs to finish, streaming each job's state; can be cancelled |
+| `tt_ci_logs` | Only the failed steps of failed jobs, saved to `.tapeloop/ci/logs/`, summarised with cited lines |
+| `tt_ci_artifacts` | The layout render and reports, downloaded into `.tapeloop/ci/artifacts/` |
+| `tt_ci_recover` | For a viewer failure with a known cause: offers enabling Pages, a fresh run, or a re-run of the failed job, and runs it only after you agree |
+| `tt_ci_setup`, `/ci-setup` | Checks that Actions is enabled and Pages publishes from GitHub Actions; offers each fix as a `gh` command |
+| `/ship` | Refuses a dirty working tree, shows exactly what will be pushed and where, pushes only after you confirm, then watches and reports by stage |
+
+- **Evidence per job, for the commit it ran on.** Each job is mapped to the stages it proves in `data/templates.json` (docs/templates.md, "CI jobs and stages"). A CI result carries the inputs of its commit, so it goes stale once the working tree's inputs differ. Any commit's results can be read again from GitHub, since `.tapeloop/state.json` is local.
+- **Local against CI.** When a local result and CI's result on the same inputs disagree, TapeLoop says so.
+- **Viewer failures.** TapeLoop recognises the three known causes (Pages not enabled, a duplicate artifact on a re-run, a missing artifact right after upload), says when it is not your design, and offers the right recovery. Whether a re-run can pass comes from the pinned tt-gds-action ref's `viewer/action.yml`. After two failed recoveries for the same cause it stops offering and links the upstream issue.
+- **Nothing changes on GitHub without asking.** No push, run, re-run or settings change happens without a dialog that shows the command. Making a repository public needs its own confirmation and the repository name typed back. Without a UI, TapeLoop only says what it would run.
+
 ## How TapeLoop wraps Pi
 
 See [ADR 0001](docs/adr/0001-pi-wrapper.md). In short, `packages/cli` depends on the published Pi package at an exact version and launches it in-process:
@@ -128,6 +147,8 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 | `docs/adr/` | Architecture decision records |
 | `packages/shared/src/eda` | The chip tool flows, doctor, the pin check and the report parsers (no Pi imports) |
 | `packages/tapeloop-pack/extensions/eda` | The chip tools and `/doctor` as Pi sees them |
+| `packages/shared/src/ci` | Reading GitHub Actions through gh, the viewer classifier, the CI evidence rules and setup checks (no Pi imports) |
+| `packages/tapeloop-pack/extensions/ci` | The CI tools, `/ship` and `/ci-setup` as Pi sees them |
 
 `packages/cli` and `packages/shared` compile to `dist/`. Node will not strip TypeScript types inside `node_modules`, and an installed CLI lives there. Pi loads the pack's TypeScript directly through jiti, so the pack has no build step.
 
@@ -141,9 +162,9 @@ Only the literal value `true` opts in. With it, the launcher sets `PI_TELEMETRY=
 
 Process tests block all network access and use a fake `~/.pi` to prove TapeLoop leaves it alone.
 
-Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates and runs tt-support-tools' own `info.yaml` check on it (needs `python3`). `TAPELOOP_INTEGRATION=docker,pdk,network npm test` also hardens a project from each digital template with LibreLane, runs the docs check, and runs the RTL and gate-level tests (locally, or in the simulation container without Icarus Verilog); set the tools up with `tapeloop doctor` first. Each harden takes a few minutes.
+Tests that need Docker, a PDK, the network or GitHub are integration tests and are skipped by default. Enable them with `TAPELOOP_INTEGRATION`, a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. `TAPELOOP_INTEGRATION=network npm test` creates a real project from each of the four templates and runs tt-support-tools' own `info.yaml` check on it (needs `python3`). `TAPELOOP_INTEGRATION=docker,pdk,network npm test` also hardens a project from each digital template with LibreLane, runs the docs check, and runs the RTL and gate-level tests (locally, or in the simulation container without Icarus Verilog); set the tools up with `tapeloop doctor` first. Each harden takes a few minutes. `TAPELOOP_INTEGRATION=github npm test` reads the public scratch repository `starhopp3r/tapeloop-scratch-2026-11-24` through `gh` (logged in); it never pushes or starts a run.
 
-The chip tools' report parsers are tested against reports from real runs in `packages/shared/test/fixtures/harden/` and `fixtures/analog/`; each directory's README says how they were made.
+The chip tools' report parsers are tested against reports from real runs in `packages/shared/test/fixtures/harden/` and `fixtures/analog/`, and the CI tools against `gh` output recorded from the scratch repository in `fixtures/ci/scratch/`; each directory's README says how they were made.
 
 ## Updating Pi
 

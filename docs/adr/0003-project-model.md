@@ -196,3 +196,11 @@ Decided with the chip tools in ADR 0004.
 - **Run logs.** Tools write `.tapeloop/runs/<timestamp>-<tool>/` instead of `logs/`. New projects' `.tapeloop/.gitignore` lists `runs/`; `.tapeloop/runs/.gitignore` ignores the runs in projects created before this change. Evidence `log` paths point into the run directory.
 - **Analog files.** The convention from real projects: the top cell in `mag/<top_module>.mag` with Magic run there, schematics in `xschem/`, hand-written SPICE testbenches in `sim/`. Files are still found by extension. `sim/**/*.spice`, `sim/**/*.cir` and `sim/**/*.sp` are now inputs of `simulation` and `post-layout-sim`; xschem's generated netlists are not.
 - **Evidence for the analog `export` stage** is a passing `tt_analog_check` run: the files exist and meet the spec's mechanical rules.
+
+### 2026-11-24: CI evidence (ADR 0005)
+
+Decided with the CI checks in ADR 0005.
+
+- **Where a stage's CI job is stated.** `data/templates.json` now maps each workflow job to the stages it proves (`workflows[].jobs[].stages`), and a stage's `ci` is derived from that map instead of being written on the stage. The analog `precheck` job proves both precheck and drc; the drc mapping lists the precheck checks whose failure fails drc. The tables above still show each stage's job.
+- **CI records** carry the inputs of the commit the job ran on, not the working tree's, and the job's own start and finish times. Their evidence adds GitHub's `runId`, `attempt` and `jobId`. The rules for when a CI result replaces an existing one are in ADR 0005.
+- **`.tapeloop/ci/`** holds CI logs, artifacts and the viewer recovery record. New projects' `.tapeloop/.gitignore` lists it; the directory also writes its own `.gitignore`.

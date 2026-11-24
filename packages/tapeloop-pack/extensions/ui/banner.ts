@@ -1,19 +1,14 @@
 // The welcome banner (Pi's header): the wafer, the TAPELOOP wordmark and its subtitle, then the
 // project card and four command hints, or how to start a project. Three widths, as in the mock:
-// the full banner (about 85 columns), the compact wordmark with a 2×2 wafer, and plain text below
-// about 50 columns.
-import { visibleWidth } from "@earendil-works/pi-tui";
+// the full banner (about 85 columns) with 4×4-pixel dies, the compact wordmark with 2×2-pixel dies,
+// and plain text below 50 columns. The wafer is decoration; the card and the rail show progress.
+// Without a model the card also says how to log in, whether or not Pi's own warning was reworded.
+import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { LOGIN_HELP_TUI } from "@tapeloop/shared";
 import { card, clip, fit } from "./box.ts";
 import type { FlowView } from "./flow.ts";
 import { finish, type Ink } from "./ink.ts";
-import {
-  compactWafer,
-  renderWafer,
-  type WaferFrame,
-  type WaferSpec,
-  waferFor,
-  waferSize,
-} from "./wafer.ts";
+import { renderWafer, type WaferFrame, type WaferSize, waferSize } from "./wafer.ts";
 import { renderWordmark, SUBTITLE, WORDMARK_FULL_WIDTH } from "./wordmark.ts";
 
 /** Below this the banner is plain text. */
@@ -22,44 +17,27 @@ const MARGIN = 1;
 const GAP = 2;
 
 export interface BannerOptions {
-  gaps: "thin" | "square";
+  /** No model is set up: the card says how to log in. */
+  noModel?: boolean;
 }
 
 export type BannerSize = "full" | "compact" | "plain";
 
-export function bannerWafer(view: FlowView | undefined): WaferSpec {
-  return waferFor(
-    view?.inProject && view.stages.length > 0 ? view.stages.map((s) => s.status) : undefined,
-  );
+/** The columns the full banner needs: margin, the 14-pixel wafer, a gap and the wordmark. */
+export function fullWidth(ink: Ink): number {
+  return MARGIN + waferSize("full", ink.caps).width + GAP + WORDMARK_FULL_WIDTH;
 }
 
-/** The columns the full banner needs for this wafer. */
-export function fullWidth(spec: WaferSpec, ink: Ink, gaps: "thin" | "square"): number {
-  return MARGIN + waferSize(spec, ink.caps, gaps).width + GAP + WORDMARK_FULL_WIDTH;
-}
-
-export function bannerSize(
-  width: number,
-  spec: WaferSpec,
-  ink: Ink,
-  gaps: "thin" | "square",
-): BannerSize {
+export function bannerSize(width: number, ink: Ink): BannerSize {
   if (ink.caps.glyphs === "ascii") return width >= PLAIN_BELOW ? "compact" : "plain";
-  if (width >= fullWidth(spec, ink, gaps)) return "full";
+  if (width >= fullWidth(ink)) return "full";
   return width >= PLAIN_BELOW ? "compact" : "plain";
 }
 
 /** The wafer beside the wordmark, with the subtitle under the wordmark. */
-function logoBlock(
-  width: number,
-  size: "full" | "compact",
-  spec: WaferSpec,
-  frame: WaferFrame,
-  ink: Ink,
-  gaps: "thin" | "square",
-): string[] {
-  const wafer = renderWafer(size === "full" ? spec : compactWafer(spec), frame, ink.caps, gaps);
-  const waferW = waferSize(size === "full" ? spec : compactWafer(spec), ink.caps, gaps).width;
+function logoBlock(width: number, size: WaferSize, frame: WaferFrame, ink: Ink): string[] {
+  const wafer = renderWafer(size, frame, ink.caps);
+  const waferW = waferSize(size, ink.caps).width;
   const word = renderWordmark(size, ink.caps, ink.appearance);
   const right = [...word, ink.fg("dim", SUBTITLE)];
   const rows = Math.max(wafer.length, right.length);
@@ -70,6 +48,14 @@ function logoBlock(
     out.push(clip(`${pad}${left}${" ".repeat(GAP)}${right[i] ?? ""}`, width));
   }
   return out;
+}
+
+/** How to log in, wrapped to the card. */
+function loginRows(inner: number, ink: Ink): string[] {
+  return wrapTextWithAnsi(
+    `${ink.fg("warning", "No model is set up yet.")} ${LOGIN_HELP_TUI}`,
+    Math.max(10, inner),
+  );
 }
 
 function stageWord(status: string): string {
@@ -133,13 +119,19 @@ export function hintLines(hints: readonly [string, string][], width: number, ink
 }
 
 /** The card and hints under the logo. */
-function infoBlock(view: FlowView | undefined, width: number, ink: Ink): string[] {
+function infoBlock(
+  view: FlowView | undefined,
+  width: number,
+  ink: Ink,
+  options: BannerOptions,
+): string[] {
   const w = Math.min(width - MARGIN * 2, 64);
   const pad = (lines: string[]) => lines.map((l) => `${" ".repeat(MARGIN)}${l}`);
+  const login = options.noModel ? loginRows(w - 4, ink) : [];
   if (view?.inProject) {
     const title = view.title || view.topModule || "untitled project";
     return [
-      ...pad(card(ink, w, title, view.tag ?? "", projectRows(view, ink))),
+      ...pad(card(ink, w, title, view.tag ?? "", [...projectRows(view, ink), ...login])),
       "",
       ...hintLines(PROJECT_HINTS, width, ink),
     ];
@@ -149,6 +141,7 @@ function infoBlock(view: FlowView | undefined, width: number, ink: Ink): string[
       card(ink, w, "No Tiny Tapeout project here", "", [
         `Start one from a template with ${ink.fg("accent", "/new-project")}.`,
         ink.fg("dim", "In a shell: tapeloop new <dir>"),
+        ...login,
       ]),
     ),
     "",
@@ -164,22 +157,21 @@ export function renderBanner(
   ink: Ink,
   options: BannerOptions,
 ): string[] {
-  const spec = bannerWafer(view);
-  const size = bannerSize(width, spec, ink, options.gaps);
+  const size = bannerSize(width, ink);
   const logo =
     size === "plain"
       ? [
           clip(` ${ink.bold(ink.fg("text", "TapeLoop"))}`, width),
           clip(` ${ink.fg("dim", SUBTITLE)}`, width),
         ]
-      : logoBlock(width, size, spec, frame, ink, options.gaps);
+      : logoBlock(width, size, frame, ink);
   if (width < 12)
     return finish(
       logo.map((l) => clip(l, width)),
       ink,
     );
   return finish(
-    [...logo, "", ...infoBlock(view, width, ink)].map((l) =>
+    [...logo, "", ...infoBlock(view, width, ink, options)].map((l) =>
       visibleWidth(l) > width ? clip(l, width) : l,
     ),
     ink,

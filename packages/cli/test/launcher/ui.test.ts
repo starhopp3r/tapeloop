@@ -1,6 +1,6 @@
 // TapeLoop's UI through the real launcher in a pseudo-terminal: the banner, rail and footer in each
-// state, the dashboard overlay, a running harden's tool row, and TapeLoop's wording when no model is
-// set up.
+// state, the dashboard overlay and a running harden's tool row. (The no-model wording is in the
+// pi-upgrade-gate suite.)
 //
 // With TAPELOOP_CAPTURE_DIR set, it also records the raw terminal output of every screen (all four
 // templates in every state, two widths, both themes, two colour depths, the working and dashboard
@@ -8,7 +8,6 @@
 // only when asked: they take a minute.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { NO_MODELS_CLI, NO_MODELS_TUI } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit } from "../../../shared/test/helpers.ts";
 import {
@@ -17,7 +16,7 @@ import {
   UI_STATES,
   type UiState,
 } from "../../../tapeloop-pack/test/ui-states.ts";
-import { makeSandbox, runLauncher, type Sandbox } from "../helpers.ts";
+import { makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 
 const CAPTURE_TOOLS = join(import.meta.dirname, "..", "fixtures", "capture-tools.ts");
@@ -182,28 +181,6 @@ describe("TapeLoop's UI in a real terminal", () => {
     expect(text).toContain("missing artifact");
     expect(text).toContain("TapeLoop can start a fresh run of the gds workflow");
   });
-
-  it("says how to log in when no model is set up, in the TUI and in print mode", async () => {
-    const s = await show({
-      label: "t-nomodel",
-      state: "outside",
-      screen: "no-model",
-      cols: 160,
-      rows: 30,
-      theme: "dark",
-      depth: "truecolor",
-    });
-    await settle(500);
-    const text = s.text();
-    await s.quit();
-    expect(text).toContain(NO_MODELS_TUI);
-    // The output holds every frame: Pi's own message shows for a moment before it is reworded.
-    expect(text.lastIndexOf(NO_MODELS_TUI)).toBeGreaterThan(text.lastIndexOf("node_modules"));
-    const r = await runLauncher(sb, ["-p", "hello"]);
-    expect(r.code).toBe(1);
-    expect(r.stderr).toContain(NO_MODELS_CLI);
-    expect(r.stderr).not.toContain("node_modules");
-  });
 });
 
 describe.skipIf(!CAPTURE_DIR)("captures for replay (TAPELOOP_CAPTURE_DIR)", () => {
@@ -283,6 +260,21 @@ describe.skipIf(!CAPTURE_DIR)("captures for replay (TAPELOOP_CAPTURE_DIR)", () =
     theme: "dark",
     depth: "truecolor",
   } as Screen);
+  // The wafer at every width in both themes.
+  for (const [cols, theme] of [
+    [50, "dark"],
+    [60, "light"],
+    [50, "light"],
+  ] as const) {
+    add({
+      template: "sky",
+      state: "progress",
+      screen: "welcome",
+      cols,
+      theme,
+      depth: "truecolor",
+    } as Screen);
+  }
   add({
     template: "sky",
     state: "progress",

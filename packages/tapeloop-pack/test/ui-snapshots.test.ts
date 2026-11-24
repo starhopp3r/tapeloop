@@ -88,8 +88,7 @@ function focusStage(view: FlowView, state: UiState): { selected: number; detail:
 type Render = (view: FlowView, width: number, k: Ink, t: string, s: UiState) => string[];
 
 const COMPONENTS: Record<string, Render> = {
-  banner: (v, w, k, _t, s) =>
-    renderBanner(s === "outside" ? undefined : v, w, STILL, k, { gaps: "thin" }),
+  banner: (v, w, k, _t, s) => renderBanner(s === "outside" ? undefined : v, w, STILL, k, {}),
   header: (v, w, k, _t, s) => [
     compactHeader(s === "outside" ? undefined : v, w, waferMark(k.caps, k.appearance, STILL), k),
   ],

@@ -13,6 +13,7 @@ import {
 import { Container, stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
 import {
   detectProject,
+  LOGIN_HELP_TUI,
   loadTemplates,
   NO_MODELS_TUI,
   projectStatus,
@@ -75,11 +76,10 @@ import {
 import { DEFAULT_UI_SETTINGS, readUiSettings, writeUiSetting } from "../extensions/ui/settings.ts";
 import { loadTheme, readThemeFile, resolveColor, THEME_NAMES } from "../extensions/ui/themes.ts";
 import {
-  compactWafer,
+  DIES,
   renderWafer,
   STILL,
-  waferFor,
-  waferGrid,
+  waferPixels,
   waferSize,
   xterm256,
 } from "../extensions/ui/wafer.ts";
@@ -172,126 +172,139 @@ describe("colour helpers", () => {
 });
 
 describe("UI settings", () => {
+  it('opens the dashboard with F2 by default, takes another key in Pi\'s syntax, and "" for none', () => {
+    const file = join(fresh(), "tapeloop.json");
+    mkdirSync(join(file, ".."), { recursive: true });
+    expect(readUiSettings(file, {}).dashboardKey).toBe("f2");
+    for (const [key, want] of [
+      ["ctrl+alt+d", "ctrl+alt+d"],
+      ["f9", "f9"],
+      ["", ""],
+      ["not a key!", "f2"],
+      [7, "f2"],
+    ]) {
+      writeFileSync(file, JSON.stringify({ ui: { dashboardKey: key } }));
+      expect(readUiSettings(file, {}).dashboardKey).toBe(want);
+    }
+  });
+
   it("reads defaults, the file, and TAPELOOP_MOTION, and writes one key keeping the others", () => {
     const file = join(fresh(), "tapeloop.json");
     expect(readUiSettings(file, {})).toEqual(DEFAULT_UI_SETTINGS);
     mkdirSync(join(file, ".."), { recursive: true });
     writeFileSync(
       file,
-      JSON.stringify({ telemetry: true, ui: { maxFps: 99, waferGaps: "square" } }),
+      JSON.stringify({ telemetry: true, ui: { maxFps: 99, dashboardKey: "ctrl+shift+d" } }),
     );
-    expect(readUiSettings(file, {})).toEqual({ motion: true, maxFps: 30, waferGaps: "square" });
+    expect(readUiSettings(file, {})).toEqual({
+      motion: true,
+      maxFps: 30,
+      dashboardKey: "ctrl+shift+d",
+    });
     expect(readUiSettings(file, { TAPELOOP_MOTION: "0" }).motion).toBe(false);
     writeUiSetting("motion", false, file);
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
       telemetry: true,
-      ui: { maxFps: 99, waferGaps: "square", motion: false },
+      ui: { maxFps: 99, dashboardKey: "ctrl+shift+d", motion: false },
     });
   });
 });
 
 describe("the wafer", () => {
-  it("is 3×3 for the nine digital stages and 4×3 for the twelve analog ones", () => {
-    const before = (t: Template) => t.stages.filter((s) => s.mode !== "submit").length;
-    expect(before(sky)).toBe(9);
-    expect(waferGrid(before(sky))).toEqual({ cols: 3, rows: 3 });
-    expect(before(analog)).toBe(12);
-    expect(waferGrid(before(analog))).toEqual({ cols: 4, rows: 3 });
-    expect(waferGrid(10)).toEqual({ cols: 4, rows: 3 });
-    expect(waferGrid(0)).toEqual({ cols: 3, rows: 3 });
+  const color = { color: "truecolor" as const, glyphs: "unicode" as const };
+  const plain = (size: "full" | "compact") =>
+    renderWafer(size, STILL, { color: "none", glyphs: "unicode" });
+
+  it("is always three by three, with 4×4-pixel dies at full width and 2×2 when narrow", () => {
+    expect(DIES).toBe(3);
+    expect(waferPixels("full")).toBe(14);
+    expect(waferSize("full", color)).toEqual({ width: 14, height: 7 });
+    expect(waferPixels("compact")).toBe(8);
+    expect(waferSize("compact", color)).toEqual({ width: 8, height: 4 });
   });
 
-  it("lights every die outside a project, and maps statuses to die states", () => {
-    expect(waferFor(undefined).dies).toEqual(Array(9).fill("lit"));
-    const w = waferFor(["passed", "in-progress", "failed", "stale", "not-started"]);
-    expect(w.dies).toEqual(["lit", "running", "failed", "dark", "dark", "blank"]);
-  });
-
-  it("folds into 2×2 for narrow screens, each die a quarter of the stages", () => {
-    const w = waferFor([
-      "passed",
-      "passed",
-      "passed",
-      "passed",
-      "in-progress",
-      "not-started",
-      "not-started",
-      "not-started",
-      "not-started",
+  it("separates the dies by one empty pixel in both directions, with nothing around them", () => {
+    expect(plain("full")).toEqual([
+      "████ ████ ████",
+      "████ ████ ████",
+      "▄▄▄▄ ▄▄▄▄ ▄▄▄▄",
+      "████ ████ ████",
+      "▀▀▀▀ ▀▀▀▀ ▀▀▀▀",
+      "████ ████ ████",
+      "████ ████ ████",
     ]);
-    // Four of nine passed: two quarters lit, the harden's quarter running (the mock rounds the same).
-    expect(compactWafer(w).dies).toEqual(["lit", "lit", "running", "dark"]);
-    expect(compactWafer(waferFor(undefined)).dies).toEqual(["lit", "lit", "lit", "lit"]);
-    expect(compactWafer(waferFor(["failed", "passed", "passed", "passed"])).dies[0]).toBe("failed");
+    expect(plain("compact")).toEqual(["██ ██ ██", "▄▄ ▄▄ ▄▄", "▀▀ ▀▀ ▀▀", "██ ██ ██"]);
   });
 
-  it("draws square pixels with half blocks and thin partial-block gaps, at its stated size", () => {
-    const spec = waferFor(undefined);
-    const caps = { color: "truecolor" as const, glyphs: "unicode" as const };
-    const lines = renderWafer(spec, STILL, caps, "thin");
-    expect(lines).toHaveLength(waferSize(spec, caps, "thin").height);
+  it("never colours a gap pixel: gaps keep the terminal's own background", () => {
+    const lines = renderWafer("full", STILL, color);
+    for (const l of lines) expect(visibleWidth(l)).toBe(14);
     const text = lines.map((l) => stripTerminalSequences(l));
-    expect(text[0]).toBe("▀▀▀▕▀▀▀▕▀▀▀▀");
-    expect(text[1]).toBe("▁▁▁▕▁▁▁▕▁▁▁▁");
-    expect(text[5]).toBe("▀▀▀▕▀▀▀▕▀▀▀▀");
-    for (const l of lines) expect(visibleWidth(l)).toBe(waferSize(spec, caps, "thin").width);
-    const square = renderWafer(spec, STILL, caps, "square");
-    expect(square).toHaveLength(7);
-    expect(visibleWidth(square[0] as string)).toBe(14);
+    expect(text[0]).toBe("▀▀▀▀ ▀▀▀▀ ▀▀▀▀");
+    // A cell with a gap pixel sets only a foreground; full cells set a background and reset it.
+    expect(lines[2]).not.toMatch(/\x1b\[48;/);
+    expect(lines[4]).not.toMatch(/\x1b\[48;/);
+    for (const l of lines) {
+      const bg = l.match(/\x1b\[48;/g)?.length ?? 0;
+      expect(l.match(/\x1b\[49m/g)?.length ?? 0).toBe(bg);
+      // Every gap is a bare space, outside any escape sequence's reach.
+      expect(l.split(" ").length).toBe(3);
+    }
+  });
+
+  it("lights every die: the same wafer in every project state and outside one", () => {
+    const k = dark();
+    const outside = renderBanner(undefined, 100, STILL, k, {}).slice(0, 7);
+    for (const s of ["fresh", "failed", "ready"] as UiState[]) {
+      expect(renderBanner(viewOf("sky-analog", s), 100, STILL, k, {}).slice(0, 7)).toEqual(outside);
+    }
   });
 
   it("is still when idle and changes while it moves", () => {
-    const spec = waferFor(undefined);
-    const caps = { color: "truecolor" as const, glyphs: "unicode" as const };
-    expect(renderWafer(spec, STILL, caps)).toEqual(renderWafer(spec, STILL, caps));
-    expect(renderWafer(spec, { t: 1, moving: true }, caps)).not.toEqual(
-      renderWafer(spec, { t: 1.5, moving: true }, caps),
+    expect(renderWafer("full", STILL, color)).toEqual(renderWafer("full", STILL, color));
+    expect(renderWafer("full", { t: 1, moving: true }, color)).not.toEqual(
+      renderWafer("full", { t: 1.5, moving: true }, color),
     );
   });
 
   it("uses only xterm colours from its stepped palette on 256-colour terminals", () => {
-    const lines = renderWafer(waferFor(undefined), STILL, { color: "256", glyphs: "unicode" });
+    const lines = renderWafer("full", STILL, { color: "256", glyphs: "unicode" });
     const codes = new Set(lines.join("").match(/\x1b\[[34]8;5;(\d+)m/g));
     expect(codes.size).toBeGreaterThan(4);
     expect(lines.join("")).not.toMatch(/\x1b\[[34]8;2;/);
   });
 
-  it("falls back to shades without colour and to ASCII without block glyphs", () => {
-    const spec = waferFor(["passed", "in-progress", "failed", "not-started"]);
-    expect(renderWafer(spec, STILL, { color: "none", glyphs: "unicode" })).toEqual([
-      "███ ▒▒▒",
-      "       ",
-      "╳╳╳ ░░░",
-    ]);
-    expect(renderWafer(spec, STILL, { color: "none", glyphs: "ascii" })).toEqual([
-      "### ~~~",
-      "       ",
-      "xxx ...",
+  it("draws the dies in characters with the ASCII glyph set", () => {
+    expect(renderWafer("full", STILL, { color: "none", glyphs: "ascii" })).toEqual([
+      "## ## ##",
+      "        ",
+      "## ## ##",
+      "        ",
+      "## ## ##",
     ]);
   });
 });
 
 describe("the banner", () => {
-  it("uses the full wordmark from about 85 columns, the compact one below, and plain text below 50", () => {
+  it("uses the full wordmark from 84 columns, the compact one below, and plain text below 50", () => {
     const k = dark();
     expect(WORDMARK_FULL_WIDTH).toBe(67);
     expect(WORDMARK_COMPACT_WIDTH).toBe(31);
-    const digital = waferFor(Array(9).fill("passed"));
-    const analogWafer = waferFor(Array(12).fill("passed"));
-    expect(fullWidth(digital, k, "thin")).toBe(82);
-    expect(fullWidth(analogWafer, k, "thin")).toBe(86);
-    expect(bannerSize(82, digital, k, "thin")).toBe("full");
-    expect(bannerSize(81, digital, k, "thin")).toBe("compact");
-    expect(bannerSize(PLAIN_BELOW, digital, k, "thin")).toBe("compact");
-    expect(bannerSize(PLAIN_BELOW - 1, digital, k, "thin")).toBe("plain");
+    expect(fullWidth(k)).toBe(84);
+    expect(bannerSize(84, k)).toBe("full");
+    expect(bannerSize(83, k)).toBe("compact");
+    expect(bannerSize(PLAIN_BELOW, k)).toBe("compact");
+    expect(bannerSize(PLAIN_BELOW - 1, k)).toBe("plain");
   });
 
-  it("puts the subtitle directly under the wordmark, in one colour", () => {
-    const lines = renderBanner(undefined, 100, STILL, dark(), { gaps: "thin" }).map((l) =>
+  it("is seven rows tall at full width: the wafer beside the wordmark and its subtitle", () => {
+    const lines = renderBanner(undefined, 100, STILL, dark(), {}).map((l) =>
       stripTerminalSequences(l),
     );
-    expect(lines[6]?.trim()).toBe("Chip design harness for Tiny Tapeout");
+    expect(lines[6]?.trim().endsWith("Chip design harness for Tiny Tapeout")).toBe(true);
     expect(lines[6]?.indexOf("Chip")).toBe(lines[0]?.indexOf("█"));
+    expect(lines[6]?.slice(1, 15)).toBe("▀▀▀▀ ▀▀▀▀ ▀▀▀▀");
+    expect(lines[7]).toBe("");
     const word = renderWordmark("full", { color: "truecolor", glyphs: "unicode" }, "dark");
     const colours = new Set(word.join("").match(/\x1b\[38;2;[0-9;]+m/g));
     expect([...colours]).toEqual(["\x1b[38;2;236;238;243m"]);
@@ -302,15 +315,26 @@ describe("the banner", () => {
   });
 
   it("says how to start a project outside one, and shows the project card inside one", () => {
-    const outside = renderBanner(undefined, 80, STILL, dark("none"), { gaps: "thin" }).join("\n");
+    const outside = renderBanner(undefined, 80, STILL, dark("none"), {}).join("\n");
     expect(outside).toContain("/new-project");
     const v = viewOf("sky", "progress");
-    const inside = renderBanner(v, 80, STILL, dark("none"), { gaps: "thin" }).join("\n");
+    const inside = renderBanner(v, 80, STILL, dark("none"), {}).join("\n");
     expect(inside).toContain("Adder");
     expect(inside).toContain("tt_um_octocat_adder");
     expect(inside).toContain("sky130A · 1x1");
     expect(inside).toContain(`${v.passed} of 9 stages passed · next: Harden to GDS (running)`);
     for (const cmd of ["/dash", "/pins", "/doctor", "/ship"]) expect(inside).toContain(cmd);
+    expect(inside).not.toContain("/login");
+  });
+
+  it("says how to log in on the welcome card when no model is set up", () => {
+    for (const v of [undefined, viewOf("gf", "fresh")]) {
+      const text = renderBanner(v, 80, STILL, dark("none"), { noModel: true })
+        .map((l) => l.replace(/[│╭╮╰╯─]/g, " ").trim())
+        .join(" ")
+        .replace(/\s+/g, " ");
+      expect(text).toContain(`No model is set up yet. ${LOGIN_HELP_TUI}`);
+    }
   });
 });
 
@@ -794,6 +818,22 @@ describe("rewording Pi's no-models warning", () => {
     expect(text).not.toContain("node_modules");
     expect(text).toContain("hello");
     expect(rewordNoModels({ children: [doc] as never }, theme)).toBe(false);
+    // When the message is not found, or the tree is not shaped as expected, nothing happens.
+    const throwing = {
+      render: () => {
+        throw new Error("boom");
+      },
+    };
+    for (const tree of [
+      undefined,
+      null,
+      42,
+      {},
+      { children: "x" },
+      { children: [null, 7, throwing, {}] },
+    ]) {
+      expect(rewordNoModels(tree, theme)).toBe(false);
+    }
     expect(hasModel({ id: "unknown", provider: "unknown" })).toBe(false);
     expect(hasModel({ id: "echo", provider: "faux" })).toBe(true);
     expect(hasModel(undefined)).toBe(false);
@@ -834,7 +874,7 @@ describe("the extension in each mode", () => {
       settings: { ...DEFAULT_UI_SETTINGS, motion: false },
     });
     expect([...f.commands.keys()]).toEqual(expect.arrayContaining(["dash", "pins"]));
-    expect(f.shortcuts).toEqual(["ctrl+alt+d"]);
+    expect(f.shortcuts).toEqual(["f2"]);
     expect(f.tools).toEqual(["question"]);
   });
 

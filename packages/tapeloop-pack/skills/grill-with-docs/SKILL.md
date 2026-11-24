@@ -1,6 +1,6 @@
 ---
 name: grill-with-docs
-description: Interview the user about the chip plan (clock, reset, pins, tiles, test plan) and record the terms in the glossary and the decisions in ADRs as they settle.
+description: "Settle the chip plan (behaviour, clock, reset, pins, tiles, tests) with the user: light process proposes defaults in one bundle and asks only real trade-offs; full process interviews thoroughly and records the glossary and ADRs."
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -11,29 +11,29 @@ metadata:
 
 # Grill with docs
 
-A relentless interview about the chip the user wants to build, which leaves a paper trail: a glossary of the design's language and ADRs for the decisions that are hard to reverse.
+Settle the plan for the chip the user wants to build, scaled to its size. A small design gets one bundle of defaults and a question or two; a large one gets a full interview with a paper trail.
 
 ## Start
 
 1. Call `tt_status`. Note the template, its kind (digital or analog), the PDK, the tile size and where the spec stage stands. If there is no project, stop and say that `/new-project` creates one.
-2. Read `docs/agents/tapeloop.md`. If it is missing, carry on with the defaults (`GLOSSARY.md`, `docs/adr/`) and mention once that `/setup-tapeloop` records the tile budget and the issue tracker.
-3. Read what already exists: `info.yaml`, `docs/spec.md`, `GLOSSARY.md`, the project's ADRs and `docs/info.md`. Settled terms and decisions are not re-asked.
+2. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says.
+3. Read what already exists: `info.yaml`, `docs/spec.md`, `docs/info.md`, and in full process `GLOSSARY.md` and the project's ADRs. Settled terms and decisions are not re-asked.
 
 ## Interview
 
-Load the grilling skill (`skill:grilling`) and the domain-modeling skill (`skill:domain-modeling`), and run them together: grilling drives the rounds through the `question` tool, domain-modeling sharpens each term and writes it down as it settles. After each round, update `GLOSSARY.md` with the terms that round settled before asking the next round.
+Load the grilling skill (`skill:grilling`) and follow its light or full process. In full process also load the domain-modeling skill (`skill:domain-modeling`) to sharpen terms as they settle.
 
-The plan is settled when the design tree covers at least these branches. Skip a branch only when the user decides it does not apply, and record why.
+The plan is settled when every branch below is decided by the user or assumed with a stated reason. Branches that do not apply to this design are assumed away in one line ("no external hardware: none needed").
 
 **Digital (ihp, sky, gf):**
 
 - What the chip does and how someone at the demo board sees it work.
-- The clock: needed or not, its frequency, and how it relates to the template's clock period in `src/config.json`.
+- The run clock (`clock_hz`, what the demo board drives) and the timing target (`CLOCK_PERIOD` in `src/config.json`), as grilling describes. Keep them apart.
 - Reset: what `rst_n` puts into a known state, and whether `ena` matters.
 - Pins: each signal's pin, the direction of every `uio` pin, and what unused pins do.
-- Inputs from outside (buttons, other boards): synchronised or not, debounced or not.
-- Size: the tile budget against the sizes in the template's `info.yaml` comment, and what happens if the harden does not fit.
-- The test plan: which behaviours a cocotb test must show, in cycles and values.
+- Inputs from outside (switches, other boards): synchronised, and debounced only when the behaviour needs it. Decide this yourself with a one-line reason.
+- Size: the tile budget against the sizes in the template's `info.yaml` comment.
+- The test plan: which behaviours a cocotb test must show, in cycles and values, driven at the top module's pins unless a behaviour cannot be reached from them.
 
 **Analog (sky-analog):**
 
@@ -44,12 +44,14 @@ The plan is settled when the design tree covers at least these branches. Skip a 
 - Size: 1x2 or 2x2 tiles.
 - The verification plan: which simulations, what each measures, and the bound that counts as a pass.
 
+An analog design is a reason to suggest full process (SETTINGS.md), in one line, if the project is in light.
+
 ## Leave
 
-When the user confirms the shared understanding:
+When the shared understanding is reached:
 
-- `GLOSSARY.md` holds every term the interview settled.
-- An ADR exists for each decision the user agreed to record.
-- Nothing in `src/`, `test/` or `info.yaml` has changed: this skill plans, it does not build.
+- **Light**: write no files. The decisions and assumptions stay in this conversation, and `/to-spec` writes them into `docs/spec.md`. Suggest running `/to-spec` now, in this session, so nothing is lost to a summary.
+- **Full**: write `GLOSSARY.md` once, now, with every term the interview settled, and an ADR for each decision the user agreed to record (domain-modeling has the formats).
+- In both: nothing in `src/`, `test/` or `info.yaml` has changed. This skill plans; it does not build.
 
-Finish with a short list of the decisions and the files you wrote, and suggest `/to-spec` to turn them into the design specification. Say that nothing has been built or checked yet.
+Finish with a short list: the decisions the user made, the assumptions you made (one line each, with the reason), and the files you wrote. Suggest `/to-spec`. Say that nothing has been built or checked yet.

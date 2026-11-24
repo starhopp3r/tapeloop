@@ -25,7 +25,7 @@ Add these only when they carry something:
 All three must hold: hard to reverse, surprising without context, and the result of a real trade-off. Chip decisions that usually qualify:
 
 - **Pin assignment.** Which signals use `ui`, `uo` and `uio`, and which `uio` pins are outputs. The demo board, the datasheet and the tests all depend on it.
-- **Clock frequency and clocking.** Running slower than the template's clock period, needing no clock at all, or dividing the clock internally instead of taking a slower one.
+- **Clock frequency and clocking.** A run clock (`clock_hz`) chosen for what it shows at the pins, a timing target (`CLOCK_PERIOD`) changed from the template's, needing no clock at all, or dividing the clock internally instead of taking a slower one.
 - **Tile count.** A larger tile costs more; a smaller one may not fit.
 - **Reset and start-up behaviour.** What the chip does before and after `rst_n`, and whether `ena` is honoured.
 - **Treatment of asynchronous inputs.** Synchronising button and board inputs, debouncing in logic or not.

@@ -41,9 +41,9 @@ TapeLoop is a chip design agent harness for Tiny Tapeout (https://tinytapeout.co
 Leaving out ihp-analog is deliberate for now.
 
 ## Rules for every session
-- Facts about Pi, Tiny Tapeout, PDKs and tool versions come from the source: the docs/ and examples/ folders of the pinned Pi package version, the cloned template repositories, and tinytapeout.com. Never write them from memory. When sources disagree:
+- Facts about Pi, Tiny Tapeout, PDKs and tool versions come from the source: the docs/ and examples/ folders of the pinned Pi package version, the cloned template repositories, tinytapeout.com, and Tiny Tapeout's own tool and firmware repositories (tt-support-tools, tt-micropython-firmware, tt-commander-app and the like) at a recorded commit. Never write them from memory. When sources disagree:
   - Template repositories win for anything about files or workflows.
-  - Otherwise tinytapeout.com spec pages win over its FAQ.
+  - Otherwise tinytapeout.com spec pages win; then Tiny Tapeout's own tool and firmware repositories, for behaviour the site does not define; then the site's FAQ. (Owner's decision, 2026-11-24.)
   - Record each conflict under Known source conflicts.
   - If a source and this brief disagree, stop and tell me.
 - Version pins live only in the pins data file. Nothing else hardcodes them. The template commit in a project's `.tapeloop/project.json` records where that project came from; it is not a version pin.
@@ -102,4 +102,5 @@ Each line cites the page it came from. tinytapeout.com is preferred. For terms i
 - **DRC**: Design rule check, the process of determining whether a chip layout "satisfies a series of required parameters" set for the manufacturing process. (https://skywater-pdk.readthedocs.io/en/main/glossary.html#term-DRC)
 - **LVS**: Layout versus schematic, "a comparison between the engineering schematic for a certain design (abstract) and its (concrete) physical layout". (https://github.com/librelane/librelane/blob/3.0.14/docs/source/glossary.md, entry LVS)
 - **gate-level test**: The project's testbench run against the post-synthesis "Gate Level netlist" of real standard cells instead of the HDL source. The GDS action runs it automatically. (https://tinytapeout.com/hdl/testing/)
+- **run clock**: The frequency the demo board drives a project's `clk` at when the project is selected: `clock_hz` in `info.yaml`, which the shuttle index carries. The board's firmware clocks a selected project at it when the user has no setting for that project, and Tiny Tapeout Commander sets it on selection; tt-support-tools prints it as the datasheet's clock. It is separate from the harden's timing target, `CLOCK_PERIOD` in `src/config.json`. tinytapeout.com does not define it. Checked 2026-11-24. (https://github.com/TinyTapeout/tt-micropython-firmware/blob/15ba5ced7aae7746ea2f9004cb412109c9fe9c83/src/ttboard/demoboard.py#L539-L540, https://github.com/TinyTapeout/tt-commander-app/blob/012a1b0d385cb3b43b4f90f5fc3119cc6bb0f056/src/components/BoardConfigPanel.tsx#L65-L66, https://github.com/TinyTapeout/tt-support-tools/blob/7d2d2ef5261eb1df16d0bc342834d48a8a276881/project.py#L679)
 - **timing slack**: On a timing path, "the difference between data required and data arrival times". Negative slack is a timing violation. (https://github.com/librelane/librelane/blob/3.0.14/docs/source/usage/timing_closure/index.md)

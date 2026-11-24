@@ -112,3 +112,12 @@ The owner reviewed the live run and three skills: the engineering result was goo
 tdd's one-new-test-per-run rule held (follow-up 9): five tests, one per run; three failed first, and for the two that passed at once the report named the change that would make each fail.
 
 **Full mode** (a fresh project; the user said "switch to the full process" before any setup): the agent wrote `docs/agents/tapeloop.md` with only the Process section, then `/grill-with-docs` asked 8 questions in three rounds (enable source, code 255, run clock, duty update timing, enable behaviour, two ADR offers, the shared understanding), stated its assumptions in the prompts, and wrote `GLOSSARY.md` once after the confirmation and two ADRs. No design file changed.
+
+### 2026-11-24 (second revision): the owner's decisions on the first
+
+1. **Vocabulary accepted as applied.** Added to `docs/skill-voice.md` and to SETTINGS.md ("Talking to a beginner"): text shown to the user explains a term such as DUT the first time it appears.
+2. **Commits are confirmed by the guard, and only there.** A new `git-commit` gate (ADR 0007, Amendments) asks before every commit with a dialog that lists the files the commit would take; it fails closed in print and JSON modes and can be allowed with `--tapeloop-allow git-commit`. `/implement` shows a summary, commits the files by name and lets the guard ask; it no longer asks with the `question` tool, so the user sees one confirmation, not two.
+3. **Light `/grill-with-docs` writes a draft `docs/spec.md`** at the end of the interview: the title, a one-line summary and "Decisions and assumptions". The spec stage stays in progress, naming the five missing sections, until `/to-spec` writes them; to-spec keeps the draft's decisions.
+4. **`clock_hz` is the run clock**, now a CLAUDE.md glossary entry. The source precedence rule names Tiny Tapeout's own tool and firmware repositories as the source for behaviour the site does not define, after the spec pages and before the FAQ.
+5. **Harden warnings cite the step log** that printed them, with the lines after it as `details` (ADR 0004, Amendments). `/implement` reads them there instead of searching `runs/wokwi/`.
+6. **Accepted as made**: the vocabulary applied without prior review, the two rules in the domain prompt (commits and agreed values), `AGENTS.md` created without asking, the docs check run without asking, and the `MERGING.md` rename.

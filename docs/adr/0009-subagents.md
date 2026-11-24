@@ -77,3 +77,9 @@ The owner found sub-agent cost not visible enough and the light reviewer's 262k 
 | After the cut, run 2 | 6 | 23k | 83k | 106k | 2.7k | $0.081 |
 
   A third run after the cut ended on a network error (`getaddrinfo ENOTFOUND chatgpt.com`) and is left out. Every run gave each check an outcome and found the same Spec violation (the code-0 frame is sampled before phase 0). The run before the cut also reported the two floating nets as unexplained; the first run after it traced them to `VPWR` and `VGND` from the summary's details. The cost cut is uneven because cached input is cheaper: fewer turns cut the cached re-reads by half or more, while new input depends on how much the reviewer reads.
+
+### 2026-11-25: the guard's evidence check in a read-only sub-agent
+
+A read-only sub-agent runs in the project, and its parent appends the sub-agent's events to `.tapeloop/runs/<run>-subagents/` while the sub-agent's shell commands run. The guard compares `.tapeloop/runs/` and `.tapeloop/ci/` before and after each shell command, so every reviewer command was reported as having changed TapeLoop's run evidence: 9 notices in the 2026-11-24 live check, 5 in the first Batch B live run, none true. Implementers work in their own copies and were not affected. In a process with `TAPELOOP_SUBAGENT` set, the evidence listing now skips folders named `*-subagents`; a session still watches them. The Batch B re-run's reviewer had no notice.
+
+`implement-spec` (ADR 0008, Amendments, 2026-11-25) is the first skill to run implementers through the whole flow: two waves, each integrated with `git merge --squash` and one guarded commit, then one harden and one reviewer, all by the parent.

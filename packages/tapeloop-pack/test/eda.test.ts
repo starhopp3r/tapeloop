@@ -330,6 +330,64 @@ describe("setup before a tool runs", () => {
     expect(readState(root).state.stages["rtl-test"]?.local?.result).toBe("passed");
   });
 
+  it("offers fixes that build on each other in successive dialogs, and stops when one does not take", async () => {
+    const state = { tt: false, venv: false };
+    const run = async (command: string, args: string[]): Promise<RunResult> => {
+      const key = [command, ...args].join(" ");
+      if (key.startsWith("docker info")) return { code: 0, stdout: "29\n", stderr: "" };
+      if (key.startsWith("docker image inspect tapeloop-analog:"))
+        return { code: 0, stdout: "785000000\n", stderr: "" };
+      if (key.startsWith("docker image inspect")) return { code: 1, stdout: "", stderr: "" };
+      if (/^python3(\.1[12])? -c/.test(key)) return { code: 0, stdout: "3.12\n", stderr: "" };
+      if (key.includes("import sys, yaml"))
+        return state.venv
+          ? { code: 0, stdout: "3.12\n", stderr: "" }
+          : { code: 1, stdout: "", stderr: "" };
+      return { code: 127, stdout: "", stderr: "" };
+    };
+    const { f, root, deps } = setup("sky-analog", {
+      skipPreflight: false,
+      run,
+      doctor: {
+        platform: "darwin",
+        exists: (p: string) =>
+          (p.endsWith("tt_tool.py") && state.tt) || (p.includes("venvs") && state.venv),
+      },
+    });
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.command === "git") state.tt = true;
+      if (spec.args.includes("venv")) state.venv = true;
+      return { code: 0 };
+    });
+    deps.exec = exec;
+    mkdirSync(join(root, "docs"), { recursive: true });
+    writeFileSync(
+      join(root, "docs", "spec.md"),
+      "## Verification\n\n| Testbench | Stage | Measurement | Min | Max | Unit |\n|---|---|---|---|---|---|\n| sim/tb.spice | simulation | vout | 0.85 | 0.95 | V |\n",
+    );
+    const asked: string[] = [];
+    const r = (await f.tools.get("tt_analog_sim")?.execute(
+      "1",
+      {},
+      undefined,
+      undefined,
+      uiCtx(root, (t, m) => {
+        asked.push(`${t}\n${m}`);
+        return true;
+      }),
+    )) as Result;
+    // Round 1: tt-support-tools; round 2: its Python environment; round 3: the PDK, whose fix does
+    // not take here, so the tool stops with the commands instead of asking again.
+    expect(asked[0]).toMatch(
+      /\$ git clone https:\/\/github\.com\/TinyTapeout\/tt-support-tools tt/,
+    );
+    expect(asked[1]).toMatch(/Managed Python environment/);
+    expect(asked.length).toBeLessThanOrEqual(3);
+    expect(r.details.status).toBe("blocked");
+    expect(r.content[0]?.text).toMatch(/^tt_analog_sim cannot run yet:/);
+    expect(calls[0]?.command).toBe("git");
+  });
+
   it("records no stage for a run narrowed to named tests (ADR 0004, Amendments)", async () => {
     const { f, root, deps } = setup("sky", { simulator: { mode: "local" } });
     const results = readFileSync(join(FIX, "sky", "test", "rtl-results.xml"), "utf8");
@@ -447,6 +505,7 @@ describe("tt_analog_sim through the extension", () => {
     const r = await run(s, {});
     expect(s.calls).toHaveLength(0);
     expect(r.details.stage).toBeUndefined();
+    expect(r.details).toMatchObject({ status: "blocked" });
     expect(r.details.headline).toMatch(/^No testbench is declared for simulation\./);
     expect(readState(s.root).state.stages.simulation).toBeUndefined();
   });

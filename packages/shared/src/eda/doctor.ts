@@ -1121,9 +1121,10 @@ export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
   tt_gl_test: ["tt-support-tools", "python", "venv", "cairo", "pdk", "simulator", "cocotb"],
   tt_docs_check: ["tt-support-tools", "python", "venv", "cairo"],
   tt_analog_check: ["tt-support-tools"],
-  tt_analog_drc: ["magic", "analog-image", "python", "venv", "pdk"],
-  tt_analog_lvs: ["magic", "netgen", "analog-image", "python", "venv", "pdk"],
-  tt_analog_sim: ["ngspice", "analog-image", "python", "venv", "pdk"],
+  // The PDK comes through tt-support-tools' environment (ciel), so a fresh project needs tt/ first.
+  tt_analog_drc: ["tt-support-tools", "magic", "analog-image", "python", "venv", "pdk"],
+  tt_analog_lvs: ["tt-support-tools", "magic", "netgen", "analog-image", "python", "venv", "pdk"],
+  tt_analog_sim: ["tt-support-tools", "ngspice", "analog-image", "python", "venv", "pdk"],
 };
 
 /** The checks standing in a tool's way: failed ones, and for tt_render the render tools' warning. */

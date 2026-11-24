@@ -139,7 +139,12 @@ async function runFixes(
   return undefined;
 }
 
-/** Checks the tool's requirements; offers the fixes in a dialog when there is a UI. */
+/**
+ * Checks the tool's requirements; offers the fixes in a dialog when there is a UI. Fixes build on
+ * each other (tt-support-tools, then its Python environment, then the PDK), so after each round the
+ * checks run again and a new round is offered in its own dialog, each showing its commands. It stops
+ * when a fix that ran did not clear its check, or after a few rounds.
+ */
 async function preflight(
   spec: { name: string },
   identity: ProjectIdentity & { template: Template },
@@ -150,7 +155,8 @@ async function preflight(
 ): Promise<string | undefined> {
   const run = deps.run ?? defaultRunner;
   const exec = deps.exec ?? runStep;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const ran = new Set<string>();
+  for (let round = 0; round < 4; round++) {
     progress("Checking the tool environment");
     const checks: DoctorCheck[] = await doctorChecks(identity.root, identity.template, {
       ...deps.doctor,
@@ -160,8 +166,9 @@ async function preflight(
     if (blockers.length === 0) return undefined;
     const fixes = blockers.flatMap((b) => (b.fix && !b.fix.interactive ? [b.fix] : []));
     const unfixable = blockers.filter((b) => !b.fix || b.fix.interactive);
+    const stuck = blockers.some((b) => ran.has(b.id));
     const report = blockers.map((b) => `- ${b.name}: ${b.detail}`).join("\n");
-    if (unfixable.length > 0 || fixes.length === 0 || !ctx.hasUI || attempt > 0) {
+    if (unfixable.length > 0 || fixes.length === 0 || !ctx.hasUI || stuck || round === 3) {
       const all = blockers.flatMap((b) => (b.fix ? [b.fix] : []));
       return [
         `${spec.name} cannot run yet:`,
@@ -183,6 +190,7 @@ async function preflight(
       return `${spec.name} did not run: the user declined the setup commands.\n${fixLines(fixes, identity.root).join("\n")}`;
     const failed = await runFixes(fixes, identity.root, exec, signal, progress);
     if (failed) return `Setup failed: ${failed}`;
+    for (const b of blockers) if (b.fix && !b.fix.interactive) ran.add(b.id);
   }
   return undefined;
 }

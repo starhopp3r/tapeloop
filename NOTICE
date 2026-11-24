@@ -31,3 +31,12 @@ Tool reports from Tiny Tapeout template designs (test fixtures)
   and tt-support-tools' analog pin template, and Magic, netgen and ngspice reports. Each directory's
   README.md says how the files were made. They are used only by tests and keep the template's
   LICENSE file (Apache License 2.0).
+
+GitHub Actions output of tt-gds-action (test fixtures)
+  packages/shared/test/fixtures/ci/scratch/ holds gh output recorded from TapeLoop's scratch
+  repository (starhopp3r/tapeloop-scratch-2026-11-24), whose workflows run
+  https://github.com/TinyTapeout/tt-gds-action at ref ttsky26d
+  (395eedb3eeec3c2f4961c3b04ff2cf87f5525636). The recorded job logs echo the run: scripts of
+  tt-gds-action's composite steps. The directory's README.md says how the files were made. They are
+  used only by tests, are not part of any published package, and keep tt-gds-action's LICENSE file
+  (Apache License 2.0).

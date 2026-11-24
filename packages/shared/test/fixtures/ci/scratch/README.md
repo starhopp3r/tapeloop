@@ -27,4 +27,4 @@ Real `gh` output from the public scratch repository https://github.com/starhopp3
 
 Run objects held the head commit's author and committer (with an email address), the actor and triggering actor, and full copies of the repository. Those fields were removed, keeping `head_commit.{id, tree_id, message, timestamp}` and `repository.{full_name, private}`; nothing TapeLoop reads was changed. Everything else is byte for byte as gh printed it, which is why biome does not format this directory.
 
-The logs are GitHub Actions output: they echo the `run:` scripts of tt-gds-action's composite steps at `ttsky26d` and the tools' banners.
+The logs are GitHub Actions output: they echo the `run:` scripts of tt-gds-action's composite steps at `ttsky26d` and the tools' banners. `LICENSE` is tt-gds-action's licence (Apache License 2.0) at `ttsky26d`, and NOTICE lists this directory. No published package contains it (`packages/cli/test/unit/package-files.test.ts`).

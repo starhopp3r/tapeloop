@@ -302,6 +302,49 @@ describe("tt_test and tt_gl_test", () => {
     expect(r.headline).toBe("rtl-test passed: 1 test");
   });
 
+  it("runs the same make in the simulation container, with the same summary shape", async () => {
+    const run = async (mode: "local" | "docker") => {
+      const p = project();
+      const { exec, calls } = fakeExec((spec) => {
+        writeFileSync(join(p.root, "test", "results.xml"), results("sky/test/rtl-results.xml"));
+        return { code: 0 };
+      });
+      const ctx = p.ctx(exec);
+      if (mode === "docker")
+        ctx.simulator = {
+          mode: "docker",
+          image: "tapeloop-sim:0123456789ab",
+          version: "Icarus Verilog 12.0-2build2",
+        };
+      return { r: await rtlTest(ctx), call: calls[0] as StepSpec, root: p.root };
+    };
+    const local = await run("local");
+    const docker = await run("docker");
+    expect(local.call).toMatchObject({ command: "make", args: ["-B"] });
+    expect(docker.call.command).toBe("docker");
+    const args = docker.call.args;
+    expect(args.slice(0, 3)).toEqual(["run", "--rm", "--name"]);
+    expect(args).toEqual(
+      expect.arrayContaining(["-w", join(docker.root, "test"), "tapeloop-sim:0123456789ab"]),
+    );
+    expect(args.slice(-2)).toEqual(["make", "-B"]);
+    expect(args.find((a) => a.startsWith("PATH="))).toMatch(
+      /^PATH=.*\/venvs\/cocotb-[0-9a-f]{12}-sim-0123456789ab\/bin:/,
+    );
+    expect(args).toContain(`PDK=sky130A`);
+    // Identical in form: same keys, same values apart from where it ran and the run directory.
+    const strip = (x: typeof local.r.summary) => ({ ...x, results: "", simulator: undefined });
+    expect(Object.keys(docker.r.summary).sort()).toEqual(Object.keys(local.r.summary).sort());
+    expect(strip(docker.r.summary)).toEqual(strip(local.r.summary));
+    expect(local.r.summary.simulator).toEqual({ mode: "local" });
+    expect(docker.r.summary.simulator).toEqual({
+      mode: "docker",
+      image: "tapeloop-sim:0123456789ab",
+      version: "Icarus Verilog 12.0-2build2",
+    });
+    expect(docker.r.headline).toBe(local.r.headline);
+  });
+
   it("fails when results.xml shows a failure even though make succeeded", async () => {
     const p = project();
     const { exec } = fakeExec((spec) => {

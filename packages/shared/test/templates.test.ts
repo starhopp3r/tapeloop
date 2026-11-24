@@ -96,6 +96,11 @@ const pins = parsePins({
     integrity: "sha512-AAAA",
     verified: "2026-01-01",
   },
+  simulation: {
+    image: "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
+    iverilog: "12.0-2build2",
+    verified: "2026-01-01",
+  },
   mattpocockSkills: null,
   templates: { sky: pin },
 });

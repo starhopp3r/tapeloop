@@ -13,6 +13,7 @@ import {
   shellQuote,
 } from "./process.js";
 import { projectPath, type RunDir } from "./runs.js";
+import type { Simulator } from "./sim.js";
 import type { ToolEnv } from "./toolenv.js";
 
 export type StepRunner = (spec: StepSpec, options?: StepOptions) => Promise<StepResult>;
@@ -27,6 +28,8 @@ export interface ToolContext {
   progress?: (text: string) => void;
   /** Replaced in tests. */
   exec?: StepRunner;
+  /** Where cocotb tests run (eda/sim.ts). Local when omitted. */
+  simulator?: Simulator;
   now?: () => Date;
 }
 

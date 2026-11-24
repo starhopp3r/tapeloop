@@ -9,7 +9,7 @@
 import { copyFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseDocument } from "yaml";
-import type { Runner } from "../project/run.js";
+import { defaultRunner, type Runner } from "../project/run.js";
 import {
   type CitedMessage,
   cite,
@@ -35,6 +35,7 @@ import {
 } from "./parsers/librelane.js";
 import { parseDocsCheck, parseJunit, type TestCase } from "./parsers/results.js";
 import { keepReports, projectPath } from "./runs.js";
+import { containerPath, containerRun, containerTestVenv } from "./sim.js";
 import { testVenvFor, venvBin } from "./toolenv.js";
 
 const RUN = "runs/wokwi";
@@ -476,6 +477,8 @@ export interface TestSummary {
   results?: string;
   waveform?: string;
   netlist?: string;
+  /** Where the simulation ran: Icarus Verilog on this machine, or the simulation container. */
+  simulator: { mode: "local" | "docker"; image?: string; version?: string };
   problems: CitedMessage[];
 }
 
@@ -493,6 +496,12 @@ export function testEnv(ctx: ToolContext): Record<string, string | undefined> {
   };
 }
 
+function simulatorOf(ctx: ToolContext): TestSummary["simulator"] {
+  const sim = ctx.simulator;
+  if (sim?.mode === "docker") return { mode: "docker", image: sim.image, version: sim.version };
+  return { mode: "local", ...(sim?.version ? { version: sim.version } : {}) };
+}
+
 async function runTests(
   ctx: ToolContext,
   stage: "rtl-test" | "gl-test",
@@ -502,7 +511,30 @@ async function runTests(
   const testDir = join(ctx.root, "test");
   const resultsPath = join(testDir, "results.xml");
   const started = (ctx.now ?? (() => new Date()))().getTime();
-  const argv = stage === "gl-test" ? ["make", "-B", "GATES=yes"] : ["make", "-B"];
+  const make = stage === "gl-test" ? ["make", "-B", "GATES=yes"] : ["make", "-B"];
+  const sim = ctx.simulator ?? { mode: "local" as const };
+  // The same make, either here or in the simulation container with the project, the PDK root and
+  // the cocotb environment at the same paths, so results.xml and every path in it are the same.
+  const container =
+    sim.mode === "docker" ? `tapeloop-sim-${ctx.run.stamp}-${process.pid}` : undefined;
+  let argv = make;
+  if (sim.mode === "docker" && container) {
+    const local = testEnv(ctx).VIRTUAL_ENV as string;
+    const venv = containerTestVenv(local, sim.image);
+    argv = containerRun({
+      image: sim.image,
+      name: container,
+      cwd: testDir,
+      root: ctx.root,
+      env: {
+        PDK_ROOT: ctx.env.pdkRoot,
+        PDK: ctx.env.pdk,
+        VIRTUAL_ENV: venv,
+        PATH: containerPath(venv),
+      },
+      command: make,
+    });
+  }
   let n = 0;
   const res = await step(
     ctx,
@@ -512,7 +544,7 @@ async function runTests(
     argv,
     {
       cwd: testDir,
-      env: testEnv(ctx),
+      env: sim.mode === "docker" ? ctx.env.env : testEnv(ctx),
       onLine: (line) => {
         const t = /^\s*[\d.]+\w*\s+INFO\s+cocotb\.regression\s+(.*)$/.exec(line)?.[1];
         if (t) ctx.progress?.(`${stage}: ${t.slice(0, 100)}`);
@@ -520,6 +552,10 @@ async function runTests(
       },
     },
   );
+  if (res.cancelled && container) {
+    // docker run forwards SIGTERM; this removes a container whose client was killed first.
+    await defaultRunner("docker", ["rm", "-f", container], { timeoutMs: 30_000 });
+  }
   const main = steps.at(-1);
   const problems: CitedMessage[] = [];
   // `make` returns success even when tests fail (the template's test.yaml), so results.xml decides.
@@ -534,6 +570,7 @@ async function runTests(
     skipped: 0,
     failed: [],
     ...(netlist ? { netlist } : {}),
+    simulator: simulatorOf(ctx),
     problems,
   };
   if (fresh) {
@@ -628,6 +665,7 @@ export async function glTest(ctx: ToolContext): Promise<ToolResult<TestSummary>>
         errors: 0,
         skipped: 0,
         failed: [],
+        simulator: simulatorOf(ctx),
         problems: [{ message }],
       },
     );

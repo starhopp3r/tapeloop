@@ -32,8 +32,22 @@ export interface TemplatePin {
   verified: string;
 }
 
+/**
+ * The container TapeLoop runs cocotb tests in when Icarus Verilog is not installed locally
+ * (ADR 0004). TapeLoop builds `tapeloop-sim:<hash>` from this base image with this Icarus Verilog
+ * package, Python and a compiler (cocotb builds from source), once, on the user's agreement.
+ */
+export interface SimulationPin {
+  /** Base image by digest: "ubuntu:24.04@sha256:…". */
+  image: string;
+  /** The image's apt package version of Icarus Verilog, installed exactly. */
+  iverilog: string;
+  verified: string;
+}
+
 export interface Pins {
   pi: PiPin;
+  simulation: SimulationPin;
   mattpocockSkills: { repository: string; commit: string; verified: string } | null;
   templates: Record<string, TemplatePin>;
 }
@@ -86,6 +100,19 @@ export function parsePins(json: unknown): Pins {
     };
   }
 
+  const sim = json.simulation;
+  if (!isRecord(sim)) throw new Error("pins.simulation must be an object");
+  const simulation: SimulationPin = {
+    image: requireString(
+      sim,
+      "image",
+      "pins.simulation",
+      /^[a-z0-9./_-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$/,
+    ),
+    iverilog: requireString(sim, "iverilog", "pins.simulation", /^[0-9A-Za-z.+~:-]+$/),
+    verified: requireString(sim, "verified", "pins.simulation", DATE),
+  };
+
   if (!isRecord(json.templates)) throw new Error("pins.templates must be an object");
   const templates: Record<string, TemplatePin> = {};
   for (const [id, raw] of Object.entries(json.templates)) {
@@ -106,7 +133,7 @@ export function parsePins(json: unknown): Pins {
       verified: requireString(raw, "verified", where, DATE),
     };
   }
-  return { pi: piPin, mattpocockSkills: skills, templates };
+  return { pi: piPin, simulation, mattpocockSkills: skills, templates };
 }
 
 /** Reads and validates data/versions.json. */

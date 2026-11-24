@@ -11,6 +11,11 @@ const valid = {
     integrity: "sha512-AAAA+/==",
     verified: "2026-01-01",
   },
+  simulation: {
+    image: "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
+    iverilog: "12.0-2build2",
+    verified: "2026-01-01",
+  },
   mattpocockSkills: null,
   templates: {},
 };
@@ -48,6 +53,15 @@ describe("parsePins", () => {
     expect(() =>
       parsePins({ ...valid, mattpocockSkills: { repository: "x", commit: "bad", verified: "x" } }),
     ).toThrow(/mattpocockSkills\.commit/);
+  });
+
+  it("requires the simulation image by digest and an exact Icarus Verilog version", () => {
+    expect(parsePins(valid).simulation.iverilog).toBe("12.0-2build2");
+    expect(() =>
+      parsePins({ ...valid, simulation: { ...valid.simulation, image: "ubuntu:24.04" } }),
+    ).toThrow(/pins\.simulation\.image/);
+    expect(() => parsePins({ ...valid, simulation: undefined })).toThrow(/pins\.simulation/);
+    expect(loadPins().simulation.image).toMatch(/@sha256:[0-9a-f]{64}$/);
   });
 
   it("requires templates to be an object", () => {

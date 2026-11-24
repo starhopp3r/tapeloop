@@ -34,14 +34,14 @@ Gather from every source above and show three groups, oldest first, with counts 
 2. **Not yet triaged**: unexplained warnings; issues with no labels or `needs-triage`.
 3. **Waiting on someone** (full): `needs-info` issues with a reply since the last triage notes.
 
-Ask with the `question` tool which item to take.
+Ask with the `question` tool which item to take, unless there is only one, or the user already named it.
 
 ## Triage one item
 
 1. **Gather.** Read the item whole: the issue and its comments, the stage's evidence and cited log lines, the CI job's log, the warning's cited lines. Read earlier triage notes so nothing is asked twice. Then check two things and say where you looked: is the behaviour **already built** (search the spec and `src/` by what it does, not only its words), and was it **rejected before** (the spec's Out of scope in light; `.out-of-scope/` in full, see [OUT-OF-SCOPE.md](OUT-OF-SCOPE.md)).
-2. **Recommend** a category and state, with the reason and what you found. Wait for the user (`question` tool).
-3. **Verify.** A bug: reproduce it with a narrowed `tt_test` (`tests` naming one test) or the tool that failed. A CI failure: compare with the local result on the same inputs. A warning: read the cited lines. Report confirmed (with the signal or log line), not reproduced, or not enough detail. A confirmed item makes a much better brief.
-4. **Grill if needed.** If the request needs shaping, load the grilling skill (`skill:grilling`), and in full process the domain-modeling skill (`skill:domain-modeling`).
+2. **Verify.** A bug: reproduce it with a narrowed `tt_test` (`tests` naming one test) or the tool that failed. A CI failure: compare with the local result on the same inputs. A warning: read the cited lines. Report confirmed (with the signal or log line), not reproduced, or not enough detail. A confirmed item makes a much better brief.
+3. **Grill if needed.** If the request needs shaping, load the grilling skill (`skill:grilling`), and in full process the domain-modeling skill (`skill:domain-modeling`).
+4. **Recommend and confirm once.** Say the category and state you recommend, what you found and verified, and the outcome below that follows; ask with the `question` tool, in one question, whether to apply it. The guard confirms each `gh` write on top of that, and the user may allow GitHub writes for the rest of the run.
 5. **Apply the outcome.**
    - **Light**: a ready item becomes a `- [ ]` line in the spec's Build checklist, written as to-tickets writes them (the stage it moves, its blockers, acceptance as evidence). A rejected request becomes one line under the spec's Out of scope, with the reason. A bug that is not yet understood points to the diagnosing-bugs skill.
    - **Full**: `ready-for-agent`: post an agent brief ([AGENT-BRIEF.md](AGENT-BRIEF.md)). `ready-for-human`: the same brief, saying why a person must do it. `needs-info`: post triage notes (below). `wontfix`: already built, point to where it lives and close; a rejected bug, explain and close; a rejected enhancement, write `.out-of-scope/` first, link it, then close.
@@ -76,4 +76,4 @@ Put everything settled while grilling under "established", so it is not lost.
 
 ## Resuming
 
-If earlier triage notes exist, read them, check whether the reporter answered, and show the updated picture before carrying on. Report what was verified and how; say nothing about how the chip will behave in silicon.
+If earlier triage notes exist, read them, check whether the reporter answered, and show the updated picture before carrying on. Report what was verified and how.

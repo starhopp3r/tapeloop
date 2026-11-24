@@ -21,6 +21,11 @@ The agent-facing statement of these rules is `packages/tapeloop-pack/skills/setu
 - **Commits and pushes are confirmed by the guard**, whose dialog lists the files a commit would take. A skill commits or pushes and lets that dialog be the one confirmation; it never asks first with the `question` tool, so the user sees one dialog, not two (ADR 0007, Amendments).
 - Ask through the `question` tool, recommended option first; batch what can be asked together into one call.
 
+## Scale the effort, count the confirmations
+
+- **Scale the effort to the problem.** Give a skill a fast path for the common, simple case and keep the full discipline for when the fast path fails. A bug the first waveform explains is fixed at once; shrinking the test, ranking hypotheses and tagged probes are for a bug it does not explain. Parallel sub-agents are for work in different files; a design that lives in one top module is built in one context. Never force a rigid sequence of phases on a simple case.
+- **Count the confirmations a run will ask for before adding another.** Every `question` call, harden question and guard dialog is one. A skill asks once per real decision: no `question` before an action the guard already confirms, no confirmation before writing a throwaway file, one commit at the end of a light run rather than one per item. When a run truly needs several confirmations of one kind, the guard's dialog for commits and GitHub writes can allow that kind for the rest of the run (ADR 0007, Amendments).
+
 ## Vocabulary
 
 **Explain a term the first time the user sees it.** Light process is aimed at beginners, so text shown to the user explains a term such as DUT, timing target, synchroniser or tile in a few words the first time it appears ("the DUT, the module the testbench drives"), then uses it alone. Skills tell the agent to do this through SETTINGS.md ("Talking to a beginner"); a skill's own text, read only by the agent, need not.
@@ -51,4 +56,4 @@ Use the words a chip designer already uses: module, interface, port, testbench, 
 - A SKILL.md body stays under 1,000 words where it can. **(checked)**: at most 1,500. Long templates and examples go into reference files beside it.
 - One idea per bullet, one-line reasons, no preamble. Say what the agent does, in order, and when it stops and asks.
 - Never quote template code: tell the agent which project file to read (CLAUDE.md). **(checked)**
-- Every skill starts from `tt_status`, says what evidence it leaves, and never claims silicon behaviour (ADR 0008).
+- Every skill starts from `tt_status` and says what evidence it leaves. The domain prompt says once that evidence never claims silicon behaviour; a skill repeats it only where it reports tool or bench results (ADR 0008).

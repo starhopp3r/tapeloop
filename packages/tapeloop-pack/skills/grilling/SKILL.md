@@ -72,4 +72,3 @@ Use this to find branches; it is not a script.
 - **Tests**: what a passing test must show, in cycles and values. For a simple digital design, the tests drive the top module's pins: an assumption.
 - **Analog projects**: supplies (1.8 V only, or 3.3 V as well), how many analog pins (each one costs extra), signal ranges, loads, bias, and the analog spec's limits on path resistance, capacitance and current. These are mostly trade-offs.
 
-Talk about the design as a plan. Nothing in this interview shows that the chip works; only recorded stage evidence and, in the end, silicon can.

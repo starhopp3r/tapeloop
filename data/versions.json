@@ -12,7 +12,11 @@
     "iverilog": "12.0-2build2",
     "verified": "2026-11-24"
   },
-  "mattpocockSkills": null,
+  "mattpocockSkills": {
+    "repository": "https://github.com/mattpocock/skills",
+    "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",
+    "verified": "2026-11-24"
+  },
   "templates": {
     "ihp": {
       "commit": "4b1204ab387b5ab94db1d57067051d8d89a2f83c",

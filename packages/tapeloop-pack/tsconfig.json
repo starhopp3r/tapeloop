@@ -4,5 +4,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["extensions"]
+  "include": ["extensions", "scripts"]
 }

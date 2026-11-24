@@ -1,4 +1,40 @@
 {
-  "$comment": "Short commands for TapeLoop's skills: /<command> runs /skill:<skill>. Later sessions add an entry when they add a skill. A command Pi or TapeLoop already owns is never registered.",
-  "aliases": []
+  "$comment": "Short commands for TapeLoop's skills: /<command> runs /skill:<skill>. Every user-invoked skill has one (npm run check:skills enforces it). A command Pi or TapeLoop already owns is never registered.",
+  "aliases": [
+    {
+      "command": "setup-tapeloop",
+      "skill": "setup-tapeloop",
+      "description": "Record the shuttle, tile budget, issue tracker and document locations"
+    },
+    {
+      "command": "ask-tapeloop",
+      "skill": "ask-tapeloop",
+      "description": "Which skill or tool fits where the project stands"
+    },
+    {
+      "command": "grill-with-docs",
+      "skill": "grill-with-docs",
+      "description": "Plan the chip by interview; write the glossary and ADRs"
+    },
+    {
+      "command": "to-spec",
+      "skill": "to-spec",
+      "description": "Write docs/spec.md and bring info.yaml and docs/info.md in step"
+    },
+    {
+      "command": "to-tickets",
+      "skill": "to-tickets",
+      "description": "Split the spec into tickets with blocking edges"
+    },
+    {
+      "command": "implement",
+      "skill": "implement",
+      "description": "Build the spec or a ticket test-first, then review"
+    },
+    {
+      "command": "retro",
+      "skill": "retro",
+      "description": "Look back over a session and propose improvements"
+    }
+  ]
 }

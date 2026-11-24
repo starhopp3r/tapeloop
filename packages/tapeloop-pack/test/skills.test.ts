@@ -1,0 +1,239 @@
+// TapeLoop's skills and the check that guards them (scripts/skills-check.ts): the shipped skills
+// pass, and each rule catches what it is for, on a throwaway copy of the skills.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadPins } from "@tapeloop/shared";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { readAliases } from "../extensions/ui/aliases.ts";
+import {
+  checkSkills,
+  DEFAULT_PATHS,
+  nameProblems,
+  parseSkillMap,
+  registeredTools,
+  type SkillsCheckPaths,
+  splitFrontmatter,
+} from "../scripts/skills-check.ts";
+
+const COMMIT = loadPins().mattpocockSkills?.commit as string;
+
+describe("the shipped skills", () => {
+  const result = checkSkills();
+
+  it("pass every check", () => {
+    expect(result.problems).toEqual([]);
+  });
+
+  it("are the thirteen Batch A skills of the skill map", () => {
+    const map = parseSkillMap(readFileSync(DEFAULT_PATHS.skillMap, "utf8"));
+    expect(map).toHaveLength(27);
+    expect(
+      map
+        .filter((r) => r.status === "ported")
+        .map((r) => r.tapeloop)
+        .sort(),
+    ).toEqual(result.skills.map((s) => s.name).sort());
+    expect(result.skills).toHaveLength(13);
+    expect(map.filter((r) => r.status === "not started")).toHaveLength(14);
+  });
+
+  it("keep upstream's invocation: user skills orchestrate, model skills hold the discipline", () => {
+    const user = result.skills.filter((s) => s.userInvoked).map((s) => s.name);
+    expect(user.sort()).toEqual(
+      [
+        "ask-tapeloop",
+        "grill-with-docs",
+        "implement",
+        "retro",
+        "setup-tapeloop",
+        "to-spec",
+        "to-tickets",
+      ].sort(),
+    );
+    const aliases = readAliases().aliases;
+    for (const name of user) expect(aliases.map((a) => a.skill)).toContain(name);
+  });
+
+  it("name the TapeLoop tools the pack registers", () => {
+    const tools = registeredTools(DEFAULT_PATHS.extensionsDir);
+    for (const t of [
+      "tt_status",
+      "tt_test",
+      "tt_harden",
+      "tt_analog_sim",
+      "tt_ci_status",
+      "question",
+    ]) {
+      expect(tools).toContain(t);
+    }
+  });
+
+  it("use the question tool in every skill that asks the user something", () => {
+    for (const s of result.skills) {
+      if (["module-design", "pr"].includes(s.name)) continue;
+      const text = readFileSync(join(s.dir, "SKILL.md"), "utf8");
+      expect(text, s.name).toMatch(/`question` tool/);
+    }
+  });
+});
+
+describe("Pi's frontmatter rules", () => {
+  it("split frontmatter the way Pi does", () => {
+    expect(splitFrontmatter("---\nname: x\n---\nbody")).toEqual({
+      yaml: "name: x",
+      body: "\nbody",
+    });
+    expect(splitFrontmatter("no frontmatter").yaml).toBeNull();
+  });
+
+  it("validate names as Pi does", () => {
+    expect(nameProblems("grill-with-docs")).toEqual([]);
+    expect(nameProblems("Grill")).toHaveLength(1);
+    expect(nameProblems("-a")).toHaveLength(1);
+    expect(nameProblems("a--b")).toHaveLength(1);
+    expect(nameProblems("a".repeat(65))).toHaveLength(1);
+  });
+});
+
+describe("the check catches", () => {
+  let dir: string;
+  let paths: SkillsCheckPaths;
+
+  const fm = (name: string, extra = "") =>
+    `---\nname: ${name}\ndescription: A test skill.\n${extra}license: MIT\nmetadata:\n  upstream-repository: https://github.com/mattpocock/skills\n  upstream-skill: grilling\n  upstream-commit: ${COMMIT}\n---\n`;
+
+  function skill(name: string, body: string, extra = "") {
+    mkdirSync(join(paths.skillsDir, name), { recursive: true });
+    writeFileSync(join(paths.skillsDir, name, "SKILL.md"), `${fm(name, extra)}${body}\n`);
+  }
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "tapeloop-skills-"));
+    paths = {
+      ...DEFAULT_PATHS,
+      skillsDir: join(dir, "skills"),
+      skillMap: join(dir, "skill-map.md"),
+      aliasesFile: join(dir, "aliases.json"),
+    };
+    mkdirSync(paths.skillsDir);
+    writeFileSync(
+      paths.skillMap,
+      [
+        "| Upstream -> TapeLoop | What | Invoked by | Status |",
+        "|---|---|---|---|",
+        "| `grilling` -> `alpha` | x | model | ported |",
+        "| `grill-me` -> `beta` | x | user | ported |",
+        "| `teach` -> `teach` | x | user | not started |",
+      ].join("\n"),
+    );
+    writeFileSync(
+      paths.aliasesFile,
+      JSON.stringify({ aliases: [{ command: "beta", skill: "beta", description: "b" }] }),
+    );
+    skill("alpha", "Fine.");
+    skill("beta", "Fine.", "disable-model-invocation: true\n");
+  });
+
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const problems = () => checkSkills(paths).problems.join("\n");
+
+  it("nothing in a clean setup", () => {
+    // The upstream-skill of beta is grilling in fm(); fix it for this case.
+    writeFileSync(
+      join(paths.skillsDir, "beta", "SKILL.md"),
+      fm("beta", "disable-model-invocation: true\n").replace(
+        "upstream-skill: grilling",
+        "upstream-skill: grill-me",
+      ),
+    );
+    expect(checkSkills(paths).problems).toEqual([]);
+  });
+
+  it("bad frontmatter: name, unknown field, licence, pinned commit", () => {
+    writeFileSync(
+      join(paths.skillsDir, "alpha", "SKILL.md"),
+      fm("alpha", "model: fast\n")
+        .replace("license: MIT", "license: Apache-2.0")
+        .replace(COMMIT, "0".repeat(40))
+        .replace("name: alpha", "name: Alpha"),
+    );
+    const p = problems();
+    expect(p).toMatch(/unknown frontmatter field "model"/);
+    expect(p).toMatch(/license must be MIT/);
+    expect(p).toMatch(/upstream-commit must be the pinned/);
+    expect(p).toMatch(/name may hold only/);
+    expect(p).toMatch(/differs from its directory/);
+  });
+
+  it("a skill missing from the map, or invoked differently", () => {
+    skill("gamma", "x");
+    skill("alpha", "x", "disable-model-invocation: true\n");
+    const p = problems();
+    expect(p).toMatch(/gamma\/SKILL.md: not in/);
+    expect(p).toMatch(/alpha\/SKILL.md: the skill map says model-invoked/);
+    expect(p).toMatch(/no short command for the user-invoked skill alpha/);
+  });
+
+  it("unknown tools", () => {
+    skill(
+      "alpha",
+      "Run `tt_simulate`, then ask with the `survey` tool. `tt_um_x` and tt_tool.py are fine.",
+    );
+    const p = problems();
+    expect(p).toMatch(/tt_simulate is not a TapeLoop tool/);
+    expect(p).toMatch(/`survey` is not a tool/);
+    expect(p).not.toMatch(/tt_um_x|tt_tool/);
+  });
+
+  it("references that do not resolve, or load a user-invoked skill", () => {
+    skill(
+      "alpha",
+      "Load `skill:beta`. Load `skill:nope`. Type `/frobnicate` or `/beta`. Use the teach skill. See [X](missing.md).",
+    );
+    const p = problems();
+    expect(p).toMatch(/skill:beta is user-invoked/);
+    expect(p).toMatch(/skill:nope is not installed/);
+    expect(p).toMatch(/\/frobnicate is not a Pi or TapeLoop command/);
+    expect(p).not.toMatch(/\/beta is not/);
+    expect(p).toMatch(/teach is not a TapeLoop skill yet/);
+    expect(p).toMatch(/link missing.md does not resolve/);
+  });
+
+  it("template code, copied or written into a code block", () => {
+    const tb = readFileSync(join(DEFAULT_PATHS.templateFixtures, "sky", "test", "Makefile"), "utf8")
+      .split("\n")
+      .map((l) => l.trim())
+      .find((l) => l.length >= 24 && /[=]/.test(l)) as string;
+    skill(
+      "alpha",
+      `Copy this:\n\n${tb}\n\n\`\`\`verilog\nmodule tt_um_x (input clk);\nendmodule\n\`\`\`\n`,
+    );
+    const p = problems();
+    expect(p).toMatch(/copies a line of a template's code/);
+    expect(p).toMatch(/a code block holds a Verilog module/);
+  });
+
+  it("an alias for a skill that is not installed", () => {
+    writeFileSync(
+      paths.aliasesFile,
+      JSON.stringify({
+        aliases: [
+          { command: "beta", skill: "beta", description: "b" },
+          { command: "gone", skill: "gone", description: "g" },
+        ],
+      }),
+    );
+    expect(problems()).toMatch(/\/gone names gone, which is not installed/);
+  });
+
+  it("a ported row with no skill", () => {
+    cpSync(paths.skillMap, `${paths.skillMap}.bak`);
+    writeFileSync(
+      paths.skillMap,
+      `${readFileSync(paths.skillMap, "utf8")}\n| \`wizard\` -> \`wizard\` | x | model | ported |\n`,
+    );
+    expect(problems()).toMatch(/wizard is "ported" but not installed/);
+  });
+});

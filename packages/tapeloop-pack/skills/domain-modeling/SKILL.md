@@ -57,7 +57,7 @@ When the user says how something works, check the files. `info.yaml` pin labels,
 
 ### Update GLOSSARY.md inline
 
-When a term settles, write it in `GLOSSARY.md` right away, in the format in [GLOSSARY-FORMAT.md](GLOSSARY-FORMAT.md). A glossary entry may say which pin or register a term lives in, because that is part of the shared language; the logic that produces it belongs in the spec and the RTL.
+When a term settles, write it in `GLOSSARY.md` right away, in the format in [GLOSSARY-FORMAT.md](GLOSSARY-FORMAT.md). In an interview that means after each round's answers and before the next round's questions, not once at the end: a session that stops halfway still leaves the terms it settled. A glossary entry may say which pin or register a term lives in, because that is part of the shared language; the logic that produces it belongs in the spec and the RTL.
 
 ### Offer ADRs sparingly
 

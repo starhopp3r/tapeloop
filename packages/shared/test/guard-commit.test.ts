@@ -145,3 +145,79 @@ describe("the git-commit preview", () => {
     ]);
   });
 });
+
+describe("merges, cherry-picks, reverts, am and pull ask like a commit (ADR 0009)", () => {
+  /** A branch `feature` off main with one commit adding src/feature.v and changing README.md. */
+  function feature() {
+    git("switch", "-q", "-c", "feature");
+    writeFileSync(join(repo, "src", "feature.v"), "f\n");
+    writeFileSync(join(repo, "README.md"), "r2\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", "feature");
+    git("switch", "-q", "main");
+  }
+  const asks = (command: string) =>
+    analyzeCommandDetailed(command, ctx(), repo).findings.filter((f) => f.id === "git-commit");
+
+  it("git merge lists the files the branch changed since it left HEAD", () => {
+    feature();
+    writeFileSync(join(repo, "info.yaml"), "main moved\n");
+    git("commit", "-q", "-am", "main");
+    const p = preview("git merge --no-ff feature -m 'Merge feature'");
+    expect(p.findings.map((f) => f.id)).toEqual(["git-commit"]);
+    expect(p.files).toEqual(["M README.md", "A src/feature.v"]);
+    expect(p.message).toBe("Merge feature");
+  });
+
+  it("a squash merge followed by a commit lists the branch's files for that commit", () => {
+    feature();
+    const p = preview("git merge --squash feature && git commit -m 'Add feature'");
+    expect(p.findings.filter((f) => f.id === "git-commit")).toHaveLength(1);
+    expect(p.files).toEqual(["M README.md", "A src/feature.v"]);
+    expect(p.message).toBe("Add feature");
+  });
+
+  it("does not ask for forms that make no commit", () => {
+    feature();
+    for (const c of [
+      "git merge --squash feature",
+      "git merge --no-commit feature",
+      "git merge --ff-only feature",
+      "git merge --abort",
+      "git cherry-pick -n feature",
+      "git cherry-pick --abort",
+      "git revert --no-commit HEAD",
+      "git am --abort",
+      "git pull --ff-only",
+    ]) {
+      expect(asks(c), c).toEqual([]);
+    }
+  });
+
+  it("cherry-pick lists the commit's files; revert swaps added and deleted", () => {
+    feature();
+    expect(preview("git cherry-pick feature").files).toEqual(["M README.md", "A src/feature.v"]);
+    git("merge", "-q", "feature");
+    expect(preview("git revert --no-edit HEAD").files).toEqual(["M README.md", "D src/feature.v"]);
+  });
+
+  it("--continue lists what is staged", () => {
+    writeFileSync(join(repo, "info.yaml"), "resolved\n");
+    git("add", "info.yaml");
+    const p = preview("git merge --continue");
+    expect(p.findings.map((f) => f.id)).toEqual(["git-commit"]);
+    expect(p.files).toEqual(["M info.yaml"]);
+  });
+
+  it("am and pull ask, and say the files cannot be listed before they run", () => {
+    for (const c of ["git pull", "git pull origin main", "git am 0001.patch"]) {
+      const p = preview(c);
+      expect(
+        p.findings.map((f) => f.id),
+        c,
+      ).toEqual(["git-commit"]);
+      expect(p.read).toBe(false);
+      expect(commitPreviewLines(p).join("\n")).toMatch(/cannot list|cannot/);
+    }
+  });
+});

@@ -4,7 +4,14 @@
  * src/config.json goes through, a change to a key the template marks "DO NOT CHANGE" asks; a Magic
  * edit that leaves every pin where it was goes through, one that moves a pin asks.
  */
-import { type Finding, type GuardContext, placeOf, ruleFindings } from "./targets.js";
+import {
+  type Finding,
+  type GuardContext,
+  mainProjectFindings,
+  placeOf,
+  READ_ONLY_REASON,
+  ruleFindings,
+} from "./targets.js";
 
 /** Applies the edit tool's replacements, or undefined when one does not apply. */
 export function applyEdits(
@@ -158,7 +165,11 @@ export function fileChangeFindings(
       },
     ];
   }
+  if (place.kind === "main") return mainProjectFindings(ctx, place.rel, "write", place.rel);
   if (place.kind !== "project") return [];
+  if (ctx.readOnly) {
+    return [{ id: "read-only", decision: "block", reason: READ_ONLY_REASON, detail: place.rel }];
+  }
   const findings = ruleFindings(ctx, place.rel, "write", { shell: newText === undefined });
   return findings.flatMap((f) => {
     const rule = ctx.rules.find((r) => r.id === f.id);

@@ -64,7 +64,25 @@ export interface GuardDeps {
   managedDirs?: string[];
   scratchDirs?: string[];
   model?: ProjectModel;
+  /** The sub-agent role this process runs as (TAPELOOP_SUBAGENT, ADR 0009); undefined for a session. */
+  subagent?: string | undefined;
 }
+
+/** Roles that may change files in their working copy; every other role is read-only (ADR 0009). */
+export const EDITING_ROLES: ReadonlySet<string> = new Set(["implementer"]);
+
+/** What a sub-agent may never run: only the parent hardens, renders, reads CI or starts sub-agents. */
+export function subagentBlockedTool(name: string): boolean {
+  return (
+    ["tt_harden", "tt_gl_test", "tt_synth", "tt_render", "tt_view", "subagent"].includes(name) ||
+    name.startsWith("tt_ci_")
+  );
+}
+
+/** The one action a parent may grant a sub-agent: commits in its own working copy. */
+export const SUBAGENT_GRANTS: ReadonlySet<string> = new Set(["git-commit"]);
+
+const WORKTREES = `${sep}.tapeloop${sep}worktrees${sep}`;
 
 interface Snapshot {
   root: string;
@@ -160,6 +178,8 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     return templates;
   };
   const model = deps.model ?? projectModel(pi.events);
+  const subagent = "subagent" in deps ? deps.subagent : process.env.TAPELOOP_SUBAGENT || undefined;
+  const readOnly = subagent !== undefined && !EDITING_ROLES.has(subagent);
   let allow: AllowList | undefined;
   const pending = new Map<string, Snapshot>();
   const evidenceWrites = new Map<string, number>();
@@ -215,7 +235,20 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       managedDirs,
       scratchDirs,
       rules: compileRules(inProject ? identity.template : undefined, top),
+      ...(readOnly ? { readOnly } : {}),
     };
+    // A sub-agent in a working copy under <main>/.tapeloop/worktrees/ changes nothing in <main>.
+    const at = subagent !== undefined ? root.indexOf(WORKTREES) : -1;
+    if (at > 0) {
+      const mainRoot = root.slice(0, at);
+      const main = detectProject(mainRoot, registry());
+      const info = main.isTinyTapeout ? readText(join(main.root, "info.yaml")) : undefined;
+      const mainTop = info ? parseInfoYaml(info).info?.project.topModule : undefined;
+      gctx.mainProject = {
+        root: mainRoot,
+        rules: compileRules(main.isTinyTapeout ? main.template : undefined, mainTop),
+      };
+    }
     return {
       gctx,
       inProject,
@@ -245,7 +278,10 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     }
     const ids = [...new Set(findings.map((f) => f.id))];
     const list = allowList();
-    if (ids.every((id) => list.ids.has(id))) {
+    // A sub-agent may be granted commits in its working copy and nothing else (ADR 0009).
+    const granted = (id: string) =>
+      list.ids.has(id) && (subagent === undefined || (!readOnly && SUBAGENT_GRANTS.has(id)));
+    if (ids.every(granted)) {
       const note = `tapeloop guard: allowed by --${ALLOW_FLAG} (${ids.join(", ")}): ${subject}`;
       if (ctx.hasUI) ctx.ui.notify(note, "info");
       else process.stderr.write(`${note}\n`);
@@ -311,6 +347,12 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
 
   pi.on("tool_call", async (event, ctx) => {
     const input = event.input as Record<string, unknown>;
+    if (subagent !== undefined && subagentBlockedTool(event.toolName)) {
+      return {
+        block: true,
+        reason: `TapeLoop guard blocked this: a sub-agent (${subagent}) may not run ${event.toolName}. Only the parent session hardens, runs the gate-level test, synthesises, renders, reads CI and starts sub-agents, once, on the integrated design (ADR 0009). Report what you built and stop.`,
+      };
+    }
     if (event.toolName === "edit" || event.toolName === "write") {
       const path = pathOf(ctx, input.path);
       if (!path) return undefined;

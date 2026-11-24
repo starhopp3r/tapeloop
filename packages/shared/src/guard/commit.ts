@@ -10,7 +10,7 @@
  * net: a computed argument or an interactive add makes the list incomplete, and the dialog says so.
  */
 import { execFileSync } from "node:child_process";
-import type { GitOp } from "./commands.js";
+import type { GitOp, IntegrateCommand } from "./commands.js";
 import type { Word } from "./shell.js";
 
 /** Runs git in a directory and returns its output, or undefined when it fails. */
@@ -134,18 +134,108 @@ function commitArgs(args: readonly Word[]): {
   };
 }
 
+const INVERT: Record<string, string> = { A: "D", D: "A" };
+
 /**
- * The files the first `git commit` among `ops` would take, given the `git add` commands that run
- * before it in the same script.
+ * The files the changes of `revs` touch, as `merge`, `cherry-pick` or `revert` would apply them:
+ * a merge brings what each branch changed since it left HEAD (`HEAD...<rev>`); a cherry-pick each
+ * commit's own changes (or a range's); a revert the same, added and deleted swapped.
+ */
+function incomingFiles(
+  run: GitRunner,
+  cwd: string,
+  sub: IntegrateCommand,
+  revs: readonly Word[],
+): { files: Map<string, string>; notes: string[] } {
+  const files = new Map<string, string>();
+  const notes: string[] = [];
+  if (sub === "am" || sub === "pull") {
+    notes.push(
+      sub === "pull"
+        ? "A pull fetches first, so the guard cannot list what it brings in before it runs."
+        : "git am reads patch files the guard does not parse, so it cannot list their files.",
+    );
+    return { files, notes };
+  }
+  if (revs.length === 0) {
+    notes.push(`No revision is named, so the guard cannot list what git ${sub} takes.`);
+    return { files, notes };
+  }
+  for (const rev of revs) {
+    if (rev.dynamic) {
+      notes.push(`${rev.text} is computed when the command runs; the list may be incomplete.`);
+      continue;
+    }
+    const out =
+      sub === "merge"
+        ? run(cwd, ["diff", "--name-status", `HEAD...${rev.text}`])
+        : rev.text.includes("..")
+          ? run(cwd, ["log", "--name-status", "--format=", rev.text])
+          : run(cwd, ["log", "-1", "--name-status", "--format=", rev.text]);
+    if (out === undefined) {
+      notes.push(`git cannot read ${rev.text}; its files are left out.`);
+      continue;
+    }
+    for (const [p, st] of nameStatus(out)) files.set(p, sub === "revert" ? (INVERT[st] ?? st) : st);
+  }
+  return { files, notes };
+}
+
+/** The preview for a merge, cherry-pick, revert, am or pull that commits by itself. */
+function integratePreview(op: GitOp, notes: string[], run: GitRunner): CommitPreview {
+  const cwd = op.cwd;
+  const sub = op.sub ?? "merge";
+  if (cwd === undefined) {
+    return {
+      read: false,
+      files: [],
+      notes: [...notes, "The guard cannot tell which directory this runs in."],
+    };
+  }
+  let files: Map<string, string>;
+  if (op.continues) {
+    const staged = run(cwd, ["diff", "--cached", "--name-status"]);
+    if (staged === undefined) {
+      return {
+        read: false,
+        files: [],
+        notes: [...notes, `${cwd} is not a git repository the guard can read.`],
+      };
+    }
+    files = nameStatus(staged);
+  } else {
+    const got = incomingFiles(run, cwd, sub, op.args);
+    files = got.files;
+    notes.push(...got.notes);
+    if (sub === "am" || sub === "pull") return { read: false, files: [], notes };
+  }
+  if (op.message === undefined) notes.push(`git writes the ${sub} commit's message.`);
+  if (sub === "merge" && !op.continues)
+    notes.push("If the branch can fast-forward, git moves to its commits instead of committing.");
+  return {
+    read: true,
+    files: [...files.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([p, s]) => `${s} ${p}`),
+    ...(op.message !== undefined ? { message: op.message } : {}),
+    notes,
+  };
+}
+
+/**
+ * The files the first commit among `ops` would take: a `git commit`, given the `git add` and
+ * staging merges that run before it in the same script, or a merge, cherry-pick, revert, am or
+ * pull that commits by itself.
  */
 export function commitPreview(ops: readonly GitOp[], run: GitRunner = runGit): CommitPreview {
   const notes: string[] = [];
-  const at = ops.findIndex((o) => o.kind === "commit");
+  const at = ops.findIndex((o) => o.kind === "commit" || o.kind === "integrate");
   const commit = ops[at];
   if (!commit) return { read: false, files: [], notes };
-  const later = ops.slice(at + 1).filter((o) => o.kind === "commit").length;
+  const later = ops
+    .slice(at + 1)
+    .filter((o) => o.kind === "commit" || o.kind === "integrate").length;
   if (later > 0)
     notes.push(`This command makes ${later + 1} commits; the list is for the first one.`);
+  if (commit.kind === "integrate") return integratePreview(commit, notes, run);
   const cwd = commit.cwd;
   if (cwd === undefined) {
     return {
@@ -174,8 +264,15 @@ export function commitPreview(ops: readonly GitOp[], run: GitRunner = runGit): C
   }
   const files = nameStatus(staged);
 
-  // Files each earlier `git add` in the same directory would stage.
+  // Files each earlier `git add` in the same directory would stage, and each staging merge,
+  // cherry-pick or revert (`merge --squash b && git commit` lists b's files).
   for (const add of ops.slice(0, at)) {
+    if (add.kind === "stage" && add.cwd === cwd) {
+      const got = incomingFiles(run, cwd, add.sub ?? "merge", add.args);
+      for (const [p, st] of got.files) files.set(p, st);
+      notes.push(...got.notes);
+      continue;
+    }
     if (add.kind !== "add" || add.cwd !== cwd) continue;
     if (add.args.some((w) => ADD_INTERACTIVE.has(w.text))) {
       notes.push("An interactive git add stages parts of files the guard cannot predict.");

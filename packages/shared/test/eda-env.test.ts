@@ -249,6 +249,8 @@ describe("doctor", () => {
       "docker --context colima info": { stdout: "29.5.2\n" },
       "python3.12 -c": { stdout: "3.12\n" },
       "uv --version": { stdout: "uv 0.13.4\n" },
+      "git init -q": { code: 0 },
+      "--exclude-standard": { stdout: ".gitignore\ninfo.yaml\nsrc/project.v\ntt/\n" },
     });
     const checks = await doctorChecks(root, tpl("sky"), {
       run,
@@ -267,13 +269,30 @@ describe("doctor", () => {
     // tt_tool.py --harden records the commit: not a repository yet, so git init and a first commit.
     expect(byId.git?.fix?.commands.map((c) => c.argv.join(" "))).toEqual([
       "git init -q",
-      "git add -A",
+      "git add -A -- . :(exclude)tt",
       "git commit -q -m Initial commit",
     ]);
+    // The file list git itself gives (so .gitignore applies), shown before the user decides.
+    expect(byId.git?.fix?.preview).toEqual([
+      "The first commit will hold these 3 files (the project's .gitignore applies; tt/, the tt-support-tools clone, is left out):",
+      "  .gitignore",
+      "  info.yaml",
+      "  src/project.v",
+    ]);
+    expect(
+      run.calls.some(
+        (c) => c.includes("--work-tree") && c.endsWith("ls-files --others --exclude-standard"),
+      ),
+    ).toBe(true);
     // The environment needs tt/ first (its requirements.txt), so it is skipped, not offered.
     expect(byId.venv?.status).toBe("skip");
     expect(byId.librelane?.status).toBe("skip");
-    expect(byId.iverilog?.fix?.commands).toEqual([{ argv: ["brew", "install", "icarus-verilog"] }]);
+    // No Icarus Verilog and no Docker: neither simulation mode can run.
+    expect(byId.simulator?.status).toBe("fail");
+    expect(byId.simulator?.fix?.commands).toEqual([
+      { argv: ["brew", "install", "icarus-verilog"] },
+    ]);
+    expect(byId.cocotb?.status).toBe("skip");
     expect(byId.render?.status).toBe("warn");
     const text = formatDoctor(checks, root).join("\n");
     expect(text).toContain("$ docker context use colima");
@@ -312,8 +331,17 @@ describe("doctor", () => {
       ],
       [join(v, "bin", "python"), "-m", "pip", "install", "librelane==3.0.14"],
     ]);
-    // On Linux, the system packages need sudo, so those fixes are marked interactive.
-    expect(checks.find((c) => c.id === "iverilog")?.fix?.interactive).toBe(true);
+    // No Icarus Verilog but Docker runs: tests will use the simulation container, which needs building.
+    const sim = checks.find((c) => c.id === "simulator");
+    expect(sim?.status).toBe("fail");
+    expect(sim?.detail).toMatch(
+      /tests run in the container tapeloop-sim:[0-9a-f]{12}, which is not built yet/,
+    );
+    const build = sim?.fix?.commands[0]?.argv as string[];
+    expect(build.slice(0, 3)).toEqual(["docker", "build", "-t"]);
+    expect(readFileSync(join(build[4] as string, "Dockerfile"), "utf8")).toContain(
+      "iverilog=12.0-2build2",
+    );
   });
 
   it("when the environment is ready, checks LibreLane's version and offers the PDK and image downloads", async () => {
@@ -378,6 +406,115 @@ describe("doctor", () => {
       expect(byId[id]?.status).toBe("warn");
       expect(byId[id]?.fix).toBeUndefined();
     }
+  });
+});
+
+describe("doctor: Python, simulation and images", () => {
+  const home = join(tmp.path, "home2");
+  const root = join(home, "proj");
+  beforeAll(() => {
+    mkdirSync(join(root, "test"), { recursive: true });
+    writeFileSync(join(root, "test", "requirements.txt"), "cocotb==2.1.0\n");
+  });
+
+  it("rejects Python other than 3.11 or 3.12, with the reason", async () => {
+    const run = fakeRunner({ "python3 -c": { stdout: "3.14\n" } });
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run,
+      home,
+      platform: "linux",
+      env: {},
+      exists: (p) => p.endsWith("tt_tool.py"),
+    });
+    const py = checks.find((c) => c.id === "python");
+    expect(py?.status).toBe("fail");
+    expect(py?.detail).toBe(
+      "no Python 3.11 or 3.12 (found python3 3.14; no uv). TapeLoop needs Python 3.11 or 3.12: tt-support-tools needs 3.11 or newer (the local hardening guide), and its numpy==1.26.4 pin has no wheels after 3.12.",
+    );
+    expect(checks.find((c) => c.id === "venv")?.status).toBe("skip");
+  });
+
+  it("with uv, uses its 3.12 and says why the other Python is not used", async () => {
+    const run = fakeRunner({
+      "python3 -c": { stdout: "3.13\n" },
+      "uv --version": { stdout: "uv\n" },
+    });
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run,
+      home,
+      platform: "linux",
+      env: {},
+      exists: () => false,
+    });
+    expect(checks.find((c) => c.id === "python")?.detail).toMatch(
+      /^uv will provide Python 3\.12 \(found python3 3\.13, which TapeLoop does not use: TapeLoop needs Python 3\.11 or 3\.12/,
+    );
+  });
+
+  it("rejects a managed environment made with another Python and offers to remake it", async () => {
+    const v = join(home, ".tapeloop", "tools", "venvs", "librelane-3.0.14");
+    const py = join(v, "bin", "python");
+    const run = fakeRunner({
+      [`${py} -c import sys; print`]: { stdout: "3.13\n" },
+      [`${py} -c import sys, yaml`]: { stdout: "3.13\n" },
+      "python3.12 -c": { stdout: "3.12\n" },
+    });
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run,
+      home,
+      platform: "linux",
+      env: {},
+      exists: (p) => p === py || p.endsWith("tt_tool.py"),
+    });
+    const c = checks.find((x) => x.id === "python");
+    expect(c?.status).toBe("fail");
+    expect(c?.detail).toMatch(
+      /^~\/\.tapeloop\/tools\/venvs\/librelane-3\.0\.14 uses Python 3\.13\. TapeLoop needs Python 3\.11 or 3\.12/,
+    );
+    expect(c?.fix?.commands.map((x) => x.argv.join(" "))).toEqual([
+      `rm -rf ${v}`,
+      `python3.12 -m venv ${v}`,
+    ]);
+  });
+
+  it("runs tests in the simulation container when Icarus Verilog is missing, and reports TapeLoop's images", async () => {
+    const run = fakeRunner({
+      "docker info": { stdout: "29\n" },
+      "docker image inspect ghcr.io/librelane/librelane:3.0.14": { stdout: "7500000000\n" },
+      "docker image inspect tapeloop-sim:": { stdout: "850000000\n" },
+      "docker image inspect ubuntu:24.04@": { stdout: "101000000\n" },
+      "docker image inspect ghcr.io/librelane/librelane:3.1.0.dev4": { code: 1 },
+    });
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run,
+      home,
+      platform: "darwin",
+      env: {},
+      exists: () => false,
+    });
+    const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
+    expect(byId.simulator).toMatchObject({ status: "ok" });
+    expect(byId.simulator?.detail).toMatch(
+      /^tests run in the container tapeloop-sim:[0-9a-f]{12} \(Icarus Verilog 12\.0-2build2\), because Icarus Verilog is not installed locally$/,
+    );
+    const setup = byId.cocotb?.fix?.commands[0]?.argv as string[];
+    expect(setup.slice(0, 4)).toEqual(["docker", "run", "--rm", "--name"]);
+    expect(setup.at(-1)).toMatch(
+      /python3 -m venv .*cocotb-[0-9a-f]{12}-sim-[0-9a-f]{12} && .*-m pip install -r .*test\/requirements\.txt/,
+    );
+    expect(byId.images?.detail).toBe("3 in Docker's storage, 8.5 GB in all");
+    expect(byId.images?.notes).toEqual([
+      "ghcr.io/librelane/librelane:3.0.14  7.5 GB",
+      expect.stringMatching(/^ubuntu:24\.04@sha256:[0-9a-f]{64} {2}101 MB$/),
+      expect.stringMatching(/^tapeloop-sim:[0-9a-f]{12} {2}850 MB$/),
+      "ghcr.io/librelane/librelane:3.1.0.dev4  not pulled or built",
+      expect.stringMatching(
+        /^Remove them with: docker image rm ghcr\.io\/librelane\/librelane:3\.0\.14 ubuntu:24\.04@sha256:[0-9a-f]{64} tapeloop-sim:[0-9a-f]{12}$/,
+      ),
+    ]);
+    expect(formatDoctor(checks, root).join("\n")).toContain(
+      "     ghcr.io/librelane/librelane:3.0.14  7.5 GB",
+    );
   });
 });
 

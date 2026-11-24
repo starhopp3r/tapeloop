@@ -100,9 +100,10 @@ export async function handleDoctor(
       );
       continue;
     }
+    const preview = c.fix.preview ? `${c.fix.preview.join("\n")}\n\n` : "";
     const ok = await ctx.ui.confirm(
       `Fix ${c.name}? ${c.fix.summary}`,
-      `TapeLoop will run:\n\n${commands}`,
+      `${preview}TapeLoop will run:\n\n${commands}`,
     );
     if (!ok) continue;
     const runDir = createRunDir(identity.root, "doctor");

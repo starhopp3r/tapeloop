@@ -139,7 +139,10 @@ describe.each(Object.keys(COMPONENTS))("%s", (component) => {
     },
   );
 
-  it("never renders wider than the width it is given, at any width from 12 to 140", () => {
+  // Thousands of renders: seconds on a CI runner, so this test gets its own timeout.
+  it("never renders wider than the width it is given, at any width from 12 to 140", {
+    timeout: 60_000,
+  }, () => {
     for (const t of TEMPLATE_IDS) {
       for (const s of UI_STATES) {
         const view = views.get(key(t, s)) as FlowView;

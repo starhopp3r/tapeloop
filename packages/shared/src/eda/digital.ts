@@ -6,7 +6,7 @@
  * Each tool runs its steps with full logs in the run directory, copies the reports it cites there,
  * and returns a short structured summary. The raw logs never go to the model.
  */
-import { copyFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseDocument } from "yaml";
 import { defaultRunner, type Runner } from "../project/run.js";
@@ -435,6 +435,9 @@ export async function lint(ctx: ToolContext): Promise<ToolResult<LintSummary>> {
       },
     );
   if (cfg.code !== 0) return fail(stepFailure(ctx, cfg, "--create-user-config"));
+  // LibreLane refuses a --force-run-dir that does not exist ("Directory 'runs/lint' does not
+  // exist"), and the guard rightly stops the agent from creating it by hand.
+  mkdirSync(join(ctx.root, "runs", "lint"), { recursive: true });
   const pdkRoot = ctx.env.pdkRoot;
   const argv = [
     ctx.env.python,

@@ -273,8 +273,11 @@ describe("tt_harden", () => {
 describe("tt_lint", () => {
   it("runs LibreLane up to the lint checkers in runs/lint and reports Verilator's messages", async () => {
     const p = project();
+    let runDirExisted = false;
     const { exec, calls } = fakeExec((spec) => {
       if (spec.args.includes("librelane")) {
+        // LibreLane refuses a --force-run-dir that does not exist: the tool must create it.
+        runDirExisted = existsSync(join(p.root, "runs", "lint"));
         mkdirSync(join(p.root, "runs", "lint", "01-verilator-lint"), { recursive: true });
         writeFileSync(
           join(p.root, "runs", "lint", "01-verilator-lint", "verilator-lint.log"),
@@ -285,6 +288,7 @@ describe("tt_lint", () => {
       return { code: 0 };
     });
     const r = await lint(p.ctx(exec));
+    expect(runDirExisted).toBe(true);
     const ll = calls[1]?.args as string[];
     expect(ll.slice(0, 2)).toEqual(["-m", "librelane"]);
     expect(ll).toEqual(

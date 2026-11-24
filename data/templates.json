@@ -337,6 +337,7 @@
         "inputs": [
           "info.yaml",
           "docs/**",
+          "!docs/spec.md",
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json"
@@ -709,6 +710,7 @@
         "inputs": [
           "info.yaml",
           "docs/**",
+          "!docs/spec.md",
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json"
@@ -1075,7 +1077,7 @@
         "mode": "run",
         "local": true,
         "check": "docs-text",
-        "inputs": ["info.yaml", "docs/**", "src/**", "!src/user_config.tcl"],
+        "inputs": ["info.yaml", "docs/**", "!docs/spec.md", "src/**", "!src/user_config.tcl"],
         "after": []
       },
       {
@@ -1437,6 +1439,7 @@
         "inputs": [
           "info.yaml",
           "docs/**",
+          "!docs/spec.md",
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json"

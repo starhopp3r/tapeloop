@@ -99,7 +99,7 @@ Digital templates (ihp, sky, gf). `src` means `src/**` without `src/user_config.
 | rtl-test | run | yes | test.yaml `test` | src, test | |
 | harden | run | yes | gds.yaml `gds` | src, `tiles`, `top_module`, `source_files` | |
 | gl-test | run | yes | gds.yaml `gl_test` | test | harden |
-| docs | run (hint `docs-text`) | yes | docs.yaml `docs` | info.yaml, docs/**, src | |
+| docs | run (hint `docs-text`) | yes | docs.yaml `docs` | info.yaml, docs/** except docs/spec.md, src | |
 | precheck | run | no | gds.yaml `precheck` | src, info.yaml | |
 | viewer | run | no | gds.yaml `viewer` | src, `tiles`, `top_module`, `source_files` | |
 | submit | submit | | | | |
@@ -116,7 +116,7 @@ Analog template (sky-analog). `src` here excludes `src/user_config.tcl`. Neither
 | lvs | run | yes, local only | none | mag, sch, sym |
 | post-layout-sim | run | yes, local only | none | mag, sch, sym |
 | export | run (hint `export-files`) | yes | gds.yaml `gds` (`custom_gds`) | mag, gds/**, lef/**, src, `top_module` |
-| docs | run (hint `docs-text`) | yes | docs.yaml `docs` | info.yaml, docs/**, src |
+| docs | run (hint `docs-text`) | yes | docs.yaml `docs` | info.yaml, docs/** except docs/spec.md, src |
 | precheck | run | no | gds.yaml `precheck` | gds/**, lef/**, src, info.yaml |
 | viewer | run | no | gds.yaml `viewer` | gds/**, `top_module` |
 | submit | submit | | | |

@@ -317,6 +317,12 @@ describe("staleness", () => {
     expect(table(dir)).toMatchObject({ "rtl-test": "passed", harden: "passed", docs: "stale" });
   });
 
+  it("editing the spec or its checklist leaves the docs check current", () => {
+    // Tiny Tapeout's docs check reads info.yaml and docs/info.md, never TapeLoop's docs/spec.md.
+    write(dir, "docs/spec.md", "# Spec\n\n## Build checklist\n\n- [x] 01\n");
+    expect(table(dir)).toMatchObject({ docs: "passed", "rtl-test": "passed", harden: "passed" });
+  });
+
   it("tool output never makes anything stale", () => {
     for (const path of [
       "src/user_config.json",

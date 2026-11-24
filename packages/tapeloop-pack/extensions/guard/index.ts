@@ -103,8 +103,18 @@ function readText(path: string): string | undefined {
   }
 }
 
-/** Names, sizes and times of every file under the given directories. */
-function listing(root: string, dirs: string[]): string {
+const EVIDENCE_DIRS = [join(".tapeloop", "runs"), join(".tapeloop", "ci")];
+
+/**
+ * Names, sizes and times of every file under the given directories. `skipDir` leaves out folders
+ * by name: in a sub-agent, the `<run>-subagents/` logs that the parent TapeLoop process keeps
+ * appending to while the sub-agent's own commands run (ADR 0009).
+ */
+function listing(
+  root: string,
+  dirs: string[],
+  skipDir: (name: string) => boolean = () => false,
+): string {
   const out: string[] = [];
   const walk = (dir: string) => {
     let entries: import("node:fs").Dirent[];
@@ -115,8 +125,9 @@ function listing(root: string, dirs: string[]): string {
     }
     for (const e of entries) {
       const p = join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else {
+      if (e.isDirectory()) {
+        if (!skipDir(e.name)) walk(p);
+      } else {
         try {
           const st = statSync(p);
           out.push(`${relative(root, p)}:${st.size}:${st.mtimeMs}`);
@@ -180,6 +191,9 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   const model = deps.model ?? projectModel(pi.events);
   const subagent = "subagent" in deps ? deps.subagent : process.env.TAPELOOP_SUBAGENT || undefined;
   const readOnly = subagent !== undefined && !EDITING_ROLES.has(subagent);
+  // A sub-agent's parent writes its event log under .tapeloop/runs/<run>-subagents/ while the
+  // sub-agent's commands run, so in a sub-agent those folders are not evidence a command changed.
+  const skipParentLogs = (name: string) => subagent !== undefined && name.endsWith("-subagents");
   let allow: AllowList | undefined;
   const pending = new Map<string, Snapshot>();
   const evidenceWrites = new Map<string, number>();
@@ -389,7 +403,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
           ...(readText(join(root, STATE)) !== undefined
             ? { state: readText(join(root, STATE)) as string }
             : {}),
-          evidence: listing(root, [join(".tapeloop", "runs"), join(".tapeloop", "ci")]),
+          evidence: listing(root, EVIDENCE_DIRS, skipParentLogs),
           design: designDigest(root),
           writes: evidenceWrites.get(root) ?? 0,
           toolsRunning,
@@ -460,7 +474,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
               "warning",
             );
         }
-        const evidence = listing(snap.root, [join(".tapeloop", "runs"), join(".tapeloop", "ci")]);
+        const evidence = listing(snap.root, EVIDENCE_DIRS, skipParentLogs);
         if (quiet && evidence !== snap.evidence) {
           notes.push(
             "TapeLoop guard: this command changed files in .tapeloop/runs/ or .tapeloop/ci/, which only TapeLoop's tools may write. The guard cannot put them back; logs and reports there may no longer match the recorded results.",

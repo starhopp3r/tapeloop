@@ -21,13 +21,12 @@ import { type Ink, ink } from "../extensions/ui/ink.ts";
 import { readPinPlan, renderPins } from "../extensions/ui/pins.ts";
 import { renderRail } from "../extensions/ui/rail.ts";
 import { loadTheme, THEME_NAMES, type ThemeName } from "../extensions/ui/themes.ts";
-import { STILL, waferMark } from "../extensions/ui/wafer.ts";
 import { buildState, TEMPLATE_IDS, UI_STATES, type UiState } from "./ui-states.ts";
 
 const WIDTHS = [50, 60, 80, 100] as const;
 const DEPTHS: readonly ColorDepth[] = ["truecolor", "256", "none"];
-/** When the snapshots were "taken": running stages started a few minutes before. */
-const NOW = Date.parse("2026-11-24T09:20:00Z");
+// The footer shows when a running stage started, in local time: pin the zone so snapshots agree.
+process.env.TZ = "UTC";
 const PI: PiFooterInfo = {
   model: "claude-opus-5-5",
   thinking: "medium",
@@ -88,12 +87,10 @@ function focusStage(view: FlowView, state: UiState): { selected: number; detail:
 type Render = (view: FlowView, width: number, k: Ink, t: string, s: UiState) => string[];
 
 const COMPONENTS: Record<string, Render> = {
-  banner: (v, w, k, _t, s) => renderBanner(s === "outside" ? undefined : v, w, STILL, k, {}),
-  header: (v, w, k, _t, s) => [
-    compactHeader(s === "outside" ? undefined : v, w, waferMark(k.caps, k.appearance, STILL), k),
-  ],
+  banner: (v, w, k, _t, s) => renderBanner(s === "outside" ? undefined : v, w, k, {}),
+  header: (v, w, k, _t, s) => [compactHeader(s === "outside" ? undefined : v, w, k)],
   rail: (v, w, k) => renderRail(v, w, k),
-  footer: (v, w, k) => renderFooter(v, w, k, PI, NOW),
+  footer: (v, w, k) => renderFooter(v, w, k, PI),
   dashboard: (v, w, k, _t, s) =>
     renderDashboard(v, w, 40, { ...focusStage(v, s), scroll: 0 }, k).lines,
   pins: (_v, w, k, t, s) => {

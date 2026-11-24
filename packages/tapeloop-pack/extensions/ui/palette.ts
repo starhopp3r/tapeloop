@@ -16,7 +16,7 @@ export interface MockColors {
   logo: string;
 }
 
-export const MOCK: { dark: MockColors; light: MockColors; waferGap: string } = {
+export const MOCK: { dark: MockColors; light: MockColors } = {
   dark: {
     bg: "#17181c",
     fg: "#c9ccd3",
@@ -37,8 +37,6 @@ export const MOCK: { dark: MockColors; light: MockColors; waferGap: string } = {
     blue: "#185FA5",
     logo: "#2C2C2A",
   },
-  /** The lines between dies: the wafer's own colour, the same on both themes. */
-  waferGap: "#0e0f12",
 };
 
 export type Rgb = readonly [number, number, number];
@@ -49,25 +47,6 @@ export function hexRgb(hex: string): Rgb {
     Number.parseInt(h.slice(0, 2), 16),
     Number.parseInt(h.slice(2, 4), 16),
     Number.parseInt(h.slice(4, 6), 16),
-  ];
-}
-
-/** HSL (degrees, percent, percent) to sRGB, as CSS defines it. */
-export function hsl(h: number, s: number, l: number): Rgb {
-  const hue = ((h % 360) + 360) % 360;
-  const sat = Math.max(0, Math.min(100, s)) / 100;
-  const lig = Math.max(0, Math.min(100, l)) / 100;
-  const k = (n: number) => (n + hue / 30) % 12;
-  const a = sat * Math.min(lig, 1 - lig);
-  const f = (n: number) => lig - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-  return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
-}
-
-export function mix(a: Rgb, b: Rgb, t: number): Rgb {
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * t),
-    Math.round(a[1] + (b[1] - a[1]) * t),
-    Math.round(a[2] + (b[2] - a[2]) * t),
   ];
 }
 

@@ -1,8 +1,8 @@
-=== outside · 50 columns · dark/truecolor=564e40feec52 dark/256=cb9a1b9b1d51 light/truecolor=c21628d46dc6 light/256=1d183e47921a
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== outside · 50 columns · dark/truecolor=262b7b80c849 dark/256=287e1140c8e2 light/truecolor=b632aa57ec3c light/256=417c0a91167a
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ No Tiny Tapeout project here ────────────────╮
 | │ Start one from a template with /new-project. │
@@ -11,11 +11,11 @@
 |
 | /new-project  create a project
 | /doctor       check the tools
-=== outside · 60 columns · dark/truecolor=d0b0202d50d2 dark/256=a433c3d3d59d light/truecolor=da8d2bc3ab75 light/256=bc592599cfea
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== outside · 60 columns · dark/truecolor=08bbfde32258 dark/256=788d44a3ef2c light/truecolor=77e199620091 light/256=ff2d41df8c8f
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ No Tiny Tapeout project here ──────────────────────────╮
 | │ Start one from a template with /new-project.           │
@@ -24,11 +24,14 @@
 |
 | /new-project  create a project
 | /doctor       check the tools
-=== outside · 80 columns · dark/truecolor=a9a5b862aa3d dark/256=86943b5f625f light/truecolor=313c09e0b35e light/256=23cd9a24920c
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== outside · 80 columns · dark/truecolor=e1be3914c13b dark/256=600fc6c64e43 light/truecolor=9b36af413f33 light/256=fa379ea63306
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ No Tiny Tapeout project here ────────────────────────────────╮
 | │ Start one from a template with /new-project.                 │
@@ -36,14 +39,14 @@
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== outside · 100 columns · dark/truecolor=7bf215bb663c dark/256=8d54eb31bd6d light/truecolor=62681b176e16 light/256=9d7b592ce764
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== outside · 100 columns · dark/truecolor=e1be3914c13b dark/256=600fc6c64e43 light/truecolor=9b36af413f33 light/256=fa379ea63306
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ No Tiny Tapeout project here ────────────────────────────────╮
 | │ Start one from a template with /new-project.                 │
@@ -51,11 +54,11 @@
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== fresh · 50 columns · dark/truecolor=5f63206b65d7 dark/256=9177b775ba98 light/truecolor=5ebf6737e320 light/256=8e40e6b9e28f
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== fresh · 50 columns · dark/truecolor=9ac68c91ae2a dark/256=425cc3eab6e0 light/truecolor=fdbd1aeedd45 light/256=73f6ffe5f89b
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                          │
@@ -66,11 +69,11 @@
 | /pins    pin planner
 | /doctor  check the tools
 | /ship    push and watch CI
-=== fresh · 60 columns · dark/truecolor=78231b9a133a dark/256=d55f5e8f4a4c light/truecolor=cd9e3c062f6c light/256=2950ad4491ce
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== fresh · 60 columns · dark/truecolor=c96dd86565c5 dark/256=295d1b9cb87f light/truecolor=cb41d0506b90 light/256=a0ddf3b741d3
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                    │
@@ -79,11 +82,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== fresh · 80 columns · dark/truecolor=8c7108c3140b dark/256=c56697141428 light/truecolor=b1c329b4d982 light/256=247e893f8833
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== fresh · 80 columns · dark/truecolor=7dab9418f253 dark/256=8d9bd6c06754 light/truecolor=dc5308273ab8 light/256=3da5ed611fe2
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -92,14 +98,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== fresh · 100 columns · dark/truecolor=daa64a8f2479 dark/256=d246dc5a7084 light/truecolor=baddb95d1e63 light/256=1c627f823367
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== fresh · 100 columns · dark/truecolor=7dab9418f253 dark/256=8d9bd6c06754 light/truecolor=dc5308273ab8 light/256=3da5ed611fe2
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -108,11 +114,11 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== progress · 50 columns · dark/truecolor=aace572ee9ec dark/256=b1b4a112f231 light/truecolor=8d8b13128137 light/256=80f6f052fd82
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== progress · 50 columns · dark/truecolor=b683881131a4 dark/256=a0e5c6bec42b light/truecolor=ae92db74e4ce light/256=baff7b9c2136
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                          │
@@ -123,11 +129,11 @@
 | /pins    pin planner
 | /doctor  check the tools
 | /ship    push and watch CI
-=== progress · 60 columns · dark/truecolor=2c27ed49a2bd dark/256=26fb0a2de5b4 light/truecolor=7232f5f5fc22 light/256=6a862e6ec950
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== progress · 60 columns · dark/truecolor=a3c250ebbd8f dark/256=b2c26f9fe06e light/truecolor=d7178fb4048c light/256=0dc7f6d5efa4
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                    │
@@ -136,11 +142,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== progress · 80 columns · dark/truecolor=393e6f570a99 dark/256=0b5985289b02 light/truecolor=4a2b2c0a6301 light/256=f1837972dcf6
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== progress · 80 columns · dark/truecolor=dccbf5f853d8 dark/256=c477dbcd2865 light/truecolor=79616930aafc light/256=501bbca5c053
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -149,14 +158,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== progress · 100 columns · dark/truecolor=76ef7119b307 dark/256=5b55ef6d2bb8 light/truecolor=325e40ffbc47 light/256=5cf0550e31b8
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== progress · 100 columns · dark/truecolor=dccbf5f853d8 dark/256=c477dbcd2865 light/truecolor=79616930aafc light/256=501bbca5c053
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -165,11 +174,11 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== failed · 50 columns · dark/truecolor=3b7901e7f107 dark/256=ccc61283bf2d light/truecolor=ebb616a545eb light/256=bde96319bf4f
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== failed · 50 columns · dark/truecolor=1cc1a1390d44 dark/256=ed7215d6f238 light/truecolor=ce049cf974b7 light/256=ff3493da3d76
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                          │
@@ -180,11 +189,11 @@
 | /pins    pin planner
 | /doctor  check the tools
 | /ship    push and watch CI
-=== failed · 60 columns · dark/truecolor=8d1d3428914a dark/256=e09e71b1e85e light/truecolor=07e3973eb7aa light/256=1ccff5a7c732
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== failed · 60 columns · dark/truecolor=aec30a82d19d dark/256=5e62c1ddb427 light/truecolor=7d252351bf73 light/256=4661aa545432
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                    │
@@ -193,11 +202,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== failed · 80 columns · dark/truecolor=363c5bd33b99 dark/256=cd60de728cf3 light/truecolor=ed99382cb423 light/256=f3f9d62407ed
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== failed · 80 columns · dark/truecolor=da9936c238b0 dark/256=6f61bc976057 light/truecolor=6e86855279bf light/256=7ce881acf0c0
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -206,14 +218,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== failed · 100 columns · dark/truecolor=a51d77f3ab2e dark/256=beb9011c9feb light/truecolor=47616ba1d7fc light/256=acbb54f1e043
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== failed · 100 columns · dark/truecolor=da9936c238b0 dark/256=6f61bc976057 light/truecolor=6e86855279bf light/256=7ce881acf0c0
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -222,11 +234,11 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== stale · 50 columns · dark/truecolor=6270c03805ce dark/256=8578e21e8dc1 light/truecolor=8f61b72ce601 light/256=dd7dfe1fa512
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== stale · 50 columns · dark/truecolor=3b13bc37ffac dark/256=82e593b67a46 light/truecolor=5a3392ee4362 light/256=0c91b724b0ef
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                          │
@@ -237,11 +249,11 @@
 | /pins    pin planner
 | /doctor  check the tools
 | /ship    push and watch CI
-=== stale · 60 columns · dark/truecolor=49ffdc65d03d dark/256=83cf9140205e light/truecolor=f3efef6fc371 light/256=cdc01824dc37
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== stale · 60 columns · dark/truecolor=85ad82b054af dark/256=61f3de64c961 light/truecolor=b099e07b8feb light/256=bdc463c27ef2
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                    │
@@ -250,11 +262,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== stale · 80 columns · dark/truecolor=d60794e12a1c dark/256=eccc35b2c4b3 light/truecolor=8a9c48bc65bd light/256=a38db437227b
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== stale · 80 columns · dark/truecolor=e0427542bc79 dark/256=e461d9ed402f light/truecolor=6293b75ccf65 light/256=fc23a66d6a08
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -263,14 +278,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== stale · 100 columns · dark/truecolor=91045112e297 dark/256=26c0d136171f light/truecolor=1dcfbc4d9b90 light/256=11376623e2a4
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== stale · 100 columns · dark/truecolor=e0427542bc79 dark/256=e461d9ed402f light/truecolor=6293b75ccf65 light/256=fc23a66d6a08
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -279,11 +294,11 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== disagreement · 50 columns · dark/truecolor=3b7901e7f107 dark/256=ccc61283bf2d light/truecolor=ebb616a545eb light/256=bde96319bf4f
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== disagreement · 50 columns · dark/truecolor=1cc1a1390d44 dark/256=ed7215d6f238 light/truecolor=ce049cf974b7 light/256=ff3493da3d76
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                          │
@@ -294,11 +309,11 @@
 | /pins    pin planner
 | /doctor  check the tools
 | /ship    push and watch CI
-=== disagreement · 60 columns · dark/truecolor=8d1d3428914a dark/256=e09e71b1e85e light/truecolor=07e3973eb7aa light/256=1ccff5a7c732
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== disagreement · 60 columns · dark/truecolor=aec30a82d19d dark/256=5e62c1ddb427 light/truecolor=7d252351bf73 light/256=4661aa545432
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                    │
@@ -307,11 +322,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== disagreement · 80 columns · dark/truecolor=363c5bd33b99 dark/256=cd60de728cf3 light/truecolor=ed99382cb423 light/256=f3f9d62407ed
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== disagreement · 80 columns · dark/truecolor=da9936c238b0 dark/256=6f61bc976057 light/truecolor=6e86855279bf light/256=7ce881acf0c0
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -320,14 +338,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== disagreement · 100 columns · dark/truecolor=a51d77f3ab2e dark/256=beb9011c9feb light/truecolor=47616ba1d7fc light/256=acbb54f1e043
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== disagreement · 100 columns · dark/truecolor=da9936c238b0 dark/256=6f61bc976057 light/truecolor=6e86855279bf light/256=7ce881acf0c0
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -336,11 +354,11 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== viewer-failure · 50 columns · dark/truecolor=8be8eb321016 dark/256=a9dc0e16d17f light/truecolor=5e317e3568e3 light/256=1d6618a1da62
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== viewer-failure · 50 columns · dark/truecolor=733542c9bad9 dark/256=8ab958756544 light/truecolor=d78d0ee5db7a light/256=56fca95b7e34
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                          │
@@ -351,11 +369,11 @@
 | /pins    pin planner
 | /doctor  check the tools
 | /ship    push and watch CI
-=== viewer-failure · 60 columns · dark/truecolor=ce8e14e60185 dark/256=8d292dcece43 light/truecolor=cfe70a31d782 light/256=014d62f83dc3
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== viewer-failure · 60 columns · dark/truecolor=1f3bdf8868bd dark/256=9d22d3cfd39e light/truecolor=84c1be98ef0a light/256=d8c8e5b6e3c6
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                    │
@@ -364,11 +382,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== viewer-failure · 80 columns · dark/truecolor=cdc4dbaeb5fe dark/256=dd55d2730cf7 light/truecolor=49012d9a40ab light/256=f739296b5d9c
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== viewer-failure · 80 columns · dark/truecolor=06f51a575be8 dark/256=a85dc5a6d1be light/truecolor=7e460362cf4d light/256=5c032ce4adaa
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -377,14 +398,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== viewer-failure · 100 columns · dark/truecolor=0523b2d5472f dark/256=b1aa63280588 light/truecolor=e807b213b97f light/256=5b1cd8de09e3
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== viewer-failure · 100 columns · dark/truecolor=06f51a575be8 dark/256=a85dc5a6d1be light/truecolor=7e460362cf4d light/256=5c032ce4adaa
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -393,11 +414,11 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== ready · 50 columns · dark/truecolor=ac52da7a4345 dark/256=a5642e18529e light/truecolor=208ed5273f85 light/256=9557367dd261
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== ready · 50 columns · dark/truecolor=8ac222cc206b dark/256=3ec9b42b8a62 light/truecolor=37650799a7ca light/256=0821cc1cb214
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                          │
@@ -408,11 +429,11 @@
 | /pins    pin planner
 | /doctor  check the tools
 | /ship    push and watch CI
-=== ready · 60 columns · dark/truecolor=35de7b796863 dark/256=af0a71c28cdf light/truecolor=36961ab1ce9a light/256=50450505687a
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== ready · 60 columns · dark/truecolor=ce01caf31745 dark/256=46d242e2f398 light/truecolor=2229868312af light/256=3fd2b430ff82
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                    │
@@ -421,11 +442,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== ready · 80 columns · dark/truecolor=c69b37ef0a7e dark/256=021d406d29f4 light/truecolor=7118d4da25f4 light/256=3f2308b52f86
-| ██ ██ ██  ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
-| ▄▄ ▄▄ ▄▄   █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
-| ▀▀ ▀▀ ▀▀   ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
-| ██ ██ ██  Chip design harness for Tiny Tapeout
+=== ready · 80 columns · dark/truecolor=1928c7196909 dark/256=9f822fd2db97 light/truecolor=72c871f01a1c light/256=367e71c19652
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │
@@ -434,14 +458,14 @@
 |
 | /dash    dashboard            /pins    pin planner
 | /doctor  check the tools      /ship    push and watch CI
-=== ready · 100 columns · dark/truecolor=384245df9c5f dark/256=658b3e93c6c4 light/truecolor=ee4158668cb2 light/256=b1f82e1759f0
-| ████ ████ ████  ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
-| ████ ████ ████  ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-| ▄▄▄▄ ▄▄▄▄ ▄▄▄▄     ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
-| ████ ████ ████     ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
-| ▀▀▀▀ ▀▀▀▀ ▀▀▀▀     ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
-| ████ ████ ████     ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
-| ████ ████ ████  Chip design harness for Tiny Tapeout
+=== ready · 100 columns · dark/truecolor=1928c7196909 dark/256=9f822fd2db97 light/truecolor=72c871f01a1c light/256=367e71c19652
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
 |
 | ╭ Adder ──────────────────────────────────────── sky130A · 1x1 ╮
 | │ tt_um_octocat_adder                                          │

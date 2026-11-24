@@ -1,6 +1,6 @@
 // biome-ignore-all lint/suspicious/noControlCharactersInRegex: these tests match terminal escape sequences.
 // The UI extension's parts, one at a time: capabilities, themes against the mock, settings, the
-// wafer's geometry, the rail's rules, the tool renderers, the question tool, skill aliases, motion,
+// banner's widths, the rail's rules, the tool renderers, the question tool, skill aliases,
 // the flow store, the pin planner's keys, the no-models rewording and the mode guards.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,7 +30,13 @@ import {
   registerSkillAliases,
   TAPELOOP_COMMANDS,
 } from "../extensions/ui/aliases.ts";
-import { bannerSize, fullWidth, PLAIN_BELOW, renderBanner } from "../extensions/ui/banner.ts";
+import {
+  bannerSize,
+  COMPACT_FROM,
+  compactHeader,
+  FULL_FROM,
+  renderBanner,
+} from "../extensions/ui/banner.ts";
 import { colorDepth, glyphSet } from "../extensions/ui/caps.ts";
 import {
   FLOW_CHANGED,
@@ -39,11 +45,10 @@ import {
   flowView,
   projectTag,
 } from "../extensions/ui/flow.ts";
-import { drcTotal, elapsed, percent, slack, tokens } from "../extensions/ui/footer.ts";
+import { clock, drcTotal, elapsed, percent, slack, tokens } from "../extensions/ui/footer.ts";
 import ui, { hasModel, rewordNoModels } from "../extensions/ui/index.ts";
 import { ink } from "../extensions/ui/ink.ts";
-import { Motion } from "../extensions/ui/motion.ts";
-import { hexRgb, hsl, MOCK } from "../extensions/ui/palette.ts";
+import { hexRgb, MOCK } from "../extensions/ui/palette.ts";
 import {
   type PinCursor,
   pinEdits,
@@ -73,16 +78,8 @@ import {
   parseProgress,
   progressBar,
 } from "../extensions/ui/renderers.ts";
-import { DEFAULT_UI_SETTINGS, readUiSettings, writeUiSetting } from "../extensions/ui/settings.ts";
+import { DEFAULT_UI_SETTINGS, readUiSettings } from "../extensions/ui/settings.ts";
 import { loadTheme, readThemeFile, resolveColor, THEME_NAMES } from "../extensions/ui/themes.ts";
-import {
-  DIES,
-  renderWafer,
-  STILL,
-  waferPixels,
-  waferSize,
-  xterm256,
-} from "../extensions/ui/wafer.ts";
 import {
   renderWordmark,
   WORDMARK_COMPACT_WIDTH,
@@ -161,13 +158,8 @@ describe("themes", () => {
 });
 
 describe("colour helpers", () => {
-  it("converts HSL and hex as CSS does, and xterm indices exactly", () => {
-    expect(hsl(0, 100, 50)).toEqual([255, 0, 0]);
-    expect(hsl(240, 100, 50)).toEqual([0, 0, 255]);
+  it("reads hex colours", () => {
     expect(hexRgb("#7fd6a1")).toEqual([127, 214, 161]);
-    expect(xterm256(196)).toEqual([255, 0, 0]);
-    expect(xterm256(16)).toEqual([0, 0, 0]);
-    expect(xterm256(244)).toEqual([128, 128, 128]);
   });
 });
 
@@ -175,7 +167,7 @@ describe("UI settings", () => {
   it('opens the dashboard with F2 by default, takes another key in Pi\'s syntax, and "" for none', () => {
     const file = join(fresh(), "tapeloop.json");
     mkdirSync(join(file, ".."), { recursive: true });
-    expect(readUiSettings(file, {}).dashboardKey).toBe("f2");
+    expect(readUiSettings(file).dashboardKey).toBe("f2");
     for (const [key, want] of [
       ["ctrl+alt+d", "ctrl+alt+d"],
       ["f9", "f9"],
@@ -184,127 +176,18 @@ describe("UI settings", () => {
       [7, "f2"],
     ]) {
       writeFileSync(file, JSON.stringify({ ui: { dashboardKey: key } }));
-      expect(readUiSettings(file, {}).dashboardKey).toBe(want);
+      expect(readUiSettings(file).dashboardKey).toBe(want);
     }
-  });
-
-  it("reads defaults, the file, and TAPELOOP_MOTION, and writes one key keeping the others", () => {
-    const file = join(fresh(), "tapeloop.json");
-    expect(readUiSettings(file, {})).toEqual(DEFAULT_UI_SETTINGS);
-    mkdirSync(join(file, ".."), { recursive: true });
-    writeFileSync(
-      file,
-      JSON.stringify({ telemetry: true, ui: { maxFps: 99, dashboardKey: "ctrl+shift+d" } }),
-    );
-    expect(readUiSettings(file, {})).toEqual({
-      motion: true,
-      maxFps: 30,
-      dashboardKey: "ctrl+shift+d",
-    });
-    expect(readUiSettings(file, { TAPELOOP_MOTION: "0" }).motion).toBe(false);
-    writeUiSetting("motion", false, file);
-    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
-      telemetry: true,
-      ui: { maxFps: 99, dashboardKey: "ctrl+shift+d", motion: false },
-    });
-  });
-});
-
-describe("the wafer", () => {
-  const color = { color: "truecolor" as const, glyphs: "unicode" as const };
-  const plain = (size: "full" | "compact") =>
-    renderWafer(size, STILL, { color: "none", glyphs: "unicode" });
-
-  it("is always three by three, with 4×4-pixel dies at full width and 2×2 when narrow", () => {
-    expect(DIES).toBe(3);
-    expect(waferPixels("full")).toBe(14);
-    expect(waferSize("full", color)).toEqual({ width: 14, height: 7 });
-    expect(waferPixels("compact")).toBe(8);
-    expect(waferSize("compact", color)).toEqual({ width: 8, height: 4 });
-  });
-
-  it("separates the dies by one empty pixel in both directions, with nothing around them", () => {
-    expect(plain("full")).toEqual([
-      "████ ████ ████",
-      "████ ████ ████",
-      "▄▄▄▄ ▄▄▄▄ ▄▄▄▄",
-      "████ ████ ████",
-      "▀▀▀▀ ▀▀▀▀ ▀▀▀▀",
-      "████ ████ ████",
-      "████ ████ ████",
-    ]);
-    expect(plain("compact")).toEqual(["██ ██ ██", "▄▄ ▄▄ ▄▄", "▀▀ ▀▀ ▀▀", "██ ██ ██"]);
-  });
-
-  it("never colours a gap pixel: gaps keep the terminal's own background", () => {
-    const lines = renderWafer("full", STILL, color);
-    for (const l of lines) expect(visibleWidth(l)).toBe(14);
-    const text = lines.map((l) => stripTerminalSequences(l));
-    expect(text[0]).toBe("▀▀▀▀ ▀▀▀▀ ▀▀▀▀");
-    // A cell with a gap pixel sets only a foreground; full cells set a background and reset it.
-    expect(lines[2]).not.toMatch(/\x1b\[48;/);
-    expect(lines[4]).not.toMatch(/\x1b\[48;/);
-    for (const l of lines) {
-      const bg = l.match(/\x1b\[48;/g)?.length ?? 0;
-      expect(l.match(/\x1b\[49m/g)?.length ?? 0).toBe(bg);
-      // Every gap is a bare space, outside any escape sequence's reach.
-      expect(l.split(" ").length).toBe(3);
-    }
-  });
-
-  it("lights every die: the same wafer in every project state and outside one", () => {
-    const k = dark();
-    const outside = renderBanner(undefined, 100, STILL, k, {}).slice(0, 7);
-    for (const s of ["fresh", "failed", "ready"] as UiState[]) {
-      expect(renderBanner(viewOf("sky-analog", s), 100, STILL, k, {}).slice(0, 7)).toEqual(outside);
-    }
-  });
-
-  it("is still when idle and changes while it moves", () => {
-    expect(renderWafer("full", STILL, color)).toEqual(renderWafer("full", STILL, color));
-    expect(renderWafer("full", { t: 1, moving: true }, color)).not.toEqual(
-      renderWafer("full", { t: 1.5, moving: true }, color),
-    );
-  });
-
-  it("uses only xterm colours from its stepped palette on 256-colour terminals", () => {
-    const lines = renderWafer("full", STILL, { color: "256", glyphs: "unicode" });
-    const codes = new Set(lines.join("").match(/\x1b\[[34]8;5;(\d+)m/g));
-    expect(codes.size).toBeGreaterThan(4);
-    expect(lines.join("")).not.toMatch(/\x1b\[[34]8;2;/);
-  });
-
-  it("draws the dies in characters with the ASCII glyph set", () => {
-    expect(renderWafer("full", STILL, { color: "none", glyphs: "ascii" })).toEqual([
-      "## ## ##",
-      "        ",
-      "## ## ##",
-      "        ",
-      "## ## ##",
-    ]);
   });
 });
 
 describe("the banner", () => {
-  it("uses the full wordmark from 84 columns, the compact one below, and plain text below 50", () => {
-    const k = dark();
-    expect(WORDMARK_FULL_WIDTH).toBe(67);
-    expect(WORDMARK_COMPACT_WIDTH).toBe(31);
-    expect(fullWidth(k)).toBe(84);
-    expect(bannerSize(84, k)).toBe("full");
-    expect(bannerSize(83, k)).toBe("compact");
-    expect(bannerSize(PLAIN_BELOW, k)).toBe("compact");
-    expect(bannerSize(PLAIN_BELOW - 1, k)).toBe("plain");
-  });
-
-  it("is seven rows tall at full width: the wafer beside the wordmark and its subtitle", () => {
-    const lines = renderBanner(undefined, 100, STILL, dark(), {}).map((l) =>
-      stripTerminalSequences(l),
-    );
-    expect(lines[6]?.trim().endsWith("Chip design harness for Tiny Tapeout")).toBe(true);
-    expect(lines[6]?.indexOf("Chip")).toBe(lines[0]?.indexOf("█"));
-    expect(lines[6]?.slice(1, 15)).toBe("▀▀▀▀ ▀▀▀▀ ▀▀▀▀");
+  it("is text only: the wordmark with the subtitle directly under it, left-aligned", () => {
+    const lines = renderBanner(undefined, 100, dark(), {}).map((l) => stripTerminalSequences(l));
+    expect(lines[0]?.startsWith(" ████████╗")).toBe(true);
+    expect(lines[6]).toBe(" Chip design harness for Tiny Tapeout");
     expect(lines[7]).toBe("");
+    for (const l of lines.slice(0, 7)) expect(l.startsWith(" ")).toBe(true);
     const word = renderWordmark("full", { color: "truecolor", glyphs: "unicode" }, "dark");
     const colours = new Set(word.join("").match(/\x1b\[38;2;[0-9;]+m/g));
     expect([...colours]).toEqual(["\x1b[38;2;236;238;243m"]);
@@ -314,11 +197,31 @@ describe("the banner", () => {
     );
   });
 
+  it("picks the full wordmark from 68 columns, the compact one from 37, and plain text below", () => {
+    const k = dark();
+    expect(WORDMARK_FULL_WIDTH).toBe(67);
+    expect(WORDMARK_COMPACT_WIDTH).toBe(31);
+    expect([FULL_FROM, COMPACT_FROM]).toEqual([68, 37]);
+    expect(bannerSize(68, k)).toBe("full");
+    expect(bannerSize(67, k)).toBe("compact");
+    expect(bannerSize(37, k)).toBe("compact");
+    expect(bannerSize(36, k)).toBe("plain");
+    const compact = renderBanner(undefined, 50, k, {}).map((l) => stripTerminalSequences(l));
+    expect(compact[0]).toBe(" ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█");
+    expect(compact[3]).toBe(" Chip design harness for Tiny Tapeout");
+    const plain = renderBanner(undefined, 36, k, {}).map((l) => stripTerminalSequences(l));
+    expect(plain.slice(0, 2)).toEqual([" TapeLoop", " Chip design harness for Tiny Tapeo…"]);
+    for (const w of [36, 37, 67, 68]) {
+      for (const l of renderBanner(undefined, w, k, {}))
+        expect(visibleWidth(l)).toBeLessThanOrEqual(w);
+    }
+  });
+
   it("says how to start a project outside one, and shows the project card inside one", () => {
-    const outside = renderBanner(undefined, 80, STILL, dark("none"), {}).join("\n");
+    const outside = renderBanner(undefined, 80, dark("none"), {}).join("\n");
     expect(outside).toContain("/new-project");
     const v = viewOf("sky", "progress");
-    const inside = renderBanner(v, 80, STILL, dark("none"), {}).join("\n");
+    const inside = renderBanner(v, 80, dark("none"), {}).join("\n");
     expect(inside).toContain("Adder");
     expect(inside).toContain("tt_um_octocat_adder");
     expect(inside).toContain("sky130A · 1x1");
@@ -329,12 +232,22 @@ describe("the banner", () => {
 
   it("says how to log in on the welcome card when no model is set up", () => {
     for (const v of [undefined, viewOf("gf", "fresh")]) {
-      const text = renderBanner(v, 80, STILL, dark("none"), { noModel: true })
+      const text = renderBanner(v, 80, dark("none"), { noModel: true })
         .map((l) => l.replace(/[│╭╮╰╯─]/g, " ").trim())
         .join(" ")
         .replace(/\s+/g, " ");
       expect(text).toContain(`No model is set up yet. ${LOGIN_HELP_TUI}`);
     }
+  });
+
+  it("starts the compact header with TapeLoop in the wordmark's colour, then the project", () => {
+    const k = dark();
+    const line = compactHeader(viewOf("sky", "fresh"), 100, k);
+    expect(line).toMatch(/^ (?:\x1b\[1m)?\x1b\[38;2;236;238;243mTapeLoop/);
+    expect(stripTerminalSequences(line)).toBe(
+      " TapeLoop  Adder · tt_um_octocat_adder · sky130A · 1x1",
+    );
+    expect(stripTerminalSequences(compactHeader(undefined, 100, k))).toBe(" TapeLoop");
   });
 });
 
@@ -694,47 +607,6 @@ describe("skill aliases", () => {
   });
 });
 
-describe("motion", () => {
-  it("moves only at startup and while working, capped to its frame rate, then settles once", () => {
-    let now = 0;
-    let fn: (() => void) | undefined;
-    const intervals: number[] = [];
-    const m = new Motion({
-      enabled: true,
-      maxFps: 10,
-      now: () => now,
-      setInterval: (f, ms) => {
-        fn = f;
-        intervals.push(ms);
-        return 1;
-      },
-      clearInterval: () => {
-        fn = undefined;
-      },
-    });
-    const frames: boolean[] = [];
-    m.onFrame(() => frames.push(m.moving));
-    expect(m.moving).toBe(false);
-    m.burst(500);
-    expect(intervals).toEqual([100]);
-    now = 250;
-    fn?.();
-    expect(m.frame()).toEqual({ t: 0.2, moving: true });
-    now = 600;
-    fn?.();
-    expect(fn).toBeUndefined();
-    expect(frames).toEqual([true, false]);
-    expect(m.frame().moving).toBe(false);
-    m.setWorking(true);
-    expect(m.moving).toBe(true);
-    m.setWorking(false);
-    expect(m.moving).toBe(false);
-    const off = new Motion({ enabled: false, maxFps: 10 });
-    off.burst(1000);
-    expect(off.moving).toBe(false);
-  });
-});
-
 describe("the pin planner", () => {
   it("offers the template's pin groups, with analog pins up to analog_pins", () => {
     expect(pinGroups(sky, undefined).map((g) => [g.id, g.pins.length])).toEqual([
@@ -790,6 +662,8 @@ describe("footer figures", () => {
       "1.5M",
     ]);
     expect(elapsed(134_000)).toBe("02:14");
+    const at = new Date(2026, 10, 24, 9, 5).getTime();
+    expect(clock(at)).toBe("09:05");
     expect([percent(2.786), percent(104.6), percent(61)]).toEqual(["2.8%", "104.6%", "61%"]);
     expect([slack(3.214), slack(-0.5)]).toEqual(["+3.21 ns", "-0.50 ns"]);
     expect(drcTotal({ magic: 1, route: 2 })).toBe(3);
@@ -871,7 +745,7 @@ describe("the extension in each mode", () => {
     const f = fakePi();
     ui(f.pi, {
       caps: { color: "none", glyphs: "unicode" },
-      settings: { ...DEFAULT_UI_SETTINGS, motion: false },
+      settings: DEFAULT_UI_SETTINGS,
     });
     expect([...f.commands.keys()]).toEqual(expect.arrayContaining(["dash", "pins"]));
     expect(f.shortcuts).toEqual(["f2"]);
@@ -884,7 +758,7 @@ describe("the extension in each mode", () => {
       const f = fakePi();
       ui(f.pi, {
         caps: { color: "none", glyphs: "unicode" },
-        settings: { ...DEFAULT_UI_SETTINGS, motion: false },
+        settings: DEFAULT_UI_SETTINGS,
       });
       const notify = vi.fn();
       const forbidden = () => {

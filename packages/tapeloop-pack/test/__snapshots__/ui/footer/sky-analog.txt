@@ -14,14 +14,14 @@
 | next schem · no DRC yet · CI —             claude-opus-5-5 · medium · 9.2% ctx 
 === fresh · 100 columns · dark/truecolor=01adec4fbdad dark/256=90ea9f54be89 light/truecolor=dea4def8cc7c light/256=190efbc6a67c
 | next schem · no DRC yet · CI —             main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
-=== progress · 50 columns · dark/truecolor=137400807f1b dark/256=05ba39db2457 light/truecolor=84211e885dcf light/256=a6e204dad131
-| drc ◉ running 17:00 · no DRC yet · CI —          
-=== progress · 60 columns · dark/truecolor=6a729b40ea0f dark/256=fe73aa83ff84 light/truecolor=648617d19d24 light/256=60e2f6f6d0fe
-| drc ◉ running 17:00 · no DRC yet · CI —                    
-=== progress · 80 columns · dark/truecolor=c5afc8fc7c75 dark/256=4b7518dd30e2 light/truecolor=5c6a5a22de79 light/256=b19d70a46920
-| drc ◉ running 17:00 · no DRC yet · CI —    claude-opus-5-5 · medium · 9.2% ctx 
-=== progress · 100 columns · dark/truecolor=faa9eebf230a dark/256=a6b794ac0cd0 light/truecolor=157b6e15cc71 light/256=15c6f6818523
-| drc ◉ running 17:00 · no DRC yet · CI —    main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== progress · 50 columns · dark/truecolor=3f6b339573c0 dark/256=2fc3e5da571a light/truecolor=f994e5d396fa light/256=abb5cdd01eb7
+| drc ◉ running since 09:03 · no DRC yet · CI —    
+=== progress · 60 columns · dark/truecolor=30dd432fac82 dark/256=b3a41a968c04 light/truecolor=e8e715711047 light/256=c3df68e5bd8c
+| drc ◉ running since 09:03 · no DRC yet · CI —              
+=== progress · 80 columns · dark/truecolor=f19927f95077 dark/256=0196287695d6 light/truecolor=e12c7149deba light/256=b251075e8b84
+| drc ◉ running since 09:03 · no DRC yet · CI —         claude-opus-5-5 · medium 
+=== progress · 100 columns · dark/truecolor=7004efe8239f dark/256=1df96940227c light/truecolor=deeee6f90e1c light/256=e08cce860f43
+| drc ◉ running since 09:03 · no DRC yet · CI —     ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
 === failed · 50 columns · dark/truecolor=3cc15ee375d7 dark/256=4390a015d787 light/truecolor=dd65aa3dfe20 light/256=69b15abd9e20
 | drc ✗ failed · DRC 3 · CI —                      
 === failed · 60 columns · dark/truecolor=598e943e982d dark/256=8b3564ee65bf light/truecolor=3bf9f9c4d11f light/256=c8a81ce05b9b

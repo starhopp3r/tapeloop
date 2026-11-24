@@ -60,12 +60,19 @@ export function runningSince(view: FlowView): number | undefined {
   return view.running?.startedAt;
 }
 
-function current(view: FlowView, ink: Ink, now: number): string {
+/** A start time as the footer shows it: local hours and minutes. */
+export function clock(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function current(view: FlowView, ink: Ink): string {
   const g = ink.caps.glyphs === "ascii";
   const running = view.stages.find((s) => s.status === "in-progress");
   if (running) {
     const since = runningSince(view);
-    const time = since ? ` ${elapsed(now - since)}` : "";
+    // When it started, not a ticking clock: the footer only changes when the project does.
+    const time = since ? ` since ${clock(since)}` : "";
     return `${ink.fg("text", running.short)} ${ink.fg("warning", `${g ? "@" : "◉"} running${time}`)}`;
   }
   const failed = view.stages.find((s) => s.status === "failed" && !s.advisory);
@@ -150,12 +157,11 @@ export function renderFooter(
   width: number,
   ink: Ink,
   pi: PiFooterInfo,
-  now: number,
 ): string[] {
   const sep = ink.fg("dim", " · ");
   const left =
     view?.inProject && view.stages.length > 0
-      ? ` ${[current(view, ink, now), layoutPart(view, ink), ciPart(view, ink)].join(sep)}`
+      ? ` ${[current(view, ink), layoutPart(view, ink), ciPart(view, ink)].join(sep)}`
       : view?.inProject
         ? ` ${ink.fg("warning", view.note ?? "unknown template")}`
         : ` ${ink.fg("dim", "no project · /new-project")}`;

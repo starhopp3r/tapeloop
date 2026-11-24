@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { readUiSettings, settingsPath, writeUiSetting } from "../ui/settings.ts";
 import { registerNewProject } from "./new-project.ts";
 import { projectModel } from "./project.ts";
 import { registerTtStatus } from "./tt-status.ts";
@@ -31,21 +30,9 @@ export default function core(pi: ExtensionAPI) {
   });
 
   pi.registerCommand("tapeloop", {
-    description:
-      "Show the loaded TapeLoop pack version; /tapeloop motion on|off turns the wafer's movement on or off",
-    getArgumentCompletions: (prefix) =>
-      ["motion on", "motion off"]
-        .filter((v) => v.startsWith(prefix))
-        .map((v) => ({ value: v, label: v })),
-    handler: async (args, ctx) => {
-      const motion = /^motion\s+(on|off)$/.exec(args.trim());
-      let message = `TapeLoop pack ${version}`;
-      if (motion) {
-        writeUiSetting("motion", motion[1] === "on");
-        message = `Wafer movement ${motion[1]} (ui.motion in ${settingsPath()}); it applies from the next session.`;
-      } else if (args.trim() === "motion") {
-        message = `Wafer movement is ${readUiSettings().motion ? "on" : "off"}. /tapeloop motion on|off changes it.`;
-      }
+    description: "Show the loaded TapeLoop pack version",
+    handler: async (_args, ctx) => {
+      const message = `TapeLoop pack ${version}`;
       if (ctx.hasUI) {
         ctx.ui.notify(message, "info");
         return;

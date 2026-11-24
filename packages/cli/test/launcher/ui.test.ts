@@ -70,9 +70,7 @@ async function show(s: Screen): Promise<PtySession> {
           rows: s.rows,
         })
       : new PtySession({ ...sb, cwd }, args, env, { cols: s.cols, rows: s.rows });
-  await session.waitForText(
-    s.screen === "no-model" ? "Warning:" : "Chip design harness for Tiny Tapeout",
-  );
+  await session.waitForText(s.screen === "no-model" ? "Warning:" : "Chip design harness");
   if (s.screen === "working") {
     session.write("harden the design\r");
     await session.waitForText(s.state === "failed" ? "pong from faux model" : "step 35/74");
@@ -86,8 +84,7 @@ async function show(s: Screen): Promise<PtySession> {
       await settle(120);
     }
   }
-  // Let the startup movement finish, so the capture is the still picture.
-  await settle(3200);
+  await settle(800);
   return session;
 }
 
@@ -141,7 +138,7 @@ describe("TapeLoop's UI in a real terminal", () => {
     expect(text).toMatch(
       /info {3}spec {3}rtl {4}test {3}harden gl {5}docs {3}check {2}viewer submit/,
     );
-    expect(text).toMatch(/harden ◉ running \d\d:\d\d/);
+    expect(text).toMatch(/harden ◉ running since \d\d:\d\d/);
   });
 
   it("streams a running harden as one header, its step and a progress bar", async () => {
@@ -260,11 +257,13 @@ describe.skipIf(!CAPTURE_DIR)("captures for replay (TAPELOOP_CAPTURE_DIR)", () =
     theme: "dark",
     depth: "truecolor",
   } as Screen);
-  // The wafer at every width in both themes.
+  // The banner at every width in both themes.
   for (const [cols, theme] of [
     [50, "dark"],
     [60, "light"],
     [50, "light"],
+    [34, "dark"],
+    [34, "light"],
   ] as const) {
     add({
       template: "sky",

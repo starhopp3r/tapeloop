@@ -1,6 +1,6 @@
 # 0006. Show where the project stands in Pi's header, widget area and footer, from the project model
 
-- Status: Proposed
+- Status: Accepted (2026-11-24, with the owner's decisions below)
 - Date: 2026-11-24
 
 ## Context
@@ -21,15 +21,16 @@ Facts this rests on, from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agen
 ## Decision
 
 - **One view model.** `FlowStore` derives what every component shows from the project model's status and the run records it points at (`run.json`, `.tapeloop/ci/viewer.json`), and announces each change as `tapeloop:flow-changed` on `pi.events`. Components subscribe and invalidate; nothing polls.
-- **The banner** is Pi's header: the wafer, the wordmark and subtitle, then the project card and four command hints (or how to start a project). The wafer has one die per stage before submit (3×3 digital, 4×3 analog; outside a project all lit), folds to 2×2 below about 85 columns, and becomes plain text below 50. It moves for 2.5 s at startup and while a tool works, at most `ui.maxFps` frames a second, never when idle and never with `ui.motion` off (`~/.tapeloop/tapeloop.json`, `TAPELOOP_MOTION=0`, or `/tapeloop motion off`).
+- **The banner** is Pi's header: the wafer, the wordmark and subtitle, then the project card and four command hints (or how to start a project). The wafer is decoration, not a progress meter: always three by three dies, every die lit, in every project state and outside a project. Progress lives on the rail and the project card. At 84 columns and wider each die is 4×4 pixels, so the wafer is 14 pixels square and seven rows tall, matching the wordmark and its subtitle; narrower, the dies shrink to 2×2 pixels beside the compact wordmark; below 50 columns the banner is plain text. It moves for 2.5 s at startup and while a tool works, at most `ui.maxFps` frames a second, never when idle and never with `ui.motion` off (`~/.tapeloop/tapeloop.json`, `TAPELOOP_MOTION=0`, or `/tapeloop motion off`).
 - **Because the header scrolls away (fact 1),** the compact header is the first line of the widget above the editor, from the first agent run on. **Because of fact 2,** in regular mode the banner freezes when work starts: it keeps its last picture and never changes again. In fullscreen mode it stays live.
-- **Colour.** 24-bit where pi-tui says truecolor; on 256 colours the wafer uses a curated ring of xterm colours (nearest-colour mapping turned the iridescence into noise); with `NO_COLOR`, `TERM=dumb` or `FORCE_COLOR=0` TapeLoop's components draw no colour and the wafer uses shade characters; `TAPELOOP_ASCII=1` or a non-UTF-8 locale gives ASCII stand-ins of the same width.
-- **Gaps between dies** are thin lines drawn with `▕` and `▁` in the cells along die edges, which give up their two-pixel split. `ui.waferGaps: "square"` draws one-pixel gaps instead.
+- **Colour.** 24-bit where pi-tui says truecolor; on 256 colours the wafer uses a curated ring of xterm colours (nearest-colour mapping turned the iridescence into noise); with `NO_COLOR`, `TERM=dumb` or `FORCE_COLOR=0` TapeLoop's components draw no colour and the dies are drawn in the default foreground; `TAPELOOP_ASCII=1` or a non-UTF-8 locale gives ASCII stand-ins of the same width.
+- **Gaps between dies** are one empty pixel in both directions. Gap pixels never get a colour: a cell holding a gap pixel sets only a foreground, so the terminal's own background shows through, on any background and in both themes. There is no fill behind the wafer and no border.
 - **Rail node shapes** carry the stage's role: circles for design stages, diamonds for advisory ones (label dim and italic, and links run through an unpassed advisory stage), squares for setup stages; `✗` failed, `◌` stale and `◐` local and CI disagreeing for every role; `◎` when ready to submit.
 - **Themes** `tapeloop-dark` and `tapeloop-light` take the mock's colours. The launcher passes `--use-theme tapeloop-light/tapeloop-dark` unless Pi's settings name a theme or `--use-theme` is given; no setting is written.
 - **Tool rows** for every `tt_` tool come from `registerToolRenderer` in the ui extension (fact 5): the result slot draws the whole row, so a collapsed row is one line as in the mock.
 - **Viewer findings** are saved by the CI library in `.tapeloop/ci/viewer.json`, tied to the job id, so the dashboard shows the cause and offer offline.
-- **No-model wording.** The launcher rewrites the login help on stderr; the ui extension finds Pi's message among the newest chat entries and rewords it in place (fact 7). A launcher test fails if a Pi release moves it.
+- **No-model wording.** The launcher rewrites the login help on stderr; the ui extension finds Pi's message among the newest chat entries and rewords it in place (fact 7). When the message is not found, or the tree is not shaped as expected, it does nothing and never throws. The check is part of the pi-upgrade-gate suite. Without a model the welcome card also says how to log in, so the user is covered even when the rewording fails.
+- **Dashboard shortcut.** `/dash` is the main way in. The shortcut is the `ui.dashboardKey` setting, in Pi's key syntax (`""` for none), F2 by default. Apple documents that Option-D in Terminal works only with "Use Option as Meta key" turned on, and iTerm2 recommends changing the Option key from Normal to Esc+, so with default settings Option does not send Alt and `ctrl+alt+d` would not arrive. pi-tui parses F1 to F12. On Mac laptop keyboards with default settings F2 is fn+F2.
 - **Skill aliases** are `extensions/ui/skill-aliases.json`. Names Pi or TapeLoop owns are refused (Pi's list is checked against its `docs/slash-commands.md` and `core/slash-commands.js` by a test); other extensions' names cannot be checked at load (fact 8).
 - **Inline images:** not built (fact 4 makes it possible later).
 
@@ -38,3 +39,15 @@ Facts this rests on, from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agen
 - The UI depends on two Pi internals: the order of call and result renderers in a tool row, and where Pi puts its no-model message. Both are covered by tests that run the real launcher.
 - In regular mode the banner shows the state at the first prompt; the compact header, rail and footer are the live view.
 - `ui-states.ts` builds a project in each state through the real project model; snapshot tests render every component from those projects, and `TAPELOOP_CAPTURE_DIR` records real terminal sessions for replay.
+
+## Owner's decisions (2026-11-24)
+
+1. **Wafer:** decoration only, always three by three and all lit, separated by one empty pixel showing the terminal's background; no thin-line gap mode and no `ui.waferGaps` setting; dies shrink, the grid does not. The mock (`docs/design/ui-reference.html`) was changed to match.
+2. **Rail shapes** (diamonds for advisory, squares for setup): accepted.
+3. **Freezing the banner in regular mode:** accepted; clearing scrollback would be worse.
+4. **TapeLoop themes by default** when the user has not picked one: accepted.
+5. **Dashboard shortcut:** `/dash` stays the main way in; the shortcut is a setting, F2 by default (Decision, above).
+6. **Rewording Pi's no-model message** through its component tree: accepted on three conditions, all met: it never throws, the check is in the pi-upgrade-gate suite, and the welcome card says how to log in.
+7. Recorded in CLAUDE.md.
+
+The UI has been viewed only in xterm.js. `docs/terminal-checklist.md` lists what to check by hand in Terminal.app, iTerm2 and Ghostty.

@@ -38,11 +38,11 @@ TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude
 | `triage` -> `triage` | To be decided in the next session. | user | not started |
 | `wizard` -> `wizard` | A bash script for steps only a person can do: installing a chip tool TapeLoop never installs, or bench bring-up on the demo board. TapeLoop's own `template.sh` shows install commands and never runs them, checks tools read-only and records answers in a results file; every step from a fetched source. | model | ported |
 | `implement-spec` -> `implement-spec` | To be decided in the next session. | user | not started |
-| `grill-me` -> `grill-me` | To be decided in the next session. | user | not started |
-| `handoff` -> `handoff` | To be decided in the next session. | user | not started |
-| `to-questionnaire` -> `to-questionnaire` | To be decided in the next session. | user | not started |
+| `grill-me` -> `grill-me` | Loads `grilling` on any plan and writes nothing. | user | ported |
+| `handoff` -> `handoff` | Writes `.tapeloop/handoffs/<time>.md` (with its own `.gitignore`; not the temporary directory): stages and their evidence, what the session built and decided, values agreed but not yet written, open work, the next step and suggested skills. The next session starts with `tapeloop @<file>`. | user | ported |
+| `to-questionnaire` -> `to-questionnaire` | Who it goes to and what is needed back in one `question` call; writes `to-questionnaire-<slug>.md` with chip context (a mentor, a PMOD's maker). | user | ported |
 | `teach` -> `teach` | To be decided in the next session. | user | not started |
-| `wait-what` -> `wait-what` | To be decided in the next session. | user | not started |
+| `wait-what` -> `wait-what` | Re-pitches the last message in Simplified Technical English with the spec's names (light) or `GLOSSARY.md` (full), checking any claimed result against `tt_status`. | user | ported |
 | `writing-for-agents` -> `writing-for-agents` | Purpose kept: context pointers, the two loads, the information hierarchy, completion criteria, leading words, pruning, with TapeLoop's skills as examples. `SKILL-MECHANICS.md` gives Pi's frontmatter, invocation and TapeLoop's checks; points to `docs/skill-voice.md` in TapeLoop's repository. | model | ported |
 
 ## Chip-specific skills

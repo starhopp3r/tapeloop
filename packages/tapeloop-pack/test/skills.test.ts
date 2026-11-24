@@ -37,8 +37,8 @@ describe("the shipped skills", () => {
         .map((r) => r.tapeloop)
         .sort(),
     ).toEqual(result.skills.map((s) => s.name).sort());
-    expect(result.skills).toHaveLength(18);
-    expect(map.filter((r) => r.status === "not started")).toHaveLength(9);
+    expect(result.skills).toHaveLength(22);
+    expect(map.filter((r) => r.status === "not started")).toHaveLength(5);
   });
 
   it("keep upstream's invocation: user skills orchestrate, model skills hold the discipline", () => {
@@ -46,12 +46,16 @@ describe("the shipped skills", () => {
     expect(user.sort()).toEqual(
       [
         "ask-tapeloop",
+        "grill-me",
         "grill-with-docs",
+        "handoff",
         "implement",
         "retro",
         "setup-tapeloop",
         "to-spec",
+        "to-questionnaire",
         "to-tickets",
+        "wait-what",
       ].sort(),
     );
     const aliases = readAliases().aliases;
@@ -101,7 +105,7 @@ describe("the shipped skills", () => {
 
   it("use the question tool in every skill that asks the user something", () => {
     // These ask nothing: vocabulary, a pull request body, writing guidance, a handoff document.
-    const askNothing = ["module-design", "pr", "writing-for-agents"];
+    const askNothing = ["module-design", "pr", "writing-for-agents", "handoff"];
     for (const s of result.skills) {
       if (askNothing.includes(s.name)) continue;
       const text = readFileSync(join(s.dir, "SKILL.md"), "utf8");

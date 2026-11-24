@@ -320,9 +320,13 @@ export function buildState(
       : {},
   );
   if (state === "fresh") return dir;
+  // A spec with every section the spec stage asks for (stages[].sections in the registry).
+  const sections = loadTemplates()
+    .find((t) => t.id === templateId)
+    ?.stages.find((s) => s.id === "spec")?.sections ?? ["Specification"];
   writeFileSync(
     join(dir, "docs", "spec.md"),
-    "# Specification\n\nWhat the design does, its pins and its timing.\n",
+    `# Specification\n\n${sections.map((s) => `## ${s}\n\nWhat the design does here.\n`).join("\n")}`,
   );
   if (analog) analogFiles(dir, top);
   // The rtl check passes once src/ differs from the template's example.

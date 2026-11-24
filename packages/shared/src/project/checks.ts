@@ -32,6 +32,8 @@ export interface CheckContext {
   manifest?: ProjectManifest;
   /** The stage's inputs, for checks whose files are registry data (spec-doc). */
   inputs: readonly string[];
+  /** The spec-doc check's required headings (registry data, `stages[].sections`). */
+  sections?: readonly string[];
 }
 
 /** The inputs that make up the rtl baseline in project.json. Shared with project creation. */
@@ -81,21 +83,67 @@ function infoYamlCheck(ctx: CheckContext): CheckResult {
 }
 
 /**
- * The written design specification. Where it lives is the stage's inputs (docs/spec.md by
- * default); what counts as a finished spec is for the skills session to define, so for now any
- * non-blank file counts.
+ * The written design specification. Where it lives is the stage's inputs (docs/spec.md); what
+ * counts as a finished spec is the stage's `sections`: each must be a heading with text under it
+ * (ADR 0008). Without `sections`, any non-blank file counts.
  */
 function specCheck(ctx: CheckContext): CheckResult {
   const files = ctx.fp.matching(ctx.inputs);
-  const written = files.filter((f) => readFileSync(join(ctx.root, f), "utf8").trim() !== "");
-  if (written.length === 0) {
+  const texts = files
+    .map((f) => ({ file: f, text: readFileSync(join(ctx.root, f), "utf8") }))
+    .filter((x) => x.text.trim() !== "");
+  if (texts.length === 0) {
     return {
       status: "not-started",
       evidence: ctx.inputs.join(", "),
       problems: [`No design specification yet; write ${ctx.inputs.join(" or ")}.`],
     };
   }
-  return { status: "passed", evidence: written.join(", "), problems: [] };
+  const evidence = texts.map((x) => x.file).join(", ");
+  const required = ctx.sections ?? [];
+  const found = new Map<string, boolean>();
+  for (const { text } of texts) {
+    for (const [name, hasText] of specSections(text, required)) {
+      found.set(name, (found.get(name) ?? false) || hasText);
+    }
+  }
+  const problems: string[] = [];
+  for (const name of required) {
+    if (!found.has(name)) problems.push(`${evidence} has no "${name}" section.`);
+    else if (!found.get(name)) problems.push(`The "${name}" section of ${evidence} is empty.`);
+  }
+  return { status: problems.length > 0 ? "in-progress" : "passed", evidence, problems };
+}
+
+/**
+ * Which of the required sections a Markdown document has, and whether each has text. A section is
+ * a heading (level 2 to 4) that starts with the name, ignoring case; its text is every non-blank
+ * line before the next heading of the same or a higher level, sub-headings included. Fenced code
+ * is skipped when looking for headings.
+ */
+export function specSections(text: string, required: readonly string[]): Map<string, boolean> {
+  const lines = text.split(/\r?\n/);
+  const headings: { line: number; level: number; title: string }[] = [];
+  let fenced = false;
+  lines.forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    if (fenced) return;
+    const m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+    if (m) headings.push({ line: i, level: (m[1] as string).length, title: m[2] as string });
+  });
+  const out = new Map<string, boolean>();
+  for (const name of required) {
+    const want = name.toLowerCase();
+    for (const [k, h] of headings.entries()) {
+      if (h.level < 2 || h.level > 4 || !h.title.toLowerCase().startsWith(want)) continue;
+      const end = headings.slice(k + 1).find((x) => x.level <= h.level)?.line ?? lines.length;
+      const body = lines
+        .slice(h.line + 1, end)
+        .filter((l) => l.trim() !== "" && !/^#{1,6}\s/.test(l));
+      out.set(name, (out.get(name) ?? false) || body.length > 0);
+    }
+  }
+  return out;
 }
 
 function rtlCheck(ctx: CheckContext): CheckResult {

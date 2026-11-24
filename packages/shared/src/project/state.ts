@@ -308,7 +308,11 @@ export function projectStatus(
       continue;
     }
     const check: CheckResult | undefined = stage.check
-      ? runCheck(stage.check, { ...checkCtx, inputs: stage.inputs })
+      ? runCheck(stage.check, {
+          ...checkCtx,
+          inputs: stage.inputs,
+          ...(stage.sections ? { sections: stage.sections } : {}),
+        })
       : undefined;
     const entry = read.state.stages[stage.id];
     if (stage.mode === "check" && check) {

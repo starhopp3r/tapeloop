@@ -306,6 +306,28 @@ describe("parseTemplateRegistry", () => {
     expect(() => parseTemplateRegistry([withStage({ advisory: "yes" })])).toThrow(/advisory/);
   });
 
+  it("accepts spec sections only on a spec-doc stage, as a list of trimmed headings", () => {
+    // withStage changes the first stage, a run stage: sections there are refused.
+    expect(() => parseTemplateRegistry([withStage({ sections: ["Pinout"] })])).toThrow(/sections/);
+    const spec = {
+      mode: "check",
+      check: "spec-doc",
+      local: true,
+      inputs: ["docs/spec.md"],
+      after: [],
+    };
+    for (const sections of [[], ["Pinout", " Timing"], ["Pinout", 3], "Pinout"]) {
+      expect(() => parseTemplateRegistry([withStage({ ...spec, sections }, false)])).toThrow(
+        /sections/,
+      );
+    }
+    expect(
+      parseTemplateRegistry([withStage({ ...spec, sections: ["Pinout", "Tile budget"] }, false)])[0]
+        ?.stages[0]?.sections,
+    ).toEqual(["Pinout", "Tile budget"]);
+    expect(parseTemplateRegistry([entry])[0]?.stages[0]).not.toHaveProperty("sections");
+  });
+
   it("requires exactly one submit stage, last, with a URL and nothing else", () => {
     const [harden, precheck, submit] = entry.stages;
     expect(() => parseTemplateRegistry([{ ...entry, stages: [harden, precheck] }])).toThrow(
@@ -617,6 +639,11 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
       role: "design",
     });
     expect(spec?.inputs).toEqual(["docs/spec.md"]);
+    expect(spec?.sections).toEqual(
+      t.kind === "digital"
+        ? ["Pinout", "Interface", "Timing", "Tile budget", "Verification"]
+        : ["Pinout", "Interface", "Operating conditions", "Tile budget", "Verification"],
+    );
     expect(t.stages.filter((s) => s.advisory).map((s) => s.id)).toEqual(["spec"]);
     const viewer = t.stages.find((s) => s.id === "viewer");
     expect(viewer).toMatchObject({ role: "setup", advisory: false });

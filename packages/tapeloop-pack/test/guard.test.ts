@@ -2,8 +2,8 @@
 // fail-closed print and JSON modes, the --tapeloop-allow list, tamper restore, invariant reports,
 // the domain prompt for all four templates, claim corrections and the child environment.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { createEventBus, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
   detectProject,
@@ -52,7 +52,7 @@ interface Tool {
   ) => Promise<{ content: { text?: string }[] }>;
 }
 
-function harness(flags: Record<string, string> = {}) {
+function harness(flags: Record<string, string> = {}, subagent?: string) {
   const events = createEventBus();
   const handlers = new Map<string, Handler[]>();
   const tools = new Map<string, Tool>();
@@ -70,6 +70,7 @@ function harness(flags: Record<string, string> = {}) {
     managedDirs: [TOOLS],
     scratchDirs: [],
     model: projectModel(events, { templates }),
+    subagent,
   });
   const fire = async (name: string, event: unknown, ctx: unknown) => {
     let last: unknown;
@@ -955,6 +956,124 @@ describe("child environment", () => {
       process.env.PI_SKIP_VERSION_CHECK = saved.s;
       if (saved.t === undefined) delete process.env.PI_TELEMETRY;
       if (saved.s === undefined) delete process.env.PI_SKIP_VERSION_CHECK;
+    }
+  });
+});
+
+describe("sub-agent mode (ADR 0009)", () => {
+  /** A main project with tt/, and a sub-agent working copy under .tapeloop/worktrees/ linking it. */
+  function worktree() {
+    const main = project("sky");
+    mkdirSync(join(main, "tt"), { recursive: true });
+    writeFileSync(join(main, "tt", "tt_tool.py"), "# tool\n");
+    const wt = createdFixture("sky", join(main, ".tapeloop", "worktrees", `run-${++n}`));
+    symlinkSync(join(main, "tt"), join(wt, "tt"));
+    return { main, wt };
+  }
+  const json = (cwd: string) => ctxOf(cwd, "json");
+
+  it("blocks a sub-agent's edit to tt/ through the link, naming the main project's rule", async () => {
+    const { wt } = worktree();
+    const g = harness({}, "implementer");
+    for (const [tool, input] of [
+      ["write", { path: "tt/tt_tool.py", content: "x" }],
+      ["write", { path: "tt/new.py", content: "x" }],
+      ["edit", { path: "tt/tt_tool.py", oldText: "# tool", newText: "# changed" }],
+      ["bash", { command: "echo x >> tt/tt_tool.py" }],
+    ] as const) {
+      const r = (await g.fire("tool_call", call(tool, input), json(wt))) as Result;
+      expect(r?.block, `${tool} ${JSON.stringify(input)}`).toBe(true);
+      expect(r?.reason).toContain("[working-copy]");
+      expect(r?.reason).toContain("[tt-tools]");
+    }
+  });
+
+  it("blocks the main session's edit to a worktree's linked tt/ as the protected checkout", async () => {
+    const { main, wt } = worktree();
+    const g = harness();
+    const r = (await g.fire(
+      "tool_call",
+      call("write", { path: join(relative(main, wt), "tt", "tt_tool.py"), content: "x" }),
+      ctxOf(main, "tui", true),
+    )) as Result;
+    expect(r?.block).toBe(true);
+    expect(r?.reason).toContain("[tt-tools]");
+  });
+
+  it("lets an implementer edit its own working copy", async () => {
+    const { wt } = worktree();
+    const g = harness({}, "implementer");
+    expect(
+      await g.fire("tool_call", call("write", { path: "src/new.v", content: "x" }), json(wt)),
+    ).toBeUndefined();
+    expect(
+      await g.fire("tool_call", call("bash", { command: "echo x > test/notes.txt" }), json(wt)),
+    ).toBeUndefined();
+  });
+
+  it("blocks the tools only the parent runs", async () => {
+    const { wt } = worktree();
+    const g = harness({}, "implementer");
+    for (const t of [
+      "tt_harden",
+      "tt_gl_test",
+      "tt_synth",
+      "tt_render",
+      "tt_view",
+      "tt_ci_watch",
+      "subagent",
+    ]) {
+      const r = (await g.fire("tool_call", call(t, {}), json(wt))) as Result;
+      expect(r?.block, t).toBe(true);
+      expect(r?.reason).toContain("Only the parent session hardens");
+    }
+    for (const t of ["tt_test", "tt_lint", "tt_status"]) {
+      expect(await g.fire("tool_call", call(t, {}), json(wt)), t).toBeUndefined();
+    }
+  });
+
+  it("grants an implementer commits when the parent allows them, and nothing else", async () => {
+    const { wt } = worktree();
+    const g = harness({ [ALLOW_FLAG]: "git-commit,git-push" }, "implementer");
+    expect(
+      await g.fire("tool_call", call("bash", { command: "git commit -m 'Add x'" }), json(wt)),
+    ).toBeUndefined();
+    const push = (await g.fire(
+      "tool_call",
+      call("bash", { command: "git push" }),
+      json(wt),
+    )) as Result;
+    expect(push?.block).toBe(true);
+  });
+
+  it("blocks every project write of a read-only role, and lets it read", async () => {
+    const dir = project("sky");
+    const g = harness({ [ALLOW_FLAG]: "git-commit" }, "reviewer");
+    for (const [tool, input] of [
+      ["write", { path: "src/new.v", content: "x" }],
+      ["edit", { path: "src/project.v", oldText: "module", newText: "module" }],
+      ["bash", { command: "sed -i.bak 's/a/b/' src/project.v" }],
+      ["bash", { command: "echo x > notes.md" }],
+      ["bash", { command: "rm docs/info.md" }],
+      ["bash", { command: "git stash" }],
+      ["bash", { command: "git checkout -- src/project.v" }],
+      ["bash", { command: "git commit -m x" }],
+    ] as const) {
+      const r = (await g.fire("tool_call", call(tool, input), json(dir))) as Result;
+      expect(r?.block, `${tool} ${JSON.stringify(input)}`).toBe(true);
+    }
+    for (const command of [
+      "git diff HEAD~1",
+      "git log --oneline",
+      "git status",
+      "git branch",
+      "cat src/project.v",
+      "grep -n reg src/*.v",
+    ]) {
+      expect(
+        await g.fire("tool_call", call("bash", { command }), json(dir)),
+        command,
+      ).toBeUndefined();
     }
   });
 });

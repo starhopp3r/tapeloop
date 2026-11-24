@@ -79,7 +79,18 @@ export interface GuardContext {
   /** Temporary directories where writing is allowed. */
   scratchDirs: string[];
   rules: CompiledRule[];
+  /**
+   * A sub-agent's working copy (ADR 0009): the main project it was made from, and that project's
+   * rules. A sub-agent changes nothing there.
+   */
+  mainProject?: { root: string; rules: CompiledRule[] };
+  /** A read-only sub-agent role (ADR 0009): every write or delete in the project is blocked. */
+  readOnly?: boolean;
 }
+
+/** Why a read-only sub-agent may not change project files. */
+export const READ_ONLY_REASON =
+  "This sub-agent's role is read-only: it reports, and the parent session makes the changes (ADR 0009).";
 
 function real(path: string): string {
   try {
@@ -112,6 +123,7 @@ function within(path: string, dir: string): boolean {
 export type Place =
   | { kind: "device" | "scratch" | "managed" }
   | { kind: "project"; rel: string }
+  | { kind: "main"; rel: string }
   | { kind: "outside"; path: string; why?: string }
   | { kind: "unknown"; text: string };
 
@@ -142,6 +154,12 @@ export function placeOf(
   if (within(abs, root)) {
     const rel = relative(root, abs).split(sep).join("/");
     return { kind: "project", rel };
+  }
+  // A sub-agent's working copy sits inside the main project, and links such as tt/ point there:
+  // symbolic links are resolved above, so a path through the link lands here.
+  if (ctx.mainProject) {
+    const main = real(ctx.mainProject.root);
+    if (within(abs, main)) return { kind: "main", rel: relative(main, abs).split(sep).join("/") };
   }
   if (ctx.managedDirs.map(real).some((d) => within(abs, d))) return { kind: "managed" };
   if (ctx.scratchDirs.map(real).some((d) => within(abs, d))) return { kind: "scratch" };
@@ -283,7 +301,14 @@ export function targetFindings(
     case "scratch":
     case "managed":
       return [];
+    case "main":
+      return mainProjectFindings(ctx, place.rel, op, word.text);
     case "project":
+      if (ctx.readOnly) {
+        return [
+          { id: "read-only", decision: "block", reason: READ_ONLY_REASON, detail: word.text },
+        ];
+      }
       return ruleFindings(ctx, place.rel, op, {
         recursive: !location && recursive,
         ...(glob ? { glob: glob.rest } : {}),
@@ -308,6 +333,32 @@ export function targetFindings(
         },
       ];
   }
+}
+
+/**
+ * A sub-agent's change to the main project, outside its own working copy: always blocked, naming
+ * the main project's rules that protect the path as well (tt/ is the tt-support-tools checkout).
+ */
+export function mainProjectFindings(
+  ctx: GuardContext,
+  rel: string,
+  op: "write" | "delete",
+  detail: string,
+): Finding[] {
+  const main = ctx.mainProject;
+  const also = main
+    ? ruleFindings({ ...ctx, rules: main.rules }, rel, op, { shell: true }).map(
+        (f) => ` It is also protected there [${f.id}]: ${f.reason}`,
+      )
+    : [];
+  return [
+    {
+      id: "working-copy",
+      decision: "block",
+      reason: `A sub-agent changes files only in its own working copy; ${rel} is in the main project, through a link or a path outside the copy (ADR 0009).${also.join("")}`,
+      detail,
+    },
+  ];
 }
 
 /** Whether a path is an existing directory. */

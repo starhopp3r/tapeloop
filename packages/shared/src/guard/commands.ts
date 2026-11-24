@@ -14,7 +14,13 @@
 import { existsSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseItems, type ScriptItem, type SimpleCommand, type Word } from "./shell.js";
-import { type Finding, type GuardContext, isDir, targetFindings } from "./targets.js";
+import {
+  type Finding,
+  type GuardContext,
+  isDir,
+  READ_ONLY_REASON,
+  targetFindings,
+} from "./targets.js";
 
 interface State {
   /** Where the next command runs; undefined after a `cd` the guard cannot follow. */
@@ -107,13 +113,108 @@ const WRAPPERS: Record<string, Set<string>> = {
   arch: new Set(),
 };
 
-/** A `git add` or `git commit` the script runs, kept so the guard can list what a commit takes. */
+/**
+ * A git command that stages or commits, kept so the guard can list what a commit takes:
+ * - `add`: `git add`;
+ * - `commit`: `git commit`;
+ * - `stage`: a command that stages another branch's or commit's changes without committing
+ *   (`merge --squash`, `merge --no-commit`, `cherry-pick -n`, `revert -n`), so a commit later in
+ *   the same script takes them;
+ * - `integrate`: a command that commits another branch's or commit's changes itself (`merge`,
+ *   `cherry-pick`, `revert`, `am`, `pull`), or finishes one in progress (`--continue`).
+ */
 export interface GitOp {
-  kind: "add" | "commit";
+  kind: "add" | "commit" | "stage" | "integrate";
   /** Where git runs (after `cd` and `-C`); undefined when the guard cannot tell. */
   cwd: string | undefined;
-  /** The subcommand's arguments. */
+  /** `add` and `commit`: the subcommand's arguments. `stage` and `integrate`: the revisions. */
   args: Word[];
+  /** `stage` and `integrate`: the git subcommand. */
+  sub?: IntegrateCommand;
+  /** `integrate`: finishes an operation in progress, committing what is staged. */
+  continues?: boolean;
+  /** `integrate`: the message given with -m, when there is one. */
+  message?: string;
+}
+
+export type IntegrateCommand = "merge" | "cherry-pick" | "revert" | "am" | "pull";
+
+/** Options of merge, cherry-pick, revert, am and pull that take a value. */
+const INTEGRATE_VALUE = new Set([
+  "-m",
+  "--message",
+  "-F",
+  "--file",
+  "-s",
+  "--strategy",
+  "-X",
+  "--strategy-option",
+  "--into-name",
+  "--cleanup",
+  "--mainline",
+  "-S",
+  "--gpg-sign",
+  "--depth",
+  "--directory",
+  "--exclude",
+  "--include",
+  "-p",
+  "-C",
+  "--whitespace",
+  "--patch-format",
+  "--quoted-cr",
+  "--empty",
+]);
+
+/** git subcommands that only read the repository. */
+const READ_GIT = new Set([
+  "status",
+  "diff",
+  "log",
+  "show",
+  "rev-parse",
+  "rev-list",
+  "blame",
+  "annotate",
+  "ls-files",
+  "ls-tree",
+  "grep",
+  "describe",
+  "cat-file",
+  "merge-base",
+  "shortlog",
+  "name-rev",
+  "whatchanged",
+  "range-diff",
+  "help",
+  "version",
+]);
+
+/**
+ * Whether a git command only reads, for read-only sub-agent roles (ADR 0009): the read
+ * subcommands, and `branch`, `tag`, `stash`, `worktree`, `remote` and `config` when they list.
+ */
+function readOnlyGit(sub: string, rest: readonly Word[]): boolean {
+  if (READ_GIT.has(sub)) return true;
+  const pos = positionals(rest);
+  switch (sub) {
+    case "branch":
+    case "tag":
+      return (
+        pos.length === 0 &&
+        !flag(rest, "-d", "-D", "--delete", "-m", "-M", "--move", "-c", "-C", "--copy", "-f")
+      );
+    case "stash":
+      return ["list", "show"].includes(pos[0]?.text ?? "");
+    case "worktree":
+      return pos[0]?.text === "list";
+    case "remote":
+      return pos.length === 0 || ["show", "get-url"].includes(pos[0]?.text ?? "");
+    case "config":
+      return flag(rest, "--get", "--get-all", "--get-regexp", "--list", "-l");
+    default:
+      return false;
+  }
 }
 
 class Analyzer {
@@ -546,6 +647,10 @@ class Analyzer {
     const sub = args[i]?.text;
     const rest = args.slice(i + 1);
     const gst: State = { ...st, cwd };
+    if (this.ctx.readOnly && sub !== undefined && !readOnlyGit(sub, rest)) {
+      this.add({ id: "read-only", decision: "block", reason: READ_ONLY_REASON, detail: source });
+      return;
+    }
     const history = (what: string) =>
       this.ask(
         "git-history",
@@ -601,6 +706,13 @@ class Analyzer {
           "git commit records changes in the project's history. TapeLoop commits only with your yes; the files it would take are listed above.",
           source,
         );
+        return;
+      case "merge":
+      case "cherry-pick":
+      case "revert":
+      case "am":
+      case "pull":
+        this.integrate(sub, rest, gst, source);
         return;
       case "rebase":
         if (!flag(rest, "--abort", "--quit", "--show-current-patch"))
@@ -708,6 +820,49 @@ class Analyzer {
       default:
         return;
     }
+  }
+
+  /**
+   * merge, cherry-pick, revert, am and pull make commits of changes the agent did not stage with
+   * `git add`, so they ask like `git commit` (ADR 0007, Amendments; ADR 0009). The forms that only
+   * stage (`--squash`, `--no-commit`, `-n`) are kept so a later commit lists their files; the forms
+   * that end or skip an operation, or only move the branch (`--ff-only`), do not ask.
+   */
+  integrate(sub: IntegrateCommand, rest: readonly Word[], gst: State, source: string) {
+    if (flag(rest, "--abort", "--quit", "--skip", "--show-current-patch")) return;
+    if (sub === "merge" || sub === "pull") {
+      if (flag(rest, "--ff-only")) return;
+    }
+    const revs = positionals(rest, INTEGRATE_VALUE);
+    const staging =
+      (sub === "merge" && flag(rest, "--squash", "--no-commit")) ||
+      ((sub === "cherry-pick" || sub === "revert") && flag(rest, "-n", "--no-commit"));
+    if (staging) {
+      this.gitOps.push({ kind: "stage", cwd: gst.cwd, args: revs, sub });
+      return;
+    }
+    const continues = flag(rest, "--continue");
+    const m = optionValue(rest, ["-m"], ["--message"]);
+    this.gitOps.push({
+      kind: "integrate",
+      cwd: gst.cwd,
+      args: continues ? [] : revs,
+      sub,
+      ...(continues ? { continues } : {}),
+      ...(m && !m.dynamic ? { message: m.text } : {}),
+    });
+    const what: Record<IntegrateCommand, string> = {
+      merge: "git merge commits another branch's changes into this one",
+      "cherry-pick": "git cherry-pick commits changes copied from other commits",
+      revert: "git revert commits changes that undo other commits",
+      am: "git am commits changes from patch files",
+      pull: "git pull fetches and merges a remote branch, which can make a merge commit",
+    };
+    this.ask(
+      "git-commit",
+      `${continues ? `git ${sub} --continue finishes the ${sub} with a commit` : what[sub]}. TapeLoop commits only with your yes; the files it would take are listed above.`,
+      source,
+    );
   }
 
   gh(args: readonly Word[], st: State, source: string) {

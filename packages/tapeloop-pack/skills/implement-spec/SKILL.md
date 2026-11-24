@@ -19,8 +19,9 @@ The items are not a list of steps but a graph with blocking edges: at any time s
 
 1. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. Call `tt_status`.
 2. Read `docs/spec.md` and its Build checklist (light), or fetch the tickets from the tracker (full). With neither, stop and suggest `/to-tickets`.
-3. Note the **integration branch**. Light: the current branch. Full: make `tapeloop/<spec-slug>` from the current commit. Note that commit too: it is the review's base commit.
-4. Run `tt_test` once here, before any sub-agent starts. Any tool download is asked about now, while you can answer; sub-agents cannot answer. Every test that passes now must still pass after each integration.
+3. Working copies start from commits, so uncommitted changes to the spec, `info.yaml` or `docs/info.md` would not reach the implementers. Commit them by name first (`git add -- <files> && git commit -m "<message>"`): TapeLoop's guard shows the files and asks, and that is the only confirmation; do not ask with the `question` tool as well.
+4. Note the **integration branch**. Light: the current branch. Full: make `tapeloop/<spec-slug>` from the current commit. Note that commit too: it is the review's base commit.
+5. Run `tt_test` once here, before any sub-agent starts. Any tool download is asked about now, while you can answer; sub-agents cannot answer. Every test that passes now must still pass after each integration.
 
 ## 2. Build in waves
 
@@ -47,9 +48,10 @@ When every item is integrated:
 1. `tt_lint`. Every warning is explained from the log, fixed, or put to the user.
 2. Ask with the `question` tool before hardening ("Harden now" recommended when the tests pass; several minutes). Then `tt_harden`. Account for every warning in its summary the way `/implement` does: explained from the cited step log and its details, fixed and re-run, or put to the user. A harden with an unexplained warning is not finished.
 3. `tt_gl_test`.
-4. Load the design-review skill (`skill:design-review`) with the base commit from step 1; it hands the review to a reviewer sub-agent. Fix every violation here, in this context, re-run the tools the fixes affect, and commit the fixes (the guard asks).
-5. Remove the working copies: `subagent` with `cleanup` set to the run id, and list what it removed.
-6. Full: close each ticket with a comment citing its evidence (the guard asks before each `gh` write; say how many to expect). Report the integration branch; merging it and `/ship` are the user's.
+4. Load the design-review skill (`skill:design-review`) with the base commit noted in Start; it hands the review to a reviewer sub-agent. Fix every violation here, in this context, and re-run the tools the fixes affect.
+5. Commit the ticked checklist lines and any review fixes in one commit, by name; the guard asks. The work is not finished while the ticks are uncommitted.
+6. Remove the working copies: `subagent` with `cleanup` set to the run id, and list what it removed.
+7. Full: close each ticket with a comment citing its evidence (the guard asks before each `gh` write; say how many to expect). Report the integration branch; merging it and `/ship` are the user's.
 
 Do not push.
 

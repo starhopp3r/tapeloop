@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+  badTestNames,
+  cocotbTestcase,
   createRunDir,
   detectProject,
   docsCheck,
@@ -19,6 +21,8 @@ import {
   lint,
   listRunDirs,
   loadTemplates,
+  parseTileSizes,
+  parseYosysStat,
   previousHardenSteps,
   projectStatus,
   readRunRecord,
@@ -30,8 +34,10 @@ import {
   type StepResult,
   type StepSpec,
   startStage,
+  synth,
   type Template,
   type ToolContext,
+  testMakeArgs,
   toolDirs,
   toolEnv,
   writeRunRecord,
@@ -649,5 +655,110 @@ describe("run directories", () => {
     expect(runDirOf(`${older.rel}/02-harden.log`)).toBe(older.rel);
     expect(runDirOf(older.rel)).toBe(older.rel);
     expect(runDirOf("runs/wokwi/x.log")).toBeUndefined();
+  });
+});
+
+describe("tt_test options (ADR 0004, Amendments)", () => {
+  const results = (f: string) => readFileSync(join(FIX, f), "utf8");
+
+  it("selects cocotb tests by name, each anchored at the module's dot, and refuses other names", () => {
+    expect(cocotbTestcase(["test_project", "test_b"])).toBe("[.]test_project,[.]test_b");
+    // cocotb appends $ to each entry and searches the full name.
+    const re = new RegExp(`${cocotbTestcase(["test_project"])}$`);
+    expect(re.test("test.test_project")).toBe(true);
+    expect(re.test("test.my_test_project")).toBe(false);
+    expect(re.test("test.test_project_more")).toBe(false);
+    expect(badTestNames(["test_ok", "a b", "x;rm", "test.x", "1x"])).toEqual([
+      "a b",
+      "x;rm",
+      "test.x",
+      "1x",
+    ]);
+  });
+
+  it("asks make for VCD with FST=-vcd, and nothing else by default", () => {
+    expect(testMakeArgs({ waves: "vcd" })).toEqual(["FST=-vcd"]);
+    expect(testMakeArgs({})).toEqual([]);
+  });
+
+  it("runs only the named tests, says the run is not stage evidence, and keeps the VCD", async () => {
+    const p = project();
+    const { exec, calls } = fakeExec((spec) => {
+      writeFileSync(join(spec.cwd, "results.xml"), results("sky/test/rtl-results.xml"));
+      writeFileSync(join(spec.cwd, "tb.fst"), "$timescale 1ps $end\n");
+      return { code: 0 };
+    });
+    const r = await rtlTest(p.ctx(exec), { tests: ["test_project"], waves: "vcd" });
+    expect(calls[0]?.args).toEqual(["-B", "FST=-vcd"]);
+    expect(calls[0]?.env.COCOTB_TESTCASE).toBe("[.]test_project");
+    expect(r.summary).toMatchObject({ only: ["test_project"], waveFormat: "vcd" });
+    expect(r.summary.waveformKept).toMatch(/^\.tapeloop\/runs\/.*\/reports\/tb\.fst$/);
+    expect(r.headline).toBe(
+      "rtl-test passed: 1 test (only test_project; not recorded as rtl-test evidence)",
+    );
+  });
+});
+
+describe("tt_synth", () => {
+  const SYNTH = fileURLToPath(new URL("./fixtures/synth/pwm/", import.meta.url));
+
+  it("reads Yosys's stat report", () => {
+    const s = parseYosysStat(readFileSync(join(SYNTH, "stat.json"), "utf8"));
+    expect(s).toMatchObject({ design: "tt_um_hobbyist_pwm", cells: 139, cellArea: 1482.672 });
+    expect(s.sequentialArea).toBe(744.464);
+    expect(s.topCells.length).toBeGreaterThan(0);
+    expect(s.topCells[0]?.count).toBeGreaterThanOrEqual(s.topCells.at(-1)?.count ?? 0);
+  });
+
+  it("reads tile sizes as die areas", () => {
+    const sizes = parseTileSizes('1x1: "0 0 100.00 50.00"\n1x2: "0 0 100 120"\n# comment\n');
+    expect([...sizes]).toEqual([
+      ["1x1", 5000],
+      ["1x2", 12000],
+    ]);
+  });
+
+  it("runs LibreLane to Yosys.Synthesis in runs/synth and compares cell area with each tile size", async () => {
+    const p = project();
+    mkdirSync(join(p.root, "tt", "tech", "sky130A"), { recursive: true });
+    writeFileSync(
+      join(p.root, "tt", "tech", "sky130A", "tile_sizes.yaml"),
+      '1x1: "0 0 161.00 111.52"\n1x2: "0 0 161.00 225.76"\n3x4: "0 0 508.76 511.36"\n',
+    );
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.args.includes("librelane")) {
+        const d = join(p.root, "runs", "synth", "06-yosys-synthesis");
+        mkdirSync(join(d, "reports"), { recursive: true });
+        cpSync(join(SYNTH, "stat.json"), join(d, "reports", "stat.json"));
+        cpSync(join(SYNTH, "config.json"), join(d, "config.json"));
+        return { code: 0 };
+      }
+      return { code: 0 };
+    });
+    const r = await synth(p.ctx(exec));
+    expect(calls[1]?.args).toEqual(
+      expect.arrayContaining([
+        "--run-tag",
+        "synth",
+        "--force-run-dir",
+        "runs/synth",
+        "--to",
+        "Yosys.Synthesis",
+      ]),
+    );
+    expect(r.passed).toBe(true);
+    expect(r.summary).toMatchObject({
+      cells: 139,
+      cellArea: 1482.672,
+      tiles: "1x1",
+      dieArea: 17954.72,
+      targetDensityPct: 60,
+    });
+    // Only the sizes the template offers: 3x4 is in tt-support-tools but not in the template.
+    expect(r.summary.bySize.map((b) => b.tiles)).toEqual(["1x1", "1x2"]);
+    expect(r.summary.bySize[0]?.percent).toBe(8.258);
+    expect(r.headline).toBe(
+      "synthesis passed: 139 cells, 1482.672 um^2 cell area (8.258 % of the 1x1 die)",
+    );
   });
 });

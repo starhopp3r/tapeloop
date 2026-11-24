@@ -130,3 +130,19 @@ LibreLane's `warning.log` collects each warning as one line, without the lines t
 
 - `tt_harden` finds, for each `warning.log` message in its summary, the step log that first printed it (`flowWarningSources` in `packages/shared/src/eda/digital.ts`, one read per step log), keeps that log in the run's `reports/` with the others, and cites it, with the indented lines that follow as `details` (at most 20).
 - A message no step log printed, such as LibreLane's own notes on `PNR_SDC_FILE` or `VSRC_LOC_FILES` (which appear only in `flow.log`), keeps its `warning.log` citation.
+
+### 2026-11-24: synthesis only, narrowed test runs and VCD waves (skills Batch B)
+
+The prototype skill estimates area before a tile size is chosen, and the diagnosing-bugs skill reads waveforms and runs one failing test at a time (`docs/plans/skills-batch-b.md`). Approved by the owner with that plan. Facts:
+
+- The templates' `test/Makefile` sets `FST ?= -fst` and cocotb's `Makefile.icarus` passes `$(FST)` to vvp (cocotb `v2.1.0`, `src/cocotb_tools/makefiles/simulators/Makefile.icarus`); `tb.v` dumps to `tb.fst`. FST is a binary format.
+- cocotb 2.0.1 and 2.1.0 (the templates' `test/requirements.txt` pins) read `COCOTB_TEST_FILTER` as a regular expression searched in each test's full name, `<module>.<test>`, and the deprecated `COCOTB_TESTCASE` as a comma-separated list, each entry becoming the expression `<entry>$` (`src/cocotb/regression.py`). cocotb's `Makefile.inc` writes both unquoted into the simulator's shell command (`COCOTB_ENV`), so a filter with `(`, `|` or `$` breaks it: the first integration run failed with "COCOTB_TEST_MODULES … is not defined or empty".
+- A harden's `Yosys.Synthesis` step writes `reports/stat.json` with the design's cell count, cell area and cells by type; the step's `config.json` holds `DIE_AREA`, which tt_tool.py takes from tt-support-tools' `tech/<pdk>/tile_sizes.yaml` for `info.yaml`'s tiles (`project.py`, `get_tile_sizes`). The step's configuration does not carry `PL_TARGET_DENSITY_PCT`; the project's `src/config.json` does.
+
+Decided and built:
+
+- **`tt_test` and `tt_gl_test`** take `tests` (cocotb test function names, checked to be identifiers and sent as `COCOTB_TESTCASE=[.]a,[.]b`, which runs exactly those; cocotb logs a deprecation warning for the variable) and `waves: "vcd"` (`make … FST=-vcd`, so vvp writes VCD to the same file name; the dump is also kept in the run's `reports/`). A run narrowed by `tests` records no stage: a subset passing is not the stage passing.
+- **`tt_wave`** reads a VCD (`packages/shared/src/eda/wave.ts`): without signals it lists them; with signals it gives each one's value at the window start and every change in the window (vectors in hex with the decimal, x and z kept); with `against` it gives where each signal first differs between two dumps, for an RTL run against a gate-level run. It refuses FST and says to re-run with `waves: "vcd"`; the plan's `fst2vcd` fallback was left out, because no converter is installed here to check its interface against.
+- **`tt_synth`** runs LibreLane as `tt_lint` does, with `--to Yosys.Synthesis` in `runs/synth/`, and reports cell count, cell area, the most-used cells, and the cell area as a share of the die for the current tile size and for each size the template offers (read from the project's `tt/tech/<pdk>/tile_sizes.yaml` at run time; TapeLoop stores no tile dimensions). It records no stage: a harden adds buffers, the clock tree and other cells (the PWM test design synthesised to 139 cells and hardened to 190), so a harden's utilisation is the measurement.
+- In a sub-agent (ADR 0009) `tt_synth`, like `tt_harden`, is blocked: only the parent runs it.
+- A docker integration test (`packages/shared/test/integration/eda-synth-waves.test.ts`) runs both on a sky project.

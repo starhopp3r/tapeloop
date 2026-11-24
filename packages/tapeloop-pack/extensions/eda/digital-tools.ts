@@ -6,6 +6,7 @@ import { existsSync, openSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
+  badTestNames,
   createRunDir,
   defaultRunner,
   docsCheck,
@@ -18,6 +19,8 @@ import {
   render,
   rtlTest,
   stopProjectContainers,
+  synth,
+  type TestOptions,
   type ToolContext,
   toolEnv,
   topModule,
@@ -27,6 +30,35 @@ import type { ChipToolDeps, ChipToolDetails } from "./run-tool.ts";
 import { runChipTool } from "./run-tool.ts";
 
 const NO_PARAMS = Type.Object({});
+
+/** tt_test and tt_gl_test: a narrowed run, and VCD waves for tt_wave (ADR 0004, Amendments). */
+const TEST_PARAMS = Type.Object({
+  tests: Type.Optional(
+    Type.Array(Type.String(), {
+      description:
+        "Run only these cocotb tests, by function name. Such a run is a diagnosis and records no stage evidence; run without tests to record the stage.",
+    }),
+  ),
+  waves: Type.Optional(
+    Type.Literal("vcd", {
+      description:
+        "Dump VCD instead of the template's FST, so tt_wave can read it. The dump is also kept in the run directory.",
+    }),
+  ),
+});
+
+function testOptions(params: { tests?: string[]; waves?: "vcd" }): TestOptions {
+  const bad = badTestNames(params.tests ?? []);
+  if (bad.length > 0) {
+    throw new Error(
+      `Not a cocotb test function name: ${bad.join(", ")}. Give names such as test_project.`,
+    );
+  }
+  return {
+    ...(params.tests && params.tests.length > 0 ? { tests: params.tests } : {}),
+    ...(params.waves ? { waves: params.waves } : {}),
+  };
+}
 
 const stopContainers = async (tctx: ToolContext) => {
   if (tctx.env.librelane)
@@ -85,16 +117,41 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
   });
 
   pi.registerTool({
-    name: "tt_test",
-    label: "RTL test (cocotb)",
-    description: `Runs the project's RTL cocotb tests: cd test && make -B, in TapeLoop's cocotb environment for test/requirements.txt. Passes only when results.xml shows every test passed. Records the rtl-test stage. ${LONG_RUN}`,
-    promptSnippet: "Run the project's RTL cocotb tests",
-    promptGuidelines: ["Use tt_test after changing src/ or test/, before tt_harden."],
+    name: "tt_synth",
+    label: "Synthesis only (Yosys)",
+    description: `Synthesises the digital project without hardening (LibreLane up to Yosys.Synthesis, in runs/synth/), to estimate area before choosing a tile size. Reports cell count, cell area, the most-used cells, and the cell area as a share of the die for the current tile size and each size the template offers. Records no stage: a harden adds buffers, the clock tree and other cells, so the harden's utilisation is the measurement. ${LONG_RUN}`,
+    promptSnippet: "Synthesise the Verilog only, to estimate cell area against each tile size",
     parameters: NO_PARAMS,
     executionMode: "sequential",
     async execute(_id, _params, signal, onUpdate, ctx) {
       return runChipTool(
-        { name: "tt_test", stage: "rtl-test", kind: "digital", simulation: true, run: rtlTest },
+        { name: "tt_synth", kind: "digital", run: synth, onCancel: stopContainers },
+        deps,
+        ctx,
+        signal,
+        onUpdate,
+      );
+    },
+  });
+
+  pi.registerTool({
+    name: "tt_test",
+    label: "RTL test (cocotb)",
+    description: `Runs the project's RTL cocotb tests: cd test && make -B, in TapeLoop's cocotb environment for test/requirements.txt. Passes only when results.xml shows every test passed. Records the rtl-test stage, unless tests names a subset. waves: "vcd" dumps VCD for tt_wave. ${LONG_RUN}`,
+    promptSnippet: "Run the project's RTL cocotb tests",
+    promptGuidelines: ["Use tt_test after changing src/ or test/, before tt_harden."],
+    parameters: TEST_PARAMS,
+    executionMode: "sequential",
+    async execute(_id, params, signal, onUpdate, ctx) {
+      const opts = testOptions(params);
+      return runChipTool(
+        {
+          name: "tt_test",
+          ...(opts.tests ? {} : { stage: "rtl-test" }),
+          kind: "digital",
+          simulation: true,
+          run: (tctx) => rtlTest(tctx, opts),
+        },
         deps,
         ctx,
         signal,
@@ -106,13 +163,20 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
   pi.registerTool({
     name: "tt_gl_test",
     label: "Gate-level test",
-    description: `Runs the testbench against the hardened gate-level netlist: copies the netlist from the last harden to test/gate_level_netlist.v and runs make -B GATES=yes. Needs a passing tt_harden. Records the gl-test stage. ${LONG_RUN}`,
+    description: `Runs the testbench against the hardened gate-level netlist: copies the netlist from the last harden to test/gate_level_netlist.v and runs make -B GATES=yes. Needs a passing tt_harden. Records the gl-test stage, unless tests names a subset. waves: "vcd" dumps VCD for tt_wave. ${LONG_RUN}`,
     promptSnippet: "Run the testbench on the hardened gate-level netlist",
-    parameters: NO_PARAMS,
+    parameters: TEST_PARAMS,
     executionMode: "sequential",
-    async execute(_id, _params, signal, onUpdate, ctx) {
+    async execute(_id, params, signal, onUpdate, ctx) {
+      const opts = testOptions(params);
       return runChipTool(
-        { name: "tt_gl_test", stage: "gl-test", kind: "digital", simulation: true, run: glTest },
+        {
+          name: "tt_gl_test",
+          ...(opts.tests ? {} : { stage: "gl-test" }),
+          kind: "digital",
+          simulation: true,
+          run: (tctx) => glTest(tctx, opts),
+        },
         deps,
         ctx,
         signal,

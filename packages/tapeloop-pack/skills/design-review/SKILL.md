@@ -38,7 +38,7 @@ Capture the change once, in one command: `git rev-parse <base>`, `git log <base>
 
 Call `tt_status` once and note each stage's status and evidence: the review cites it rather than re-running long tools.
 
-Every turn re-sends everything read so far, so gather in as few turns as you can: ask for all the reads you already know you need at once.
+Every turn re-sends everything read so far, so make the tool calls you already know you need together, in one batch, and follow up only on what they raise.
 
 ## 2. Find the spec
 

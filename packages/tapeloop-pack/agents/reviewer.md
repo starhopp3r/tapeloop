@@ -19,7 +19,7 @@ No one can answer you: there is no question tool. When something is unclear, say
 
 1. Read the design-review skill from your list of available skills, and follow it for the axes and the base commit your task names. Your task names the process (light or full), so the settings files need no reading.
 2. Call `tt_status` once and cite its evidence. The parent ran `tt_lint` before starting you; use its result from `tt_status` and the run log it names. Do not re-run long tools.
-3. Every turn re-sends all you have read, so batch: ask for every read you already know you need in one turn (the changed files, the spec, `info.yaml`, the run summaries), then follow up only on what they raise.
+3. Every turn re-sends all you have read, so make the tool calls you already know you need together, in one batch (the changed files, the spec, `info.yaml`, the run summaries), then follow up only on what they raise.
 
 ## Report
 

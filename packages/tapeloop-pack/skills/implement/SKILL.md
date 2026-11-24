@@ -35,9 +35,9 @@ Build one feature at a time, as tdd describes: a test that fails, the least desi
 
 **Analog (sky-analog):**
 
-1. For each block: the testbench with its bounds, then the schematic, then `tt_analog_sim` until every measurement is inside its bound, compared explicitly.
+1. For each block: its rows in the spec's limits table, the testbench, then the schematic, then `tt_analog_sim` without `testbench` until it passes: every measurement inside its limits. A "ran, not judged" result means rows without limits: ask before leaving them so.
 2. The layout is drawn by a person in Magic. When the schematic stage is done, stop and say so: what to draw, the cell name the top module requires (`mag/<top_module>.mag` by convention), and that the pin template and metal 5 rules apply. Continue when the user says the layout is there.
-3. Then `tt_analog_drc`, `tt_analog_lvs`, post-layout `tt_analog_sim` with stage `post-layout-sim`, and `tt_analog_check` for the export.
+3. Then `tt_analog_drc`, `tt_analog_lvs`, post-layout `tt_analog_sim` with stage `post-layout-sim` (the table's `post-layout-sim` rows and their testbench, which uses the extracted netlist), and `tt_analog_check` for the export.
 
 ## Every warning is accounted for
 
@@ -70,4 +70,4 @@ Do not push: the user pushes with `/ship`.
 
 ## Report
 
-Stage by stage from `tt_status`, what ran and what it showed: tests by name with their result, the harden's numbers quoted from its summary, each warning and what was done about it, analog measurements against their bounds. Say which stages are not run or stale, and whether the work was committed. Say nothing about how the chip will behave in silicon; the evidence is about simulations and checks.
+Stage by stage from `tt_status`, what ran and what it showed: tests by name with their result, the harden's numbers quoted from its summary, each warning and what was done about it, analog measurements with their limits and verdicts from `tt_analog_sim`'s summary. Say which stages are not run or stale, and whether the work was committed. Say nothing about how the chip will behave in silicon; the evidence is about simulations and checks.

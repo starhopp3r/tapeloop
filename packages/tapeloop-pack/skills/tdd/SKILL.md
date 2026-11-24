@@ -17,7 +17,7 @@ Use the spec's names for pins, signals and modes in test names (in full process,
 ## Where it starts and what it leaves
 
 - **Starts from**: a behaviour in `docs/spec.md`, a ticket or a build checklist item. Call `tt_status` first; if the spec stage is not passed, say so and work from what the user has agreed.
-- **Leaves**: a recorded test result. On digital templates, a passing `tt_test` (the rtl-test stage). On analog projects, a `tt_analog_sim` run (the simulation stage) and each measurement compared with its bound.
+- **Leaves**: a recorded test result. On digital templates, a passing `tt_test` (the rtl-test stage). On analog projects, a passing `tt_analog_sim` run of the declared testbenches (the simulation stage), every measurement judged inside its limits.
 - **Stops and asks** (with the `question` tool) when the spec does not decide what a test should expect, when a test fails for a reason the spec does not explain, or before changing anything outside `src/`, `test/`, `sim/` and `xschem/`.
 
 Expected values are the agreed values, written exactly: a spec that says 256 cycles per frame gets a test that counts 256, not a number that happens to pass.
@@ -31,7 +31,7 @@ A test checks behaviour at the DUT's ports, the way someone outside the design s
 The **DUT** (device under test) is the module the testbench instantiates and drives through its ports. Take it from the spec's Verification plan; do not ask again what the spec settled.
 
 - **Digital**: the default DUT is the top module, through the template's own testbench. Read the real `test/` files (the Makefile, the Verilog testbench wrapper and the Python test module) and add tests the way they are set up there. A submodule is a second DUT only when a behaviour needs too many cycles to reach from the pins.
-- **Analog**: the DUT is the circuit in an ngspice testbench in `sim/` (or an xschem testbench schematic), with sources and loads from the spec's Operating conditions.
+- **Analog**: the DUT is the circuit in an ngspice testbench in `sim/`, with sources and loads from the spec's Operating conditions. Write testbenches as SPICE files: an xschem testbench needs xschem installed, which TapeLoop never runs in a container.
 
 Ask with the `question` tool only when neither the spec nor the ticket names a DUT and there is a real choice. When the shape of an interface itself is in question, load the module-design skill (`skill:module-design`).
 
@@ -51,9 +51,14 @@ Ask with the `question` tool only when neither the spec nor the ticket names a D
 
 ### Analog (sky-analog)
 
-1. **Fail first.** Write the testbench first: the sources, the load, the analysis, and one `.meas` per quantity the spec bounds. Run `tt_analog_sim` with that testbench. With the circuit missing or incomplete it fails or measures out of bounds.
-2. **Pass.** Draw or change the schematic until each measurement is inside its bound.
-3. **Compare explicitly.** `tt_analog_sim` passes when ngspice runs without errors; it reports the measurements but does not judge them. After each run, list each measurement, its bound from the spec and whether it is inside. That comparison is the result, not the stage's status.
+The limits are declared once, in the limits table at the end of the spec's Verification section ([limits.md](limits.md)); `tt_analog_sim` judges every measurement against it. A testbench holds `.meas` lines only, never a limit.
+
+1. **Declare.** If the table lacks the rows for this behaviour, add them with the agreed values, exactly. A row with `—` on both sides is "ran, not judged" and never passes the stage.
+2. **Fail first.** Write the testbench: the sources, the load, the analysis, one `.meas` per row, named as the row's Measurement, and the PDK model library the tool's summary names (`models`). Run `tt_analog_sim` without `testbench`. With the circuit missing or incomplete it fails: a measurement outside its limits or not produced.
+3. **Pass.** Draw or change the schematic until the run passes.
+4. **Quote the verdict.** The summary's `judgements` list each measurement, its value, its limits and its verdict, with the spec line it came from: quote them, and account for every name in `unjudged` (a `.meas` with no row).
+
+A run with `testbench` named, or with `record: false`, records nothing: use it for a throwaway check, never as the result.
 
 ## Anti-patterns
 

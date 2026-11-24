@@ -43,7 +43,7 @@ Causes worth a look on Tiny Tapeout designs:
 
 **Gate-level mismatch** (the RTL test passes, the gate-level test fails): run the same narrowed test both ways with `waves: "vcd"`, `tt_test` and then `tt_gl_test`; each summary names the dump it keeps. `tt_wave` with the RTL dump as `file` and the gate-level dump as `against` shows where each signal first differs. Work back from the first divergence at the pins to the registers that drive it; X in the netlist where the RTL has a value is usually an unreset register or a dropped initial value.
 
-**Analog**: the loop is the testbench with the measurement out of bounds, run with `tt_analog_sim`. Shrink it (one operating point, a shorter transient, the block alone) and compare each measurement with its bound from the spec. Each run records the simulation stage, so run the full testbench last.
+**Analog**: the failing run's `judgements` name the measurement outside its limits (or not produced) and the spec line of its limits. Shrink a copy of the testbench (one operating point, a shorter transient, the block alone) and run it with `testbench` set to the copy and `limitsFrom` set to the declared testbench: it is judged against the same limits and records nothing. Finish with `tt_analog_sim` without `testbench`, which records the stage.
 
 **No failing test possible** (only the bench shows it): stop and say what you tried. A script that walks the person through the bench and records what they see comes from the wizard skill (`skill:wizard`).
 

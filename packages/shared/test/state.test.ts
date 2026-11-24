@@ -541,7 +541,10 @@ describe("state.json and git", () => {
     const dir = copyFixture("sky", tmp.path);
     expect(existsSync(join(dir, ".tapeloop"))).toBe(false);
     recordStage(detect(dir), "rtl-test", "local", { passed: true });
-    expect(readFileSync(join(dir, ".tapeloop/.gitignore"), "utf8")).toMatch(/^state\.json$/m);
+    const ignore = readFileSync(join(dir, ".tapeloop/.gitignore"), "utf8");
+    expect(ignore).toMatch(/^state\.json$/m);
+    expect(ignore).toMatch(/^runs\/$/m);
+    expect(ignore).toMatch(/^ci\/$/m);
     expect(existsSync(join(dir, ".tapeloop/project.json"))).toBe(false);
   });
 

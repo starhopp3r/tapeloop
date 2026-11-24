@@ -8,11 +8,14 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { StageCheck, TemplateEntry } from "../templates.js";
+import type { StageCheck } from "../templates.js";
+import { type DesignTemplate, sourceDesignProblems, sourceProblems } from "./design.js";
 import type { Fingerprinter } from "./fingerprint.js";
 import { digest } from "./fingerprint.js";
 import { formatInfoProblem, parseInfoYaml, validateInfoYaml } from "./info.js";
 import type { ProjectManifest } from "./manifest.js";
+
+export { sourceProblems } from "./design.js";
 
 export interface CheckResult {
   status: "not-started" | "in-progress" | "passed";
@@ -24,7 +27,7 @@ export interface CheckResult {
 
 export interface CheckContext {
   root: string;
-  template: Pick<TemplateEntry, "id" | "tiles" | "placeholderTopModule" | "pinout">;
+  template: DesignTemplate;
   fp: Fingerprinter;
   manifest?: ProjectManifest;
   /** The stage's inputs, for checks whose files are registry data (spec-doc). */
@@ -37,38 +40,6 @@ export const RTL_BASELINE_INPUTS = ["src/**", "!src/user_config.json", "!src/con
 function readInfo(root: string): string | undefined {
   const path = join(root, "info.yaml");
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
-}
-
-/** `project.py`, `find_top_verilog`: the module pattern tt-support-tools matches, line by line. */
-const MODULE = /(?:^|[\s])module[\s]{1,}([\w]+)/g;
-
-/**
- * Problems with the source files the way tt-support-tools sees them (`project.py`,
- * `check_sources` and `find_top_verilog`): each listed file exists in src/, and exactly one of
- * them declares the top module.
- */
-export function sourceProblems(root: string, topModule: string, sources: string[]): string[] {
-  const problems: string[] = [];
-  const declaring: string[] = [];
-  for (const file of sources) {
-    const path = join(root, "src", file);
-    if (!existsSync(path)) {
-      problems.push(`src/${file} is listed in info.yaml but does not exist.`);
-      continue;
-    }
-    const text = readFileSync(path, "utf8");
-    for (const line of text.split("\n")) {
-      for (const m of line.matchAll(MODULE)) if (m[1] === topModule) declaring.push(file);
-    }
-  }
-  if (problems.length === 0 && declaring.length === 0) {
-    problems.push(`No file in source_files declares module ${topModule}.`);
-  } else if (declaring.length > 1) {
-    problems.push(
-      `More than one source file declares module ${topModule}: ${declaring.join(", ")}.`,
-    );
-  }
-  return problems;
 }
 
 function topAndSources(root: string): { top?: string; sources?: string[] } {
@@ -156,7 +127,9 @@ function rtlCheck(ctx: CheckContext): CheckResult {
       ],
     };
   }
-  const problems = sourceProblems(ctx.root, top, sources);
+  const problems = sourceDesignProblems(ctx.root, ctx.template, top, sources)
+    .filter((p) => p.severity === "error")
+    .map((p) => p.message);
   return { status: problems.length > 0 ? "in-progress" : "passed", evidence, problems };
 }
 

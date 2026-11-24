@@ -526,7 +526,10 @@ async function runTests(
       name: container,
       cwd: testDir,
       root: ctx.root,
+      // test/Makefile builds paths from $(PWD) (SRC_DIR = $(PWD)/../src). A shell would set it;
+      // make started directly inherits whatever PWD its parent had, so TapeLoop sets it.
       env: {
+        PWD: testDir,
         PDK_ROOT: ctx.env.pdkRoot,
         PDK: ctx.env.pdk,
         VIRTUAL_ENV: venv,
@@ -544,7 +547,7 @@ async function runTests(
     argv,
     {
       cwd: testDir,
-      env: sim.mode === "docker" ? ctx.env.env : testEnv(ctx),
+      env: sim.mode === "docker" ? ctx.env.env : { ...testEnv(ctx), PWD: testDir },
       onLine: (line) => {
         const t = /^\s*[\d.]+\w*\s+INFO\s+cocotb\.regression\s+(.*)$/.exec(line)?.[1];
         if (t) ctx.progress?.(`${stage}: ${t.slice(0, 100)}`);

@@ -4,7 +4,9 @@
 // Needs TAPELOOP_INTEGRATION with docker, pdk and network (it clones tt-support-tools into each
 // project's tt/, as the local hardening guide does). The projects live under
 // ~/.tapeloop/tmp/, because LibreLane mounts the home directory into its container and Docker VMs
-// such as Colima share only the home directory. Each harden takes a few minutes.
+// such as Colima share only the home directory. Each harden takes a few minutes. The RTL and
+// gate-level tests use Icarus Verilog when it is installed, otherwise the pinned simulation
+// container; either way their tools must be set up (tapeloop doctor) or the tests fail.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
@@ -12,6 +14,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   blockingChecks,
+  chooseSimulator,
   createRunDir,
   defaultRunner,
   docsCheck,
@@ -20,7 +23,9 @@ import {
   glTest,
   harden,
   integrationEnabled,
+  loadPins,
   loadTemplates,
+  rtlTest,
   type Template,
   toolEnv,
 } from "../../src/index.ts";
@@ -101,20 +106,56 @@ describe.skipIf(!enabled).each(["sky", "gf", "ihp"])("real harden of the %s temp
     );
   }, 120_000);
 
-  it("runs the gate-level test when Icarus Verilog and the cocotb environment are installed", async (t) => {
+  /** Local Icarus Verilog when installed, otherwise the pinned simulation container. */
+  async function simulatorFor(tool: "tt_test" | "tt_gl_test") {
     const checks = await doctorChecks(root, template, { run: defaultRunner });
-    const blockers = blockingChecks(checks, "tt_gl_test");
+    const blockers = blockingChecks(checks, tool);
     if (blockers.length > 0) {
-      t.skip(`gate-level test tools missing: ${blockers.map((b) => b.name).join(", ")}`);
-      return;
+      throw new Error(
+        `Set up the test tools first (tapeloop doctor):\n${formatDoctor(blockers, root).join("\n")}`,
+      );
     }
+    const choice = await chooseSimulator(defaultRunner, loadPins().simulation);
+    if (!choice.simulator) throw new Error(choice.missing);
+    return choice.simulator;
+  }
+
+  it("runs the RTL test, locally or in the simulation container", async () => {
+    const simulator = await simulatorFor("tt_test");
+    const r = await rtlTest({
+      root,
+      template,
+      env: toolEnv(template.pin),
+      run: createRunDir(root, "test"),
+      simulator,
+    });
+    if (!r.passed) throw new Error(`${r.headline}\n${JSON.stringify(r.summary, null, 1)}`);
+    expect(r.summary).toMatchObject({
+      stage: "rtl-test",
+      tests: 1,
+      failures: 0,
+      simulator: { mode: simulator.mode },
+    });
+  }, 600_000);
+
+  it("runs the gate-level test on the hardened netlist, locally or in the simulation container", async () => {
+    const simulator = await simulatorFor("tt_gl_test");
     const r = await glTest({
       root,
       template,
       env: toolEnv(template.pin),
       run: createRunDir(root, "gl-test"),
+      simulator,
     });
     if (!r.passed) throw new Error(`${r.headline}\n${JSON.stringify(r.summary, null, 1)}`);
-    expect(r.summary.tests).toBeGreaterThan(0);
+    expect(r.summary).toMatchObject({
+      stage: "gl-test",
+      tests: 1,
+      failures: 0,
+      simulator: { mode: simulator.mode },
+    });
+    expect(r.summary.netlist).toBe(
+      template.gateLevelNetlist?.replace("{top_module}", "tt_um_octocat_adder"),
+    );
   }, 600_000);
 });

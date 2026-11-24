@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Build the chip from its spec or a ticket, test-first: tests, RTL or schematic, lint, the stage tools, then a design review."
+description: "Build the chip from its spec, a ticket or a checklist item, test-first: tests, RTL or schematic, lint, the stage tools, every tool warning accounted for, a design review, then a commit only after the user says yes."
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -11,25 +11,27 @@ metadata:
 
 # Implement
 
-Build the work described in the spec or the ticket the user names.
+Build the work described in the spec, the ticket or the build checklist item the user names.
 
 ## Start
 
-1. If the user passed a ticket, fetch it from the tracker in `docs/agents/tapeloop.md` and state its title. If the reference is ambiguous, ask with the `question` tool.
-2. Call `tt_status`. Read `docs/spec.md`, the glossary and the ADRs. If the spec stage is not passed and there is no ticket, ask with the `question` tool whether to write the spec first with `/to-spec` (recommended) or to build from what the user describes now.
-3. Read the real files you will change: `info.yaml`, the top module in `src/`, and `test/` (digital) or `xschem/`, `sim/` and `mag/` (analog).
-4. Agree the test seams before any test: load the tdd skill (`skill:tdd`), which asks.
+1. Read the settings as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. If the user passed a ticket, fetch it from the tracker (full process) or find the item in the spec's Build checklist (light), and state its title. If the reference is ambiguous, ask with the `question` tool.
+2. Call `tt_status`. Read `docs/spec.md`, and in full process the glossary and the ADRs. If the spec stage is not passed and there is no ticket, ask with the `question` tool whether to write the spec first with `/to-spec` (recommended) or to build from what the user describes now.
+3. Read the real files you will change: `info.yaml`, the top module in `src/`, `src/config.json`, and `test/` (digital) or `xschem/`, `sim/` and `mag/` (analog).
+4. Note the commit you start from (`git rev-parse HEAD`): the review's base commit.
+5. Load the tdd skill (`skill:tdd`). Take the test DUT and the behaviours to test from the spec's Verification plan. What the spec settled is settled: do not ask the user to agree it again.
 
 ## Build
 
-Work in tdd's vertical slices, one behaviour at a time.
+Build one feature at a time, as tdd describes: a test that fails, the least design that passes it, then the next.
 
 **Digital (ihp, sky, gf):**
 
-1. For each behaviour: a failing test, then the RTL, then `tt_test` until it passes, then `tt_lint`. Keep `info.yaml` `source_files` and the test Makefile's source list in step with `src/`.
-2. When every behaviour in scope passes, call `tt_status`: rtl and rtl-test should be passed. Fix rtl's reasons if it is not.
-3. Ask with the `question` tool whether to harden now ("Harden now" recommended when the tests pass; it takes several minutes and may first need TapeLoop's tool downloads, which the tool asks about itself). Then `tt_harden`, and read its summary: utilisation, worst setup and hold slack, DRC and LVS counts, warnings. Negative slack, a failed DRC or LVS, or utilisation too high for the tile is a stop: report the numbers and ask how to proceed.
-4. After a passing harden, `tt_gl_test`.
+1. For each behaviour: a failing test, then the RTL, then `tt_test` until it passes. Keep `info.yaml` `source_files` and the test Makefile's source list in step with `src/`.
+2. **Lint at the right times**: run `tt_lint` when the RTL in `src/` has changed since the last lint and the tests pass, and always before a harden. A test-only change needs no lint.
+3. When every behaviour in scope passes, call `tt_status`: rtl and rtl-test should be passed. Fix rtl's reasons if it is not.
+4. Ask with the `question` tool whether to harden now ("Harden now" recommended when the tests pass; it takes several minutes and may first need TapeLoop's tool downloads, which the tool asks about itself). Then `tt_harden`, and read its summary: utilisation, worst setup and hold slack, DRC and LVS counts, warnings. Negative slack, a failed DRC or LVS, or utilisation too high for the tile is a stop: report the numbers and ask how to proceed.
+5. After a passing harden, `tt_gl_test`.
 
 **Analog (sky-analog):**
 
@@ -37,14 +39,35 @@ Work in tdd's vertical slices, one behaviour at a time.
 2. The layout is drawn by a person in Magic. When the schematic stage is done, stop and say so: what to draw, the cell name the top module requires (`mag/<top_module>.mag` by convention), and that the pin template and metal 5 rules apply. Continue when the user says the layout is there.
 3. Then `tt_analog_drc`, `tt_analog_lvs`, post-layout `tt_analog_sim` with stage `post-layout-sim`, and `tt_analog_check` for the export.
 
+## Every warning is accounted for
+
+Every warning in a tool summary (`tt_lint`, `tt_harden`, a test run's problems, the analog checks) ends in one of three ways, and you say which for each:
+
+- **Explained**, from evidence you read: the cited log line and what produced it. When a summary gives a count without names ("found 2 floating nets"), search the run's step logs for the warning's code and read the lines after it, which usually name the nets, pins or cells. "Probably harmless" is not an explanation.
+- **Fixed**, and the tool run again to show it is gone.
+- **Put to the user** with the `question` tool, when you cannot explain it or fixing it changes the design.
+
+A harden with an unexplained warning is not finished: do not move on to the review or the commit.
+
+## Agreed values
+
+Values the user agreed (the run clock, pins, widths, tile size, reset behaviour) are binding, as SETTINGS.md says. If building shows one is wrong or impossible, stop and ask before writing anything different.
+
 Stop and ask, with the `question` tool, when a test fails for a reason the spec does not settle, when the spec and the existing design disagree, or before changing anything the spec does not cover.
 
 ## Review
 
-Load the design-review skill (`skill:design-review`) with the fixed point set to the commit before this work began. Fix every violation it reports; for each judgement call, fix it or say why not. Re-run the tools the fixes affect.
+Load the design-review skill (`skill:design-review`) with the base commit from Start. Fix every violation it reports; for each judgement call, fix it or say why not. Re-run the tools the fixes affect.
 
-## Finish
+## Commit, only after a yes
 
-Commit the work to the current branch with a message that names the behaviours built. Do not push: the user pushes with `/ship`.
+1. Show the user a summary of what will be committed: `git status --short`, one line per file saying what changed in it. Leave out the `tt/` checkout and anything a tool generated.
+2. Propose a commit message that names the behaviours built.
+3. Ask with the `question` tool: "Commit these files?", with "Commit (recommended)" and "Not yet".
+4. Commit only on a yes, with exactly the files shown. On anything else, leave the changes uncommitted and say so.
 
-Report, stage by stage from `tt_status`, what ran and what it showed: tests by name with their result, the harden's numbers quoted from its summary, analog measurements against their bounds. Say which stages are not run or stale. Say nothing about how the chip will behave in silicon; the evidence is about simulations and checks.
+Never commit without that yes. Do not push: the user pushes with `/ship`.
+
+## Report
+
+Stage by stage from `tt_status`, what ran and what it showed: tests by name with their result, the harden's numbers quoted from its summary, each warning and what was done about it, analog measurements against their bounds. Say which stages are not run or stale, and whether the work was committed. Say nothing about how the chip will behave in silicon; the evidence is about simulations and checks.

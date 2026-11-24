@@ -31,7 +31,7 @@ import {
 import { createdFixture, git, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import type { CiDeps } from "../extensions/ci/common.ts";
 import ci from "../extensions/ci/index.ts";
-import { handleCiSetup, handleShip } from "../extensions/ci/ship.ts";
+import { handleCiSetup, handleShip, watchRequest } from "../extensions/ci/ship.ts";
 import { type CiToolDetails, registerCiTools } from "../extensions/ci/tools.ts";
 import {
   PROJECT_CHANGED,
@@ -90,6 +90,7 @@ interface Ui {
 function uiCtx(
   cwd: string,
   answers: {
+    idle?: boolean;
     confirm?: (title: string) => boolean;
     select?: (options: string[]) => string | undefined;
     input?: string;
@@ -101,6 +102,7 @@ function uiCtx(
     hasUI: true,
     cwd,
     log,
+    isIdle: () => answers.idle ?? true,
     ui: {
       confirm: async (title: string, message: string) => {
         log.confirms.push({ title, message });
@@ -572,28 +574,39 @@ describe("/ship", () => {
     expect(git(p.bare, "for-each-ref")).toBe("");
   });
 
-  it("pushes after confirmation, watches the runs and reports by stage", async () => {
+  it("pushes after confirmation, then hands the watch to the agent's cancellable tt_ci_watch", async () => {
     const p = project();
     const gh = ghFor(p.head, runsBody("scratch/runs/4528a85.json"));
+    const handed: { message: string; idle: boolean }[] = [];
     const ctx = uiCtx(p.dir, { confirm: (t) => t.startsWith("Push") });
-    await handleShip(ctx, shipDeps(gh.run));
+    await handleShip(ctx, {
+      ...shipDeps(gh.run),
+      handOff: (message, idle) => handed.push({ message, idle }),
+    });
     expect(git(p.bare, "rev-parse", "refs/heads/main")).toBe(p.head);
-    const msgs = ctx.log.notes.map((x) => x.message);
-    expect(msgs).toContainEqual(
-      expect.stringMatching(/^Pushed [0-9a-f]{7} to origin\/main\. Watching CI\./),
+    expect(handed).toEqual([{ message: watchRequest(p.head), idle: true }]);
+    expect(handed[0]?.message).toContain(`tt_ci_watch (commit "${p.head}")`);
+    expect(ctx.log.notes.at(-1)?.message).toMatch(
+      /^Pushed [0-9a-f]{7} to origin\/main\. The agent now watches the runs .* with tt_ci_watch .* Press Esc to stop watching/,
     );
-    expect(msgs.at(-1)).toMatch(
-      /^CI for [\s\S]*By stage:[\s\S]*precheck +gds\.yaml precheck passed in CI/,
-    );
-    expect(readState(p.dir).state.stages.viewer?.ci?.result).toBe("passed");
+    // /ship itself polls nothing: watching is the tool's job.
+    expect(gh.calls.some((c) => c[0] === "api" && String(c[1]).includes("head_sha="))).toBe(false);
   });
 
-  it("watches without pushing when there is nothing new", async () => {
-    const p = project({ pushed: true });
+  it("queues the hand-off while the agent is busy, and says how to watch when it cannot hand off", async () => {
+    const p = project();
     const gh = ghFor(p.head, runsBody("scratch/runs/4528a85.json"));
-    const ctx = uiCtx(p.dir, { confirm: () => false });
-    await handleShip(ctx, shipDeps(gh.run));
-    expect(ctx.log.notes[0]?.message).toMatch(/Nothing to push: main is already on origin\/main/);
+    const handed: boolean[] = [];
+    const busy = uiCtx(p.dir, { confirm: (t) => t.startsWith("Push"), idle: false });
+    await handleShip(busy, { ...shipDeps(gh.run), handOff: (_m, idle) => handed.push(idle) });
+    expect(handed).toEqual([false]);
+
+    const q = project({ pushed: true });
+    const ctx = uiCtx(q.dir, { confirm: () => false });
+    await handleShip(ctx, shipDeps(ghFor(q.head, runsBody("scratch/runs/4528a85.json")).run));
+    expect(ctx.log.notes.at(-1)?.message).toMatch(
+      /^Nothing to push: main is already on origin\/main\. To watch the runs for [0-9a-f]{7}, ask the agent to run tt_ci_watch \(Esc stops it\)/,
+    );
     expect(ctx.log.confirms.some((c) => c.title.startsWith("Push"))).toBe(false);
   });
 });

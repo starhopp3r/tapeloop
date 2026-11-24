@@ -1,31 +1,18 @@
-// /ship: push the current branch so the template's GitHub Actions check it, then watch and report
-// by stage. It refuses a dirty working tree, shows exactly what will be pushed and where, and
-// pushes only after the user confirms that exact push in a dialog (CLAUDE.md: never push without
-// an explicit confirmation, every time). Without a UI it shows the plan and pushes nothing.
+// /ship: push the current branch so the template's GitHub Actions check it, then have the runs
+// watched and reported by stage. It refuses a dirty working tree, shows exactly what will be pushed
+// and where, and pushes only after the user confirms that exact push in a dialog (CLAUDE.md: never
+// push without an explicit confirmation, every time). Without a UI it shows the plan and pushes
+// nothing.
+//
+// /ship does not watch inside the command. Pi gives extension commands no abort signal ("usually
+// undefined in … extension commands", Pi docs/extensions.md, ctx.signal), so a watch there could
+// not be stopped. It hands the watch to the agent instead, which runs tt_ci_watch, a tool Esc
+// cancels; without a way to hand off, it says how to watch.
 //
 // /ci-setup: the first-time repository checks (Actions, Pages), offering each fix with its command.
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import {
-  abortableSleep,
-  type PushPlan,
-  planPush,
-  progressLine,
-  push,
-  uncommitted,
-  watchCommit,
-} from "@tapeloop/shared";
-import {
-  type CiDeps,
-  type CiProject,
-  errorText,
-  offerRecovery,
-  openProject,
-  readAndRecord,
-  runSetup,
-  say,
-} from "./common.ts";
-
-const STATUS_KEY = "tapeloop-ci";
+import { type PushPlan, planPush, push, uncommitted } from "@tapeloop/shared";
+import { type CiDeps, type CiProject, errorText, openProject, runSetup, say } from "./common.ts";
 
 export function describePush(plan: PushPlan): string {
   const where = `${plan.target.remote} (${plan.target.url}), branch ${plan.remoteBranch}`;
@@ -41,42 +28,25 @@ export function describePush(plan: PushPlan): string {
   ].join("\n");
 }
 
-async function watchAndReport(
-  ctx: ExtensionCommandContext,
-  deps: CiDeps,
-  p: CiProject,
-  sha: string,
-): Promise<void> {
-  const watched = await watchCommit(p.ci, sha, {
-    describe: progressLine,
-    intervalMs: deps.intervalMs ?? 20_000,
-    sleep: deps.sleep ?? abortableSleep,
-    ...(ctx.signal ? { signal: ctx.signal } : {}),
-    onProgress: (line) => {
-      if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, `CI ${sha.slice(0, 7)}: ${line}`);
-    },
-  });
-  if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
-  if (watched.end === "cancelled") {
+/** The message that hands the watch to the agent, which runs the cancellable tt_ci_watch. */
+export function watchRequest(sha: string): string {
+  return `Watch the GitHub Actions runs for commit ${sha} with tt_ci_watch (commit "${sha}") and report the result by stage. If the viewer job failed with a known cause, explain it and offer the recovery with tt_ci_recover.`;
+}
+
+async function handOffWatch(ctx: ExtensionCommandContext, deps: CiDeps, sha: string, head: string) {
+  const short = sha.slice(0, 7);
+  if (deps.handOff && ctx.hasUI) {
+    deps.handOff(watchRequest(sha), ctx.isIdle());
     await say(
       ctx,
-      `Stopped watching ${sha.slice(0, 7)}; the runs on GitHub carry on. tt_ci_status reads them later.`,
+      `${head}The agent now watches the runs for ${short} with tt_ci_watch and reports by stage. Press Esc to stop watching; the runs on GitHub carry on, and tt_ci_status reads them later.`,
     );
     return;
   }
-  const r = await readAndRecord(deps, ctx.cwd, p, sha);
-  const head =
-    watched.end === "no-runs"
-      ? "No GitHub Actions runs appeared within 3 minutes of the push.\n"
-      : watched.end === "timeout"
-        ? "Stopped waiting; the runs are still going.\n"
-        : "";
-  const failed = r.reading.snapshot.jobs.some((j) => j.outcome === "failed");
-  await say(ctx, head + r.text, failed ? "warning" : "info");
-  for (const f of r.findings) {
-    if (f.advice.offers.length === 0 && !f.advice.upstream) continue;
-    await say(ctx, await offerRecovery(ctx, p, f, deps));
-  }
+  await say(
+    ctx,
+    `${head}To watch the runs for ${short}, ask the agent to run tt_ci_watch (Esc stops it), or read them later with tt_ci_status.`,
+  );
 }
 
 export async function handleShip(ctx: ExtensionCommandContext, deps: CiDeps): Promise<void> {
@@ -106,11 +76,12 @@ export async function handleShip(ctx: ExtensionCommandContext, deps: CiDeps): Pr
     const setup = await runSetup(ctx, p);
     if (!setup.ok) await say(ctx, setup.text, "warning");
     if (plan.commits.length === 0) {
-      await say(
+      await handOffWatch(
         ctx,
-        `Nothing to push: ${plan.branch} is already on ${p.ci.target.remote}/${plan.remoteBranch}. Watching CI for ${plan.head.slice(0, 7)}.`,
+        deps,
+        plan.head,
+        `Nothing to push: ${plan.branch} is already on ${p.ci.target.remote}/${plan.remoteBranch}. `,
       );
-      await watchAndReport(ctx, deps, p, plan.head);
       return;
     }
     const text = describePush(plan);
@@ -128,13 +99,13 @@ export async function handleShip(ctx: ExtensionCommandContext, deps: CiDeps): Pr
       return;
     }
     await push(p.ci.run, p.identity.root, plan);
-    await say(
+    await handOffWatch(
       ctx,
-      `Pushed ${plan.head.slice(0, 7)} to ${p.ci.target.remote}/${plan.remoteBranch}. Watching CI.`,
+      deps,
+      plan.head,
+      `Pushed ${plan.head.slice(0, 7)} to ${p.ci.target.remote}/${plan.remoteBranch}. `,
     );
-    await watchAndReport(ctx, deps, p, plan.head);
   } catch (err) {
-    if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
     await say(ctx, errorText(err), "error");
   }
 }

@@ -47,6 +47,12 @@ export interface CiDeps {
   intervalMs?: number;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   now?: () => Date;
+  /**
+   * Hands a request to the agent as a user message (pi.sendUserMessage): /ship uses it to have the
+   * runs watched by tt_ci_watch, which can be cancelled, as a command cannot. `idle` says whether
+   * Pi is between runs; otherwise the message waits as a follow-up.
+   */
+  handOff?: (message: string, idle: boolean) => void;
 }
 
 /** A CI-capable project: its identity, template and GitHub repository. */

@@ -29,7 +29,7 @@ The commands below are typed by the user. This router only points; it never runs
 2. **`/grill-with-docs`** settles the plan: in light process one bundle of defaults and the real trade-offs; in full process a thorough interview that writes the glossary and ADRs. Start here whenever the spec stage is not started.
 3. **`/to-spec`** turns the interview into `docs/spec.md` and brings `info.yaml` and `docs/info.md` in step. It owns the spec stage.
 4. **Branch: will the build take more than one session?**
-   - **Yes**: **`/to-tickets`** (a build checklist in the spec in light process, the tracker in full), then either **`/implement-spec`**, which builds every item with implementer sub-agents and ends with one harden and one review, or **`/implement`** per item, each in a fresh session. A build that long is a sign to suggest full process.
+   - **Yes**: **`/to-tickets`** (a build checklist in the spec in light process, the tracker in full), then **`/implement`** per item, each in a fresh session. For a design of several modules, or a project in full process, **`/implement-spec`** builds the whole checklist in one run and ends with one harden and one review. A build that long is a sign to suggest full process.
    - **No**: **`/implement`** in this session.
 
    `/implement` builds test-first with the tdd skill and ends with the design-review skill. Both are model skills: the agent loads them itself, and the user can type `/skill:tdd` or `/skill:design-review` to run them alone.

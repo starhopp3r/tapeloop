@@ -1,6 +1,6 @@
 // The project model as extensions see it: tt_status, the core extension's wiring, and the
 // announcements on Pi's inter-extension event bus.
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   createEventBus,
@@ -8,7 +8,14 @@ import {
   type ExtensionCommandContext,
   type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import { LOCAL_CHOICE, type Template } from "@tapeloop/shared";
+import {
+  fileStateStore,
+  LOCAL_CHOICE,
+  overlayStateStore,
+  STATE_FILE,
+  setStateStore,
+  type Template,
+} from "@tapeloop/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   copyFixture,
@@ -118,6 +125,25 @@ describe("tt_status in the core extension", () => {
       "viewer",
       "submit",
     ]);
+  });
+
+  it("in a sub-agent, says which results are its own and not recorded (ADR 0009)", async () => {
+    const f = fakePi();
+    core(f.pi);
+    const dir = createdFixture("sky", work);
+    setStateStore(overlayStateStore(fileStateStore, new Map()));
+    try {
+      projectModel(f.events).recordStage(dir, "rtl-test", "local", { passed: true });
+      const r = await f.tools
+        .get("tt_status")
+        ?.execute("1", {}, undefined, undefined, printCtx(dir));
+      const text = r?.content[0]?.text ?? "";
+      expect(text).toContain("Only the parent session records stage evidence.");
+      expect(text).toContain("This sub-agent's own runs, not recorded: rtl-test (local).");
+      expect(existsSync(join(dir, STATE_FILE))).toBe(false);
+    } finally {
+      setStateStore(undefined);
+    }
   });
 
   it("says when the directory is not a Tiny Tapeout project", async () => {

@@ -1,7 +1,7 @@
 // tt_status: the agent's way to find out where the project stands. It returns the project summary
 // and the stage table as short text (one line per stage), and a compact copy in `details`.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatProjectStatus, type ProjectStatus } from "@tapeloop/shared";
+import { formatProjectStatus, type ProjectStatus, stateStore } from "@tapeloop/shared";
 import { Type } from "typebox";
 import type { ProjectModel } from "./project.ts";
 
@@ -27,6 +27,22 @@ export function ttStatusDetails(status: ProjectStatus): TtStatusDetails {
   };
 }
 
+/**
+ * The status text, with a note in a sub-agent (ADR 0009): its own results are kept in memory and
+ * never recorded in the project's state.json, so it must not report them as the project's evidence.
+ */
+export function statusText(status: ProjectStatus): string {
+  const text = formatProjectStatus(status);
+  const store = stateStore();
+  if (store.persistent) return text;
+  const mine = store.unrecorded?.(status.identity.root) ?? [];
+  const which =
+    mine.length > 0
+      ? ` This sub-agent's own runs, not recorded: ${mine.map((m) => `${m.stage} (${m.source})`).join(", ")}.`
+      : "";
+  return `${text}\n\nSub-agent: results of runs made here are kept in memory and are not recorded in the project's state.json. Only the parent session records stage evidence.${which}`;
+}
+
 export function registerTtStatus(pi: ExtensionAPI, model: ProjectModel): void {
   pi.registerTool({
     name: "tt_status",
@@ -41,7 +57,7 @@ export function registerTtStatus(pi: ExtensionAPI, model: ProjectModel): void {
     async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
       const status = model.refresh(ctx.cwd);
       return {
-        content: [{ type: "text", text: formatProjectStatus(status) }],
+        content: [{ type: "text", text: statusText(status) }],
         details: ttStatusDetails(status),
       };
     },

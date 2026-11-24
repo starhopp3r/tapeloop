@@ -13,14 +13,22 @@
  *   "stale" once an input or an `after` stage has changed;
  * - "submit" is never passed: TapeLoop reports readiness and the user submits on the website.
  */
-import { existsSync, readFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeSync,
+} from "node:fs";
 import { join } from "node:path";
 import type { Template, TemplateStage } from "../templates.js";
 import { type CheckResult, runCheck } from "./checks.js";
 import type { ProjectIdentity } from "./detect.js";
 import { digest, Fingerprinter, fingerprintChanges, type InputFingerprint } from "./fingerprint.js";
 import { type InfoProject, parseInfoYaml } from "./info.js";
-import { ensureTapeloopDir, STATE_FILE, writeFileAtomic } from "./manifest.js";
+import { ensureTapeloopDir, STATE_FILE, TAPELOOP_DIR, writeFileAtomic } from "./manifest.js";
 
 export const STAGE_STATUSES = ["not-started", "in-progress", "passed", "failed", "stale"] as const;
 export type StageStatus = (typeof STAGE_STATUSES)[number];
@@ -172,7 +180,7 @@ function validRecord(rec: unknown): rec is StageRecord {
 }
 
 /** Reads state.json. A missing file is an empty state; an unusable one is too, with a note. */
-export function readState(root: string): { state: ProjectState; note?: string } {
+function readStateFile(root: string): { state: ProjectState; note?: string } {
   const path = join(root, STATE_FILE);
   if (!existsSync(path)) return { state: emptyState() };
   try {
@@ -202,9 +210,188 @@ export function readState(root: string): { state: ProjectState; note?: string } 
   }
 }
 
-export function writeState(root: string, state: ProjectState): void {
+function writeStateFile(root: string, state: ProjectState): void {
   ensureTapeloopDir(root);
   writeFileAtomic(join(root, STATE_FILE), `${JSON.stringify(state, null, 2)}\n`);
+}
+
+/** The lock that serialises read-modify-write of state.json across processes (ADR 0009). */
+export const STATE_LOCK_FILE = `${TAPELOOP_DIR}/state.lock`;
+
+export interface StateLockOptions {
+  /** How long to wait for another process's lock before giving up. Default 5 s. */
+  timeoutMs?: number;
+  /** A lock older than this is taken over even if its process lives. Default 30 s. */
+  staleMs?: number;
+  /** Pause between attempts. Default 20 ms. */
+  retryMs?: number;
+}
+
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Whether a lock file's holder is gone or the lock is too old to trust. */
+function staleLock(path: string, staleMs: number): boolean {
+  try {
+    const held = JSON.parse(readFileSync(path, "utf8")) as { pid?: unknown; at?: unknown };
+    const at = typeof held.at === "number" ? held.at : statSync(path).mtimeMs;
+    if (Date.now() - at > staleMs) return true;
+    return typeof held.pid === "number" && !alive(held.pid);
+  } catch {
+    // Half-written or unreadable: judge by age alone, so a lock being written is not stolen.
+    try {
+      return Date.now() - statSync(path).mtimeMs > staleMs;
+    } catch {
+      return true;
+    }
+  }
+}
+
+/**
+ * Runs `fn` holding `.tapeloop/state.lock`, created exclusively. Two TapeLoop processes in one
+ * project (two sessions, or a tool and a shell) then never interleave a read-modify-write of
+ * state.json. A lock whose process has exited, or older than `staleMs`, is taken over.
+ */
+export function withStateLock<T>(root: string, fn: () => T, options: StateLockOptions = {}): T {
+  const { timeoutMs = 5_000, staleMs = 30_000, retryMs = 20 } = options;
+  ensureTapeloopDir(root);
+  const path = join(root, STATE_LOCK_FILE);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    let fd: number | undefined;
+    try {
+      fd = openSync(path, "wx");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    }
+    if (fd !== undefined) {
+      try {
+        writeSync(fd, JSON.stringify({ pid: process.pid, at: Date.now() }));
+      } finally {
+        closeSync(fd);
+      }
+      try {
+        return fn();
+      } finally {
+        rmSync(path, { force: true });
+      }
+    }
+    if (staleLock(path, staleMs)) {
+      rmSync(path, { force: true });
+      continue;
+    }
+    if (Date.now() >= deadline) {
+      throw new StageError(
+        `${STATE_FILE} is locked by another TapeLoop process (${STATE_LOCK_FILE}); try again, or delete the lock if no TapeLoop is running.`,
+      );
+    }
+    sleepSync(retryMs);
+  }
+}
+
+/**
+ * Where stage results are kept. The file store is state.json; a sub-agent's store (ADR 0009) reads
+ * the project's file but keeps its own results in memory, so only the parent session records
+ * evidence.
+ */
+export interface StateStore {
+  read(root: string): { state: ProjectState; note?: string };
+  /** Applies a change to the latest state and keeps the result. */
+  update(root: string, change: (state: ProjectState) => void): void;
+  /** False when results are not written to the project's state.json. */
+  readonly persistent: boolean;
+  /** For a store that does not persist: the results it holds that the file does not. */
+  unrecorded?(root: string): { stage: string; source: EvidenceSource }[];
+}
+
+export const fileStateStore: StateStore = {
+  persistent: true,
+  read: readStateFile,
+  update(root, change) {
+    withStateLock(root, () => {
+      const { state } = readStateFile(root);
+      change(state);
+      writeStateFile(root, state);
+    });
+  },
+};
+
+type Overlay = Map<string, Record<string, StageEvidence>>;
+
+/**
+ * Overlay results live on globalThis: extensions may load separate copies of this module, and the
+ * tool that records a result and tt_status must see the same overlay.
+ */
+function overlayMemory(): Overlay {
+  const key = Symbol.for("tapeloop.state.overlay");
+  const g = globalThis as unknown as Record<symbol, Overlay | undefined>;
+  g[key] ??= new Map();
+  return g[key];
+}
+
+/** A store that reads `base` and keeps its own changes in memory, never writing the file. */
+export function overlayStateStore(
+  base: StateStore = fileStateStore,
+  memory: Overlay = overlayMemory(),
+): StateStore {
+  const read = (root: string) => {
+    const got = base.read(root);
+    const mine = memory.get(root) ?? {};
+    const stages = { ...got.state.stages };
+    for (const [id, entry] of Object.entries(mine)) stages[id] = { ...stages[id], ...entry };
+    return { ...got, state: { schemaVersion: 2 as const, stages } };
+  };
+  return {
+    persistent: false,
+    read,
+    update(root, change) {
+      const before = base.read(root).state.stages;
+      const { state } = read(root);
+      change(state);
+      const mine: Record<string, StageEvidence> = {};
+      for (const [id, entry] of Object.entries(state.stages)) {
+        for (const source of EVIDENCE_SOURCES) {
+          const rec = entry[source];
+          if (rec && JSON.stringify(rec) !== JSON.stringify(before[id]?.[source])) {
+            mine[id] = { ...mine[id], [source]: rec };
+          }
+        }
+      }
+      memory.set(root, mine);
+    },
+    unrecorded(root) {
+      return Object.entries(memory.get(root) ?? {}).flatMap(([stage, entry]) =>
+        EVIDENCE_SOURCES.filter((s) => entry[s]).map((source) => ({ stage, source })),
+      );
+    },
+  };
+}
+
+let storeOverride: StateStore | undefined;
+
+/** Replaces the store (tests); undefined returns to the default. */
+export function setStateStore(store: StateStore | undefined): void {
+  storeOverride = store;
+}
+
+/**
+ * The store in use: a sub-agent process (TAPELOOP_SUBAGENT set by the subagent tool) never writes
+ * the project's state.json; every other process uses the file.
+ */
+export function stateStore(): StateStore {
+  if (storeOverride) return storeOverride;
+  return process.env.TAPELOOP_SUBAGENT ? overlayStateStore() : fileStateStore;
+}
+
+/** Reads the stage results from the store in use. */
+export function readState(root: string): { state: ProjectState; note?: string } {
+  return stateStore().read(root);
+}
+
+/** Replaces state.json outright, under the lock. Tests and repairs only; tools record through the store. */
+export function writeState(root: string, state: ProjectState): void {
+  withStateLock(root, () => writeStateFile(root, state));
 }
 
 function alive(pid: number | undefined): boolean {
@@ -495,9 +682,9 @@ function requireTemplate(identity: ProjectIdentity): Template {
 }
 
 function save(identity: ProjectIdentity, record: StageRecord): StageRecord {
-  const { state } = readState(identity.root);
-  state.stages[record.stage] = { ...state.stages[record.stage], [record.source]: record };
-  writeState(identity.root, state);
+  stateStore().update(identity.root, (state) => {
+    state.stages[record.stage] = { ...state.stages[record.stage], [record.source]: record };
+  });
   return record;
 }
 

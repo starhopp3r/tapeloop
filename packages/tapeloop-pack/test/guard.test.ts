@@ -575,6 +575,16 @@ describe("domain prompt", () => {
     expect(p).toContain("TapeLoop never submits a design");
   });
 
+  it("keeps general synthesis practice apart from the templates' rules", () => {
+    const p = fixedPrompt();
+    const fromTemplates = p.indexOf("From the templates:");
+    const general = p.indexOf("General synthesis practice, not Tiny Tapeout rules:");
+    expect(fromTemplates).toBeGreaterThan(0);
+    expect(general).toBeGreaterThan(fromTemplates);
+    expect(p.slice(fromTemplates, general)).not.toMatch(/latch|nonblocking|initial/);
+    expect(p.slice(general)).toMatch(/latches/);
+  });
+
   async function sections(dir: string) {
     const { fire } = harness();
     const s: Record<string, string> = {};

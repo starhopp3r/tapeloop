@@ -81,7 +81,7 @@ describe.skipIf(!enabled)("analog tools, local or in the analog image", () => {
     mkdirSync(join(root, "sim"), { recursive: true });
     writeFileSync(
       join(root, "sim", "divider.spice"),
-      "* divider\nV1 in 0 1.8\nR1 in out 1k\nR2 out 0 1k\n.op\n.meas op vout FIND v(out)\n.end\n",
+      "* divider\nV1 in 0 1.8\nR1 in out 1k\nR2 out 0 1k\n.tran 1u 10u\n.meas tran vout FIND v(out) AT=5u\n.end\n",
     );
     const spec = (row: string) => {
       mkdirSync(join(root, "docs"), { recursive: true });

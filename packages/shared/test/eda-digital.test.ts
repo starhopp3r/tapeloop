@@ -16,11 +16,15 @@ import {
   hardenReportFiles,
   lines,
   lint,
+  listRunDirs,
   loadTemplates,
+  previousHardenSteps,
   projectStatus,
+  readRunRecord,
   recordStage,
   render,
   rtlTest,
+  runDirOf,
   type StepOptions,
   type StepResult,
   type StepSpec,
@@ -29,6 +33,7 @@ import {
   type ToolContext,
   toolDirs,
   toolEnv,
+  writeRunRecord,
 } from "../src/index.ts";
 import { createdFixture, tempDir } from "./helpers.ts";
 
@@ -232,6 +237,29 @@ describe("tt_harden", () => {
     expect(r.summary.errors[0]?.message).toMatch(
       /--create-user-config exited with 1: .*title cannot be empty/,
     );
+  });
+
+  it("counts the steps of the last finished harden, so the next one can say 'step n of m'", async () => {
+    const p = project();
+    expect(previousHardenSteps(p.root)).toBeUndefined();
+    const first = p.ctx(fakeExec(replayHarden(p.root)).exec);
+    const firstRun = createRunDir(p.root, "harden", new Date("2026-11-24T10:00:00Z"));
+    const r = await harden({ ...first, run: firstRun });
+    writeRunRecord(firstRun, {
+      tool: "tt_harden",
+      stage: "harden",
+      outcome: "passed",
+      headline: r.headline,
+      command: r.command,
+      steps: r.steps,
+      summary: r.summary,
+    });
+    // The real sky harden ran 74 LibreLane steps.
+    expect(previousHardenSteps(p.root)).toBe(74);
+    const progress: string[] = [];
+    const second = p.ctx(fakeExec(replayHarden(p.root)).exec, (t) => progress.push(t));
+    await harden({ ...second, run: createRunDir(p.root, "harden") });
+    expect(progress).toContain("Harden: step 1 of 74, Verilator.Lint");
   });
 
   it("lists the reports it keeps from a real run directory", () => {
@@ -493,5 +521,35 @@ describe("stage rules for these runs (ADR 0003)", () => {
     expect(gl()?.status).toBe("passed");
     recordStage(id(), "harden", "local", { passed: true });
     expect(gl()).toMatchObject({ status: "stale", reasons: ["harden has a newer result"] });
+  });
+});
+
+describe("run directories", () => {
+  it("lists runs newest first with their run.json, and finds a log's run directory", () => {
+    const p = project();
+    const older = createRunDir(p.root, "harden", new Date("2026-11-24T09:00:00Z"));
+    const newer = createRunDir(p.root, "gl-test", new Date("2026-11-24T10:00:00Z"));
+    createRunDir(p.root, "gl-test", new Date("2026-11-24T10:00:00Z"));
+    writeRunRecord(older, {
+      tool: "tt_harden",
+      stage: "harden",
+      outcome: "failed",
+      headline: "harden failed",
+      command: "python tt/tt_tool.py --harden",
+      steps: [],
+      summary: { passed: false },
+    });
+    const runs = listRunDirs(p.root).filter((r) => r.tool !== "test");
+    expect(runs.map((r) => [r.tool, r.stamp])).toEqual([
+      ["gl-test", "20261124T100000Z"],
+      ["gl-test", "20261124T100000Z"],
+      ["harden", "20261124T090000Z"],
+    ]);
+    expect(runs[2]?.record?.headline).toBe("harden failed");
+    expect(runs[0]?.record).toBeUndefined();
+    expect(readRunRecord(p.root, newer.rel)).toBeUndefined();
+    expect(runDirOf(`${older.rel}/02-harden.log`)).toBe(older.rel);
+    expect(runDirOf(older.rel)).toBe(older.rel);
+    expect(runDirOf("runs/wokwi/x.log")).toBeUndefined();
   });
 });

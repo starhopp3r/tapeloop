@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   badTestNames,
+  COCOTB_TESTCASE_VERIFIED,
   cocotbTestcase,
   createRunDir,
   detectProject,
@@ -42,7 +43,7 @@ import {
   toolEnv,
   writeRunRecord,
 } from "../src/index.ts";
-import { createdFixture, tempDir } from "./helpers.ts";
+import { createdFixture, fixtureDir, TEMPLATE_IDS, tempDir } from "./helpers.ts";
 
 const FIX = fileURLToPath(new URL("./fixtures/harden/", import.meta.url));
 const tmp = tempDir("tapeloop-eda-digital-");
@@ -759,6 +760,38 @@ describe("tt_synth", () => {
     expect(r.summary.bySize[0]?.percent).toBe(8.258);
     expect(r.headline).toBe(
       "synthesis passed: 139 cells, 1482.672 um^2 cell area (8.258 % of the 1x1 die)",
+    );
+  });
+});
+
+describe("test selection and the pinned cocotb (ADR 0004, Amendments)", () => {
+  const results = (f: string) => readFileSync(join(FIX, f), "utf8");
+
+  it("every template's pinned cocotb is one checked to honour COCOTB_TESTCASE", () => {
+    // tt_test runs only on digital templates (the analog template's test/ pins another cocotb).
+    for (const id of TEMPLATE_IDS) {
+      if (templates.find((t) => t.id === id)?.kind !== "digital") continue;
+      const req = join(fixtureDir(id), "test", "requirements.txt");
+      const pin = /^cocotb==(\S+)$/m.exec(readFileSync(req, "utf8"))?.[1];
+      expect(
+        COCOTB_TESTCASE_VERIFIED.includes(pin ?? ""),
+        `The ${id} template pins cocotb ${pin}, which TapeLoop has not checked: tt_test's tests option sends COCOTB_TESTCASE. Read src/cocotb/regression.py and src/cocotb_tools/makefiles/Makefile.inc at that tag, run the docker integration test (eda-synth-waves), then add the version to COCOTB_TESTCASE_VERIFIED.`,
+      ).toBe(true);
+    }
+  });
+
+  it("fails a narrowed run, saying why, when cocotb runs tests that were not named", async () => {
+    const p = project();
+    const { exec } = fakeExec((spec) => {
+      // results.xml lists test_project: what a cocotb ignoring COCOTB_TESTCASE would run.
+      writeFileSync(join(spec.cwd, "results.xml"), results("sky/test/rtl-results.xml"));
+      return { code: 0 };
+    });
+    const r = await rtlTest(p.ctx(exec), { tests: ["test_other"] });
+    expect(r.passed).toBe(false);
+    expect(r.headline).toMatch(/^rtl-test failed: No test named test_other ran\./);
+    expect(r.summary.problems.map((m) => m.message).join("\n")).toMatch(
+      /Test selection did not work: cocotb also ran test_project, which were not named\. This cocotb version does not honour COCOTB_TESTCASE/,
     );
   });
 });

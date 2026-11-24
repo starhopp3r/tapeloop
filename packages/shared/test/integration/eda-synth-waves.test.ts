@@ -6,7 +6,7 @@
 // the local hardening guide does). The project lives under ~/.tapeloop/tmp/, which LibreLane's
 // container can mount. The tools must be set up first (tapeloop doctor).
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -75,7 +75,7 @@ describe.skipIf(!enabled)("synthesis only and VCD waves on the sky template", ()
     expect(r.summary.bySize.map((b) => b.tiles)).toEqual(template.tiles.allowed);
   }, 1_200_000);
 
-  it("runs one named test and dumps VCD the wave reader can parse", async () => {
+  it("runs only the named test of two, and dumps VCD the wave reader can parse", async () => {
     const blockers = blockingChecks(
       await doctorChecks(root, template, { run: defaultRunner }),
       "tt_test",
@@ -85,6 +85,12 @@ describe.skipIf(!enabled)("synthesis only and VCD waves on the sky template", ()
     }
     const choice = await chooseSimulator(defaultRunner, loadPins().simulation);
     if (!choice.simulator) throw new Error(choice.missing);
+    // A second test that must not run: if the pinned cocotb stopped honouring COCOTB_TESTCASE it
+    // would run and fail, and tt_test would say test selection did not work.
+    appendFileSync(
+      join(root, "test", "test.py"),
+      '\n\n@cocotb.test()\nasync def test_selection_probe(dut):\n    assert False, "only test_project was named"\n',
+    );
     const r = await rtlTest(
       {
         root,
@@ -96,7 +102,13 @@ describe.skipIf(!enabled)("synthesis only and VCD waves on the sky template", ()
       { tests: ["test_project"], waves: "vcd" },
     );
     if (!r.passed) throw new Error(`${r.headline}\n${JSON.stringify(r.summary, null, 1)}`);
-    expect(r.summary).toMatchObject({ tests: 1, only: ["test_project"], waveFormat: "vcd" });
+    expect(r.summary).toMatchObject({
+      tests: 1,
+      failures: 0,
+      only: ["test_project"],
+      waveFormat: "vcd",
+      problems: [],
+    });
     const text = readFileSync(join(root, r.summary.waveformKept as string), "latin1");
     expect(looksLikeVcd(text.slice(0, 64))).toBe(true);
     const wave = parseVcd(text);

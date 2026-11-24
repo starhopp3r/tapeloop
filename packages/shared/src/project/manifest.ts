@@ -14,10 +14,11 @@ export const STATE_FILE = `${TAPELOOP_DIR}/state.json`;
 /** Tool run directories (eda/runs.ts), kept with the machine-local state. */
 export const RUNS_DIR = `${TAPELOOP_DIR}/runs`;
 const GITIGNORE = `${TAPELOOP_DIR}/.gitignore`;
-const GITIGNORE_TEXT = `# Written by TapeLoop. Stage results and run logs are machine-local; project.json is shared.
-# See docs/adr/0003-project-model.md and 0004-chip-tools.md in TapeLoop's repository.
+const GITIGNORE_TEXT = `# Written by TapeLoop. Stage results, run logs and CI downloads are machine-local; project.json is shared.
+# See docs/adr/0003-project-model.md, 0004-chip-tools.md and 0005-ci-checks.md in TapeLoop's repository.
 state.json
 runs/
+ci/
 `;
 
 export interface ProjectManifest {

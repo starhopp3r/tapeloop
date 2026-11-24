@@ -4,24 +4,26 @@ TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude
 
 **Invoked by.** *User* skills run only when the user types them (`disable-model-invocation: true`); each has a short command in `packages/tapeloop-pack/extensions/ui/skill-aliases.json`. *Model* skills are listed in the agent's prompt and loaded when a task fits; the user can still type `/skill:<name>`. A user skill may load model skills, never another user skill.
 
+**Voice.** `docs/skill-voice.md` says how skills are written: light and full process, when to ask and when to decide, the vocabulary, and length.
+
 **Status.** *ported*: in `packages/tapeloop-pack/skills/<name>/`. *not started*: listed for the next session; nothing may refer to it yet. `npm run check` (`check:skills`) reads this table.
 
 ## Batch A (ported 2026-11-24)
 
 | Upstream -> TapeLoop | What changes | Invoked by | Status |
 |---|---|---|---|
-| `setup-matt-pocock-skills` -> `setup-tapeloop` | Records the template, PDK, target shuttle, tile budget, issue tracker and document locations in `docs/agents/tapeloop.md`, with a pointer from `AGENTS.md` or `CLAUDE.md`. No triage labels (triage is Batch B), no GitLab file. | user | ported |
+| `setup-matt-pocock-skills` -> `setup-tapeloop` | Records the process (light by default, without asking), template, PDK, target shuttle, tile budget, issue tracker and document locations in `docs/agents/tapeloop.md`, confirmed as one bundle, with a pointer from `AGENTS.md` or `CLAUDE.md`. Its `SETTINGS.md` is the shared statement of the settings, the light and full process and agreed values that every user skill links. No triage labels (triage is Batch B), no GitLab file. | user | ported |
 | `ask-matt` -> `ask-tapeloop` | Routes from the project's current flow stage (`tt_status`) to the next skill or tool, for digital and analog. Phase boundaries use Pi's `/new` and `/compact`; no handoff or subagents yet. | user | ported |
-| `grilling` -> `grilling` | The interview engine. Each round is one `question` tool call, recommended option first; facts come from the project's files and `tt_status`, never from the user. | model | ported |
-| `grill-with-docs` -> `grill-with-docs` | Interviews about the chip plan (purpose, clock, reset, pins, tiles, test plan; supplies and signal ranges on analog) and records terms in the glossary and decisions in ADRs. | user | ported |
-| `to-spec` -> `to-spec` | Writes `docs/spec.md` with the sections the spec stage requires (pinout table, interface, timing or operating conditions, tile budget, verification plan) and keeps `info.yaml` and `docs/info.md` in step. Owns the spec stage. | user | ported |
-| `to-tickets` -> `to-tickets` | Tickets per module, per testbench and per harden or layout milestone, each with blocking edges and the stage it moves. | user | ported |
-| `tdd` -> `tdd` | Testbench first. Digital: the template's cocotb setup through `tt_test`. Analog: ngspice testbenches with measured pass criteria through `tt_analog_sim`. Seams are the top module's pins or a submodule's ports. | model | ported |
-| `implement` -> `implement` | Builds a spec or ticket test-first, lints, runs the tests, hardens or runs the analog checks, and ends with `design-review`. | user | ported |
-| `code-review` -> `design-review` | Two axes, run one after the other: the diff against the spec, and hardware checks (synthesizability, reset, latches, clock crossings, pin directions; analog: pins, supplies, metal 5, floating outputs). | model | ported |
+| `grilling` -> `grilling` | The interview engine. Every branch is settled by the user or by a stated assumption; what a beginner cannot judge is decided with a one-line reason. Light: one `question` call with the bundle of defaults and the real trade-offs. Full: rounds until no question is open. Facts come from the project's files and `tt_status`, never from the user. | model | ported |
+| `grill-with-docs` -> `grill-with-docs` | Settles the chip plan (purpose, run clock and timing target, reset, pins, tiles, test plan; supplies and signal ranges on analog). Light writes no files; full writes the glossary once at the end and ADRs. | user | ported |
+| `to-spec` -> `to-spec` | Writes `docs/spec.md` with the sections the spec stage requires (pinout table by Verilog port bit and `info.yaml` pin and label, interface, timing or operating conditions, tile budget, verification plan) and a Decisions and assumptions section, and keeps `info.yaml` and `docs/info.md` in step. `clock_hz` is the run clock, apart from the harden's `CLOCK_PERIOD`. Owns the spec stage. | user | ported |
+| `to-tickets` -> `to-tickets` | Tickets per feature, per testbench and per harden or layout milestone, each with blockers and the stage it moves: a Build checklist in the spec (light) or the tracker (full). | user | ported |
+| `tdd` -> `tdd` | Testbench first. Digital: the template's cocotb setup through `tt_test`. Analog: ngspice testbenches with measured pass criteria through `tt_analog_sim`. The DUT is the top module unless the spec names a submodule; lint when the RTL changed and before a harden. | model | ported |
+| `implement` -> `implement` | Builds a spec, ticket or checklist item test-first, runs the tests, lints, hardens or runs the analog checks, accounts for every tool warning, ends with `design-review`, and commits only after the user says yes. | user | ported |
+| `code-review` -> `design-review` | Two axes, run one after the other from a base commit: the diff against the spec (pinout, clock and agreed values the same in the spec, `info.yaml` and the RTL), and hardware checks (synthesizability, reset, latches, clock crossings, pin directions; analog: pins, supplies, metal 5, floating outputs). | model | ported |
 | `retro` -> `retro` | Reviews a session and proposes improvements to the project (tests, checks, docs) and to TapeLoop's skills, most severe first. Does not load `writing-for-agents` until it is ported. | user | ported |
-| `domain-modeling` -> `domain-modeling` | Glossary of signals, registers, units and modes; ADRs for hard-to-reverse chip decisions. | model | ported |
-| `codebase-design` -> `module-design` | Deep-module vocabulary for RTL: modules, ports, depth, seams, adapters; design-it-twice without subagents. | model | ported |
+| `domain-modeling` -> `domain-modeling` | The vocabulary of signals, registers, units and modes, and hard-to-reverse chip decisions: in the spec (light) or `GLOSSARY.md` and ADRs (full). | model | ported |
+| `codebase-design` -> `module-design` | Vocabulary for RTL modules: narrow and wide interfaces, wrapper and core, the DUT, the flatten test; design-it-twice without subagents. | model | ported |
 | `pr` -> `pr` | Pull request body with test evidence, harden numbers from the run summary and the layout render. | model | ported |
 
 ## Batch B (next session)

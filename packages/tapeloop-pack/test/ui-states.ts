@@ -295,9 +295,17 @@ function viewerFailure(dir: string) {
   ]);
 }
 
-/** Builds a project in a state. Returns its directory (an empty one for "outside"). */
-export function buildState(templateId: string, state: UiState, into: string): string {
-  clock = T0;
+/**
+ * Builds a project in a state. Returns its directory (an empty one for "outside"). Results are
+ * timed from `t0`: a fixed time for snapshots, or a few minutes ago for live captures.
+ */
+export function buildState(
+  templateId: string,
+  state: UiState,
+  into: string,
+  t0: number = T0,
+): string {
+  clock = t0;
   ids = 0;
   const base = join(into, `${templateId}-${state}`);
   mkdirSync(base, { recursive: true });

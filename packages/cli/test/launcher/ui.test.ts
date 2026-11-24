@@ -53,7 +53,7 @@ async function show(s: Screen): Promise<PtySession> {
   const cwd =
     s.template === undefined
       ? join(sb.root, "nowhere")
-      : buildState(s.template, s.state, join(sb.root, `${s.label}`));
+      : buildState(s.template, s.state, join(sb.root, `${s.label}`), Date.now() - 5 * 60_000);
   mkdirSync(cwd, { recursive: true });
   const env: Record<string, string> = s.depth === "truecolor" ? { COLORTERM: "truecolor" } : {};
   const args =

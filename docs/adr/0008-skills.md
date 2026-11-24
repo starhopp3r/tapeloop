@@ -131,3 +131,44 @@ Follow-up 8 asked whether design-review, module-design's alternative designs and
 - **grilling: no.** Its lookups are a few file reads and `tt_status`, and the interview needs that text in front of it to frame the next question; a hand-off would add a process start and a summary that drops detail. Facts that need the web are for the research skill (session 2), which does use a sub-agent.
 - The validator now accepts a tool registered with a literal name (`subagent`), not only `tt_` tools and `question`.
 - Not changed yet: `retro` loading `writing-for-agents`, and setup-tapeloop's triage labels, which wait for those skills (session 2); the validator refuses references to skills not yet ported.
+
+### 2026-11-25: Batch B ported
+
+The second session of `docs/plans/skills-batch-b.md` ported the fourteen Batch B skills (sections 4 and 5 of the plan). All 27 rows of `docs/skill-map.md` are "ported"; each row says what changed. Every port follows `docs/skill-voice.md`, keeps the upstream intent and invocation, and passes `check:skills`.
+
+**Decisions made while porting.**
+
+- **prototype** has two branches: a Python step-function model in `prototype/<name>/`, run with `python3` (`LOGIC.md`), and rough RTL on a throwaway branch synthesised with `tt_synth` (`AREA.md`). The plan's "quick cocotb run of a small model" is not used: `tt_test` runs only the project's `test/`, and a cocotb run elsewhere would bypass the tools. There is no analog branch, because `tt_analog_sim` records the simulation stage for any testbench it runs.
+- **improve-rtl-architecture** walks the RTL with a `researcher` sub-agent whose sources are the project's files; no new role was added.
+- **wizard** ships TapeLoop's own `template.sh`, adapted from upstream's (credited in `NOTICE`): it shows install commands and never runs them, runs only read-only tool checks, and records answers in a results file instead of `.env` files and GitHub secrets.
+- **diagnosing-bugs** has no `hitl-loop` script of its own: a person in the loop goes through the wizard skill.
+- **writing-for-agents** points to `docs/skill-voice.md` by its repository path, because the published pack does not ship `docs/`; in a chip project it points to SETTINGS.md.
+- **triage** records a rejected request in the spec's Out of scope (light) or `.out-of-scope/` (full). On a local tracker the triage role is a `Triage:` line, apart from the build `Status:` line.
+- **wayfinder** keeps its map operations in its own `MAP.md` (light, GitHub, local), not in setup-tapeloop's tracker files, so projects set up before it need nothing new.
+- **handoff** gives `.tapeloop/handoffs/` its own `.gitignore`, as `.tapeloop/runs/` and `ci/` have.
+- **Wiring**: nine short commands; ask-tapeloop routes to all 27 (failed tests to diagnosing-bugs, the other user commands by situation, `/handoff` at phase boundaries); retro loads writing-for-agents; setup-tapeloop records triage labels in full process and creates the missing ones with `gh label create`. The SKILLS slot is unchanged.
+
+**Live run** (`openai-codex`, `gpt-6.2-sol`, over RPC, the driver playing a hobbyist who takes the recommended option and says yes to every dialog). Session A ran on a copy of the light PWM project (`~/tapeloop-live/pwm-batchb-2026-11-25`) with a planted bug: the frame-start branch read `duty_latched` for phase 0 instead of `duty_sync`, committed as "Tidy the frame-start branch". Session B started from session A's handoff file, sent as Pi embeds `tapeloop @<file>`. Session C ran light `/grill-with-docs` in a fresh project made with the same flags as the 2026-11-24 runs. Transcripts, events and per-step metrics are in `~/tapeloop-live/transcripts/2026-11-25-*`.
+
+| Step | Questions | Guard dialogs | Turns | Parent: new in / cached / out | Sub-agents | Cost |
+|---|---|---|---|---|---|---|
+| A1 diagnosing-bugs (not named by the user) | 0 | 0 | 16 | 48k / 246k / 1.3k | none | $0.133 |
+| A2 commit the fix | 0 | 1 | 3 | 2.6k / 70k / 0.2k | none | $0.014 |
+| A3 `/to-spec` (two new outputs) | 0 | 0 | 9 | 12k / 265k / 1.8k | none | $0.069 |
+| A4 `/to-tickets` | 1 | 0 | 6 | 8.5k / 210k / 0.6k | none | $0.044 |
+| A5 `/implement-spec`, with design-review | 2 | 3 | 25 | 39k / 1035k / 1.8k | 2 implementers, 1 reviewer: 88k / 362k / 7.3k, $0.285 | $0.485 |
+| A6 `/handoff` | 0 | 0 | 5 | 5.1k / 258k / 1.4k | none | $0.050 |
+| B1 new session, first message the handoff | 0 | 0 | 2 | 9.0k / 8.7k / 0.1k | none | $0.020 |
+| B2 commit the checklist ticks | 0 | 1 | 3 | 1.3k / 27k / 0.1k | none | $0.007 |
+| C `/grill-with-docs`, light, fresh project | 3 in one call | 0 | 9 | 33k / 92k / 2.1k | none | $0.096 |
+| Re-run: diagnosing-bugs after the fix | 0 | 0 | 15 | 41k / 202k / 1.2k | none | $0.114 |
+| Re-run: `/implement-spec` after the fix | 1 | 4 | 25 | 35k / 524k / 2.6k | 2 implementers, 1 reviewer: 123k / 411k / 7.9k, $0.365 | $0.515 |
+
+- **diagnosing-bugs** loaded on its own from the user's words, reproduced the bug with a narrowed `tt_test`, found it with two `tt_wave` reads of a VCD dump, showed a sharpened test failing first, fixed the one word and recorded rtl-test. It then **hardened, ran the gate-level test and the docs check without asking**, and skipped the ranked hypotheses without saying why. Fixed: Phase 5 stops after lint and reports the harden as stale (a harden runs only after the user's yes), and one stated hypothesis is allowed when the bug arrived with a known commit whose diff points at one line. The re-run on a fresh copy stated the one hypothesis, added a regression test that failed first, linted and stopped with harden, gl-test and docs stale.
+- **implement-spec** ran two waves of one implementer each (both items change the same output assignment, as the skill says), integrated each with one guarded squash commit, ran `tt_test` after each, asked before the harden, ran the gate-level test and handed the review to one reviewer (5 turns, $0.096; every check given an outcome, every harden warning traced, 0 findings). Two things read wrong: it **asked with the `question` tool before committing the uncommitted spec baseline, and then the guard asked again**, and it **left the ticked checklist uncommitted**. Fixed: Start commits the implementers' inputs by name with the guard's dialog as the only confirmation, and Finish commits the ticks. The re-run asked once (the harden) and showed four guard dialogs, one per commit (the spec baseline, two squash merges, the ticks), and ended with a clean working tree.
+- **The guard reported false evidence changes in reviewer sub-agents** (ADR 0009, Amendments): fixed in the guard; 0 in the re-run.
+- **to-spec** added the two outputs to the spec, `info.yaml` and `docs/info.md` and ran the docs check without a question. **to-tickets** asked one question. Both ran `tt_docs_check` again where nothing the check reads had changed for to-tickets: noted, not changed.
+- **handoff** wrote the `.gitignore` first, pointed to commits and run logs rather than copying them, listed the uncommitted ticks and the missing remote as open, and named one next step. **Session B** checked the working tree against it and asked for the repository in two turns; asked only to commit the ticks, it showed one dialog.
+- **grill-with-docs** (light) asked three questions in one call (the bundle of six assumptions, enable mid-pulse, code 255), as the 2026-11-24 light run did, and wrote only the draft spec. It did not mention `/setup-tapeloop` once, as SETTINGS.md says to when the settings file is missing: noted, not changed.
+
+Not run live this session: wayfinder, prototype, research, improve-rtl-architecture, triage, wizard, grill-me, to-questionnaire, teach, wait-what and writing-for-agents, and every analog branch.

@@ -51,3 +51,22 @@ Facts this rests on, from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agen
 7. Recorded in CLAUDE.md.
 
 The UI has been viewed only in xterm.js. `docs/terminal-checklist.md` lists what to check by hand in Terminal.app, iTerm2 and Ghostty.
+
+## Amendments
+
+### 2026-11-24: the wafer is removed; the banner is text only
+
+Decided by the project owner after reviewing the captures.
+
+The wafer was built twice: first as a progress meter (one die per stage, lit, amber, red or dark, with thin partial-block gaps), then as decoration (nine lit dies one empty pixel apart). Both were reviewed in real-session captures and removed in favour of a text-only banner, because it is cleaner and easier to maintain.
+
+What changed:
+
+- **The banner** is the TAPELOOP wordmark with the subtitle directly under it, left-aligned, then the project card and command hints. The wordmark is unchanged: block letters with a drop shadow, one colour, near-white on dark themes and near-black on light ones.
+- **Widths** come from the wordmark: the six-row wordmark from 68 columns (its 67 columns plus the margin), the three-row wordmark from 37 columns (the 36-column subtitle plus the margin, since the subtitle is wider than the 31-column compact wordmark), and plain text below 37.
+- **The compact header** has no wafer mark: it starts with "TapeLoop" in the wordmark's colour, then the project title, top module, template and tile size.
+- **The dashboard's tile grid** fills its cells with the theme's accent colour, red over 100 percent.
+- **Removed:** the wafer's drawing code, its colour functions (HSL and the colour mix), the 256-colour wafer palette, the animation loop, the frame-rate cap, the `ui.motion` and `ui.maxFps` settings, `TAPELOOP_MOTION`, `/tapeloop motion`, and their tests and snapshots. The colour depth detection, the painter and the mock's logo colours stay: the wordmark and the compact header use them.
+- **Nothing in the UI animates** except Pi's working indicator and a running tool's streamed progress. The footer shows when a running stage started ("running since 14:02") instead of a clock that ticks every second.
+
+The Decision above describes the wafer as it was; this amendment supersedes those parts (the banner, the gaps between dies, the wafer's colour handling and its movement). The rest stands.

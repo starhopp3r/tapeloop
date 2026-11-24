@@ -24,7 +24,7 @@ const Params = Type.Object({
   file: Type.Optional(
     Type.String({
       description:
-        'The dump, project-relative or absolute. Default test/tb.fst, which tt_test writes as VCD when run with waves: "vcd"; tt_test\'s summary also names a kept copy in the run directory.',
+        'The dump, project-relative or absolute. Default test/tb.fst, which tt_test writes as VCD when run with waves: "vcd"; tt_test\'s summary also names the copy it keeps in the run directory, reports/tb.vcd.',
     }),
   ),
   signals: Type.Optional(

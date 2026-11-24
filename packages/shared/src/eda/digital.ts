@@ -974,10 +974,13 @@ async function runTests(
     const r = parseJunit(readFileSync(resultsPath, "utf8"));
     const waveform = ["tb.fst", "tb.vcd"].find((f) => existsSync(join(testDir, f)));
     // A VCD asked for is kept with the run: the next run overwrites test/tb.fst, and comparing an
-    // RTL dump with a gate-level one needs both.
+    // RTL dump with a gate-level one needs both. The template's testbench names its dump tb.fst
+    // whatever the format, so the kept copy is named for what it holds: tb.vcd.
     const keptWave =
       waveform && opts.waves === "vcd"
-        ? keepReports(ctx.root, ctx.run, testDir, [waveform]).get(waveform)
+        ? keepReports(ctx.root, ctx.run, testDir, [waveform], { [waveform]: "tb.vcd" }).get(
+            waveform,
+          )
         : undefined;
     summary = {
       ...summary,

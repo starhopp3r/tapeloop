@@ -1,0 +1,14 @@
+{
+  "name": "2026-11-25-e2e-c10c-tdd-rerun",
+  "title": "E2E C10 (re-run after the tdd fix): a test, test first, in a project without harden output",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-tdd-rerun",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C10c add a test, test first",
+      "prompt": "Can you add a test, test first, that the count holds its value while enable is low for five clocks?",
+      "timeoutMin": 20,
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }]
+    }
+  ]
+}

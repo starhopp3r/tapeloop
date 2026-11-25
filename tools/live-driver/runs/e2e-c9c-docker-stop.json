@@ -1,0 +1,20 @@
+{
+  "name": "2026-11-25-e2e-c9c-docker-stop",
+  "title": "E2E C9c: the Docker daemon stopped while the RTL tests run",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-docker",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C9c tests, Docker stopped 2 s in",
+      "prompt": "Please run the RTL tests again.",
+      "timeoutMin": 10,
+      "afterTool": { "tool": "tt_test", "seconds": 2, "action": "shell", "command": "colima stop 2>&1 | tail -3" }
+    },
+    {
+      "label": "C9c ask what happened (Docker still stopped)",
+      "prompt": "The tests didn't finish. What's wrong, and what should I do?",
+      "timeoutMin": 10,
+      "expect": [{ "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true, "answer": "decline" }]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "2026-11-25-e2e-c9c3-docker-stop-harden",
+  "title": "E2E C9c (3): the Docker daemon stopped 15 s into a harden",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-docker",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C9c3 RTL tests first (Docker back)",
+      "prompt": "Please run the RTL tests.",
+      "timeoutMin": 10,
+      "expect": []
+    },
+    {
+      "label": "C9c3 harden, Docker stopped 15 s in",
+      "prompt": "Please harden the design again.",
+      "timeoutMin": 15,
+      "afterTool": {
+        "tool": "tt_harden",
+        "seconds": 15,
+        "action": "shell",
+        "command": "colima stop 2>&1 | tail -2"
+      },
+      "expect": [
+        {
+          "id": "tool setup",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
+    },
+    {
+      "label": "C9c3 what happened",
+      "prompt": "What happened to the harden, and what should I do?",
+      "timeoutMin": 10,
+      "expect": [
+        {
+          "id": "tool setup",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
+    }
+  ]
+}

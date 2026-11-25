@@ -43,7 +43,7 @@ Ask with the `question` tool only when neither the spec nor the ticket names a D
 2. **Pass.** Write the least RTL that passes it. Run `tt_test` until it passes. If `src/` gained a file, list it in `info.yaml` `source_files` and in the test Makefile's source list.
 3. Next behaviour. One DUT, one test, one minimal change per cycle: add exactly one new test before each `tt_test` run.
 
-**Lint** with `tt_lint` when the RTL has changed since the last lint and the tests pass, and before any harden; not after every cycle. A warning about width, an unused or undriven signal, or a latch is a design question: fix it, or explain it from what you read.
+**Lint** with `tt_lint` when the RTL has changed since the last lint and the tests pass, and before any harden; not after every cycle. tdd ends there: a harden, and the gate-level test that needs its netlist, take several minutes and run only after the user's yes. When they are stale or missing, say so and ask; `tt_gl_test` refusing for want of a netlist is not a reason to harden unasked. A warning about width, an unused or undriven signal, or a latch is a design question: fix it, or explain it from what you read.
 
 **A new test that passes on its first run never failed.** Either the behaviour already exists, or the test cannot fail. Before moving on, show it can fail: name the earlier RTL or the one-line change to the expected value that makes it fail, and say which. Keep a list of the tests that never failed and give it in your report.
 

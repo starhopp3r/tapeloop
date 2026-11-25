@@ -124,9 +124,11 @@ export async function step(
 
 /** A command as the user would type it in the project: paths shortened, python named as such. */
 export function displayCommand(ctx: ToolContext, argv: readonly string[], cwd?: string): string {
+  // A container command line keeps its paths: `-w` and the command inside need them absolute.
+  const container = argv[0] === "docker";
   const shown = argv.map((a, i) => {
     if (i === 0 && a === ctx.env.python) return "python";
-    if (a.startsWith(`${ctx.root}/`)) return a.slice(ctx.root.length + 1);
+    if (!container && a.startsWith(`${ctx.root}/`)) return a.slice(ctx.root.length + 1);
     return a;
   });
   const cmd = shellQuote(shown);

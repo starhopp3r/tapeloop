@@ -506,6 +506,9 @@ describe("tt_analog_sim", () => {
     ).toEqual(["ngspice", "-b"]);
     expect(r.passed).toBe(true);
     expect(r.summary.runner).toBe("container tapeloop-analog:abc");
+    // The command shown keeps the container's paths absolute, so it can be run again as shown.
+    expect(r.command).toContain(`-w ${join(root, "sim")}`);
+    expect(r.command).toContain(join(root, "sim", "rc.spice"));
   });
 
   it("gives ngspice the PDK's spinit unless the testbench directory has a .spiceinit", async () => {

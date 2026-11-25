@@ -1,0 +1,14 @@
+{
+  "name": "2026-11-25-e2e-ihp-d7-rerun",
+  "title": "E2E re-test of D7 on ihp (cocotb 2.0.1): one named test",
+  "project": "~/tapeloop-live/e2e-2026-11-25/ihp-counter",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "D7 one named RTL test",
+      "prompt": "Please run only the RTL test test_disable_and_hold.",
+      "timeoutMin": 5,
+      "expect": []
+    }
+  ]
+}

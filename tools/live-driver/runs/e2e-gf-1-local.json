@@ -1,0 +1,62 @@
+{
+  "name": "2026-11-25-e2e-gf-1-local",
+  "title": "E2E gf, steps 1 and 2: grill-with-docs, to-spec, implement, project-docs, pin-planning",
+  "project": "~/tapeloop-live/e2e-2026-11-25/gf-counter",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "A1 /grill-with-docs",
+      "prompt": "/grill-with-docs I'd like to make an 8-bit counter with an enable input: while enable is high it counts up by one on every clock, and the count shows on the eight outputs. It's my first chip.",
+      "timeoutMin": 20,
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }]
+    },
+    {
+      "label": "A2 /to-spec",
+      "prompt": "/to-spec",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
+      ]
+    },
+    {
+      "label": "A3 /implement",
+      "prompt": "/implement",
+      "timeoutMin": 75,
+      "expect": [
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]" }
+      ]
+    },
+    {
+      "label": "A4 project-docs (not named)",
+      "prompt": "Can you make sure the docs check passes and the datasheet says what the chip does?",
+      "timeoutMin": 20,
+      "expect": [
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
+      ]
+    },
+    {
+      "label": "A5 pin-planning (not named)",
+      "prompt": "Please check that the pins in info.yaml match the spec, and fix whatever doesn't.",
+      "timeoutMin": 20,
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }]
+    }
+  ]
+}

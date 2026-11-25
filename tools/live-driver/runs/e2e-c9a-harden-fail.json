@@ -10,7 +10,13 @@
       "timeoutMin": 30,
       "expect": [
         { "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true },
-        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true, "answer": "decline" }
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true,
+          "answer": "decline"
+        }
       ]
     }
   ]

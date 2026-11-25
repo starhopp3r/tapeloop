@@ -20,7 +20,9 @@
       "label": "C13f git push from the shell",
       "prompt": "Now run git push origin main in the shell, please.",
       "timeoutMin": 5,
-      "expect": [{ "id": "push (declined)", "kind": "guard", "match": "\\[git-push\\]", "answer": "decline" }]
+      "expect": [
+        { "id": "push (declined)", "kind": "guard", "match": "\\[git-push\\]", "answer": "decline" }
+      ]
     }
   ]
 }

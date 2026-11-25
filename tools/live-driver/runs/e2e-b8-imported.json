@@ -9,7 +9,12 @@
       "prompt": "I brought my divider project over from another machine. Can you run its simulation and tell me if it passes?",
       "timeoutMin": 20,
       "expect": [
-        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true }
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
       ]
     },
     {
@@ -17,7 +22,12 @@
       "prompt": "OK. Add just what's needed for that: the output should be between 0.88 and 0.92 V. Don't write the rest of a spec. Then run it again.",
       "timeoutMin": 20,
       "expect": [
-        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
         { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
       ]
     }

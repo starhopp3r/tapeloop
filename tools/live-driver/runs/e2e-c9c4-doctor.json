@@ -8,7 +8,13 @@
       "label": "C9c4 /doctor",
       "prompt": "/doctor",
       "timeoutMin": 10,
-      "expect": [{ "id": "switch to the colima context", "kind": "confirm", "match": "docker context use colima" }]
+      "expect": [
+        {
+          "id": "switch to the colima context",
+          "kind": "confirm",
+          "match": "docker context use colima"
+        }
+      ]
     },
     {
       "label": "C9c4 gate-level test again",

@@ -794,4 +794,26 @@ describe("test selection and the pinned cocotb (ADR 0004, Amendments)", () => {
       /Test selection did not work: cocotb also ran test_project, which were not named\. This cocotb version does not honour COCOTB_TESTCASE/,
     );
   });
+
+  it("passes a narrowed run whose cocotb lists the tests it left out as skipped (cocotb 2.0.1)", async () => {
+    // The 2026-11-25 end-to-end test on the ihp template (cocotb 2.0.1): the log ran only the named
+    // test, results.xml also listed the others with <skipped />, and TapeLoop said selection failed.
+    const p = project();
+    const xml = [
+      '<testsuites name="results"><testsuite name="all" package="all">',
+      '<testcase name="test_a" classname="test" time="0"><skipped /></testcase>',
+      '<testcase name="test_b" classname="test" time="0.01" sim_time_ns="120.0"></testcase>',
+      "</testsuite></testsuites>",
+    ].join("\n");
+    const { exec } = fakeExec((spec) => {
+      writeFileSync(join(spec.cwd, "results.xml"), xml);
+      return { code: 0 };
+    });
+    const r = await rtlTest(p.ctx(exec), { tests: ["test_b"] });
+    expect(r.summary.problems).toEqual([]);
+    expect(r.passed).toBe(true);
+    // A test that was neither run nor listed is still reported.
+    const missing = await rtlTest(p.ctx(exec), { tests: ["test_c"] });
+    expect(missing.headline).toMatch(/No test named test_c ran\./);
+  });
 });

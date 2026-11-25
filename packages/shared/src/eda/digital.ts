@@ -1009,9 +1009,12 @@ async function runTests(
     if (only) {
       // A cocotb that stops honouring COCOTB_TESTCASE runs every test: say so rather than pass a
       // run the user did not ask for, or a subset of it.
-      const ran = r.cases.map((c) => c.name);
+      // cocotb 2.0.1 (the ihp template's pin) lists the tests the filter left out as skipped;
+      // 2.1.0 leaves them out. A listed, skipped test did not run (2026-11-25 end-to-end test).
+      const listed = r.cases.map((c) => c.name);
+      const ran = r.cases.filter((c) => c.status !== "skipped").map((c) => c.name);
       const unnamed = ran.filter((n) => !only.includes(n));
-      const missing = only.filter((n) => !ran.includes(n));
+      const missing = only.filter((n) => !listed.includes(n));
       if (unnamed.length > 0) {
         problems.unshift({
           message: `Test selection did not work: cocotb also ran ${unnamed.join(", ")}, which were not named. This cocotb version does not honour COCOTB_TESTCASE (verified for ${COCOTB_TESTCASE_VERIFIED.join(" and ")}); run without tests (ADR 0004, Amendments).`,

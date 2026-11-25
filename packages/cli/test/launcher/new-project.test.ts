@@ -48,8 +48,10 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     expect(choose.title).toBe("Choose a Tiny Tapeout template");
     const options = choose.options as string[];
     expect(options.map((o) => o.split(":")[0])).toEqual(["ihp", "sky", "sky-analog", "gf"]);
+    // The ihp template's shuttle is not open yet; it is offered all the same.
+    expect(options[0]).toContain("shuttle ttihp27a not open yet (March 2027)");
     expect(options[2]).toMatch(
-      /^sky-analog: SkyWater 130, analog and mixed signal \(PDK sky130A, analog\)\. /,
+      /^sky-analog: SkyWater 130, analog and mixed signal \(PDK sky130A, analog; shuttle ttsky26d (open until \d{4}-\d{2}-\d{2}|closed|not open yet \([^)]*\)|not listed)\)\. /,
     );
     // The empty value above matched no option, which the wizard treats as cancel.
     const cancelled = await answer("notify", {});

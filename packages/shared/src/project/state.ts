@@ -13,6 +13,7 @@
  *   "stale" once an input or an `after` stage has changed;
  * - "submit" is never passed: TapeLoop reports readiness and the user submits on the website.
  */
+
 import {
   closeSync,
   existsSync,
@@ -23,6 +24,7 @@ import {
   writeSync,
 } from "node:fs";
 import { join } from "node:path";
+import { describeShuttle, shuttleOpen } from "../shuttle.js";
 import type { Template, TemplateStage } from "../templates.js";
 import { type CheckResult, runCheck } from "./checks.js";
 import type { ProjectIdentity } from "./detect.js";
@@ -149,6 +151,11 @@ export interface Readiness {
   ready: boolean;
   blockers: Blocker[];
   url: string;
+  /**
+   * The template's shuttle, as data/versions.json records it (checked on tinytapeout.com/chips).
+   * Readiness never waits for it, but says plainly when no shuttle is open.
+   */
+  shuttle?: { id: string; open: boolean; text: string };
 }
 
 export interface ProjectStatus {
@@ -495,9 +502,27 @@ export function projectStatus(
             message: s.action ? `${message}: ${s.action}` : message,
           };
         });
-      readiness = { ready: blockers.length === 0, blockers, url: stage.url as string };
+      const shuttleStatus = template.pin.shuttleStatus;
+      readiness = {
+        ready: blockers.length === 0,
+        blockers,
+        url: stage.url as string,
+        ...(shuttleStatus
+          ? {
+              shuttle: {
+                id: template.pin.shuttle,
+                open: shuttleOpen(shuttleStatus),
+                text: describeShuttle(template.pin.shuttle, shuttleStatus),
+              },
+            }
+          : {}),
+      };
       view.reasons =
-        blockers.length === 0 ? ["Ready. Submit on the website; TapeLoop does not."] : [];
+        blockers.length === 0
+          ? readiness.shuttle && !readiness.shuttle.open
+            ? [`Ready, but no shuttle is open for this template: ${readiness.shuttle.text}.`]
+            : ["Ready. Submit on the website; TapeLoop does not."]
+          : [];
       stages.push(view);
       continue;
     }

@@ -58,9 +58,13 @@ function stageDetail(stage: StageView, status: ProjectStatus): string {
   if (stage.mode === "submit") {
     const r = status.readiness;
     if (!r) return "";
-    return r.ready
-      ? `ready: submit at ${r.url} (TapeLoop does not submit)`
-      : `blocked by ${r.blockers.map((b) => b.stage).join(", ")}`;
+    const closed =
+      r.shuttle && !r.shuttle.open ? `no shuttle is open for this template (${r.shuttle.id})` : "";
+    if (r.ready)
+      return closed
+        ? `ready, but ${closed}: nothing can be submitted until one opens`
+        : `ready: submit at ${r.url} (TapeLoop does not submit)`;
+    return `blocked by ${r.blockers.map((b) => b.stage).join(", ")}${closed ? `; ${closed}` : ""}`;
   }
   const detail = designDetail(stage);
   if (stage.status === "passed") return detail;
@@ -118,6 +122,7 @@ export function formatProjectStatus(status: ProjectStatus): string {
       ? `Identity: .tapeloop/project.json (created by TapeLoop from ${identity.manifest?.createdFrom.commit.slice(0, 12)})`
       : "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
   );
+  if (status.readiness?.shuttle) lines.push(clip(`Shuttle: ${status.readiness.shuttle.text}`));
   for (const note of [...identity.notes, ...status.notes]) lines.push(clip(`Note: ${note}`));
   if (!t) return lines.join("\n");
 

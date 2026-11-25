@@ -106,12 +106,14 @@ describe("tt_status in the core extension", () => {
       .get("tt_status")
       ?.execute("1", {}, undefined, undefined, printCtx(join(dir, "src")));
     const text = r?.content[0]?.text ?? "";
-    expect(text.split("\n").slice(0, 3)).toEqual([
+    const lines = text.split("\n");
+    expect(lines[2]).toMatch(/^Shuttle: ttgf26c /);
+    expect([...lines.slice(0, 2), lines[3]]).toEqual([
       "(untitled) (tt_um_example, 1x1 tiles), gf template (digital), PDK gf180mcuD, shuttle ttgf26c",
       "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
       "Stages:",
     ]);
-    expect(text.split("\n")).toHaveLength(3 + 10);
+    expect(text.split("\n")).toHaveLength(4 + 10);
     expect(r?.details).toMatchObject({ root: dir, template: "gf", pdk: "gf180mcuD", ready: false });
     expect(r?.details.stages.map((s) => s.id)).toEqual([
       "info",
@@ -212,7 +214,9 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
 
     const model = projectModel(createEventBus(), { templates: [template] });
     const text = model.summary(join(work, "adder"));
-    expect(text.split("\n")).toEqual([
+    const all = text.split("\n");
+    expect(all[2]).toMatch(/^Shuttle: ttsky26d /);
+    expect(all.filter((_, i) => i !== 2)).toEqual([
       '"Adder" (tt_um_octo_adder, 1x2 tiles), sky template (digital), PDK sky130A, shuttle ttsky26d',
       `Identity: .tapeloop/project.json (created by TapeLoop from ${template.pin.commit.slice(0, 12)})`,
       "Stages:",

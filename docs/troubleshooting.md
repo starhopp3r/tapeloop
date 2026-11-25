@@ -12,6 +12,8 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **`tapeloop update` refuses.** By design: TapeLoop pins its Pi version and ships Pi updates in its own releases, and Pi's self-update would replace TapeLoop with Pi. Update TapeLoop with the package manager you installed it with (`npm install -g tapeloop`). `tapeloop update --extensions`, `update <source>` and `update --models` still reach Pi.
 
+**Which extensions and skills loaded?** TapeLoop does not show Pi's startup listing (`[Context]`, `[Skills]`, `[Extensions]` and the rest). Type `/tapeloop` for the pack version, the extensions that registered a command or tool, and the number of skills; `/tapeloop skills` lists them by name. Problems always show at startup either way: a skill, prompt, extension or theme that fails to load or has a warning gets its own `[Skill warnings]`, `[Extension issues]` or similar block. For the full listing while debugging, set `{ "ui": { "startupListing": true } }` in `~/.tapeloop/tapeloop.json`, start with `tapeloop --verbose`, or set Pi's `quietStartup` yourself (`/settings`); a `quietStartup` you set always wins.
+
 **Strange colours or box characters in your terminal.** `NO_COLOR=1` turns TapeLoop's colours off and `TAPELOOP_ASCII=1` draws everything in ASCII. The UI has been checked in a terminal emulator at 60 columns but not yet confirmed in Terminal.app, iTerm2 or Ghostty ([terminal-checklist.md](terminal-checklist.md)); please report what you see.
 
 ## Docker

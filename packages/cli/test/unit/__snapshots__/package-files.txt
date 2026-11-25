@@ -30,6 +30,7 @@ node_modules/@tapeloop/pack/extensions/ci/index.ts
 node_modules/@tapeloop/pack/extensions/ci/ship.ts
 node_modules/@tapeloop/pack/extensions/ci/tools.ts
 node_modules/@tapeloop/pack/extensions/core/index.ts
+node_modules/@tapeloop/pack/extensions/core/loaded.ts
 node_modules/@tapeloop/pack/extensions/core/new-project.ts
 node_modules/@tapeloop/pack/extensions/core/project.ts
 node_modules/@tapeloop/pack/extensions/core/tt-status.ts

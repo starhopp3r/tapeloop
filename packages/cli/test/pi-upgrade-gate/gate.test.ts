@@ -1,9 +1,9 @@
 // pi-upgrade-gate: must pass before any Pi version bump (docs/adr/0001-pi-wrapper.md, Consequences).
 // Run alone with `npm run test:pi-upgrade-gate`.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   FAUX_ARGS,
   listFiles,
@@ -24,6 +24,10 @@ interface Pins {
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 const pins = readJson<Pins>(join(REPO_ROOT, "data/versions.json"));
 const PI = pins.pi.package;
+/** The pack's skills: one directory with a SKILL.md each. */
+const PACK_SKILLS = readdirSync(join(PACK_ROOT, "skills")).filter((d) =>
+  existsSync(join(PACK_ROOT, "skills", d, "SKILL.md")),
+).length;
 
 describe("pi-upgrade-gate", () => {
   describe("pins", () => {
@@ -136,6 +140,7 @@ describe("pi-upgrade-gate", () => {
       expect(r.code, r.stderr).toBe(0);
       // Pi sends extension output to stderr outside the TUI.
       expect(r.stderr).toMatch(/^TapeLoop pack \S+$/m);
+      expect(r.stderr).toMatch(/^Extensions: agents, ci, core, eda, guard, ui$/m);
       const answer = await runLauncher(sb, [...FAUX_ARGS, "-p", "hello"]);
       expect(answer.code, answer.stderr).toBe(0);
       expect(answer.stdout).toContain("pong from faux model");
@@ -181,10 +186,12 @@ describe("pi-upgrade-gate", () => {
       const tui = new PtySession(sb);
       try {
         await tui.waitForText("Chip design harness for Tiny Tapeout");
-        await tui.waitForText("ci, core, eda");
-        expect(tui.text()).toMatch(/ci, core, eda, faux-model\.ts, guard, ui/);
         await tui.command("/tapeloop");
         await tui.waitForText("TapeLoop pack ");
+        // The pack's extensions loaded; Pi's startup listing is hidden (ADR 0006, Amendments).
+        await tui.waitForText("Extensions: agents, ci, core, eda, guard, ui");
+        await tui.waitForText(`Skills: ${PACK_SKILLS} (/tapeloop skills lists them)`);
+        expect(tui.text()).not.toMatch(/\[(Context|Skills|Prompts|Extensions)\]/);
         expect(tui.titles().length).toBeGreaterThan(0);
         for (const title of tui.titles()) expect(title).not.toMatch(/\bpi\b|π/);
       } finally {
@@ -255,6 +262,66 @@ describe("pi-upgrade-gate", () => {
     it("nothing is written to ~/.pi (runs last)", () => {
       expect(snapshotTree(sb.piDir)).toEqual(piBefore);
       expect(existsSync(join(sb.home, ".pi/agent/sessions"))).toBe(false);
+    });
+  });
+
+  // TapeLoop makes Pi's quietStartup "header" its default without writing a setting (launch.ts,
+  // ADR 0006 Amendments). These rest on Pi's SettingsManager.getQuietStartup and its startup
+  // listing, so they belong to the gate.
+  describe("startup listing", () => {
+    const LISTING = /\[(Context|Skills|Prompts|Extensions)\]/;
+    let sb: Sandbox;
+    beforeEach(() => {
+      sb = makeSandbox();
+    });
+    afterEach(() => sb.cleanup());
+
+    const startup = async (wait: string): Promise<string> => {
+      const tui = new PtySession(sb);
+      try {
+        await tui.waitForText("Chip design harness for Tiny Tapeout");
+        await tui.waitForText(wait);
+        await new Promise((r) => setTimeout(r, 500));
+        return tui.text();
+      } finally {
+        await tui.quit();
+      }
+    };
+    const writeFile = (path: string, text: string) => {
+      mkdirSync(join(path, ".."), { recursive: true });
+      writeFileSync(path, text);
+    };
+
+    it("is hidden by default, and no Pi setting is written", async () => {
+      const text = await startup("no project");
+      expect(text).not.toMatch(LISTING);
+      expect(text).toContain("████████╗");
+      const settings = join(sb.home, ".tapeloop/agent/settings.json");
+      if (existsSync(settings))
+        expect(readFileSync(settings, "utf8")).not.toContain("quietStartup");
+    });
+
+    it("shows when the user's Pi settings set quietStartup to false", async () => {
+      writeFile(join(sb.home, ".tapeloop/agent/settings.json"), '{ "quietStartup": false }\n');
+      const text = await startup("[Extensions]");
+      expect(text).toMatch(/\[Skills\]/);
+      expect(text).toMatch(/ci, core, eda, faux-model\.ts, guard, ui/);
+    });
+
+    it("shows when ui.startupListing is on in tapeloop.json", async () => {
+      writeFile(join(sb.home, ".tapeloop/tapeloop.json"), '{ "ui": { "startupListing": true } }\n');
+      const text = await startup("[Extensions]");
+      expect(text).toMatch(/\[Skills\]/);
+    });
+
+    it("still shows a broken skill's warning when hidden", async () => {
+      writeFile(
+        join(sb.home, ".tapeloop/agent/skills/broken-skill/SKILL.md"),
+        "---\nname: broken-skill\ndescription: [unclosed\n---\n\nBody.\n",
+      );
+      const text = await startup("[Skill warnings]");
+      expect(text).toContain("broken-skill");
+      expect(text).not.toMatch(LISTING);
     });
   });
 

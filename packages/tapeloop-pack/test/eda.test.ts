@@ -323,7 +323,8 @@ describe("tt_harden through the extension", () => {
   });
 
   it("a gate-level run with no netlist is void: the previous gl-test result stands", async () => {
-    const { f, root, deps } = setup();
+    // A simulator is given, so the test does not depend on this machine's (CI has none).
+    const { f, root, deps } = setup("sky", { simulator: { mode: "local" } });
     deps.model.recordStage(root, "gl-test", "ci", {
       passed: true,
       summary: "gl_test passed in CI",

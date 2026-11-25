@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { Corners } from "./caps.ts";
 
 export interface UiSettings {
   /**
@@ -12,9 +13,14 @@ export interface UiSettings {
    * act as standard function keys.)
    */
   dashboardKey: string;
+  /**
+   * Box corners: "round" (the default) or "square", for terminal fonts that draw rounded corners
+   * badly. The ASCII glyph set always uses "+".
+   */
+  corners: Corners;
 }
 
-export const DEFAULT_UI_SETTINGS: UiSettings = { dashboardKey: "f2" };
+export const DEFAULT_UI_SETTINGS: UiSettings = { dashboardKey: "f2", corners: "round" };
 
 /** A key in Pi's syntax: optional modifiers, then one key name. */
 const KEY =
@@ -43,5 +49,6 @@ export function readUiSettings(path: string = settingsPath()): UiSettings {
       typeof ui.dashboardKey === "string" && (ui.dashboardKey === "" || KEY.test(ui.dashboardKey))
         ? ui.dashboardKey
         : DEFAULT_UI_SETTINGS.dashboardKey,
+    corners: ui.corners === "square" ? "square" : DEFAULT_UI_SETTINGS.corners,
   };
 }

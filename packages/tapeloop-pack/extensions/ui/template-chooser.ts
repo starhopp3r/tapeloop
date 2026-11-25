@@ -3,6 +3,9 @@
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { shuttleBadge, shuttleOpen, type Template } from "@tapeloop/shared";
+import { box, type Frame, frameChars, MIN_BOX_WIDTH } from "./box.ts";
+import { detectCaps } from "./caps.ts";
+import { readUiSettings } from "./settings.ts";
 
 /** The theme calls the chooser uses. Pi's Theme satisfies it. */
 export interface CardTheme {
@@ -26,21 +29,26 @@ function pad(text: string, width: number): string {
   return cut + " ".repeat(Math.max(0, width - visibleWidth(cut)));
 }
 
-/** One card: a rounded box with the label, PDK, kind and shuttle, the shuttle's status, and the one-line summary. */
+/** The chooser's frame: the terminal's glyph set and the `ui.corners` setting. */
+export function chooserFrame(): Frame {
+  return frameChars({ ...detectCaps(), corners: readUiSettings().corners });
+}
+
+/**
+ * One card: a box with the label, PDK, kind and shuttle, the shuttle's status, and the one-line
+ * summary. A selected card has its whole border, corners included, in the accent colour and its
+ * title in bold; its shape is the same.
+ */
 export function renderCard(
   t: Template,
   index: number,
   selected: boolean,
   width: number,
   theme: CardTheme,
+  frame: Frame = chooserFrame(),
 ): string[] {
-  const edge = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
+  const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
-  // The mock's card: "╭ title ───╮", the title in the accent colour, bold when selected.
-  const heading = `${index + 1}  ${t.label} `;
-  const headingText = truncateToWidth(heading, Math.max(1, width - 4), "…");
-  const title = theme.fg("accent", headingText);
-  const top = `${edge("╭ ")}${selected ? theme.bold(title) : title}${edge(`${"─".repeat(Math.max(0, width - 3 - visibleWidth(headingText)))}╮`)}`;
   const facts = `PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`;
   // Whether the shuttle is open, as recorded with its date: never a reason to refuse the template.
   const status = t.pin.shuttleStatus;
@@ -51,11 +59,14 @@ export function renderCard(
     open ? theme.fg("muted", pad(shuttleLine, inner)) : theme.fg("text", pad(shuttleLine, inner)),
     ...wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)),
   ];
-  return [
-    top,
-    ...body.map((line) => `${edge("│")} ${line} ${edge("│")}`),
-    edge(`╰${"─".repeat(Math.max(0, width - 2))}╯`),
-  ];
+  return box({
+    frame,
+    width: Math.max(MIN_BOX_WIDTH, width),
+    title: `${index + 1}  ${t.label}`,
+    rows: body,
+    border,
+    titleStyle: (s) => (selected ? theme.bold(theme.fg("accent", s)) : theme.fg("accent", s)),
+  });
 }
 
 /** The whole chooser at a given width. Every line fits within width. */
@@ -64,6 +75,7 @@ export function renderChooser(
   selected: number,
   width: number,
   theme: CardTheme,
+  frame: Frame = chooserFrame(),
 ): string[] {
   if (width < 24) {
     // Too narrow for boxes: a plain numbered list.
@@ -76,7 +88,7 @@ export function renderChooser(
   }
   const lines = [truncateToWidth(theme.bold(theme.fg("accent", CHOOSER_TITLE)), width, "…"), ""];
   templates.forEach((t, i) => {
-    lines.push(...renderCard(t, i, i === selected, width, theme));
+    lines.push(...renderCard(t, i, i === selected, width, theme, frame));
   });
   lines.push(truncateToWidth(theme.fg("dim", CHOOSER_HINT), width, "…"));
   return lines;
@@ -89,6 +101,7 @@ export function createTemplateChooser(
   keys: CardKeys,
   done: (choice: Template | undefined) => void,
   requestRender: () => void,
+  frame: Frame = chooserFrame(),
 ) {
   let selected = 0;
   let cache: { width: number; lines: string[] } | undefined;
@@ -100,7 +113,7 @@ export function createTemplateChooser(
   return {
     render(width: number): string[] {
       if (cache?.width !== width)
-        cache = { width, lines: renderChooser(templates, selected, width, theme) };
+        cache = { width, lines: renderChooser(templates, selected, width, theme, frame) };
       return cache.lines;
     },
     handleInput(data: string): void {

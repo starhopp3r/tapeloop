@@ -1,21 +1,21 @@
-=== outside · 50 columns · dark/truecolor=c963ff0ddd03 dark/256=749130e667c0 light/truecolor=d0fb28f321e1 light/256=ab305288b166
-|╭ Dashboard ────────────────────────── esc close ╮
+=== outside · 50 columns · dark/truecolor=951090b9211d dark/256=72662c00b19a light/truecolor=aa614fbd4652 light/256=78ab9e139f66
+|╭─ Dashboard ──────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new… │
 |╰────────────────────────────────────────────────╯
-=== outside · 60 columns · dark/truecolor=d6b74ebecc11 dark/256=5ae49126939d light/truecolor=d3af1d39a3d2 light/256=11ca95609d9c
-|╭ Dashboard ──────────────────────────────────── esc close ╮
+=== outside · 60 columns · dark/truecolor=7c1e5a939f81 dark/256=aa2c499d50b5 light/truecolor=55c9ce63d766 light/256=d7592ad9bf98
+|╭─ Dashboard ────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.   │
 |╰──────────────────────────────────────────────────────────╯
-=== outside · 80 columns · dark/truecolor=5ae9ffac2a55 dark/256=403d011c5b9b light/truecolor=4544dcb3eed6 light/256=fe9380b1fd25
-|╭ Dashboard ──────────────────────────────────────────────────────── esc close ╮
+=== outside · 80 columns · dark/truecolor=a37eb3b64c92 dark/256=a12b83127719 light/truecolor=5402d2346e25 light/256=82ea13b1e03e
+|╭─ Dashboard ────────────────────────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== outside · 100 columns · dark/truecolor=77db17641d6d dark/256=e90d32ed4eda light/truecolor=3d7c686ca6f7 light/256=d531aac50960
-|╭ Dashboard ──────────────────────────────────────────────────────────────────────────── esc close ╮
+=== outside · 100 columns · dark/truecolor=358dbcfcc330 dark/256=3822c2ddd601 light/truecolor=50b7ba0a745d light/256=9e616ca6e3f4
+|╭─ Dashboard ────────────────────────────────────────────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 50 columns · dark/truecolor=8ea9a3a903d6 dark/256=d0a8816aa577 light/truecolor=fbc6aa018951 light/256=04afc3507153
-|╭ Dashboard · Bandgap reference ─────────────────╮
+=== fresh · 50 columns · dark/truecolor=5b0ffbfaf9f0 dark/256=28fd13750296 light/truecolor=9cf6d8e49e9f light/256=802bd886c009
+|╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout not run · post-layout not… │
@@ -55,8 +55,8 @@
 |│  ☐ The version of Magic you used matches the   │
 |│     PDK ("Make sure the version of Magic       │
 |╰────────────────────────────────────────────────╯
-=== fresh · 60 columns · dark/truecolor=ddd5dce8eb02 dark/256=4273ebc6ad50 light/truecolor=7cab1498190a light/256=5f7e210c1965
-|╭ Dashboard · Bandgap reference ───────────────────────────╮
+=== fresh · 60 columns · dark/truecolor=cca491f3b322 dark/256=0f816de2486f light/truecolor=80ad382f33c3 light/256=18b52c81d2b0
+|╭─ Dashboard · Bandgap reference ──────── 38/41 esc close ─╮
 |│ DRC      not run (tt_analog_drc)                         │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout not run · post-layout not run        │
@@ -96,8 +96,8 @@
 |│  ☐ Every ua pin you paid for is wired to your circuit,   │
 |│     and no other ua pin touches metal (precheck's Analog │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=03fb064fe865 dark/256=cc38f524c781 light/truecolor=7bed827f0660 light/256=08dd2fc04c56
-|╭ Dashboard · Bandgap reference ────────── ↑↓ stage · enter detail · esc close ╮
+=== fresh · 80 columns · dark/truecolor=16b05f8e42c7 dark/256=51d7650a305f light/truecolor=71a26d1c53d2 light/256=40d08f0fbd9c
+|╭─ Dashboard · Bandgap reference ──────── ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                             │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout not run · post-layout not run                            │
@@ -136,8 +136,8 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout          │
 |│     extraction (post-layout simulation).                                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=62ad69e482ed dark/256=3febfc662ccf light/truecolor=6090ddfd1b1f light/256=96e200329d54
-|╭ Dashboard · Bandgap reference ────────────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== fresh · 100 columns · dark/truecolor=b4d84a6e5e0f dark/256=fa6d994d9a19 light/truecolor=c13967e40a87 light/256=6725dfd17727
+|╭─ Dashboard · Bandgap reference ──────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                                                 │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout not run · post-layout not run                                                │
@@ -175,8 +175,8 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |│     simulation).                                                                                 │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== progress · 50 columns · dark/truecolor=0df57bc01550 dark/256=ce9bc75ce5ac light/truecolor=50d09e7fe087 light/256=fb9bd63f4a32
-|╭ Dashboard · Bandgap reference ─────────────────╮
+=== progress · 50 columns · dark/truecolor=6903495e9611 dark/256=3c1e69176f12 light/truecolor=f2d778511351 light/256=2e0b89372ac6
+|╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
@@ -216,8 +216,8 @@
 |│  ☐ The version of Magic you used matches the   │
 |│     PDK ("Make sure the version of Magic       │
 |╰────────────────────────────────────────────────╯
-=== progress · 60 columns · dark/truecolor=f74d7fdaf526 dark/256=8735dd003b14 light/truecolor=179babf9ea45 light/256=9651134a6b0d
-|╭ Dashboard · Bandgap reference ───────────────────────────╮
+=== progress · 60 columns · dark/truecolor=809432105123 dark/256=d7a6182522d3 light/truecolor=9e75c9def1e7 light/256=f9bb4352df24
+|╭─ Dashboard · Bandgap reference ──────── 38/41 esc close ─╮
 |│ DRC      not run (tt_analog_drc)                         │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
@@ -257,8 +257,8 @@
 |│  ☐ Every ua pin you paid for is wired to your circuit,   │
 |│     and no other ua pin touches metal (precheck's Analog │
 |╰──────────────────────────────────────────────────────────╯
-=== progress · 80 columns · dark/truecolor=8cc483c60bd3 dark/256=ef1db5d2bf83 light/truecolor=3784a3eb0746 light/256=0453db19be0a
-|╭ Dashboard · Bandgap reference ────────── ↑↓ stage · enter detail · esc close ╮
+=== progress · 80 columns · dark/truecolor=2c8f95254ec9 dark/256=de392107be8d light/truecolor=efacbcf02807 light/256=9f4ff5bab645
+|╭─ Dashboard · Bandgap reference ──────── ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                             │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
@@ -297,8 +297,8 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout          │
 |│     extraction (post-layout simulation).                                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== progress · 100 columns · dark/truecolor=ae0eba9abca4 dark/256=a2fd7d30d5a5 light/truecolor=e3869e9808dd light/256=e2b91f3905f4
-|╭ Dashboard · Bandgap reference ────────────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== progress · 100 columns · dark/truecolor=3f3950f68b55 dark/256=c00e186e6870 light/truecolor=410569f5097a light/256=453f1f430b9f
+|╭─ Dashboard · Bandgap reference ──────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                                                 │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
@@ -336,8 +336,8 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |│     simulation).                                                                                 │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== failed · 50 columns · dark/truecolor=36fa51da052a dark/256=f16f394c585c light/truecolor=4d6a2a69f7b7 light/256=34dd3dec4a83
-|╭ Dashboard · Bandgap reference ─────── esc back ╮
+=== failed · 50 columns · dark/truecolor=d3fe9fb158d3 dark/256=fffa62f15252 light/truecolor=95629b4bd240 light/256=271c82953a9b
+|╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      3 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
@@ -354,8 +354,8 @@
 |│          .tapeloop/runs/20261124T090300Z-anal… │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== failed · 60 columns · dark/truecolor=88903fe239db dark/256=1ac31e99bcf8 light/truecolor=9b3b9808b7de light/256=5786fe0427ee
-|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+=== failed · 60 columns · dark/truecolor=3ffc3c2adf78 dark/256=9b0ebf335f92 light/truecolor=5cfd832069f8 light/256=4eceeec8dfde
+|╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      3 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
@@ -372,8 +372,8 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-… │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== failed · 80 columns · dark/truecolor=8979f3636887 dark/256=27a2c6c38e36 light/truecolor=7d0a4b08c12a light/256=a1149e8e8d7f
-|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+=== failed · 80 columns · dark/truecolor=34ffbab77813 dark/256=3a78702353aa light/truecolor=19bac7f8fcc5 light/256=beaeaf8d9203
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      3 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
@@ -390,8 +390,8 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log        │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== failed · 100 columns · dark/truecolor=605b0a6dd731 dark/256=a91a0822dc21 light/truecolor=c7593e7acff6 light/256=a22d71aa180a
-|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+=== failed · 100 columns · dark/truecolor=95e6a477b4e4 dark/256=9b7097710faf light/truecolor=d2c5b3c7fad4 light/256=84167a0ab2b1
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      3 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
@@ -408,8 +408,8 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log                            │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== stale · 50 columns · dark/truecolor=c63534e0dbe7 dark/256=d9bad762bc48 light/truecolor=ceb4a5b7d4cb light/256=713009f68a2d
-|╭ Dashboard · Bandgap reference ─────── esc back ╮
+=== stale · 50 columns · dark/truecolor=7bf72f11337c dark/256=d88b69b2bd0b light/truecolor=630e30cfcd6f light/256=ca27eae4b0ba
+|╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      0 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
@@ -427,8 +427,8 @@
 |│          mag/tt_um_octocat_bandgap.mag changed │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== stale · 60 columns · dark/truecolor=93c6b085fafb dark/256=966956f439b4 light/truecolor=e0a6e72dabaf light/256=a17d26ce069b
-|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+=== stale · 60 columns · dark/truecolor=6fde35edaece dark/256=a59ed636b731 light/truecolor=3ab5eb24eef1 light/256=e548ea3127fc
+|╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
@@ -446,8 +446,8 @@
 |│          mag/tt_um_octocat_bandgap.mag changed           │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== stale · 80 columns · dark/truecolor=317b3ff20c08 dark/256=dbe7451f3eac light/truecolor=e302ebde7f2f light/256=09ff7fa5f615
-|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+=== stale · 80 columns · dark/truecolor=ea03d89485b9 dark/256=0249008959a5 light/truecolor=df07015d2073 light/256=2e9f6c9cab15
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
@@ -465,8 +465,8 @@
 |│          mag/tt_um_octocat_bandgap.mag changed                               │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== stale · 100 columns · dark/truecolor=1b98bfe93768 dark/256=bf9ff6cfcd7b light/truecolor=98ed03b8fb84 light/256=a5f5079bb5df
-|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+=== stale · 100 columns · dark/truecolor=2832768c3b0d dark/256=85a957b270f7 light/truecolor=98e48d287492 light/256=712dd6b1d7d8
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
@@ -484,8 +484,8 @@
 |│          mag/tt_um_octocat_bandgap.mag changed                                                   │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 50 columns · dark/truecolor=8d62df6e724d dark/256=81187e07f48e light/truecolor=163dfc8664aa light/256=83330ac2640d
-|╭ Dashboard · Bandgap reference ─────── esc back ╮
+=== disagreement · 50 columns · dark/truecolor=40fce923d9e4 dark/256=507b5a20bef5 light/truecolor=14556148277e light/256=475f9b5d7ba1
+|╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      0 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
@@ -506,8 +506,8 @@
 |│          precheck failed in CI: Magic DRC (3 … │
 |│          https://github.com/octocat/tt-demo/a… │
 |╰────────────────────────────────────────────────╯
-=== disagreement · 60 columns · dark/truecolor=f55c42319a91 dark/256=38d967fe73f7 light/truecolor=830a54f9a3e5 light/256=542c6eceac9a
-|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+=== disagreement · 60 columns · dark/truecolor=b04d8b0d9fdf dark/256=1ba615af31d3 light/truecolor=016c5524794d light/256=1fc4ded4af0f
+|╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
@@ -528,8 +528,8 @@
 |│          precheck failed in CI: Magic DRC (3 errors)     │
 |│          https://github.com/octocat/tt-demo/actions/run… │
 |╰──────────────────────────────────────────────────────────╯
-=== disagreement · 80 columns · dark/truecolor=85ed91bfaec7 dark/256=66887f523ca7 light/truecolor=cad09fb75e6b light/256=49455c216534
-|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+=== disagreement · 80 columns · dark/truecolor=ccb782d357e7 dark/256=b8b996447399 light/truecolor=66ecffd118d9 light/256=1df61ed768b8
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
@@ -549,8 +549,8 @@
 |│          precheck failed in CI: Magic DRC (3 errors)                         │
 |│          https://github.com/octocat/tt-demo/actions/runs/9105/job/105        │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 100 columns · dark/truecolor=314096a3b814 dark/256=ca509e11a9da light/truecolor=f005fa55df29 light/256=ea0c4bbde647
-|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+=== disagreement · 100 columns · dark/truecolor=abd50e1337f4 dark/256=5c7d7da40a7b light/truecolor=d98d57d38332 light/256=085eec05696b
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
@@ -570,8 +570,8 @@
 |│          precheck failed in CI: Magic DRC (3 errors)                                             │
 |│          https://github.com/octocat/tt-demo/actions/runs/9105/job/105                            │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 50 columns · dark/truecolor=628bb5c3104a dark/256=daeeca453eb0 light/truecolor=ba49799c28b3 light/256=4ac7c4783f1a
-|╭ Dashboard · Bandgap reference ─────────────────╮
+=== viewer-failure · 50 columns · dark/truecolor=13a18b6802a2 dark/256=7589576b1449 light/truecolor=f1b5f925edbd light/256=cd467a520ae6
+|╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ CI       drc ●  export ●  docs ●  check ●  vi… │
 |│ Ready    no · blocked by viewer (failed)       │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs… │
@@ -611,8 +611,8 @@
 |│          agent (tt_ci_recover) or run /ship;   │
 |│          it asks before running anything.      │
 |╰────────────────────────────────────────────────╯
-=== viewer-failure · 60 columns · dark/truecolor=09334290939c dark/256=3ecbce33add7 light/truecolor=3da26a46b756 light/256=8af8b057c5d1
-|╭ Dashboard · Bandgap reference ───────────────── esc back ╮
+=== viewer-failure · 60 columns · dark/truecolor=b367060f87b3 dark/256=e9736f6c8e7f light/truecolor=99158e3dd471 light/256=b4249e954e63
+|╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      netlists match                                  │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors      │
@@ -650,8 +650,8 @@
 |│          gds workflow. Ask the agent (tt_ci_recover) or  │
 |│          run /ship; it asks before running anything.     │
 |╰──────────────────────────────────────────────────────────╯
-=== viewer-failure · 80 columns · dark/truecolor=f484b2daeec9 dark/256=c9740fc3f542 light/truecolor=c51abcb50745 light/256=7ae567c8c7ac
-|╭ Dashboard · Bandgap reference ───────────────────────────────────── esc back ╮
+=== viewer-failure · 80 columns · dark/truecolor=f42803484864 dark/256=fc4102e48fe5 light/truecolor=2f95e8ac732c light/256=a7f17a3dd4e5
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      netlists match                                                      │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors                          │
@@ -686,8 +686,8 @@
 |│          the agent (tt_ci_recover) or run /ship; it asks before running      │
 |│          anything.                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 100 columns · dark/truecolor=9db850746535 dark/256=3a8bdcde1f4b light/truecolor=4f4803c2fc99 light/256=f371e86e2d0c
-|╭ Dashboard · Bandgap reference ───────────────────────────────────────────────────────── esc back ╮
+=== viewer-failure · 100 columns · dark/truecolor=d5a58c6c13b3 dark/256=da5559630721 light/truecolor=60762fccd7ea light/256=1edfe512b970
+|╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      netlists match                                                                          │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors                                              │
@@ -719,8 +719,8 @@
 |│ offer    TapeLoop can start a fresh run of the gds workflow. Ask the agent                       │
 |│          (tt_ci_recover) or run /ship; it asks before running anything.                          │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== ready · 50 columns · dark/truecolor=0794973e5969 dark/256=13fad50a56dd light/truecolor=4ed1f1db492a light/256=0b5081fe4f82
-|╭ Dashboard · Bandgap reference ─────────────────╮
+=== ready · 50 columns · dark/truecolor=6f30a659f275 dark/256=6832c8ef3120 light/truecolor=277b6e28440a light/256=694b7b111e7e
+|╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      0 errors                              │
 |│ LVS      netlists match                        │
 |│ Sim      pre-layout 0 errors · post-layout 0 … │
@@ -760,8 +760,8 @@
 |│  ☐ Your design tolerates the supply drop:      │
 |│     about 20 mA from the supply gives 0.1 V    │
 |╰────────────────────────────────────────────────╯
-=== ready · 60 columns · dark/truecolor=1e78015e38d6 dark/256=9664d9fdcee2 light/truecolor=b01ab2228547 light/256=07e097e8113b
-|╭ Dashboard · Bandgap reference ───────────────────────────╮
+=== ready · 60 columns · dark/truecolor=5681f3037e25 dark/256=25cc613e58b4 light/truecolor=a14055492f04 light/256=69f4b6d19926
+|╭─ Dashboard · Bandgap reference ──────── 38/44 esc close ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      netlists match                                  │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors      │
@@ -801,8 +801,8 @@
 |│     network.                                             │
 |│  ☐ The version of Magic you used matches the PDK ("Make  │
 |╰──────────────────────────────────────────────────────────╯
-=== ready · 80 columns · dark/truecolor=f2bc5b6a75cd dark/256=f52e8d7dbe88 light/truecolor=a841a77049a6 light/256=d0bb222c7b9e
-|╭ Dashboard · Bandgap reference ───  38/40 ↑↓ stage · enter detail · esc close ╮
+=== ready · 80 columns · dark/truecolor=26de1f29d0fe dark/256=80e8b041ffe2 light/truecolor=37895dc9c120 light/256=c13ba0c16c98
+|╭─ Dashboard · Bandgap reference ── 38/40 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      netlists match                                                      │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors                          │
@@ -842,8 +842,8 @@
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
 |│     touches metal (precheck's Analog pin check verifies this in CI).         │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== ready · 100 columns · dark/truecolor=6cecdf2fbcd7 dark/256=e606946800f5 light/truecolor=1efcfb6f0d6b light/256=d22d6e53c160
-|╭ Dashboard · Bandgap reference ───────────────────────  38/39 ↑↓ stage · enter detail · esc close ╮
+=== ready · 100 columns · dark/truecolor=e67ac36cbb7b dark/256=be3c4bf438d6 light/truecolor=34d263468d25 light/256=fa6e8bc20155
+|╭─ Dashboard · Bandgap reference ────────────────────── 38/39 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      netlists match                                                                          │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors                                              │

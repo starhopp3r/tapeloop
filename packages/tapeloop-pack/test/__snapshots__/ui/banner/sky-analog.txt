@@ -1,30 +1,30 @@
-=== outside · 50 columns · dark/truecolor=262b7b80c849 dark/256=287e1140c8e2 light/truecolor=b632aa57ec3c light/256=417c0a91167a
+=== outside · 50 columns · dark/truecolor=3a6db33207eb dark/256=74d05bb1bc46 light/truecolor=dc7fca275f1a light/256=61b1cc7c92dd
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ────────────────╮
+| ╭─ No Tiny Tapeout project here ───────────────╮
 | │ Start one from a template with /new-project. │
 | │ In a shell: tapeloop new <dir>               │
 | ╰──────────────────────────────────────────────╯
 |
 | /new-project  create a project
 | /doctor       check the tools
-=== outside · 60 columns · dark/truecolor=08bbfde32258 dark/256=788d44a3ef2c light/truecolor=77e199620091 light/256=ff2d41df8c8f
+=== outside · 60 columns · dark/truecolor=2099cf226814 dark/256=5996b2a3419f light/truecolor=f88e175b2628 light/256=c083c404630f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ──────────────────────────╮
+| ╭─ No Tiny Tapeout project here ─────────────────────────╮
 | │ Start one from a template with /new-project.           │
 | │ In a shell: tapeloop new <dir>                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project
 | /doctor       check the tools
-=== outside · 80 columns · dark/truecolor=e1be3914c13b dark/256=600fc6c64e43 light/truecolor=9b36af413f33 light/256=fa379ea63306
+=== outside · 80 columns · dark/truecolor=8d29dbc10630 dark/256=c1f74a6f32e4 light/truecolor=de6a29df0a4e light/256=ac826ea70479
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -33,13 +33,13 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ────────────────────────────────╮
+| ╭─ No Tiny Tapeout project here ───────────────────────────────╮
 | │ Start one from a template with /new-project.                 │
 | │ In a shell: tapeloop new <dir>                               │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== outside · 100 columns · dark/truecolor=e1be3914c13b dark/256=600fc6c64e43 light/truecolor=9b36af413f33 light/256=fa379ea63306
+=== outside · 100 columns · dark/truecolor=8d29dbc10630 dark/256=c1f74a6f32e4 light/truecolor=de6a29df0a4e light/256=ac826ea70479
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -48,19 +48,19 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ────────────────────────────────╮
+| ╭─ No Tiny Tapeout project here ───────────────────────────────╮
 | │ Start one from a template with /new-project.                 │
 | │ In a shell: tapeloop new <dir>                               │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== fresh · 50 columns · dark/truecolor=9c2d0844b032 dark/256=7951bb27937a light/truecolor=b47b550ef074 light/256=f262d35a7ff1
+=== fresh · 50 columns · dark/truecolor=d4e1e551365c dark/256=d09553cc3f00 light/truecolor=6e6eb3e239e1 light/256=d4702f610ec2
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                        │
 | │ 1 of 12 stages passed · next: Schematic      │
 | ╰──────────────────────────────────────────────╯
@@ -73,13 +73,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 60 columns · dark/truecolor=40e5eb37fcb1 dark/256=cd15a2a1da3d light/truecolor=cb2cb0ec4f08 light/256=55a68e892120
+=== fresh · 60 columns · dark/truecolor=c7370b7bed2c dark/256=cf4e454374c1 light/truecolor=9556f04f9d49 light/256=cb06b895d1a9
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ─────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                  │
 | │ 1 of 12 stages passed · next: Schematic                │
 | ╰────────────────────────────────────────────────────────╯
@@ -92,7 +92,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 80 columns · dark/truecolor=ff3569d75c36 dark/256=5f59e9a72443 light/truecolor=6151115657ce light/256=382c1c38197a
+=== fresh · 80 columns · dark/truecolor=ab278fbee4f7 dark/256=03f807cc67f8 light/truecolor=6298a54efccd light/256=50c2d77423e9
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -101,7 +101,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 1 of 12 stages passed · next: Schematic                      │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -110,7 +110,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== fresh · 100 columns · dark/truecolor=ff3569d75c36 dark/256=5f59e9a72443 light/truecolor=6151115657ce light/256=382c1c38197a
+=== fresh · 100 columns · dark/truecolor=ab278fbee4f7 dark/256=03f807cc67f8 light/truecolor=6298a54efccd light/256=50c2d77423e9
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -119,7 +119,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 1 of 12 stages passed · next: Schematic                      │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -128,13 +128,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 50 columns · dark/truecolor=b101ab1bf02b dark/256=978e0be0ed2a light/truecolor=770478d5cf88 light/256=bc5770f62833
+=== progress · 50 columns · dark/truecolor=9ba520902625 dark/256=9f6c5171e544 light/truecolor=a1ad40610395 light/256=d8da5aabea1a
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                        │
 | │ 5 of 12 stages passed · next: DRC (running)  │
 | ╰──────────────────────────────────────────────╯
@@ -147,13 +147,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 60 columns · dark/truecolor=0cdf7b12a74d dark/256=203ec64b3b91 light/truecolor=65b617f81b84 light/256=7382b1a2498d
+=== progress · 60 columns · dark/truecolor=78d38b29bfa2 dark/256=58ee62bd693b light/truecolor=dc4e920a8977 light/256=1dc336d7b736
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ─────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                  │
 | │ 5 of 12 stages passed · next: DRC (running)            │
 | ╰────────────────────────────────────────────────────────╯
@@ -166,7 +166,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 80 columns · dark/truecolor=6e5bb8b991cf dark/256=fc2a32976910 light/truecolor=1bbe4be2961c light/256=688d92aac5d9
+=== progress · 80 columns · dark/truecolor=b41d267b7706 dark/256=b44a0b76cdcf light/truecolor=1ce7777f04d8 light/256=a89ac541d73a
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -175,7 +175,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (running)                  │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -184,7 +184,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 100 columns · dark/truecolor=6e5bb8b991cf dark/256=fc2a32976910 light/truecolor=1bbe4be2961c light/256=688d92aac5d9
+=== progress · 100 columns · dark/truecolor=b41d267b7706 dark/256=b44a0b76cdcf light/truecolor=1ce7777f04d8 light/256=a89ac541d73a
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -193,7 +193,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (running)                  │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -202,13 +202,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 50 columns · dark/truecolor=a4914ebf7ae2 dark/256=8b09385d6886 light/truecolor=b7e83096a9c3 light/256=70ebf9fef203
+=== failed · 50 columns · dark/truecolor=2dbfec4f3624 dark/256=7406e7414456 light/truecolor=4cc973b9b16d light/256=8c4d80e7eec1
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                        │
 | │ 5 of 12 stages passed · next: DRC (failed)   │
 | ╰──────────────────────────────────────────────╯
@@ -221,13 +221,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 60 columns · dark/truecolor=03b18cca2be6 dark/256=7ef7fcf088ef light/truecolor=367d538e0cd0 light/256=c7a2cf2d8a78
+=== failed · 60 columns · dark/truecolor=135f40989f09 dark/256=f06138d078f2 light/truecolor=036346f86167 light/256=6cb45f6c6a26
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ─────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                  │
 | │ 5 of 12 stages passed · next: DRC (failed)             │
 | ╰────────────────────────────────────────────────────────╯
@@ -240,7 +240,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 80 columns · dark/truecolor=a97aba70b004 dark/256=2e1cf918e4ff light/truecolor=1613691344a1 light/256=43e0aabd9962
+=== failed · 80 columns · dark/truecolor=d303e19215c6 dark/256=597fb02e7aca light/truecolor=5db9ecbfdd19 light/256=47c40b144113
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -249,7 +249,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (failed)                   │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -258,7 +258,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 100 columns · dark/truecolor=a97aba70b004 dark/256=2e1cf918e4ff light/truecolor=1613691344a1 light/256=43e0aabd9962
+=== failed · 100 columns · dark/truecolor=d303e19215c6 dark/256=597fb02e7aca light/truecolor=5db9ecbfdd19 light/256=47c40b144113
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -267,7 +267,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (failed)                   │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -276,13 +276,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 50 columns · dark/truecolor=0072f5587937 dark/256=309172937c63 light/truecolor=0338bdd24ccf light/256=344d5c4ffe21
+=== stale · 50 columns · dark/truecolor=a0482a460b68 dark/256=afa030ec9161 light/truecolor=c092a4b08747 light/256=79948eeb68ff
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                        │
 | │ 5 of 12 stages passed · next: DRC (stale)    │
 | ╰──────────────────────────────────────────────╯
@@ -295,13 +295,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 60 columns · dark/truecolor=6d3abdfb9648 dark/256=201caf9217e9 light/truecolor=a97c68f27982 light/256=c801c5ed3e3e
+=== stale · 60 columns · dark/truecolor=b735ba25144f dark/256=b2d0867e4b0d light/truecolor=fc71dde27842 light/256=9991ad43dd40
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ─────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                  │
 | │ 5 of 12 stages passed · next: DRC (stale)              │
 | ╰────────────────────────────────────────────────────────╯
@@ -314,7 +314,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 80 columns · dark/truecolor=f948f20e2cfd dark/256=009e253811b6 light/truecolor=f2c01d175be4 light/256=dc99580ef4af
+=== stale · 80 columns · dark/truecolor=7c8155171a3d dark/256=d5583b4ecf19 light/truecolor=e3c4e568d72c light/256=027c30dccb14
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -323,7 +323,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (stale)                    │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -332,7 +332,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 100 columns · dark/truecolor=f948f20e2cfd dark/256=009e253811b6 light/truecolor=f2c01d175be4 light/256=dc99580ef4af
+=== stale · 100 columns · dark/truecolor=7c8155171a3d dark/256=d5583b4ecf19 light/truecolor=e3c4e568d72c light/256=027c30dccb14
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -341,7 +341,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (stale)                    │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -350,13 +350,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 50 columns · dark/truecolor=a4914ebf7ae2 dark/256=8b09385d6886 light/truecolor=b7e83096a9c3 light/256=70ebf9fef203
+=== disagreement · 50 columns · dark/truecolor=2dbfec4f3624 dark/256=7406e7414456 light/truecolor=4cc973b9b16d light/256=8c4d80e7eec1
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                        │
 | │ 5 of 12 stages passed · next: DRC (failed)   │
 | ╰──────────────────────────────────────────────╯
@@ -369,13 +369,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 60 columns · dark/truecolor=03b18cca2be6 dark/256=7ef7fcf088ef light/truecolor=367d538e0cd0 light/256=c7a2cf2d8a78
+=== disagreement · 60 columns · dark/truecolor=135f40989f09 dark/256=f06138d078f2 light/truecolor=036346f86167 light/256=6cb45f6c6a26
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ─────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                  │
 | │ 5 of 12 stages passed · next: DRC (failed)             │
 | ╰────────────────────────────────────────────────────────╯
@@ -388,7 +388,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 80 columns · dark/truecolor=a97aba70b004 dark/256=2e1cf918e4ff light/truecolor=1613691344a1 light/256=43e0aabd9962
+=== disagreement · 80 columns · dark/truecolor=d303e19215c6 dark/256=597fb02e7aca light/truecolor=5db9ecbfdd19 light/256=47c40b144113
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -397,7 +397,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (failed)                   │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -406,7 +406,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 100 columns · dark/truecolor=a97aba70b004 dark/256=2e1cf918e4ff light/truecolor=1613691344a1 light/256=43e0aabd9962
+=== disagreement · 100 columns · dark/truecolor=d303e19215c6 dark/256=597fb02e7aca light/truecolor=5db9ecbfdd19 light/256=47c40b144113
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -415,7 +415,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 5 of 12 stages passed · next: DRC (failed)                   │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -424,13 +424,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 50 columns · dark/truecolor=a5718e4d4fde dark/256=004c41fc0e6f light/truecolor=e1887b1c470f light/256=9829507b8fcc
+=== viewer-failure · 50 columns · dark/truecolor=ff0b927ec9ba dark/256=29d05431e0e7 light/truecolor=5f0978000e03 light/256=dbabd7fe6e7a
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                        │
 | │ 11 of 12 stages passed · next: GDS viewer p… │
 | ╰──────────────────────────────────────────────╯
@@ -443,13 +443,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 60 columns · dark/truecolor=11776ed60e0b dark/256=1be490092743 light/truecolor=e5efa5daada4 light/256=1a7a91c9ba61
+=== viewer-failure · 60 columns · dark/truecolor=7cbb5be2b815 dark/256=73491251a25a light/truecolor=d16c17bb35b7 light/256=a4aca4d93f85
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ─────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                  │
 | │ 11 of 12 stages passed · next: GDS viewer page (faile… │
 | ╰────────────────────────────────────────────────────────╯
@@ -462,7 +462,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 80 columns · dark/truecolor=6eb9872364d5 dark/256=393b161a5193 light/truecolor=7f0e20fb9b51 light/256=a92e0f66790d
+=== viewer-failure · 80 columns · dark/truecolor=5eb673592cde dark/256=77818274485b light/truecolor=da515452c620 light/256=6dc3c6eade68
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -471,7 +471,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 11 of 12 stages passed · next: GDS viewer page (failed)      │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -480,7 +480,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 100 columns · dark/truecolor=6eb9872364d5 dark/256=393b161a5193 light/truecolor=7f0e20fb9b51 light/256=a92e0f66790d
+=== viewer-failure · 100 columns · dark/truecolor=5eb673592cde dark/256=77818274485b light/truecolor=da515452c620 light/256=6dc3c6eade68
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -489,7 +489,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 11 of 12 stages passed · next: GDS viewer page (failed)      │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -498,13 +498,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 50 columns · dark/truecolor=4ad0624c4319 dark/256=28ff13aa318a light/truecolor=9f1505eceeb8 light/256=9d8b54c2237b
+=== ready · 50 columns · dark/truecolor=a316ca5514c5 dark/256=5ae75a5af7c3 light/truecolor=1bc8cbbfcadd light/256=8c2612fb66f1
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                        │
 | │ 12 of 12 stages passed · ready to submit     │
 | ╰──────────────────────────────────────────────╯
@@ -517,13 +517,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 60 columns · dark/truecolor=da977819fb81 dark/256=5884b488d916 light/truecolor=dff907849617 light/256=dca777c96f85
+=== ready · 60 columns · dark/truecolor=a41be2c4423e dark/256=57ab5bbd62a5 light/truecolor=900a63f075f8 light/256=0131b25a9507
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ─────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                  │
 | │ 12 of 12 stages passed · ready to submit               │
 | ╰────────────────────────────────────────────────────────╯
@@ -536,7 +536,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 80 columns · dark/truecolor=e649d2c4a299 dark/256=feabf0ce44e9 light/truecolor=4dc39739a6b0 light/256=239d6e2c6f9e
+=== ready · 80 columns · dark/truecolor=6560a9ea0d29 dark/256=34df108b2675 light/truecolor=e8a299c801e9 light/256=0f3d7aff6918
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -545,7 +545,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 12 of 12 stages passed · ready to submit                     │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -554,7 +554,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 100 columns · dark/truecolor=e649d2c4a299 dark/256=feabf0ce44e9 light/truecolor=4dc39739a6b0 light/256=239d6e2c6f9e
+=== ready · 100 columns · dark/truecolor=6560a9ea0d29 dark/256=34df108b2675 light/truecolor=e8a299c801e9 light/256=0f3d7aff6918
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -563,7 +563,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Bandgap reference ───────────────────── sky130A analog · 1x2 ╮
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
 | │ tt_um_octocat_bandgap                                        │
 | │ 12 of 12 stages passed · ready to submit                     │
 | ╰──────────────────────────────────────────────────────────────╯

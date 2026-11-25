@@ -1,21 +1,21 @@
-=== outside · 50 columns · dark/truecolor=c963ff0ddd03 dark/256=749130e667c0 light/truecolor=d0fb28f321e1 light/256=ab305288b166
-|╭ Dashboard ────────────────────────── esc close ╮
+=== outside · 50 columns · dark/truecolor=951090b9211d dark/256=72662c00b19a light/truecolor=aa614fbd4652 light/256=78ab9e139f66
+|╭─ Dashboard ──────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new… │
 |╰────────────────────────────────────────────────╯
-=== outside · 60 columns · dark/truecolor=d6b74ebecc11 dark/256=5ae49126939d light/truecolor=d3af1d39a3d2 light/256=11ca95609d9c
-|╭ Dashboard ──────────────────────────────────── esc close ╮
+=== outside · 60 columns · dark/truecolor=7c1e5a939f81 dark/256=aa2c499d50b5 light/truecolor=55c9ce63d766 light/256=d7592ad9bf98
+|╭─ Dashboard ────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.   │
 |╰──────────────────────────────────────────────────────────╯
-=== outside · 80 columns · dark/truecolor=5ae9ffac2a55 dark/256=403d011c5b9b light/truecolor=4544dcb3eed6 light/256=fe9380b1fd25
-|╭ Dashboard ──────────────────────────────────────────────────────── esc close ╮
+=== outside · 80 columns · dark/truecolor=a37eb3b64c92 dark/256=a12b83127719 light/truecolor=5402d2346e25 light/256=82ea13b1e03e
+|╭─ Dashboard ────────────────────────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== outside · 100 columns · dark/truecolor=77db17641d6d dark/256=e90d32ed4eda light/truecolor=3d7c686ca6f7 light/256=d531aac50960
-|╭ Dashboard ──────────────────────────────────────────────────────────────────────────── esc close ╮
+=== outside · 100 columns · dark/truecolor=358dbcfcc330 dark/256=3822c2ddd601 light/truecolor=50b7ba0a745d light/256=9e616ca6e3f4
+|╭─ Dashboard ────────────────────────────────────────────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 50 columns · dark/truecolor=8fae31617880 dark/256=c93f5b5bcc2c light/truecolor=42f1ccdd3558 light/256=a60be0f48f13
-|╭ Dashboard · Adder ─────────────────────────────╮
+=== fresh · 50 columns · dark/truecolor=024a60d46933 dark/256=f573dff59970 light/truecolor=b726f1a36d19 light/256=46f1f65c34e7
+|╭─ Dashboard · Adder ──────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet           │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask … │
 |│ □□□□□□□□□□□□□□□□□□□□                           │
@@ -37,8 +37,8 @@
 |│   ○ check   Tiny Tapeout precheck     not sta… │
 |│   □ viewer  GDS viewer page           not sta… │
 |╰────────────────────────────────────────────────╯
-=== fresh · 60 columns · dark/truecolor=20f55ab3e337 dark/256=006de4039ac0 light/truecolor=a3bb4e1496e0 light/256=2dcda87ef0e6
-|╭ Dashboard · Adder ── ↑↓ stage · enter detail · esc close ╮
+=== fresh · 60 columns · dark/truecolor=5f95f1ef3c06 dark/256=8ee118f1e043 light/truecolor=0b7b90476ba4 light/256=0a0eab17be93
+|╭─ Dashboard · Adder ────────────────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                     │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent   │
 |│ □□□□□□□□□□□□□□□□□□□□                                     │
@@ -60,8 +60,8 @@
 |│   ○ check   Tiny Tapeout precheck     not started        │
 |│   □ viewer  GDS viewer page           not started  setup │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=2504498bf60e dark/256=95bc4869c91b light/truecolor=9350a432b4f8 light/256=c0ca652a9ba3
-|╭ Dashboard · Adder ────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== fresh · 80 columns · dark/truecolor=0ce9d40c1ebd dark/256=e5cec2ccfdc0 light/truecolor=59fe52d71628 light/256=ca946fdf29dc
+|╭─ Dashboard · Adder ──────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                         │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                       │
 |│ □□□□□□□□□□□□□□□□□□□□                                                         │
@@ -83,8 +83,8 @@
 |│   ○ check   Tiny Tapeout precheck     not started                            │
 |│   □ viewer  GDS viewer page           not started  setup                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=dab2aa37ab7d dark/256=0e49833c3208 light/truecolor=c9cfa15351a8 light/256=19f157c35dcd
-|╭ Dashboard · Adder ────────────────────────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== fresh · 100 columns · dark/truecolor=4a2dd5adf833 dark/256=6773e659c6ba light/truecolor=70ac610af395 light/256=f863b80d7aea
+|╭─ Dashboard · Adder ──────────────────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                                             │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                                           │
 |│ □□□□□□□□□□□□□□□□□□□□                                                                             │
@@ -106,8 +106,8 @@
 |│   ○ check   Tiny Tapeout precheck     not started                                                │
 |│   □ viewer  GDS viewer page           not started  setup                                         │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== progress · 50 columns · dark/truecolor=a337607e3e62 dark/256=d061fa969e61 light/truecolor=3f411c344e24 light/256=f44517590b4f
-|╭ Dashboard · Adder ─────────────────────────────╮
+=== progress · 50 columns · dark/truecolor=f9f736addf97 dark/256=55bfd49064e4 light/truecolor=cbfad64f9f3d light/256=3771256877f6
+|╭─ Dashboard · Adder ──────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet           │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask … │
 |│ □□□□□□□□□□□□□□□□□□□□                           │
@@ -129,8 +129,8 @@
 |│   ○ check   Tiny Tapeout precheck     not sta… │
 |│   □ viewer  GDS viewer page           not sta… │
 |╰────────────────────────────────────────────────╯
-=== progress · 60 columns · dark/truecolor=01743fb032c2 dark/256=2f553e1df5d5 light/truecolor=41df14330f8f light/256=133bff982a8e
-|╭ Dashboard · Adder ── ↑↓ stage · enter detail · esc close ╮
+=== progress · 60 columns · dark/truecolor=04113913b5b6 dark/256=8fca850419bc light/truecolor=307ce72b4cd2 light/256=2751cb381d09
+|╭─ Dashboard · Adder ────────────────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                     │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent   │
 |│ □□□□□□□□□□□□□□□□□□□□                                     │
@@ -152,8 +152,8 @@
 |│   ○ check   Tiny Tapeout precheck     not started        │
 |│   □ viewer  GDS viewer page           not started  setup │
 |╰──────────────────────────────────────────────────────────╯
-=== progress · 80 columns · dark/truecolor=e22334798f2a dark/256=b0ad6bc2cde4 light/truecolor=b5f3e0065860 light/256=5326bb5b1158
-|╭ Dashboard · Adder ────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== progress · 80 columns · dark/truecolor=946f71418a3f dark/256=0d8a8a78e196 light/truecolor=b1a1b2c9a553 light/256=2545323a1346
+|╭─ Dashboard · Adder ──────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                         │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                       │
 |│ □□□□□□□□□□□□□□□□□□□□                                                         │
@@ -175,8 +175,8 @@
 |│   ○ check   Tiny Tapeout precheck     not started                            │
 |│   □ viewer  GDS viewer page           not started  setup                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== progress · 100 columns · dark/truecolor=8379f21498d8 dark/256=2b29b0e0622d light/truecolor=d18295c5e923 light/256=de8a42da7a2f
-|╭ Dashboard · Adder ────────────────────────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== progress · 100 columns · dark/truecolor=bf81ab656351 dark/256=d981ed1f4c3c light/truecolor=811bbe53bf65 light/256=cb708da2205d
+|╭─ Dashboard · Adder ──────────────────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                                             │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                                           │
 |│ □□□□□□□□□□□□□□□□□□□□                                                                             │
@@ -198,8 +198,8 @@
 |│   ○ check   Tiny Tapeout precheck     not started                                                │
 |│   □ viewer  GDS viewer page           not started  setup                                         │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== failed · 50 columns · dark/truecolor=cdf1ba30ff35 dark/256=06276a09d9fc light/truecolor=2bd2cc2204b8 light/256=b73ff7bbc321
-|╭ Dashboard · Adder ─────────────────── esc back ╮
+=== failed · 50 columns · dark/truecolor=960763eb5708 dark/256=40d416863a58 light/truecolor=c18a44220777 light/256=f998513c23b9
+|╭─ Dashboard · Adder ───────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1      │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing               │
 |│ ■■■■■■■■■■■■■■■■■■■■   no DRC or LVS figures   │
@@ -218,8 +218,8 @@
 |│          .tapeloop/runs/20261124T090300Z-hard… │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== failed · 60 columns · dark/truecolor=a518d3c4d9f4 dark/256=b5170e4b2346 light/truecolor=06122fa45f30 light/256=39058362a15f
-|╭ Dashboard · Adder ───────────────────────────── esc back ╮
+=== failed · 60 columns · dark/truecolor=d24a99671a16 dark/256=948ae52e6053 light/truecolor=273bc7477c5e light/256=80bfecd7f89a
+|╭─ Dashboard · Adder ─────────────────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1                │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing                         │
 |│ ■■■■■■■■■■■■■■■■■■■■   no DRC or LVS figures             │
@@ -238,8 +238,8 @@
 |│          .tapeloop/runs/20261124T090300Z-harden/01-hard… │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== failed · 80 columns · dark/truecolor=d6b28dfc8206 dark/256=a1e4a0fdbd26 light/truecolor=1264056adbac light/256=32dd400ad5aa
-|╭ Dashboard · Adder ───────────────────────────────────────────────── esc back ╮
+=== failed · 80 columns · dark/truecolor=f2f5159a1bf8 dark/256=6d121b9c29c6 light/truecolor=ea963407ef0d light/256=97bd1787b73c
+|╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1                                    │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing                                             │
 |│ ■■■■■■■■■■■■■■■■■■■■   no DRC or LVS figures                                 │
@@ -258,8 +258,8 @@
 |│          .tapeloop/runs/20261124T090300Z-harden/01-harden.log                │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== failed · 100 columns · dark/truecolor=b4e16d0604dc dark/256=ed781fee35af light/truecolor=8870d16a1e9b light/256=ead70a5a8ec2
-|╭ Dashboard · Adder ───────────────────────────────────────────────────────────────────── esc back ╮
+=== failed · 100 columns · dark/truecolor=500baf83b894 dark/256=24b0e30e05e6 light/truecolor=fef8215d9a03 light/256=dab60996f8b0
+|╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1                                                        │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing                                                                 │
 |│ ■■■■■■■■■■■■■■■■■■■■   no DRC or LVS figures                                                     │
@@ -278,8 +278,8 @@
 |│          .tapeloop/runs/20261124T090300Z-harden/01-harden.log                                    │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== stale · 50 columns · dark/truecolor=f3d294f49a5e dark/256=e6e2d24e1e88 light/truecolor=2d81a3753979 light/256=b62139747fed
-|╭ Dashboard · Adder ─────────────────── esc back ╮
+=== stale · 50 columns · dark/truecolor=7f2f91aba94c dark/256=89c60d0035f0 light/truecolor=fbdc3e98dbd1 light/256=0aa98849ee94
+|╭─ Dashboard · Adder ───────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1       │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold … │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenn… │
@@ -299,8 +299,8 @@
 |│          src/project.v changed                 │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== stale · 60 columns · dark/truecolor=471a57d67e71 dark/256=e5531ff6a0a8 light/truecolor=0a469dc69846 light/256=f8fe499d70d7
-|╭ Dashboard · Adder ───────────────────────────── esc back ╮
+=== stale · 60 columns · dark/truecolor=664c038a25f8 dark/256=32244b9071b2 light/truecolor=a51ea521e514 light/256=64e01fad51f5
+|╭─ Dashboard · Adder ─────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                 │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns    │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0         │
@@ -320,8 +320,8 @@
 |│          src/project.v changed                           │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== stale · 80 columns · dark/truecolor=40e6ce401bdf dark/256=8311413832be light/truecolor=20d6722c35f9 light/256=d25e220a4817
-|╭ Dashboard · Adder ───────────────────────────────────────────────── esc back ╮
+=== stale · 80 columns · dark/truecolor=cbef83c22a6e dark/256=9b4f70790b01 light/truecolor=859babfd4dbf light/256=8e7a5ecd739a
+|╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                     │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                        │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                             │
@@ -341,8 +341,8 @@
 |│          src/project.v changed                                               │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== stale · 100 columns · dark/truecolor=f13a513b0641 dark/256=9c0930d1f98d light/truecolor=985bb2311853 light/256=6e3bb5c9dcdb
-|╭ Dashboard · Adder ───────────────────────────────────────────────────────────────────── esc back ╮
+=== stale · 100 columns · dark/truecolor=38b2abb148f6 dark/256=30a74d1fd6a2 light/truecolor=2fc94ee4e67e light/256=f70c0fd4d8b8
+|╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                                         │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                                            │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                                                 │
@@ -362,8 +362,8 @@
 |│          src/project.v changed                                                                   │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 50 columns · dark/truecolor=e95b678c3531 dark/256=f5efcc772ff0 light/truecolor=64d69832ec77 light/256=b7c30469cdde
-|╭ Dashboard · Adder ─────────────────── esc back ╮
+=== disagreement · 50 columns · dark/truecolor=29c2650f33be dark/256=68229d2eeacc light/truecolor=b330f795779d light/256=de45ede159a3
+|╭─ Dashboard · Adder ───────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1       │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold … │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenn… │
@@ -386,8 +386,8 @@
 |│          gds failed in CI: the GDS action ran… │
 |│          https://github.com/octocat/tt-demo/a… │
 |╰────────────────────────────────────────────────╯
-=== disagreement · 60 columns · dark/truecolor=5bc9add7374c dark/256=3e71933b1925 light/truecolor=b3e72b2753a3 light/256=c87170541afe
-|╭ Dashboard · Adder ───────────────────────────── esc back ╮
+=== disagreement · 60 columns · dark/truecolor=55ab121ad75b dark/256=8af84afabb9b light/truecolor=466a40b428a9 light/256=448c16874513
+|╭─ Dashboard · Adder ─────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                 │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns    │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0         │
@@ -410,8 +410,8 @@
 |│          gds failed in CI: the GDS action ran out of ro… │
 |│          https://github.com/octocat/tt-demo/actions/run… │
 |╰──────────────────────────────────────────────────────────╯
-=== disagreement · 80 columns · dark/truecolor=46b4f56db962 dark/256=e63e555c4cb4 light/truecolor=25c96b14cc89 light/256=e5a3fedb8a12
-|╭ Dashboard · Adder ───────────────────────────────────────────────── esc back ╮
+=== disagreement · 80 columns · dark/truecolor=f7abd91e9add dark/256=7d1bc82635f0 light/truecolor=60b82e13ccff light/256=5694f104a0e0
+|╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                     │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                        │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                             │
@@ -433,8 +433,8 @@
 |│          gds failed in CI: the GDS action ran out of routing resources       │
 |│          https://github.com/octocat/tt-demo/actions/runs/9102/job/102        │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 100 columns · dark/truecolor=455454f6d09c dark/256=e2b0cd71f45c light/truecolor=b2eb9d9aea1f light/256=6e593c2b1109
-|╭ Dashboard · Adder ───────────────────────────────────────────────────────────────────── esc back ╮
+=== disagreement · 100 columns · dark/truecolor=88064c0365ee dark/256=e3feffd21d14 light/truecolor=fb321f6a547c light/256=449acfa205df
+|╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                                         │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                                            │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                                                 │
@@ -456,8 +456,8 @@
 |│          gds failed in CI: the GDS action ran out of routing resources                           │
 |│          https://github.com/octocat/tt-demo/actions/runs/9102/job/102                            │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 50 columns · dark/truecolor=1c6bbece9a90 dark/256=73c3a9c19998 light/truecolor=acbba6e81f9c light/256=c88cac1ea3ee
-|╭ Dashboard · Adder ────────────  44/44 esc back ╮
+=== viewer-failure · 50 columns · dark/truecolor=3f4043984588 dark/256=bf4f0df27990 light/truecolor=9a770ef82fff light/256=25dfd62d8fd5
+|╭─ Dashboard · Adder ─────────── 44/44 esc back ─╮
 |│ CI       test ●  harden ●  gl ●  docs ●  chec… │
 |│ Ready    no · blocked by viewer (failed)       │
 |│ Runs     09:07 docs-check   ●  .tapeloop/runs… │
@@ -497,8 +497,8 @@
 |│          agent (tt_ci_recover) or run /ship;   │
 |│          it asks before running anything.      │
 |╰────────────────────────────────────────────────╯
-=== viewer-failure · 60 columns · dark/truecolor=12c23352a5f0 dark/256=e7a6df499f4f light/truecolor=8e2976b4e4bb light/256=a018ff51ffe9
-|╭ Dashboard · Adder ───────────────────────────── esc back ╮
+=== viewer-failure · 60 columns · dark/truecolor=d00f6166f56a dark/256=3a27f29947c8 light/truecolor=9ec50c62b3e8 light/256=79aac131b9e7
+|╭─ Dashboard · Adder ─────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                 │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns    │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0         │
@@ -538,8 +538,8 @@
 |│          gds workflow. Ask the agent (tt_ci_recover) or  │
 |│          run /ship; it asks before running anything.     │
 |╰──────────────────────────────────────────────────────────╯
-=== viewer-failure · 80 columns · dark/truecolor=2eb200e5dc59 dark/256=bde295e44ece light/truecolor=57f90462b312 light/256=f13f18b7ac6b
-|╭ Dashboard · Adder ───────────────────────────────────────────────── esc back ╮
+=== viewer-failure · 80 columns · dark/truecolor=08279eb47cd4 dark/256=5b0f332db412 light/truecolor=9423fc9a74eb light/256=0248e691e823
+|╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                     │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                        │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                             │
@@ -576,8 +576,8 @@
 |│          the agent (tt_ci_recover) or run /ship; it asks before running      │
 |│          anything.                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 100 columns · dark/truecolor=1a236fddd390 dark/256=1dd30a7a634e light/truecolor=3eafd93ae7a4 light/256=30c26e35ee35
-|╭ Dashboard · Adder ───────────────────────────────────────────────────────────────────── esc back ╮
+=== viewer-failure · 100 columns · dark/truecolor=33beef6b22a8 dark/256=ee93751aad98 light/truecolor=d8de6d13a32f light/256=c522169c8c86
+|╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                                         │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                                            │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                                                 │
@@ -611,8 +611,8 @@
 |│ offer    TapeLoop can start a fresh run of the gds workflow. Ask the agent                       │
 |│          (tt_ci_recover) or run /ship; it asks before running anything.                          │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== ready · 50 columns · dark/truecolor=b63481a70a36 dark/256=298d42cfb509 light/truecolor=fdfe84036534 light/256=6b0013d56113
-|╭ Dashboard · Adder ─────────────────────────────╮
+=== ready · 50 columns · dark/truecolor=1baa3d90bb40 dark/256=25bc9c0d9b0b light/truecolor=be3954b9569f light/256=f26789856b05
+|╭─ Dashboard · Adder ──────────────── esc close ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1       │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold … │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenn… │
@@ -637,8 +637,8 @@
 |│   ● check   Tiny Tapeout precheck     passed … │
 |│   ■ viewer  GDS viewer page           passed … │
 |╰────────────────────────────────────────────────╯
-=== ready · 60 columns · dark/truecolor=bd4fdf64d507 dark/256=dd7e274936de light/truecolor=1b1eb27513bb light/256=0abe7a9c8ca3
-|╭ Dashboard · Adder ── ↑↓ stage · enter detail · esc close ╮
+=== ready · 60 columns · dark/truecolor=6b8fd8eb9820 dark/256=8edfd886858d light/truecolor=e985f728e99e light/256=93b07657165f
+|╭─ Dashboard · Adder ────────────────────────── esc close ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                 │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns    │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0         │
@@ -663,8 +663,8 @@
 |│   ● check   Tiny Tapeout precheck     passed             │
 |│   ■ viewer  GDS viewer page           passed       setup │
 |╰──────────────────────────────────────────────────────────╯
-=== ready · 80 columns · dark/truecolor=0a5781ae9a75 dark/256=b2f0e3b8cff0 light/truecolor=05d6759cdb07 light/256=a6a7e07c33df
-|╭ Dashboard · Adder ────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== ready · 80 columns · dark/truecolor=f88ed5016c7b dark/256=afe14cff6d14 light/truecolor=6011cc91abe5 light/256=674870051708
+|╭─ Dashboard · Adder ──────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                     │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                        │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                             │
@@ -689,8 +689,8 @@
 |│   ● check   Tiny Tapeout precheck     passed                                 │
 |│   ■ viewer  GDS viewer page           passed       setup                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== ready · 100 columns · dark/truecolor=a69381836b57 dark/256=cee14ac5aceb light/truecolor=ddb8dce66292 light/256=5f372d6eb6a9
-|╭ Dashboard · Adder ────────────────────────────────────────── ↑↓ stage · enter detail · esc close ╮
+=== ready · 100 columns · dark/truecolor=5c707b9edde7 dark/256=284a6b36dd11 light/truecolor=9a1db937ef0e light/256=335e4d191d30
+|╭─ Dashboard · Adder ──────────────────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                                         │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                                            │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0                                                 │

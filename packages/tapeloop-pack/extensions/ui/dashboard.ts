@@ -436,7 +436,12 @@ export function renderDashboard(
     ink,
     w,
     `${DASH_TITLE}${view.title ? ` · ${view.title}` : ""}`,
-    `${more}${hint}`,
+    // When the keys do not fit beside the title, keep at least the way out.
+    [
+      `${more}${hint}`,
+      `${more}${state.detail ? "esc back" : "esc close"}`,
+      state.detail ? "esc back" : "esc close",
+    ],
     shown,
   );
   return { lines: finish(lines, ink), focus, bodyLength: body.length };

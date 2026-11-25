@@ -78,7 +78,8 @@ describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout
     dir = join(tmp.path, "e2e");
     git(tmp.path, "clone", "-q", `https://github.com/${E2E_REPO}.git`, dir);
     ctx = await openCi(dir, sky, readOnly);
-  });
+    // A clone over the network: vitest's 10 s default for hooks is not enough on a busy machine.
+  }, 180_000);
 
   afterAll(() => {
     restore?.();

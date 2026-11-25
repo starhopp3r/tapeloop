@@ -51,7 +51,9 @@ describe.skipIf(!enabled)("tapeloop new against the real templates", { timeout: 
     execFileSync("python3", ["-m", "venv", venv]);
     python = join(venv, "bin", "python");
     execFileSync(python, ["-m", "pip", "install", "-q", "--disable-pip-version-check", pyyaml[0]]);
-  });
+    // A clone, a venv and a pip install over the network: well past vitest's 10 s default for
+    // hooks when other integration tests share the machine (the full run of 2026-11-25 timed out).
+  }, 180_000);
   afterAll(() => {
     restore();
     tmp.cleanup();

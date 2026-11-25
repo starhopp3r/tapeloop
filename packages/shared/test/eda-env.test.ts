@@ -684,7 +684,7 @@ describe("doctor: Python, simulation and images", () => {
     const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
     expect(byId.simulator).toMatchObject({ status: "ok" });
     expect(byId.simulator?.detail).toMatch(
-      /^tests run in the container tapeloop-sim:[0-9a-f]{12} \(Icarus Verilog 12\.0-2build2\), because Icarus Verilog is not installed locally$/,
+      /^tests run in the container tapeloop-sim:[0-9a-f]{12} \(Icarus Verilog 12\.0-2build2 for RTL tests, 13\.0 for gate-level tests, as CI\), because Icarus Verilog is not installed locally$/,
     );
     const setup = byId.cocotb?.fix?.commands[0]?.argv as string[];
     expect(setup.slice(0, 4)).toEqual(["docker", "run", "--rm", "--name"]);

@@ -879,9 +879,15 @@ export function testMakeArgs(opts: TestOptions): string[] {
   return opts.waves === "vcd" ? ["FST=-vcd"] : [];
 }
 
-function simulatorOf(ctx: ToolContext): TestSummary["simulator"] {
+function simulatorOf(
+  ctx: ToolContext,
+  stage: "rtl-test" | "gl-test" = "rtl-test",
+): TestSummary["simulator"] {
   const sim = ctx.simulator;
-  if (sim?.mode === "docker") return { mode: "docker", image: sim.image, version: sim.version };
+  if (sim?.mode === "docker") {
+    const version = stage === "gl-test" ? (sim.gateLevelVersion ?? sim.version) : sim.version;
+    return { mode: "docker", image: sim.image, version };
+  }
   return { mode: "local", ...(sim?.version ? { version: sim.version } : {}) };
 }
 
@@ -922,7 +928,7 @@ async function runTests(
         PDK_ROOT: ctx.env.pdkRoot,
         PDK: ctx.env.pdk,
         VIRTUAL_ENV: venv,
-        PATH: containerPath(venv),
+        PATH: containerPath(venv, stage === "gl-test"),
         ...filterEnv,
       },
       command: make,
@@ -965,7 +971,7 @@ async function runTests(
     ...(netlist ? { netlist } : {}),
     ...(only ? { only } : {}),
     waveFormat: opts.waves === "vcd" ? "vcd" : "fst",
-    simulator: simulatorOf(ctx),
+    simulator: simulatorOf(ctx, stage),
     problems,
   };
   if (fresh) {
@@ -1105,7 +1111,7 @@ export async function glTest(
         errors: 0,
         skipped: 0,
         failed: [],
-        simulator: simulatorOf(ctx),
+        simulator: simulatorOf(ctx, "gl-test"),
         problems: [{ message }],
       },
     );

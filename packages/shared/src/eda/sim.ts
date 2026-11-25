@@ -24,14 +24,34 @@ export interface SimImage {
   dockerfile: string;
 }
 
-/** The Dockerfile TapeLoop builds the simulation image from. */
+/** Where the image keeps the gate-level Icarus Verilog (CI's version, built from source). */
+export const GATE_LEVEL_IVERILOG = "/opt/tt-iverilog";
+
+/**
+ * The Dockerfile TapeLoop builds the simulation image from: Ubuntu's Icarus Verilog for RTL tests,
+ * as the template's test workflow installs, and the Icarus Verilog CI's gate-level job installs,
+ * built from its source at the pinned commit into /opt/tt-iverilog for gate-level runs. The last
+ * step checks the commit and the version, so a wrong build tags nothing.
+ */
 export function simDockerfile(pin: SimulationPin): string {
+  const gl = pin.gateLevel;
+  const version = gl.tag.replace(/^v/, "");
   return `# Written by TapeLoop: the cocotb simulation image (data/versions.json, simulation).
 FROM ${pin.image}
 RUN apt-get update \\
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \\
       iverilog=${pin.iverilog} make python3 python3-venv python3-dev build-essential \\
+      git ca-certificates autoconf gperf flex bison \\
  && rm -rf /var/lib/apt/lists/*
+# Gate-level tests: ${gl.repository} at ${gl.tag} (${gl.commit}), the version CI's gl_test installs.
+RUN git clone ${gl.repository} /tmp/tt-iverilog \\
+ && cd /tmp/tt-iverilog \\
+ && git checkout --detach ${gl.commit} \\
+ && test "$(git rev-parse HEAD)" = ${gl.commit} \\
+ && sh autoconf.sh && ./configure --prefix=${GATE_LEVEL_IVERILOG} \\
+ && make -j"$(nproc)" && make install \\
+ && cd / && rm -rf /tmp/tt-iverilog \\
+ && ${GATE_LEVEL_IVERILOG}/bin/iverilog -V 2>&1 | head -1 | grep -q "version ${version} "
 LABEL org.tapeloop.role=simulation
 `;
 }
@@ -53,7 +73,14 @@ export function writeSimDockerfile(dirs: ToolDirs, img: SimImage): string {
 
 export type Simulator =
   | { mode: "local"; version?: string }
-  | { mode: "docker"; image: string; version: string };
+  | {
+      mode: "docker";
+      image: string;
+      /** The RTL tests' Icarus Verilog. */
+      version: string;
+      /** The gate-level tests' Icarus Verilog (CI's). */
+      gateLevelVersion?: string;
+    };
 
 export interface SimulatorChoice {
   simulator?: Simulator;
@@ -98,7 +125,12 @@ export async function chooseSimulator(
   const imagePresent = inspect?.code === 0;
   if (dockerRunning && imagePresent) {
     return {
-      simulator: { mode: "docker", image: img.tag, version: `Icarus Verilog ${pin.iverilog}` },
+      simulator: {
+        mode: "docker",
+        image: img.tag,
+        version: `Icarus Verilog ${pin.iverilog}`,
+        gateLevelVersion: `Icarus Verilog ${pin.gateLevel.tag.replace(/^v/, "")} (${pin.gateLevel.repository.replace("https://github.com/", "")} ${pin.gateLevel.tag})`,
+      },
       dockerRunning,
       imagePresent,
     };
@@ -161,7 +193,11 @@ export function containerRun(opts: {
   ];
 }
 
-/** PATH inside the container with a venv's bin first. */
-export function containerPath(venv: string): string {
-  return `${venv}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+/**
+ * PATH inside the container with a venv's bin first; for a gate-level run, the gate-level Icarus
+ * Verilog before both, so cocotb's `iverilog` and `vvp` are CI's version.
+ */
+export function containerPath(venv: string, gateLevel = false): string {
+  const base = `${venv}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+  return gateLevel ? `${GATE_LEVEL_IVERILOG}/bin:${base}` : base;
 }

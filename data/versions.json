@@ -11,6 +11,11 @@
     "image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
     "iverilog": "12.0-2build2",
     "ciGateLevelIverilog": "13.0",
+    "gateLevel": {
+      "repository": "https://github.com/TinyTapeout/iverilog",
+      "tag": "v13.0",
+      "commit": "dfeee909ed9f20b4870dd93423156c0170c0e1ff"
+    },
     "verified": "2026-11-25"
   },
   "analog": {

@@ -56,6 +56,13 @@ export interface SimulationPin {
    * two differ and warn when CI's changes (ADR 0004, Amendments).
    */
   ciGateLevelIverilog: string;
+  /**
+   * The Icarus Verilog CI's gate-level test installs (Tiny Tapeout's fork, at the tag its release
+   * package is built from), built from source into the simulation image for gate-level runs only
+   * (ADR 0004, Amendments, 2026-11-25): Ubuntu's 12.0 leaves the IHP cells' timing-check delayed
+   * nets undriven. RTL tests keep `iverilog`, as CI's test workflow does.
+   */
+  gateLevel: { repository: string; tag: string; commit: string };
   verified: string;
 }
 
@@ -149,6 +156,20 @@ export function parsePins(json: unknown): Pins {
       "pins.simulation",
       /^[0-9A-Za-z.+~:-]+$/,
     ),
+    gateLevel: (() => {
+      const gl = sim.gateLevel;
+      if (!isRecord(gl)) throw new Error("pins.simulation.gateLevel must be an object");
+      return {
+        repository: requireString(
+          gl,
+          "repository",
+          "pins.simulation.gateLevel",
+          /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/,
+        ),
+        tag: requireString(gl, "tag", "pins.simulation.gateLevel", /^v\d+\.\d+$/),
+        commit: requireString(gl, "commit", "pins.simulation.gateLevel", COMMIT),
+      };
+    })(),
     verified: requireString(sim, "verified", "pins.simulation", DATE),
   };
 

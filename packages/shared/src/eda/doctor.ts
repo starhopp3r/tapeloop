@@ -130,6 +130,8 @@ interface Ctx {
   template: Template;
   deps: Required<Omit<DoctorDeps, "dirs" | "pins">> & { dirs: ToolDirs; pins: Pins };
   checks: DoctorCheck[];
+  /** Set by the Docker check: the docker command exists, whether or not its daemon answers. */
+  dockerInstalled?: boolean;
 }
 
 async function which(ctx: Ctx, name: string): Promise<boolean> {
@@ -190,6 +192,7 @@ async function dockerCheck(ctx: Ctx): Promise<boolean> {
     timeoutMs: 20_000,
     env,
   });
+  ctx.dockerInstalled = info.code !== 127;
   if (info.code === 0) {
     add(ctx, {
       id: "docker",
@@ -841,6 +844,19 @@ export async function doctorChecks(
           summary: `Build the simulation image ${img.tag} from ${simPin.image} (pulled if missing) with Icarus Verilog ${simPin.iverilog}`,
           commands: [{ argv: ["docker", "build", "-t", img.tag, context] }],
         },
+      });
+    } else if (ctx.dockerInstalled) {
+      // Docker is installed but its daemon does not answer: starting it is the fix, and the tests
+      // then run in the pinned image as before. Installing a simulator on the host instead would
+      // change which Icarus Verilog runs them (found in the 2026-11-25 end-to-end test, where a
+      // stopped Colima was answered with `brew install icarus-verilog`).
+      const docker = ctx.checks.find((c) => c.id === "docker");
+      add(ctx, {
+        id: "simulator",
+        name: "Simulator",
+        status: "fail",
+        detail: `Docker is not running, so the tests cannot run in the simulation container ${img.tag}. Start Docker${docker?.fix ? ` (${docker.fix.summary.toLowerCase()})` : ""}; Icarus Verilog installed on this machine would also do, but runs a different version from the pin.`,
+        ...(docker?.fix ? { fix: docker.fix } : {}),
       });
     } else {
       const ivFix = brewOrApt(ctx, "Install Icarus Verilog", ["icarus-verilog"], ["iverilog"]);

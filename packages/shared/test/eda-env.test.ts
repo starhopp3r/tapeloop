@@ -248,6 +248,29 @@ describe("doctor", () => {
     writeFileSync(join(root, "test", "requirements.txt"), "cocotb==2.1.0\n");
   });
 
+  it("with Colima stopped, the simulator's fix starts Colima instead of installing Icarus Verilog", async () => {
+    // The 2026-11-25 end-to-end test: Colima stopped between two test runs, and tt_gl_test's setup
+    // offered `brew install icarus-verilog`.
+    const run = fakeRunner({
+      "docker info": { code: 1, stderr: "Cannot connect to the Docker daemon" },
+      "docker context ls": { stdout: '{"Name":"colima","Current":true}\n' },
+      "colima --version": { stdout: "colima version 0.9.1\n" },
+    });
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run,
+      home,
+      platform: "darwin",
+      env: { PATH: "/usr/bin" },
+      exists: () => false,
+    });
+    const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
+    expect(byId.docker?.fix?.commands).toEqual([{ argv: ["colima", "start"] }]);
+    expect(byId.simulator?.status).toBe("fail");
+    expect(byId.simulator?.fix?.commands).toEqual([{ argv: ["colima", "start"] }]);
+    expect(byId.simulator?.detail).toContain("start colima's docker vm");
+    expect(run.calls.some((c) => c.startsWith("brew"))).toBe(false);
+  });
+
   it("on a bare machine offers the guide's setup, in order, with exact commands", async () => {
     const run = fakeRunner({
       "docker info": { code: 1, stderr: "Cannot connect to the Docker daemon" },
@@ -295,11 +318,13 @@ describe("doctor", () => {
     // The environment needs tt/ first (its requirements.txt), so it is skipped, not offered.
     expect(byId.venv?.status).toBe("skip");
     expect(byId.librelane?.status).toBe("skip");
-    // No Icarus Verilog and no Docker: neither simulation mode can run.
+    // No Icarus Verilog, and Docker installed but not answering on the current context: the fix
+    // is Docker's own, so the tests run in the pinned image, never a host install.
     expect(byId.simulator?.status).toBe("fail");
     expect(byId.simulator?.fix?.commands).toEqual([
-      { argv: ["brew", "install", "icarus-verilog"] },
+      { argv: ["docker", "context", "use", "colima"] },
     ]);
+    expect(byId.simulator?.detail).toMatch(/^Docker is not running, so the tests cannot run/);
     expect(byId.cocotb?.status).toBe("skip");
     expect(byId.render?.status).toBe("warn");
     const text = formatDoctor(checks, root).join("\n");

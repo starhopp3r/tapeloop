@@ -49,6 +49,7 @@ When simulation passes, stop and hand over, in this order:
 
 1. **The schematic**: what to draw (the circuit in `netlist/<top_module>.spice`, device by device), where, and how to export its netlist ([STEPS.md](STEPS.md), 1). Once the export exists, `tt_analog_lvs` compares the layout with it instead of the hand-written file.
 2. **The layout**: the cell name (`mag/<top_module>.mag`), the pin template for the tile size and supply, and the rules that apply: the pins and power stripes stay where the template puts them, no metal 5, the cell stays hierarchical ([STEPS.md](STEPS.md), 2).
+3. **The extraction for post-layout simulation**, once the layout passes DRC and LVS: a manual step in Magic, parasitic capacitance only, with the commands in [STEPS.md](STEPS.md), 3. TapeLoop has no extraction tool, and full resistance-and-capacitance extraction is not covered (it differs in CI's Magic 8.3.568). Say this in the hand-over, so the person knows the post-layout simulation sees capacitance and not wire resistance.
 
 Name each step and stop. Continue when the user says the files are there: run `tt_status` and take the next stage.
 

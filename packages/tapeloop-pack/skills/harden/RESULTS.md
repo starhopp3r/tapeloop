@@ -47,5 +47,6 @@ Seen in real hardens of the templates (LibreLane 3.0.14 and 3.1.0.dev4, 2026-11-
 | `[CTS-0083] No clock nets have been found.` | `clk` drives no register: right only for a design with none. |
 | `[GPL-0302] Target density … is too low for the available free area.` | utilisation above `PL_TARGET_DENSITY_PCT`; the area-fit skill reads it. |
 | `Setup violations found in the following corners:` | setup slack is negative at those corners; only a typical (`tt`) corner fails the harden. The timing-closure skill reads it. |
+| Max slew or max capacitance violations (counted per corner in the timing step's `summary.rpt`) | they never fail a harden (LibreLane's checkers only warn). LibreLane's timing closure guide: "Violating maximum capacitance and maximum transition constraints are OK if you don't have setup/hold violations. It is always good to check them as they are indicators of design issues." Say which corners have them and whether setup and hold are clean. |
 
 A setup or hold violation, a DRC, LVS or antenna count, or a warning not in this table is never passed over: trace it from its cited lines.

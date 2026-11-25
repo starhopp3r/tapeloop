@@ -1,0 +1,17 @@
+{
+  "name": "2026-11-25-e2e-f1-default-mode",
+  "title": "E2E re-test of F1: a new public GitHub project in the default (empty) mode",
+  "project": "~/tapeloop-live/e2e-2026-11-25",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "F1 /new-project --github --public (default mode)",
+      "prompt": "/new-project sky-default --template sky --tiles 1x1 --title \"8-bit counter\" --author \"Nikhil Raghavendra\" --description \"An 8-bit counter with an enable input\" --top-module tt_um_starhopp3r_counter_def --pins \"ui[0]=enable\" --github tapeloop-e2e-default-2026-11-25 --public",
+      "timeoutMin": 10,
+      "expect": [
+        { "id": "create", "kind": "confirm", "match": "^Create this project\\?.*GitHub: creates public repository tapeloop-e2e-default-2026-11-25, empty" },
+        { "id": "first push, with the author email", "kind": "confirm", "match": "^Push the first commit\\?.*was created empty.*Author email on the commit, which the public repository will show: 18715837\\+starhopp3r@users\\.noreply\\.github\\.com\\." }
+      ]
+    }
+  ]
+}

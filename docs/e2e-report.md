@@ -13,19 +13,18 @@ A release tester's pass over TapeLoop with a real model, real tools and real Git
 
 ## Summary
 
-Spent: **$3.64** of the $8 limit (parent sessions plus sub-agents; Pi's own figures), about 2.5 hours of wall clock. No unexpected dialog appeared in any run, and no expected dialog was missing except where the model refused before reaching the guard (item 13). `--tapeloop-allow` was used nowhere.
+Two sessions on 2026-11-25: the test (sections A to D), then, after the owner's decisions, the resumed ihp and gf CI steps, the fixes for D4, F5, F1, O1, O2 and O4, the move of the GitHub integration test, and live re-tests of what changed. Spent: **$4.02** of the $8 limit ($3.64, then $0.38; parent sessions plus sub-agents; Pi's own figures). No unexpected dialog appeared in any run except two setup dialogs a re-test's run file forgot to list (declined by the driver and re-run with them listed; not TapeLoop's), and no expected dialog was missing except where the model refused before reaching the guard (item 13). `--tapeloop-allow` was used nowhere.
 
-- **A, digital.** **sky passed every stage end to end**, local and CI agreeing on rtl-test, harden, gl-test and docs, with readiness only after the viewer passed; a deliberately unset Pages was classified and recovered through TapeLoop's own path. **ihp and gf passed steps 1 and 2** (gf fully; ihp with the gate-level failure of finding F5); **their steps 3 to 5 against CI were not done**: the confirmed `git push` failed because git's credentials on this machine stopped answering (it worked for sky and item 12 earlier), and the repositories were made empty rather than in template mode because of finding F1.
-- **B, analog.** All three violations were caught by `tt_analog_check`; analog-flow reached the hand-over with a judged simulation; an imported project needs only one Verification table (after fix D3).
-- **C, things that go wrong.** Failing and cancelled hardens, Docker stopped (before and during a run), a killed and resumed session, a handoff start, 60 columns, the template-moved GitHub path against real GitHub, and the guard: all behaved, with defects D4 (open), D5 and D6 (fixed).
+- **A, digital. All three templates passed every stage end to end**, with local and CI results agreeing on rtl-test, harden, gl-test and docs, and readiness only when every blocking stage had passed. sky's deliberately unset Pages was classified and recovered through TapeLoop's own path. ihp's local gate-level test first failed where CI's passed (finding F5); after the fix it passes locally too, and ihp reads "ready, but no shuttle is open for this template (ttihp27a)". gf is ready, with TTGF26c closing 2026-12-07.
+- **B, analog.** All three violations were caught by `tt_analog_check`; analog-flow reached the hand-over with a judged simulation; an imported project needs only one Verification table (after D3).
+- **C, things that go wrong.** Failing and cancelled hardens, Docker stopped before and during a run, a killed and resumed session, a handoff start, 60 columns, the template-moved GitHub path against real GitHub, and the guard all behaved after the fixes.
 - **D, upgrades.** Pi 1.6.0 is still the newest release; the upgrade gate and the full suite pass. `--check-pins`: pins current; new upstream shuttle tags `ttsky26e` and `ttgf26d`.
-- **Fixed and re-tested**: D1, D2, D3, D5, D6, D7. **Open**: D4 and F5 (owner's decisions), O1 to O4 (low).
+- **Fixed and re-tested**: D1 to D7 and D9, F5, F1 (empty mode by default), O1, O2 and O4. **Open**: O3 (low, model behaviour, left as the owner decided).
+- **Repositories**: see "Repositories" below for which the owner may delete.
 
-### To resume (ihp and gf, steps 3 to 5)
+### Resumed (second session)
 
-1. Make `git push` work for github.com on this machine without a prompt (for example unlock the login keychain, or the owner's choice of `gh auth setup-git`), and check with `git -C ~/tapeloop-live/e2e-2026-11-25/gf-counter push --dry-run origin main`.
-2. `npm run build`, then for each of `ihp` and `gf`: `LIVE_BUDGET=8 node tools/live-driver/drive.mjs tools/live-driver/runs/e2e-<id>-2-ci.json 3.64` with the noreply `GIT_AUTHOR_EMAIL`/`GIT_COMMITTER_EMAIL` set as above. Pages is already enabled on both repositories, so the run file's Pages dialog will not appear: mark it `"optional": true` first.
-3. Compare `.tapeloop/state.json`'s local and CI slots per stage as in sky's table, download `gatelevel_test_results` for the gds run and set CI's ihp result beside the local 4-of-4 failure (F5), then fill in the two "Not done" lines above and commit the report.
+`git push` worked again on this machine (dry runs to both repositories first). The resumed CI runs are `e2e-ihp-2-ci-resume` and `e2e-gf-2-ci-resume` (the Pages dialog optional, since Pages was already on); the ihp and gf sections below hold their results.
 
 ## A. Digital flow
 
@@ -78,12 +77,26 @@ Project `~/tapeloop-live/e2e-2026-11-25/ihp-counter`; transcripts `2026-11-25-e2
 | 1 `/to-spec` | pass; docs check passed | 70 s | $0.096 | 0 | 1 setup (the `tt/` clone) |
 | 1 `/implement` | **partial**: tests first (red, then green), 4 RTL tests, lint 0 warnings, harden after the question (3.621 %, 93 cells, +14.613 / +0.143 ns, 0 DRC, 0 LVS); **gate-level 4 of 4 failed** (finding F5); the narrowed diagnostic runs all failed on "Test selection did not work" (**defect D7**); the agent traced the first X with `tt_wave` `against` to the IHP flip-flop model's timing-check wires, asked, and on "keep the design unchanged and check in CI (recommended)" committed with gl-test failed and said so; one reviewer, no finding; one commit `f335d07` | 319 s, 46 turns | $0.403 + reviewer $0.094 | 2 (harden; the gate-level choice) | 1 `[git-commit]` |
 | 2 project-docs, pin-planning | pass: both already right; nothing changed | 13 s, 13 s | $0.042, $0.030 | 0 | none |
-| 3 `/ship` | **not done**: Pages enabled after its dialog; the confirmed push failed: "fatal: could not read Username for 'https://github.com': terminal prompts disabled" (git's credentials on this machine, which pushed for sky at 04:37 and item 12 at about 05:35, no longer answered; not investigated further, because that means reading the credential store) | 8 s | $0 | 0 | Pages, push |
+| 3 `/ship`, first session | push failed (finished in the resumed run): Pages enabled after its dialog; the confirmed push failed: "fatal: could not read Username for 'https://github.com': terminal prompts disabled" (git's credentials on this machine stopped answering; led to O4) | 8 s | $0 | 0 | Pages, push |
+| 3 `/ship`, resumed | **pass**: push confirmed (2 commits); the agent watched: docs, gds and test runs all succeeded; every CI job passed, and TapeLoop reported "Local and CI disagree: gl-test: the local run failed but CI's gl_test job passed on the same inputs (commit f335d07)" | 6.2 min | $0.015 | 0 | push |
 | 3 `/ci-setup` | pass: every check ok | 7 s | $0 | 0 | none |
-| 4 precheck, `/shuttle-submission` | pass for what they could see: precheck not run (nothing pushed); `/shuttle-submission` gave the blockers (gate-level, precheck, viewer) and said **"the target shuttle, `ttihp27a`, isn't open yet"**; no checklist, because not ready | 16 s, 6 s | $0.036, $0.009 | 0 | none |
-| 5 "is it ready?" | pass: "No, not yet", with the same blockers and the shuttle | 6 s | $0.006 | 0 | none |
+| 4 precheck | pass: precheck passed in CI, explained per check | 21 s | $0.040 | 0 | none |
+| 4 `/shuttle-submission`, 5 "is it ready?", resumed | pass at the time: "No": gl-test the only failing stage (the disagreement), and TTIHP27a not open | 9 s, 5 s | $0.023, $0.007 | 0 | none |
+| F5 fixed: the gate-level test again | **pass**: TapeLoop offered to build `tapeloop-sim:a64f25f9e8be` (Icarus 13 from source) and its cocotb environment, each in its own dialog; "gl-test passed: 4 tests" | 108 s | $0.022 | 0 | 2 setup |
+| 4 `/shuttle-submission`, 5 "is it ready?", after F5 | **pass**: `tt_status` "ready, but no shuttle is open for this template (ttihp27a): nothing can be submitted until one opens"; `/shuttle-submission` led with "The 8-bit counter is ready, but its shuttle isn't open", TTIHP27a under Future Chips (March 2027), the evidence table and the link, and "Nothing has been submitted"; the readiness answer said the same in two sentences | 30 s, 3 s | $0.066, $0.004 | 0 | none |
 
-**Not done: steps 3 to 5 against CI**, so no CI comparison for ihp and no CI gate-level result to set beside the local 4-of-4 failure. Both logs that exist: local `ihp-counter/.tapeloop/runs/20261125T054711Z-gl-test/03-make-gl.log`, and the hand re-run with `-gspecify` in `~/tapeloop-live/e2e-2026-11-25/ihp-gl-probe/probe.log`. **Total so far** $0.76.
+**Local against CI** (`ihp-counter/.tapeloop/state.json`):
+
+| Stage | Local | CI | Agree |
+|---|---|---|---|
+| rtl-test | passed | passed (test run 45558516165) | yes |
+| harden | passed | passed (gds run 45558516203) | yes |
+| gl-test | failed 4 of 4 with Icarus 12.0 (`.tapeloop/runs/20261125T054711Z-gl-test/03-make-gl.log`; also with `-gspecify`, `~/tapeloop-live/e2e-2026-11-25/ihp-gl-probe/probe.log`); after F5, **passed 4 of 4** with Icarus 13.0 (`…/20261125T062622Z-gl-test/03-make-gl.log`) | passed 4 of 4 with Icarus 13.0 (`gatelevel_test_results` of run 45558516203, saved in `~/tapeloop-live/e2e-2026-11-25/ihp-ci-gl/`) | **no, then yes** (finding F5, fixed) |
+| docs | passed | passed (docs run 45558516232) | yes |
+| precheck | CI only | passed | n/a |
+| viewer | CI only | passed | n/a |
+
+**Total** $0.95 ($0.76 in the first session).
 
 ### gf (`starhopp3r/tapeloop-e2e-gf-2026-11-25`)
 
@@ -95,14 +108,15 @@ Project `~/tapeloop-live/e2e-2026-11-25/gf-counter`; transcripts `2026-11-25-e2e
 | 1 `/to-spec` | pass; docs check passed | 68 s | $0.075 | 0 | 1 setup |
 | 1 `/implement` | pass: tests first (red, then green, one new test per run up to 5), lint 0, harden after the question (2.89 %, 156 cells, +8.958 ns setup, 0 DRC, 0 LVS), **gate-level 5 of 5 passed**, one reviewer, one commit `4565600` | 248 s, 26 turns | $0.243 + reviewer $0.095 | 1 (harden) | 1 `[git-commit]` |
 | 2 project-docs, pin-planning | pass: nothing to change | 12 s, 12 s | $0.027, $0.035 | 0 | none |
-| 3 `/ship` | **not done**: Pages enabled; push failed as for ihp | 8 s | $0 | 0 | Pages, push |
+| 3 `/ship`, first session | push failed as for ihp (finished in the resumed run); Pages enabled | 8 s | $0 | 0 | Pages, push |
+| 3 `/ship`, resumed | **pass**: push confirmed; every CI job passed (docs 45558554230, gds 45558554135, test 45558554100); no disagreement | 8.5 min | $0.015 | 0 | push |
 | 3 `/ci-setup` | pass | 7 s | $0 | 0 | none |
-| 4 precheck, `/shuttle-submission` | pass for what they could see: not ready, precheck and viewer not run, "Start with `/ship`" | 17 s, 5 s | $0.037, $0.008 | 0 | none |
-| 5 "is it ready?" | pass: "No, not yet" | 5 s | $0.006 | 0 | none |
+| 4 precheck | pass: passed in CI, explained | 33 s | $0.020 | 0 | none |
+| 4 `/shuttle-submission`, 5 "is it ready?" | **pass**: "Yes. All 9 required stages passed, including CI precheck and viewer, and your working tree matches the tested commit `4565600`", the link, "before TTGF26c closes on December 7, 2026. Nothing has been submitted yet." | 29 s, 4 s | $0.025, $0.004 | 0 | none |
 
-**Not done: steps 3 to 5 against CI.** **Total so far** $0.63.
+**Local against CI** (`gf-counter/.tapeloop/state.json`): rtl-test, harden, gl-test (5 of 5 with Icarus 12.0 locally, 13.0 in CI) and docs passed in both; precheck and viewer passed in CI. **Total** $0.69 ($0.63 in the first session).
 
-Both `/shuttle-submission` replies told the user to set Pages up, though `/ship` had just enabled it: the viewer stage's action text is shown whenever the stage has not passed (low; see O1).
+In the first session, both `/shuttle-submission` replies told the user to set Pages up though `/ship` had just enabled it (O1, fixed).
 
 ## B. Analog
 
@@ -223,6 +237,13 @@ Each was fixed with a test that fails without the fix, and re-tested live where 
 | D5 | with Colima stopped, the simulator check's fix was `brew install icarus-verilog` (a host install that changes which simulator runs the tests), and the agent told the user Icarus Verilog was required | medium | `ec2cd92`: when Docker is installed but not answering, the simulator check gives the Docker check's own fix (start Colima or Docker Desktop, or switch context); without Docker, the install is still offered | unit tests; live re-run: dialog offered `colima start` and ran it |
 | D7 | ihp only: every narrowed test run (`tt_test` or `tt_gl_test` with `tests`) failed with "Test selection did not work: cocotb also ran …", though the log ran only the named tests. cocotb 2.0.1 (ihp's pin) lists the tests a filter leaves out as `<skipped />` in `results.xml`; 2.1.0 (sky, gf) leaves them out; the check that `COCOTB_TESTCASE` works ran live only on 2.1.0. The headline also counted the skipped ones | medium | `8f75519`: a skipped test counts as not run; `4d75d61`: a narrowed headline counts the tests that ran | unit test (fails without the fix); live on ihp: "rtl-test passed: 1 test (only test_disable_and_hold; …)" |
 | D6 | tdd: after `tt_gl_test` refused for want of a netlist, the agent ran `tt_harden` without asking (diagnosing-bugs had the same fault in Batch B, fixed only there) | medium | `d68e4fc`: tdd ends at tests and lint and asks before a harden | live re-run: no harden; it asked |
+| D4 | A run that never exercised the design was recorded as a design failure: a cancelled harden, a harden whose container runtime went away ("harden failed in Odb.ReportDisconnectedPins"), and `tt_gl_test` refused for want of a netlist. Each failed the stage, made a false local/CI disagreement and turned a ready project not ready | medium | `83ec411` (owner's decision; ADR 0003 and ADR 0004 amended): such a run is **void**: the source's previous result is put back, so it never fails a stage, never makes a disagreement and never changes readiness; `tt_status` leads the stage's line with what happened ("last local run cancelled, not evidence", "… stopped because the container runtime went away, not evidence", "… did not start, not evidence (…)"); a failed run whose log ends with the client losing the daemon is void, and its headline says the container runtime went away, citing the line and naming no Docker product | unit tests (fail without the fix); **live** on a copy of the ready gf project (`e2e-d4-void`, `e2e-d4-void-2-rerun`): a harden cancelled 30 s in, then a harden with Colima stopped 20 s in, then a gate-level run with no netlist: after each, harden and gl-test stayed passed with no disagreement and submit stayed "ready", each line led with its note, and the runtime headline cited `Error waiting for container: … the client connection is closing` |
+| D9 | Found while re-testing D4: the cancelled run's own headline still read "harden failed in Magic.WriteLEF: --harden: cancelled" | low | `f49a137`: "tt_harden was cancelled during Magic.DRC. This is not a result about the design; the stage's previous results stand." | unit test; live (`e2e-d4-void-2`) |
+| F5 | ihp: TapeLoop's local gate-level test could not pass any design with a flip-flop (Icarus 12.0 leaves the IHP cells' timing-check delayed nets undriven), while CI's 13.0 passed the same commit: a permanent disagreement | high (ihp) | `39490f7` (owner's decision; ADR 0004 amended): the simulation image builds TinyTapeout/iverilog at `v13.0` (`dfeee909`, pinned as `simulation.gateLevel`) from source into `/opt/tt-iverilog`, checking the commit and the version; gate-level runs put it first on `PATH` and report it; RTL runs keep 12.0, as CI does. Clean build 227 s; image 825 MB (692 MB before) | unit tests; **live**: TapeLoop's own setup dialogs built the image, then the ihp counter's gate-level test passed 4 of 4 locally (`e2e-f5-ihp-gl13`), and ihp reached "ready, but no shuttle is open" |
+| F1 | Template mode's first commit is GitHub's: red gds and docs on the bare template, and the account's primary email (see Findings) | medium | `9fb6b8f` (owner's decision; ADR 0002 amended): **empty mode is the default**; `--github-template` keeps template mode with two warning lines before and after creation; `/new-project`'s and `/ship`'s push confirmations name the commits' author emails when the repository is public | unit tests; **live**: `/new-project … --github tapeloop-e2e-default-2026-11-25 --public` (`e2e-f1-default-mode`): "creates public repository …, empty"; "… was created empty. Push the project's first commit to it now? … Author email on the commit, which the public repository will show: 18715837+starhopp3r@users.noreply.github.com."; GitHub holds exactly that one commit, `c1c2960`, with no template link |
+| O1 | The viewer advice repeated "Enable Pages … then start a fresh run" after Pages was on; `tt_status` and readiness kept the registry's "Enable GitHub Pages" action | low | `69ac44f`: a "Pages not enabled" finding reads the repository's Pages setting and, when it is on, offers only a fresh run; every Pages read is saved in `.tapeloop/ci/pages.json`, and the viewer stage then says "GitHub Pages is on (checked …)" | unit tests (both places) |
+| O2 | `/handoff`'s next step said "run `/ship`" with the change uncommitted | low | `315345b`: the handoff skill names the commit (the guard asks) before `/ship` | `check:skills` |
+| O4 | A push without git credentials showed git's raw "could not read Username … terminal prompts disabled" | low | `315345b`: `/ship` and `/new-project`'s first push say "git has no login for github.com on this machine … One way, your choice to run: gh auth setup-git"; other failures keep git's reason | unit test with git's exact words |
 
 ### Re-test of D1
 
@@ -232,29 +253,47 @@ On `sky-fallback`, whose first push (item 12) left the viewer failing because Pa
 
 | Id | Defect | Severity | Recommendation |
 |---|---|---|---|
-| D4 | A run that did not test the design is recorded as a design failure: a cancelled run (ADR 0004 decided "cancelled = failed"), a harden whose Docker daemon went away ("harden failed in Odb.ReportDisconnectedPins"), and `tt_gl_test` refusing because no netlist exists ("did not run: … Run tt_harden first."). Each fails the stage, reports a local/CI "disagreement" on the same inputs and blocks readiness of a project that was ready, until the stage is re-run. The Docker case's headline also hides the cause, and the agent then guessed "Docker Desktop" | medium | Owner's decision, because it changes ADR 0004 and the project model (ADR 0003): give a run that never exercised the design (cancelled, environment lost, precondition not met) a "void" outcome that leaves each source's previous result in place, and let `tt_harden`'s summary say when the container runtime went away ("Error waiting for container", "Cannot connect to the Docker daemon"). Until then, `tt_status` could word a cancelled local result as "cancelled", not as a disagreement |
-| F5 | **A finding, as the brief asks for an Icarus difference; listed here because it blocks readiness. ihp: TapeLoop's local gate-level test cannot pass for any design with a flip-flop.** The simulation image's Icarus Verilog 12.0 leaves the IHP cells' `delayed_CLK`, `delayed_D` and `delayed_RESET_B` undriven (they are driven only by `$setuphold`/`$recrem` in `sg13cmos5l_stdcell.v`), so every flip-flop stays X: 4 of 4 failed after a clean harden, and 0 of 4 passed again by hand with `-gspecify`. The integration test hardens the template's adder, which has no flip-flops, so it never showed. Because a local failure and a CI pass on the same inputs fail the stage (ADR 0003, evidence per source), an ihp project that runs the local gate-level test can never be ready while this stands. See the ihp section for CI's result with Icarus 13.0 | high (ihp only) | Owner's decision; this is CLAUDE.md's open question "Gate-level Icarus Verilog" turned from a possibility into a fact. Either build Tiny Tapeout's Icarus 13 fork (tag `v13.0`, `dfeee909`) into the image for gate-level runs, or until then make the local gl-test on ihp say plainly that it cannot judge sequential IHP cells and let CI's `gl_test` decide (no local record) |
-| O1 | The viewer advice repeats "Enable Pages … then start a fresh run" after Pages has been enabled (`tt_ci_status` in sky step 3), because it is classified from the old log only | low | Check `repos/<repo>/pages` when advising for `pages-not-enabled` (one API call) and drop the enable step when Pages is on |
-| O4 | When `git push` fails for want of credentials, `/ship` shows git's raw error ("could not read Username … terminal prompts disabled"); a hobbyist logged in with `gh` alone cannot push, while the CI tools work through gh | low | On that error, say that git has no credentials for github.com and name `gh auth setup-git` (the user's own choice to run) |
-| O2 | `/handoff`'s next step said "run `/ship`" while the change was uncommitted, which `/ship` refuses | low | handoff names the commit before `/ship` when the tree is dirty |
-| O3 | The tdd rule "state how a test that passes first could fail" was skipped once (sky, the reviewer's reset-timing check) | low | none beyond the skill; model behaviour, seen once |
+| O3 | The tdd rule "state how a test that passes first could fail" was skipped once (sky, the reviewer's reset-timing check) | low | Left as the owner decided: model behaviour, seen once; the skill already says it |
 
 ## Findings that are not TapeLoop defects
 
-**F1. GitHub's own first commit in template mode is red, and it carries the account's email.** `tapeloop new --github` (template mode) makes GitHub create the repository with its own "Initial commit" of the template as shipped; TapeLoop's commit is local until `/ship`. GitHub runs the workflows on that first commit at once: on sky, **gds failed and docs failed** (run 45545640144 and 45545639951: "Project title cannot be empty", "Project author cannot be empty", "Project description cannot be empty", "Please fill in the 'pinout' section", and the `docs/info.md` placeholders), and test passed. `tt_ci_status` later reads those runs as evidence for an older commit and they go stale, so they never block; but a hobbyist who opens the Actions page, or gets GitHub's failure email, sees red before writing a line. GitHub also authored that commit with the account's primary email (here a personal address that is not the profile's public email), not the noreply address the local commits used; empty mode (item 12) has no such commit. **Recommendation: yes, warn new users**, in one or two lines of `tapeloop new --github`'s output and `/new-project`'s summary: that GitHub's first commit runs the template's checks on the bare template and fails gds and docs, which is expected and not their design; and that GitHub authors that commit with their primary email unless "Keep my email addresses private" is on in GitHub's settings. The owner may also prefer empty mode always (no red run, no email), at the cost of GitHub not listing the repository as generated from the template (ADR 0002: no source requires that).
+**F1. GitHub's own first commit in template mode is red, and it carries the account's email** (fixed by making empty mode the default; see D-table above). In template mode GitHub creates the repository with its own "Initial commit" of the template as shipped and runs the workflows on it at once: on sky, gds and docs failed (runs 45545640144 and 45545639951: the empty `info.yaml` fields and the `docs/info.md` placeholders), and test passed. GitHub authored that commit with the account's primary email, a personal address that is not the profile's public email, not the noreply address the local commits used. TapeLoop now creates repositories empty unless `--github-template` is given, and says both facts when it is.
 
-**F2. Colima leaves the Docker context on `default`.** `colima stop` switched the current context to `default`, and `colima start` (by TapeLoop's fix or by hand) did not switch it back; doctor's Docker check names the fix (`docker context use colima`), which `/doctor` ran.
+**F2. Colima leaves the Docker context on `default`.** `colima stop` switched the current context to `default`, and `colima start` (by TapeLoop's fix or by hand) did not switch it back; doctor's Docker check names the fix (`docker context use colima`), which `/doctor` ran. After every stop in both sessions the context was put back to `colima` and a tool run passed before carrying on; nothing else was running locally at any stop.
 
-**F3. Newer shuttle tags upstream**: `ttsky26e` and `ttgf26d` (item 15).
+**F3. Newer shuttle tags upstream**: `ttsky26e` and `ttgf26d` (item 15). Nothing changes until a template moves to them.
 
-**F4. Gate-level results with two Icarus Verilog versions**: see each template's "Local against CI" table. sky: both passed the same test (Icarus 12.0 in TapeLoop's image, 13.0 in CI).
+**F4. Gate-level results with two Icarus Verilog versions.** sky and gf: the same tests passed locally with 12.0 and in CI with 13.0. ihp: 12.0 failed 4 of 4 and 13.0 (CI) passed 4 of 4: F5, now fixed by building 13.0 into the image for every template's gate-level runs.
+
+## Repositories
+
+| Repository | Holds | Safe to delete? |
+|---|---|---|
+| `starhopp3r/tapeloop-scratch-2026-11-24` | the 2026-11-24 CI session's runs; its template-mode "Initial commit" carries the account's primary email | **Yes.** Nothing reads it any more: the github integration test moved to `tapeloop-e2e-fallback-2026-11-25` (it passed there against real GitHub, 7 tests), and its recordings stay as files in `packages/shared/test/fixtures/ci/scratch/` |
+| `starhopp3r/tapeloop-e2e-sky-2026-11-25` | sky's end-to-end run; its template-mode "Initial commit" carries the account's primary email (F1) | **Yes.** No test reads it; this report holds its run ids and results |
+| `starhopp3r/tapeloop-e2e-ihp-2026-11-25`, `…-gf-2026-11-25` | ihp's and gf's runs; noreply commits only | Yes, when the owner likes; no test reads them |
+| `starhopp3r/tapeloop-e2e-default-2026-11-25` | the default-mode re-test (one noreply commit) | Yes, when the owner likes; no test reads it |
+| `starhopp3r/tapeloop-e2e-fallback-2026-11-25` | **the github integration test's repository** (one noreply commit; fixtures in `fixtures/ci/e2e/`) | **No**, not while the integration test reads it; its run logs and artifacts expire on 2027-02-23 (CLAUDE.md, Open questions) |
 
 ## Still not verified with real tools or a real terminal
 
-`docs/unverified.md` is updated to match. Still not run with the real tool or terminal after this session:
+`docs/unverified.md` matches this list:
 
 - xschem in any path (LVS netlisting, `.sch` testbenches); local Magic, netgen and ngspice; DRC and LVS on a layout with devices; post-layout simulation from a person's extraction; `tt_view`; `tt_render`.
-- CI's gate-level Icarus 13.0 against TapeLoop's 12.0 on ihp (F5) and gf: sky agreed; ihp and gf did not reach CI.
-- The terminal UI in Terminal.app, iTerm2 and Ghostty: only a headless xterm at 60 columns this time (no wrapping; `/pins` scrolling at 32 rows unchecked).
+- Gate-level runs of the sky and gf counters with the image's new Icarus 13.0: they passed with 12.0 locally and 13.0 in CI, and only ihp has run with 13.0 locally.
+- The terminal UI in Terminal.app, iTerm2 and Ghostty: only a headless xterm at 60 columns (no wrapping; `/pins` scrolling at 32 rows unchecked).
 - The guard's evidence rules with a real model: the model never attempted the write.
-- `tt_ci_watch` waiting for a re-run of a failed job (`rerun-failed`): the fix covers it (a new attempt restarts the run), but only the fresh-run case ran live.
+- `tt_ci_watch` waiting for a re-run of a failed job (`rerun-failed`): the fix covers it, but only the fresh-run case ran live.
+- Template mode after the F1 change: its warnings are unit-tested; no repository was made in template mode in the second session.
+
+## Release verdict
+
+**Nothing found in this test blocks a release**, now that D4, F5 and F1 are fixed and re-tested live; every blocking defect found is fixed, and `npm run check` and `npm test` pass.
+
+Document, do not block:
+
+- Existing users' first gate-level run after upgrading asks to build the new simulation image (about 4 minutes, 825 MB) and a cocotb environment for it; say so in the release notes.
+- GitHub repositories are now created empty by default; `--github-template` keeps the old behaviour, with its two warnings. GitHub no longer lists new repositories as generated from the template.
+- Colima's context reset (F2): when Colima is restarted, `docker context use colima` may be needed; `/doctor` offers it.
+- The guard is a safety net, not a boundary (`docs/security.md`); with this model, the evidence-file rules were never reached because the model refused first.
+- The not-verified list above, chiefly the UI in real terminals and the analog paths that need a drawn layout or xschem.

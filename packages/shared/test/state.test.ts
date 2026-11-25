@@ -655,10 +655,37 @@ describe("readiness and submit", () => {
     const s = status(dir);
     // No docs/spec.md: the spec stage is advisory, so it does not hold submission back.
     expect(s.stages.find((x) => x.id === "spec")?.status).toBe("not-started");
-    expect(s.readiness).toEqual({ ready: true, blockers: [], url: "https://app.tinytapeout.com/" });
+    expect(s.readiness).toMatchObject({
+      ready: true,
+      blockers: [],
+      url: "https://app.tinytapeout.com/",
+    });
     expect(s.stages.at(-1)).toMatchObject({ id: "submit", status: "not-started" });
+    // The ihp template's shuttle is recorded as listed under Future Chips: readiness says so plainly.
+    expect(s.readiness?.shuttle).toMatchObject({ id: "ttihp27a", open: false });
     expect(formatProjectStatus(s)).toMatch(
-      /submit +ready +ready: submit at https:\/\/app\.tinytapeout\.com\/ \(TapeLoop does not submit\)/,
+      /submit +ready +ready, but no shuttle is open for this template \(ttihp27a\): nothing can be submitted until one opens/,
+    );
+    expect(formatProjectStatus(s)).toMatch(
+      /^Shuttle: ttihp27a is not open yet: listed under Future Chips/m,
+    );
+    expect(s.stages.at(-1)?.reasons[0]).toMatch(
+      /^Ready, but no shuttle is open for this template: /,
+    );
+  });
+
+  it("says a ready project can be submitted while its shuttle is open", () => {
+    const dir = createdFixture("sky", tmp.path);
+    writeRtl(dir);
+    pass(dir, "rtl-test", "harden", "gl-test", "docs");
+    for (const id of ["precheck", "viewer"]) recordStage(detect(dir), id, "ci", { passed: true });
+    const s = status(dir);
+    const open = s.readiness?.shuttle?.open;
+    // The recorded status says open until a date; after that date it reads as closed.
+    expect(formatProjectStatus(s)).toMatch(
+      open
+        ? /submit +ready +ready: submit at https:\/\/app\.tinytapeout\.com\/ \(TapeLoop does not submit\)/
+        : /submit +ready +ready, but no shuttle is open for this template \(ttsky26d\)/,
     );
   });
 
@@ -737,11 +764,12 @@ describe("formatProjectStatus", () => {
     expect(lines[1]).toMatch(
       /^Identity: \.tapeloop\/project\.json \(created by TapeLoop from [0-9a-f]{12}\)$/,
     );
-    expect(lines[2]).toBe("Stages:");
-    expect(lines).toHaveLength(3 + 13);
+    expect(lines[2]).toMatch(/^Shuttle: ttsky26d /);
+    expect(lines[3]).toBe("Stages:");
+    expect(lines).toHaveLength(4 + 13);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(130);
-    expect(lines[3]).toBe("  info             passed       TapeLoop's info.yaml check");
-    expect(lines[4]).toBe(
+    expect(lines[4]).toBe("  info             passed       TapeLoop's info.yaml check");
+    expect(lines[5]).toBe(
       "  spec             not started  advisory; No design specification yet; write docs/spec.md",
     );
   });

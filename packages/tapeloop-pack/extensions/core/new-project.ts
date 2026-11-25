@@ -15,6 +15,7 @@ import {
   type Runner,
   requestFromArgs,
   runWizard,
+  shuttleBadge,
   splitArgs,
   type Template,
   type WizardUI,
@@ -25,7 +26,7 @@ const STATUS_KEY = "tapeloop-new";
 
 /** The option text ctx.ui.select shows for a template outside the TUI. */
 export function templateOption(t: Template): string {
-  return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}). ${t.summary}`;
+  return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}; shuttle ${t.pin.shuttle} ${shuttleBadge(t.pin.shuttleStatus)}). ${t.summary}`;
 }
 
 /** ctx.ui adapted to the wizard. The card overlay needs the TUI; RPC gets a plain select. */

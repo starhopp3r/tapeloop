@@ -32,6 +32,17 @@ describe("renderChooser", () => {
     }
   });
 
+  it("shows each template's shuttle status with the date it was checked, and offers every template", () => {
+    const text = renderChooser(templates, 0, 200, theme).join("\n");
+    const ihp = templates.find((t) => t.id === "ihp");
+    expect(ihp?.pin.shuttleStatus.state).toBe("future");
+    expect(text).toContain(
+      `Shuttle not open yet (${ihp?.pin.shuttleStatus.deadline}) (checked ${ihp?.pin.shuttleStatus.checked})`,
+    );
+    // A template whose shuttle is not open is still a card the user can pick.
+    expect(text).toContain(`${templates.indexOf(ihp as never) + 1}  ${ihp?.label}`);
+  });
+
   it("shows one card per template with its PDK, kind, shuttle and summary", () => {
     const text = renderChooser(templates, 0, 200, theme).join("\n");
     expect(text).toContain(CHOOSER_TITLE);

@@ -2,7 +2,7 @@
 // overlay. Other modes use ctx.ui.select instead (see extensions/core/new-project.ts).
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import type { Template } from "@tapeloop/shared";
+import { shuttleBadge, shuttleOpen, type Template } from "@tapeloop/shared";
 
 /** The theme calls the chooser uses. Pi's Theme satisfies it. */
 export interface CardTheme {
@@ -26,7 +26,7 @@ function pad(text: string, width: number): string {
   return cut + " ".repeat(Math.max(0, width - visibleWidth(cut)));
 }
 
-/** One card: a rounded box with the label, PDK, kind and shuttle, and the one-line summary. */
+/** One card: a rounded box with the label, PDK, kind and shuttle, the shuttle's status, and the one-line summary. */
 export function renderCard(
   t: Template,
   index: number,
@@ -42,8 +42,13 @@ export function renderCard(
   const title = theme.fg("accent", headingText);
   const top = `${edge("╭ ")}${selected ? theme.bold(title) : title}${edge(`${"─".repeat(Math.max(0, width - 3 - visibleWidth(headingText)))}╮`)}`;
   const facts = `PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`;
+  // Whether the shuttle is open, as recorded with its date: never a reason to refuse the template.
+  const status = t.pin.shuttleStatus;
+  const open = shuttleOpen(status);
+  const shuttleLine = `Shuttle ${shuttleBadge(status)} (checked ${status.checked})`;
   const body = [
     theme.fg("muted", pad(facts, inner)),
+    open ? theme.fg("muted", pad(shuttleLine, inner)) : theme.fg("text", pad(shuttleLine, inner)),
     ...wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)),
   ];
   return [

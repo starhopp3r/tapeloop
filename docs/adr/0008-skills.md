@@ -240,7 +240,7 @@ The first chip-skills session (`docs/plans/chip-skills.md`) made `tt_analog_sim`
 
 - **to-spec** ends an analog spec's Verification section with the limits table; the table's rules are written once, in `tdd/limits.md`, which to-spec and tdd link. to-spec's template moved to `to-spec/TEMPLATE.md` to keep the body under the 1,500-word cap.
 - **tdd** (analog): declare the rows with the agreed values, write the testbench with `.meas` names and the `modelsInclude` line, fail first through a run of the declared testbenches, pass, and quote the verdicts. A named testbench or `record: false` records nothing.
-- **implement** (analog): the circuit is a SPICE subcircuit, `xschem/<top_module>.spice`, which the testbench includes and LVS can take; an xschem `.sch` is drawn by a person, never hand-written; `src/project.v` stays the blackbox stub. It stops for the person once the simulation passes.
+- **implement** (analog): the circuit is a SPICE subcircuit, `netlist/<top_module>.spice` (the owner's later decision; first `xschem/`), marked as written by hand, which the testbench includes and LVS uses when there is no `.sch`; an xschem `.sch` is drawn by a person, never hand-written; `src/project.v` stays the blackbox stub. It stops for the person once the simulation passes.
 - **diagnosing-bugs** (analog): a shrunk copy run with `testbench` and `limitsFrom` (judged, not recorded), the declared testbenches last.
 - **prototype** gains its analog branch (`ANALOG.md`): a throwaway SPICE testbench in `prototype/<name>/`, run as a named testbench, compared by hand.
 - **design-review** and **ask-tapeloop** read the verdict; design-review checks that unused outputs are tied in the layout, never in the stub.

@@ -91,7 +91,7 @@ export interface MapRow {
   tapeloop: string;
   invokedBy: "user" | "model";
   status: string;
-  /** The `## ` heading the row sits under. */
+  /** The `## ` heading the row sits under (the chip section's heading starts with CHIP_SECTION). */
   section: string;
 }
 
@@ -384,7 +384,7 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
           `${where}: metadata.upstream-skill is "${upstream}", the skill map says "${row.upstream}"`,
         );
       }
-      if (chip !== (row.section === CHIP_SECTION)) {
+      if (chip !== row.section.startsWith(CHIP_SECTION)) {
         problems.push(
           chip
             ? `${where}: a chip skill's row belongs in the "${CHIP_SECTION}" section`

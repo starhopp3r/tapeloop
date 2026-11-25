@@ -45,6 +45,13 @@ TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude
 | `wait-what` -> `wait-what` | Re-pitches the last message in Simplified Technical English with the spec's names (light) or `GLOSSARY.md` (full), checking any claimed result against `tt_status`. | user | ported |
 | `writing-for-agents` -> `writing-for-agents` | Purpose kept: context pointers, the two loads, the information hierarchy, completion criteria, leading words, pruning, with TapeLoop's skills as examples. `SKILL-MECHANICS.md` gives Pi's frontmatter, invocation and TapeLoop's checks; points to `docs/skill-voice.md` in TapeLoop's repository. | model | ported |
 
-## Chip-specific skills
+## Chip-specific skills (written 2026-11-25)
 
-None yet. CLAUDE.md allows them; each gets a row here with `(none)` as its upstream.
+Skills with no upstream, written for Tiny Tapeout. Their metadata says `origin: tapeloop` and `upstream-skill: (none)`; ADR 0008 (Amendments, chip session 2) records why each exists.
+
+| Upstream -> TapeLoop | What it does | Invoked by | Status |
+|---|---|---|---|
+| `(none)` -> `template-select` | Lays out what differs between the four templates (PDK, tiles, I/O limits, packaging, memory) from cited sources, reads the open shuttles from tinytapeout.com/chips at the time, and recommends one; the user creates the project with `/new-project`. Its sources: `DIFFERENCES.md`. | model | written |
+| `(none)` -> `pin-planning` | Proposes a pinout from the design's signals and Tiny Tapeout's recommended Pmod pinouts (`PINOUTS.md`), asks only real trade-offs, writes the labels to `info.yaml` and the spec's Pinout table and checks they agree; the info stage passes. | model | written |
+| `(none)` -> `project-docs` | Writes `docs/info.md` from the spec so the docs check passes and the datasheet agrees with the spec and `info.yaml`; to-spec now loads it. Sources: `FACTS.md`. | model | written |
+| `(none)` -> `shuttle-submission` | At readiness: the blockers if not ready, else the shuttle's closing date read from tinytapeout.com/chips, the checklist with this project's values, and the link. TapeLoop never submits. | user | written |

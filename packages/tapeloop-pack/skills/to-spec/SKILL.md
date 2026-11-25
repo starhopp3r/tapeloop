@@ -54,7 +54,7 @@ Keep only the timing section that fits the project's kind, and drop the "(digita
 The spec, `info.yaml` and the datasheet must say the same thing.
 
 - **info.yaml**: each pinout label matches the Pinout table's label (labels stay short; leave unused pins blank); `description` is the spec's one-line summary; `clock_hz` is the run clock (section 3); `tiles` is the size the spec chose, from the template's valid list. On analog projects, `analog_pins` is the number of `ua` pins used and `uses_vapwr` is true only when the 3.3 V supply is used. Do not change `top_module` or `source_files` here.
-- **docs/info.md**: replace the template's placeholder text under "How it works" and "How to test" with text drawn from the Interface and Verification sections, and fill "External hardware" (or say none is needed). Tiny Tapeout's docs check rejects the placeholder text, and this file becomes the shuttle datasheet. A clock it mentions is the run clock.
+- **docs/info.md**: write it as the project-docs skill (`skill:project-docs`) says, from the Interface and Verification sections: it becomes the shuttle datasheet, and Tiny Tapeout's docs check rejects the template's placeholder text.
 
 Then read the three files back and check each agreed value against the list from step 2. Fix any that differs.
 

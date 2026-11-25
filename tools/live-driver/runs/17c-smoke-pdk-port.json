@@ -1,0 +1,21 @@
+{
+  "name": "2026-11-25-chip2-smoke-pdk-port",
+  "title": "Smoke: /pdk-port planning only, sky multiply-accumulate to gf",
+  "project": "~/tapeloop-live/chip-2026-11-25/timing",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "/pdk-port gf (part 1, planning)",
+      "prompt": "/pdk-port gf",
+      "timeoutMin": 20,
+      "expect": [
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

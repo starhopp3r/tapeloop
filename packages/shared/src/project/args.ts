@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { shuttleBadge } from "../shuttle.js";
 import type { Template } from "../templates.js";
 import type { ProjectRequest } from "./create.js";
 import { suggestDirName } from "./naming.js";
@@ -23,7 +24,19 @@ export interface NewArgs {
 }
 
 /** Help text. Template ids come from the registry, so a new template needs no code change. */
-export function newUsage(templateIds: readonly string[]): string {
+export function newUsage(
+  templateIds: readonly string[],
+  templates: readonly Template[] = [],
+): string {
+  const list =
+    templates.length === 0
+      ? ""
+      : `\n\nTemplates (tile sizes from each template's info.yaml; shuttle status as recorded):\n${templates
+          .map(
+            (t) =>
+              `  ${t.id.padEnd(11)} ${t.label}, PDK ${t.pin.pdk}, tiles ${t.tiles.allowed.join(" ")}; shuttle ${t.pin.shuttle} ${shuttleBadge(t.pin.shuttleStatus)} (checked ${t.pin.shuttleStatus.checked})`,
+          )
+          .join("\n")}`;
   return `Usage: tapeloop new [dir] [options]
 
 Creates a Tiny Tapeout project from a template. Prompts for anything missing when run in a
@@ -46,7 +59,7 @@ Options:
   --public, --private   Visibility of the GitHub repository (default: private)
   -h, --help            Show this help
 
-[dir] defaults to a name derived from the title.`;
+[dir] defaults to a name derived from the title.${list}`;
 }
 
 const VALUE_FLAGS: Record<string, keyof NewArgs> = {

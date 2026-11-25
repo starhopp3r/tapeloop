@@ -73,7 +73,10 @@ export async function handleNewProject(
 ): Promise<void> {
   const templates = deps.templates ?? loadTemplates();
   const { args, errors } = parseNewArgs(splitArgs(argsLine));
-  const usage = newUsage(templates.map((t) => t.id)).replace("tapeloop new", "/new-project");
+  const usage = newUsage(
+    templates.map((t) => t.id),
+    templates,
+  ).replace("tapeloop new", "/new-project");
 
   // Lines to print after the TUI has closed, when `tapeloop new` started this session.
   const finalLines: string[] = [];

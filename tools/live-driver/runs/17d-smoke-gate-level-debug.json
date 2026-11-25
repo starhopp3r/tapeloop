@@ -1,0 +1,27 @@
+{
+  "name": "2026-11-25-chip2-smoke-gate-level-debug",
+  "title": "Smoke: /harden on the 2026-11-24 PWM design, whose gate-level test fails (clock starts high)",
+  "project": "~/tapeloop-live/chip-2026-11-25/gl-debug",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "/harden, then gate-level-debug",
+      "prompt": "/harden",
+      "timeoutMin": 60,
+      "expect": [
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

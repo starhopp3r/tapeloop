@@ -1,7 +1,14 @@
 // tt_status: the agent's way to find out where the project stands. It returns the project summary
 // and the stage table as short text (one line per stage), and a compact copy in `details`.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatProjectStatus, type ProjectStatus, stateStore } from "@tapeloop/shared";
+import {
+  describeShuttle,
+  formatProjectStatus,
+  loadTemplates,
+  type ProjectStatus,
+  stateStore,
+  type Template,
+} from "@tapeloop/shared";
 import { Type } from "typebox";
 import type { ProjectModel } from "./project.ts";
 
@@ -28,11 +35,27 @@ export function ttStatusDetails(status: ProjectStatus): TtStatusDetails {
 }
 
 /**
+ * Outside a project: the templates TapeLoop offers, each with its PDK and its shuttle's recorded
+ * status, so the agent can help choose one without the chooser the user sees.
+ */
+export function templateOffer(templates: readonly Template[]): string {
+  return [
+    "Templates TapeLoop offers (/new-project or tapeloop new creates a project from one):",
+    ...templates.map(
+      (t) =>
+        `  ${t.id}: ${t.label}, PDK ${t.pin.pdk}, ${t.kind}; ${describeShuttle(t.pin.shuttle, t.pin.shuttleStatus)}`,
+    ),
+  ].join("\n");
+}
+
+/**
  * The status text, with a note in a sub-agent (ADR 0009): its own results are kept in memory and
  * never recorded in the project's state.json, so it must not report them as the project's evidence.
  */
 export function statusText(status: ProjectStatus): string {
-  const text = formatProjectStatus(status);
+  const text = status.identity.isTinyTapeout
+    ? formatProjectStatus(status)
+    : `${formatProjectStatus(status)}\n${templateOffer(loadTemplates())}`;
   const store = stateStore();
   if (store.persistent) return text;
   const mine = store.unrecorded?.(status.identity.root) ?? [];

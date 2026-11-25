@@ -13,7 +13,7 @@ A Tiny Tapeout project starts from one template, and the template fixes the PDK 
 
 ## 1. Where things stand
 
-1. Call `tt_status`. Outside a project it says so. Inside one, the template and PDK are already chosen: say which, and that changing them is `/pdk-port` (digital designs only).
+1. Call `tt_status`. Outside a project it says so, and lists the templates TapeLoop offers, each with its PDK, its shuttle and the shuttle's status as recorded, with the date it was checked. Inside one, the template and PDK are already chosen: say which, and that changing them is `/pdk-port` (digital designs only).
 2. Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says, if a project exists.
 
 ## 2. What the user needs to decide
@@ -25,7 +25,7 @@ Ask only what the request leaves open, in one `question` call:
 
 ## 3. Match templates to open shuttles
 
-Each template targets one shuttle: its card in `/new-project`'s chooser shows the PDK, the shuttle (for example `shuttle ttsky26d`) and its status as TapeLoop recorded it, with the date it was checked ("Shuttle open until 2026-11-30 (checked 2026-11-25)", or "not open yet"). The record can be out of date; compare it with the open runs you fetched, and say which you used:
+Each template targets one shuttle: `tt_status` outside a project lists it with its recorded status, and the card in `/new-project`'s chooser shows the user the same. The record can be out of date; compare it with the open runs you fetched, and say which you used:
 
 - A template whose shuttle is open can be submitted before that run closes. Say how many days are left: designing, testing and the GitHub Actions all take time before the deadline.
 - A template whose shuttle is listed only under "Future Chips" cannot be submitted yet. Say so plainly, with the page's estimate and its words that dates may change. The user may still create the project: TapeLoop never refuses a template for it, and the work carries over when the shuttle opens.

@@ -26,6 +26,7 @@ import {
   latestRuns,
   loadTemplates,
   MAX_RECOVERIES,
+  noGitLoginHint,
   openCi,
   outcomeOf,
   planEvidence,
@@ -33,6 +34,9 @@ import {
   precheckFromLog,
   precheckFromXml,
   progressLine,
+  push,
+  pushProject,
+  type Runner,
   readCommit,
   readViewerFindings,
   recordStage,
@@ -767,6 +771,22 @@ describe("git: the remote, the commit and what a push sends", () => {
     plan = await planPush(defaultRunner, dir, await resolveRepo(defaultRunner, dir));
     expect(plan.commits).toEqual([expect.stringMatching(/ second$/)]);
     expect(plan.argv).toEqual(["push", "origin", "main:main"]);
+  });
+
+  it("says plainly when git has no login for github.com, in /ship's push and the first push", async () => {
+    // O4 of the 2026-11-25 end-to-end test: git's own words, then what the user can do.
+    const out =
+      "fatal: could not read Username for 'https://github.com': terminal prompts disabled";
+    const noLogin: Runner = async () => ({ code: 128, stdout: "", stderr: out });
+    const plan = { argv: ["push", "origin", "main:main"] } as Parameters<typeof push>[2];
+    await expect(push(noLogin, tmp.path, plan)).rejects.toThrow(
+      /^git has no login for github\.com on this machine.*your choice to run: gh auth setup-git/,
+    );
+    await expect(pushProject(tmp.path, noLogin)).rejects.toThrow(/gh auth setup-git/);
+    // Another failure keeps git's own reason.
+    const rejected: Runner = async () => ({ code: 1, stdout: "", stderr: "! [rejected] main" });
+    await expect(push(rejected, tmp.path, plan)).rejects.toThrow(/failed: ! \[rejected\] main/);
+    expect(noGitLoginHint("! [rejected] main")).toBeUndefined();
   });
 
   it("fingerprints a commit's files the same as an unchanged working tree", () => {

@@ -222,13 +222,31 @@ export async function planPush(run: Runner, root: string, target: RepoTarget): P
 }
 
 /** Runs the planned push. Only /ship calls this, after the user confirmed this exact plan. */
+/**
+ * Git's own words when it has no credentials for an https remote and may not prompt (TapeLoop runs
+ * git without a terminal): seen in the 2026-11-25 end-to-end test as "could not read Username for
+ * 'https://github.com': terminal prompts disabled".
+ */
+const NO_CREDENTIALS = /could not read (Username|Password) for|terminal prompts disabled/i;
+
+/**
+ * The plain explanation for a push that failed for want of a login, or undefined (O4 of the
+ * end-to-end test). gh's own login does not reach git unless the user links them.
+ */
+export function noGitLoginHint(gitOutput: string, host = "github.com"): string | undefined {
+  if (!NO_CREDENTIALS.test(gitOutput)) return undefined;
+  return `git has no login for ${host} on this machine, so it could not push (TapeLoop's CI tools use gh's login, which git does not share). One way, your choice to run: gh auth setup-git, which lets git use gh's login.`;
+}
+
 export async function push(run: Runner, root: string, plan: PushPlan): Promise<void> {
   const res = await run("git", plan.argv, { cwd: root, timeoutMs: 300_000 });
   if (res.code !== 0) {
-    const why = (res.stderr || res.stdout).trim().split("\n").slice(-3).join(" ");
+    const out = (res.stderr || res.stdout).trim();
+    const why = out.split("\n").slice(-3).join(" ");
+    const hint = noGitLoginHint(out);
     throw new CiError(
       /denied|403|permission/i.test(why) ? "no-permission" : "other",
-      `git ${plan.argv.join(" ")} failed: ${why}`,
+      hint ?? `git ${plan.argv.join(" ")} failed: ${why}`,
     );
   }
 }

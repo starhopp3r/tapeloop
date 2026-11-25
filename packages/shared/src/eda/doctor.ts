@@ -1068,7 +1068,7 @@ async function analogToolChecks(ctx: Ctx): Promise<void> {
       detail: `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not installed locally, so ${missing.length === 1 ? "it runs" : "they run"} in ${img.tag}, which is not built yet. Installing them yourself instead makes them run locally.`,
       covers: missing,
       fix: {
-        summary: `Build the analog tool image ${img.tag} from ${pin.image.split("@")[0]}: ${pinned.magic} (CI precheck's version) and ${pinned.netgen} from source, ${pinned.ngspice} from Ubuntu. Measured on arm64: about 2.5 minutes, 785 MB`,
+        summary: `Build the analog tool image ${img.tag} from ${pin.image.split("@")[0]}: ${pinned.magic} (CI precheck's version) and ${pinned.netgen} from source, ${pinned.ngspice} from Ubuntu. Measured on arm64: about 4 minutes, 1.1 GB`,
         commands: [{ argv: analogBuildCommand(img, context) }],
         onFailure: analogBuildFailureNote(img),
       },

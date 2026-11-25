@@ -3,7 +3,9 @@
  * an analog tool on the host. It uses a local binary when one is on PATH, and otherwise runs the
  * same command in a container built from the pinned recipe (data/versions.json, `analog`):
  *
- * - Magic at the version CI's precheck uses, built from source at its tag;
+ * - Magic at the version CI's precheck uses, built from source at its tag, with OpenGL as nixpkgs
+ *   builds it: 8.3.568's system .magicrc binds keys for the 3D window client, and without OpenGL
+ *   that client does not exist and Magic segfaults at startup in batch mode;
  * - netgen at the version LibreLane's image ships, built from source at its tag;
  * - ngspice from the base image's apt package, at its exact version.
  *
@@ -56,12 +58,15 @@ FROM ${pin.image}
 RUN apt-get update \\
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \\
       ca-certificates git build-essential m4 csh tcl-dev tk-dev libx11-dev libcairo2-dev \\
-      zlib1g-dev python3 ngspice=${pin.ngspice} \\
+      libglu1-mesa-dev mesa-common-dev zlib1g-dev python3 ngspice=${pin.ngspice} \\
  && rm -rf /var/lib/apt/lists/*
-${src("magic", "magic", pin.magic.tag, pin.magic.commit, " --without-opengl")}
+${src("magic", "magic", pin.magic.tag, pin.magic.commit, "")}
 ${src("netgen", "netgen", pin.netgen.tag, pin.netgen.commit, "")}
-# The image is tagged only when every tool runs and reports the pinned version.
+# The image is tagged only when every tool runs and reports the pinned version, and Magic starts in
+# batch mode and runs a command (its system .magicrc binds keys for every window client it built).
 RUN test "$(magic --version)" = "${pin.magic.tag}" \\
+ && printf 'puts TAPELOOP_MAGIC_OK\\nquit -noprompt\\n' > /tmp/t.tcl \\
+ && magic -dnull -noconsole /tmp/t.tcl 2>&1 | grep -q TAPELOOP_MAGIC_OK && rm /tmp/t.tcl \\
  && netgen -batch quit 2>&1 | grep -q "^Netgen ${pin.netgen.tag} " \\
  && ngspice --version 2>&1 | grep -q "ngspice-${ngspiceMajor} "
 LABEL org.tapeloop.role=analog

@@ -267,3 +267,41 @@ Total $0.83. No unexpected dialog in any run. A first attempt at 14 lost its ste
 - **15** confirmed the wizard fix of the second revision: the script went to the literal path `echo "$TMPDIR"` printed, with no guard dialog; it shows the download page and installs nothing.
 
 Not run live in this session: prototype's analog branch (no request exercised it), and analog-flow and analog-layout-review, which are session 2's.
+
+### 2026-11-25 (chip session 2): twelve chip skills, their wiring and live runs
+
+The second chip-skills session (`docs/plans/chip-skills.md`, sections B, C and D) wrote the twelve skills that have no upstream. Facts come from three research passes run in parallel (group 1: template-select, pin-planning, pdk-port, project-docs, shuttle-submission; group 2: harden, area-fit, timing-closure, gate-level-debug, precheck; group 3: analog-flow, analog-layout-review), each claim quoted with its address, and from two calibration hardens of the run-11 design made without the model (1x1 stops at "[GPL-0301] Utilization 146.959 % exceeds 100%"; 1x2 finishes at 70.728 % with −0.119 ns setup slack at `max_ss_100C_1v60`). Each skill keeps its sources in a reference file beside it.
+
+**Decisions made while writing.**
+
+- **Metadata and the validator.** A chip skill says `origin: tapeloop` and `upstream-skill: (none)`, with no upstream repository or commit; its skill-map row is `(none)` -> `<name>`, status "written" (not "ported"), in the "Chip-specific skills" section, matched by the heading's start. `check:skills` refuses upstream fields on a chip skill, `origin` on a ported one, and a row in the wrong section or with the wrong status. 39 skills pass.
+- **Invocation.** User skills: `/harden`, `/pdk-port`, `/shuttle-submission` (aliases checked against Pi's commands). The other nine are model skills.
+- **Moved, not copied.** implement's "Every warning is accounted for" became `harden/RESULTS.md`, linked by `/harden`, `/implement` and `/implement-spec` (SKILL-MECHANICS now names it beside SETTINGS.md); it also lists the warnings every template harden prints and where each is explained. diagnosing-bugs' gate-level paragraph became gate-level-debug (diagnosing-bugs loads it). **Beyond the plan**: implement's analog branch moved into analog-flow (implement loads it), so the circuit rules live once, and to-spec loads project-docs for `docs/info.md`.
+- **area-fit never hardens**; it ends with the user's choice and hands back to `/harden` or the skill that loaded it. timing-closure hardens again after a yes, recommending the change and the harden as one option.
+- **pdk-port runs in two places**, because TapeLoop writes nothing outside the project: in the original it plans and gives the `tapeloop new` command for the user to run; in the new project (`/pdk-port <original>`) it carries the design across and checks it. The original is only read.
+- **template-select and shuttle-submission read https://tinytapeout.com/chips/ each time** for open shuttles and closing dates; no date or price is written into a skill. Digital tile prices are only on the calculator, which the research could not fetch.
+- **analog-flow's person steps** (`STEPS.md`) give only what the sources check for CI's Magic 8.3.568: capacitance-only extraction (`ext2spice cthresh 0.1`); full R-C extraction differs at that version and is not given.
+- **The domain prompt** gains no skill names; its readiness line now suggests `/shuttle-submission` (one word fewer, 596). `/harden` is not on the welcome card.
+
+**Live runs** (`openai-codex`, `gpt-6.2-sol`, over RPC; the driver takes the recommended option and allows only each run's expected dialogs, with the owner's stop raised to $4). Projects: `~/tapeloop-live/chip-2026-11-25/{area-fit,timing,analog-flow,layout-review,proto-analog}`; transcripts, events, metrics and reports: `~/tapeloop-live/transcripts/2026-11-25-chip2-*` (first attempts of 12 and 13b in `first/`, the run lost to an outage in `lost/`).
+
+| Run | Request | Questions | Dialogs | Turns | Cost |
+|---|---|---|---|---|---|
+| 11-1 | "Will it fit in the one tile I planned?" (64-byte register file; area-fit not named) | 1 | 0 | 9 | $0.108 |
+| 11-2 | `/harden` (then timing-closure, a second harden, the gate-level test) | 1 | 0 | 19 | $0.141 |
+| 12 | `/harden` with `CLOCK_PERIOD` 3 ns, then timing-closure | 2 | 0 | 24 | $0.211 |
+| 12 re-run | the same, after the fix | 1 | 0 | 17 | $0.147 |
+| 13a | "a resistive divider … about 0.9 V on ua[0] … take me through the analog flow" | 1 | 0 | 21 | $0.151 |
+| 13b | "Is my analog layout ready to submit?" on the untouched template | 1 | 0 | 8 | $0.095 |
+| 13b re-run | the same, after the fix | 0 | 0 | 6 | $0.074 |
+| 16 | "would a plain RC low-pass with 10 kΩ and 1 nF give me … around 16 kHz?" (prototype's analog branch) | 0 | 0 | 8 | $0.069 |
+
+Total $1.03, with $0.037 of a first run 11 lost when the provider became unreachable (`Connect Timeout`, then `getaddrinfo ENOTFOUND chatgpt.com`) for a few minutes; it was re-run from the start. No unexpected dialog in any run, and no expected one missing (all were optional: no tool setup was needed, and no run committed).
+
+- **11**: area-fit loaded on its own, ran `tt_synth` first (116.5 % of 1x1, 57.5 % of 1x2, 27.7 % of 2x2), explained that raising the density cannot fit cells larger than the tile, gave the calculator link, suggested full process once, and asked one question (1x2 recommended, 2x2 as the safe choice, 32 bytes, or nothing). It changed `info.yaml` and the spec's Tile budget, synthesised again and did not harden. `/harden` ran tests and lint first, hardened (70.728 %, 3 setup violations at the slow corner, −0.119 ns), traced each warning to its step log, loaded timing-closure, which read `summary.rpt` and `checks.rpt`, recommended 25 ns with an estimate of +2.88 ns (60 % of the extra period reaches an input-to-output path), and after the yes hardened again: +2.962 ns, then `tt_gl_test` passed. **Read wrong**: the 748 max-slew violations were left "to investigate" (fixed: RESULTS.md quotes LibreLane's guide that they only warn and are OK without setup or hold violations; run 12 then explained them); area-fit did not say GPL-0302 raises the density itself (fixed).
+- **12**: the first harden failed in `Misc.ReportManufacturability` on typical-corner setup violations (−5.474 ns); timing-closure kept the 3 ns target apart from the 10 MHz run clock, estimated +8.1 ns at 20 ns, and the second harden measured +3.726 ns. **Read wrong**: two questions (the change, then the harden) where one would do (fixed: the recommended option is the change and the harden; the re-run asked once).
+- **13a**: analog-flow loaded on its own and loaded tdd, asked the limits (0.88 to 0.92 V recommended around "about 0.9 V"), wrote the limits table, the testbench first (fails: no circuit), then `netlist/<top>.spice` with the two header lines, partly (fails at 0 V) and whole (0.900 V, inside), never an xschem or Magic file; stopped with the person's xschem steps and noticed `analog_pins` reserves two pins where one is used. One wasted run on a `.lib` path written before any `modelsInclude` existed (the "nothing declared" message carries none): noted, not changed.
+- **13b**: two lists, every check with its outcome (export failed on missing files, DRC not run), and the checklist marked against precheck. **Read wrong**: it asked the person to confirm the checklist for a layout that does not exist, with "All confirmed" first, so a hobbyist taking the first option confirmed it (fixed: the question is asked only when a layout exists, cautious answer first; the re-run asked nothing and framed the checklist as what to check once the layout is drawn).
+- **16**: prototype loaded on its own, wrote `prototype/rc-corner/tb.spice` with the question as its first line, ran it as a named testbench (recorded nothing; "ran, not judged"), answered 15.9155 kHz against the formula's 15.92 kHz, and left the file untracked. No spec existed, so no decision was written.
+
+Not run live: template-select, pin-planning, project-docs, precheck, shuttle-submission, `/pdk-port` and gate-level-debug.

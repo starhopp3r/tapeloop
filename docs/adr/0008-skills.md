@@ -233,3 +233,37 @@ The owner reviewed diagnosing-bugs, implement-spec and handoff with the re-run t
 | Sequential light run | 1 (the harden) | 1 | 1 reviewer | $0.339 |
 
   The sequential run built both items test-first in one context (each test failed first), linted, asked once before the harden, ran the gate-level test, handed the review to one reviewer (no findings, $0.088) and made one commit of the three files it changed. It ran the docs check twice: the second after ticking the checklist, because `tt_status` showed the docs stage stale, which decision 8 removes. Light process never considers parallel work, so it gave no overlap line.
+
+### 2026-11-25 (chip session 1): analog branches with judged simulations, live
+
+The first chip-skills session (`docs/plans/chip-skills.md`) made `tt_analog_sim` judge measurements against limits declared in the spec and record evidence only for declared testbenches (ADR 0004 and ADR 0003, Amendments, 2026-11-25), and updated the skills to match:
+
+- **to-spec** ends an analog spec's Verification section with the limits table; the table's rules are written once, in `tdd/limits.md`, which to-spec and tdd link. to-spec's template moved to `to-spec/TEMPLATE.md` to keep the body under the 1,500-word cap.
+- **tdd** (analog): declare the rows with the agreed values, write the testbench with `.meas` names and the `modelsInclude` line, fail first through a run of the declared testbenches, pass, and quote the verdicts. A named testbench or `record: false` records nothing.
+- **implement** (analog): the circuit is a SPICE subcircuit, `xschem/<top_module>.spice`, which the testbench includes and LVS can take; an xschem `.sch` is drawn by a person, never hand-written; `src/project.v` stays the blackbox stub. It stops for the person once the simulation passes.
+- **diagnosing-bugs** (analog): a shrunk copy run with `testbench` and `limitsFrom` (judged, not recorded), the declared testbenches last.
+- **prototype** gains its analog branch (`ANALOG.md`): a throwaway SPICE testbench in `prototype/<name>/`, run as a named testbench, compared by hand.
+- **design-review** and **ask-tapeloop** read the verdict; design-review checks that unused outputs are tied in the layout, never in the stub.
+
+**Live runs** (`openai-codex`, `gpt-6.2-sol`, over RPC). The driver plays a hobbyist who takes the recommended option on every `question`. Each run lists the guard and setup dialogs it expects; any other is declined and reported, and a run stops at a second unexpected dialog or when spending passes $3 (the owner's rules). Projects: `~/tapeloop-live/chip-2026-11-25/`; transcripts, events, metrics and reports: `~/tapeloop-live/transcripts/2026-11-25-chip-*`.
+
+| Run | Request | Questions | Dialogs (all expected) | Turns | Cost |
+|---|---|---|---|---|---|
+| 13c-1 | run the divider testbench, declared without limits | 0 | 3 setup: tt/ clone with the image build, the environment, the PDK | 2 | $0.020 |
+| 13c-2 | limits 0.85 to 0.95 V, run again | 0 | 0 | 6 | $0.013 |
+| 13c-3 | limits 1.0 to 1.2 V, circuit unchanged | 0 | 0 | 5 | $0.012 |
+| 14a | `/implement` on a light analog spec | 1 (analog pins) | 1 setup (tt/ clone), 1 commit | 56 | $0.395 (with 1 reviewer) |
+| 14b | "add a check, test first, that the output stays above 0.8 V at 100 kΩ" (tdd not named) | 0 | 0 | 12 | $0.095 |
+| 14c | "my divider simulation was passing yesterday but fails now" (planted resistor change) | 0 | 0 | 10 | $0.061 |
+| 14a re-run | `/implement` after the fixes, fresh copy of the project | 1 (analog pins) | 1 commit | 18 | $0.111 (with 1 reviewer) |
+| 15 | wizard re-run: install KLayout on a Mac (not named) | 0 | 0 | 11 | $0.124 (with 1 researcher) |
+
+Total $0.83. No unexpected dialog in any run. A first attempt at 14 lost its step because the driver did not wait for a run a short command starts itself ("handled"); the driver was fixed and nothing in the project had changed.
+
+- **13c**: "ran, not judged" recorded and shown in progress without limits (0.857 V); passed and recorded with 0.85 to 0.95 V; failed and recorded with 1.0 to 1.2 V ("vout = 8.571429e-01 outside 1.0 to 1.2 V"). The chained setup offered three rounds, each with its commands.
+- **14a** built the testbench first, simulated, committed after the guard's dialog and stopped with what to draw. It read wrong in three places: five runs, two curls of ngspice's source and a read of TapeLoop's `analog.ts` to reach the PDK models, ending with its own symlink into `~/.tapeloop` and a README; `assign` ties added to `src/project.v`, the analog blackbox stub; and a hand-written xschem `.sch` beside a hand-written SPICE netlist that the testbench used. Fixed: the `.tapeloop/pdk` link and `modelsInclude` (ADR 0004), and implement's and design-review's text, with a `tt_analog_check` warning for logic in the stub. **The re-run** included the models on its first try, left the stub empty (the reviewer checked it), wrote only the SPICE subcircuit, named the person's steps (draw the xschem schematic, then the Magic layout, ties to ground in the layout) and took 18 turns instead of 56.
+- **14b** loaded tdd on its own, added the row and the testbench, and, the circuit already passing, showed the check can fail with a heavier-load copy run with `limitsFrom` (judged, not recorded), then ran the declared set. It also read TapeLoop's source for how limits compare; the tool description now says limits are inclusive.
+- **14c** took the fast path: the declared run failed (0.162 V), the "Tidy" commit's diff named the resistor, one fix, the declared run passed, and it stopped without committing.
+- **15** confirmed the wizard fix of the second revision: the script went to the literal path `echo "$TMPDIR"` printed, with no guard dialog; it shows the download page and installs nothing.
+
+Not run live in this session: prototype's analog branch (no request exercised it), and analog-flow and analog-layout-review, which are session 2's.

@@ -1,14 +1,22 @@
-import { visibleWidth } from "@earendil-works/pi-tui";
+// biome-ignore-all lint/suspicious/noControlCharactersInRegex: these tests match terminal escape sequences.
+import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { loadTemplates } from "@tapeloop/shared";
 import { describe, expect, it } from "vitest";
+import { ROUND, SQUARE } from "../extensions/ui/box.ts";
 import {
   type CardKeys,
   type CardTheme,
   CHOOSER_HINT,
   CHOOSER_TITLE,
   createTemplateChooser,
-  renderChooser,
+  renderCard,
+  renderChooser as renderWithFrame,
 } from "../extensions/ui/template-chooser.ts";
+import { boxProblems } from "./box-geometry.ts";
+
+/** Round corners, whatever the developer's own ui.corners setting says. */
+const renderChooser = (...a: [typeof templates, number, number, CardTheme]) =>
+  renderWithFrame(...a, ROUND);
 
 /** A theme that marks accent with a zero-width ANSI colour, so tests can see what is highlighted. */
 const ACCENT = "\x1b[36m";
@@ -52,13 +60,45 @@ describe("renderChooser", () => {
       expect(text).toContain(`PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`);
       expect(text).toContain(t.summary);
     }
-    expect(text.split("╭ ")).toHaveLength(templates.length + 1);
+    expect(text.split("╭─ ")).toHaveLength(templates.length + 1);
   });
 
   it("highlights only the selected card", () => {
     const lines = renderChooser(templates, 2, 100, theme);
     const tops = lines.filter((l) => l.includes("╭"));
-    expect(tops.map((l) => l.startsWith(`${ACCENT}╭ `))).toEqual(templates.map((_, i) => i === 2));
+    expect(tops.map((l) => l.startsWith(`${ACCENT}╭─ `))).toEqual(templates.map((_, i) => i === 2));
+  });
+
+  it("colours a selected card's whole border, corners included, and keeps its shape", () => {
+    const t = templates[0] as (typeof templates)[number];
+    const on = renderCard(t, 0, true, 60, theme, ROUND);
+    const off = renderCard(t, 0, false, 60, theme, ROUND);
+    expect(on.map(stripTerminalSequences)).toEqual(off.map(stripTerminalSequences));
+    // Every border character of the selected card sits inside the accent colour.
+    const bare = (l: string) =>
+      l.replace(/\x1b\[36m[^\x1b]*\x1b\[39m/g, "").replace(/\x1b\[[0-9;]*m/g, "");
+    for (const l of on) expect(bare(l)).not.toMatch(/[╭╮╰╯─│]/);
+    for (const l of off.slice(1)) expect(bare(l)).toMatch(/[╰╯│]/);
+  });
+
+  it("draws every card with joined corners, round and square, from 24 to 140 columns", () => {
+    for (const frame of [ROUND, SQUARE]) {
+      for (let w = 24; w <= 140; w++) {
+        for (let selected = 0; selected < templates.length; selected++) {
+          const lines = renderWithFrame(templates, selected, w, theme, frame);
+          expect(boxProblems(lines), `${w}`).toEqual([]);
+          for (const l of lines.filter((x) => /[╭│╰┌└]/.test(x))) expect(visibleWidth(l)).toBe(w);
+        }
+      }
+    }
+  });
+
+  it("uses square corners when asked", () => {
+    const text = stripTerminalSequences(
+      renderWithFrame(templates, 0, 80, theme, SQUARE).join("\n"),
+    );
+    expect(text).toContain("┌─ 1  ");
+    expect(text).not.toMatch(/[╭╮╰╯]/);
   });
 
   it("wraps a long summary instead of cutting it off", () => {

@@ -188,6 +188,22 @@ describe("UI settings", () => {
       expect(readUiSettings(file).dashboardKey).toBe(want);
     }
   });
+
+  it('draws round corners by default and square ones only for "square"', () => {
+    const file = join(fresh(), "tapeloop.json");
+    mkdirSync(join(file, ".."), { recursive: true });
+    expect(readUiSettings(file).corners).toBe("round");
+    expect(DEFAULT_UI_SETTINGS.corners).toBe("round");
+    for (const [value, want] of [
+      ["square", "square"],
+      ["round", "round"],
+      ["Square", "round"],
+      [true, "round"],
+    ]) {
+      writeFileSync(file, JSON.stringify({ ui: { corners: value } }));
+      expect(readUiSettings(file).corners).toBe(want);
+    }
+  });
 });
 
 describe("the banner", () => {

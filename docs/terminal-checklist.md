@@ -35,7 +35,8 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 
 ## Glyphs
 
-- [ ] Every glyph renders with no boxes or question marks: `▀ █ ╗ ║ ╚ ═ ╝ ╔ ● ◉ ○ ◆ ◇ ■ □ ◌ ◐ ✗ ◎ ━ ┄ ╭ ╮ ╰ ╯`.
+- [ ] Every glyph renders with no boxes or question marks: `▀ █ ╗ ║ ╚ ═ ╝ ╔ ● ◉ ○ ◆ ◇ ■ □ ◌ ◐ ✗ ◎ ━ ┄ ╭ ╮ ╰ ╯`, and with `"ui": { "corners": "square" }` in `~/.tapeloop/tapeloop.json`, `┌ ┐ └ ┘`.
+- [ ] Every box's corners touch its lines (no gap between a corner and the line beside or below it), and its right side is one straight line: the project card, `/dash`, `/pins` and `/new-project`'s template cards.
 
 ## Results
 

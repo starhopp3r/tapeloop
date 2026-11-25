@@ -1,30 +1,30 @@
-=== outside · 50 columns · dark/truecolor=262b7b80c849 dark/256=287e1140c8e2 light/truecolor=b632aa57ec3c light/256=417c0a91167a
+=== outside · 50 columns · dark/truecolor=3a6db33207eb dark/256=74d05bb1bc46 light/truecolor=dc7fca275f1a light/256=61b1cc7c92dd
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ────────────────╮
+| ╭─ No Tiny Tapeout project here ───────────────╮
 | │ Start one from a template with /new-project. │
 | │ In a shell: tapeloop new <dir>               │
 | ╰──────────────────────────────────────────────╯
 |
 | /new-project  create a project
 | /doctor       check the tools
-=== outside · 60 columns · dark/truecolor=08bbfde32258 dark/256=788d44a3ef2c light/truecolor=77e199620091 light/256=ff2d41df8c8f
+=== outside · 60 columns · dark/truecolor=2099cf226814 dark/256=5996b2a3419f light/truecolor=f88e175b2628 light/256=c083c404630f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ──────────────────────────╮
+| ╭─ No Tiny Tapeout project here ─────────────────────────╮
 | │ Start one from a template with /new-project.           │
 | │ In a shell: tapeloop new <dir>                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project
 | /doctor       check the tools
-=== outside · 80 columns · dark/truecolor=e1be3914c13b dark/256=600fc6c64e43 light/truecolor=9b36af413f33 light/256=fa379ea63306
+=== outside · 80 columns · dark/truecolor=8d29dbc10630 dark/256=c1f74a6f32e4 light/truecolor=de6a29df0a4e light/256=ac826ea70479
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -33,13 +33,13 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ────────────────────────────────╮
+| ╭─ No Tiny Tapeout project here ───────────────────────────────╮
 | │ Start one from a template with /new-project.                 │
 | │ In a shell: tapeloop new <dir>                               │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== outside · 100 columns · dark/truecolor=e1be3914c13b dark/256=600fc6c64e43 light/truecolor=9b36af413f33 light/256=fa379ea63306
+=== outside · 100 columns · dark/truecolor=8d29dbc10630 dark/256=c1f74a6f32e4 light/truecolor=de6a29df0a4e light/256=ac826ea70479
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -48,19 +48,19 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ No Tiny Tapeout project here ────────────────────────────────╮
+| ╭─ No Tiny Tapeout project here ───────────────────────────────╮
 | │ Start one from a template with /new-project.                 │
 | │ In a shell: tapeloop new <dir>                               │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== fresh · 50 columns · dark/truecolor=4ebda7fc6b04 dark/256=f0cf250f6ee9 light/truecolor=68b2be82e13a light/256=b04578068c4e
+=== fresh · 50 columns · dark/truecolor=650dcace574b dark/256=57cffb91f80d light/truecolor=4954ddcebf69 light/256=54fb15a6ebbc
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 1 of 9 stages passed · next: RTL design      │
 | ╰──────────────────────────────────────────────╯
@@ -73,13 +73,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 60 columns · dark/truecolor=d0e9b89b85cf dark/256=52d1ae9dfb75 light/truecolor=893240671c54 light/256=0ad4b8faa11e
+=== fresh · 60 columns · dark/truecolor=0183e915a992 dark/256=72286234840b light/truecolor=fadf619083a6 light/256=b8708836a72b
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ─────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 1 of 9 stages passed · next: RTL design                │
 | ╰────────────────────────────────────────────────────────╯
@@ -92,7 +92,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 80 columns · dark/truecolor=fe0908cb7daa dark/256=99f2c6f87d23 light/truecolor=bda755638d78 light/256=111da43ebdcc
+=== fresh · 80 columns · dark/truecolor=b1581c531bda dark/256=5f352f001baa light/truecolor=94388982d411 light/256=de41f61332aa
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -101,7 +101,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -110,7 +110,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== fresh · 100 columns · dark/truecolor=fe0908cb7daa dark/256=99f2c6f87d23 light/truecolor=bda755638d78 light/256=111da43ebdcc
+=== fresh · 100 columns · dark/truecolor=b1581c531bda dark/256=5f352f001baa light/truecolor=94388982d411 light/256=de41f61332aa
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -119,7 +119,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -128,13 +128,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 50 columns · dark/truecolor=4a90b8681c8c dark/256=cb44fd7c26b8 light/truecolor=3f9add1f01eb light/256=d5e36b60681d
+=== progress · 50 columns · dark/truecolor=9c685f9b8228 dark/256=810e72de1963 light/truecolor=df8669816cc4 light/256=f8afe7a80f5e
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: Harden to GDS … │
 | ╰──────────────────────────────────────────────╯
@@ -147,13 +147,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 60 columns · dark/truecolor=acd00e45ccdd dark/256=ed1e482cc4af light/truecolor=ebaaa3d123c7 light/256=0e42ad45f955
+=== progress · 60 columns · dark/truecolor=30dc980cd246 dark/256=ed052dce7e5f light/truecolor=5f1bb839a87d light/256=9cbafb07baea
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ─────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)   │
 | ╰────────────────────────────────────────────────────────╯
@@ -166,7 +166,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 80 columns · dark/truecolor=70a10e531e04 dark/256=a5211c978dd7 light/truecolor=6a6285634caa light/256=f4c9d4c7785f
+=== progress · 80 columns · dark/truecolor=eebd846ef9e1 dark/256=82d70b7cdb82 light/truecolor=4cec584235a9 light/256=9fbb4d19f19a
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -175,7 +175,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -184,7 +184,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 100 columns · dark/truecolor=70a10e531e04 dark/256=a5211c978dd7 light/truecolor=6a6285634caa light/256=f4c9d4c7785f
+=== progress · 100 columns · dark/truecolor=eebd846ef9e1 dark/256=82d70b7cdb82 light/truecolor=4cec584235a9 light/256=9fbb4d19f19a
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -193,7 +193,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -202,13 +202,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 50 columns · dark/truecolor=da87b3ca5bf0 dark/256=f1f4d26104fe light/truecolor=3cde688a33fe light/256=998443dd6abd
+=== failed · 50 columns · dark/truecolor=e3f10ff73eeb dark/256=69bb35d77200 light/truecolor=519d7916e2b1 light/256=d1a0f28d6364
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
 | ╰──────────────────────────────────────────────╯
@@ -221,13 +221,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 60 columns · dark/truecolor=0ce4748d9fdf dark/256=95a167eb4cce light/truecolor=fb10aef5065b light/256=c3cba36650bd
+=== failed · 60 columns · dark/truecolor=c6a7190e034f dark/256=24cf1a474127 light/truecolor=4f9f4d9c2986 light/256=5b6bfcccd2de
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ─────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
 | ╰────────────────────────────────────────────────────────╯
@@ -240,7 +240,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 80 columns · dark/truecolor=0f8caf7c9d06 dark/256=a1fc6a2d6eda light/truecolor=e133b14281c7 light/256=7f28bc7ee6cc
+=== failed · 80 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -249,7 +249,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -258,7 +258,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 100 columns · dark/truecolor=0f8caf7c9d06 dark/256=a1fc6a2d6eda light/truecolor=e133b14281c7 light/256=7f28bc7ee6cc
+=== failed · 100 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -267,7 +267,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -276,13 +276,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 50 columns · dark/truecolor=7dedaa3b59d6 dark/256=a73af0116ad3 light/truecolor=4ca1bae7d80b light/256=a847745cc330
+=== stale · 50 columns · dark/truecolor=5ce6b0eba34d dark/256=1f1d11b49c9d light/truecolor=b69bafc0ec9c light/256=1f3d2c81def1
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: RTL simulation… │
 | ╰──────────────────────────────────────────────╯
@@ -295,13 +295,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 60 columns · dark/truecolor=51884342a23d dark/256=9ceb39a733a5 light/truecolor=5e50bfb701ec light/256=76c34e2729df
+=== stale · 60 columns · dark/truecolor=936e4bb53225 dark/256=d7297ef603b6 light/truecolor=cecf477bafa4 light/256=05b4453d736b
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ─────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)    │
 | ╰────────────────────────────────────────────────────────╯
@@ -314,7 +314,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 80 columns · dark/truecolor=e39f91451492 dark/256=1b743bcc7364 light/truecolor=4df01ebe7e1e light/256=6b6796f55ed7
+=== stale · 80 columns · dark/truecolor=e7e914b28500 dark/256=47eba6f25c5c light/truecolor=be8846c17941 light/256=e960d443bd38
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -323,7 +323,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -332,7 +332,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 100 columns · dark/truecolor=e39f91451492 dark/256=1b743bcc7364 light/truecolor=4df01ebe7e1e light/256=6b6796f55ed7
+=== stale · 100 columns · dark/truecolor=e7e914b28500 dark/256=47eba6f25c5c light/truecolor=be8846c17941 light/256=e960d443bd38
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -341,7 +341,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -350,13 +350,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 50 columns · dark/truecolor=da87b3ca5bf0 dark/256=f1f4d26104fe light/truecolor=3cde688a33fe light/256=998443dd6abd
+=== disagreement · 50 columns · dark/truecolor=e3f10ff73eeb dark/256=69bb35d77200 light/truecolor=519d7916e2b1 light/256=d1a0f28d6364
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
 | ╰──────────────────────────────────────────────╯
@@ -369,13 +369,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 60 columns · dark/truecolor=0ce4748d9fdf dark/256=95a167eb4cce light/truecolor=fb10aef5065b light/256=c3cba36650bd
+=== disagreement · 60 columns · dark/truecolor=c6a7190e034f dark/256=24cf1a474127 light/truecolor=4f9f4d9c2986 light/256=5b6bfcccd2de
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ─────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
 | ╰────────────────────────────────────────────────────────╯
@@ -388,7 +388,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 80 columns · dark/truecolor=0f8caf7c9d06 dark/256=a1fc6a2d6eda light/truecolor=e133b14281c7 light/256=7f28bc7ee6cc
+=== disagreement · 80 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -397,7 +397,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -406,7 +406,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 100 columns · dark/truecolor=0f8caf7c9d06 dark/256=a1fc6a2d6eda light/truecolor=e133b14281c7 light/256=7f28bc7ee6cc
+=== disagreement · 100 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -415,7 +415,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -424,13 +424,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 50 columns · dark/truecolor=163ce8a02992 dark/256=3783c883b933 light/truecolor=f74fc62d4d90 light/256=bd7d6634e077
+=== viewer-failure · 50 columns · dark/truecolor=c9dd3c0cf442 dark/256=a0f7e03f4531 light/truecolor=0758003f3e0e light/256=6b66af346387
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 8 of 9 stages passed · next: GDS viewer pag… │
 | ╰──────────────────────────────────────────────╯
@@ -443,13 +443,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 60 columns · dark/truecolor=09bb6d404b01 dark/256=2a9bd6eefb47 light/truecolor=fc9303e676f9 light/256=8c0418db2772
+=== viewer-failure · 60 columns · dark/truecolor=d83bbbff7454 dark/256=4151bcb1d2b7 light/truecolor=c2025bd963fb light/256=d7e321cf17de
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ─────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)  │
 | ╰────────────────────────────────────────────────────────╯
@@ -462,7 +462,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 80 columns · dark/truecolor=f161f5848d2f dark/256=f5de86e53bb6 light/truecolor=e5f3f2b90347 light/256=fe1deac41fa9
+=== viewer-failure · 80 columns · dark/truecolor=93bf50c870b3 dark/256=c55d381be56a light/truecolor=7b64c6fff581 light/256=5618427331d0
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -471,7 +471,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -480,7 +480,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 100 columns · dark/truecolor=f161f5848d2f dark/256=f5de86e53bb6 light/truecolor=e5f3f2b90347 light/256=fe1deac41fa9
+=== viewer-failure · 100 columns · dark/truecolor=93bf50c870b3 dark/256=c55d381be56a light/truecolor=7b64c6fff581 light/256=5618427331d0
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -489,7 +489,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -498,13 +498,13 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 50 columns · dark/truecolor=c4ef63ca6306 dark/256=ff6b4ab1fef1 light/truecolor=c3bdd737e5bb light/256=654871af3eb9
+=== ready · 50 columns · dark/truecolor=9168635625e1 dark/256=c2b23d1e1dcf light/truecolor=457fc95e6ba8 light/256=91056ca49f12
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 9 of 9 stages passed · ready to submit       │
 | ╰──────────────────────────────────────────────╯
@@ -517,13 +517,13 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 60 columns · dark/truecolor=cd917f292dc7 dark/256=84402903335b light/truecolor=3a6873d2ce53 light/256=0b1a6e394dde
+=== ready · 60 columns · dark/truecolor=002ed8671969 dark/256=d06fa8c149d5 light/truecolor=4107d418895b light/256=a8383cb72a26
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ─────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 9 of 9 stages passed · ready to submit                 │
 | ╰────────────────────────────────────────────────────────╯
@@ -536,7 +536,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 80 columns · dark/truecolor=f1eeda8a9eca dark/256=64c89f39ab3c light/truecolor=e5e0ad73ef77 light/256=694a09658cb5
+=== ready · 80 columns · dark/truecolor=ddd9524ce4d8 dark/256=7e17ede7263c light/truecolor=91f1b07ab782 light/256=f715ddaa582e
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -545,7 +545,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
 | ╰──────────────────────────────────────────────────────────────╯
@@ -554,7 +554,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 100 columns · dark/truecolor=f1eeda8a9eca dark/256=64c89f39ab3c light/truecolor=e5e0ad73ef77 light/256=694a09658cb5
+=== ready · 100 columns · dark/truecolor=ddd9524ce4d8 dark/256=7e17ede7263c light/truecolor=91f1b07ab782 light/256=f715ddaa582e
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -563,7 +563,7 @@
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
 | Chip design harness for Tiny Tapeout
 |
-| ╭ Adder ───────────────────────────────── ihp-sg13cmos5l · 1x1 ╮
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
 | ╰──────────────────────────────────────────────────────────────╯

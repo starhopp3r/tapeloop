@@ -42,22 +42,6 @@ export function ink(theme: ThemeLike, caps: UiCaps): Ink {
   };
 }
 
-/** Box-drawing characters, with ASCII fallbacks. */
-export interface Frame {
-  tl: string;
-  tr: string;
-  bl: string;
-  br: string;
-  h: string;
-  v: string;
-}
-
-export function frameChars(caps: UiCaps): Frame {
-  return caps.glyphs === "ascii"
-    ? { tl: "+", tr: "+", bl: "+", br: "+", h: "-", v: "|" }
-    : { tl: "╭", tr: "╮", bl: "╰", br: "╯", h: "─", v: "│" };
-}
-
 /** Width-preserving ASCII stand-ins for the characters TapeLoop's components draw. */
 const ASCII: Record<string, string> = {
   "·": "-",

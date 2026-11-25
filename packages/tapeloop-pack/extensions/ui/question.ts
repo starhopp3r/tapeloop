@@ -13,6 +13,8 @@ import {
   wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
+import { type Frame, frameChars, ROUND, rule } from "./box.ts";
+import type { UiCaps } from "./caps.ts";
 
 export const QUESTION_TOOL = "question";
 export const OTHER_LABEL = "Type something else";
@@ -146,6 +148,7 @@ export function questionComponent(
   tui: { requestRender(): void },
   done: (d: QuestionDetails) => void,
   makeEditor: (t: EditorTheme) => Editor,
+  frame: Frame = ROUND,
 ) {
   const multi = questions.length > 1;
   let tab = 0;
@@ -245,7 +248,7 @@ export function questionComponent(
           lines.push(`${i === 0 ? prefix : " ".repeat(pw)}${l}`);
         });
       };
-      lines.push(theme.fg("dim", "─".repeat(w)));
+      lines.push(rule(frame, w, (r) => theme.fg("dim", r)));
       if (multi) {
         const tabs = questions.map((q, i) => {
           const done = answers.has(q.id);
@@ -297,7 +300,7 @@ export function questionComponent(
           ? "tab/←→ question · ↑↓ choose · enter pick · esc cancel"
           : "↑↓ choose · enter pick · esc cancel";
       add(" ", theme.fg("dim", help));
-      lines.push(theme.fg("dim", "─".repeat(w)));
+      lines.push(rule(frame, w, (r) => theme.fg("dim", r)));
       cache = lines;
       return lines;
     },
@@ -307,7 +310,8 @@ export function questionComponent(
   };
 }
 
-export function registerQuestionTool(pi: ExtensionAPI): void {
+export function registerQuestionTool(pi: ExtensionAPI, caps?: UiCaps): void {
+  const frame = caps ? frameChars(caps) : ROUND;
   pi.registerTool({
     name: QUESTION_TOOL,
     label: "Question",
@@ -325,7 +329,7 @@ export function registerQuestionTool(pi: ExtensionAPI): void {
       if (ctx.mode === "tui") {
         details = await ctx.ui.custom<QuestionDetails>(
           (tui, theme, _kb, done) =>
-            questionComponent(questions, theme, tui, done, (t) => new Editor(tui, t)),
+            questionComponent(questions, theme, tui, done, (t) => new Editor(tui, t), frame),
           { blocked: { kind: "question", message: questions[0]?.prompt ?? "Question" } },
         );
       } else if (ctx.hasUI) {

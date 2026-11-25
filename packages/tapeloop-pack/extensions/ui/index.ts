@@ -117,8 +117,9 @@ export interface UiDeps {
 export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   const model = projectModel(pi.events);
   const store = new FlowStore(pi.events, (cwd) => model.status(cwd));
-  const caps = deps.caps ?? detectCaps();
   const settings = deps.settings ?? readUiSettings();
+  const detected = deps.caps ?? detectCaps();
+  const caps: UiCaps = { ...detected, corners: detected.corners ?? settings.corners };
   let workStarted = false;
   let pendingNoModels = false;
   /** No model is set up: the welcome card says how to log in. */
@@ -128,7 +129,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   registerToolRenderers(pi, caps);
-  registerQuestionTool(pi);
+  registerQuestionTool(pi, caps);
   registerSkillAliases(pi);
 
   const view = () => store.view;

@@ -21,6 +21,7 @@ import { type Ink, ink } from "../extensions/ui/ink.ts";
 import { readPinPlan, renderPins } from "../extensions/ui/pins.ts";
 import { renderRail } from "../extensions/ui/rail.ts";
 import { loadTheme, THEME_NAMES, type ThemeName } from "../extensions/ui/themes.ts";
+import { boxProblems } from "./box-geometry.ts";
 import { buildState, TEMPLATE_IDS, UI_STATES, type UiState } from "./ui-states.ts";
 
 const WIDTHS = [50, 60, 80, 100] as const;
@@ -59,10 +60,16 @@ afterAll(() => {
   tmp.cleanup();
 });
 
-function inkFor(theme: ThemeName, depth: ColorDepth, glyphs: UiCaps["glyphs"] = "unicode"): Ink {
+function inkFor(
+  theme: ThemeName,
+  depth: ColorDepth,
+  glyphs: UiCaps["glyphs"] = "unicode",
+  corners: UiCaps["corners"] = "round",
+): Ink {
   return ink(loadTheme(theme, depth === "256" ? "256color" : "truecolor"), {
     color: depth,
     glyphs,
+    corners,
   });
 }
 
@@ -158,6 +165,34 @@ describe.each(Object.keys(COMPONENTS))("%s", (component) => {
                   );
               }
             }
+          }
+        }
+      }
+    }
+  });
+
+  // Every box goes through box.ts (ADR 0006, Amendments, 2026-11-25): no corner beside a space.
+  it("draws every box with joined corners and straight sides, round and square, from 12 to 140 columns", {
+    timeout: 60_000,
+  }, () => {
+    for (const t of TEMPLATE_IDS) {
+      for (const s of UI_STATES) {
+        const view = views.get(key(t, s)) as FlowView;
+        for (let w = 12; w <= 140; w += 2) {
+          for (const corners of ["round", "square"] as const) {
+            const lines = render(
+              view,
+              w,
+              inkFor("tapeloop-dark", "truecolor", "unicode", corners),
+              t,
+              s,
+            );
+            const problems = boxProblems(lines);
+            if (problems.length > 0)
+              throw new Error(
+                `${component} ${t}/${s} at ${w} (${corners}):\n${problems.join("\n")}`,
+              );
+            if (corners === "square") expect(lines.join("")).not.toMatch(/[╭╮╰╯]/);
           }
         }
       }

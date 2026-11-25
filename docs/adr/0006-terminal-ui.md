@@ -92,3 +92,19 @@ Decision:
 - **Tests:** the pi-upgrade-gate suite checks that the listing is hidden by default with no setting written, returns with `quietStartup: false` and with `ui.startupListing`, and that a broken skill's warning still shows. The check that the pack's extensions loaded moved from the listing to `/tapeloop` (TUI, print and RPC modes).
 
 Consequences: the launcher depends on one more Pi internal, the name and use of `getQuietStartup`; the gate tests above fail if a Pi bump changes it. The banner, project card and command hints are unchanged.
+
+### 2026-11-25: one box border, with corners joined to their lines
+
+Decided by the project owner (second UI-polish change).
+
+Every box drew its top border as corner, space, title, as in `╭ Dashboard ────── esc close ╮`, so each top corner sat beside a space and looked like a detached hook. The project card, the no-project card, the dashboard and the pin planner shared `card()` in `extensions/ui/box.ts`; the template chooser drew its own cards in `template-chooser.ts`. Pi's own dialogs (`ctx.ui.confirm`, `select` and `input`, which the guard, CI, doctor and project creation use) and TapeLoop's question tool draw full-width horizontal rules with no corners, so they had no detached corners.
+
+Decision:
+
+- **One helper.** `box()` in `extensions/ui/box.ts` is the only definition of a box border; `card()` is `box()` with the theme's dim border and an accent title, and the chooser's cards call `box()` directly. `rule()` draws a horizontal rule in the same line character; the question tool uses it.
+- **Corners join lines.** The top border is a corner, a line, a space, the title, a space, a line filling the width and, with a hint, a space, the hint, a space and a line, then the corner: `╭─ Dashboard ────────────── esc close ─╮`. The bottom border is unbroken, and every row between them has a vertical line at both ends.
+- **Exact widths.** Every row is exactly the box's width in display columns (colour takes none, a wide character two). A long title is cut with an ellipsis; the hint is dropped before the title is cut; control characters in a title become spaces. Below 8 columns (`MIN_BOX_WIDTH`) there is no border: the title and rows are clipped.
+- **Selection.** A selected chooser card colours its whole border, corners included, in the accent colour; its shape does not change (its title stays bold, as before).
+- **`ui.corners`** in `~/.tapeloop/tapeloop.json`: `"round"` (default, `╭╮╰╯`) or `"square"` (`┌┐└┘`). The ASCII glyph set keeps `+`, `-` and `|`. The chooser, which is opened from the core extension, reads the setting and the terminal's glyph set itself; before, it always drew Unicode.
+- **Tests.** `test/box-geometry.ts` checks every box in a rendering: no corner beside a space, both borders reaching both corners, straight sides, equal widths. It runs on the helper's snapshot (`__snapshots__/box/boxes.txt`: round and square, from 8 columns, with a long title, a title with wide characters and a hint), on every component in every UI state from 12 to 140 columns with both corner styles, and on the chooser from 24 to 140 columns with each card selected.
+- The mock (`docs/design/ui-reference.html`) draws the same border and has a Corners control; the terminal checklist lists the square corners and a corner check.

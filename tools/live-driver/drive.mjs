@@ -4,7 +4,7 @@
 // expected one is allowed, anything else is DECLINED, logged in full and reported as a finding.
 // Expected dialogs that never appeared are reported too.
 //
-// Usage: node drive.mjs <run.json> [spent so far, in dollars]
+// Usage: [LIVE_BUDGET=<dollars>] node drive.mjs <run.json> [spent so far, in dollars]
 // run.json: { name, project, transcripts, steps: [{ label, prompt, expect: [{ id, kind, match, optional }] }] }
 //   kind: "guard" (TapeLoop guard dialog; match is tested against the body, e.g. "\\[git-commit\\]")
 //         "setup" (a chip tool's setup confirmation; match against title + body)
@@ -97,7 +97,8 @@ const report = [];
 // Stop rules (the owner's, 2026-11-25): more than one unexpected dialog in a run, or total spend
 // above the budget (spent in earlier runs is passed as argv[3]).
 const spentBefore = Number(process.argv[3] ?? 0);
-const BUDGET = 3;
+// The owner's limit for the session: $3 by default, or LIVE_BUDGET (raised to $4 for chip session 2).
+const BUDGET = Number(process.env.LIVE_BUDGET ?? 3);
 let runUnexpected = 0;
 let stopReason;
 function noteUnexpected() {

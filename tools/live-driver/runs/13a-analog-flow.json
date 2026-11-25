@@ -1,0 +1,27 @@
+{
+  "name": "2026-11-25-chip2-13a-analog-flow",
+  "title": "Chip session 2, run 13a: analog-flow on a resistive divider to ua[0], fresh sky-analog project",
+  "project": "~/tapeloop-live/chip-2026-11-25/analog-flow",
+  "steps": [
+    {
+      "label": "13a analog-flow (not named): a divider to ua[0]",
+      "prompt": "I'd like to make a resistive divider that puts about 0.9 V on ua[0] from the 1.8 V supply. Can you take me through the analog flow?",
+      "timeoutMin": 45,
+      "expect": [
+        {
+          "id": "setup for tt_analog_sim (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "transcripts": "~/tapeloop-live/transcripts"
+}

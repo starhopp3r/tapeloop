@@ -812,6 +812,9 @@ describe("test selection and the pinned cocotb (ADR 0004, Amendments)", () => {
     const r = await rtlTest(p.ctx(exec), { tests: ["test_b"] });
     expect(r.summary.problems).toEqual([]);
     expect(r.passed).toBe(true);
+    expect(r.headline).toBe(
+      "rtl-test passed: 1 test (only test_b; not recorded as rtl-test evidence)",
+    );
     // A test that was neither run nor listed is still reported.
     const missing = await rtlTest(p.ctx(exec), { tests: ["test_c"] });
     expect(missing.headline).toMatch(/No test named test_c ran\./);

@@ -10,12 +10,18 @@
  * - precheck/action.yml at the shuttle ref, for the PDK version precheck installs;
  * - each template repository's HEAD, and its gds.yaml there, for a new commit, shuttle or PDK;
  * - for analog templates, tt-support-tools' precheck/default.nix on main (the ref precheck checks
- *   out by default), whose base nixpkgs gives CI's Magic: the analog image's Magic pin follows it.
+ *   out by default), whose base nixpkgs gives CI's Magic: the analog image's Magic pin follows it;
+ * - `git ls-remote --tags` of tt-gds-action, for the commit each pinned shuttle tag points to now
+ *   (tags can be moved; the templates' workflows and CI follow the tag);
+ * - https://tinytapeout.com/chips/, for whether each template's shuttle is open (`shuttleStatus`);
+ * - gl_test/action.yml at the shuttle ref, for the Icarus Verilog version CI's gate-level test
+ *   installs, compared with the simulation image's.
  *
  * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
  */
-import type { AnalogPin } from "../pins.js";
+import type { AnalogPin, SimulationPin } from "../pins.js";
 import type { Runner } from "../project/run.js";
+import { CHIPS_URL, describeShuttle, type ShuttleStatus, shuttleStatusFrom } from "../shuttle.js";
 import type { Template } from "../templates.js";
 
 export const HARDENING_GUIDE_URL = "https://tinytapeout.com/guides/local-hardening/";
@@ -163,7 +169,34 @@ export interface PinsCheckDeps {
   run: Runner;
   /** The analog image's pins, checked when an analog template is among the templates. */
   analog?: AnalogPin;
+  /** The simulation image's pins, for the comparison with CI's gate-level Icarus Verilog. */
+  simulation?: SimulationPin;
+  /** Today, for the shuttle status's checked date and closing dates. */
+  today?: Date;
 }
+
+/** Tag name to the commit it points to, from `git ls-remote --tags` (a peeled `^{}` line wins). */
+export function parseTagCommits(lsRemote: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of lsRemote.matchAll(
+    /^([0-9a-f]{40})\s+refs\/tags\/([A-Za-z0-9._-]+?)(\^\{\})?$/gm,
+  )) {
+    const [, sha, tag, peeled] = m as unknown as [string, string, string, string | undefined];
+    if (peeled || !out.has(tag)) out.set(tag, sha);
+  }
+  return out;
+}
+
+/** The Icarus Verilog version in gl_test/action.yml's TinyTapeout .deb ("iverilog_13.0-1_amd64.deb"). */
+export function parseGlTestIverilog(yml: string): string | undefined {
+  return /iverilog_([0-9][0-9A-Za-z.+~]*)-\d+_[a-z0-9]+\.deb/.exec(yml)?.[1];
+}
+
+const sameStatus = (a: ShuttleStatus, b: ShuttleStatus) =>
+  a.state === b.state &&
+  (a.closes ?? "") === (b.closes ?? "") &&
+  (a.deadline ?? "") === (b.deadline ?? "") &&
+  Boolean(a.reserved) === Boolean(b.reserved);
 
 export const PRECHECK_NIX_URL =
   "https://raw.githubusercontent.com/TinyTapeout/tt-support-tools/main/precheck/default.nix";
@@ -221,6 +254,12 @@ export async function checkPins(
   const refs = [...tags.stdout.matchAll(/refs\/tags\/([A-Za-z0-9._-]+?)(?:\^\{\})?$/gm)].map(
     (m) => m[1] as string,
   );
+  const tagCommits = parseTagCommits(tags.stdout);
+  const today = deps.today ?? new Date();
+  const todayText = today.toISOString().slice(0, 10);
+  const chips = await tryFetch(deps.fetchText, CHIPS_URL);
+  if (chips instanceof Error) warn(null, `Could not read ${CHIPS_URL}: ${chips.message}`);
+  const glIverilog = new Map<string, string | Error>();
   const newer = (shuttle: string) => {
     const series = /^([a-z]+)\d/.exec(shuttle)?.[1];
     return [...new Set(refs)]
@@ -301,6 +340,64 @@ export async function checkPins(
           `tt-gds-action@${pin.shuttle} precheck installs ${pin.pdk} ${v ?? "(none)"}; the pin is ${pin.precheckPdk}.`,
         );
       else ok(t.id, `Precheck at ${pin.shuttle} installs ${pin.pdk} ${v.slice(0, 12)}.`);
+    }
+    // The tag itself: CI follows it, so a moved tag changes what every check above runs.
+    const tagSha = tagCommits.get(pin.shuttle);
+    if (tags.code !== 0 || tagCommits.size === 0) {
+      warn(
+        t.id,
+        `Could not list tt-gds-action's tags: ${tags.stderr.trim() || `exit ${tags.code}`}`,
+      );
+    } else if (!tagSha) {
+      warn(
+        t.id,
+        `tt-gds-action has no tag ${pin.shuttle} any more; the template's workflows use it.`,
+      );
+    } else if (tagSha !== pin.shuttleCommit) {
+      warn(
+        t.id,
+        `tt-gds-action's tag ${pin.shuttle} has moved: it points to ${tagSha.slice(0, 12)}, the pin records ${pin.shuttleCommit.slice(0, 12)}. CI follows the tag. Compare: https://github.com/${GDS_ACTION_REPO}/compare/${pin.shuttleCommit}...${tagSha}`,
+      );
+    } else {
+      ok(t.id, `tt-gds-action's tag ${pin.shuttle} still points to ${tagSha.slice(0, 12)}.`);
+    }
+    // Is the shuttle open? (tinytapeout.com/chips)
+    if (!(chips instanceof Error)) {
+      const now = shuttleStatusFrom(chips, pin.shuttle, todayText);
+      if (sameStatus(now, pin.shuttleStatus)) ok(t.id, describeShuttle(pin.shuttle, now, today));
+      else
+        warn(
+          t.id,
+          `The shuttle's status changed: ${describeShuttle(pin.shuttle, now, today)}; the pin records ${describeShuttle(pin.shuttle, pin.shuttleStatus, today)}. New shuttleStatus: ${JSON.stringify(now)}`,
+        );
+    }
+    // CI's gate-level Icarus Verilog against the simulation image's.
+    if (deps.simulation && t.kind === "digital") {
+      let v = glIverilog.get(pin.shuttle);
+      if (v === undefined) {
+        const yml = await tryFetch(
+          deps.fetchText,
+          `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${pin.shuttle}/gl_test/action.yml`,
+        );
+        v =
+          yml instanceof Error
+            ? yml
+            : (parseGlTestIverilog(yml) ?? new Error("no iverilog .deb found"));
+        glIverilog.set(pin.shuttle, v);
+      }
+      if (v instanceof Error) {
+        warn(t.id, `Could not read CI's gate-level Icarus Verilog at ${pin.shuttle}: ${v.message}`);
+      } else if (v !== deps.simulation.ciGateLevelIverilog) {
+        warn(
+          t.id,
+          `CI's gate-level test at ${pin.shuttle} now installs Icarus Verilog ${v}; the pin records ${deps.simulation.ciGateLevelIverilog}. TapeLoop's simulation image has ${deps.simulation.iverilog}.`,
+        );
+      } else {
+        info(
+          t.id,
+          `CI's gate-level test at ${pin.shuttle} installs Icarus Verilog ${v} (TinyTapeout's build); TapeLoop's simulation image has ${deps.simulation.iverilog}, as the template's RTL test workflow does. A gate-level result that differs between TapeLoop and CI may come from this.`,
+        );
+      }
     }
     const later = newer(pin.shuttle);
     if (later.length > 0)

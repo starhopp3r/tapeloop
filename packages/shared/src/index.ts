@@ -192,6 +192,7 @@ export {
   runWizard,
   type WizardUI,
 } from "./project/wizard.js";
+export * from "./shuttle.js";
 export {
   ARTIFACT_KINDS,
   type ArtifactKind,

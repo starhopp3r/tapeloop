@@ -1,4 +1,5 @@
 import { readDataJson } from "./data.js";
+import type { ShuttleState, ShuttleStatus } from "./shuttle.js";
 
 /**
  * Shape of data/versions.json, the single source of version pins.
@@ -19,6 +20,13 @@ export interface TemplatePin {
   commit: string;
   /** The ref of TinyTapeout/tt-gds-action that the template's workflows use, which names the shuttle. */
   shuttle: string;
+  /**
+   * The tt-gds-action commit that tag pointed to when verified. Tags can be moved; the templates'
+   * workflows and CI follow the tag, so `doctor --check-pins` warns when it points elsewhere.
+   */
+  shuttleCommit: string;
+  /** Whether the shuttle is open, as https://tinytapeout.com/chips/ listed it on `checked`. */
+  shuttleStatus: ShuttleStatus;
   /** The `pdk:` input of the template's .github/workflows/gds.yaml at that commit. */
   pdk: string;
   /** The LibreLane version the template's GDS action installs, or null when it installs none. */
@@ -42,6 +50,12 @@ export interface SimulationPin {
   image: string;
   /** The image's apt package version of Icarus Verilog, installed exactly. */
   iverilog: string;
+  /**
+   * The Icarus Verilog version CI's gate-level test installs (tt-gds-action `gl_test/action.yml`,
+   * TinyTapeout's own build). Not in the image: recorded so `doctor --check-pins` can say how the
+   * two differ and warn when CI's changes (ADR 0004, Amendments).
+   */
+  ciGateLevelIverilog: string;
   verified: string;
 }
 
@@ -129,6 +143,12 @@ export function parsePins(json: unknown): Pins {
   const simulation: SimulationPin = {
     image: requireString(sim, "image", "pins.simulation", IMAGE),
     iverilog: requireString(sim, "iverilog", "pins.simulation", /^[0-9A-Za-z.+~:-]+$/),
+    ciGateLevelIverilog: requireString(
+      sim,
+      "ciGateLevelIverilog",
+      "pins.simulation",
+      /^[0-9A-Za-z.+~:-]+$/,
+    ),
     verified: requireString(sim, "verified", "pins.simulation", DATE),
   };
 
@@ -167,6 +187,8 @@ export function parsePins(json: unknown): Pins {
     templates[id] = {
       commit: requireString(raw, "commit", where, COMMIT),
       shuttle: requireString(raw, "shuttle", where, SHUTTLE),
+      shuttleCommit: requireString(raw, "shuttleCommit", where, COMMIT),
+      shuttleStatus: parseShuttleStatus(raw.shuttleStatus, `${where}.shuttleStatus`),
       pdk: requireString(raw, "pdk", where, PDK),
       librelane,
       precheckPdk,
@@ -174,6 +196,24 @@ export function parsePins(json: unknown): Pins {
     };
   }
   return { pi: piPin, simulation, analog, mattpocockSkills: skills, templates };
+}
+
+const SHUTTLE_STATES: readonly ShuttleState[] = ["open", "future", "closed", "unlisted"];
+
+function parseShuttleStatus(raw: unknown, where: string): ShuttleStatus {
+  if (!isRecord(raw)) throw new Error(`${where} must be an object`);
+  const state = raw.state;
+  if (typeof state !== "string" || !SHUTTLE_STATES.includes(state as ShuttleState))
+    throw new Error(`${where}.state must be one of ${SHUTTLE_STATES.join(", ")}`);
+  const out: ShuttleStatus = {
+    state: state as ShuttleState,
+    checked: requireString(raw, "checked", where, DATE),
+  };
+  if (state === "open" || state === "closed")
+    out.closes = requireString(raw, "closes", where, DATE);
+  if (state === "future") out.deadline = requireString(raw, "deadline", where);
+  if (raw.reserved === true) out.reserved = true;
+  return out;
 }
 
 /** Reads and validates data/versions.json. */

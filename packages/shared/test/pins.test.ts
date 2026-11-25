@@ -14,6 +14,7 @@ const valid = {
   simulation: {
     image: "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
     iverilog: "12.0-2build2",
+    ciGateLevelIverilog: "13.0",
     verified: "2026-01-01",
   },
   analog: {
@@ -105,6 +106,8 @@ describe("parsePins", () => {
     const pin = {
       commit: "0123456789abcdef0123456789abcdef01234567",
       shuttle: "ttsky26d",
+      shuttleCommit: "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
+      shuttleStatus: { state: "open", closes: "2026-11-30", checked: "2026-11-25" },
       pdk: "sky130A",
       librelane: "3.0.14",
       verified: "2026-01-01",
@@ -150,6 +153,31 @@ describe("parsePins", () => {
       expect(() => parsePins(withPin({ ...pin, commit: "4b1204a" }))).toThrow(
         /pins\.templates\.sky\.commit/,
       );
+    });
+
+    it("requires the shuttle tag's commit and a shuttle status of a known state", () => {
+      const { shuttleCommit: _c, ...noCommit } = pin;
+      expect(() => parsePins(withPin(noCommit))).toThrow(/shuttleCommit/);
+      expect(() =>
+        parsePins(withPin({ ...pin, shuttleStatus: { state: "maybe", checked: "2026-11-25" } })),
+      ).toThrow(/state must be one of open, future, closed, unlisted/);
+      expect(() =>
+        parsePins(withPin({ ...pin, shuttleStatus: { state: "open", checked: "2026-11-25" } })),
+      ).toThrow(/closes/);
+      expect(() =>
+        parsePins(withPin({ ...pin, shuttleStatus: { state: "future", checked: "2026-11-25" } })),
+      ).toThrow(/deadline/);
+      const future = parsePins(
+        withPin({
+          ...pin,
+          shuttleStatus: { state: "future", deadline: "March 2027", checked: "2026-11-25" },
+        }),
+      );
+      expect(future.templates.sky?.shuttleStatus).toEqual({
+        state: "future",
+        deadline: "March 2027",
+        checked: "2026-11-25",
+      });
     });
 
     it("requires the shuttle and PDK", () => {

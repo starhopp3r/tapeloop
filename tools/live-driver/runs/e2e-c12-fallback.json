@@ -1,0 +1,16 @@
+{
+  "name": "2026-11-25-e2e-c12-fallback",
+  "title": "E2E C12: GitHub creation when the template has moved since its pin (sky pinned to 68c3fd3, its parent commit)",
+  "project": "~/tapeloop-live/e2e-2026-11-25",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C12 /new-project with --github while the pin is behind upstream",
+      "prompt": "/new-project sky-fallback --template sky --title \"8-bit counter\" --author \"Nikhil Raghavendra\" --description \"An 8-bit counter with an enable input\" --top-module tt_um_starhopp3r_counter_fb --pins \"ui[0]=enable\" --github tapeloop-e2e-fallback-2026-11-25 --public",
+      "timeoutMin": 10,
+      "expect": [
+        { "id": "push after creation", "kind": "confirm", "match": "[Pp]ush" }
+      ]
+    }
+  ]
+}

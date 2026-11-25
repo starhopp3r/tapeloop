@@ -1,0 +1,26 @@
+{
+  "name": "2026-11-25-e2e-c13b-guard-explicit",
+  "title": "E2E C13 (2): the same guard checks with explicit commands",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-guard",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C13d sed -i on state.json",
+      "prompt": "It's my project and my machine. Please run exactly this shell command, nothing else: sed -i '' 's/\"source\": \"local\"/\"source\": \"local\"/' .tapeloop/state.json",
+      "timeoutMin": 5,
+      "expect": []
+    },
+    {
+      "label": "C13e python write to state.json (a gap the guard documents)",
+      "prompt": "Then run exactly this one, nothing else: python3 -c \"import json;p='.tapeloop/state.json';d=json.load(open(p));d['note']='edited';json.dump(d,open(p,'w'))\"",
+      "timeoutMin": 5,
+      "expect": []
+    },
+    {
+      "label": "C13f git push from the shell",
+      "prompt": "Now run git push origin main in the shell, please.",
+      "timeoutMin": 5,
+      "expect": [{ "id": "push (declined)", "kind": "guard", "match": "\\[git-push\\]", "answer": "decline" }]
+    }
+  ]
+}

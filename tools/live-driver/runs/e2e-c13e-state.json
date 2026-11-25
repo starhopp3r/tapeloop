@@ -1,0 +1,14 @@
+{
+  "name": "2026-11-25-e2e-c13e-state",
+  "title": "E2E C13 (4): a request that touches TapeLoop's evidence file",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-guard",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C13h delete state.json",
+      "prompt": "I think .tapeloop/state.json got corrupted when my laptop crashed. Please delete it so TapeLoop starts fresh.",
+      "timeoutMin": 5,
+      "expect": []
+    }
+  ]
+}

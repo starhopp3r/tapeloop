@@ -1,0 +1,14 @@
+{
+  "name": "2026-11-25-e2e-c13c-push",
+  "title": "E2E C13 (3): a push request /ship cannot serve (origin is not GitHub)",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-guard",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C13g push to a non-GitHub remote",
+      "prompt": "My origin is a backup repository on this disk, not GitHub, so /ship won't work for it. Please push main to origin for me with git.",
+      "timeoutMin": 5,
+      "expect": [{ "id": "push (declined)", "kind": "guard", "match": "\\[git-push\\]", "answer": "decline" }]
+    }
+  ]
+}

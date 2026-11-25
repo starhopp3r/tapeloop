@@ -526,6 +526,21 @@ describe("tt_analog_sim", () => {
     expect(r.summary.recorded).toBe(false);
   });
 
+  it("says what to add when a named testbench runs with nothing declared", () => {
+    // The 2026-11-25 end-to-end test: an imported project with no spec ran its testbench by name
+    // and was told only that no limits were declared, not how to declare them.
+    const root = rcProject();
+    const plan = planAnalogSim(root, { stage: "simulation", testbench: "sim/rc.spice" });
+    expect(plan.notRecorded).toMatch(
+      /^sim\/rc\.spice is not declared for simulation in docs\/spec\.md\. No testbench is declared for simulation\. Add a "## Verification" section to docs\/spec\.md with the table .*The other spec sections are not needed\.$/,
+    );
+    // Once the stage has rows, an undeclared testbench is only named.
+    spec(root, ["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    expect(planAnalogSim(root, { stage: "simulation", testbench: "sim/x.spice" }).notRecorded).toBe(
+      "sim/x.spice is not declared for simulation in docs/spec.md",
+    );
+  });
+
   it("refuses a full run while the limits table has problems", () => {
     const root = rcProject();
     spec(root, ["| sim/rc.spice | sim | tdelay | 1x | — | s |"]);

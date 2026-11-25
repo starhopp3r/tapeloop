@@ -982,7 +982,12 @@ export function planAnalogSim(root: string, opts: AnalogSimOptions): SimPlan {
       record: false,
       notRecorded: declared.has(tb)
         ? "a named testbench is a narrowed run; run without `testbench` to record the stage"
-        : `${tb} is not declared for ${opts.stage} in ${SPEC_PATH}`,
+        : // With nothing declared for the stage, say what to add, as a full run would.
+          `${tb} is not declared for ${opts.stage} in ${SPEC_PATH}${
+            forStage.length === 0 && limits.problems.length === 0
+              ? `. ${nothingDeclared(opts.stage)}`
+              : ""
+          }`,
     };
   }
   if (limits.problems.length > 0) {

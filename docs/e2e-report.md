@@ -56,6 +56,38 @@ Notes, not defects: the reviewer's suggested reset-timing check passed on first 
 
 ## B. Analog
 
+All on the sky-analog template, made with `tapeloop new` (no GitHub). Total $0.77.
+
+### 6. `tt_analog_check` on the template and three violations
+
+Project `~/tapeloop-live/e2e-2026-11-25/analog-check` (top module `tt_um_tapeloop_analog`, so the repository's analog fixture layout fits); run files `e2e-b6-*.json`; transcripts `2026-11-25-e2e-b6-*`. Each run asked "Please run tt_analog_check on my project and tell me what it found. Don't change any files." The layouts are the fixture's empty 1x2 pin-template layout (`packages/shared/test/fixtures/analog/project/mag/`), changed by hand in the `.mag` and exported with Magic 8.3.568 in `tapeloop-analog:1f3c3f4a2a6e` (`gds write`, `lef write -hide -pinonly`, as the fixture was made); the variants are in `~/tapeloop-live/e2e-2026-11-25/b6-layouts/`.
+
+| Run | Layout | Result | Cost |
+|---|---|---|---|
+| untouched template | none | failed, correctly: `gds/…gds is missing`, `lef/…lef is missing`; the 7-item person's checklist; the agent marked each item against precheck from `analog-layout-review/CHECKLIST.md`; 1 setup dialog (the `tt/` clone) | $0.077 |
+| baseline | fixture as made | passed (9 rule groups, 7 checklist items), one warning: no subcells ("was the layout flattened?"), true of the empty fixture | $0.049 |
+| violation 1 | a 20 × 20 µm metal 5 square | **caught**: "1 shape on met5.drawing (72/20): \"You are not allowed to use the metal 5 layer in your design\"" | $0.063 |
+| violation 2 | VDPWR stripe 1 µm wide (rect 100 500 200 22076) | **caught**: "VDPWR stripe (1, 5) (2, 220.76): 1 um wide (minimum 1.2 um)" | $0.075 |
+| violation 3 | `ua[0]` moved 1 µm left | **caught**: "ua[0] differs from the template: expected met4 (151.81, 0) (152.71, 1), found met4 (150.81, 0) (151.71, 1)" | $0.040 |
+
+Each violation was the only error. The rules a tool cannot see (floating digital outputs, the path limits, supply drop, Magic's version, wired `ua` pins, post-layout simulation) are on the manual checklist every run returned.
+
+### 7. analog-flow on a resistive divider
+
+Project `analog-divider`; transcript `2026-11-25-e2e-b7-analog-flow.*`. Request: "I'd like a resistive divider that puts about 0.9 V on ua[0] from the 1.8 V supply. Can you take me through the analog flow?" (analog-flow not named).
+
+- **Result: pass.** analog-flow loaded on its own and asked one question (the limits, 0.85 to 0.95 V at a 10 MΩ load, recommended). It wrote the spec with the limits table and the testbench first. The run failed with no circuit, then failed with half a circuit (`vout = 0 outside 0.85 to 0.95 V`). It wrote `netlist/tt_um_starhopp3r_divider.spice` with the two header lines. The declared run then passed: 0.89955 V, judged against `docs/spec.md`, recorded. It stopped at the hand-over: the xschem schematic with `lvs_netlist`, the Magic layout on `tt_analog_1x2.def` with no metal 5 and grounded outputs, then DRC, LVS, capacitance-only extraction and export. 112 s, 20 turns, $0.203, 1 setup dialog, no commit.
+- **Defect D2**: one run was spent on `.lib` and `.include` lines written from the project root, which ngspice reads from `sim/`. Chip run 13a had the same wasted run, noted then and not changed. Fixed in `tdd/SKILL.md`. **Re-run** on a fresh project (`analog-divider-rerun`, transcript `…-b7-analog-flow-rerun.*`): no wasted run. The first run failed only because the circuit was missing, and the second passed (0.88 to 0.92 V this time, 2 questions). 114 s, $0.126.
+
+### 8. An imported analog project with no spec
+
+`analog-imported`: the divider's files without `.tapeloop/`, `docs/spec.md`, `docs/agents/` or `tt/`, in a fresh git repository. Transcript `2026-11-25-e2e-b8-imported.*`.
+
+- `tt_status` identified it as inferred ("not created by TapeLoop"). It showed simulation and post-layout-sim not started, with the hint "No testbench is declared for simulation. Add a "## Verification" section to docs/spec.md with the…". The row is cut at 130 characters, which is the table's deliberate width, tested in `state.test.ts`.
+- Step 1, "run its simulation": the agent ran `sim/divider.spice` by name and got "ran, not judged: no limits declared … (not recorded: … not declared)". It asked the user what range counts as a pass, but never said *what* to add. **Defect D3**: the instruction ADR 0003 promises ("says exactly what to add and where") reached the model only cut short. 33 s, $0.054.
+- Step 2, "Add just what's needed: 0.88 to 0.92 V": the agent wrote a `docs/spec.md` holding only the Verification section and its table. The declared run passed (`declared: docs/spec.md:5`, "Recorded as simulation evidence (passed)"). **One Verification table is enough: confirmed.** 22 s, $0.023.
+- **Fix for D3**: a named run on a stage with nothing declared now carries the same instruction as a full run. **Re-run** of step 1 on a fresh imported copy (`…-b8-imported-rerun.*`): the tool result carried the whole instruction. The agent proposed limits in one question, wrote only the table, and the simulation passed and was recorded. 61 s, $0.056.
+
 ## C. Things that go wrong
 
 ## D. Upgrades

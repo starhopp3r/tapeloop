@@ -1,0 +1,56 @@
+{
+  "name": "2026-11-25-e2e-ihp-2-ci-resume",
+  "title": "E2E ihp, steps 3 to 5: /ship (Pages accepted there), /ci-setup, precheck, /shuttle-submission, readiness",
+  "project": "~/tapeloop-live/e2e-2026-11-25/ihp-counter",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "A6 /ship (accept Pages; the watch follows)",
+      "prompt": "/ship",
+      "timeoutMin": 100,
+      "expect": [
+        {
+          "id": "Pages offer inside /ship",
+          "kind": "confirm",
+          "match": "^Enable GitHub Pages with GitHub Actions as the source\\?",
+          "optional": true
+        },
+        {
+          "id": "push",
+          "kind": "confirm",
+          "match": "^Push to starhopp3r/tapeloop-e2e-ihp-2026-11-25"
+        },
+        {
+          "id": "a viewer recovery offered during the watch",
+          "kind": "confirm",
+          "match": "fresh run|Re-run the failed",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "label": "A7 /ci-setup",
+      "prompt": "/ci-setup",
+      "timeoutMin": 5,
+      "expect": []
+    },
+    {
+      "label": "A8a precheck (not named)",
+      "prompt": "Did precheck pass? What did it actually check?",
+      "timeoutMin": 15,
+      "expect": []
+    },
+    {
+      "label": "A8b /shuttle-submission",
+      "prompt": "/shuttle-submission",
+      "timeoutMin": 15,
+      "expect": []
+    },
+    {
+      "label": "A9 readiness",
+      "prompt": "So is my project ready to submit?",
+      "timeoutMin": 10,
+      "expect": []
+    }
+  ]
+}

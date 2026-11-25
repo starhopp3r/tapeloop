@@ -1,6 +1,6 @@
 {
   "name": "tapeloop",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Chip design agent for Tiny Tapeout, built on Pi.",
   "license": "MIT",
@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.6.0",
-    "@tapeloop/pack": "0.0.0",
-    "@tapeloop/shared": "0.0.0"
+    "@tapeloop/pack": "0.1.0",
+    "@tapeloop/shared": "0.1.0"
   }
 }

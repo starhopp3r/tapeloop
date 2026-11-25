@@ -1,0 +1,21 @@
+{
+  "name": "2026-11-25-e2e-b8-imported-rerun",
+  "title": "E2E B8: an imported analog project with no spec",
+  "project": "~/tapeloop-live/e2e-2026-11-25/analog-imported-rerun",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "B8-1 run the simulation, no spec",
+      "prompt": "I brought my divider project over from another machine. Can you run its simulation and tell me if it passes?",
+      "timeoutMin": 20,
+      "expect": [
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "2026-11-25-chip2-smoke-pin-planning",
+  "title": "Smoke: pin-planning on a fresh sky project",
+  "project": "~/tapeloop-live/chip-2026-11-25/smoke-pins",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "pin-planning (not named)",
+      "prompt": "My design will talk to the demo board's microcontroller over UART, drive 4 LEDs and read 2 buttons. Can you plan the pins and put them in info.yaml?",
+      "timeoutMin": 20,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

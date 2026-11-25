@@ -155,6 +155,11 @@ describe("tt_status in the core extension", () => {
       .get("tt_status")
       ?.execute("1", {}, undefined, undefined, printCtx(work));
     expect(r?.content[0]?.text).toMatch(/^Not a Tiny Tapeout project: /);
+    // Outside a project it lists the templates with their shuttle's recorded status.
+    expect(r?.content[0]?.text).toMatch(/^Templates TapeLoop offers/m);
+    expect(r?.content[0]?.text).toMatch(
+      /^ {2}ihp: .*ttihp27a is not open yet: listed under Future Chips/m,
+    );
     expect(r?.details).toMatchObject({ isTinyTapeout: false, stages: [] });
   });
 

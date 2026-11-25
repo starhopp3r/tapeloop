@@ -1,0 +1,14 @@
+{
+  "name": "2026-11-25-chip2-smoke-template-select",
+  "title": "Smoke: template-select outside a project",
+  "project": "~/tapeloop-live/chip-2026-11-25/smoke-select",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "template-select (not named), no project",
+      "prompt": "I want to make a small digital LED dimmer on Tiny Tapeout and I'd like it made as soon as possible. Which template should I start from?",
+      "timeoutMin": 20,
+      "expect": []
+    }
+  ]
+}

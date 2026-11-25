@@ -31,7 +31,10 @@ export interface NewEnv {
  */
 export async function runNew(argv: string[], env: NewEnv): Promise<number> {
   const templates = env.templates ?? loadTemplates();
-  const usage = newUsage(templates.map((t) => t.id));
+  const usage = newUsage(
+    templates.map((t) => t.id),
+    templates,
+  );
   const { args, errors } = parseNewArgs(argv);
   if (args.help) {
     env.out(usage);

@@ -8,6 +8,7 @@ import {
   type CiContext,
   CiError,
   type CiReading,
+  type RepoFacts,
   checkSetup,
   defaultRunner,
   evidenceOf,
@@ -226,7 +227,7 @@ async function offerFix(ctx: ExtensionContext, p: CiProject, check: SetupCheck):
 export async function runSetup(
   ctx: ExtensionContext,
   p: CiProject,
-): Promise<{ text: string; ok: boolean }> {
+): Promise<{ text: string; ok: boolean; facts?: RepoFacts }> {
   const { facts, checks } = await checkSetup(p.ci.gh);
   const lines = formatSetup(facts, checks);
   const ok = checks.every(
@@ -237,14 +238,14 @@ export async function runSetup(
       lines.push(
         "Nothing was changed. Run /ci-setup in an interactive session to be offered each fix.",
       );
-    return { text: lines.join("\n"), ok };
+    return { text: lines.join("\n"), ok, facts };
   }
   for (const c of checks) {
     if (c.status !== "fix") continue;
     if (c.fix) lines.push(await offerFix(ctx, p, c));
     else if (c.waysOut) lines.push(await offerWaysOut(ctx, p));
   }
-  return { text: lines.join("\n"), ok };
+  return { text: lines.join("\n"), ok, facts };
 }
 
 const ACTION_LABEL: Record<RecoveryAction, string> = {

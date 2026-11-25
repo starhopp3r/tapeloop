@@ -153,6 +153,8 @@ export interface PushPlan {
   commits: string[];
   /** `git diff --stat` of what they change. */
   stat: string;
+  /** The distinct author emails of those commits: what a public repository will show. */
+  authors: string[];
   /** The exact command /ship runs after confirmation. */
   argv: string[];
   head: string;
@@ -180,6 +182,14 @@ export async function planPush(run: Runner, root: string, target: RepoTarget): P
   const range = baseExists ? [`${base}..HEAD`] : ["HEAD", "--not", `--remotes=${target.remote}`];
   const log = (await gitOut(run, root, ["log", "--format=%h %s", ...range])) ?? "";
   const commits = log.split("\n").filter(Boolean);
+  const authors = [
+    ...new Set(
+      ((await gitOut(run, root, ["log", "--format=%ae", ...range])) ?? "")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean),
+    ),
+  ];
   let stat = "";
   if (commits.length > 0) {
     const oldest = (await gitOut(run, root, ["rev-list", "--reverse", ...range]))?.split("\n")[0];
@@ -200,6 +210,7 @@ export async function planPush(run: Runner, root: string, target: RepoTarget): P
     setUpstream,
     commits,
     stat,
+    authors,
     argv: [
       "push",
       ...(setUpstream ? ["--set-upstream"] : []),

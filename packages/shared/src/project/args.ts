@@ -18,6 +18,8 @@ export interface NewArgs {
   pins?: string;
   github?: string;
   visibility?: "private" | "public";
+  /** Create the GitHub repository from the template (template mode) instead of empty. */
+  githubTemplate?: boolean;
   /** Internal: shut the session down when the wizard ends (used by `tapeloop new`). */
   exitWhenDone: boolean;
   help: boolean;
@@ -52,11 +54,15 @@ Options:
   --top-module <name>   Top module name; must start with tt_um_
   --pins <list>         Labels for info.yaml's pinout, at least one, as pin=label pairs
                         separated by commas: "ui[0]=start, uo[0]=done"
-  --github <repo>       Also create a GitHub repository ("name" or "owner/name") from the
-                        template with gh repo create --template, or an empty one if the
-                        template has changed since TapeLoop pinned it. Nothing is pushed
-                        without asking.
+  --github <repo>       Also create a GitHub repository ("name" or "owner/name"), empty;
+                        the project's first commit is pushed to it only after you confirm.
   --public, --private   Visibility of the GitHub repository (default: private)
+  --github-template     Create the repository from the template instead (gh repo create
+                        --template; falls back to empty if the template has changed since
+                        TapeLoop pinned it). GitHub's own first commit then runs the
+                        template's checks on the bare template, which fail gds and docs, and
+                        carries your account's primary email unless GitHub's email privacy
+                        setting is on.
   -h, --help            Show this help
 
 [dir] defaults to a name derived from the title.${list}`;
@@ -88,6 +94,8 @@ export function parseNewArgs(argv: readonly string[]): { args: NewArgs; errors: 
       const value = eq > 0 && name !== arg ? arg.slice(eq + 1) : argv[++i];
       if (value === undefined) errors.push(`${name} needs a value.`);
       else set(key, value);
+    } else if (arg === "--github-template") {
+      args.githubTemplate = true;
     } else if (arg === "--public" || arg === "--private") {
       args.visibility = arg === "--public" ? "public" : "private";
     } else if (arg === "--exit-when-done") {
@@ -104,6 +112,9 @@ export function parseNewArgs(argv: readonly string[]): { args: NewArgs; errors: 
   }
   if (args.visibility !== undefined && args.github === undefined) {
     errors.push(`--${args.visibility} needs --github.`);
+  }
+  if (args.githubTemplate && args.github === undefined) {
+    errors.push("--github-template needs --github.");
   }
   return { args, errors };
 }
@@ -152,7 +163,11 @@ export function requestFromArgs(
     targetDir: resolve(cwd, args.dir ?? suggestDirName(title)),
   };
   if (args.github !== undefined) {
-    request.github = { repo: args.github, visibility: args.visibility ?? "private" };
+    request.github = {
+      repo: args.github,
+      visibility: args.visibility ?? "private",
+      ...(args.githubTemplate ? { mode: "template" as const } : {}),
+    };
   }
   return { request, errors: [] };
 }

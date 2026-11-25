@@ -46,7 +46,7 @@ function fakeCtx(cwd: string, answers: boolean[]): Recorded {
 }
 
 const FLAGS =
-  'adder --template sky --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum" --github adder --private';
+  'adder --template sky --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum" --github adder --private --github-template';
 
 let tmp: ReturnType<typeof tempDir>;
 let restoreGit: () => void;
@@ -88,7 +88,39 @@ describe("/new-project push confirmation", { timeout: 30_000 }, () => {
     );
     expect(git(gh.bare, "rev-list", "--count", "generated")).toBe("2");
     expect(r.notes.map((x) => x.message).join("\n")).toMatch(/first commit pushed/);
-    expect(r.notes.filter((x) => x.level !== "info")).toEqual([]);
+    // Template mode's two lines (F1), and nothing else.
+    expect(r.notes.filter((x) => x.level !== "info").map((x) => x.message)).toEqual([
+      expect.stringMatching(/^Warning: GitHub's own first commit is the template as shipped/),
+      expect.stringMatching(
+        /^Warning: GitHub authors that first commit with your account's primary email/,
+      ),
+    ]);
+  });
+
+  it("by default creates the repository empty and, when public, names the commit's author email", async () => {
+    const gh = fakeGh(remote, upstream.dir);
+    const r = fakeCtx(work, [true, true]);
+    await handleNewProject(FLAGS.replace(" --private --github-template", " --public"), r.ctx, {
+      templates: [template],
+      run: gh.run,
+    });
+    expect(r.confirms[0]?.message).toMatch(
+      /GitHub: creates public repository adder, empty; the project's first commit is pushed to it only after you confirm\./,
+    );
+    expect(r.confirms[1]?.message).toMatch(
+      /^https:\/\/github\.com\/octocat\/adder was created empty\. Push the project's first commit to it now\? .*\nAuthor email on the commit, which the public repository will show: .+@.+\.$/s,
+    );
+    expect(gh.calls.find((c) => c[1] === "create")).not.toContain("--template");
+  });
+
+  it("warns before creating in template mode", async () => {
+    const gh = fakeGh(remote, upstream.dir);
+    const r = fakeCtx(work, [false]);
+    await handleNewProject(FLAGS, r.ctx, { templates: [template], run: gh.run });
+    const summary = r.confirms[0]?.message ?? "";
+    expect(summary).toMatch(/\(template mode\)/);
+    expect(summary).toContain("gds and docs fail on the bare template");
+    expect(summary).toContain("Keep my email addresses private");
   });
 
   it("does not push when the user declines, and prints the push command", async () => {

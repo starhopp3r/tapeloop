@@ -1,7 +1,12 @@
 import { basename, resolve } from "node:path";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
-import { type GithubTarget, type ProjectRequest, targetProblems } from "./create.js";
+import {
+  type GithubTarget,
+  type ProjectRequest,
+  TEMPLATE_MODE_WARNINGS,
+  targetProblems,
+} from "./create.js";
 import {
   githubRepoProblems,
   suggestDirName,
@@ -68,9 +73,14 @@ export function describeRequest(req: ProjectRequest): string {
     `Pins: ${formatPinList(req.fields.pins)}`,
     `Directory: ${req.targetDir}`,
   ];
-  if (req.github) {
+  if (req.github?.mode === "template") {
     lines.push(
-      `GitHub: creates ${req.github.visibility} repository ${req.github.repo} from ${t.githubRepo}, or an empty one if the template has changed since the pin. Nothing is pushed until you confirm.`,
+      `GitHub: creates ${req.github.visibility} repository ${req.github.repo} from ${t.githubRepo} (template mode), or an empty one if the template has changed since the pin. Nothing of yours is pushed until you confirm.`,
+      ...TEMPLATE_MODE_WARNINGS.map((w) => `  ${w}`),
+    );
+  } else if (req.github) {
+    lines.push(
+      `GitHub: creates ${req.github.visibility} repository ${req.github.repo}, empty; the project's first commit is pushed to it only after you confirm.`,
     );
   } else {
     lines.push("GitHub: none, a local git repository only");
@@ -179,7 +189,7 @@ export async function runWizard(
       if (picked === undefined) return undefined;
       visibility = picked === "public" ? "public" : "private";
     }
-    github = { repo, visibility };
+    github = { repo, visibility, ...(preset.githubTemplate ? { mode: "template" as const } : {}) };
   }
 
   const request: ProjectRequest = {

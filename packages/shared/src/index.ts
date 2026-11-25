@@ -53,6 +53,7 @@ export {
 export {
   type CreateDeps,
   type CreatedProject,
+  commitAuthors,
   createdSummary,
   createProject,
   type GithubMode,
@@ -62,6 +63,7 @@ export {
   projectManifest,
   pushProject,
   requestProblems,
+  TEMPLATE_MODE_WARNINGS,
   targetProblems,
 } from "./project/create.js";
 export {
@@ -165,8 +167,6 @@ export {
   type RecordedInputs,
   type RecordOptions,
   type RunOutcome,
-  type VoidReason,
-  type VoidRun,
   readState,
   recordStage,
   type SourceView,
@@ -182,6 +182,8 @@ export {
   setStateStore,
   startStage,
   stateStore,
+  type VoidReason,
+  type VoidRun,
   withStateLock,
   writeState,
 } from "./project/state.js";

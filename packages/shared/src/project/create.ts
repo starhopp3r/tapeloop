@@ -21,7 +21,23 @@ export interface GithubTarget {
   /** "name" (under the signed-in account) or "owner/name". */
   repo: string;
   visibility: "private" | "public";
+  /**
+   * "empty" (the default): TapeLoop creates the repository empty and its first commit is the
+   * project's, pushed after the user confirms. "template": `gh repo create --template`, which adds
+   * GitHub's own first commit (ADR 0002, Amendments, 2026-11-25).
+   */
+  mode?: GithubMode;
 }
+
+/**
+ * What template mode costs, said before creation and after it (finding F1 of the 2026-11-25
+ * end-to-end test): GitHub's first commit is the bare template, whose checks fail, and GitHub
+ * authors it with the account's primary email unless the user keeps their email private.
+ */
+export const TEMPLATE_MODE_WARNINGS = [
+  "GitHub's own first commit is the template as shipped, and GitHub runs the template's checks on it at once: gds and docs fail on the bare template. That run is not about your design; your commit is checked when you push it.",
+  'GitHub authors that first commit with your account\'s primary email address unless "Keep my email addresses private" is on (https://github.com/settings/emails).',
+];
 
 export interface ProjectRequest {
   template: Template;
@@ -29,17 +45,19 @@ export interface ProjectRequest {
   /** Where the project ends up. Must not exist, or be an empty directory. */
   targetDir: string;
   /**
-   * Also create a GitHub repository: from the template with `gh repo create --template` while the
-   * template's upstream HEAD equals the pin, otherwise an empty one (see GithubMode).
+   * Also create a GitHub repository: empty by default; from the template with
+   * `gh repo create --template` when `mode` is "template" and the template's upstream HEAD equals
+   * the pin, otherwise empty (see GithubMode).
    */
   github?: GithubTarget;
 }
 
 /**
- * How the GitHub repository was made. "template": `gh repo create --template`, cloned and checked
- * against the pin, so the project's commit sits on top of GitHub's initial commit. "empty": the
- * template had moved past the pin, which `--template` cannot select, so the repository is created
- * empty and the local project (pinned commit, fresh history) is its first push.
+ * How the GitHub repository was made. "empty" (the default): created empty, and the local project
+ * (pinned commit, fresh history) is its first push. "template": asked for, `gh repo create
+ * --template`, cloned and checked against the pin, so the project's commit sits on top of GitHub's
+ * initial commit; it falls back to "empty" when the template has moved past the pin, which
+ * `--template` cannot select.
  */
 export type GithubMode = "template" | "empty";
 
@@ -54,6 +72,8 @@ export interface CreatedProject {
   /** The new repository's URL, for GitHub projects. Nothing has been pushed to it. */
   githubUrl?: string;
   githubMode?: GithubMode;
+  /** Template mode was asked for, but the template had moved past the pin, so it is empty. */
+  upstreamMoved?: boolean;
   warnings: string[];
 }
 
@@ -252,13 +272,15 @@ export async function createProject(
   if (req.github) await checkGh(run);
   log(`Checking ${template.githubRepo} upstream`);
   const head = await upstreamHead(run, template.repository);
-  let mode: GithubMode = "template";
+  let mode: GithubMode = req.github?.mode === "template" ? "template" : "empty";
+  let upstreamMoved = false;
   if (head === undefined) {
     warnings.push(`Could not read ${template.repository}. Check your network connection.`);
   } else if (head !== template.pin.commit) {
     const moved = `${template.githubRepo} has changed since TapeLoop pinned ${short(template.pin.commit)} (upstream is now ${short(head)}): ${compareUrl(template, head)}`;
-    if (req.github) {
+    if (req.github && mode === "template") {
       mode = "empty";
+      upstreamMoved = true;
       warnings.push(
         `${moved}. gh repo create --template copies the latest files, not the pinned commit, so the GitHub repository is created empty and the project, at the pinned commit, is pushed to it only when you confirm.`,
       );
@@ -266,6 +288,7 @@ export async function createProject(
       warnings.push(`${moved}. The new project uses the pinned commit.`);
     }
   }
+  if (req.github && mode === "template") warnings.push(...TEMPLATE_MODE_WARNINGS);
 
   const parent = dirname(targetDir);
   mkdirSync(parent, { recursive: true });
@@ -311,6 +334,7 @@ export async function createProject(
       changedFiles: custom.changedFiles,
       committed,
       ...(githubUrl === undefined ? {} : { githubUrl, githubMode: mode }),
+      ...(upstreamMoved ? { upstreamMoved } : {}),
       warnings,
     };
   } finally {
@@ -345,6 +369,27 @@ export function projectManifest(template: Template, dir: string, now: Date): Pro
 }
 
 export const PUSH_COMMAND = "git push -u origin HEAD";
+
+/**
+ * The distinct author emails of the commits in `range` (git log's range syntax), for a push
+ * confirmation to a public repository: what the repository will show (ADR 0002, Amendments).
+ */
+export async function commitAuthors(
+  dir: string,
+  range: string,
+  run: Runner = defaultRunner,
+): Promise<string[]> {
+  const r = await run("git", ["log", "--format=%ae", range], { cwd: dir });
+  if (r.code !== 0) return [];
+  return [
+    ...new Set(
+      r.stdout
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
 
 /** Pushes the project's first commit to its GitHub repository. Call only after the user confirms. */
 export async function pushProject(dir: string, run: Runner = defaultRunner): Promise<void> {

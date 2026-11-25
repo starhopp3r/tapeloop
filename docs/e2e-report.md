@@ -19,7 +19,7 @@ Two sessions on 2026-11-25: the test (sections A to D), then, after the owner's 
 - **B, analog.** All three violations were caught by `tt_analog_check`; analog-flow reached the hand-over with a judged simulation; an imported project needs only one Verification table (after D3).
 - **C, things that go wrong.** Failing and cancelled hardens, Docker stopped before and during a run, a killed and resumed session, a handoff start, 60 columns, the template-moved GitHub path against real GitHub, and the guard all behaved after the fixes.
 - **D, upgrades.** Pi 1.6.0 is still the newest release; the upgrade gate and the full suite pass. `--check-pins`: pins current; new upstream shuttle tags `ttsky26e` and `ttgf26d`.
-- **Fixed and re-tested**: D1 to D7 and D9, F5, F1 (empty mode by default), O1, O2 and O4. **Open**: O3 (low, model behaviour, left as the owner decided).
+- **Fixed and re-tested**: D1 to D7, D9 and D10, F5, F1 (empty mode by default), O1, O2 and O4. **Open**: O3 (low, model behaviour, left as the owner decided).
 - **Repositories**: see "Repositories" below for which the owner may delete.
 
 ### Resumed (second session)
@@ -241,6 +241,7 @@ Each was fixed with a test that fails without the fix, and re-tested live where 
 | D9 | Found while re-testing D4: the cancelled run's own headline still read "harden failed in Magic.WriteLEF: --harden: cancelled" | low | `f49a137`: "tt_harden was cancelled during Magic.DRC. This is not a result about the design; the stage's previous results stand." | unit test; live (`e2e-d4-void-2`) |
 | F5 | ihp: TapeLoop's local gate-level test could not pass any design with a flip-flop (Icarus 12.0 leaves the IHP cells' timing-check delayed nets undriven), while CI's 13.0 passed the same commit: a permanent disagreement | high (ihp) | `39490f7` (owner's decision; ADR 0004 amended): the simulation image builds TinyTapeout/iverilog at `v13.0` (`dfeee909`, pinned as `simulation.gateLevel`) from source into `/opt/tt-iverilog`, checking the commit and the version; gate-level runs put it first on `PATH` and report it; RTL runs keep 12.0, as CI does. Clean build 227 s; image 825 MB (692 MB before) | unit tests; **live**: TapeLoop's own setup dialogs built the image, then the ihp counter's gate-level test passed 4 of 4 locally (`e2e-f5-ihp-gl13`), and ihp reached "ready, but no shuttle is open" |
 | F1 | Template mode's first commit is GitHub's: red gds and docs on the bare template, and the account's primary email (see Findings) | medium | `9fb6b8f` (owner's decision; ADR 0002 amended): **empty mode is the default**; `--github-template` keeps template mode with two warning lines before and after creation; `/new-project`'s and `/ship`'s push confirmations name the commits' author emails when the repository is public | unit tests; **live**: `/new-project … --github tapeloop-e2e-default-2026-11-25 --public` (`e2e-f1-default-mode`): "creates public repository …, empty"; "… was created empty. Push the project's first commit to it now? … Author email on the commit, which the public repository will show: 18715837+starhopp3r@users.noreply.github.com."; GitHub holds exactly that one commit, `c1c2960`, with no template link |
+| D10 | Introduced in the second session and caught by TapeLoop's own CI on push (run 45562783439): the new no-netlist void test depended on this machine having the simulation image, and failed on the runner with "no simulator" | low (test only) | `ca1f937`: the test passes a simulator, as the other tool tests do | the suite passed with Docker unreachable here, then CI passed (run 45563199869) |
 | O1 | The viewer advice repeated "Enable Pages … then start a fresh run" after Pages was on; `tt_status` and readiness kept the registry's "Enable GitHub Pages" action | low | `69ac44f`: a "Pages not enabled" finding reads the repository's Pages setting and, when it is on, offers only a fresh run; every Pages read is saved in `.tapeloop/ci/pages.json`, and the viewer stage then says "GitHub Pages is on (checked …)" | unit tests (both places) |
 | O2 | `/handoff`'s next step said "run `/ship`" with the change uncommitted | low | `315345b`: the handoff skill names the commit (the guard asks) before `/ship` | `check:skills` |
 | O4 | A push without git credentials showed git's raw "could not read Username … terminal prompts disabled" | low | `315345b`: `/ship` and `/new-project`'s first push say "git has no login for github.com on this machine … One way, your choice to run: gh auth setup-git"; other failures keep git's reason | unit test with git's exact words |
@@ -288,7 +289,7 @@ On `sky-fallback`, whose first push (item 12) left the viewer failing because Pa
 
 ## Release verdict
 
-**Nothing found in this test blocks a release**, now that D4, F5 and F1 are fixed and re-tested live; every blocking defect found is fixed, and `npm run check` and `npm test` pass.
+**Nothing found in this test blocks a release**, now that D4, F5 and F1 are fixed and re-tested live; every blocking defect found is fixed, `npm run check` and `npm test` pass, and TapeLoop's own CI passed on `main` (run 45563199869).
 
 Document, do not block:
 

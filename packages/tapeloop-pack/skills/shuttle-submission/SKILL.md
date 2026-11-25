@@ -20,7 +20,9 @@ The user submits on Tiny Tapeout's website; TapeLoop never acts there. This skil
 
 ## 2. The shuttle and the deadline
 
-The template targets one shuttle (`tt_status`'s identity line). Fetch https://tinytapeout.com/chips/ with `curl -sL` and read its "Open for Submission" table: whether that run is open and when it closes. Say the date you read it. If the run is not open, say so: the submission will wait for it, or the project moves to a template whose shuttle is open (`/pdk-port`).
+The template targets one shuttle. `tt_status`'s "Shuttle:" line gives its status as TapeLoop recorded it, with the date it was checked, and the submit line says when no shuttle is open. Check it against the page now: fetch https://tinytapeout.com/chips/ with `curl -sL` and read its "Open for Submission" table. Say which date each came from.
+
+**No shuttle open for this template** (by the page, or by the record when the page cannot be read): say so plainly at the top of the reply, before any checklist: the project is ready, but nothing can be submitted until a shuttle for this template opens; give the page's estimate if it lists one under "Future Chips". The choices are to wait, or to move the design to a template whose shuttle is open (`/pdk-port`, digital designs only). Then give the checklist as what to do once it opens.
 
 ## 3. The checklist
 

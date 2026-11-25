@@ -63,4 +63,6 @@ GitHub Actions output of tt-gds-action (test fixtures)
   (395eedb3eeec3c2f4961c3b04ff2cf87f5525636). The recorded job logs echo the run: scripts of
   tt-gds-action's composite steps. The directory's README.md says how the files were made. They are
   used only by tests, are not part of any published package, and keep tt-gds-action's LICENSE file
-  (Apache License 2.0).
+  (Apache License 2.0). packages/shared/test/fixtures/ci/e2e/ holds the same kind of output recorded
+  on 2026-11-25 from starhopp3r/tapeloop-e2e-fallback-2026-11-25, whose workflows run tt-gds-action
+  at ref ttsky26d (df73a1e7b52e940423ff55f9354b2b8140d38cb7), with the same LICENSE file.

@@ -9,6 +9,10 @@ export const CI_FIX = fileURLToPath(new URL("./fixtures/ci/", import.meta.url));
 export const SCRATCH = "starhopp3r/tapeloop-scratch-2026-11-24";
 export const SHA_PASS = "4528a85551123b501b6b12248b18e9f094226ec4";
 export const SHA_INIT = "09f94da5b2ea3ab7783b2dfd8faec8c480cdaed0";
+/** The repository the github integration test reads (fixtures in fixtures/ci/e2e/). */
+export const E2E_REPO = "starhopp3r/tapeloop-e2e-fallback-2026-11-25";
+export const SHA_E2E = "ca2d2ab91f1752960cc3470835c93026ea232187";
+export const E2E_FIX = fileURLToPath(new URL("./fixtures/ci/e2e/", import.meta.url));
 
 export function ciFixture(path: string): string {
   return readFileSync(join(CI_FIX, path), "utf8");

@@ -30,14 +30,15 @@ describe("the shipped skills", () => {
 
   it("are the ported rows of the skill map", () => {
     const map = parseSkillMap(readFileSync(DEFAULT_PATHS.skillMap, "utf8"));
-    expect(map).toHaveLength(27);
+    expect(map).toHaveLength(31);
+    expect(map.filter((r) => r.upstream === "(none)")).toHaveLength(4);
     expect(
       map
-        .filter((r) => r.status === "ported")
+        .filter((r) => r.status === "ported" || r.status === "written")
         .map((r) => r.tapeloop)
         .sort(),
     ).toEqual(result.skills.map((s) => s.name).sort());
-    expect(result.skills).toHaveLength(27);
+    expect(result.skills).toHaveLength(31);
     expect(map.filter((r) => r.status === "not started")).toHaveLength(0);
   });
 
@@ -54,6 +55,7 @@ describe("the shipped skills", () => {
         "improve-rtl-architecture",
         "retro",
         "setup-tapeloop",
+        "shuttle-submission",
         "teach",
         "to-spec",
         "to-questionnaire",
@@ -110,7 +112,14 @@ describe("the shipped skills", () => {
 
   it("use the question tool in every skill that asks the user something", () => {
     // These ask nothing: vocabulary, a pull request body, writing guidance, a handoff document.
-    const askNothing = ["module-design", "pr", "writing-for-agents", "handoff"];
+    // shuttle-submission only reports readiness and hands over a checklist.
+    const askNothing = [
+      "module-design",
+      "pr",
+      "writing-for-agents",
+      "handoff",
+      "shuttle-submission",
+    ];
     for (const s of result.skills) {
       if (askNothing.includes(s.name)) continue;
       const text = readFileSync(join(s.dir, "SKILL.md"), "utf8");
@@ -338,13 +347,17 @@ describe("the check catches", () => {
 
   it("nothing for a chip skill with origin tapeloop and a written row in the chip section", () => {
     chipSkill("gamma");
-    addRows("## Chip-specific skills", "", "| `(none)` -> `gamma` | x | model | written |");
+    addRows(
+      "## Chip-specific skills (written 2026-11-25)",
+      "",
+      "| `(none)` -> `gamma` | x | model | written |",
+    );
     expect(problems()).not.toMatch(/gamma/);
     expect(parseSkillMap(readFileSync(paths.skillMap, "utf8")).at(-1)).toMatchObject({
       upstream: "(none)",
       tapeloop: "gamma",
       status: "written",
-      section: "Chip-specific skills",
+      section: "Chip-specific skills (written 2026-11-25)",
     });
   });
 

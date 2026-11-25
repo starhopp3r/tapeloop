@@ -80,6 +80,11 @@
       "command": "teach",
       "skill": "teach",
       "description": "Learn chip design over several sessions, from your own project"
+    },
+    {
+      "command": "shuttle-submission",
+      "skill": "shuttle-submission",
+      "description": "At readiness: the submission checklist and link (you submit)"
     }
   ]
 }

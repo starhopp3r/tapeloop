@@ -156,6 +156,8 @@ export interface AdviceContext {
   rerun?: RerunSupport;
   /** Failed recoveries recorded for this cause since the viewer last passed. */
   failedRecoveries: number;
+  /** Pages publishes from GitHub Actions now, as read when advising; undefined when unknown. */
+  pagesOn?: boolean;
 }
 
 /** The most failed recoveries for one cause before TapeLoop stops offering. */
@@ -166,6 +168,15 @@ export function viewerAdvice(diag: ViewerDiagnosis, ctx: AdviceContext): ViewerA
   const rerunOk = ctx.rerun?.supported === true;
   switch (diag.cause) {
     case "pages-not-enabled":
+      // Enabled since that run (O1 of the 2026-11-25 end-to-end test): only a fresh run is left.
+      if (ctx.pagesOn && !stop)
+        return {
+          cause: diag.cause,
+          notYourDesign: true,
+          explanation:
+            "This is not a problem with your design: GitHub Pages was not enabled when this run's viewer job deployed. It is enabled now, so a fresh run of the gds workflow can publish the layout viewer.",
+          offers: ["fresh-run"],
+        };
       return {
         cause: diag.cause,
         notYourDesign: true,

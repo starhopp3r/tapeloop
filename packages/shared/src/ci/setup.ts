@@ -14,6 +14,7 @@
 
 import type { Runner } from "../project/run.js";
 import { CiError, type Gh, ghFailure } from "./gh.js";
+import { savePagesState } from "./recoveries.js";
 import { PAGES_PLANS_URL } from "./viewer.js";
 
 export interface RepoFacts {
@@ -132,6 +133,8 @@ export function privatePagesWaysOut(repo: string): WaysOut {
 export interface SetupDeps {
   /** The authenticated user's plan name ("free", "pro"…), when the owner is that user. */
   userPlan?: () => Promise<string | undefined>;
+  /** The project, where the Pages state the check read is saved (`.tapeloop/ci/pages.json`). */
+  root?: string;
 }
 
 async function authenticatedPlan(gh: Gh, owner: string): Promise<string | undefined> {
@@ -220,6 +223,13 @@ export async function checkSetup(
     );
   } catch (err) {
     if (!(err instanceof CiError) || err.kind !== "not-found") throw err;
+  }
+  if (deps.root) {
+    savePagesState(deps.root, {
+      repo: facts.repo,
+      enabled: pages?.build_type === "workflow",
+      checked: new Date().toISOString(),
+    });
   }
   if (pages?.build_type === "workflow") {
     checks.push({

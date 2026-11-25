@@ -1,0 +1,46 @@
+{
+  "name": "2026-11-25-chip2-11-area-fit-harden",
+  "title": "Chip session 2, run 11: area-fit on a design over one tile, then /harden",
+  "project": "~/tapeloop-live/chip-2026-11-25/area-fit",
+  "steps": [
+    {
+      "label": "11-1 area-fit (not named): will it fit in one tile?",
+      "prompt": "I've finished my 64-byte register file and the tests pass. Will it fit in the one tile I planned?",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "setup for tt_synth (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "label": "11-2 /harden",
+      "prompt": "/harden",
+      "timeoutMin": 90,
+      "expect": [
+        {
+          "id": "setup for tt_harden (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "transcripts": "~/tapeloop-live/transcripts"
+}

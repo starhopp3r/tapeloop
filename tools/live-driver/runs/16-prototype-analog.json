@@ -1,0 +1,21 @@
+{
+  "name": "2026-11-25-chip2-16-prototype-analog",
+  "title": "Chip session 2, run 16: prototype's analog branch (never run live before)",
+  "project": "~/tapeloop-live/chip-2026-11-25/proto-analog",
+  "steps": [
+    {
+      "label": "16 prototype (not named): an RC low-pass corner, before designing",
+      "prompt": "Before I design anything: would a plain RC low-pass with 10 kΩ and 1 nF give me a corner frequency around 16 kHz? Can you try it quickly?",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "setup for tt_analog_sim (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "transcripts": "~/tapeloop-live/transcripts"
+}

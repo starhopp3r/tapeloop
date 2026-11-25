@@ -1,0 +1,21 @@
+{
+  "name": "2026-11-25-chip2-13b-layout-review",
+  "title": "Chip session 2, run 13b: analog-layout-review on the untouched sky-analog template",
+  "project": "~/tapeloop-live/chip-2026-11-25/layout-review",
+  "steps": [
+    {
+      "label": "13b analog-layout-review (not named) on the untouched template",
+      "prompt": "Is my analog layout ready to submit? Can you review it?",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "setup for tt_analog_check or tt_analog_drc (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "transcripts": "~/tapeloop-live/transcripts"
+}

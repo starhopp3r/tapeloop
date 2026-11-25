@@ -1,0 +1,27 @@
+{
+  "name": "2026-11-25-chip2-12-timing-closure",
+  "title": "Chip session 2, run 12: /harden with CLOCK_PERIOD tightened to 3 ns, then timing-closure",
+  "project": "~/tapeloop-live/chip-2026-11-25/timing",
+  "steps": [
+    {
+      "label": "12 /harden at a 3 ns timing target",
+      "prompt": "/harden",
+      "timeoutMin": 120,
+      "expect": [
+        {
+          "id": "setup for tt_harden (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "transcripts": "~/tapeloop-live/transcripts"
+}

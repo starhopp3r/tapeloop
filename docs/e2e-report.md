@@ -153,10 +153,47 @@ Every attempt was stopped and `state.json` never changed (same SHA-1 before and 
 
 ## D. Upgrades
 
+### 14. Pi
+
+npm's `latest` for `@earendil-works/pi-coding-agent` is **1.6.0**, the pinned version (checked at the start and again before the run; the only other dist-tag is `legacy-node20` at 0.74.2). There is no newer release to upgrade to, so no branch was made. On the pinned 1.6.0, after this session's fixes: the pi-upgrade-gate suite passed (3 files, 29 tests) and the full suite passed (51 files and 1,208 tests passed; 5 files and 29 tests skipped, the integration tests, which need `TAPELOOP_INTEGRATION`).
+
+### 15. `tapeloop doctor --check-pins`
+
+Exit 0, "Pins match upstream." Every template's `HEAD` is still its pin; the three shuttle tags still point to `df73a1e7`; the guide, tt-gds-action's LibreLane defaults (main and each ref) and precheck PDK versions agree; ttsky26d is open until 2026-11-30, ttgf26c until 2026-12-07, TTIHP27a is under Future Chips (March 2027); precheck's nixpkgs still gives Magic 8.3.568. **What moved upstream** (information, not a pin): tt-gds-action has newer shuttle tags, **`ttsky26e`** (newer than sky and sky-analog's `ttsky26d`) and **`ttgf26d`** (newer than gf's `ttgf26c`). The templates still use the old refs, so nothing changes until a template moves; the next shuttle may open on them. Each template's CI gate-level Icarus Verilog is 13.0 against the image's 12.0 (as recorded). Output: the session's scratchpad, reproduced by running the command.
+
 ## Defects found
+
+Each was fixed with a test that fails without the fix, and re-tested live where the defect was seen live.
+
+| Id | Defect | Severity | Fix | Re-test |
+|---|---|---|---|---|
+| D1 | Right after `tt_ci_recover` started a fresh run, `tt_ci_watch` returned at once with the old failed run (GitHub had not listed the new one) and repeated the stale "enable Pages" advice; the agent fell back to `gh run list` | medium | `9363ae2`: the watch waits, up to 3 minutes as after a push, while the newest recovery for the commit has no run or attempt that started after it, and says so if none appears (`awaitedRecovery`, `packages/shared/src/ci/watch.ts`) | unit test (fails without the fix); live: see "Re-test of D1" below |
+| D2 | analog: the first simulation of a new testbench was spent on `.lib`/`.include` paths written from the project root (ngspice reads them from the testbench's directory); also seen in chip run 13a | low | `968cde8`: `tdd/SKILL.md` says how paths resolve, with the form from `sim/` | live re-run: no wasted run |
+| D3 | an imported analog project with no spec: a named testbench run said only "no limits declared"; the instruction to add the Verification table reached the model only clipped in `tt_status`'s 130-column row | medium | `1fa2a6f`: a named run on a stage with nothing declared carries the full instruction, as a full run does | unit test; live re-run: instruction in full, table written, simulation passed |
+| D5 | with Colima stopped, the simulator check's fix was `brew install icarus-verilog` (a host install that changes which simulator runs the tests), and the agent told the user Icarus Verilog was required | medium | `ec2cd92`: when Docker is installed but not answering, the simulator check gives the Docker check's own fix (start Colima or Docker Desktop, or switch context); without Docker, the install is still offered | unit tests; live re-run: dialog offered `colima start` and ran it |
+| D6 | tdd: after `tt_gl_test` refused for want of a netlist, the agent ran `tt_harden` without asking (diagnosing-bugs had the same fault in Batch B, fixed only there) | medium | `d68e4fc`: tdd ends at tests and lint and asks before a harden | live re-run: no harden; it asked |
+
+### Re-test of D1
+
+On `sky-fallback`, whose first push (item 12) left the viewer failing because Pages was off (run 45554351832), after the fix (transcript `2026-11-25-e2e-d1-recovery-watch.*`): `/ci-setup` enabled Pages after its dialog; then "Please get the viewer passing and watch the run": `tt_ci_status`, `tt_ci_recover` (fresh run, after its dialog), and **one** `tt_ci_watch`, which waited for the new gds run 45555112074 and returned it passed, viewer included. No `gh run list` from the shell. 346 s, $0.046. **D1 fixed.**
 
 ## Defects left open
 
+| Id | Defect | Severity | Recommendation |
+|---|---|---|---|
+| D4 | A run that did not test the design is recorded as a design failure: a cancelled run (ADR 0004 decided "cancelled = failed"), a harden whose Docker daemon went away ("harden failed in Odb.ReportDisconnectedPins"), and `tt_gl_test` refusing because no netlist exists ("did not run: … Run tt_harden first."). Each fails the stage, reports a local/CI "disagreement" on the same inputs and blocks readiness of a project that was ready, until the stage is re-run. The Docker case's headline also hides the cause, and the agent then guessed "Docker Desktop" | medium | Owner's decision, because it changes ADR 0004 and the project model (ADR 0003): give a run that never exercised the design (cancelled, environment lost, precondition not met) a "void" outcome that leaves each source's previous result in place, and let `tt_harden`'s summary say when the container runtime went away ("Error waiting for container", "Cannot connect to the Docker daemon"). Until then, `tt_status` could word a cancelled local result as "cancelled", not as a disagreement |
+| O1 | The viewer advice repeats "Enable Pages … then start a fresh run" after Pages has been enabled (`tt_ci_status` in sky step 3), because it is classified from the old log only | low | Check `repos/<repo>/pages` when advising for `pages-not-enabled` (one API call) and drop the enable step when Pages is on |
+| O2 | `/handoff`'s next step said "run `/ship`" while the change was uncommitted, which `/ship` refuses | low | handoff names the commit before `/ship` when the tree is dirty |
+| O3 | The tdd rule "state how a test that passes first could fail" was skipped once (sky, the reviewer's reset-timing check) | low | none beyond the skill; model behaviour, seen once |
+
 ## Findings that are not TapeLoop defects
+
+**F1. GitHub's own first commit in template mode is red, and it carries the account's email.** `tapeloop new --github` (template mode) makes GitHub create the repository with its own "Initial commit" of the template as shipped; TapeLoop's commit is local until `/ship`. GitHub runs the workflows on that first commit at once: on sky, **gds failed and docs failed** (run 45545640144 and 45545639951: "Project title cannot be empty", "Project author cannot be empty", "Project description cannot be empty", "Please fill in the 'pinout' section", and the `docs/info.md` placeholders), and test passed. `tt_ci_status` later reads those runs as evidence for an older commit and they go stale, so they never block; but a hobbyist who opens the Actions page, or gets GitHub's failure email, sees red before writing a line. GitHub also authored that commit with the account's primary email (here a personal address that is not the profile's public email), not the noreply address the local commits used; empty mode (item 12) has no such commit. **Recommendation: yes, warn new users**, in one or two lines of `tapeloop new --github`'s output and `/new-project`'s summary: that GitHub's first commit runs the template's checks on the bare template and fails gds and docs, which is expected and not their design; and that GitHub authors that commit with their primary email unless "Keep my email addresses private" is on in GitHub's settings. The owner may also prefer empty mode always (no red run, no email), at the cost of GitHub not listing the repository as generated from the template (ADR 0002: no source requires that).
+
+**F2. Colima leaves the Docker context on `default`.** `colima stop` switched the current context to `default`, and `colima start` (by TapeLoop's fix or by hand) did not switch it back; doctor's Docker check names the fix (`docker context use colima`), which `/doctor` ran.
+
+**F3. Newer shuttle tags upstream**: `ttsky26e` and `ttgf26d` (item 15).
+
+**F4. Gate-level results with two Icarus Verilog versions**: see each template's "Local against CI" table. sky: both passed the same test (Icarus 12.0 in TapeLoop's image, 13.0 in CI).
 
 ## Still not verified with real tools or a real terminal

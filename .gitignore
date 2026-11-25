@@ -45,3 +45,6 @@ htmlcov/
 *.log
 # Tool logs kept as test fixtures
 !packages/shared/test/fixtures/**/*.log
+
+# --- Release staging (scripts/stage-package.ts) ---
+.release/

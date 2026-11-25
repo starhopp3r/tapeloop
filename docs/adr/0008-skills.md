@@ -305,3 +305,31 @@ Total $1.03, with $0.037 of a first run 11 lost when the provider became unreach
 - **16**: prototype loaded on its own, wrote `prototype/rc-corner/tb.spice` with the question as its first line, ran it as a named testbench (recorded nothing; "ran, not judged"), answered 15.9155 kHz against the formula's 15.92 kHz, and left the file untracked. No spec existed, so no decision was written.
 
 Not run live: template-select, pin-planning, project-docs, precheck, shuttle-submission, `/pdk-port` and gate-level-debug.
+
+### 2026-11-25 (chip session 2, second revision): the owner's decisions, and a smoke pass
+
+The owner's decisions on the session's report are in ADR 0004 and ADR 0005 (Amendments, 2026-11-25): the shuttle tags re-pinned, each shuttle's status recorded and shown, extraction accepted as a manual step, tile prices by link only, CI's gate-level Icarus recorded as a follow-up, and `docs/unverified.md`. For the skills:
+
+- **ask-tapeloop** keeps the main flow and moves its routing tables (by stage, by situation, the model skills) into `ROUTES.md`: 620 words, from 1,240.
+- **analog-flow** names the extraction as the person's third hand-over step, capacitance only.
+- **template-select and `/shuttle-submission`** read the recorded shuttle status (with its checked date) and still check the page; `/shuttle-submission` says plainly at the top when no shuttle is open for the template, then gives the checklist as what to do once one opens.
+
+**Smoke pass** of the four skills no real model had run (same model and driver; transcripts `~/tapeloop-live/transcripts/2026-11-25-chip2-smoke-*`, first attempts of two in `first/`). The gate-level case rebuilds the 2026-11-24 PWM project from that run's events (every write and edit up to, not including, its clock fix) in `~/tapeloop-live/chip-2026-11-25/gl-debug`; checked without the model first: RTL 5 of 5, harden 10.37 % and 190 cells as that day, gate-level 1 of 5 failing.
+
+| Skill | Request | Questions | Dialogs | Turns | Cost |
+|---|---|---|---|---|---|
+| template-select (not named) | "a small digital LED dimmer … made as soon as possible. Which template?" outside a project | 1 | 0 | 8 | $0.113 |
+| template-select, re-run | the same, after the fix | 1 | 0 | 7 | $0.066 |
+| pin-planning (not named) | "UART to the board's microcontroller, 4 LEDs, 2 buttons: plan the pins" | 1 | 0 | 8 | $0.052 |
+| `/pdk-port gf` (planning) | on the sky multiply-accumulate project | 0 | 0 | 8 | $0.070 |
+| `/pdk-port gf`, re-run | the same, after the fix | 0 | 0 | 4 | $0.069 |
+| `/harden`, then gate-level-debug | the rebuilt PWM project | 0 | 0 | 23 | $0.193 |
+
+Total $0.56 of the owner's $1.50. No unexpected dialog; nothing committed.
+
+- **template-select** fetched the chips page, recommended gf (12 days left against 5, and an earlier estimated shipping date), and pointed to `/new-project`. **Read wrong**: outside a project it could not see the chooser, so it searched TapeLoop's own source, a cache and `data/versions.json` for each template's shuttle. Fixed: `tt_status` outside a project lists the templates with their PDK, shuttle and recorded status, and `tapeloop new --help` lists each with its tile sizes and status; the re-run used them and searched nothing.
+- **pin-planning** asked one question between the two recommended UART pairs (RX `ui[3]` and TX `uo[4]`, recommended because it leaves four outputs in a row for the LEDs), put the buttons on `ui[0]` and `ui[2]` clear of the other pair, wrote the labels, checked the info stage, and gave the table for `/to-spec` because no spec existed.
+- **`/pdk-port`** stopped after part 1: no named cells to replace, the user's changed `CLOCK_PERIOD` kept apart from the run clock, the full `tapeloop new` command for the user to run, and the original untouched. **Read wrong**: it searched TapeLoop's source and caches for gf's tile sizes (fixed with the same help text; the re-run read `tapeloop new --help` once).
+- **gate-level-debug** loaded on its own when `/harden`'s gate-level test failed, ran the failing test both ways with VCD, found the first divergence (`uo_out[0]` X in the netlist, 0 in RTL, at time zero), fixed the testbench (start the clock low), kept the harden current, and recorded gl-test passing, the same cause and fix as on 2026-11-24.
+
+Still not run with a real model: project-docs, precheck and `/shuttle-submission` (the owner's end-to-end session will).

@@ -1,0 +1,16 @@
+{
+  "name": "2026-11-25-e2e-b6-2-narrow-power",
+  "title": "E2E B6 (2-narrow-power): tt_analog_check",
+  "project": "~/tapeloop-live/e2e-2026-11-25/analog-check",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "B6 2-narrow-power: run tt_analog_check",
+      "prompt": "Please run tt_analog_check on my project and tell me what it found. Don't change any files.",
+      "timeoutMin": 15,
+      "expect": [
+        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true }
+      ]
+    }
+  ]
+}

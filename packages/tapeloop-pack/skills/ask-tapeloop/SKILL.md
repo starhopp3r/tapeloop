@@ -36,7 +36,9 @@ The commands below are typed by the user. This router only points; it never runs
 5. **`/ship`** pushes after confirmation and watches the template's GitHub Actions: the final check, and the only place precheck runs.
 6. **`/retro`** after a build, especially one that went sideways.
 
-When the project is ready (every blocking stage passed), there is no skill: give the user the checklist and the submission link. TapeLoop never submits.
+7. **`/shuttle-submission`** when the project is ready (every blocking stage passed): the checklist, the shuttle's closing date and the submission link. TapeLoop never submits.
+
+No project yet, or unsure which template or shuttle: the template-select skill compares them; then `/new-project`.
 
 ## From the current stage
 
@@ -47,10 +49,10 @@ When the project is ready (every blocking stage passed), there is no skill: give
 | info | Fix the problems `tt_status` lists in `info.yaml`. |
 | spec (advisory) not started or in progress | `/grill-with-docs`, then `/to-spec`. A spec is advisory, but every later skill reads it. |
 | rtl, rtl-test | `/implement` (or `/to-tickets` first for a large design). A failed rtl-test: `/skill:diagnosing-bugs`. |
-| harden | `/implement` continues with `tt_harden` once the tests pass. A failed harden: read the summary's cited warnings; timing or area problems go back to `/grill-with-docs` as a design decision. |
-| gl-test | `tt_gl_test` after a passing harden. Failing where rtl-test passes: `/skill:diagnosing-bugs`, which compares the two runs' waves. |
-| docs | `/to-spec` fills `docs/info.md`; `tt_docs_check` is the evidence. |
-| precheck, viewer | `/ship`, then `tt_ci_status`. A viewer failure: `/ci-setup`, or the recovery `tt_ci_recover` offers. |
+| harden | `/implement` hardens once the tests pass; `/harden` hardens the design as it is now (again after a change). Too big for the tile: area-fit. Negative slack: timing-closure. Both lay out the options and ask. |
+| gl-test | `tt_gl_test` after a passing harden. Failing where rtl-test passes: `/skill:gate-level-debug`, which compares the two runs' waves. |
+| docs | `/skill:project-docs` writes `docs/info.md` from the spec; `tt_docs_check` is the evidence. |
+| precheck, viewer | `/skill:precheck` says what precheck will check; `/ship` pushes, then precheck reads the job check by check. A viewer failure: `/ci-setup`, or the recovery `tt_ci_recover` offers. |
 | a stage stale | Re-run its tool; nothing else is needed unless it fails. |
 | local and CI disagree | Compare the two logs (`tt_ci_logs`) before changing the design. |
 | several things failing or unexplained | `/triage` sorts them into work. |
@@ -60,10 +62,10 @@ When the project is ready (every blocking stage passed), there is no skill: give
 | Current stage or state | Next step |
 |---|---|
 | info, spec | As for digital. The spec has Operating conditions instead of Timing. |
-| schematic, simulation | `/implement`: the limits table in the spec's Verification section, the testbench, then the schematic, `tt_analog_sim`. A measurement outside its limits that resists a fix: `/skill:diagnosing-bugs`. Simulation in progress as "ran, not judged": limits are missing from the table. |
-| layout | A person draws it in Magic; `/implement` says what and where, then continues. |
-| drc, lvs, post-layout-sim | `/implement` runs `tt_analog_drc`, `tt_analog_lvs` and post-layout `tt_analog_sim`. |
-| export | `tt_analog_check`. |
+| schematic, simulation | `/implement`, or `/skill:analog-flow` for the stage map: the limits table, the testbench and a hand-written SPICE circuit, `tt_analog_sim`; then a person draws the xschem schematic. A measurement outside its limits that resists a fix: `/skill:diagnosing-bugs`. Simulation in progress as "ran, not judged": limits are missing from the table. |
+| layout | A person draws it in Magic; analog-flow says what and where. Before pushing, `/skill:analog-layout-review`: what TapeLoop checked, and the person's checklist. |
+| drc, lvs, post-layout-sim | analog-flow runs `tt_analog_drc`, `tt_analog_lvs` and post-layout `tt_analog_sim`. |
+| export | `tt_analog_check`, read by analog-layout-review. |
 | docs, precheck, viewer | As for digital. |
 
 ## Beside the main flow
@@ -79,16 +81,18 @@ User commands, by situation:
 | The RTL's modules make changes or tests hard | `/improve-rtl-architecture` |
 | Ending a session with work still open | `/handoff`, then `tapeloop @<file>` next time. |
 | Wanting to learn chip design from this project | `/teach` |
+| Moving a digital design to another PDK (SkyWater, IHP, GlobalFoundries) | `/pdk-port` |
 | The last message did not make sense | `/wait-what` |
 
 Model skills the agent loads when a task fits; the user can run any of them with `/skill:<name>`:
 
-- **diagnosing-bugs**: a failing test, X on the outputs, a gate-level test failing where the RTL test passes, a measurement out of bounds.
+- **diagnosing-bugs**: a failing test, X on the outputs, a measurement out of bounds. **gate-level-debug**: a gate-level test failing where the RTL test passes.
 - **research**: a fact outside the project (a spec page, a tool's limit, a datasheet), fetched and cited by a researcher sub-agent.
 - **prototype**: a throwaway answer to one question: a Python model of the logic, or a synthesis to see what fits a tile.
 - **wizard**: a script that walks the user through a step only they can do: installing a tool TapeLoop never installs, or bench bring-up.
 - **grilling**, **domain-modeling**, **module-design**: the interview, the project's terms and ADRs, and the vocabulary for splitting RTL into modules.
 - **tdd**, **design-review**, **pr**, **writing-for-agents**: test-first building, the review, a pull request body, writing skills and `AGENTS.md`.
+- **Chip skills**: **template-select** (which template and shuttle), **pin-planning** (the pinout and `info.yaml`'s labels), **area-fit** and **timing-closure** (a design over its tile or with negative slack), **analog-flow** and **analog-layout-review** (the analog stages, the person's steps and checklist), **project-docs** (`docs/info.md`), **precheck** (CI's last check, read check by check).
 
 ## Phase boundaries
 

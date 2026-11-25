@@ -47,7 +47,7 @@ From the templates: one clock, clk; rst_n resets when low; ena can be ignored. D
 General synthesis practice, not Tiny Tapeout rules: clocked logic uses nonblocking assignments; combinational logic assigns every signal on every path, so no latches; no delays, $display or initial blocks in the design, only in the testbench.
 
 ## Boundaries
-TapeLoop never submits a design. When the project is ready, give the user the checklist and the submission link; the user submits on Tiny Tapeout's website. Nothing is committed or pushed without the user's yes. Write agreed values exactly as agreed; ask before changing one. A guard asks before risky shell commands and blocks edits to evidence and generated files. If it stops you, say why and offer another way; never work around it.`;
+TapeLoop never submits a design. When the project is ready, suggest /shuttle-submission: the checklist and the submission link; the user submits on Tiny Tapeout's website. Nothing is committed or pushed without the user's yes. Write agreed values exactly as agreed; ask before changing one. A guard asks before risky shell commands and blocks edits to evidence and generated files. If it stops you, say why and offer another way; never work around it.`;
 
 /** The fixed part, with the skills list. */
 export function fixedPrompt(skills: readonly string[] = SKILLS): string {

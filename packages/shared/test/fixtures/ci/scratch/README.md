@@ -1,5 +1,7 @@
 # Recorded CI fixtures: starhopp3r/tapeloop-scratch-2026-11-24
 
+**Kept as recordings (2026-11-25).** The github integration test now reads `starhopp3r/tapeloop-e2e-fallback-2026-11-25` (`../e2e/`), and nothing reads this repository on GitHub any more; the owner may delete it. These files stay because the unit tests use them, and two of their cases (a duplicate `github-pages` artifact on a re-run, and the deploy-pages race right after upload) cannot be produced again at the pinned refs, which name the artifact per attempt and wait for it.
+
 Real `gh` output from the public scratch repository https://github.com/starhopp3r/tapeloop-scratch-2026-11-24 (the sky template, tt-gds-action `ttsky26d`), recorded on 2026-11-24 with gh 2.105.0. CLAUDE.md ("CI session: GitHub Pages for the viewer job") describes the runs. Nothing was pushed and no run was started to record them.
 
 | Commit | Run | Workflow | Attempt | Result |

@@ -60,8 +60,11 @@ import {
 import {
   ciFixture,
   ciJson,
+  E2E_FIX,
+  E2E_REPO,
   recordedError,
   SCRATCH,
+  SHA_E2E,
   SHA_INIT,
   SHA_PASS,
   scratchGh,
@@ -901,6 +904,39 @@ describe("reading a commit end to end, and recording it", () => {
     const { decisions, note } = planEvidence(detectProject(dir, templates), reading);
     expect(decisions).toEqual([]);
     expect(note).toMatch(/not in the local repository/);
+  });
+});
+
+describe("fixtures recorded from the end-to-end repository (2026-11-25)", () => {
+  // The repository the github integration test reads; tt-gds-action at df73a1e7.
+  const e2e = (f: string) => readFileSync(join(E2E_FIX, f), "utf8");
+  it("builds the snapshot, classifies both viewer logs and reads precheck's report", () => {
+    const runs = (JSON.parse(e2e("runs/ca2d2ab.json")) as { workflow_runs: GhRun[] }).workflow_runs;
+    const jobs = new Map<number, GhJob[]>(
+      [45555112074, 45554351832, 45554351703, 45554351649].map((id) => [
+        id,
+        (JSON.parse(e2e(`jobs/${id}-1.json`)) as { jobs: GhJob[] }).jobs,
+      ]),
+    );
+    const snap = buildSnapshot(sky, E2E_REPO, SHA_E2E, runs, jobs);
+    expect(snap.runs.map((r) => r.id).sort()).toEqual([45554351649, 45554351703, 45555112074]);
+    const byJob = Object.fromEntries(snap.jobs.map((j) => [j.job.name, j.outcome]));
+    expect(byJob).toMatchObject({
+      gds: "passed",
+      precheck: "passed",
+      gl_test: "passed",
+      viewer: "passed",
+      docs: "failed",
+      test: "passed",
+    });
+    expect(
+      classifyViewerFailure(e2e("logs/viewer-45554351832-1-pages-not-enabled.failed.log")).cause,
+    ).toBe("pages-not-enabled");
+    expect(viewerDeployed(e2e("logs/viewer-45555112074-1-passed.log"))).toBe(true);
+    expect(e2e("logs/docs-45554351703-1.failed.log")).toMatch(/Errors in docs\/info\.md/);
+    expect(
+      precheckFromXml(e2e("artifacts/precheck_reports/results.xml")).every((c) => c.passed),
+    ).toBe(true);
   });
 });
 

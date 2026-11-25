@@ -4,7 +4,7 @@ What changes when the document is a skill: frontmatter, how it is invoked, and r
 
 ## Frontmatter
 
-Pi reads YAML between `---` lines. A TapeLoop skill has `name` (equal to its directory: `a-z`, `0-9` and single hyphens, at most 64 characters), `description` (required, at most 1024 characters), `license`, and `metadata` naming the upstream skill and commit it derives from, or `(none)` for a chip-only skill. Pi accepts only the Agent Skills fields: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools` and `disable-model-invocation`.
+Pi reads YAML between `---` lines. A TapeLoop skill has `name` (equal to its directory: `a-z`, `0-9` and single hyphens, at most 64 characters), `description` (required, at most 1024 characters), `license`, and `metadata`. A skill ported from mattpocock/skills names its `upstream-repository`, `upstream-skill` and `upstream-commit`; a chip skill, which has no upstream, says `origin: tapeloop` and `upstream-skill: (none)` and nothing else. Pi accepts only the Agent Skills fields: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools` and `disable-model-invocation`.
 
 ## Invocation
 

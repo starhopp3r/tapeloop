@@ -3,9 +3,12 @@
 //
 // - Frontmatter: Pi's validation rules (Pi docs/skills.md and dist/core/skills.js at the pinned
 //   version), only the Agent Skills spec's fields, the name equal to the directory, the licence,
-//   and metadata naming the upstream skill and the pinned mattpocock/skills commit.
-// - The skill map (docs/skill-map.md): every skill is a "ported" row with the same upstream skill
-//   and invocation; every "ported" row has a skill.
+//   and metadata of one of two kinds. A ported skill names its upstream repository, skill and the
+//   pinned mattpocock/skills commit. A chip skill, which has no upstream, says
+//   `origin: tapeloop` and `upstream-skill: (none)` and names no upstream repository or commit.
+// - The skill map (docs/skill-map.md): every ported skill is a "ported" row with the same upstream
+//   skill and invocation, outside the chip section; every chip skill is a "written" row
+//   `(none)` -> `<name>` in the "Chip-specific skills" section; every such row has a skill.
 // - Aliases: every user-invoked skill has a short command in skill-aliases.json, and every alias
 //   names an installed skill.
 // - Tools: every tt_ tool a skill mentions is registered by an extension, and every "`x` tool" is
@@ -88,7 +91,17 @@ export interface MapRow {
   tapeloop: string;
   invokedBy: "user" | "model";
   status: string;
+  /** The `## ` heading the row sits under. */
+  section: string;
 }
+
+/** The skill map's section for skills with no upstream, and their status there. */
+export const CHIP_SECTION = "Chip-specific skills";
+export const NO_UPSTREAM = "(none)";
+const STATUS_PORTED = "ported";
+const STATUS_WRITTEN = "written";
+/** Installed rows: a port of an upstream skill, or a chip skill written for TapeLoop. */
+const INSTALLED_STATUSES = [STATUS_PORTED, STATUS_WRITTEN];
 
 /** Pi's frontmatter split (dist/utils/frontmatter.js): `---` first, then up to `\n---`. */
 export function splitFrontmatter(text: string): { yaml: string | null; body: string } {
@@ -112,7 +125,10 @@ export function nameProblems(name: string): string[] {
 /** Rows of the skill map's tables: `` `upstream` -> `tapeloop` `` | what | invoked by | status. */
 export function parseSkillMap(text: string): MapRow[] {
   const rows: MapRow[] = [];
+  let section = "";
   for (const line of text.split("\n")) {
+    const h = /^## (.+?)\s*$/.exec(line);
+    if (h) section = h[1] as string;
     const m =
       /^\|\s*`([a-z0-9-]+|\(none\))`\s*->\s*`([a-z0-9-]+)`\s*\|[^|]*\|\s*(user|model)\s*\|\s*([a-z ]+?)\s*\|\s*$/.exec(
         line,
@@ -123,6 +139,7 @@ export function parseSkillMap(text: string): MapRow[] {
         tapeloop: m[2] as string,
         invokedBy: m[3] as "user" | "model",
         status: m[4] as string,
+        section,
       });
     }
   }
@@ -269,7 +286,9 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
 
   const map = parseSkillMap(readFileSync(paths.skillMap, "utf8"));
   if (map.length === 0) problems.push(`${rel(paths.skillMap)}: no rows found`);
-  const known = new Set(map.flatMap((r) => [r.upstream, r.tapeloop]).filter((n) => n !== "(none)"));
+  const known = new Set(
+    map.flatMap((r) => [r.upstream, r.tapeloop]).filter((n) => n !== NO_UPSTREAM),
+  );
 
   // Frontmatter and the map.
   const skills: SkillInfo[] = [];
@@ -314,17 +333,34 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
     }
     if (fm.license !== "MIT") problems.push(`${where}: license must be MIT, as upstream`);
     const meta = fm.metadata as Record<string, unknown> | undefined;
+    let chip = false;
     if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
-      problems.push(`${where}: metadata must name the upstream skill`);
+      problems.push(`${where}: metadata must name the upstream skill, or (none) for a chip skill`);
     } else {
       for (const [k, v] of Object.entries(meta)) {
         if (typeof v !== "string") problems.push(`${where}: metadata.${k} must be a string`);
       }
-      if (pins && meta["upstream-repository"] !== pins.repository) {
-        problems.push(`${where}: metadata.upstream-repository must be ${pins.repository}`);
-      }
-      if (pins && meta["upstream-commit"] !== pins.commit) {
-        problems.push(`${where}: metadata.upstream-commit must be the pinned ${pins.commit}`);
+      chip = meta["upstream-skill"] === NO_UPSTREAM;
+      if (chip) {
+        if (meta.origin !== "tapeloop")
+          problems.push(
+            `${where}: a chip skill (upstream-skill: ${NO_UPSTREAM}) needs origin: tapeloop`,
+          );
+        for (const k of ["upstream-repository", "upstream-commit"]) {
+          if (k in meta)
+            problems.push(`${where}: a chip skill has no upstream, so no metadata.${k}`);
+        }
+      } else {
+        if ("origin" in meta)
+          problems.push(
+            `${where}: metadata.origin is only for chip skills (upstream-skill: ${NO_UPSTREAM})`,
+          );
+        if (pins && meta["upstream-repository"] !== pins.repository) {
+          problems.push(`${where}: metadata.upstream-repository must be ${pins.repository}`);
+        }
+        if (pins && meta["upstream-commit"] !== pins.commit) {
+          problems.push(`${where}: metadata.upstream-commit must be the pinned ${pins.commit}`);
+        }
       }
     }
     const upstream =
@@ -340,11 +376,19 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
     if (!row) {
       problems.push(`${where}: not in ${rel(paths.skillMap)}`);
     } else {
-      if (row.status !== "ported")
-        problems.push(`${where}: the skill map says "${row.status}", not "ported"`);
-      if (row.upstream !== (upstream ?? "(none)")) {
+      const want = chip ? STATUS_WRITTEN : STATUS_PORTED;
+      if (row.status !== want)
+        problems.push(`${where}: the skill map says "${row.status}", not "${want}"`);
+      if (row.upstream !== (upstream ?? NO_UPSTREAM)) {
         problems.push(
           `${where}: metadata.upstream-skill is "${upstream}", the skill map says "${row.upstream}"`,
+        );
+      }
+      if (chip !== (row.section === CHIP_SECTION)) {
+        problems.push(
+          chip
+            ? `${where}: a chip skill's row belongs in the "${CHIP_SECTION}" section`
+            : `${where}: a ported skill's row does not belong in the "${CHIP_SECTION}" section`,
         );
       }
       if ((row.invokedBy === "user") !== info.userInvoked) {
@@ -354,9 +398,9 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
       }
     }
   }
-  for (const row of map.filter((r) => r.status === "ported")) {
+  for (const row of map.filter((r) => INSTALLED_STATUSES.includes(r.status))) {
     if (!dirs.includes(row.tapeloop))
-      problems.push(`${rel(paths.skillMap)}: ${row.tapeloop} is "ported" but not installed`);
+      problems.push(`${rel(paths.skillMap)}: ${row.tapeloop} is "${row.status}" but not installed`);
   }
   const installed = new Map(skills.map((s) => [s.name, s]));
 

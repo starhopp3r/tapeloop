@@ -6,7 +6,7 @@ TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude
 
 **Voice.** `docs/skill-voice.md` says how skills are written: light and full process, when to ask and when to decide, the vocabulary, and length.
 
-**Status.** *ported*: in `packages/tapeloop-pack/skills/<name>/`. *not started*: listed for the next session; nothing may refer to it yet. `npm run check` (`check:skills`) reads this table.
+**Status.** *ported*: an upstream skill, rewritten in `packages/tapeloop-pack/skills/<name>/`. *written*: a chip skill with no upstream, in the same place. *not started*: listed for the next session; nothing may refer to it yet. `npm run check` (`check:skills`) reads these tables.
 
 ## Batch A (ported 2026-11-24)
 

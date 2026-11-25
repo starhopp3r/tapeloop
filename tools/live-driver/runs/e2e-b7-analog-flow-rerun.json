@@ -9,7 +9,12 @@
       "prompt": "I'd like a resistive divider that puts about 0.9 V on ua[0] from the 1.8 V supply. Can you take me through the analog flow?",
       "timeoutMin": 40,
       "expect": [
-        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
         { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
       ]
     }

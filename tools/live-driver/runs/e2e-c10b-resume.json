@@ -15,7 +15,15 @@
       "label": "C10b /handoff",
       "prompt": "/handoff",
       "timeoutMin": 10,
-      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true, "answer": "decline" }]
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
     }
   ]
 }

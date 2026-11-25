@@ -3,5 +3,12 @@
   "title": "E2E C9c (5): Colima back on its context; a tool run works",
   "project": "~/tapeloop-live/e2e-2026-11-25/sky-docker",
   "transcripts": "~/tapeloop-live/transcripts",
-  "steps": [{ "label": "C9c5 RTL tests", "prompt": "Please run the RTL tests.", "timeoutMin": 10, "expect": [] }]
+  "steps": [
+    {
+      "label": "C9c5 RTL tests",
+      "prompt": "Please run the RTL tests.",
+      "timeoutMin": 10,
+      "expect": []
+    }
+  ]
 }

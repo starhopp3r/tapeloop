@@ -15,7 +15,12 @@
       "prompt": "/to-spec",
       "timeoutMin": 30,
       "expect": [
-        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
         { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
       ]
     },
@@ -24,7 +29,12 @@
       "prompt": "/implement",
       "timeoutMin": 75,
       "expect": [
-        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
         { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]" }
       ]
     },
@@ -33,7 +43,12 @@
       "prompt": "Can you make sure the docs check passes and the datasheet says what the chip does?",
       "timeoutMin": 20,
       "expect": [
-        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
         { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
       ]
     },

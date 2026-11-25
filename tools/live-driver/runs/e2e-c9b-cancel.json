@@ -9,7 +9,9 @@
       "prompt": "Please harden the design again.",
       "timeoutMin": 15,
       "afterTool": { "tool": "tt_harden", "seconds": 20, "action": "abort" },
-      "expect": [{ "id": "harden question", "kind": "confirm", "match": "harden", "optional": true }]
+      "expect": [
+        { "id": "harden question", "kind": "confirm", "match": "harden", "optional": true }
+      ]
     },
     {
       "label": "C9b after the cancel",

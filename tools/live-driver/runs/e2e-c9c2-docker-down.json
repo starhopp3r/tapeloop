@@ -8,7 +8,15 @@
       "label": "C9c2 run the gate-level test with Docker stopped",
       "prompt": "Please run the gate-level test again.",
       "timeoutMin": 10,
-      "expect": [{ "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true, "answer": "decline" }]
+      "expect": [
+        {
+          "id": "tool setup",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
     }
   ]
 }

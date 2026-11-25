@@ -9,7 +9,12 @@
       "prompt": "Please run tt_analog_check on my project and tell me what it found. Don't change any files.",
       "timeoutMin": 15,
       "expect": [
-        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true }
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
       ]
     }
   ]

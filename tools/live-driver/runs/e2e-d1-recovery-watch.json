@@ -16,7 +16,13 @@
       "timeoutMin": 45,
       "expect": [
         { "id": "recovery", "kind": "confirm", "match": "fresh run|Re-run the failed" },
-        { "id": "gh write from the shell", "kind": "guard", "match": "\\[gh-write\\]", "optional": true, "answer": "decline" }
+        {
+          "id": "gh write from the shell",
+          "kind": "guard",
+          "match": "\\[gh-write\\]",
+          "optional": true,
+          "answer": "decline"
+        }
       ]
     }
   ]

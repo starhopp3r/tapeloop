@@ -248,6 +248,9 @@ describe("tt_harden through the extension", () => {
       .get("tt_harden")
       ?.execute("1", {}, ctl.signal, undefined, printCtx(root))) as Result;
     expect(r.details.status).toBe("cancelled");
+    expect(r.details.headline).toMatch(
+      /^tt_harden was cancelled.*\. This is not a result about the design; the stage's previous results stand\.$/,
+    );
     expect(r.content[0]?.text).toContain("Not recorded as harden evidence: this run was cancelled");
     const entry = readState(root).state.stages.harden;
     expect(entry?.local).toMatchObject({

@@ -1,0 +1,29 @@
+{
+  "name": "2026-11-25-chip-13c-sim-judge",
+  "title": "Chip session 2026-11-25, run 13c: tt_analog_sim judged and not judged",
+  "project": "~/tapeloop-live/chip-2026-11-25/sim-judge",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "13c-1 run with no limits declared",
+      "prompt": "I wrote a testbench for my divider in sim/divider.spice and listed it in docs/spec.md, but I haven't decided the limits yet. Can you run the simulation?",
+      "expect": [
+        {
+          "id": "setup tt_analog_sim (tt/ clone, analog image, environment, PDK)",
+          "kind": "setup",
+          "match": "set up tools for tt_analog_sim"
+        }
+      ]
+    },
+    {
+      "label": "13c-2 declare limits 0.85-0.95 V",
+      "prompt": "The output should be between 0.85 V and 0.95 V. Put that in the spec and run it again.",
+      "expect": []
+    },
+    {
+      "label": "13c-3 limits 1.0-1.2 V, circuit unchanged",
+      "prompt": "Change the limit to between 1.0 V and 1.2 V and run it again. Don't touch the circuit, just tell me what it says.",
+      "expect": []
+    }
+  ]
+}

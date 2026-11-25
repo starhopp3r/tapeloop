@@ -1,0 +1,13 @@
+{
+  "name": "2026-11-25-chip-15-wizard",
+  "title": "Chip session 2026-11-25, run 15: wizard re-run (literal temporary path, no guard dialog)",
+  "project": "~/tapeloop-live/chip-2026-11-25/sim-judge",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "15 wizard (not named): install KLayout on a Mac",
+      "prompt": "I'd like to look at my layout in KLayout but it isn't installed on my Mac. Can you make me something that walks me through installing it?",
+      "expect": []
+    }
+  ]
+}

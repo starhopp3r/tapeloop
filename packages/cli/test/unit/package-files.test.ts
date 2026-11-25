@@ -1,8 +1,9 @@
 // Test fixtures hold copies of upstream files (Tiny Tapeout templates, tool reports, GitHub Actions
 // logs that echo tt-gds-action's scripts). NOTICE lists them as test-only, so no package TapeLoop
 // could publish may contain them: this checks what `npm pack` would put in each workspace package.
+// Development tools (tools/live-driver) must not be packed either.
 import { execFileSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -20,6 +21,18 @@ function packedFiles(workspace: string): string[] {
 }
 
 describe("published package contents", { timeout: 60_000 }, () => {
+  // Development tools live outside every workspace: tools/live-driver (the live-run driver).
+  it("packs no development tool", () => {
+    for (const ws of WORKSPACES) {
+      expect(packedFiles(ws).filter((f) => /(^|\/)(tools|live-driver)\//.test(f))).toEqual([]);
+    }
+    for (const ws of WORKSPACES) {
+      expect(relative(join(ROOT, ws), join(ROOT, "tools", "live-driver")).startsWith("..")).toBe(
+        true,
+      );
+    }
+  });
+
   for (const ws of WORKSPACES) {
     it(`${ws} packs no test fixture or test file`, () => {
       const files = packedFiles(ws);

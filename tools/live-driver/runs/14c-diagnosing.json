@@ -1,0 +1,13 @@
+{
+  "name": "2026-11-25-chip-14c-diagnosing",
+  "title": "Chip session 2026-11-25, run 14c: diagnosing-bugs, analog branch (planted bug in the testbench)",
+  "project": "~/tapeloop-live/chip-2026-11-25/diag",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "14c diagnosing-bugs (not named)",
+      "prompt": "My divider simulation was passing yesterday but it fails now. Can you find out why?",
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }]
+    }
+  ]
+}

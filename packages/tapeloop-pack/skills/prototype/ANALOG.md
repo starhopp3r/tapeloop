@@ -8,7 +8,7 @@ The quantity in doubt, the condition it is measured under, and the value from th
 
 ## 2. The testbench
 
-Write `prototype/<name>/tb.spice`: the circuit as a subcircuit or inline devices, the sources and load from the spec's Operating conditions, one analysis, and one `.meas` per quantity. Include the PDK model library the way the project's own testbenches in `sim/` do; if there are none yet, run once and take the path from the summary's `models`. No polish: no sweeps or corners nobody asked about.
+Write `prototype/<name>/tb.spice`: the circuit as a subcircuit or inline devices, the sources and load from the spec's Operating conditions, one analysis, and one `.meas` per quantity. Include the PDK models from the summary's `models` path, written relative to `prototype/<name>/` (`.lib ../../.tapeloop/pdk/…/sky130.lib.spice tt`); run once without a circuit to get it. No polish: no sweeps or corners nobody asked about.
 
 ## 3. Simulate
 

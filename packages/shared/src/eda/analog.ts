@@ -19,11 +19,22 @@
  * Magic, netgen and ngspice run locally when installed and otherwise in TapeLoop's analog image
  * (eda/analog-container.ts); xschem only ever runs locally.
  */
-import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import {
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
 import { sourceProblems } from "../project/checks.js";
 import { projectFiles } from "../project/fingerprint.js";
 import { parseInfoYaml, validateInfoYaml } from "../project/info.js";
+import { ensureIgnoredDir } from "../project/manifest.js";
 import { defaultRunner } from "../project/run.js";
 import { analogArgv, type ContainerTool } from "./analog-container.js";
 import {
@@ -228,6 +239,27 @@ export function analogCheck(
   if (!existsSync(join(root, gdsRel))) err(`${gdsRel} is missing.`);
   if (!existsSync(join(root, lefRel))) err(`${lefRel} is missing.`);
   for (const p of sourceProblems(root, top, project?.sourceFiles ?? ["project.v"])) err(p);
+  // "Edit the verilog stub. This file is used to 'blackbox' your design" (specs/analog): it holds
+  // the module declaration only. Unused outputs are tied to ground in the layout.
+  checked.push("src/project.v is a blackbox stub (no assign, always or instance)");
+  for (const f of project?.sourceFiles ?? ["project.v"]) {
+    const path = join(root, "src", f);
+    if (!existsSync(path)) continue;
+    const code = readFileSync(path, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+      .replace(/\/\/.*$/gm, "");
+    lines(code).forEach((l, i) => {
+      if (
+        /^\s*(assign|always|initial)\b/.test(l) ||
+        (/^\s*[A-Za-z_]\w*\s+(#\s*\(.*\)\s*)?[A-Za-z_]\w*\s*\(/.test(l) &&
+          !/^\s*(module|input|output|inout|wire|reg)\b/.test(l))
+      )
+        warn(
+          `src/${f} has logic (${l.trim().slice(0, 60)}). The analog spec says this file "is used to 'blackbox' your design": keep only the module declaration and tie unused outputs to ground in the layout.`,
+          cite(`src/${f}`, i + 1),
+        );
+    });
+  }
 
   // GDS: top cell name, hierarchy, metal 5.
   if (existsSync(join(root, gdsRel))) {
@@ -826,8 +858,12 @@ export interface SimSummary {
   testbenches: TestbenchRun[];
   /** Where ngspice ran: "local" or "container <image>". */
   runner: string;
-  /** The PDK's ngspice model library, to include from a testbench (`.lib <path> tt`). */
+  /**
+   * The PDK's ngspice model library through TapeLoop's link (`.tapeloop/pdk/<pdk>`), project-relative.
+   */
   models?: string;
+  /** The line a testbench in `sim/` uses to include the models: `.lib ../.tapeloop/pdk/… tt`. */
+  modelsInclude?: string;
   /** Kept for the first testbench, as before. */
   netlist: string;
   errors: CitedMessage[];
@@ -918,6 +954,30 @@ export function planAnalogSim(root: string, opts: AnalogSimOptions): SimPlan {
 
 function nothingDeclared(stage: SimStage): string {
   return nothingDeclaredMessage(stage);
+}
+
+/**
+ * `.tapeloop/pdk/<pdk>`: a link TapeLoop keeps to the pinned PDK, in a git-ignored directory, so a
+ * testbench includes the models by a relative path that holds on any machine and in the analog
+ * image (home is mounted at the same path). ngspice expands no environment variables in `.lib`, and
+ * joins a relative name to the including file's directory, so `sourcepath` never applies to it.
+ * The link follows a PDK pin change on the next run. Returns its project-relative path, or
+ * undefined when the PDK is not there or something other than TapeLoop's link is in the way.
+ */
+export function linkPdk(root: string, pdkRoot: string, pdk: string): string | undefined {
+  const target = join(pdkRoot, pdk);
+  if (!existsSync(target)) return undefined;
+  const link = join(ensureIgnoredDir(root, "pdk"), pdk);
+  try {
+    const st = lstatSync(link);
+    if (!st.isSymbolicLink()) return undefined;
+    if (readlinkSync(link) === target) return relative(root, link);
+    rmSync(link);
+  } catch {
+    // No link yet.
+  }
+  symlinkSync(target, link);
+  return relative(root, link);
 }
 
 /**
@@ -1024,13 +1084,17 @@ export async function analogSim(
   plan: SimPlan = planAnalogSim(ctx.root, opts),
 ): Promise<ToolResult<SimSummary>> {
   const steps: StepRecord[] = [];
-  const models = join(ctx.env.pdkRoot, ctx.env.pdk, "libs.tech", "ngspice", "sky130.lib.spice");
+  const link = linkPdk(ctx.root, ctx.env.pdkRoot, ctx.env.pdk);
+  const lib = join(ctx.env.pdkRoot, ctx.env.pdk, "libs.tech", "ngspice", "sky130.lib.spice");
+  const models =
+    link && existsSync(lib) ? join(link, "libs.tech", "ngspice", "sky130.lib.spice") : undefined;
+  const tbDir = dirname(plan.testbenches[0] ?? "sim/tb.spice");
   const base = {
     stage: opts.stage,
     recorded: plan.record,
     ...(plan.notRecorded ? { notRecorded: plan.notRecorded } : {}),
     runner: runnerOf(ctx, "ngspice"),
-    ...(existsSync(models) ? { models } : {}),
+    ...(models ? { models, modelsInclude: `.lib ${relative(tbDir, models)} tt` } : {}),
   };
   if (plan.blocked) {
     return analogResult(ctx, "tt_analog_sim", steps, false, false, plan.blocked, {

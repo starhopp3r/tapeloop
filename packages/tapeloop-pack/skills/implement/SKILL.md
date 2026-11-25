@@ -35,8 +35,10 @@ Build one feature at a time, as tdd describes: a test that fails, the least desi
 
 **Analog (sky-analog):**
 
-1. For each block: its rows in the spec's limits table, the testbench, then the schematic, then `tt_analog_sim` without `testbench` until it passes: every measurement inside its limits. A "ran, not judged" result means rows without limits: ask before leaving them so.
-2. The layout is drawn by a person in Magic. When the schematic stage is done, stop and say so: what to draw, the cell name the top module requires (`mag/<top_module>.mag` by convention), and that the pin template and metal 5 rules apply. Continue when the user says the layout is there.
+1. For each block: its rows in the spec's limits table, the testbench, then the circuit, then `tt_analog_sim` without `testbench` until it passes: every measurement inside its limits. A "ran, not judged" result means rows without limits: ask before leaving them so.
+   - **The circuit** is a SPICE subcircuit named after the top module, in `xschem/<top_module>.spice`, which the testbench includes; it is also the netlist `tt_analog_lvs` takes as `schematic` when xschem is not installed. Never hand-write an xschem `.sch`: drawing it is a person's step in xschem, and until it exists the schematic stage stays not started. Say so in the report.
+   - **`src/project.v` stays the Verilog stub** the analog spec uses to blackbox the design: the module declaration only, renamed to the top module. Unused digital outputs are tied to ground in the layout, never by logic in the stub.
+2. The layout is drawn by a person in Magic. When the simulation passes, stop and say so: what to draw, the cell name the top module requires (`mag/<top_module>.mag` by convention), and that the pin template and metal 5 rules apply. Continue when the user says the layout is there.
 3. Then `tt_analog_drc`, `tt_analog_lvs`, post-layout `tt_analog_sim` with stage `post-layout-sim` (the table's `post-layout-sim` rows and their testbench, which uses the extracted netlist), and `tt_analog_check` for the export.
 
 ## Every warning is accounted for

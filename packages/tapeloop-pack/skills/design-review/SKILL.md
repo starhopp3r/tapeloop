@@ -79,7 +79,7 @@ Read the changed files whole, not only the diff. On digital projects use the lat
 
 - **Pins and supplies**: `tt_analog_check`'s result: pin layers and positions against the template, power stripes, `analog_pins` and `uses_vapwr` against the spec.
 - **Layout rules**: no metal 5; the layout kept hierarchical; DRC from the latest `tt_analog_drc`.
-- **Connectivity**: LVS from the latest `tt_analog_lvs`; no floating digital outputs; unused `ua` pins handled as the spec says.
+- **Connectivity**: LVS from the latest `tt_analog_lvs`; no floating digital outputs, tied to ground in the layout (the spec's checklist), never by logic in `src/project.v`, which must stay the blackbox stub; unused `ua` pins handled as the spec says.
 - **Performance**: the verdict of the latest `tt_analog_sim` runs of the declared testbenches, pre-layout and post-layout (`judgements`, each with its limits from the spec's table); a "ran, not judged" result or an `unjudged` measurement is a finding.
 
 Then the project's own written standards, if it has any (a `CODING_STANDARDS.md` or similar): they override the checklist where they disagree. Mark each finding as a **violation** (breaks the spec, a documented standard, or a rule above with evidence) or a **judgement call** (a smell worth a look).

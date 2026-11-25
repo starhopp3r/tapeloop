@@ -845,7 +845,7 @@ runs:
       "ok   sky: ttsky26d is open until 2026-11-30 (checked 2026-11-25 on tinytapeout.com/chips)",
     );
     expect(sameText).toContain(
-      "info sky: CI's gate-level test at ttsky26d installs Icarus Verilog 13.0 (TinyTapeout's build); TapeLoop's simulation image has 12.0-2build2",
+      "ok   sky: CI's gate-level test at ttsky26d installs Icarus Verilog 13.0 (TinyTapeout's build), the version TapeLoop's simulation image builds for gate-level runs (v13.0); RTL tests use the image's 12.0-2build2",
     );
     // A closed shuttle and a new CI simulator are warnings.
     const later = formatPinFindings(

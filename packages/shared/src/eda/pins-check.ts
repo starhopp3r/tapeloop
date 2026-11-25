@@ -15,7 +15,7 @@
  *   (tags can be moved; the templates' workflows and CI follow the tag);
  * - https://tinytapeout.com/chips/, for whether each template's shuttle is open (`shuttleStatus`);
  * - gl_test/action.yml at the shuttle ref, for the Icarus Verilog version CI's gate-level test
- *   installs, compared with the simulation image's.
+ *   installs, compared with the version the simulation image builds for gate-level runs.
  *
  * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
  */
@@ -390,12 +390,13 @@ export async function checkPins(
       } else if (v !== deps.simulation.ciGateLevelIverilog) {
         warn(
           t.id,
-          `CI's gate-level test at ${pin.shuttle} now installs Icarus Verilog ${v}; the pin records ${deps.simulation.ciGateLevelIverilog}. TapeLoop's simulation image has ${deps.simulation.iverilog}.`,
+          `CI's gate-level test at ${pin.shuttle} now installs Icarus Verilog ${v}; the pin records ${deps.simulation.ciGateLevelIverilog}, and TapeLoop's simulation image builds ${deps.simulation.gateLevel.tag} (${deps.simulation.gateLevel.repository}) for gate-level runs. A gate-level result that differs between TapeLoop and CI may come from this.`,
         );
       } else {
-        info(
+        // Since 2026-11-25 the image builds CI's version for gate-level runs (ADR 0004, Amendments).
+        ok(
           t.id,
-          `CI's gate-level test at ${pin.shuttle} installs Icarus Verilog ${v} (TinyTapeout's build); TapeLoop's simulation image has ${deps.simulation.iverilog}, as the template's RTL test workflow does. A gate-level result that differs between TapeLoop and CI may come from this.`,
+          `CI's gate-level test at ${pin.shuttle} installs Icarus Verilog ${v} (TinyTapeout's build), the version TapeLoop's simulation image builds for gate-level runs (${deps.simulation.gateLevel.tag}); RTL tests use the image's ${deps.simulation.iverilog}, as the template's RTL test workflow does.`,
         );
       }
     }

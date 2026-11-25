@@ -265,6 +265,24 @@ describe("netgen LVS", () => {
     expect(r.problems.length).toBeLessThan(10);
   });
 
+  it("fails a comparison whose devices differ only in size (property errors)", () => {
+    const r = parseNetgenLvs(read("analog", "reports", "lvs-property-error.rpt"));
+    // netgen's own final result still reads as a match.
+    expect(r.result).toBe("Circuits match uniquely.");
+    expect(r.propertyErrors).toBe(true);
+    expect(r.matched).toBe(false);
+    const msgs = r.problems.map((p) => p.message);
+    expect(msgs).toContain("Property errors were found.");
+    expect(msgs).toContain(
+      "sky130_fd_pr__pfet_01v8:M2 vs. sky130_fd_pr__pfet_01v8:M2: w circuit1: 4 circuit2: 2 (delta=66.7%, cutoff=1%)",
+    );
+  });
+
+  it("passes the same netlists when the sizes agree", () => {
+    const r = parseNetgenLvs(read("analog", "reports", "lvs-property-same.rpt"));
+    expect(r).toMatchObject({ matched: true, propertyErrors: false, problems: [] });
+  });
+
   it("does not pass a cell netgen did not check", () => {
     const r = parseNetgenLvs(read("analog", "reports", "lvs-empty-layout.rpt"));
     expect(r.matched).toBe(false);

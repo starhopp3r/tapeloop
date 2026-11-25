@@ -798,6 +798,46 @@ describe("evidence per source", () => {
     return { dir, rec };
   }
 
+  // D4 of the 2026-11-25 end-to-end test (ADR 0003, Amendments): a run that never exercised the
+  // design is void. It puts the source's previous result back and is never evidence.
+  it("a void run restores the previous local result, or none, and the next result clears it", () => {
+    const { dir, rec } = proj();
+    // No earlier local result: the slot is left empty, the CI failure still counts on its own.
+    rec("harden", "ci", false, "gds failed in CI");
+    const first = startStage(detect(dir), "harden", { command: "tt_harden" });
+    expect(
+      finishStage(detect(dir), "harden", first.id, {
+        passed: false,
+        void: "cancelled",
+        summary: "cancelled",
+      }),
+    ).toBeUndefined();
+    expect(readState(dir).state.stages.harden?.local).toBeUndefined();
+    expect(stage(dir, "harden")).toMatchObject({
+      status: "failed",
+      voided: { reason: "cancelled" },
+    });
+    expect(stage(dir, "harden").disagreement).toBeUndefined();
+    // With an earlier local pass: it comes back exactly as it was, and the note is read back.
+    rec("harden", "local", true, "harden passed: earlier");
+    const kept = readState(dir).state.stages.harden?.local;
+    const run = startStage(detect(dir), "harden", { command: "tt_harden" });
+    expect(run.previous?.id).toBe(kept?.id);
+    finishStage(detect(dir), "harden", run.id, {
+      passed: false,
+      void: "runtime-lost",
+      summary: "tt_harden stopped because the container runtime went away",
+    });
+    expect(readState(dir).state.stages.harden?.local).toEqual(kept);
+    expect(readState(dir).state.stages.harden?.void).toMatchObject({ reason: "runtime-lost" });
+    // A real result is newer than the void run, which then says nothing.
+    const again = startStage(detect(dir), "harden", { command: "tt_harden" });
+    finishStage(detect(dir), "harden", again.id, { passed: true, summary: "harden passed" });
+    expect(readState(dir).state.stages.harden?.void).toBeUndefined();
+    expect(readState(dir).state.stages.harden?.local?.previous).toBeUndefined();
+    expect(stage(dir, "harden").voided).toBeUndefined();
+  });
+
   it("keeps a local and a CI result side by side", () => {
     const { dir, rec } = proj();
     rec("harden", "local", true);

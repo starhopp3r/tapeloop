@@ -82,7 +82,8 @@ export interface RunRecordFile {
   tool: string;
   stage: string | null;
   /** "unjudged": an analog simulation that ran with no declared limits ("ran, not judged"). */
-  outcome: "passed" | "failed" | "unjudged" | "cancelled";
+  /** "void": refused for a precondition, or the container runtime went away (not evidence). */
+  outcome: "passed" | "failed" | "unjudged" | "cancelled" | "void";
   headline: string;
   command: string;
   steps: { label: string; command: string; exitCode: number; log: string }[];
@@ -122,7 +123,8 @@ function isRunRecord(json: unknown): json is RunRecordFile {
     (r.outcome === "passed" ||
       r.outcome === "failed" ||
       r.outcome === "unjudged" ||
-      r.outcome === "cancelled")
+      r.outcome === "cancelled" ||
+      r.outcome === "void")
   );
 }
 

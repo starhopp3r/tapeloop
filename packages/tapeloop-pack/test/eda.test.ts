@@ -220,8 +220,21 @@ describe("tt_harden through the extension", () => {
     ]);
   });
 
-  it("records a cancelled run as failed with 'cancelled', and cleans up", async () => {
+  /** A ready-looking harden: a local pass and a CI pass on the current inputs. */
+  function passedHarden(root: string, deps: ChipToolDeps) {
+    deps.model.recordStage(root, "harden", "local", {
+      passed: true,
+      summary: "harden passed: before",
+    });
+    deps.model.recordStage(root, "harden", "ci", { passed: true, summary: "gds passed in CI" });
+  }
+
+  // D4 of the 2026-11-25 end-to-end test: a run that never exercised the design is void (ADR 0003
+  // and ADR 0004, Amendments). It leaves each source's previous result, makes no disagreement and
+  // does not change the stage.
+  it("leaves the previous results in place when a harden is cancelled, and says so", async () => {
     const { f, root, deps } = setup();
+    passedHarden(root, deps);
     const ctl = new AbortController();
     const { exec } = fakeExec((spec) => {
       if (spec.args.includes("--harden")) {
@@ -235,10 +248,104 @@ describe("tt_harden through the extension", () => {
       .get("tt_harden")
       ?.execute("1", {}, ctl.signal, undefined, printCtx(root))) as Result;
     expect(r.details.status).toBe("cancelled");
-    expect(readState(root).state.stages.harden?.local).toMatchObject({
-      result: "failed",
-      evidence: { summary: "cancelled" },
+    expect(r.content[0]?.text).toContain("Not recorded as harden evidence: this run was cancelled");
+    const entry = readState(root).state.stages.harden;
+    expect(entry?.local).toMatchObject({
+      result: "passed",
+      evidence: { summary: "harden passed: before" },
     });
+    expect(entry?.local?.previous).toBeUndefined();
+    expect(entry?.void).toMatchObject({ source: "local", reason: "cancelled" });
+    const harden = deps.model.status(root).stages.find((s) => s.id === "harden");
+    expect(harden?.status).toBe("passed");
+    expect(harden?.disagreement).toBeUndefined();
+    expect(deps.model.summary(root)).toMatch(
+      /^ {2}harden +passed +last local run cancelled, not evidence; local: harden passed: before/m,
+    );
+    const runJson = JSON.parse(
+      readFileSync(join(root, r.details.run as string, "run.json"), "utf8"),
+    );
+    expect(runJson.outcome).toBe("cancelled");
+  });
+
+  it("treats a harden whose container runtime went away as void, without naming a product", async () => {
+    const { f, root, deps } = setup();
+    passedHarden(root, deps);
+    const { exec } = fakeExec((spec) =>
+      spec.args.includes("--harden")
+        ? {
+            code: 1,
+            lines: [
+              "Found 16 disconnected pin(s), of which 0 are critical.",
+              'time="2026-11-25T13:24:19+08:00" level=error msg="Error waiting for container: Canceled: grpc: the client connection is closing: context canceled"',
+              "2026-11-25 13:24:19,868 - project    - ERROR    - harden failed",
+            ],
+          }
+        : { code: 0 },
+    );
+    deps.exec = exec;
+    const r = (await f.tools
+      .get("tt_harden")
+      ?.execute("1", {}, undefined, undefined, printCtx(root))) as Result;
+    expect(r.details.status).toBe("blocked");
+    expect(r.details.headline).toMatch(
+      /^tt_harden stopped because the container runtime went away during the run \(.*02-harden\.log:\d+: "time=.*Error waiting for container/,
+    );
+    expect(r.details.headline).not.toMatch(/Docker Desktop|Colima|OrbStack/);
+    const entry = readState(root).state.stages.harden;
+    expect(entry?.local?.result).toBe("passed");
+    expect(entry?.void?.reason).toBe("runtime-lost");
+    expect(deps.model.status(root).stages.find((s) => s.id === "harden")?.status).toBe("passed");
+    expect(deps.model.summary(root)).toMatch(
+      /harden +passed +last local run stopped because the container runtime went away, not evidence/,
+    );
+  });
+
+  it("a harden that fails on its own is still recorded as failed", async () => {
+    const { f, root, deps } = setup();
+    passedHarden(root, deps);
+    const { exec } = fakeExec((spec) =>
+      spec.args.includes("--harden")
+        ? { code: 1, lines: ["[GPL-0301] Utilization 146.959 % exceeds 100%."] }
+        : { code: 0 },
+    );
+    deps.exec = exec;
+    await f.tools.get("tt_harden")?.execute("1", {}, undefined, undefined, printCtx(root));
+    const entry = readState(root).state.stages.harden;
+    expect(entry?.local?.result).toBe("failed");
+    expect(entry?.void).toBeUndefined();
+    expect(
+      deps.model.status(root).stages.find((s) => s.id === "harden")?.disagreement,
+    ).toBeDefined();
+  });
+
+  it("a gate-level run with no netlist is void: the previous gl-test result stands", async () => {
+    const { f, root, deps } = setup();
+    deps.model.recordStage(root, "gl-test", "ci", {
+      passed: true,
+      summary: "gl_test passed in CI",
+    });
+    const { exec } = fakeExec((spec) =>
+      spec.args.includes("--print-top-module")
+        ? { code: 0, lines: ["tt_um_octocat_adder"] }
+        : { code: 0 },
+    );
+    deps.exec = exec;
+    const r = (await f.tools
+      .get("tt_gl_test")
+      ?.execute("1", {}, undefined, undefined, printCtx(root))) as Result;
+    expect(r.details.headline).toMatch(
+      /^gl-test did not run: .* does not exist\. Run tt_harden first\./,
+    );
+    expect(r.details.status).toBe("blocked");
+    const entry = readState(root).state.stages["gl-test"];
+    expect(entry?.local).toBeUndefined();
+    expect(entry?.void?.reason).toBe("precondition");
+    const gl = deps.model.status(root).stages.find((s) => s.id === "gl-test");
+    expect(gl?.disagreement).toBeUndefined();
+    expect(deps.model.summary(root)).toMatch(
+      /gl-test +\S.*last local run did not start, not evidence \(runs\/wokwi\/final\/pnl\//,
+    );
   });
 });
 

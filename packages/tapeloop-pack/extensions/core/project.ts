@@ -64,7 +64,7 @@ export interface ProjectModel {
     stage: string,
     runId: string,
     outcome: RunOutcome & Pick<Evidence, "exitCode" | "log" | "summary">,
-  ): StageRecord;
+  ): StageRecord | undefined;
   /**
    * Records a finished result. CI recorders pass the commit's input fingerprint and the job's
    * times in `options`, so the result is measured against the commit it ran on.
@@ -111,7 +111,11 @@ export function projectModel(events: EventBus, deps: ProjectModelDeps = {}): Pro
     announced.set(event.root, statusSignature(event.status));
     events.emit(PROJECT_CHANGED, event);
   };
-  const recorded = (id: ProjectIdentity, stage: string, record: StageRecord): StageRecord => {
+  const recorded = <R extends StageRecord | undefined>(
+    id: ProjectIdentity,
+    stage: string,
+    record: R,
+  ): R => {
     announce({ root: id.root, reason: "recorded", stage, status: projectStatus(id) });
     return record;
   };

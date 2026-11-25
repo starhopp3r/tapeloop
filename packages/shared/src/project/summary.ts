@@ -2,7 +2,7 @@
  * The project summary and stage table as short text, for the tt_status tool and anything else that
  * shows status in plain text. One line per stage, so the model can always afford to read it.
  */
-import type { ProjectStatus, StageRecord, StageView } from "./state.js";
+import type { ProjectStatus, StageRecord, StageView, VoidRun } from "./state.js";
 
 const WIDTH = 130;
 
@@ -54,7 +54,26 @@ function whereItRuns(stage: StageView): string {
   return "local only";
 }
 
+/**
+ * A void run, said for what it was: it is not evidence and changed nothing (ADR 0003, Amendments,
+ * 2026-11-25). It leads the line, so clipping never hides it.
+ */
+export function voidText(v: VoidRun): string {
+  if (v.reason === "precondition") {
+    const why = v.summary.replace(/^[\w-]+ did not run: /, "").replace(/\.$/, "");
+    return `last local run did not start, not evidence (${why})`;
+  }
+  const what =
+    v.reason === "cancelled" ? "cancelled" : "stopped because the container runtime went away";
+  return `last local run ${what}, not evidence`;
+}
+
 function stageDetail(stage: StageView, status: ProjectStatus): string {
+  const detail = stageDetailOf(stage, status);
+  return stage.voided ? phrases([voidText(stage.voided), detail]) : detail;
+}
+
+function stageDetailOf(stage: StageView, status: ProjectStatus): string {
   if (stage.mode === "submit") {
     const r = status.readiness;
     if (!r) return "";

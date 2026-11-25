@@ -77,13 +77,35 @@ export interface StageRecord {
   finishedAt?: string;
   inputs: RecordedInputs;
   evidence: Evidence;
+  /**
+   * A local run in progress: the source's result before it started, put back if the run turns out
+   * void (it never exercised the design).
+   */
+  previous?: StageRecord;
+}
+
+/**
+ * Why a run never exercised the design (ADR 0004 and ADR 0003, Amendments, 2026-11-25): it was
+ * cancelled, the container runtime went away under it, or the tool refused because a precondition
+ * was not met (a gate-level test with no netlist). A void run is not evidence: it never fails a
+ * stage, never creates a disagreement and never changes readiness.
+ */
+export type VoidReason = "cancelled" | "runtime-lost" | "precondition";
+
+/** The latest void run of a stage, kept only so tt_status can say what happened. */
+export interface VoidRun {
+  source: "local";
+  reason: VoidReason;
+  summary: string;
+  log?: string;
+  at: string;
 }
 
 export type EvidenceSource = "local" | "ci";
 export const EVIDENCE_SOURCES: readonly EvidenceSource[] = ["local", "ci"];
 
-/** A stage's latest result from each source. */
-export type StageEvidence = Partial<Record<EvidenceSource, StageRecord>>;
+/** A stage's latest result from each source, and its latest void run (never evidence). */
+export type StageEvidence = Partial<Record<EvidenceSource, StageRecord>> & { void?: VoidRun };
 
 export interface ProjectState {
   schemaVersion: 2;
@@ -129,6 +151,8 @@ export interface StageView {
   sources: Partial<Record<EvidenceSource, SourceView>>;
   /** "run": set when local and CI results on the current inputs disagree; the stage is failed. */
   disagreement?: Disagreement;
+  /** "run": the latest run that never exercised the design, newer than the local result. */
+  voided?: VoidRun;
   /** Why the stage is stale, failed or not passed: short phrases. */
   reasons: string[];
   /** Advice from the stage's built-in check that does not set its status. */
@@ -176,6 +200,16 @@ export function emptyState(): ProjectState {
   return { schemaVersion: 2, stages: {} };
 }
 
+function validVoid(v: unknown): v is VoidRun {
+  return (
+    isRecord(v) &&
+    v.source === "local" &&
+    (v.reason === "cancelled" || v.reason === "runtime-lost" || v.reason === "precondition") &&
+    typeof v.summary === "string" &&
+    typeof v.at === "string"
+  );
+}
+
 function validRecord(rec: unknown): rec is StageRecord {
   return (
     isRecord(rec) &&
@@ -210,9 +244,16 @@ function readStateFile(root: string): { state: ProjectState; note?: string } {
     for (const [id, entry] of Object.entries(json.stages)) {
       // Version 1 held one result per stage; it becomes that result's source slot.
       const records =
-        json.schemaVersion === 1 ? [entry] : isRecord(entry) ? Object.values(entry) : [];
+        json.schemaVersion === 1
+          ? [entry]
+          : isRecord(entry)
+            ? EVIDENCE_SOURCES.map((s) => entry[s])
+            : [];
       for (const rec of records) {
         if (validRecord(rec) && rec.stage === id) stages[id] = { ...stages[id], [rec.source]: rec };
+      }
+      if (json.schemaVersion === 2 && isRecord(entry) && validVoid(entry.void)) {
+        stages[id] = { ...stages[id], void: entry.void };
       }
     }
     return { state: { schemaVersion: 2, stages } };
@@ -600,6 +641,7 @@ function evaluateRun(
   fp: Fingerprinter,
   done: Map<string, Evaluated>,
 ): void {
+  if (entry?.void) view.voided = entry.void;
   if (!entry || EVIDENCE_SOURCES.every((s) => !entry[s])) return;
   const now = fp.fingerprint(stage.inputs);
   for (const source of EVIDENCE_SOURCES) {
@@ -728,7 +770,10 @@ function requireTemplate(identity: ProjectIdentity): Template {
 
 function save(identity: ProjectIdentity, record: StageRecord): StageRecord {
   stateStore().update(identity.root, (state) => {
-    state.stages[record.stage] = { ...state.stages[record.stage], [record.source]: record };
+    const entry: StageEvidence = { ...state.stages[record.stage], [record.source]: record };
+    // A new local result is newer than the last void run, which then has nothing left to say.
+    if (record.source === "local" && record.result !== "running") delete entry.void;
+    state.stages[record.stage] = entry;
   });
   return record;
 }
@@ -742,6 +787,13 @@ export function startStage(
 ): StageRecord {
   const stage = stageOf(requireTemplate(identity), stageId, "local");
   const now = (options.now ?? (() => new Date()))();
+  const before = readState(identity.root).state.stages[stage.id]?.local;
+  // The result a void run puts back. A run left "running" by a process that died is not one.
+  let previous: StageRecord | undefined;
+  if (before && before.result !== "running") {
+    const { previous: _older, ...kept } = before;
+    previous = kept;
+  }
   return save(identity, {
     id: options.newId?.() ?? newRecordId(now),
     stage: stage.id,
@@ -750,14 +802,16 @@ export function startStage(
     startedAt: now.toISOString(),
     inputs: currentInputs(identity, stage, "local", options.inputs),
     evidence: { pid: process.pid, ...evidence },
+    ...(previous ? { previous } : {}),
   });
 }
 
 /**
  * How a run ended: passed or failed, or `unjudged` (it ran, but nothing judged it: an analog
- * simulation with no declared limits). `unjudged` wins over `passed`.
+ * simulation with no declared limits). `unjudged` wins over `passed`. `void` wins over both: the
+ * run never exercised the design, so the source's previous result is put back.
  */
-export type RunOutcome = { passed: boolean; unjudged?: boolean };
+export type RunOutcome = { passed: boolean; unjudged?: boolean; void?: VoidReason };
 
 function resultOf(o: RunOutcome): StageRecord["result"] {
   return o.unjudged ? "unjudged" : o.passed ? "passed" : "failed";
@@ -770,19 +824,35 @@ export function finishStage(
   runId: string,
   outcome: RunOutcome & Pick<Evidence, "exitCode" | "log" | "summary">,
   options: Pick<RecordOptions, "now"> = {},
-): StageRecord {
+): StageRecord | undefined {
   requireTemplate(identity);
   const { state } = readState(identity.root);
   const rec = state.stages[stageId]?.local;
   if (!rec || rec.id !== runId || rec.result !== "running") {
     throw new StageError(`${stageId} has no run ${runId} in progress.`);
   }
-  const { passed: _passed, unjudged: _unjudged, ...evidence } = outcome;
+  const { passed: _passed, unjudged: _unjudged, void: reason, ...evidence } = outcome;
   const { pid: _pid, ...kept } = rec.evidence;
+  const at = (options.now ?? (() => new Date()))().toISOString();
+  const { previous, ...finished } = rec;
+  if (reason) {
+    const voided: VoidRun = {
+      source: "local",
+      reason,
+      summary: evidence.summary ?? reason,
+      ...(evidence.log ? { log: evidence.log } : {}),
+      at,
+    };
+    stateStore().update(identity.root, (state) => {
+      const { local: _running, ...rest } = state.stages[stageId] ?? {};
+      state.stages[stageId] = { ...rest, ...(previous ? { local: previous } : {}), void: voided };
+    });
+    return previous;
+  }
   return save(identity, {
-    ...rec,
+    ...finished,
     result: resultOf(outcome),
-    finishedAt: (options.now ?? (() => new Date()))().toISOString(),
+    finishedAt: at,
     evidence: { ...kept, ...evidence },
   });
 }

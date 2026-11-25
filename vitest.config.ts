@@ -12,6 +12,7 @@ export default defineConfig({
             "packages/shared/test/**/*.test.ts",
             "packages/cli/test/unit/**/*.test.ts",
             "packages/tapeloop-pack/test/**/*.test.ts",
+            "scripts/test/**/*.test.ts",
           ],
         },
       },

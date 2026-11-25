@@ -1,0 +1,37 @@
+name: Upstream
+
+# Weekly: what moved upstream since TapeLoop's pins (scripts/upstream-report.ts). It runs
+# `doctor --check-pins` (templates, shuttle tags and status, LibreLane and PDK versions, precheck's
+# Magic, CI's Icarus Verilog), looks for Pi releases, mattpocock/skills commits and the templates'
+# cocotb, and opens or updates one issue labelled `upstream` (closing it when nothing has moved).
+# It never merges, re-pins or pushes. About 2 minutes a run, so about 9 minutes a month.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # .npmrc sets ignore-scripts, as Pi's README recommends for installing Pi.
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/upstream-report.ts --issue
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -155,6 +155,10 @@ describe("the analog tool image", () => {
     expect(d).toContain(`test "$(magic --version)" = "${pin.magic.tag}"`);
     expect(d).toMatch(/grep -q "\^Netgen 1\.5\.316 "/);
     expect(d).toContain('grep -q "ngspice-42 "');
+    // Built with OpenGL, as nixpkgs builds it: without it 8.3.568 segfaults at startup in batch mode.
+    expect(d).not.toContain("--without-opengl");
+    expect(d).toContain("libglu1-mesa-dev");
+    expect(d).toMatch(/magic -dnull -noconsole \/tmp\/t\.tcl 2>&1 \| grep -q TAPELOOP_MAGIC_OK/);
     const img = analogImage(pin);
     expect(img.tag).toMatch(/^tapeloop-analog:[0-9a-f]{12}$/);
     expect(analogImage(pin).tag).toBe(img.tag);

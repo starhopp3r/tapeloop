@@ -67,7 +67,7 @@ Conclusion: no token or key is in the repository or its history. When public, tu
 - **CI fixtures expire.** GitHub deletes the e2e repository's run logs and artifacts on 2027-02-23 (CLAUDE.md, Open questions); the `github` integration test then skips those parts.
 - **Provenance.** `release.yml` adds `npm publish --provenance` automatically once the repository is public (npm requires a public source repository for it).
 - **Scheduled workflows.** GitHub disables a public repository's scheduled workflows after 60 days without activity; the weekly upstream report would stop until re-enabled.
-- **Actions minutes.** Free for public repositories; while private, the CI workflow (about 2.5 minutes a push) and the upstream report (about 2 minutes a week) count against the account's allowance.
+- **Actions minutes.** Free for public repositories; while private, the CI workflow (about 2.5 minutes a push) and the upstream report (one billed minute a week; its first run took 21 s) count against the account's allowance.
 - **Development records.** Decide whether `CLAUDE.md`, `docs/plans/`, `docs/e2e-report.md` and `tools/live-driver/runs/` should be public. They are useful context for contributors and contain no secrets, but they include costs, model names and repository names.
 - **Delete the throwaway repositories** the end-to-end report lists as safe to delete (`docs/e2e-report.md`, "Repositories"), except `tapeloop-e2e-fallback-2026-11-25`, which the integration test reads.
 - **Community files** if outside contributions are wanted: `CONTRIBUTING.md`, `SECURITY.md` (how to report a vulnerability; the guard's limits are already in `docs/security.md`), issue templates, and branch protection on `main`.

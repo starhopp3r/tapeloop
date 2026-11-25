@@ -328,6 +328,52 @@ describe("tt_analog_lvs", () => {
     expect(r.summary.problems.map((p) => p.message)).toContain("Netlists do not match.");
   });
 
+  it("fails when netgen matches the connections but finds property errors", async () => {
+    const { root } = project();
+    writeFileSync(join(root, "schematic.spice"), ".subckt tt_um_tapeloop_analog VGND\n.ends\n");
+    const { exec } = fakeExec((spec) => {
+      if (spec.command === "magic") writeFileSync(join(spec.cwd, `${TOP}.layout.spice`), "* x\n");
+      if (spec.command === "netgen")
+        writeFileSync(
+          spec.args.at(-1) as string,
+          readFileSync(join(FIX, "reports", "lvs-property-error.rpt")),
+        );
+      return 0;
+    });
+    const r = await analogLvs(ctxFor(root, exec), { schematic: "schematic.spice" });
+    expect(r.passed).toBe(false);
+    expect(r.summary.passed).toBe(false);
+    expect(r.summary.propertyErrors).toBe(true);
+    expect(r.summary.result).toBe("Circuits match uniquely.");
+    expect(r.headline).toMatch(/^LVS failed: the connections match but device properties differ/);
+    expect(r.summary.problems.map((p) => p.message)).toContain("Property errors were found.");
+  });
+
+  it("netlists an xschem schematic in LVS mode through --tcl, and says that path is unverified", async () => {
+    const { root } = project();
+    mkdirSync(join(root, "xschem"), { recursive: true });
+    writeFileSync(join(root, "xschem", `${TOP}.sch`), "v {xschem version=3.4.7}\n");
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.command === "magic") writeFileSync(join(spec.cwd, `${TOP}.layout.spice`), "* x\n");
+      if (spec.command === "xschem") {
+        const dir = spec.args[spec.args.indexOf("-o") + 1] as string;
+        const name = spec.args[spec.args.indexOf("-N") + 1] as string;
+        writeFileSync(join(dir, name), `.subckt ${TOP} VGND\n.ends\n`);
+      }
+      if (spec.command === "netgen")
+        writeFileSync(
+          spec.args.at(-1) as string,
+          readFileSync(join(FIX, "reports", "lvs-property-same.rpt")),
+        );
+      return 0;
+    });
+    const r = await analogLvs(ctxFor(root, exec));
+    const xs = calls.find((c) => c.command === "xschem");
+    expect(xs?.args).not.toContain("--lvs_netlist");
+    expect(xs?.args[(xs?.args.indexOf("--tcl") ?? -2) + 1]).toBe("set lvs_netlist 1");
+    expect(r.summary.notes?.[0]).toMatch(/has not yet run this with a real xschem/);
+  });
+
   it("asks for a schematic when there is none", async () => {
     const { root } = project();
     const { exec } = fakeExec((spec) => {

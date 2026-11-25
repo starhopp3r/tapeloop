@@ -528,6 +528,11 @@ function runnerOf(ctx: ToolContext, tool: ContainerTool): string {
 }
 
 /** xschem needs a window, so it is never in the analog image (ADR 0004, Amendments). */
+/** Sets xschem's LVS netlist mode ("top level is a subckt"); see the xschem-netlist step. */
+export const XSCHEM_LVS_TCL = "set lvs_netlist 1";
+/** Said in every LVS summary whose schematic xschem netlisted. */
+export const XSCHEM_LVS_UNVERIFIED =
+  "xschem netlisted the schematic with --tcl 'set lvs_netlist 1', the LVS mode read from xschem's source and help; TapeLoop has not yet run this with a real xschem, so if netgen reports the top cell missing, check that xschem's netlist begins with a .subckt line.";
 const NO_XSCHEM_LVS =
   "xschem is not installed. It needs a window, so TapeLoop never runs it in a container: install it yourself, or pass a SPICE netlist of the schematic as `schematic`.";
 const NO_XSCHEM_SIM =
@@ -725,12 +730,16 @@ export interface LvsSummary {
   /** Where Magic and netgen ran. */
   runner?: string;
   result?: string;
+  /** Devices match by connection but differ in a property (W, L, value): a failure. */
+  propertyErrors?: boolean;
   report?: string;
   problems: CitedMessage[];
   layoutNetlist?: string;
   schematicNetlist?: string;
   /** Which schematic LVS compared with: xschem's netlist of a .sch, or a hand-written netlist. */
   schematicSource?: string;
+  /** Worth knowing, nothing to account for: how xschem's LVS netlist was made. */
+  notes?: string[];
 }
 
 /**
@@ -801,7 +810,11 @@ export async function analogLvs(
         "-s",
         "-q",
         "-x",
-        "--lvs_netlist",
+        // xschem has no --lvs_netlist option (its options.c and xschem.help at 3.4.7 and master
+        // 4d38c64 list none; an unknown option is reported and ignored). The LVS mode is the Tcl
+        // variable lvs_netlist, which --tcl sets "after sourcing xschemrc" (xschem.help).
+        "--tcl",
+        XSCHEM_LVS_TCL,
         "-o",
         out,
         "-N",
@@ -843,11 +856,13 @@ export async function analogLvs(
     passed: r.matched,
     runner: `magic ${runnerOf(ctx, "magic")}, netgen ${runnerOf(ctx, "netgen")}`,
     ...(r.result ? { result: r.result } : {}),
+    ...(r.propertyErrors ? { propertyErrors: true } : {}),
     report: rel,
     problems: r.problems.slice(0, 15).map((p) => ({ message: p.message, at: cite(rel, p.line) })),
     layoutNetlist: projectPath(ctx.root, layout),
     schematicNetlist: projectPath(ctx.root, schematic),
     schematicSource: source,
+    ...(given.endsWith(".sch") ? { notes: [XSCHEM_LVS_UNVERIFIED] } : {}),
   };
   return analogResult(
     ctx,
@@ -855,7 +870,9 @@ export async function analogLvs(
     steps,
     r.matched,
     ng.cancelled,
-    `LVS: ${r.result ?? "no final result"} (schematic: ${source})`,
+    r.propertyErrors
+      ? `LVS failed: the connections match but device properties differ (netgen: "${r.result ?? "no final result"}" with property errors; schematic: ${source})`
+      : `LVS: ${r.result ?? "no final result"} (schematic: ${source})`,
     summary,
   );
 }

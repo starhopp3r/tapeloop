@@ -21,6 +21,8 @@ the LEF.
 | `tt_um_tapeloop_analog.layout.spice` | TapeLoop's Magic extraction script on the layout |
 | `lvs-empty-layout.rpt` | netgen 1.5.316 comparing that extraction with a schematic of the same pins and no devices: netgen does not check an empty cell |
 | `lvs-mismatch.rpt` | netgen on the sky harden (`../harden/sky`), with LibreLane's own LVS script and one `xor2` cell deleted from the powered netlist |
+| `lvs-property-error.rpt` | netgen 1.5.316 (TapeLoop's analog image, 2026-11-25) with the sky130A PDK's `sky130A_setup.tcl` (`precheckPdk` `0536d02d`), comparing `lvs-property-layout.spice` with `lvs-property-schematic.spice`, which differ only in one pfet's width (4 against 2): the final result is still "Circuits match uniquely.", followed by "Property errors were found." |
+| `lvs-property-same.rpt` | The same run with the schematic compared against itself: no property errors |
 | `ngspice-rc.log`, `ngspice-broken.log` | ngspice (Ubuntu 24.04 package) in batch mode on `rc.spice` and `broken.spice`, which TapeLoop wrote |
 
 The template files are licensed under the Apache License 2.0; `LICENSE` is the template's.

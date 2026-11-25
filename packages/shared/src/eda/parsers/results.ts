@@ -147,8 +147,14 @@ export function parseDocsCheck(text: string, exitCode: number): DocsCheckResult 
 export interface LvsResult {
   /** netgen's "Final result:" line, e.g. "Circuits match uniquely." */
   result?: string;
-  /** True for "match uniquely" (and "match uniquely with port errors" is false). */
+  /**
+   * True only for "Circuits match uniquely." with no property errors. netgen 1.5.316 still writes
+   * that final result when only device sizes differ, followed by "Property errors were found.";
+   * TapeLoop counts that as a failure, because wrong sizes are what analog LVS must catch.
+   */
   matched: boolean;
+  /** netgen found devices whose properties (W, L, value, multiplier) differ between the two sides. */
+  propertyErrors: boolean;
   /** Lines that report mismatches: "Netlists do not match.", "Cell pin lists are altered", … */
   problems: LogFinding[];
   line?: number;
@@ -157,7 +163,9 @@ export interface LvsResult {
 /**
  * netgen's LVS comparison report (`lvs` output file; LibreLane's `lvs.netgen.rpt`). Problems are
  * the summary lines: device and net count mismatches, "Netlists do not match.", pin-list
- * alterations and failures. Per-pin and per-net table rows are counted, not listed.
+ * alterations and failures. Per-pin and per-net table rows are counted, not listed. Property errors
+ * (devices that match by connection but differ in W, L or value) fail the comparison even though
+ * netgen's final result still says "Circuits match uniquely.": each differing property is a problem.
  */
 export function parseNetgenLvs(text: string): LvsResult {
   let result: string | undefined;
@@ -165,8 +173,29 @@ export function parseNetgenLvs(text: string): LvsResult {
   const problems: LogFinding[] = [];
   let pinRows = 0;
   let firstPinRow = 0;
-  lines(text).forEach((l, i) => {
+  let propertyErrors = false;
+  const all = lines(text);
+  all.forEach((l, i) => {
     const t = l.trim();
+    if (/^Property errors were found\.?$|^There were property errors\.?$/.test(t)) {
+      propertyErrors = true;
+      problems.push({ message: t, line: i + 1, count: 1 });
+      return;
+    }
+    if (/^Netlists match .*with property errors/.test(t)) {
+      propertyErrors = true;
+      return;
+    }
+    // A property error: "<class>:<device> vs. <class>:<device>:" then one indented line per
+    // property, " w circuit1: 4   circuit2: 2   (delta=66.7%, cutoff=1%)".
+    const dev = /^(\S+) vs\. (\S+):$/.exec(t);
+    if (dev) {
+      for (let j = i + 1; j < all.length && /^\s+\S+\s+circuit1:/.test(all[j] as string); j++) {
+        const detail = (all[j] as string).trim().replace(/\s{2,}/g, " ");
+        problems.push({ message: `${dev[1]} vs. ${dev[2]}: ${detail}`, line: j + 1, count: 1 });
+      }
+      return;
+    }
     const f = /^Final result:\s*(.+?)\s*$/.exec(t);
     if (f) {
       result = f[1] as string;
@@ -189,8 +218,15 @@ export function parseNetgenLvs(text: string): LvsResult {
       line: firstPinRow,
       count: pinRows,
     });
-  const matched = result !== undefined && /^Circuits match uniquely\.?$/.test(result);
-  return { ...(result ? { result } : {}), matched, problems, ...(line ? { line } : {}) };
+  const matched =
+    result !== undefined && /^Circuits match uniquely\.?$/.test(result) && !propertyErrors;
+  return {
+    ...(result ? { result } : {}),
+    matched,
+    propertyErrors,
+    problems,
+    ...(line ? { line } : {}),
+  };
 }
 
 export interface DrcResult {

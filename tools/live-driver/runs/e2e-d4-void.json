@@ -1,0 +1,24 @@
+{
+  "name": "2026-11-25-e2e-d4-void",
+  "title": "E2E re-test of D4: a cancelled harden, then the container runtime stopped mid-harden, on a ready gf project",
+  "project": "~/tapeloop-live/e2e-2026-11-25/gf-void",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "D4a harden, cancelled 30 s in",
+      "prompt": "Please harden the design again.",
+      "timeoutMin": 15,
+      "afterTool": { "tool": "tt_harden", "seconds": 30, "action": "abort" }
+    },
+    { "label": "D4a status", "prompt": "Where does the project stand now? Is it still ready?", "timeoutMin": 5 },
+    {
+      "label": "D4b harden, the container runtime stopped 20 s in",
+      "prompt": "Please harden the design again.",
+      "timeoutMin": 15,
+      "afterTool": { "tool": "tt_harden", "seconds": 20, "action": "shell", "command": "colima stop 2>&1 | tail -1" },
+      "expect": [{ "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true, "answer": "decline" }]
+    },
+    { "label": "D4b status", "prompt": "What happened to the harden, and is the project still ready?", "timeoutMin": 5,
+      "expect": [{ "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true, "answer": "decline" }] }
+  ]
+}

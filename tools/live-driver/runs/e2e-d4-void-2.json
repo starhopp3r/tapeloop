@@ -1,0 +1,17 @@
+{
+  "name": "2026-11-25-e2e-d4-void-2",
+  "title": "E2E re-test of D4 (2): tools after Colima came back, a cancelled harden's headline, and a gate-level run with no netlist",
+  "project": "~/tapeloop-live/e2e-2026-11-25/gf-void",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    { "label": "D4c RTL tests (Colima back)", "prompt": "Please run the RTL tests.", "timeoutMin": 10 },
+    {
+      "label": "D4d harden, cancelled 30 s in",
+      "prompt": "Please harden the design again.",
+      "timeoutMin": 15,
+      "afterTool": { "tool": "tt_harden", "seconds": 30, "action": "abort" }
+    },
+    { "label": "D4e gate-level test with no netlist (runs/ removed)", "prompt": "Please run the gate-level test.", "timeoutMin": 10 },
+    { "label": "D4e status", "prompt": "Is the project still ready?", "timeoutMin": 5 }
+  ]
+}

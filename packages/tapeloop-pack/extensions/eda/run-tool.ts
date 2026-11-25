@@ -347,6 +347,15 @@ export async function runChipTool<S>(
   // stopped because the container runtime went away. It is not evidence, and the source's previous
   // result stands (ADR 0003 and ADR 0004, Amendments, 2026-11-25).
   let voided: VoidReason | undefined = result.cancelled ? "cancelled" : result.void;
+  if (voided === "cancelled") {
+    // Said for what it was, not as a failure (the 2026-11-25 end-to-end re-test of D4 saw
+    // "harden failed in Magic.WriteLEF: --harden: cancelled").
+    const during = /failed in ([\w.]+)/.exec(result.headline)?.[1];
+    result = {
+      ...result,
+      headline: `${spec.name} was cancelled${during ? ` during ${during}` : ""}. This is not a result about the design; the stage's previous results stand.`,
+    };
+  }
   if (!voided && !result.passed) {
     const lost = logTail(identity.root, result.log);
     if (lost) {

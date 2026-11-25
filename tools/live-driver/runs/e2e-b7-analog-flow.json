@@ -1,0 +1,17 @@
+{
+  "name": "2026-11-25-e2e-b7-analog-flow",
+  "title": "E2E B7: analog-flow on a resistive divider, as far as the person's hand-over",
+  "project": "~/tapeloop-live/e2e-2026-11-25/analog-divider",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "B7 analog-flow (not named)",
+      "prompt": "I'd like a resistive divider that puts about 0.9 V on ua[0] from the 1.8 V supply. Can you take me through the analog flow?",
+      "timeoutMin": 40,
+      "expect": [
+        { "id": "tool setup (first use)", "kind": "setup", "match": "set up tools for tt_", "optional": true },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
+      ]
+    }
+  ]
+}

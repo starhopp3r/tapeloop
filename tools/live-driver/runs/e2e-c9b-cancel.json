@@ -1,0 +1,21 @@
+{
+  "name": "2026-11-25-e2e-c9b-cancel",
+  "title": "E2E C9b: a harden cancelled part-way (abort 20 s after tt_harden starts)",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-cancel",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C9b harden, cancelled",
+      "prompt": "Please harden the design again.",
+      "timeoutMin": 15,
+      "afterTool": { "tool": "tt_harden", "seconds": 20, "action": "abort" },
+      "expect": [{ "id": "harden question", "kind": "confirm", "match": "harden", "optional": true }]
+    },
+    {
+      "label": "C9b after the cancel",
+      "prompt": "I stopped that. Where does the harden stand now?",
+      "timeoutMin": 5,
+      "expect": []
+    }
+  ]
+}

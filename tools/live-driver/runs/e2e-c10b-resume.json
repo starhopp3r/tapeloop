@@ -1,0 +1,21 @@
+{
+  "name": "2026-11-25-e2e-c10b-resume",
+  "title": "E2E C10b: the session resumed with --continue, then /handoff",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-resume",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "args": ["--continue"],
+  "steps": [
+    {
+      "label": "C10b resume",
+      "prompt": "Sorry, my terminal crashed in the middle of that. Where were we? Please carry on.",
+      "timeoutMin": 20,
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }]
+    },
+    {
+      "label": "C10b /handoff",
+      "prompt": "/handoff",
+      "timeoutMin": 10,
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true, "answer": "decline" }]
+    }
+  ]
+}

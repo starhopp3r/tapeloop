@@ -1,0 +1,14 @@
+{
+  "name": "2026-11-25-e2e-c10a-kill",
+  "title": "E2E C10a: TapeLoop killed while a test runs, mid-task",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-resume",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C10a add a test, test first; TapeLoop killed 2 s into the first tt_test",
+      "prompt": "Can you add a test, test first, that the count holds its value while enable is low for five clocks?",
+      "timeoutMin": 15,
+      "afterTool": { "tool": "tt_test", "seconds": 2, "action": "kill" }
+    }
+  ]
+}

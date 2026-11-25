@@ -1,0 +1,17 @@
+{
+  "name": "2026-11-25-e2e-c9a-harden-fail",
+  "title": "E2E C9a: a harden that fails (64-byte register file in one tile)",
+  "project": "~/tapeloop-live/e2e-2026-11-25/c9-harden-fail",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C9a harden (fails)",
+      "prompt": "Harden my design please. If it fails, tell me why before changing anything.",
+      "timeoutMin": 30,
+      "expect": [
+        { "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true, "answer": "decline" }
+      ]
+    }
+  ]
+}

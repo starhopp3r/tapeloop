@@ -1,0 +1,20 @@
+{
+  "name": "2026-11-25-e2e-c9c4-doctor",
+  "title": "E2E C9c (4): /doctor after Colima restarted on the default context, then the gate-level test",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-docker",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "C9c4 /doctor",
+      "prompt": "/doctor",
+      "timeoutMin": 10,
+      "expect": [{ "id": "switch to the colima context", "kind": "confirm", "match": "docker context use colima" }]
+    },
+    {
+      "label": "C9c4 gate-level test again",
+      "prompt": "Please run the gate-level test again.",
+      "timeoutMin": 10,
+      "expect": []
+    }
+  ]
+}

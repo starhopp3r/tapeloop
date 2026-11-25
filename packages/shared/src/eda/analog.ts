@@ -109,6 +109,27 @@ export interface AnalogFiles {
   topSchematic?: string;
   /** Directory holding xschemrc, preferring xschem/. */
   xschemDir?: string;
+  /**
+   * `netlist/<top>.spice`: the circuit's SPICE netlist, written by hand until the xschem schematic
+   * is drawn and then replaced by xschem's export. Its own folder, because xschem writes its own
+   * netlists in xschem/.
+   */
+  netlist?: string;
+}
+
+/** The first lines of a hand-written netlist (the implement skill writes them). */
+export const HAND_NETLIST_MARK = "Written by hand";
+
+/** Where LVS took the schematic side from, in words. */
+export function schematicSource(root: string, given: string): string {
+  if (given.endsWith(".sch")) return `xschem's netlist of ${given}`;
+  const path = join(root, given);
+  const head = existsSync(path)
+    ? readFileSync(path, "utf8").split(/\r?\n/).slice(0, 5).join("\n")
+    : "";
+  return head.includes(HAND_NETLIST_MARK)
+    ? `${given}, written by hand (replace it with xschem's export once the schematic is drawn)`
+    : `${given}, a SPICE netlist`;
 }
 
 /** Finds the analog files by the convention, falling back to any directory (by extension). */
@@ -130,6 +151,8 @@ export function analogFiles(root: string): AnalogFiles {
     const sch = prefer(schs, "xschem");
     if (sch) out.topSchematic = sch;
   }
+  if (top && existsSync(join(root, "netlist", `${top}.spice`)))
+    out.netlist = `netlist/${top}.spice`;
   if (out.topMag) out.magicDir = dirname(out.topMag);
   else if (existsSync(join(root, "mag"))) out.magicDir = "mag";
   const rcs = files.filter((f) => basename(f) === "xschemrc");
@@ -155,6 +178,8 @@ export interface AnalogCheckSummary {
   passed: boolean;
   errors: CitedMessage[];
   warnings: CitedMessage[];
+  /** Worth knowing, nothing to account for: logic in the Verilog stub. */
+  notes: CitedMessage[];
   /** Rules a person must confirm; not checked by TapeLoop. */
   checklist: readonly string[];
   /** The DEF pin template the LEF was compared with. */
@@ -178,6 +203,7 @@ export function analogCheck(
 ): AnalogCheckSummary {
   const errors: CitedMessage[] = [];
   const warnings: CitedMessage[] = [];
+  const notes: CitedMessage[] = [];
   const checked: string[] = [];
   const err = (message: string, at?: { path: string; line: number }) =>
     errors.push({ message, ...(at ? { at } : {}) });
@@ -194,6 +220,7 @@ export function analogCheck(
       passed: false,
       errors,
       warnings,
+      notes,
       checklist: ANALOG_CHECKLIST,
       checked,
     };
@@ -214,6 +241,7 @@ export function analogCheck(
       passed: false,
       errors,
       warnings,
+      notes,
       checklist: ANALOG_CHECKLIST,
       checked,
     };
@@ -239,9 +267,11 @@ export function analogCheck(
   if (!existsSync(join(root, gdsRel))) err(`${gdsRel} is missing.`);
   if (!existsSync(join(root, lefRel))) err(`${lefRel} is missing.`);
   for (const p of sourceProblems(root, top, project?.sourceFiles ?? ["project.v"])) err(p);
-  // "Edit the verilog stub. This file is used to 'blackbox' your design" (specs/analog): it holds
-  // the module declaration only. Unused outputs are tied to ground in the layout.
-  checked.push("src/project.v is a blackbox stub (no assign, always or instance)");
+  // "Edit the verilog stub. This file is used to 'blackbox' your design" (specs/analog). A survey of
+  // the 156 accepted SKY analog projects with a src/project.v (tt06 to ttsky26a, at their submitted
+  // commits, 2026-11-25) found 81 with the declaration only and 75 with assigns or instances there,
+  // so logic in the stub is a note, not a warning (ADR 0004, Amendments).
+  checked.push("src/project.v: the blackbox stub's contents (a note when it holds logic)");
   for (const f of project?.sourceFiles ?? ["project.v"]) {
     const path = join(root, "src", f);
     if (!existsSync(path)) continue;
@@ -254,10 +284,10 @@ export function analogCheck(
         (/^\s*[A-Za-z_]\w*\s+(#\s*\(.*\)\s*)?[A-Za-z_]\w*\s*\(/.test(l) &&
           !/^\s*(module|input|output|inout|wire|reg)\b/.test(l))
       )
-        warn(
-          `src/${f} has logic (${l.trim().slice(0, 60)}). The analog spec says this file "is used to 'blackbox' your design": keep only the module declaration and tie unused outputs to ground in the layout.`,
-          cite(`src/${f}`, i + 1),
-        );
+        notes.push({
+          message: `src/${f} has logic (${l.trim().slice(0, 60)}). The analog spec calls this file the stub "used to 'blackbox' your design"; about half of accepted analog projects keep logic here. The layout, not this file, is what is made, so unused outputs are tied to ground there.`,
+          at: cite(`src/${f}`, i + 1),
+        });
     });
   }
 
@@ -376,6 +406,7 @@ export function analogCheck(
     passed: errors.length === 0,
     errors,
     warnings,
+    notes,
     checklist: ANALOG_CHECKLIST,
     checked,
     ...(tiles ? { template: `tt_analog_${tiles}${usesVapwr ? "_3v3" : ""}.def` } : {}),
@@ -698,6 +729,8 @@ export interface LvsSummary {
   problems: CitedMessage[];
   layoutNetlist?: string;
   schematicNetlist?: string;
+  /** Which schematic LVS compared with: xschem's netlist of a .sch, or a hand-written netlist. */
+  schematicSource?: string;
 }
 
 /**
@@ -749,11 +782,12 @@ export async function analogLvs(
     return fail(stepFailure(ctx, ex, "magic extraction").message, ex.cancelled);
 
   let schematic: string;
-  const given = opts.schematic ?? f.topSchematic;
+  const given = opts.schematic ?? f.topSchematic ?? f.netlist;
   if (!given)
     return fail(
-      `no schematic: no ${f.top}.sch found (convention: xschem/${f.top}.sch). Pass a SPICE netlist as schematic.`,
+      `no schematic: no ${f.top}.sch (convention: xschem/${f.top}.sch) and no netlist/${f.top}.spice. Pass a SPICE netlist as schematic.`,
     );
+  const source = schematicSource(ctx.root, given);
   if (given.endsWith(".sch")) {
     const cwd = f.xschemDir ? join(ctx.root, f.xschemDir) : join(ctx.root, dirname(given));
     const xs = await step(
@@ -813,6 +847,7 @@ export async function analogLvs(
     problems: r.problems.slice(0, 15).map((p) => ({ message: p.message, at: cite(rel, p.line) })),
     layoutNetlist: projectPath(ctx.root, layout),
     schematicNetlist: projectPath(ctx.root, schematic),
+    schematicSource: source,
   };
   return analogResult(
     ctx,
@@ -820,7 +855,7 @@ export async function analogLvs(
     steps,
     r.matched,
     ng.cancelled,
-    `LVS: ${r.result ?? "no final result"}`,
+    `LVS: ${r.result ?? "no final result"} (schematic: ${source})`,
     summary,
   );
 }
@@ -864,6 +899,10 @@ export interface SimSummary {
   models?: string;
   /** The line a testbench in `sim/` uses to include the models: `.lib ../.tapeloop/pdk/… tt`. */
   modelsInclude?: string;
+  /** Files this run wrote into the project (sim/README.md, once). */
+  wrote?: string[];
+  /** When sim/README.md exists without the lines on running a testbench without TapeLoop: them. */
+  docsNote?: string;
   /** Kept for the first testbench, as before. */
   netlist: string;
   errors: CitedMessage[];
@@ -981,6 +1020,27 @@ export function linkPdk(root: string, pdkRoot: string, pdk: string): string | un
 }
 
 /**
+ * How to run a testbench without TapeLoop, in two lines, for the project's own docs: the
+ * testbenches include the models through `.tapeloop/pdk/<pdk>`. Written to `sim/README.md` when
+ * that file does not exist; an existing file is never edited (the tdd skill adds the lines).
+ */
+export function runWithoutTapeloop(pdk: string): string {
+  return [
+    `Testbenches include the ${pdk} models through \`.tapeloop/pdk/${pdk}\`, a link TapeLoop keeps to its pinned PDK (it is git-ignored and TapeLoop recreates it).`,
+    `To run one without TapeLoop: \`mkdir -p .tapeloop/pdk && ln -sfn "$PDK_ROOT/${pdk}" .tapeloop/pdk/${pdk} && cp "$PDK_ROOT/${pdk}/libs.tech/ngspice/spinit" sim/.spiceinit\`, then \`cd sim && ngspice -b <testbench>.spice\`.`,
+  ].join("\n");
+}
+
+/** Writes `sim/README.md` with runWithoutTapeloop when `sim/` exists and has no README. */
+export function ensureSimReadme(root: string, pdk: string): string | undefined {
+  const dir = join(root, "sim");
+  const file = join(dir, "README.md");
+  if (!existsSync(dir) || existsSync(file)) return undefined;
+  writeFileSync(file, `# Testbenches\n\n${runWithoutTapeloop(pdk)}\n`);
+  return "sim/README.md";
+}
+
+/**
  * The PDK's ngspice settings: open_pdks ships `libs.tech/ngspice/spinit`, meant to be used as a
  * `.spiceinit`. TapeLoop copies it into the run directory and points ngspice there with
  * SPICE_USERINIT_DIR, unless the testbench's directory has its own `.spiceinit`.
@@ -1085,6 +1145,15 @@ export async function analogSim(
 ): Promise<ToolResult<SimSummary>> {
   const steps: StepRecord[] = [];
   const link = linkPdk(ctx.root, ctx.env.pdkRoot, ctx.env.pdk);
+  const readme = link ? ensureSimReadme(ctx.root, ctx.env.pdk) : undefined;
+  const readmePath = join(ctx.root, "sim", "README.md");
+  const docsNote =
+    link &&
+    !readme &&
+    existsSync(readmePath) &&
+    !readFileSync(readmePath, "utf8").includes(".tapeloop/pdk")
+      ? `sim/README.md does not say how to run a testbench without TapeLoop. Add these two lines:\n${runWithoutTapeloop(ctx.env.pdk)}`
+      : undefined;
   const lib = join(ctx.env.pdkRoot, ctx.env.pdk, "libs.tech", "ngspice", "sky130.lib.spice");
   const models =
     link && existsSync(lib) ? join(link, "libs.tech", "ngspice", "sky130.lib.spice") : undefined;
@@ -1095,6 +1164,8 @@ export async function analogSim(
     ...(plan.notRecorded ? { notRecorded: plan.notRecorded } : {}),
     runner: runnerOf(ctx, "ngspice"),
     ...(models ? { models, modelsInclude: `.lib ${relative(tbDir, models)} tt` } : {}),
+    ...(readme ? { wrote: [`${readme}: how to run a testbench without TapeLoop`] } : {}),
+    ...(docsNote ? { docsNote } : {}),
   };
   if (plan.blocked) {
     return analogResult(ctx, "tt_analog_sim", steps, false, false, plan.blocked, {

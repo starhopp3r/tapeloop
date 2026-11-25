@@ -16,9 +16,11 @@ import {
   loadTemplates,
   parseLef,
   planAnalogSim,
+  runWithoutTapeloop,
   type StepOptions,
   type StepResult,
   type StepSpec,
+  schematicSource,
   type Template,
   type ToolContext,
   toolDirs,
@@ -87,7 +89,7 @@ const check = (p: { root: string; pdkRoot: string }) =>
   });
 
 describe("tt_analog_check: the Verilog stub", () => {
-  it("warns when src/project.v holds logic: the spec's blackbox stub has only the declaration", () => {
+  it("notes, without a warning, when src/project.v holds logic (half of accepted projects do)", () => {
     const p = project();
     const v = join(p.root, "src", "project.v");
     writeFileSync(
@@ -98,10 +100,11 @@ describe("tt_analog_check: the Verilog stub", () => {
       ),
     );
     const s = check(p);
-    const stub = s.warnings.filter((w) => /blackbox/.test(w.message));
+    expect(s.warnings.filter((w) => /blackbox/.test(w.message))).toEqual([]);
+    const stub = s.notes;
     expect(stub.map((w) => w.message)).toEqual([
       expect.stringMatching(
-        /^src\/project\.v has logic \(assign uo_out = 8'b0;\)\. The analog spec says/,
+        /^src\/project\.v has logic \(assign uo_out = 8'b0;\)\. The analog spec calls this file the stub/,
       ),
       expect.stringMatching(/^src\/project\.v has logic \(sky130_fd_sc_hd__conb_1 tie/),
     ]);
@@ -113,7 +116,7 @@ describe("tt_analog_check", () => {
   it("passes a layout made from the 1x2 template, and returns the checklist", () => {
     const s = check(project());
     expect(s.errors).toEqual([]);
-    expect(s.warnings.filter((w) => /blackbox/.test(w.message))).toEqual([]);
+    expect(s.notes).toEqual([]);
     expect(s.passed).toBe(true);
     expect(s.template).toBe("tt_analog_1x2.def");
     expect(s.checklist).toBe(ANALOG_CHECKLIST);
@@ -333,7 +336,45 @@ describe("tt_analog_lvs", () => {
     });
     const r = await analogLvs(ctxFor(root, exec));
     expect(r.headline).toBe(
-      `LVS did not run: no schematic: no ${TOP}.sch found (convention: xschem/${TOP}.sch). Pass a SPICE netlist as schematic.`,
+      `LVS did not run: no schematic: no ${TOP}.sch (convention: xschem/${TOP}.sch) and no netlist/${TOP}.spice. Pass a SPICE netlist as schematic.`,
+    );
+  });
+
+  it("takes netlist/<top>.spice when there is no schematic, and says it was written by hand", async () => {
+    const { root } = project();
+    mkdirSync(join(root, "netlist"), { recursive: true });
+    writeFileSync(
+      join(root, "netlist", `${TOP}.spice`),
+      `* Written by hand: the circuit until its xschem schematic is drawn.\n.subckt ${TOP} VGND VDPWR\n.ends\n`,
+    );
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.command === "magic") writeFileSync(join(spec.cwd, `${TOP}.layout.spice`), "* x\n");
+      if (spec.command === "netgen")
+        writeFileSync(
+          spec.args.at(-1) as string,
+          readFileSync(join(FIX, "reports", "lvs-mismatch.rpt")),
+        );
+      return 0;
+    });
+    const r = await analogLvs(ctxFor(root, exec));
+    expect(calls.find((c) => c.command === "netgen")?.args[3]).toBe(
+      `${join(root, "netlist", `${TOP}.spice`)} ${TOP}`,
+    );
+    expect(r.summary.schematicSource).toBe(
+      `netlist/${TOP}.spice, written by hand (replace it with xschem's export once the schematic is drawn)`,
+    );
+    expect(r.headline).toMatch(
+      /\(schematic: netlist\/tt_um_tapeloop_analog\.spice, written by hand/,
+    );
+    writeFileSync(
+      join(root, "netlist", `${TOP}.spice`),
+      `* exported\n.subckt ${TOP} VGND VDPWR\n.ends\n`,
+    );
+    expect(schematicSource(root, `netlist/${TOP}.spice`)).toBe(
+      `netlist/${TOP}.spice, a SPICE netlist`,
+    );
+    expect(schematicSource(root, `xschem/${TOP}.sch`)).toBe(
+      `xschem's netlist of xschem/${TOP}.sch`,
     );
   });
 });
@@ -553,6 +594,19 @@ describe("tt_analog_sim", () => {
       join(ctx.env.pdkRoot, "sky130A"),
     );
     expect(readFileSync(join(root, ".tapeloop", "pdk", ".gitignore"), "utf8")).toMatch(/^\*$/m);
+    // The project's own docs say how to run a testbench without TapeLoop: written once, if missing.
+    expect(r.summary.wrote).toEqual(["sim/README.md: how to run a testbench without TapeLoop"]);
+    expect(readFileSync(join(root, "sim", "README.md"), "utf8")).toBe(
+      `# Testbenches\n\n${runWithoutTapeloop("sky130A")}\n`,
+    );
+    expect(runWithoutTapeloop("sky130A").split("\n")).toHaveLength(2);
+    writeFileSync(join(root, "sim", "README.md"), "# Mine\n");
+    const again = await analogSim(ctxFor(root, rcLog().exec), { stage: "simulation" });
+    expect(again.summary.wrote).toBeUndefined();
+    expect(readFileSync(join(root, "sim", "README.md"), "utf8")).toBe("# Mine\n");
+    expect(again.summary.docsNote).toMatch(
+      /^sim\/README\.md does not say how to run a testbench without TapeLoop/,
+    );
     // A moved PDK (a new pin) moves the link; anything that is not TapeLoop's link is left alone.
     const other = join(tmp.path, `pdk-other-${n}`, "sky130A");
     mkdirSync(other, { recursive: true });

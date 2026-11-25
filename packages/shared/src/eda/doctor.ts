@@ -831,7 +831,7 @@ export async function doctorChecks(
         id: "simulator",
         name: "Simulator",
         status: "ok",
-        detail: `tests run in the container ${img.tag} (Icarus Verilog ${simPin.iverilog}), because Icarus Verilog is not installed locally`,
+        detail: `tests run in the container ${img.tag} (Icarus Verilog ${simPin.iverilog} for RTL tests, ${simPin.gateLevel.tag.replace(/^v/, "")} for gate-level tests, as CI), because Icarus Verilog is not installed locally`,
       });
     } else if (choice.dockerRunning) {
       const context = writeSimDockerfile(dirs, img);
@@ -841,7 +841,7 @@ export async function doctorChecks(
         status: "fail",
         detail: `Icarus Verilog is not installed locally, so tests run in the container ${img.tag}, which is not built yet. Installing Icarus Verilog instead makes them run locally.`,
         fix: {
-          summary: `Build the simulation image ${img.tag} from ${simPin.image} (pulled if missing) with Icarus Verilog ${simPin.iverilog}`,
+          summary: `Build the simulation image ${img.tag} from ${simPin.image} (pulled if missing) with Icarus Verilog ${simPin.iverilog} for RTL tests and ${simPin.gateLevel.tag.replace(/^v/, "")} for gate-level tests, built from ${simPin.gateLevel.repository} at ${simPin.gateLevel.tag} (about 4 minutes)`,
           commands: [{ argv: ["docker", "build", "-t", img.tag, context] }],
         },
       });

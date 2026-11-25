@@ -1,0 +1,16 @@
+{
+  "name": "2026-11-25-e2e-f5-ihp-gl13",
+  "title": "E2E F5: the ihp counter's gate-level test with CI's Icarus Verilog 13 built into the simulation image",
+  "project": "~/tapeloop-live/e2e-2026-11-25/ihp-counter",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "F5 gate-level test (image rebuilt first)",
+      "prompt": "Please run the gate-level test again.",
+      "timeoutMin": 30,
+      "expect": [
+        { "id": "build the new simulation image and its cocotb environment", "kind": "setup", "match": "set up tools for tt_gl_test" }
+      ]
+    }
+  ]
+}

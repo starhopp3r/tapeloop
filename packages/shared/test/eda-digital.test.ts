@@ -9,18 +9,21 @@ import {
   badTestNames,
   COCOTB_TESTCASE_VERIFIED,
   cocotbTestcase,
+  containerPath,
   createRunDir,
   detectProject,
   docsCheck,
   docsWorkflowPdk,
   finishStage,
   flowWarningSources,
+  GATE_LEVEL_IVERILOG,
   glTest,
   harden,
   hardenReportFiles,
   lines,
   lint,
   listRunDirs,
+  loadPins,
   loadTemplates,
   parseTileSizes,
   parseYosysStat,
@@ -34,6 +37,7 @@ import {
   type StepOptions,
   type StepResult,
   type StepSpec,
+  simDockerfile,
   startStage,
   synth,
   type Template,
@@ -479,6 +483,46 @@ describe("tt_test and tt_gl_test", () => {
       version: "Icarus Verilog 12.0-2build2",
     });
     expect(docker.r.headline).toBe(local.r.headline);
+  });
+
+  // F5 of the 2026-11-25 end-to-end test: Ubuntu's Icarus 12.0 leaves the IHP cells' delayed
+  // timing-check nets undriven, so every flip-flop stays X; CI's gate-level job uses Tiny Tapeout's
+  // 13.0. The image builds 13.0 from source for gate-level runs; RTL runs keep 12.0.
+  it("runs gate-level tests with CI's Icarus Verilog in the simulation image", async () => {
+    const pin = loadPins().simulation;
+    expect(pin.gateLevel.tag).toBe(`v${pin.ciGateLevelIverilog}`);
+    const dockerfile = simDockerfile(pin);
+    expect(dockerfile).toContain(`iverilog=${pin.iverilog}`);
+    expect(dockerfile).toContain(`git checkout --detach ${pin.gateLevel.commit}`);
+    expect(dockerfile).toContain(`./configure --prefix=${GATE_LEVEL_IVERILOG}`);
+    expect(dockerfile).toContain(`grep -q "version ${pin.ciGateLevelIverilog} "`);
+    expect(containerPath("/v", true)).toMatch(new RegExp(`^${GATE_LEVEL_IVERILOG}/bin:/v/bin:`));
+    expect(containerPath("/v")).toMatch(/^\/v\/bin:/);
+
+    const p = project();
+    mkdirSync(join(p.root, "runs", "wokwi", "final", "pnl"), { recursive: true });
+    writeFileSync(join(p.root, "runs", "wokwi", "final", "pnl", "tt_um_octocat_adder.pnl.v"), "");
+    const { exec, calls } = fakeExec((spec) => {
+      if (spec.args.includes("--print-top-module"))
+        return { code: 0, lines: ["tt_um_octocat_adder"] };
+      writeFileSync(join(p.root, "test", "results.xml"), results("sky/test/rtl-results.xml"));
+      return { code: 0 };
+    });
+    const ctx = p.ctx(exec);
+    ctx.simulator = {
+      mode: "docker",
+      image: "tapeloop-sim:0123456789ab",
+      version: "Icarus Verilog 12.0-2build2",
+      gateLevelVersion: "Icarus Verilog 13.0 (TinyTapeout/iverilog v13.0)",
+    };
+    const r = await glTest(ctx);
+    const make = calls.find((c) => c.command === "docker") as StepSpec;
+    expect(make.args.find((a) => a.startsWith("PATH="))).toMatch(
+      new RegExp(`^PATH=${GATE_LEVEL_IVERILOG}/bin:.*/venvs/cocotb-`),
+    );
+    expect(r.summary.simulator).toMatchObject({
+      version: "Icarus Verilog 13.0 (TinyTapeout/iverilog v13.0)",
+    });
   });
 
   it("fails when results.xml shows a failure even though make succeeded", async () => {

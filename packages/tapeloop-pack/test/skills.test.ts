@@ -325,6 +325,80 @@ describe("the check catches", () => {
     expect(problems()).not.toMatch(/the body has/);
   });
 
+  const chipFm = (name: string, meta: string, extra = "") =>
+    `---\nname: ${name}\ndescription: A chip skill.\n${extra}license: MIT\nmetadata:\n${meta}---\nFine.\n`;
+  const CHIP_META = '  origin: tapeloop\n  upstream-skill: "(none)"\n';
+  function chipSkill(name: string, meta = CHIP_META) {
+    mkdirSync(join(paths.skillsDir, name), { recursive: true });
+    writeFileSync(join(paths.skillsDir, name, "SKILL.md"), chipFm(name, meta));
+  }
+  function addRows(...rows: string[]) {
+    writeFileSync(paths.skillMap, `${readFileSync(paths.skillMap, "utf8")}\n${rows.join("\n")}\n`);
+  }
+
+  it("nothing for a chip skill with origin tapeloop and a written row in the chip section", () => {
+    chipSkill("gamma");
+    addRows("## Chip-specific skills", "", "| `(none)` -> `gamma` | x | model | written |");
+    expect(problems()).not.toMatch(/gamma/);
+    expect(parseSkillMap(readFileSync(paths.skillMap, "utf8")).at(-1)).toMatchObject({
+      upstream: "(none)",
+      tapeloop: "gamma",
+      status: "written",
+      section: "Chip-specific skills",
+    });
+  });
+
+  it("a chip skill with upstream metadata, no origin, or its row in the wrong place", () => {
+    chipSkill(
+      "gamma",
+      `  upstream-skill: "(none)"\n  upstream-repository: https://github.com/mattpocock/skills\n  upstream-commit: ${COMMIT}\n`,
+    );
+    chipSkill("delta");
+    addRows(
+      "| `(none)` -> `gamma` | x | model | written |",
+      "## Chip-specific skills",
+      "| `(none)` -> `delta` | x | model | ported |",
+    );
+    const p = problems();
+    expect(p).toMatch(
+      /gamma\/SKILL.md: a chip skill \(upstream-skill: \(none\)\) needs origin: tapeloop/,
+    );
+    expect(p).toMatch(
+      /gamma\/SKILL.md: a chip skill has no upstream, so no metadata.upstream-repository/,
+    );
+    expect(p).toMatch(
+      /gamma\/SKILL.md: a chip skill has no upstream, so no metadata.upstream-commit/,
+    );
+    expect(p).toMatch(
+      /gamma\/SKILL.md: a chip skill's row belongs in the "Chip-specific skills" section/,
+    );
+    expect(p).toMatch(/delta\/SKILL.md: the skill map says "ported", not "written"/);
+  });
+
+  it("a ported skill that claims origin tapeloop or sits in the chip section", () => {
+    writeFileSync(
+      join(paths.skillsDir, "alpha", "SKILL.md"),
+      fm("alpha").replace("metadata:\n", "metadata:\n  origin: tapeloop\n"),
+    );
+    writeFileSync(
+      paths.skillMap,
+      readFileSync(paths.skillMap, "utf8").replace(
+        "| `grilling` -> `alpha`",
+        "## Chip-specific skills\n\n| `grilling` -> `alpha`",
+      ),
+    );
+    const p = problems();
+    expect(p).toMatch(/alpha\/SKILL.md: metadata.origin is only for chip skills/);
+    expect(p).toMatch(
+      /alpha\/SKILL.md: a ported skill's row does not belong in the "Chip-specific skills" section/,
+    );
+  });
+
+  it("a written row with no skill", () => {
+    addRows("## Chip-specific skills", "| `(none)` -> `harden` | x | user | written |");
+    expect(problems()).toMatch(/harden is "written" but not installed/);
+  });
+
   it("a ported row with no skill", () => {
     cpSync(paths.skillMap, `${paths.skillMap}.bak`);
     writeFileSync(

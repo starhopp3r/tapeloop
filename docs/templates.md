@@ -15,7 +15,7 @@ Each commit was the `main` HEAD when read. `ttihp-verilog-template` also has bra
 
 Other sources:
 
-- TinyTapeout/tt-gds-action at the refs the templates use: `ttsky26d` = `395eedb3eeec3c2f4961c3b04ff2cf87f5525636`, `ttihp27a` = `e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6`, `ttgf26c` = `d4783dbe16287f6e367949a5ca93d47015283adc`. These refs are git tags and can be moved.
+- TinyTapeout/tt-gds-action at the refs the templates use. These refs are git tags and can be moved, and they were: read 2026-11-23 as `ttsky26d` = `395eedb3eeec3c2f4961c3b04ff2cf87f5525636`, `ttihp27a` = `e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6` and `ttgf26c` = `d4783dbe16287f6e367949a5ca93d47015283adc`; since 2026-11-24 all three point to `df73a1e7b52e940423ff55f9354b2b8140d38cb7`, which `data/versions.json` records as each template's `shuttleCommit` (re-pinned 2026-11-25). At `df73a1e7` the LibreLane defaults and the precheck PDK versions TapeLoop pins are unchanged; the viewer names its artifact per attempt and waits for it before deploying (ADR 0005, Amendments).
 - TinyTapeout/tt-support-tools `main` at `cf6f10e4394de2161da9e99421ac22641bd3507b` (2026-11-23).
 - https://tinytapeout.com/specs/analog/, https://tinytapeout.com/hdl/important/, https://tinytapeout.com/faq/, https://tinytapeout.com/specs/ and https://tinytapeout.com/guides/local-hardening/.
 
@@ -334,10 +334,12 @@ Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, 
 |---|---|---|
 | `commit` | `data/versions.json` | Template `main` HEAD when verified |
 | `shuttle` | `data/versions.json` | The tt-gds-action ref in the template's workflows |
+| `shuttleCommit` | `data/versions.json` | The commit that tt-gds-action ref (a tag) pointed to when verified, from `git ls-remote --tags`; `tapeloop doctor --check-pins` warns when the tag moves |
+| `shuttleStatus` | `data/versions.json` | Whether the shuttle is open, from https://tinytapeout.com/chips/ ("Open for Submission" with the closing date, "Future Chips" with the estimated deadline, or "Past Chips"), with the date checked; `--check-pins` re-reads it |
 | `pdk` | `data/versions.json` | `pdk:` in `.github/workflows/gds.yaml` |
 | `librelane` | `data/versions.json` | tt-gds-action's `librelane-version` default at the shuttle ref for that PDK; `null` when the workflows install none |
 | `precheckPdk` | `data/versions.json` | `PDK_VERSION` for the template's PDK in tt-gds-action's `precheck/action.yml` at the shuttle ref |
-| `simulation` | `data/versions.json` | TapeLoop's own choice, not a template value: the base image (by digest) and Icarus Verilog package of the container TapeLoop runs cocotb tests in when Icarus Verilog is not installed (ADR 0004) |
+| `simulation` | `data/versions.json` | TapeLoop's own choice, not a template value: the base image (by digest) and Icarus Verilog package of the container TapeLoop runs cocotb tests in when Icarus Verilog is not installed (ADR 0004); it matches the template's own `test.yaml`, which installs Ubuntu's iverilog. `ciGateLevelIverilog` records the different Icarus Verilog that tt-gds-action's `gl_test/action.yml` installs (Tiny Tapeout's 13.0 build, amd64 only), for `--check-pins` to compare |
 | `analog` | `data/versions.json` | TapeLoop's own choice, not a template value: the base image (by digest), Magic and netgen tags with their commits, and the ngspice package of the image TapeLoop runs analog tools in when they are not installed (ADR 0004, Amendments, 2026-11-25). Magic follows the magic-vlsi of the nixpkgs commit in tt-support-tools' `precheck/default.nix` (`magic.nixpkgs`, checked by `tapeloop doctor --check-pins`); netgen follows LibreLane 3.0.14's image |
 | `gateLevelNetlist` | `data/templates.json` | The local hardening guide's gate-level test tab for the PDK (`final/pnl` for SKY and GF, `final/nl` for IHP), confirmed by real hardens |
 | `tiles.allowed`, `tiles.default` | `data/templates.json` | The `tiles` line and its comment in `info.yaml` |

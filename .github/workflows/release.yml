@@ -1,0 +1,145 @@
+name: Release
+
+# Publishes tapeloop to npm. Only a person starts it (Actions → Release → Run workflow), and it
+# publishes only when `dry_run` is unchecked and `confirm` repeats the version. RELEASE.md gives the
+# steps. Before publishing it runs npm run check, every unit test, the integration tests named in
+# `integration`, and an install of the packed tarball (scripts/verify-install.ts). After publishing
+# it tags vX.Y.Z and makes a GitHub release from CHANGELOG.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, as in packages/cli/package.json (e.g. 0.1.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run: everything except publishing, tagging and the GitHub release"
+        required: true
+        type: boolean
+        default: true
+      confirm:
+        description: "To publish: type the version again"
+        required: false
+        type: string
+      integration:
+        description: "TAPELOOP_INTEGRATION for the integration tests (docker,pdk is slow: hardens three templates)"
+        required: true
+        type: choice
+        default: network,github
+        options:
+          - network,github
+          - all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Check and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/release.ts check "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+      - run: npm run check
+      - run: npm test
+      - name: Integration tests (${{ inputs.integration }})
+        run: |
+          git config --global user.name "Release check"
+          git config --global user.email "release-check@example.invalid"
+          npx vitest run
+        env:
+          TAPELOOP_INTEGRATION: ${{ inputs.integration }}
+          GH_TOKEN: ${{ github.token }}
+
+  package:
+    name: Pack and verify the install
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run pack:release
+      - name: Install the tarball and check it
+        run: |
+          prefix="$RUNNER_TEMP/tapeloop-prefix"
+          npm install -g --ignore-scripts --prefix "$prefix" ".release/tapeloop-$VERSION.tgz"
+          git config --global user.name "Release check"
+          git config --global user.email "release-check@example.invalid"
+          node scripts/verify-install.ts --bin "$prefix/bin/tapeloop" --pty . \
+            --faux packages/cli/test/fixtures/faux-model.ts --expect-version "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+      - run: npm publish --dry-run ".release/tapeloop-$VERSION.tgz"
+        env:
+          VERSION: ${{ inputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tapeloop-${{ inputs.version }}
+          path: .release/tapeloop-${{ inputs.version }}.tgz
+          retention-days: 30
+
+  publish:
+    name: Publish, tag and release
+    needs: package
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: The confirmation must repeat the version
+        if: ${{ inputs.confirm != inputs.version }}
+        run: |
+          echo "confirm was '$CONFIRM', not '$VERSION': not publishing."
+          exit 1
+        env:
+          VERSION: ${{ inputs.version }}
+          CONFIRM: ${{ inputs.confirm }}
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8
+        with:
+          name: tapeloop-${{ inputs.version }}
+          path: .release
+      # npm provenance needs a public source repository; while this one is private it is left off.
+      - name: npm publish
+        run: |
+          provenance=""
+          if [ "$PRIVATE" = "false" ]; then provenance="--provenance"; fi
+          npm publish ".release/tapeloop-$VERSION.tgz" --access public $provenance
+        env:
+          VERSION: ${{ inputs.version }}
+          PRIVATE: ${{ github.event.repository.private }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Tag and GitHub release
+        run: |
+          node scripts/release.ts notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" ".release/tapeloop-$VERSION.tgz" \
+            --title "TapeLoop $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}

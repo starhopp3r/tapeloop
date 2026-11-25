@@ -1033,15 +1033,17 @@ async function runTests(
     only && fresh && /^(Test selection did not work|No test named)/.test(problems[0]?.message ?? "")
       ? problems[0]?.message
       : undefined;
+  // A narrowed run counts the tests that ran, not the ones cocotb 2.0.1 lists as skipped.
+  const counted = only ? summary.tests - summary.skipped : summary.tests;
   const headline = `${
     selection
       ? `${stage} failed: ${selection}`
       : summary.passed
-        ? `${stage} passed: ${summary.tests} test${summary.tests === 1 ? "" : "s"}`
+        ? `${stage} passed: ${counted} test${counted === 1 ? "" : "s"}`
         : res.cancelled
           ? `${stage} cancelled`
           : fresh
-            ? `${stage} failed: ${summary.failures + summary.errors} of ${summary.tests} tests failed`
+            ? `${stage} failed: ${summary.failures + summary.errors} of ${counted} tests failed`
             : `${stage} failed: ${problems[0]?.message ?? "no results"}`
   }${scope}`;
   return result(

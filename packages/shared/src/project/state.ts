@@ -192,6 +192,29 @@ export interface ProjectStatus {
   notes: string[];
 }
 
+/**
+ * A setup stage's action. The viewer stage's is to enable GitHub Pages; once a CI read has seen
+ * Pages on (`.tapeloop/ci/pages.json`, written by the CI library), it says so instead, so nothing
+ * advises enabling what is already on (O1 of the 2026-11-25 end-to-end test).
+ */
+function setupAction(root: string, stage: TemplateStage & { action: string }): string {
+  if (stage.id !== "viewer") return stage.action;
+  try {
+    const pages = JSON.parse(
+      readFileSync(join(root, TAPELOOP_DIR, "ci", "pages.json"), "utf8"),
+    ) as {
+      enabled?: unknown;
+      checked?: unknown;
+    };
+    if (pages.enabled === true && typeof pages.checked === "string") {
+      return `GitHub Pages is on (checked ${pages.checked.slice(0, 10)}); the viewer job publishes on the next run of the gds workflow, such as after /ship.`;
+    }
+  } catch {
+    // No CI read yet, or an unreadable file: the registry's action stands.
+  }
+  return stage.action;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -524,7 +547,9 @@ export function projectStatus(
       mode: stage.mode,
       role: stage.role,
       advisory: stage.advisory,
-      ...(stage.action === undefined ? {} : { action: stage.action }),
+      ...(stage.action === undefined
+        ? {}
+        : { action: setupAction(identity.root, { ...stage, action: stage.action }) }),
       local: stage.local,
       ci: stage.ci,
       status: "not-started",

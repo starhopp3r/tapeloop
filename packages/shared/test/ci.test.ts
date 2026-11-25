@@ -198,6 +198,14 @@ describe("viewer advice", () => {
   const rerunYes = { ref: "ttgf26c", supported: true, why: "per attempt" };
 
   it("says plainly that a known cause is not the design, and offers the right recovery", () => {
+    // O1 of the 2026-11-25 end-to-end test: once Pages is on, only a fresh run is offered.
+    const nowOn = viewerAdvice(
+      { cause: "pages-not-enabled" },
+      { failedRecoveries: 0, pagesOn: true },
+    );
+    expect(nowOn.offers).toEqual(["fresh-run"]);
+    expect(nowOn.explanation).toMatch(/It is enabled now, so a fresh run/);
+    expect(nowOn.explanation).not.toMatch(/Enable Pages/);
     const pages = viewerAdvice({ cause: "pages-not-enabled" }, { failedRecoveries: 0 });
     expect(pages.notYourDesign).toBe(true);
     expect(pages.explanation).toMatch(/^This is not a problem with your design/);

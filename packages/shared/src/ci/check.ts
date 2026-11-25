@@ -12,7 +12,7 @@ import { readState, type StageView } from "../project/state.js";
 import type { Template } from "../templates.js";
 import type { Disagreement, JobVerdict, RecordDecision } from "./evidence.js";
 import { decideRecords, verdicts } from "./evidence.js";
-import { Gh } from "./gh.js";
+import { CiError, Gh } from "./gh.js";
 import { type RepoTarget, resolveRepo } from "./git.js";
 import {
   CI_DIR,
@@ -21,6 +21,7 @@ import {
   failedRecoveries,
   readRecoveries,
   type SavedViewerFinding,
+  savePagesState,
   saveViewerFindings,
 } from "./recoveries.js";
 import { type CiJob, type CiSnapshot, fetchSnapshot, type JobOutcome } from "./runs.js";
@@ -342,10 +343,16 @@ export async function viewerFindings(
       v.viewer.cause,
       v.job.job.started_at ?? v.job.run.created_at,
     );
+    let pagesOn: boolean | undefined;
+    if (v.viewer.cause === "pages-not-enabled") pagesOn = await pagesEnabled(ctx);
     out.push({
       job: v.job,
       diagnosis: v.viewer,
-      advice: viewerAdvice(v.viewer, { failedRecoveries: failed, ...(rerun ? { rerun } : {}) }),
+      advice: viewerAdvice(v.viewer, {
+        failedRecoveries: failed,
+        ...(rerun ? { rerun } : {}),
+        ...(pagesOn === undefined ? {} : { pagesOn }),
+      }),
       ...(rerun ? { rerun } : {}),
       failedRecoveries: failed,
     });
@@ -362,6 +369,26 @@ export async function viewerFindings(
     );
   }
   return out;
+}
+
+/**
+ * Whether Pages publishes from GitHub Actions now (one API call), saved for tt_status; undefined
+ * when it cannot be read.
+ */
+async function pagesEnabled(ctx: CiContext): Promise<boolean | undefined> {
+  let enabled: boolean;
+  try {
+    const pages = await ctx.gh.api<{ build_type?: string }>(
+      "repos/{repo}/pages",
+      `read ${ctx.gh.repo}'s Pages settings`,
+    );
+    enabled = pages.build_type === "workflow";
+  } catch (err) {
+    if (!(err instanceof CiError) || err.kind !== "not-found") return undefined;
+    enabled = false;
+  }
+  savePagesState(ctx.root, { repo: ctx.gh.repo, enabled, checked: new Date().toISOString() });
+  return enabled;
 }
 
 /** A finding as `.tapeloop/ci/viewer.json` keeps it. */

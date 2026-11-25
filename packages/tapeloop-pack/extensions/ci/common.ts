@@ -228,7 +228,7 @@ export async function runSetup(
   ctx: ExtensionContext,
   p: CiProject,
 ): Promise<{ text: string; ok: boolean; facts?: RepoFacts }> {
-  const { facts, checks } = await checkSetup(p.ci.gh);
+  const { facts, checks } = await checkSetup(p.ci.gh, { root: p.identity.root });
   const lines = formatSetup(facts, checks);
   const ok = checks.every(
     (c) => c.status === "ok" || (c.id === "access" && c.status === "unknown"),

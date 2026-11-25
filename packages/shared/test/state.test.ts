@@ -447,6 +447,21 @@ describe("analog limits (docs/spec.md Verification)", () => {
     "",
   ].join("\n");
 
+  it("stops advising to enable Pages once a CI read saw it on", () => {
+    // O1 of the 2026-11-25 end-to-end test.
+    const dir = createdFixture("sky", tmp.path);
+    expect(stage(dir, "viewer").action).toMatch(/^Enable GitHub Pages/);
+    mkdirSync(join(dir, ".tapeloop", "ci"), { recursive: true });
+    writeFileSync(
+      join(dir, ".tapeloop", "ci", "pages.json"),
+      JSON.stringify({ repo: "octo/adder", enabled: true, checked: "2026-11-25T08:00:00.000Z" }),
+    );
+    expect(stage(dir, "viewer").action).toBe(
+      "GitHub Pages is on (checked 2026-11-25); the viewer job publishes on the next run of the gds workflow, such as after /ship.",
+    );
+    expect(formatProjectStatus(status(dir))).not.toMatch(/Enable GitHub Pages/);
+  });
+
   it("with nothing declared, simulation says exactly what to add and where", () => {
     const dir = createdFixture("sky-analog", tmp.path, { pins: { "ua[0]": "vin" } });
     const sim = stage(dir, "simulation");

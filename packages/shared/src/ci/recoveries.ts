@@ -149,3 +149,22 @@ export function saveViewerFindings(
     `${JSON.stringify({ schemaVersion: 1, findings: all }, null, 2)}\n`,
   );
 }
+
+/**
+ * `.tapeloop/ci/pages.json`: whether the repository's Pages publishes from GitHub Actions, as the
+ * last check that read it saw (O1 of the 2026-11-25 end-to-end test). tt_status reads it offline so
+ * the viewer stage stops advising to enable Pages once Pages is on.
+ */
+export const PAGES_STATE = `${CI_DIR}/pages.json`;
+
+export interface PagesState {
+  repo: string;
+  /** Pages is enabled with GitHub Actions as the source. */
+  enabled: boolean;
+  checked: string;
+}
+
+export function savePagesState(root: string, state: PagesState): void {
+  ensureCiDir(root);
+  writeFileAtomic(join(root, PAGES_STATE), `${JSON.stringify(state, null, 2)}\n`);
+}

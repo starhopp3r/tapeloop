@@ -5,6 +5,7 @@
  */
 import type { CiContext } from "./check.js";
 import { CiError } from "./gh.js";
+import { type RecoveryRecord, readRecoveries } from "./recoveries.js";
 import { type CiSnapshot, fetchSnapshot } from "./runs.js";
 
 export interface WatchOptions {
@@ -24,7 +25,34 @@ export interface WatchOptions {
   describe: (snapshot: CiSnapshot) => string;
 }
 
-export type WatchEnd = "done" | "cancelled" | "timeout" | "no-runs";
+export type WatchEnd = "done" | "cancelled" | "timeout" | "no-runs" | "recovery-not-seen";
+
+/** How far this machine's clock may be ahead of GitHub's when matching a recovery to its run. */
+const RECOVERY_SKEW_MS = 120_000;
+
+/**
+ * The newest recovery the user agreed to for this commit whose run has not appeared yet. A fresh
+ * run is a new run of the workflow and a re-run is a new attempt of the same run; until GitHub
+ * lists it, the newest run is still the one the recovery answered, and reading it as the result
+ * would report the old failure again (found in the 2026-11-25 end-to-end test).
+ */
+export function awaitedRecovery(
+  ctx: Pick<CiContext, "root" | "gh">,
+  sha: string,
+  snapshot: CiSnapshot,
+): RecoveryRecord | undefined {
+  const mine = readRecoveries(ctx.root).filter((r) => r.repo === ctx.gh.repo && r.commit === sha);
+  const last = mine.sort((a, b) => a.at.localeCompare(b.at)).at(-1);
+  if (!last) return undefined;
+  const answered = snapshot.runs.find((r) => r.id === last.fromRun);
+  // A newer run of that workflow replaced it: the recovery's run is there.
+  if (!answered) return undefined;
+  const started = Date.parse(answered.run_started_at ?? answered.created_at);
+  const at = Date.parse(last.at);
+  if (Number.isNaN(started) || Number.isNaN(at)) return undefined;
+  // A re-run's new attempt restarts the same run.
+  return started >= at - RECOVERY_SKEW_MS ? undefined : last;
+}
 
 export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -44,7 +72,7 @@ export async function watchCommit(
   ctx: CiContext,
   sha: string,
   options: WatchOptions,
-): Promise<{ end: WatchEnd; snapshot?: CiSnapshot }> {
+): Promise<{ end: WatchEnd; snapshot?: CiSnapshot; awaited?: RecoveryRecord }> {
   const sleep = options.sleep ?? abortableSleep;
   const now = options.now ?? Date.now;
   const interval = options.intervalMs ?? 20_000;
@@ -71,8 +99,12 @@ export async function watchCommit(
       options.onProgress?.(line, snapshot);
       last = line;
     }
-    if (snapshot.runs.length > 0 && snapshot.done) return { end: "done", snapshot };
+    const awaited = awaitedRecovery(ctx, sha, snapshot);
+    if (snapshot.runs.length > 0 && snapshot.done && !awaited) return { end: "done", snapshot };
     const waited = now() - start;
+    if (awaited && waited >= (options.appearMs ?? 180_000)) {
+      return { end: "recovery-not-seen", snapshot, awaited };
+    }
     if (snapshot.runs.length === 0 && waited >= (options.appearMs ?? 180_000)) {
       return { end: "no-runs", snapshot };
     }

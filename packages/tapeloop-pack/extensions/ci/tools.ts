@@ -102,7 +102,7 @@ export function registerCiTools(pi: ExtensionAPI, deps: CiDeps): void {
     name: "tt_ci_watch",
     label: "Watch CI",
     description:
-      "Waits for the template's GitHub Actions runs on a commit (default HEAD) to finish, streaming each job's state as it changes, then records what it read as CI evidence and reports by stage, as tt_ci_status does. Waits up to 3 minutes for runs to appear after a push and up to timeoutMinutes (default 90) for them to finish. Can be cancelled. Never starts or re-runs a workflow.",
+      "Waits for the template's GitHub Actions runs on a commit (default HEAD) to finish, streaming each job's state as it changes, then records what it read as CI evidence and reports by stage, as tt_ci_status does. Waits up to 3 minutes for runs to appear after a push, or for the run a tt_ci_recover recovery started, and up to timeoutMinutes (default 90) for them to finish. Can be cancelled. Never starts or re-runs a workflow.",
     promptSnippet: "Wait for the commit's GitHub Actions runs to finish, then report by stage",
     parameters: Type.Object({
       commit: COMMIT,
@@ -137,7 +137,9 @@ export function registerCiTools(pi: ExtensionAPI, deps: CiDeps): void {
             ? `Stopped waiting after ${params.timeoutMinutes ?? 90} minutes; the runs are still going.\n`
             : watched.end === "no-runs"
               ? "No runs appeared within 3 minutes.\n"
-              : "";
+              : watched.end === "recovery-not-seen"
+                ? `The run the recovery started (${watched.awaited?.action}, at ${watched.awaited?.at}) did not appear within 3 minutes, so what follows is still the earlier run it answered. Check the repository's Actions page, then watch again.\n`
+                : "";
         return {
           content: [text(head + r.text)],
           details: {

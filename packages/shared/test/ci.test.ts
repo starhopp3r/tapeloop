@@ -1,9 +1,10 @@
 // The CI library against real gh output recorded from the scratch repository
 // (fixtures/ci/scratch/README.md) and hand-built precheck failures (fixtures/ci/synthetic/).
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  addRecovery,
   buildSnapshot,
   CiError,
   type CiJob,
@@ -922,6 +923,54 @@ describe("watching", () => {
         appearMs: 120_000,
       });
       expect(never.end).toBe("no-runs");
+    } finally {
+      restore();
+      tmp.cleanup();
+    }
+  });
+
+  it("waits for the run a recovery started instead of reporting the run it answered", async () => {
+    const tmp = tempDir("tapeloop-ci-watch-rec-");
+    const restore = isolateGit(tmp.path);
+    try {
+      const dir = createdFixture("sky", tmp.path);
+      git(dir, "init", "-q");
+      git(dir, "remote", "add", "origin", `https://github.com/${SCRATCH}.git`);
+      const { run } = scratchGh();
+      const ctx = await openCi(dir, sky, run);
+      // The latest gds run on SHA_PASS, 45304198237, started at 2026-11-24T01:19:34Z.
+      const recordAt = (at: string) =>
+        addRecovery(dir, {
+          repo: SCRATCH,
+          cause: "pages-not-enabled",
+          action: "fresh-run",
+          at,
+          fromRun: 45304198237,
+          commit: SHA_PASS,
+        });
+      // A fresh run agreed to after that run: GitHub still lists 45304198237 as the newest.
+      recordAt("2026-11-24T02:00:00.000Z");
+      let t = 0;
+      const lines: string[] = [];
+      const waited = await watchCommit(ctx, SHA_PASS, {
+        describe: progressLine,
+        onProgress: (l) => lines.push(l),
+        sleep: async () => {},
+        now: () => (t += 60_000),
+        appearMs: 180_000,
+      });
+      expect(waited.end).toBe("recovery-not-seen");
+      expect(waited.awaited?.fromRun).toBe(45304198237);
+      expect(t).toBeGreaterThanOrEqual(180_000);
+      // A recovery from before the run started (a re-run's new attempt, or its fresh run) is seen.
+      rmSync(join(dir, ".tapeloop", "ci", "recoveries.json"));
+      recordAt("2026-11-24T01:19:00.000Z");
+      const seen = await watchCommit(ctx, SHA_PASS, {
+        describe: progressLine,
+        sleep: async () => {},
+        intervalMs: 1,
+      });
+      expect(seen.end).toBe("done");
     } finally {
       restore();
       tmp.cleanup();

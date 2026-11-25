@@ -38,6 +38,12 @@ yaml (https://github.com/eemeli/yaml)
   TapeLoop does not bundle or modify it. The same version Pi depends on.
   ISC License. Copyright Eemeli Aro.
 
+Other npm dependencies
+  Every other production dependency comes with Pi and is installed by npm from its own package,
+  with its own licence; the published tapeloop package bundles only TapeLoop's own code.
+  docs/licences.md lists each one's licence (all permissive: MIT, ISC, Apache-2.0, BSD-3-Clause,
+  BlueOak-1.0.0, 0BSD, Unlicense), generated from package-lock.json and checked by npm run check.
+
 Tiny Tapeout templates (test fixtures)
   packages/shared/test/fixtures/templates/ holds unmodified copies of these repositories at the
   commits listed in packages/shared/test/fixtures/templates/manifest.json. They are used only by
@@ -46,23 +52,26 @@ Tiny Tapeout templates (test fixtures)
   - https://github.com/TinyTapeout/ttsky-verilog-template   -> fixtures/templates/sky
   - https://github.com/TinyTapeout/ttsky-analog-template    -> fixtures/templates/sky-analog
   - https://github.com/TinyTapeout/ttgf-verilog-template    -> fixtures/templates/gf
-  Templates for users' projects are fetched at run time and are not part of the TapeLoop package.
+  Tiny Tapeout's templates, tt-support-tools, tt-gds-action, LibreLane and the PDKs are fetched at
+  run time, into the user's project or ~/.tapeloop/tools, and nothing of theirs is in the published
+  TapeLoop package (packages/cli/test/unit/package-files.test.ts checks its file list).
 
 Tool reports from Tiny Tapeout template designs (test fixtures)
   packages/shared/test/fixtures/harden/ holds reports from local hardens and test runs of the
   unmodified ttsky-verilog-template, ttgf-verilog-template and ttihp-verilog-template designs.
   packages/shared/test/fixtures/analog/ holds an analog layout made from the ttsky-analog-template
-  and tt-support-tools' analog pin template, and Magic, netgen and ngspice reports. Each directory's
-  README.md says how the files were made. They are used only by tests and keep the template's
-  LICENSE file (Apache License 2.0).
+  and tt-support-tools' analog pin template (https://github.com/TinyTapeout/tt-support-tools,
+  Apache License 2.0; the template file itself is not copied), and Magic, netgen and ngspice
+  reports. Each directory's README.md says how the files were made. They are used only by tests and
+  keep the template's LICENSE file (Apache License 2.0).
 
 GitHub Actions output of tt-gds-action (test fixtures)
-  packages/shared/test/fixtures/ci/scratch/ holds gh output recorded from TapeLoop's scratch
-  repository (starhopp3r/tapeloop-scratch-2026-11-24), whose workflows run
+  packages/shared/test/fixtures/ci/scratch/ holds gh output recorded from a scratch repository made
+  for TapeLoop's CI session on 2026-11-24, whose workflows run
   https://github.com/TinyTapeout/tt-gds-action at ref ttsky26d
   (395eedb3eeec3c2f4961c3b04ff2cf87f5525636). The recorded job logs echo the run: scripts of
   tt-gds-action's composite steps. The directory's README.md says how the files were made. They are
   used only by tests, are not part of any published package, and keep tt-gds-action's LICENSE file
   (Apache License 2.0). packages/shared/test/fixtures/ci/e2e/ holds the same kind of output recorded
-  on 2026-11-25 from starhopp3r/tapeloop-e2e-fallback-2026-11-25, whose workflows run tt-gds-action
+  on 2026-11-25 from the end-to-end test's repository, whose workflows run tt-gds-action
   at ref ttsky26d (df73a1e7b52e940423ff55f9354b2b8140d38cb7), with the same LICENSE file.

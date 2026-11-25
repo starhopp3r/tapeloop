@@ -1113,7 +1113,11 @@ export async function glTest(
     return fail(stepFailure(ctx, top, "--print-top-module").message, top.cancelled);
   const netlist = gateLevelNetlistPath(ctx, name);
   if (!netlist || !existsSync(join(ctx.root, netlist))) {
-    return fail(`${netlist ?? "the gate-level netlist"} does not exist. Run tt_harden first.`);
+    // Nothing was simulated: a precondition, not a result (D4 of the 2026-11-25 end-to-end test).
+    return {
+      ...fail(`${netlist ?? "the gate-level netlist"} does not exist. Run tt_harden first.`),
+      void: "precondition",
+    };
   }
   copyFileSync(join(ctx.root, netlist), join(ctx.root, "test", "gate_level_netlist.v"));
   steps.push({

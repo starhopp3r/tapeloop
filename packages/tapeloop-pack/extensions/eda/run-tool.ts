@@ -2,6 +2,8 @@
 // (showing any setup command before it runs), open a run directory, record the stage through the
 // project model, stream progress through the tool's update callback, honour cancellation, and give
 // the model a short structured summary. The raw logs stay in .tapeloop/runs/.
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import type { AgentToolResult, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
   ANALOG_TOOL_COMMANDS,
@@ -28,11 +30,20 @@ import {
   type ToolContext,
   type ToolEnv,
   type ToolResult,
+  runtimeLostLine,
+  type VoidReason,
   throttle,
   toolEnv,
   writeRunRecord,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
+
+/** The line near the end of a run's main log that says the container runtime went away. */
+function logTail(root: string, log: string): { line: number; text: string } | undefined {
+  const path = join(root, log);
+  if (!log || !existsSync(path) || !statSync(path).isFile()) return undefined;
+  return runtimeLostLine(readFileSync(path, "utf8"));
+}
 
 /** What tools put in `details`: JSON only, so the session can store it. */
 export interface ChipToolDetails {
@@ -332,8 +343,24 @@ export async function runChipTool<S>(
     throw err;
   }
   if (result.cancelled) await spec.onCancel?.(tctx).catch(() => undefined);
-  const outcome = result.cancelled
-    ? "cancelled"
+  // A run that never exercised the design is void: cancelled, refused for a precondition, or
+  // stopped because the container runtime went away. It is not evidence, and the source's previous
+  // result stands (ADR 0003 and ADR 0004, Amendments, 2026-11-25).
+  let voided: VoidReason | undefined = result.cancelled ? "cancelled" : result.void;
+  if (!voided && !result.passed) {
+    const lost = logTail(identity.root, result.log);
+    if (lost) {
+      voided = "runtime-lost";
+      result = {
+        ...result,
+        headline: `${spec.name} stopped because the container runtime went away during the run (${result.log}:${lost.line}: "${lost.text}"). This is not a result about the design. Start the container runtime, check it answers, then run it again.`,
+      };
+    }
+  }
+  const outcome = voided
+    ? voided === "cancelled"
+      ? "cancelled"
+      : "void"
     : result.unjudged
       ? "unjudged"
       : result.passed
@@ -341,13 +368,16 @@ export async function runChipTool<S>(
         : "failed";
   if (spec.stage && runId) {
     deps.model.finishStage(ctx.cwd, spec.stage, runId, {
-      passed: result.passed && !result.cancelled,
-      ...(result.unjudged && !result.cancelled ? { unjudged: true } : {}),
+      passed: result.passed && !voided,
+      ...(result.unjudged && !voided ? { unjudged: true } : {}),
+      ...(voided ? { void: voided } : {}),
       exitCode: result.exitCode,
       log: result.log,
       summary: result.cancelled ? "cancelled" : result.headline,
     });
-    stageNote = `Recorded as ${spec.stage} evidence (${outcome === "unjudged" ? "ran, not judged: it does not pass the stage" : outcome}).`;
+    stageNote = voided
+      ? `Not recorded as ${spec.stage} evidence: this run ${voided === "cancelled" ? "was cancelled" : voided === "runtime-lost" ? "lost its container runtime" : "did not start"}, so it says nothing about the design. The stage's previous results stand.`
+      : `Recorded as ${spec.stage} evidence (${outcome === "unjudged" ? "ran, not judged: it does not pass the stage" : outcome}).`;
   }
   writeRunRecord(run, {
     tool: spec.name,
@@ -365,7 +395,7 @@ export async function runChipTool<S>(
     ],
     details: {
       tool: spec.name,
-      status: outcome,
+      status: outcome === "void" ? "blocked" : outcome,
       ...(spec.stage ? { stage: spec.stage } : {}),
       run: run.rel,
       headline: result.headline,

@@ -79,6 +79,35 @@ export interface ToolResult<S = unknown> {
    * as "ran, not judged", which never passes a stage and is not a failure.
    */
   unjudged?: boolean;
+  /**
+   * The run never exercised the design: it was refused because a precondition was not met (a
+   * gate-level test with no netlist, DRC with no layout). Cancelled runs and runs whose container
+   * runtime went away are found by the tool runner. A void run is not recorded as evidence.
+   */
+  void?: "precondition";
+}
+
+/**
+ * Lines a run's log ends with when the container runtime went away under it: the client lost the
+ * daemon, or the daemon was not there. Named for what they say, not for any one Docker product.
+ */
+const RUNTIME_LOST = [
+  /Cannot connect to the Docker daemon/i,
+  /Error waiting for container/i,
+  /error during connect/i,
+  /Is the docker daemon running\?/i,
+  /docker\.sock.*(connection refused|no such file or directory)/i,
+  /the client connection is closing/i,
+];
+
+/** The 1-based line, in the last 80 of a log, that says the container runtime went away. */
+export function runtimeLostLine(log: string): { line: number; text: string } | undefined {
+  const lines = log.split("\n");
+  for (let i = lines.length - 1; i >= Math.max(0, lines.length - 80); i--) {
+    const text = lines[i] ?? "";
+    if (RUNTIME_LOST.some((re) => re.test(text))) return { line: i + 1, text: text.trim() };
+  }
+  return undefined;
 }
 
 export function cite(path: string, line: number): Cite {

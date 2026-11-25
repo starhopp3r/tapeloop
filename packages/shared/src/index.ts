@@ -165,6 +165,8 @@ export {
   type RecordedInputs,
   type RecordOptions,
   type RunOutcome,
+  type VoidReason,
+  type VoidRun,
   readState,
   recordStage,
   type SourceView,
@@ -183,7 +185,7 @@ export {
   withStateLock,
   writeState,
 } from "./project/state.js";
-export { formatProjectStatus } from "./project/summary.js";
+export { formatProjectStatus, voidText } from "./project/summary.js";
 export * from "./project/verilog.js";
 export {
   describeRequest,

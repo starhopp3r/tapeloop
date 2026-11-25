@@ -629,14 +629,19 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
       rules: [],
       problems: [{ message }],
     });
-  if (!f.top) return fail("info.yaml has no top_module.");
+  // Refused before Magic ran: not a result (void; ADR 0003 and ADR 0004, Amendments, 2026-11-25).
+  const refuse = (message: string): ToolResult<DrcSummary> => ({
+    ...fail(message),
+    void: "precondition",
+  });
+  if (!f.top) return refuse("info.yaml has no top_module.");
   const gds = `gds/${f.top}.gds`;
   const useGds = !f.topMag;
   if (useGds && !existsSync(join(ctx.root, gds)))
-    return fail(`neither ${f.top}.mag nor ${gds} exists.`);
+    return refuse(`neither ${f.top}.mag nor ${gds} exists.`);
   const rc = magicrc(ctx);
   if (!existsSync(rc))
-    return fail(`${rc} does not exist: the PDK is not enabled. Run tapeloop doctor.`);
+    return refuse(`${rc} does not exist: the PDK is not enabled. Run tapeloop doctor.`);
   const script = join(ctx.run.dir, "drc.tcl");
   const report = join(ctx.run.dir, "drc.magic.rpt");
   writeFileSync(script, MAGIC_DRC_TCL);
@@ -758,14 +763,19 @@ export async function analogLvs(
       passed: false,
       problems: [{ message }],
     });
-  if (!f.top) return fail("info.yaml has no top_module.");
+  // Refused before any tool ran: not a result (void).
+  const refuse = (message: string): ToolResult<LvsSummary> => ({
+    ...fail(message),
+    void: "precondition",
+  });
+  if (!f.top) return refuse("info.yaml has no top_module.");
   const rc = magicrc(ctx);
   if (!existsSync(rc))
-    return fail(`${rc} does not exist: the PDK is not enabled. Run tapeloop doctor.`);
+    return refuse(`${rc} does not exist: the PDK is not enabled. Run tapeloop doctor.`);
   const gds = `gds/${f.top}.gds`;
   const useGds = !f.topMag;
   if (useGds && !existsSync(join(ctx.root, gds)))
-    return fail(`neither ${f.top}.mag nor ${gds} exists.`);
+    return refuse(`neither ${f.top}.mag nor ${gds} exists.`);
   const out = ctx.run.dir;
 
   writeFileSync(join(out, "extract.tcl"), MAGIC_EXTRACT_TCL);
@@ -824,12 +834,12 @@ export async function analogLvs(
       { cwd },
     );
     schematic = join(out, `${f.top}.schematic.spice`);
-    if (xs.code === 127) return fail(NO_XSCHEM_LVS);
+    if (xs.code === 127) return refuse(NO_XSCHEM_LVS);
     if (!existsSync(schematic))
       return fail(stepFailure(ctx, xs, "xschem netlisting").message, xs.cancelled);
   } else {
     schematic = join(ctx.root, given);
-    if (!existsSync(schematic)) return fail(`${given} does not exist.`);
+    if (!existsSync(schematic)) return refuse(`${given} does not exist.`);
   }
   const setup = join(
     ctx.env.pdkRoot,

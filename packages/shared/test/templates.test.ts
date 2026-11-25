@@ -104,6 +104,8 @@ function projectFilesSkip(path: string): boolean {
 const pin = {
   commit: "0123456789abcdef0123456789abcdef01234567",
   shuttle: "ttsky26d",
+  shuttleCommit: "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
+  shuttleStatus: { state: "open" as const, closes: "2026-11-30", checked: "2026-01-01" },
   pdk: "sky130A",
   librelane: "3.0.14",
   precheckPdk: "0536d02d875c8f67dd7cca3902ac457e62f20005",
@@ -122,6 +124,7 @@ const pins = parsePins({
   simulation: {
     image: "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
     iverilog: "12.0-2build2",
+    ciGateLevelIverilog: "13.0",
     verified: "2026-01-01",
   },
   analog: loadPins().analog,

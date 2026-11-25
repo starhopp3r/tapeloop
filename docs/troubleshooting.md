@@ -1,0 +1,87 @@
+# Troubleshooting
+
+Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-report.md](e2e-report.md), and the sessions before it) and what to do about each. Start with `tapeloop doctor` (in a shell) or `/doctor` (in a session): it checks every tool a project needs, says what is wrong, and offers the fix with its exact commands.
+
+## Installing and starting
+
+**`tapeloop new` says "git is not installed".** Every project is a git repository. Install git from https://git-scm.com/downloads or your package manager. `tapeloop doctor` checks git anywhere, inside a project or not.
+
+**"Git could not commit (set user.name and user.email with git config)".** The project was created and its files are staged, but git has no identity on this machine. Run `git config --global user.name "…"` and `git config --global user.email "…"`, then commit. If you will push to a public repository, consider GitHub's noreply address for the email.
+
+**"No model is set up yet."** Type `/login` to sign in to a provider or add an API key, then `/model` to pick a model. Outside the TUI, set your provider's API key in the environment; `tapeloop --help` lists the variables.
+
+**`tapeloop update` refuses.** By design: TapeLoop pins its Pi version and ships Pi updates in its own releases, and Pi's self-update would replace TapeLoop with Pi. Update TapeLoop with the package manager you installed it with (`npm install -g tapeloop`). `tapeloop update --extensions`, `update <source>` and `update --models` still reach Pi.
+
+**Strange colours or box characters in your terminal.** `NO_COLOR=1` turns TapeLoop's colours off and `TAPELOOP_ASCII=1` draws everything in ASCII. The UI has been checked in a terminal emulator at 60 columns but not yet confirmed in Terminal.app, iTerm2 or Ghostty ([terminal-checklist.md](terminal-checklist.md)); please report what you see.
+
+## Docker
+
+**"Docker is installed but not running".** Start it: `colima start`, or open Docker Desktop. Doctor offers the command it can find.
+
+**Colima is running but Docker still does not answer.** `colima stop` leaves Docker's current context on `default`, and `colima start` does not set it back. Doctor notices that another context answers and offers `docker context use colima`. (Seen twice in the end-to-end test, finding F2.)
+
+**Tests offered `brew install icarus-verilog` when Docker was only stopped.** Fixed (D5): when Docker is installed but not answering, the simulator check now offers to start Docker. Installing Icarus Verilog locally also works, but runs a different version from the pin.
+
+**The project is outside your home directory.** Colima and Docker Desktop run Docker in a VM that shares only your home directory by default, so LibreLane cannot see a project in `/tmp` or `/Volumes/…`. Doctor warns. Move the project under your home directory, or share the path with the VM.
+
+**Docker stopped, or you pressed Esc, in the middle of a harden.** The run is recorded as void, not as a design failure: the stage keeps its previous result, readiness does not change, and `tt_status` says "last local run cancelled, not evidence" or "stopped because the container runtime went away, not evidence". Start Docker and run it again. (Before the D4 fix such a run failed the stage and showed a false local/CI disagreement.)
+
+**Disk space.** The PDK, the Python environments and caches live in `~/.tapeloop/tools`; images live in Docker's storage. `tapeloop doctor` lists TapeLoop's images with their sizes and prints the command to remove them.
+
+## Python
+
+**"no Python 3.11 or 3.12".** tt-support-tools needs 3.11 or newer and its numpy pin has no wheels after 3.12, so TapeLoop rejects 3.13 and newer. Install Python 3.12 (on macOS doctor offers `brew install python@3.12`), or install uv, which provides 3.12 without changing your system Python.
+
+## Hardening and tests
+
+**The harden fails with "Utilization … exceeds 100%".** The design does not fit the tile. Ask the agent for a synthesis estimate (`tt_synth`), which gives the area against each tile size the template allows, then choose a larger tile in `info.yaml` (each extra tile costs more) or a smaller design. The `area-fit` skill walks through it.
+
+**The first gate-level test asks to build an image.** Gate-level tests use Icarus Verilog 13.0, which TapeLoop builds from TinyTapeout's source into its simulation image, as CI installs it: about 4 minutes and 825 MB, once, after you agree. RTL tests keep Ubuntu's 12.0, as the template's test workflow does.
+
+**The local gate-level test fails where CI's passes (IHP).** This was F5: Icarus Verilog 12.0 cannot simulate the IHP flip-flops' timing checks. Fixed by the 13.0 image above. If a gate-level result still differs from CI, run `tapeloop doctor --check-pins`, which says when CI's Icarus Verilog has moved.
+
+**`tt_gl_test` says it did not run because there is no netlist.** A fresh clone has no `runs/`: harden first. The refusal is void, not a failure. The agent asks before running a harden.
+
+**"Test selection did not work".** A narrowed test run (named tests) found cocotb running tests that were not named. TapeLoop is verified on the cocotb versions the templates pin (2.0.1 and 2.1.0, D7). With another cocotb version, run the whole suite instead.
+
+**A stage shows ◐ ("local and CI disagree").** Its latest local and CI results on the same inputs differ. Read both in `/dash` (F2): one of them is evidence the other lacks, and the stage does not pass until neither result fails.
+
+**A stage shows ◌ (stale).** Something it reads changed after its result, for example `src/` after a harden. Run it again.
+
+## Analog
+
+**The first simulation fails on `.lib` or `.include` paths.** ngspice reads them relative to the testbench's directory (`sim/`), not the project root. Write them from `sim/`, for example `.lib ../.tapeloop/pdk/…`. (D2; the tdd skill now says so.)
+
+**"ran, not judged: no limits declared".** `tt_analog_sim` judges each measurement against limits in the Verification section of `docs/spec.md`, and without limits a run never passes. Add a `## Verification` section with a limits table naming the testbench and each `.meas` with its minimum and maximum; one table is enough for an imported project. (D3: the tool now says exactly what to add.)
+
+**The schematic and layout stages stay "not started".** They are your steps: TapeLoop never writes an xschem schematic or a Magic layout. The `analog-flow` skill hands over with the exact steps (`skills/analog-flow/STEPS.md`).
+
+**xschem, KLayout or a local Magic behave differently from the docs.** Some of these paths have not run with the real tool yet ([unverified.md](unverified.md)). Check the result by hand the first time and report what you see.
+
+## GitHub and CI
+
+**`gh` is not installed or not logged in.** Only GitHub repositories and the CI tools need it. Install it from https://cli.github.com and run `gh auth login`.
+
+**The push fails: "git has no login for github.com on this machine".** git, not gh, does the push. One way: `gh auth setup-git`, which makes git use gh's login. (O4: TapeLoop used to show git's raw "could not read Username … terminal prompts disabled".)
+
+**The viewer job fails.** TapeLoop classifies the failure and says when it is not your design:
+
+- *Pages not enabled*: `/ci-setup` enables GitHub Pages (Source: GitHub Actions) after a dialog, then `tt_ci_recover` starts a fresh run. Once Pages is on, TapeLoop offers only the fresh run (O1).
+- *Duplicate artifact on a re-run* and *missing artifact right after upload*: known upstream behaviours; TapeLoop offers a fresh run or a re-run of the failed job, whichever the pinned tt-gds-action can pass.
+- After two failed recoveries for the same cause it stops offering and points to the upstream issue.
+
+**The watch reports the old failed run right after a recovery.** Fixed (D1): `tt_ci_watch` now waits up to three minutes for the run a recovery started.
+
+**GitHub's first commit is red and shows your email.** Only in template mode (`--github-template`): GitHub adds its own "Initial commit" of the bare template, whose gds and docs checks fail, authored with your account's primary email unless "Keep my email addresses private" is on. The default, empty mode has no commit of GitHub's (F1). For a public repository, TapeLoop's push confirmation names the author email the commits carry.
+
+**Readiness says no shuttle is open.** The template's shuttle is not taking submissions yet (for example IHP's, listed under Future Chips). The project can still reach readiness; nothing can be submitted until the shuttle opens. `tapeloop doctor --check-pins` re-reads tinytapeout.com/chips.
+
+**Precheck.** Tiny Tapeout's precheck runs in the template's CI only. The `precheck` skill explains each check from the CI report.
+
+## Print, JSON and RPC modes
+
+**"this run (json mode) has no one to ask".** In print and JSON modes every guarded action (a commit, a push, a gh write) is blocked unless the run names it: start TapeLoop with `--tapeloop-allow git-push` (comma-separated ids; [security.md](security.md) lists them). Blocks, such as writing `.tapeloop/state.json`, can never be allowed.
+
+## Reporting a problem
+
+Include `tapeloop --version`, the output of `tapeloop doctor` in the project, and the run directory the tool named (`.tapeloop/runs/<timestamp>-<tool>/`), which holds every step's full log.

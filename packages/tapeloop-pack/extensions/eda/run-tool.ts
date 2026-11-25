@@ -23,6 +23,7 @@ import {
   type ProjectIdentity,
   type Runner,
   runStep,
+  runtimeLostLine,
   type Simulator,
   StageError,
   type StepRunner,
@@ -30,10 +31,9 @@ import {
   type ToolContext,
   type ToolEnv,
   type ToolResult,
-  runtimeLostLine,
-  type VoidReason,
   throttle,
   toolEnv,
+  type VoidReason,
   writeRunRecord,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";

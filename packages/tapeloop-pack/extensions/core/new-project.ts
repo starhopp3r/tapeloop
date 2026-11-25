@@ -3,6 +3,7 @@
 // "/new" always reaches it, so TapeLoop's command has its own name.
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import {
+  commitAuthors,
   createdSummary,
   createProject,
   loadTemplates,
@@ -11,7 +12,6 @@ import {
   ProjectError,
   PUSH_COMMAND,
   parseNewArgs,
-  commitAuthors,
   pushProject,
   type Runner,
   requestFromArgs,

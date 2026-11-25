@@ -30,7 +30,9 @@ export function describePush(plan: PushPlan, isPublic = false): string {
     ...(plan.setUpstream ? [`(${plan.branch} has no upstream yet; this push sets it.)`] : []),
     `GitHub repository: https://github.com/${plan.target.repo}`,
     ...(isPublic && plan.authors.length > 0
-      ? [`Author email on these commits, which the public repository will show: ${plan.authors.join(", ")}.`]
+      ? [
+          `Author email on these commits, which the public repository will show: ${plan.authors.join(", ")}.`,
+        ]
       : []),
   ].join("\n");
 }

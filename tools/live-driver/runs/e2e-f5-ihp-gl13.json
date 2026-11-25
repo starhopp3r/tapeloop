@@ -9,7 +9,11 @@
       "prompt": "Please run the gate-level test again.",
       "timeoutMin": 30,
       "expect": [
-        { "id": "build the new simulation image and its cocotb environment", "kind": "setup", "match": "set up tools for tt_gl_test" }
+        {
+          "id": "build the new simulation image and its cocotb environment",
+          "kind": "setup",
+          "match": "set up tools for tt_gl_test"
+        }
       ]
     }
   ]

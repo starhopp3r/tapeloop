@@ -51,6 +51,13 @@ describe("parseNewArgs", () => {
     expect(parseNewArgs(["--title"]).errors).toContain("--title needs a value.");
   });
 
+  it("takes --github-template, and only with --github", () => {
+    expect(parseNewArgs(["--github", "r", "--github-template"]).args.githubTemplate).toBe(true);
+    expect(parseNewArgs(["--github-template"]).errors).toEqual([
+      "--github-template needs --github.",
+    ]);
+  });
+
   it("requires --github for a visibility flag", () => {
     expect(parseNewArgs(["--private"]).errors).toContain("--private needs --github.");
   });

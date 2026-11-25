@@ -14,7 +14,11 @@ import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-c
 import { type PushPlan, planPush, push, uncommitted } from "@tapeloop/shared";
 import { type CiDeps, type CiProject, errorText, openProject, runSetup, say } from "./common.ts";
 
-export function describePush(plan: PushPlan): string {
+/**
+ * The push confirmation. For a public repository it adds the commits' author emails, which the
+ * repository will show (ADR 0002, Amendments, 2026-11-25).
+ */
+export function describePush(plan: PushPlan, isPublic = false): string {
   const where = `${plan.target.remote} (${plan.target.url}), branch ${plan.remoteBranch}`;
   return [
     `Push ${plan.commits.length} commit${plan.commits.length === 1 ? "" : "s"} from ${plan.branch} to ${where}:`,
@@ -25,6 +29,9 @@ export function describePush(plan: PushPlan): string {
     `Command: git ${plan.argv.join(" ")}`,
     ...(plan.setUpstream ? [`(${plan.branch} has no upstream yet; this push sets it.)`] : []),
     `GitHub repository: https://github.com/${plan.target.repo}`,
+    ...(isPublic && plan.authors.length > 0
+      ? [`Author email on these commits, which the public repository will show: ${plan.authors.join(", ")}.`]
+      : []),
   ].join("\n");
 }
 
@@ -84,7 +91,7 @@ export async function handleShip(ctx: ExtensionCommandContext, deps: CiDeps): Pr
       );
       return;
     }
-    const text = describePush(plan);
+    const text = describePush(plan, setup.facts ? !setup.facts.private : false);
     if (!ctx.hasUI) {
       await say(
         ctx,

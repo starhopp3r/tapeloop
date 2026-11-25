@@ -32,7 +32,7 @@ import {
 import { createdFixture, git, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import type { CiDeps } from "../extensions/ci/common.ts";
 import ci from "../extensions/ci/index.ts";
-import { handleCiSetup, handleShip, watchRequest } from "../extensions/ci/ship.ts";
+import { describePush, handleCiSetup, handleShip, watchRequest } from "../extensions/ci/ship.ts";
 import { type CiToolDetails, registerCiTools } from "../extensions/ci/tools.ts";
 import {
   PROJECT_CHANGED,
@@ -748,5 +748,31 @@ describe("evidence for an earlier commit", () => {
     const harden = deps.model.status(p.dir).stages.find((s) => s.id === "harden");
     expect(harden?.status).toBe("stale");
     expect(harden?.reasons).toEqual(["src/project.v changed"]);
+  });
+});
+
+describe("the push confirmation", () => {
+  // ADR 0002, Amendments, 2026-11-25: a public repository shows the commits' author email.
+  const plan = {
+    target: {
+      repo: "octo/proj",
+      remote: "origin",
+      url: "https://github.com/octo/proj.git",
+      branch: "main",
+    },
+    branch: "main",
+    remoteBranch: "main",
+    setUpstream: false,
+    commits: ["abc1234 first"],
+    stat: "",
+    authors: ["octo@example.com"],
+    argv: ["push", "origin", "main:main"],
+    head: "abc1234",
+  } as unknown as Parameters<typeof describePush>[0];
+  it("names the author email when the repository is public, and not otherwise", () => {
+    expect(describePush(plan, true)).toMatch(
+      /\nAuthor email on these commits, which the public repository will show: octo@example\.com\.$/,
+    );
+    expect(describePush(plan, false)).not.toMatch(/Author email/);
   });
 });

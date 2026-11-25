@@ -750,6 +750,8 @@ describe("git: the remote, the commit and what a push sends", () => {
     expect(plan.commits).toEqual([expect.stringMatching(/^[0-9a-f]{7} first$/)]);
     expect(plan.argv).toEqual(["push", "--set-upstream", "origin", "main:main"]);
     expect(plan.stat).toMatch(/a\.txt/);
+    // What a public repository will show (ADR 0002, Amendments, 2026-11-25).
+    expect(plan.authors).toEqual([git(dir, "log", "-1", "--format=%ae")]);
     git(dir, "push", "-q", "--set-upstream", "origin", "main");
     writeFileSync(join(dir, "a.txt"), "two\n");
     expect(await uncommitted(defaultRunner, dir)).toEqual([" M a.txt"]);

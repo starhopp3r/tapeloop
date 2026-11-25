@@ -11,6 +11,7 @@ import {
   ProjectError,
   PUSH_COMMAND,
   parseNewArgs,
+  commitAuthors,
   pushProject,
   type Runner,
   requestFromArgs,
@@ -129,13 +130,22 @@ export async function handleNewProject(
     if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
     let pushed = false;
     if (created.githubUrl && created.committed && ctx.hasUI) {
-      const what =
-        created.githubMode === "empty"
-          ? `The template has changed since TapeLoop pinned it, so ${created.githubUrl} was created empty. Push the project, at the pinned commit, to it now?`
+      const what = created.upstreamMoved
+        ? `The template has changed since TapeLoop pinned it, so ${created.githubUrl} was created empty. Push the project, at the pinned commit, to it now?`
+        : created.githubMode === "empty"
+          ? `${created.githubUrl} was created empty. Push the project's first commit to it now?`
           : `Push the project's first commit to ${created.githubUrl} now?`;
+      const authors =
+        request.github?.visibility === "public"
+          ? await commitAuthors(created.dir, "HEAD", deps.run)
+          : [];
+      const authorLine =
+        authors.length > 0
+          ? `\nAuthor email on the commit, which the public repository will show: ${authors.join(", ")}.`
+          : "";
       const push = await ctx.ui.confirm(
         "Push the first commit?",
-        `${what} This runs ${PUSH_COMMAND} in ${created.dir}.`,
+        `${what} This runs ${PUSH_COMMAND} in ${created.dir}.${authorLine}`,
       );
       if (push) {
         try {

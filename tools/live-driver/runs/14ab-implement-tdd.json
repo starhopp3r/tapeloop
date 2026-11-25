@@ -1,0 +1,27 @@
+{
+  "name": "2026-11-25-chip-14ab-implement-tdd",
+  "title": "Chip session 2026-11-25, run 14a and 14b: analog /implement, then tdd on its own",
+  "project": "~/tapeloop-live/chip-2026-11-25/analog-build",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "14a /implement (analog)",
+      "prompt": "/implement",
+      "timeoutMin": 60,
+      "expect": [
+        {
+          "id": "setup for analog tools (tt/ clone, environment, PDK, image)",
+          "kind": "setup",
+          "match": "set up tools for tt_analog",
+          "optional": true
+        },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
+      ]
+    },
+    {
+      "label": "14b tdd (not named): a second load case, test first",
+      "prompt": "Can you add a check, test first, that the output stays above 0.8 V when the load drops to 100 kΩ?",
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }]
+    }
+  ]
+}

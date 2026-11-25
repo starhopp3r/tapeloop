@@ -1,0 +1,22 @@
+{
+  "name": "2026-11-25-chip-14a-implement-rerun",
+  "title": "Chip session 2026-11-25, run 14a re-run after the fixes: analog /implement",
+  "project": "~/tapeloop-live/chip-2026-11-25/analog-build-rerun",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "14a re-run /implement (analog)",
+      "prompt": "/implement",
+      "timeoutMin": 60,
+      "expect": [
+        {
+          "id": "setup for analog tools",
+          "kind": "setup",
+          "match": "set up tools for tt_analog",
+          "optional": true
+        },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
+      ]
+    }
+  ]
+}

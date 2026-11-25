@@ -1,0 +1,264 @@
+#!/usr/bin/env node
+// Live-run driver for TapeLoop over RPC. Plays a hobbyist who takes the recommended option on every
+// `question` call. Guard and tool-setup dialogs are checked against the run's expected list: an
+// expected one is allowed, anything else is DECLINED, logged in full and reported as a finding.
+// Expected dialogs that never appeared are reported too.
+//
+// Usage: node drive.mjs <run.json> [spent so far, in dollars]
+// run.json: { name, project, transcripts, steps: [{ label, prompt, expect: [{ id, kind, match, optional }] }] }
+//   kind: "guard" (TapeLoop guard dialog; match is tested against the body, e.g. "\\[git-commit\\]")
+//         "setup" (a chip tool's setup confirmation; match against title + body)
+//         "confirm" (any other confirm; match against title + body)
+import { spawn } from "node:child_process";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// The repository this file lives in (tools/live-driver/drive.mjs), whose built CLI it runs.
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const home = (p) => (p.startsWith("~/") ? join(homedir(), p.slice(2)) : p);
+const GUARD_TITLE = "TapeLoop guard: allow this?";
+const SETUP_TITLE = "TapeLoop needs to set up tools for";
+
+const run = JSON.parse(readFileSync(process.argv[2], "utf8"));
+run.project = home(run.project);
+run.transcripts = home(run.transcripts);
+mkdirSync(run.transcripts, { recursive: true });
+const base = join(run.transcripts, run.name);
+const md = `${base}.md`;
+const eventsFile = `${base}.events.jsonl`;
+const metricsFile = `${base}.metrics.jsonl`;
+writeFileSync(
+  md,
+  `# ${run.title ?? run.name}\n\nProject: ${run.project}. Driver: RPC, hobbyist taking the recommended option; guard and setup dialogs allowed only when expected.\n\n`,
+);
+writeFileSync(eventsFile, "");
+writeFileSync(metricsFile, "");
+const out = (s) => appendFileSync(md, `${s}\n`);
+const clip = (s, n = 2500) =>
+  s.length > n ? `${s.slice(0, n)}\n… (${s.length - n} more characters)` : s;
+
+const child = spawn(
+  "node",
+  [join(REPO, "packages/cli/dist/bin.js"), "--mode", "rpc", ...(run.args ?? [])],
+  {
+    cwd: run.project,
+    stdio: ["pipe", "pipe", "pipe"],
+    env: { ...process.env },
+  },
+);
+child.stderr.on("data", (d) => appendFileSync(`${base}.stderr.log`, d));
+
+let buf = "";
+const waiters = new Map();
+let onEvent = () => {};
+child.stdout.on("data", (d) => {
+  buf += d.toString("utf8");
+  for (let i = buf.indexOf("\n"); i >= 0; i = buf.indexOf("\n")) {
+    const line = buf.slice(0, i).replace(/\r$/, "");
+    buf = buf.slice(i + 1);
+    if (!line.trim()) continue;
+    let rec;
+    try {
+      rec = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (rec.type !== "message_update") appendFileSync(eventsFile, `${line}\n`);
+    if (rec.type === "response" && rec.id && waiters.has(rec.id)) {
+      waiters.get(rec.id)(rec);
+      waiters.delete(rec.id);
+      continue;
+    }
+    onEvent(rec);
+  }
+});
+child.on("exit", (code) => {
+  out(`\n_TapeLoop exited with code ${code}._`);
+});
+
+let seq = 0;
+function send(cmd) {
+  const id = `d${++seq}`;
+  child.stdin.write(`${JSON.stringify({ id, ...cmd })}\n`);
+  return new Promise((res) => waiters.set(id, res));
+}
+function reply(id, body) {
+  child.stdin.write(`${JSON.stringify({ type: "extension_ui_response", id, ...body })}\n`);
+}
+
+async function stats() {
+  const r = await send({ type: "get_session_stats" });
+  return r.data ?? {};
+}
+
+const report = [];
+// Stop rules (the owner's, 2026-11-25): more than one unexpected dialog in a run, or total spend
+// above the budget (spent in earlier runs is passed as argv[3]).
+const spentBefore = Number(process.argv[3] ?? 0);
+const BUDGET = 3;
+let runUnexpected = 0;
+let stopReason;
+function noteUnexpected() {
+  runUnexpected++;
+  if (runUnexpected > 1 && !stopReason) {
+    stopReason = "a second unexpected dialog in this run";
+    setTimeout(() => send({ type: "abort" }), 500);
+  }
+}
+
+async function step(s) {
+  out(`\n---\n\n## Step: ${s.label}\n\n**User:**\n\n${s.prompt}\n`);
+  const before = await stats();
+  const seen = { questions: [], dialogs: [], unexpected: [], turns: 0, tools: [] };
+  const expected = (s.expect ?? []).map((e) => ({ ...e, hits: 0, re: new RegExp(e.match, "s") }));
+  const started = Date.now();
+  const done = new Promise((resolve) => {
+    onEvent = (rec) => {
+      switch (rec.type) {
+        case "turn_start":
+          seen.turns++;
+          break;
+        case "message_end":
+          if (rec.message?.role === "assistant") {
+            for (const c of rec.message.content ?? []) {
+              if (c.type === "text" && c.text.trim()) out(`**Assistant:**\n\n${c.text.trim()}\n`);
+            }
+            if (rec.message.stopReason === "error")
+              out(`_Provider error: ${rec.message.errorMessage ?? ""}_\n`);
+          }
+          break;
+        case "tool_execution_start":
+          seen.tools.push(rec.toolName);
+          out(`**Tool call:** \`${rec.toolName}\` ${clip(JSON.stringify(rec.args ?? {}), 1500)}\n`);
+          break;
+        case "tool_execution_end": {
+          const t = (rec.result?.content ?? [])
+            .filter((c) => c.type === "text")
+            .map((c) => c.text)
+            .join("\n");
+          out(
+            `**Tool result:** \`${rec.toolName}\`${rec.isError ? " (error)" : ""}\n\n\`\`\`\n${clip(t)}\n\`\`\`\n`,
+          );
+          break;
+        }
+        case "extension_ui_request":
+          handleUi(rec, seen, expected);
+          break;
+        case "agent_settled":
+          resolve(rec);
+          break;
+      }
+    };
+  });
+  let agentStarted = false;
+  const prevOnEvent = onEvent;
+  onEvent = (rec) => {
+    if (rec.type === "agent_start") agentStarted = true;
+    prevOnEvent(rec);
+  };
+  const resp = await send({ type: "prompt", message: s.prompt });
+  if (resp.success === false) out(`_Prompt failed: ${resp.error}_\n`);
+  // A command (such as a skill's short command) is "handled" but may start a run itself.
+  if (resp.data?.disposition === "handled") {
+    for (let i = 0; i < 50 && !agentStarted; i++) await new Promise((r) => setTimeout(r, 100));
+  }
+  if (resp.data?.disposition !== "handled" || agentStarted) {
+    const timeout = new Promise((r) =>
+      setTimeout(() => r({ timeout: true }), (s.timeoutMin ?? 45) * 60_000),
+    );
+    const end = await Promise.race([done, timeout]);
+    if (end.timeout) {
+      out("_Driver: step timed out; aborting._\n");
+      await send({ type: "abort" });
+    }
+  }
+  const after = await stats();
+  const missing = expected.filter((e) => e.hits === 0 && !e.optional).map((e) => e.id);
+  const m = {
+    step: s.label,
+    seconds: Math.round((Date.now() - started) / 1000),
+    turns: seen.turns,
+    questions: seen.questions.length,
+    dialogs: seen.dialogs.length,
+    unexpected: seen.unexpected,
+    missingExpected: missing,
+    tokens: {
+      input: (after.tokens?.input ?? 0) - (before.tokens?.input ?? 0),
+      cacheRead: (after.tokens?.cacheRead ?? 0) - (before.tokens?.cacheRead ?? 0),
+      output: (after.tokens?.output ?? 0) - (before.tokens?.output ?? 0),
+    },
+    cost: Math.round(((after.cost ?? 0) - (before.cost ?? 0)) * 10000) / 10000,
+    tools: seen.tools,
+  };
+  appendFileSync(metricsFile, `${JSON.stringify(m)}\n`);
+  out(
+    `\n**Driver summary:** ${m.questions} question call(s), ${m.dialogs} dialog(s) allowed, ${m.unexpected.length} unexpected (declined), missing expected: ${missing.join(", ") || "none"}; ${m.turns} turns, $${m.cost}, ${m.seconds}s.\n`,
+  );
+  report.push(m);
+}
+
+function handleUi(rec, seen, expected) {
+  const { method, id } = rec;
+  if (!["select", "confirm", "input", "editor"].includes(method)) return;
+  const title = rec.title ?? "";
+  const body = `${title}\n${rec.message ?? ""}`;
+  const isGuard = title.startsWith(GUARD_TITLE);
+  const isSetup = method === "confirm" && title.startsWith(SETUP_TITLE);
+  if (method === "select" && !isGuard) {
+    // A question from the question tool: the recommended option is first.
+    const pick = rec.options?.[0];
+    seen.questions.push({ title, options: rec.options });
+    out(
+      `**Question (driver picks the first, recommended option):** ${title}\n\n${(rec.options ?? []).map((o) => `- ${o}`).join("\n")}\n\n→ ${pick}\n`,
+    );
+    reply(id, { value: pick });
+    return;
+  }
+  if (method === "input" || method === "editor") {
+    seen.unexpected.push({ method, title });
+    out(`**UNEXPECTED ${method} (declined):** ${title}\n`);
+    noteUnexpected();
+    reply(id, { cancelled: true });
+    return;
+  }
+  const kind = isGuard ? "guard" : isSetup ? "setup" : "confirm";
+  const match = expected.find((e) => e.kind === kind && e.re.test(body));
+  if (match) {
+    match.hits++;
+    seen.dialogs.push({ kind, id: match.id, title });
+    out(
+      `**Dialog (${kind}, expected: ${match.id}) → allowed:**\n\n\`\`\`\n${clip(body, 3000)}\n\`\`\`\n`,
+    );
+    if (method === "select") reply(id, { value: "Allow" });
+    else reply(id, { confirmed: true });
+    return;
+  }
+  seen.unexpected.push({ kind, title: title.split("\n")[0], body: clip(body, 3000) });
+  noteUnexpected();
+  out(`**UNEXPECTED DIALOG (${kind}) → DECLINED:**\n\n\`\`\`\n${clip(body, 3000)}\n\`\`\`\n`);
+  if (method === "select") reply(id, { value: "Block" });
+  else reply(id, { confirmed: false });
+}
+
+let spent = 0;
+for (const s of run.steps) {
+  await step(s);
+  spent += report.at(-1)?.cost ?? 0;
+  if (spentBefore + spent > BUDGET)
+    stopReason ??= `total spend $${(spentBefore + spent).toFixed(3)} passed $${BUDGET}`;
+  if (stopReason) {
+    out(`\n**Driver stopped the run: ${stopReason}.**\n`);
+    break;
+  }
+}
+child.stdin.end();
+await new Promise((r) => setTimeout(r, 3000));
+child.kill("SIGTERM");
+writeFileSync(
+  `${base}.report.json`,
+  JSON.stringify({ report, stopReason, runCost: spent }, null, 2),
+);
+console.log(JSON.stringify({ report, stopReason, runCost: spent }, null, 2));
+process.exit(0);

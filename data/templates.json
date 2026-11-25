@@ -1009,6 +1009,7 @@
           "sim/**/*.spice",
           "sim/**/*.cir",
           "sim/**/*.sp",
+          "netlist/**",
           "docs/spec.md#Verification"
         ],
         "after": []
@@ -1040,7 +1041,7 @@
         "mode": "run",
         "local": true,
         "check": null,
-        "inputs": ["**/*.mag", "**/*.sch", "**/*.sym"],
+        "inputs": ["**/*.mag", "**/*.sch", "**/*.sym", "netlist/**"],
         "after": []
       },
       {
@@ -1057,6 +1058,7 @@
           "sim/**/*.spice",
           "sim/**/*.cir",
           "sim/**/*.sp",
+          "netlist/**",
           "docs/spec.md#Verification"
         ],
         "after": []

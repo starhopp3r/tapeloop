@@ -82,6 +82,16 @@
       "description": "Learn chip design over several sessions, from your own project"
     },
     {
+      "command": "harden",
+      "skill": "harden",
+      "description": "Harden the design with LibreLane, read every result, run the gate-level test"
+    },
+    {
+      "command": "pdk-port",
+      "skill": "pdk-port",
+      "description": "Move a digital design to another PDK in a new project"
+    },
+    {
       "command": "shuttle-submission",
       "skill": "shuttle-submission",
       "description": "At readiness: the submission checklist and link (you submit)"

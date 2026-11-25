@@ -30,15 +30,15 @@ describe("the shipped skills", () => {
 
   it("are the ported rows of the skill map", () => {
     const map = parseSkillMap(readFileSync(DEFAULT_PATHS.skillMap, "utf8"));
-    expect(map).toHaveLength(31);
-    expect(map.filter((r) => r.upstream === "(none)")).toHaveLength(4);
+    expect(map).toHaveLength(39);
+    expect(map.filter((r) => r.upstream === "(none)")).toHaveLength(12);
     expect(
       map
         .filter((r) => r.status === "ported" || r.status === "written")
         .map((r) => r.tapeloop)
         .sort(),
     ).toEqual(result.skills.map((s) => s.name).sort());
-    expect(result.skills).toHaveLength(31);
+    expect(result.skills).toHaveLength(39);
     expect(map.filter((r) => r.status === "not started")).toHaveLength(0);
   });
 
@@ -50,9 +50,11 @@ describe("the shipped skills", () => {
         "grill-me",
         "grill-with-docs",
         "handoff",
+        "harden",
         "implement",
         "implement-spec",
         "improve-rtl-architecture",
+        "pdk-port",
         "retro",
         "setup-tapeloop",
         "shuttle-submission",

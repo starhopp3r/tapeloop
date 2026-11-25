@@ -17,7 +17,7 @@ Build the work described in the spec, the ticket or the build checklist item the
 
 1. Read the settings as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. If the user passed a ticket, fetch it from the tracker (full process) or find the item in the spec's Build checklist (light), and state its title. If the reference is ambiguous, ask with the `question` tool.
 2. Call `tt_status`. Read `docs/spec.md`, and in full process the glossary and the ADRs. If the spec stage is not passed and there is no ticket, ask with the `question` tool whether to write the spec first with `/to-spec` (recommended) or to build from what the user describes now.
-3. Read the real files you will change: `info.yaml`, the top module in `src/`, `src/config.json`, and `test/` (digital) or `xschem/`, `sim/` and `mag/` (analog).
+3. Read the real files you will change: `info.yaml`, the top module in `src/`, `src/config.json`, and `test/` (digital) or `netlist/`, `sim/`, `xschem/` and `mag/` (analog).
 4. Note the commit you start from (`git rev-parse HEAD`): the review's base commit.
 5. Load the tdd skill (`skill:tdd`). Take the test DUT and the behaviours to test from the spec's Verification plan. What the spec settled is settled: do not ask the user to agree it again.
 
@@ -30,26 +30,14 @@ Build one feature at a time, as tdd describes: a test that fails, the least desi
 1. For each behaviour: a failing test, then the RTL, then `tt_test` until it passes. Keep `info.yaml` `source_files` and the test Makefile's source list in step with `src/`.
 2. **Lint at the right times**: run `tt_lint` when the RTL in `src/` has changed since the last lint and the tests pass, and always before a harden. A test-only change needs no lint.
 3. When every behaviour in scope passes, call `tt_status`: rtl and rtl-test should be passed. Fix rtl's reasons if it is not.
-4. Ask with the `question` tool whether to harden now ("Harden now" recommended when the tests pass; it takes several minutes and may first need TapeLoop's tool downloads, which the tool asks about itself). Then `tt_harden`, and read its summary: utilisation, worst setup and hold slack, DRC and LVS counts, warnings. Negative slack, a failed DRC or LVS, or utilisation too high for the tile is a stop: report the numbers and ask how to proceed.
-5. After a passing harden, `tt_gl_test`.
+4. Ask with the `question` tool whether to harden now ("Harden now" recommended when the tests pass; it takes several minutes and may first need TapeLoop's tool downloads, which the tool asks about itself). Then `tt_harden`, and read its summary as [RESULTS.md](../harden/RESULTS.md) says. Utilisation over the tile or a placement failure: load the area-fit skill (`skill:area-fit`). Negative setup or hold slack: load the timing-closure skill (`skill:timing-closure`). DRC, LVS or antenna counts above zero: report them and ask how to proceed.
+5. After a passing harden, `tt_gl_test`. Failing where rtl-test passes: load the gate-level-debug skill (`skill:gate-level-debug`).
 
-**Analog (sky-analog):**
-
-1. For each block: its rows in the spec's limits table, the testbench, then the circuit, then `tt_analog_sim` without `testbench` until it passes: every measurement inside its limits. A "ran, not judged" result means rows without limits: ask before leaving them so.
-   - **The circuit** is a SPICE subcircuit named after the top module, in `netlist/<top_module>.spice` (its own folder: xschem writes its own netlists in `xschem/`), which the testbench includes and `tt_analog_lvs` uses when there is no `.sch`. Its first two lines say `* Written by hand: the circuit until its xschem schematic is drawn.` and `* Replace this file with xschem's export of xschem/<top_module>.sch.` Never hand-write an xschem `.sch`: drawing it is a person's step, and until it exists the schematic stage stays not started. Say so in the report.
-   - **`src/project.v`** is the Verilog stub the analog spec uses to blackbox the design: rename the module to the top module and leave it a declaration. Unused digital outputs are tied to ground in the layout, which is what is made.
-2. The layout is drawn by a person in Magic. When the simulation passes, stop and say so: what to draw, the cell name the top module requires (`mag/<top_module>.mag` by convention), and that the pin template and metal 5 rules apply. Continue when the user says the layout is there.
-3. Then `tt_analog_drc`, `tt_analog_lvs`, post-layout `tt_analog_sim` with stage `post-layout-sim` (the table's `post-layout-sim` rows and their testbench, which uses the extracted netlist), and `tt_analog_check` for the export.
+**Analog (sky-analog):** load the analog-flow skill (`skill:analog-flow`) and follow it stage by stage: the limits rows, the testbench and the hand-written circuit test-first, then the stop where a person draws the schematic and the layout, then DRC, LVS, post-layout simulation and the export check. Continue past a stop when the user says the files are there.
 
 ## Every warning is accounted for
 
-Every warning in a tool summary (`tt_lint`, `tt_harden`, a test run's problems, the analog checks) ends in one of three ways, and you say which for each:
-
-- **Explained**, from evidence you read: the cited log line and what produced it. A harden warning cites the step log that printed it, and its `details` are the lines the tool printed after it, which usually name the nets, pins or cells a count is about ("found 2 floating nets": `VGND`, `VPWR`). When a warning still gives a count without names, read the cited log around that line. A warning that a check was skipped is explained by the setting that skipped it (read `src/config.json`), and the report says that check did not run. "Probably harmless" is not an explanation.
-- **Fixed**, and the tool run again to show it is gone.
-- **Put to the user** with the `question` tool, when you cannot explain it or fixing it changes the design.
-
-A harden with an unexplained warning is not finished: do not move on to the review or the commit.
+Read every tool summary (`tt_lint`, `tt_harden`, a test run's problems, the analog checks) as [RESULTS.md](../harden/RESULTS.md) says: each warning ends explained from the cited lines, fixed and re-run, or put to the user with the `question` tool, and the report says which. A harden with an unexplained warning is not finished: do not move on to the review or the commit.
 
 ## Agreed values
 

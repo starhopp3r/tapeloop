@@ -935,8 +935,7 @@ export async function doctorChecks(
         id: "simulator",
         name: "Simulator",
         status: "fail",
-        detail:
-          "Icarus Verilog is not installed and Docker is not running. Install Icarus Verilog, or start Docker to run tests in the simulation container.",
+        detail: `Icarus Verilog is not installed and Docker is ${ctx.dockerInstalled === false ? "not installed" : "not available"}. Install Icarus Verilog to run tests locally, or Docker to run them in the pinned simulation container with the versions CI uses.`,
         ...(ivFix ? { fix: ivFix } : {}),
       });
     }

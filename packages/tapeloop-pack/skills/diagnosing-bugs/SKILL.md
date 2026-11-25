@@ -1,6 +1,6 @@
 ---
 name: diagnosing-bugs
-description: "Diagnose a bug: a failing cocotb test, a gate-level test that fails where the RTL test passes, X on the outputs, a simulation measurement out of bounds, a failed stage. Look at the failing test's waveform first; fix at once when the cause is plain, and fall back to a full diagnosis (shrink, ranked hypotheses, probes) when it is not. Use when the user says debug or diagnose, or reports something failing or wrong."
+description: "Diagnose a bug: a failing cocotb test, X on the outputs, a simulation measurement out of bounds, a failed stage. Look at the failing test's waveform first; fix at once when the cause is plain, and fall back to a full diagnosis (shrink, ranked hypotheses, probes) when it is not. Use when the user says debug or diagnose, or reports something failing or wrong."
 license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
@@ -26,7 +26,7 @@ When the failing test, the recent diff or the first look at the waveform points 
 
 ## 3. Full diagnosis
 
-Only when the first look does not explain the failure, and always for a gate-level mismatch:
+Only when the first look does not explain the failure:
 
 1. **Shrink** the failing test: cut stimulus, cycles and inputs one at a time, re-running after each, until removing anything else makes it pass. Check it still fails the way the user described.
 2. **Three to five ranked hypotheses**, each falsifiable: "if X is the cause, changing Y makes the test pass". Show them to the user, and carry on with your ranking if they say nothing.
@@ -41,7 +41,7 @@ Causes worth a look on Tiny Tapeout designs:
 - an off-by-one at a counter's wrap;
 - the testbench changing inputs on the active clock edge, or starting the clock in an unexpected state.
 
-**Gate-level mismatch** (the RTL test passes, the gate-level test fails): run the same narrowed test both ways with `waves: "vcd"`, `tt_test` and then `tt_gl_test`; each summary names the dump it keeps. `tt_wave` with the RTL dump as `file` and the gate-level dump as `against` shows where each signal first differs. Work back from the first divergence at the pins to the registers that drive it; X in the netlist where the RTL has a value is usually an unreset register or a dropped initial value.
+**Gate-level mismatch** (the RTL test passes, the gate-level test fails): load `skill:gate-level-debug`.
 
 **Analog**: the failing run's `judgements` name the measurement outside its limits (or not produced) and the spec line of its limits. Shrink a copy of the testbench (one operating point, a shorter transient, the block alone) and run it with `testbench` set to the copy and `limitsFrom` set to the declared testbench: it is judged against the same limits and records nothing. Finish with `tt_analog_sim` without `testbench`, which records the stage.
 

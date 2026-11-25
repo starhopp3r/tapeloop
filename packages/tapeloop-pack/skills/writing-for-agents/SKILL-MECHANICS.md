@@ -15,7 +15,7 @@ Two choices, trading the two loads:
 
 Choose model invocation only when the agent must reach the skill on its own, or another skill must load it. A user skill may load model skills, never another user skill: write a user skill as a command hint (`/to-spec`) instead.
 
-Reference that two user skills both need cannot live in either. Put it in a file both link: SETTINGS.md is that file for TapeLoop's user skills.
+Reference that two user skills both need cannot live in either's SKILL.md. Put it in a reference file both link: SETTINGS.md holds the settings for every user skill, and `harden/RESULTS.md`, how to read a tool's results, is linked by `/harden`, `/implement` and `/implement-spec`.
 
 ## Splitting by invocation
 

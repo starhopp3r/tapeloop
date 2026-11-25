@@ -55,8 +55,8 @@ Mechanics for you, not for the user: tell the user which items are being built a
 ## 5. Finish
 
 1. `tt_test` (it records rtl-test) and `tt_lint`, if not already current.
-2. Ask with the `question` tool before hardening ("Harden now" recommended when the tests pass; several minutes). Then `tt_harden`. Account for every warning in its summary: explained from the cited step log and its details, fixed and re-run, or put to the user. A harden with an unexplained warning is not finished.
-3. `tt_gl_test`.
+2. Ask with the `question` tool before hardening ("Harden now" recommended when the tests pass; several minutes). Then `tt_harden`. Read its summary as [RESULTS.md](../harden/RESULTS.md) says and account for every warning; a harden with an unexplained warning is not finished. Area or placement problems go to the area-fit skill (`skill:area-fit`), negative slack to the timing-closure skill (`skill:timing-closure`).
+3. `tt_gl_test`. Failing where rtl-test passes: the gate-level-debug skill (`skill:gate-level-debug`).
 4. Load the design-review skill (`skill:design-review`) with the base commit from step 1. Fix every violation here, and re-run the tools the fixes affect.
 5. Commit. **Light**: one commit for the whole run, naming every file it changed (RTL, tests, `info.yaml`, the spec's ticked checklist), with a message naming the items built; the guard's dialog is the run's one confirmation. **Full**: commit the review fixes, then close each ticket with a comment citing its evidence (the guard asks before each `gh` write).
 

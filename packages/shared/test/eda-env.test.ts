@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 // The step runner, run directories, the managed tool environment, doctor and the pin check.
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,7 +8,9 @@ import {
   blockingChecks,
   checkPins,
   createRunDir,
+  defaultRunner,
   doctorChecks,
+  excludeTt,
   formatDoctor,
   formatPinFindings,
   keepReports,
@@ -507,6 +510,64 @@ describe("doctor", () => {
       expect.stringMatching(/^tapeloop-analog:[0-9a-f]{12} {2}785 MB$/),
     );
     expect(blockingChecks(checks, "tt_analog_sim").map((c) => c.id)).not.toContain("analog-image");
+  });
+});
+
+describe("doctor: the analog PDK link", () => {
+  it("recreates .tapeloop/pdk/<pdk> when the PDK is installed, as after a fresh clone", async () => {
+    const home = join(tmp.path, "home-link");
+    const root = join(home, "proj");
+    mkdirSync(root, { recursive: true });
+    const tpl = loadTemplates().find((t) => t.id === "sky-analog") as Template;
+    const pdkRoot = toolEnv(tpl.pin, { dirs: toolDirs(home), base: {} }).pdkRoot;
+    const version = tpl.pin.precheckPdk as string;
+    const real = join(pdkRoot, "ciel", "sky130", "versions", version, "sky130A");
+    mkdirSync(join(real, "libs.tech"), { recursive: true });
+    symlinkSync(real, join(pdkRoot, "sky130A"));
+    const checks = await doctorChecks(root, tpl, {
+      run: fakeRunner({}),
+      home,
+      platform: "darwin",
+      env: {},
+      exists: (p) => existsSync(p),
+    });
+    const link = checks.find((c) => c.id === "pdk-link");
+    expect(link?.status).toBe("ok");
+    expect(link?.detail).toMatch(/^\.tapeloop\/pdk\/sky130A points at /);
+    expect(existsSync(join(root, ".tapeloop", "pdk", "sky130A", "libs.tech"))).toBe(true);
+  });
+});
+
+describe("tt/ in the repository's local exclude file", () => {
+  it("adds the project's tt/ to .git/info/exclude once, anchored at the project's path", async () => {
+    const repo = join(tmp.path, "excl-repo");
+    const root = join(repo, "chip");
+    mkdirSync(join(root, "tt"), { recursive: true });
+    writeFileSync(join(root, "tt", "tt_tool.py"), "# tool\n");
+    writeFileSync(join(root, "info.yaml"), "project: {}\n");
+    const git = (...a: string[]) =>
+      execFileSync("git", ["-C", repo, ...a], {
+        encoding: "utf8",
+        env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
+      });
+    git("init", "-q");
+    const ctx = { root, deps: { run: defaultRunner, env: process.env } };
+    expect(git("status", "--porcelain", "--untracked-files=all")).toContain("chip/tt/tt_tool.py");
+    // The exclude file is outside the project (in the repository above it): shown absolute.
+    expect(await excludeTt(ctx as never)).toBe(join(repo, ".git", "info", "exclude"));
+    expect(await excludeTt(ctx as never)).toBeDefined();
+    const exclude = readFileSync(join(repo, ".git", "info", "exclude"), "utf8");
+    expect(exclude.match(/^\/chip\/tt\/$/gm)).toHaveLength(1);
+    expect(exclude).toContain("# Added by TapeLoop: the tt-support-tools checkout.");
+    expect(git("status", "--porcelain", "--untracked-files=all")).not.toContain("tt/");
+    expect(readFileSync(join(repo, ".git", "info", "exclude"), "utf8")).toBe(exclude);
+  });
+
+  it("does nothing outside a git repository", async () => {
+    const root = join(tmp.path, "excl-none");
+    mkdirSync(root, { recursive: true });
+    const run = fakeRunner({ "git -C": { code: 128, stderr: "not a git repository" } });
+    expect(await excludeTt({ root, deps: { run, env: {} } } as never)).toBeUndefined();
   });
 });
 

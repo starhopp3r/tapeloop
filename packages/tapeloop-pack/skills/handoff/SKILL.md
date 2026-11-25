@@ -34,7 +34,7 @@ Sections, each short. Point to files, commits, tickets and run logs; do not copy
 - **This session**: what was built, fixed or decided, one line each, with the commit, spec line or ticket that holds it.
 - **Not written anywhere yet**: values the user agreed in this session that no file holds, exactly as agreed. If there are none, say so.
 - **Open**: unfinished work, failing tests by name, open questions, uncommitted files, working copies left.
-- **Next step**: the one thing to do first, as a command or a tool call.
+- **Next step**: the one thing to do first, as a command or a tool call. When files are uncommitted and the work goes to CI, the first step is committing them (the guard asks), then `/ship`, which refuses a working tree with changes.
 - **Suggested skills**: what the next session should type or load, each with why (`/implement` for checklist item 3; `skill:diagnosing-bugs` for the failing test).
 
 Leave out secrets: tokens, passwords, and personal details the project's files do not already hold.

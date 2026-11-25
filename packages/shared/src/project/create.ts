@@ -8,6 +8,7 @@ import {
   statSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { noGitLoginHint } from "../ci/git.js";
 import type { Template } from "../templates.js";
 import { RTL_BASELINE_INPUTS } from "./checks.js";
 import { customizeProject, fieldProblems, ProjectError, type ProjectFields } from "./customize.js";
@@ -393,7 +394,10 @@ export async function commitAuthors(
 
 /** Pushes the project's first commit to its GitHub repository. Call only after the user confirms. */
 export async function pushProject(dir: string, run: Runner = defaultRunner): Promise<void> {
-  await git(run, ["push", "-q", "-u", "origin", "HEAD"], dir, "git push");
+  const r = await run("git", ["push", "-q", "-u", "origin", "HEAD"], { cwd: dir });
+  if (r.code === 0) return;
+  const out = (r.stderr || r.stdout).trim();
+  throw new ProjectError(noGitLoginHint(out) ?? `git push failed: ${out}`);
 }
 
 /** What to tell the user after createProject, one line per entry. */

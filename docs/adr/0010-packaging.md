@@ -1,0 +1,37 @@
+# 0010. Publish one `tapeloop` package with TapeLoop's workspaces bundled
+
+- Status: Accepted
+- Date: 2026-11-25
+
+## Context
+
+ADR 0001 decided that `tapeloop` is a launcher depending on the published Pi package at an exact version. It did not decide how the launcher and TapeLoop's own code reach a user's machine. The repository has three npm workspaces:
+
+- `packages/cli` (`tapeloop`): the launcher, compiled to `dist/`.
+- `packages/shared` (`@tapeloop/shared`): plain TypeScript compiled to `dist/`, the only code that reads `data/`.
+- `packages/tapeloop-pack` (`@tapeloop/pack`): the Pi package, loaded by Pi from TypeScript through jiti, so it has no build step.
+
+All three were `private`, and `data/versions.json` and `data/templates.json` sit at the repository root, outside every workspace. `packages/shared` finds `data/` by walking up from its own file (`dataDir()`). So `npm pack` in `packages/cli` produced a tarball whose dependencies `@tapeloop/shared@0.0.0` and `@tapeloop/pack@0.0.0` exist on no registry and which had no `data/`: it could not install. `.npmrc` sets `ignore-scripts=true` (Pi's README recommends installing without lifecycle scripts), so a `prepack` step would not run either.
+
+Facts checked on 2026-11-25 with npm 11.12.1 and npm 10.9.3 (Node 22.19.0):
+
+- A package's `bundleDependencies` are installed from its own tarball, and npm counts a bundled package's own `dependencies` as part of the bundle: with `yaml` declared by the bundled `@tapeloop/shared` but absent from the tarball, `npm install -g` created an empty `node_modules/yaml` and the launcher failed with `ERR_MODULE_NOT_FOUND`. Declared by the top-level package instead, npm installs it normally and Node finds it by walking up.
+- Pi aliases `@earendil-works/pi-coding-agent`, `pi-tui`, `pi-ai` and `typebox` for every extension it loads (`dist/core/extensions/loader.js`, `getAliases()`), so the pack's peer dependencies need not be installed separately.
+
+## Options
+
+1. **Publish three packages** (`tapeloop`, `@tapeloop/shared`, `@tapeloop/pack`). Needs the `@tapeloop` npm scope, three publishes in step for every release, and `data/` moved into `shared`. Lets a user install the pack into their own Pi, which no decision asks for.
+2. **One package, workspaces bundled.** A script stages one directory: the launcher's compiled code, `shared` and the pack under `node_modules/@tapeloop/` as `bundleDependencies`, `data/`, README, LICENSE, NOTICE and CHANGELOG; Pi and `yaml` stay normal dependencies. One name, one publish, and the file layout `dataDir()` and `import.meta.resolve("@tapeloop/pack/package.json")` already expect.
+3. **One package with everything compiled into one file** (a bundler). Adds a build tool and changes how the pack is loaded (Pi loads it from TypeScript files on disk), for no gain over option 2.
+
+## Decision
+
+Option 2. `scripts/stage-package.ts` builds the package in `.release/package/` and `npm run pack:release` packs it. The workspaces stay `private` and versioned together; the published name is `tapeloop` (free on npm on 2026-11-25; checked without registering anything). Only TapeLoop's own code is bundled: every third-party package is installed by npm from its own tarball.
+
+## Consequences
+
+- `npm pack` in `packages/cli` is not the release artifact; `npm run pack:release` is. RELEASE.md and `.github/workflows/release.yml` use it.
+- `packages/cli/test/unit/package-files.test.ts` stages the real package and pins its exact file list in a snapshot, so any added or removed file is a reviewed change. It also checks that no test, fixture, development tool, plan, map or declaration ships, that Pi is pinned exactly and nothing of Pi's is bundled, and that no file names the owner's account, email or home directory.
+- `scripts/verify-install.ts` checks an installed package (`--version`, `doctor`, `new`, the TUI in a pseudo-terminal with and without a model); `scripts/verify-clean-container.ts` runs it in `node:22.19.0-slim`. Both passed on 2026-11-25 (macOS into a temporary prefix, and the container), after the `yaml` fix above.
+- An install from npm resolves Pi's own version ranges afresh, so transitive patch versions can differ from `package-lock.json`. TapeLoop ships no `npm-shrinkwrap.json`; if a transitive release ever breaks an install, shipping one is the fix to consider.
+- The package's `repository` field is left out while the repository is private (it would name the account and lead nowhere); `stage-package.ts` carries it over from `packages/cli/package.json` once it is added there (docs/going-public.md).

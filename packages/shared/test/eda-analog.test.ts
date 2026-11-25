@@ -1,6 +1,6 @@
 // The analog tools: tt_analog_check against a real layout made from the 1x2 pin template
 // (fixtures/analog/project), and the Magic, netgen and ngspice wrappers replaying real reports.
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ import {
   analogLvs,
   analogSim,
   createRunDir,
+  linkPdk,
   loadTemplates,
   parseLef,
   planAnalogSim,
@@ -85,10 +86,34 @@ const check = (p: { root: string; pdkRoot: string }) =>
     template: analog,
   });
 
+describe("tt_analog_check: the Verilog stub", () => {
+  it("warns when src/project.v holds logic: the spec's blackbox stub has only the declaration", () => {
+    const p = project();
+    const v = join(p.root, "src", "project.v");
+    writeFileSync(
+      v,
+      readFileSync(v, "utf8").replace(
+        /\n\s*endmodule/,
+        "\n  // assign in a comment is fine\n  assign uo_out = 8'b0;\n  sky130_fd_sc_hd__conb_1 tie (.LO(x));\nendmodule",
+      ),
+    );
+    const s = check(p);
+    const stub = s.warnings.filter((w) => /blackbox/.test(w.message));
+    expect(stub.map((w) => w.message)).toEqual([
+      expect.stringMatching(
+        /^src\/project\.v has logic \(assign uo_out = 8'b0;\)\. The analog spec says/,
+      ),
+      expect.stringMatching(/^src\/project\.v has logic \(sky130_fd_sc_hd__conb_1 tie/),
+    ]);
+    expect(stub[0]?.at?.path).toBe("src/project.v");
+  });
+});
+
 describe("tt_analog_check", () => {
   it("passes a layout made from the 1x2 template, and returns the checklist", () => {
     const s = check(project());
     expect(s.errors).toEqual([]);
+    expect(s.warnings.filter((w) => /blackbox/.test(w.message))).toEqual([]);
     expect(s.passed).toBe(true);
     expect(s.template).toBe("tt_analog_1x2.def");
     expect(s.checklist).toBe(ANALOG_CHECKLIST);
@@ -509,6 +534,34 @@ describe("tt_analog_sim", () => {
     // The command shown keeps the container's paths absolute, so it can be run again as shown.
     expect(r.command).toContain(`-w ${join(root, "sim")}`);
     expect(r.command).toContain(join(root, "sim", "rc.spice"));
+  });
+
+  it("keeps a git-ignored link to the PDK and gives testbenches the line that includes its models", async () => {
+    const root = rcProject();
+    spec(root, ["| sim/rc.spice | simulation | vmax | 1.7 | 1.9 | V |"]);
+    const { exec } = rcLog();
+    const ctx = ctxFor(root, exec);
+    const ng = join(ctx.env.pdkRoot, "sky130A", "libs.tech", "ngspice");
+    mkdirSync(ng, { recursive: true });
+    writeFileSync(join(ng, "sky130.lib.spice"), "* models\n");
+    const r = await analogSim(ctx, { stage: "simulation" });
+    expect(r.summary.models).toBe(".tapeloop/pdk/sky130A/libs.tech/ngspice/sky130.lib.spice");
+    expect(r.summary.modelsInclude).toBe(
+      ".lib ../.tapeloop/pdk/sky130A/libs.tech/ngspice/sky130.lib.spice tt",
+    );
+    expect(readlinkSync(join(root, ".tapeloop", "pdk", "sky130A"))).toBe(
+      join(ctx.env.pdkRoot, "sky130A"),
+    );
+    expect(readFileSync(join(root, ".tapeloop", "pdk", ".gitignore"), "utf8")).toMatch(/^\*$/m);
+    // A moved PDK (a new pin) moves the link; anything that is not TapeLoop's link is left alone.
+    const other = join(tmp.path, `pdk-other-${n}`, "sky130A");
+    mkdirSync(other, { recursive: true });
+    expect(linkPdk(root, join(other, ".."), "sky130A")).toBe(".tapeloop/pdk/sky130A");
+    expect(readlinkSync(join(root, ".tapeloop", "pdk", "sky130A"))).toBe(other);
+    rmSync(join(root, ".tapeloop", "pdk", "sky130A"));
+    mkdirSync(join(root, ".tapeloop", "pdk", "sky130A"));
+    expect(linkPdk(root, join(other, ".."), "sky130A")).toBeUndefined();
+    expect(linkPdk(root, join(tmp.path, "nowhere"), "sky130A")).toBeUndefined();
   });
 
   it("gives ngspice the PDK's spinit unless the testbench directory has a .spiceinit", async () => {

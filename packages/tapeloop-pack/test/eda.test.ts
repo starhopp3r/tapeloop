@@ -350,6 +350,9 @@ describe("setup before a tool runs", () => {
       run,
       doctor: {
         platform: "darwin",
+        // Its own tool directory: never the machine's real PDKs or environments.
+        home: join(tmp.path, "home-chain"),
+        dirs: toolDirs(join(tmp.path, "home-chain")),
         exists: (p: string) =>
           (p.endsWith("tt_tool.py") && state.tt) || (p.includes("venvs") && state.venv),
       },

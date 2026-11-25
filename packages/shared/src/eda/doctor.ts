@@ -10,12 +10,13 @@
  * (eda/analog-container.ts); xschem and KLayout need a window and are only detected (CLAUDE.md,
  * ADR 0004).
  */
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { loadPins, type Pins } from "../pins.js";
 import type { Runner } from "../project/run.js";
 import type { Template } from "../templates.js";
+import { linkPdk } from "./analog.js";
 import {
   ANALOG_TOOL_COMMANDS,
   analogBuildCommand,
@@ -153,6 +154,34 @@ function brewOrApt(ctx: Ctx, summary: string, brew: string[], apt: string[]): Fi
     };
   }
   return undefined;
+}
+
+/**
+ * Adds the project's tt/ to the repository's local exclude file (`git rev-parse --git-path
+ * info/exclude`, usually .git/info/exclude), anchored at the project's path in the repository.
+ * Never touches the template's .gitignore. Returns the exclude file's path, project-relative when
+ * it is inside the project, or undefined when the project is not in a git repository.
+ */
+export async function excludeTt(ctx: Pick<Ctx, "root" | "deps">): Promise<string | undefined> {
+  const git = (args: string[]) =>
+    ctx.deps.run("git", ["-C", ctx.root, ...args], { timeoutMs: 10_000, env: ctx.deps.env });
+  const where = await git(["rev-parse", "--git-path", "info/exclude"]);
+  const prefix = await git(["rev-parse", "--show-prefix"]);
+  if (where.code !== 0 || prefix.code !== 0) return undefined;
+  const rel = firstLine(where.stdout);
+  if (!rel) return undefined;
+  const file = isAbsolute(rel) ? rel : join(ctx.root, rel);
+  const entry = `/${firstLine(prefix.stdout)}tt/`;
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  if (!text.split(/\r?\n/).includes(entry)) {
+    mkdirSync(dirname(file), { recursive: true });
+    appendFileSync(
+      file,
+      `${text === "" || text.endsWith("\n") ? "" : "\n"}# Added by TapeLoop: the tt-support-tools checkout.\n${entry}\n`,
+    );
+  }
+  const shown = relative(ctx.root, file);
+  return shown.startsWith("..") ? file : shown;
 }
 
 async function dockerCheck(ctx: Ctx): Promise<boolean> {
@@ -411,12 +440,15 @@ export async function doctorChecks(
   // tt-support-tools in the project's tt/ directory (guide, step 2).
   const ttTool = join(root, "tt", "tt_tool.py");
   const ttOk = exists(ttTool);
+  // The templates' .gitignore does not list tt/, so git would show the clone as untracked. TapeLoop
+  // leaves the template's file alone and adds tt/ to the repository's own exclude file instead.
+  const excluded = ttOk ? await excludeTt(ctx) : undefined;
   add(ctx, {
     id: "tt-support-tools",
     name: "tt-support-tools",
     status: ttOk ? "ok" : "fail",
     detail: ttOk
-      ? "tt/tt_tool.py is present"
+      ? `tt/tt_tool.py is present${excluded ? `; tt/ is in ${excluded}, so git does not list it` : ""}`
       : "tt/ has no tt_tool.py. The guide clones tt-support-tools' main branch into the project's tt/ directory.",
     ...(ttOk
       ? {}
@@ -726,6 +758,20 @@ export async function doctorChecks(
           },
         }),
   });
+
+  // Analog testbenches include the models through .tapeloop/pdk/<pdk>: recreate it when missing,
+  // as after a fresh clone (eda/analog.ts, linkPdk).
+  if (!digital && pdkOk) {
+    const link = linkPdk(root, te.pdkRoot, pin.pdk);
+    add(ctx, {
+      id: "pdk-link",
+      name: "PDK link for testbenches",
+      status: link ? "ok" : "warn",
+      detail: link
+        ? `${link} points at ${join(te.pdkRoot, pin.pdk)}; testbenches include the models through it`
+        : `.tapeloop/pdk/${pin.pdk} is not TapeLoop's link, so testbenches cannot include the models through it. Move it aside and run doctor again.`,
+    });
+  }
 
   if (digital && pin.librelane) {
     const image = librelaneImage(pin.librelane);

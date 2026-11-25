@@ -1,10 +1,10 @@
-// Installs a packed tapeloop tarball in a clean container that has only Node (node:<version>-slim:
+// Installs tapeloop (a packed tarball, or a published version such as tapeloop@0.1.0) in a clean container that has only Node (node:<version>-slim:
 // no git, Python, Docker or gh) and runs scripts/verify-install.ts there, twice:
 //   1. bare: --version, doctor and the TUI; `tapeloop new` must refuse with guidance, not a stack trace
 //   2. after `apt-get install git`: the full check, including `tapeloop new` for a local project
 // Needs Docker on this machine and the network (npm and GitHub, from inside the container).
 //
-// Usage: node scripts/verify-clean-container.ts <tapeloop-x.y.z.tgz> [--node 22.19.0]
+// Usage: node scripts/verify-clean-container.ts <tapeloop-x.y.z.tgz | tapeloop@x.y.z> [--node 22.19.0]
 
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -14,14 +14,19 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const tarball = args.find((a) => a.endsWith(".tgz"));
-if (!tarball) {
+const spec = args.find((a) => /^tapeloop@\d+\.\d+\.\d+/.test(a));
+if (!tarball && !spec) {
   process.stderr.write(
-    "usage: node scripts/verify-clean-container.ts <tapeloop-x.y.z.tgz> [--node 22.19.0]\n",
+    "usage: node scripts/verify-clean-container.ts <tapeloop-x.y.z.tgz | tapeloop@x.y.z> [--node 22.19.0]\n",
   );
   process.exit(2);
 }
 const nodeVersion = args.includes("--node") ? args[args.indexOf("--node") + 1] : "22.19.0";
-const version = /tapeloop-(\d+\.\d+\.\d+.*)\.tgz$/.exec(basename(tarball))?.[1] ?? "";
+const version = tarball
+  ? (/tapeloop-(\d+\.\d+\.\d+.*)\.tgz$/.exec(basename(tarball))?.[1] ?? "")
+  : (spec?.slice("tapeloop@".length) ?? "");
+// What `npm install -g` is given inside the container: the mounted tarball, or the registry spec.
+const installArg = tarball ? "/in/tapeloop.tgz" : (spec as string);
 // The PTY harness's library, at the version the repository's tests use.
 const ptyVersion = (
   JSON.parse(
@@ -36,7 +41,7 @@ const ptyVersion = (
 // directory by default, so a mount from /var/folders would arrive empty.
 mkdirSync(join(ROOT, ".release"), { recursive: true });
 const ctx = mkdtempSync(join(ROOT, ".release", "container-"));
-copyFileSync(resolve(tarball), join(ctx, "tapeloop.tgz"));
+if (tarball) copyFileSync(resolve(tarball), join(ctx, "tapeloop.tgz"));
 copyFileSync(join(ROOT, "scripts/verify-install.ts"), join(ctx, "verify-install.ts"));
 copyFileSync(join(ROOT, "packages/cli/test/fixtures/faux-model.ts"), join(ctx, "faux-model.ts"));
 
@@ -44,22 +49,26 @@ const script = `
 set -u -o pipefail
 echo "--- machine: node $(node --version), npm $(npm --version)"
 for t in git python3 docker gh; do command -v $t >/dev/null && echo "has $t" || echo "no $t"; done
-npm install -g --ignore-scripts /in/tapeloop.tgz 2>&1 | tail -2 || exit 1
+npm install -g --ignore-scripts ${installArg} 2>&1 | tail -2 || exit 1
 mkdir -p /pty && cd /pty && npm init -y >/dev/null && npm install --silent @lydell/node-pty@${ptyVersion} 2>&1 | tail -2
 cd /
 echo; echo "######## 1. bare: no git, Python, Docker or gh"
 node /in/verify-install.ts --bin "$(command -v tapeloop)" --pty /pty --expect-version ${version} --skip-new; bare=$?
 mkdir -p /tmp/nogit && cd /tmp/nogit
-echo; echo "=== tapeloop new without git (must refuse with guidance)"
-tapeloop new demo --template sky --title "Demo" --author "Release check" --description "A check" \\
-  --top-module tt_um_release_check --pins "ui[0]=a" --tiles 1x1; echo "exit $?"
+echo; echo "=== tapeloop new without git (must refuse with guidance, not a stack trace)"
+out=$(tapeloop new demo --template sky --title "Demo" --author "Release check" --description "A check" \\
+  --top-module tt_um_release_check --pins "ui[0]=a" --tiles 1x1 2>&1); code=$?
+echo "$out"; echo "exit $code"
+nogit=1
+if [ $code -ne 0 ] && echo "$out" | grep -q "git is not installed" && ! echo "$out" | grep -qE '^[[:space:]]+at '; then nogit=0; fi
+echo "$([ $nogit -eq 0 ] && echo PASS || echo FAIL) tapeloop new without git"
 cd /
 echo; echo "######## 2. with git"
 apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null 2>&1 || exit 1
 git --version
 node /in/verify-install.ts --bin "$(command -v tapeloop)" --pty /pty --expect-version ${version} --faux /in/faux-model.ts; full=$?
-echo; echo "bare=$bare full=$full"
-[ $bare -eq 0 ] && [ $full -eq 0 ]
+echo; echo "bare=$bare nogit=$nogit full=$full"
+[ $bare -eq 0 ] && [ $nogit -eq 0 ] && [ $full -eq 0 ]
 `;
 
 const r = spawnSync(

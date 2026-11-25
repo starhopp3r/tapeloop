@@ -90,7 +90,7 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 | Command | Extension | What it does |
 |---|---|---|
 | `/new-project` | core | Create a Tiny Tapeout project from a template |
-| `/tapeloop` | core | Show the loaded TapeLoop pack version |
+| `/tapeloop` | core | Show the TapeLoop pack version, its loaded extensions and skill count (skills: list the skills) |
 | `/dash` | ui | Open the TapeLoop dashboard: utilisation, timing, DRC, tests, CI and each stage's evidence |
 | `/pins` | ui | Plan the project's pins: label them in a table that writes back to info.yaml |
 | `/doctor` | eda | Check the chip tool environment for this project and offer fixes (--check-pins: compare pins with upstream) |

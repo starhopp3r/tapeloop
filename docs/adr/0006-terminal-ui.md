@@ -70,3 +70,25 @@ What changed:
 - **Nothing in the UI animates** except Pi's working indicator and a running tool's streamed progress. The footer shows when a running stage started ("running since 14:02") instead of a clock that ticks every second.
 
 The Decision above describes the wafer as it was; this amendment supersedes those parts (the banner, the gaps between dies, the wafer's colour handling and its movement). The rest stands.
+
+### 2026-11-25: Pi's startup listing is hidden by default
+
+Decided by the project owner (first UI-polish change).
+
+At startup Pi printed its resource listing under the banner: `[Context]`, `[Skills]` with every skill's name, `[Prompts]` and `[Extensions]`. It read as debug output, was not part of the approved look, and at 60 columns in fullscreen mode it pushed the banner out of view before it was drawn.
+
+Facts, from Pi 1.6.0 (`docs/settings.md`, `dist/modes/interactive/interactive-mode.js`, `dist/core/settings-manager.js`):
+
+1. `quietStartup` is `false` (default), `true` or `"header"`. `true` also hides the header, which carries TapeLoop's banner. `"header"` keeps the header and hides only the model scope line and the listing (`shouldShowStartupDetails`).
+2. When the listing is hidden, `showLoadedResources` still shows problems (`showDiagnosticsWhenQuiet`): `[Skill warnings]`, `[Prompt conflicts]`, `[Extension issues]` (load errors, warnings, command and shortcut conflicts) and `[Theme conflicts]`, at startup and after `/reload`. A context file Pi cannot read is reported on stderr whatever the setting. `--verbose` shows the listing whatever the setting.
+3. Pi has no command-line flag for `quietStartup`, and extensions can read settings but not change them. `SettingsManager` is exported, and every reader goes through `getQuietStartup()`.
+4. Extensions get the commands (`pi.getCommands()`, skills included as `skill:<name>`) and tools (`pi.getAllTools()`) with their source paths, but no list of loaded extensions.
+
+Decision:
+
+- **`"header"` is TapeLoop's default**, applied like the default theme: in effect only when the user has not chosen, and never written. The launcher wraps `SettingsManager.prototype.getQuietStartup` in memory (`defaultQuietStartup` in `packages/cli/src/launch.ts`): when neither the user's Pi settings (`~/.tapeloop/agent/settings.json`) nor the project's set `quietStartup`, it returns `"header"`; otherwise Pi's own reading. A choice made in `/settings` is written by Pi and wins from then on.
+- **`ui.startupListing: true`** in `~/.tapeloop/tapeloop.json` turns the default off, so Pi's listing returns, for debugging. `tapeloop --verbose` also shows it for one run.
+- **`/tapeloop`** prints the pack version, the extensions that registered a command or tool (by fact 4, an extension that registers neither, such as a provider-only one, is not listed; all six of the pack's are), and the number of skills; `/tapeloop skills` adds their names.
+- **Tests:** the pi-upgrade-gate suite checks that the listing is hidden by default with no setting written, returns with `quietStartup: false` and with `ui.startupListing`, and that a broken skill's warning still shows. The check that the pack's extensions loaded moved from the listing to `/tapeloop` (TUI, print and RPC modes).
+
+Consequences: the launcher depends on one more Pi internal, the name and use of `getQuietStartup`; the gate tests above fail if a Pi bump changes it. The banner, project card and command hints are unchanged.

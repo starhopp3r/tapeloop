@@ -9,8 +9,14 @@
 //   kind: "guard" (TapeLoop guard dialog; match is tested against the body, e.g. "\\[git-commit\\]")
 //         "setup" (a chip tool's setup confirmation; match against title + body)
 //         "confirm" (any other confirm; match against title + body)
-import { spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+//   answer: "decline" makes an expected dialog one the hobbyist refuses (reported as expected).
+// A step may also have:
+//   promptFile: a file sent the way Pi embeds `tapeloop @<file>` (`prompt`, if any, follows it);
+//   afterTool: { tool, seconds, action: "abort" | "kill" | "shell", command } acts that many
+//     seconds after the named tool starts: abort the run (Esc), SIGKILL TapeLoop (the run ends
+//     there), or run a shell command (e.g. stop the Docker daemon).
+import { execSync, spawn } from "node:child_process";
+import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +55,8 @@ const child = spawn(
   },
 );
 child.stderr.on("data", (d) => appendFileSync(`${base}.stderr.log`, d));
+// After a planned kill, later writes must not crash the driver.
+child.stdin.on("error", () => {});
 
 let buf = "";
 const waiters = new Map();
@@ -74,8 +82,12 @@ child.stdout.on("data", (d) => {
     onEvent(rec);
   }
 });
-child.on("exit", (code) => {
-  out(`\n_TapeLoop exited with code ${code}._`);
+let exited = false;
+let onExit = () => {};
+child.on("exit", (code, signal) => {
+  exited = true;
+  out(`\n_TapeLoop exited with code ${code}${signal ? ` (${signal})` : ""}._`);
+  onExit();
 });
 
 let seq = 0;
@@ -89,7 +101,11 @@ function reply(id, body) {
 }
 
 async function stats() {
-  const r = await send({ type: "get_session_stats" });
+  if (exited) return {};
+  const r = await Promise.race([
+    send({ type: "get_session_stats" }),
+    new Promise((res) => setTimeout(() => res({}), 10_000)),
+  ]);
   return r.data ?? {};
 }
 
@@ -115,7 +131,9 @@ async function step(s) {
   const seen = { questions: [], dialogs: [], unexpected: [], turns: 0, tools: [] };
   const expected = (s.expect ?? []).map((e) => ({ ...e, hits: 0, re: new RegExp(e.match, "s") }));
   const started = Date.now();
+  let actedAfterTool = false;
   const done = new Promise((resolve) => {
+    onExit = () => resolve({ exited: true });
     onEvent = (rec) => {
       switch (rec.type) {
         case "turn_start":
@@ -132,6 +150,26 @@ async function step(s) {
           break;
         case "tool_execution_start":
           seen.tools.push(rec.toolName);
+          if (s.afterTool && !actedAfterTool && rec.toolName === s.afterTool.tool) {
+            actedAfterTool = true;
+            const a = s.afterTool;
+            setTimeout(() => {
+              out(
+                `_Driver: ${a.seconds}s after ${a.tool} started: ${a.action}${a.command ? ` \`${a.command}\`` : ""}._\n`,
+              );
+              if (a.action === "abort") send({ type: "abort" });
+              else if (a.action === "kill") child.kill("SIGKILL");
+              else if (a.action === "shell") {
+                try {
+                  out(
+                    `\`\`\`\n${execSync(a.command, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })}\n\`\`\`\n`,
+                  );
+                } catch (e) {
+                  out(`_Driver: the command failed: ${e.message}_\n`);
+                }
+              }
+            }, a.seconds * 1000);
+          }
           out(`**Tool call:** \`${rec.toolName}\` ${clip(JSON.stringify(rec.args ?? {}), 1500)}\n`);
           break;
         case "tool_execution_end": {
@@ -159,7 +197,12 @@ async function step(s) {
     if (rec.type === "agent_start") agentStarted = true;
     prevOnEvent(rec);
   };
-  const resp = await send({ type: "prompt", message: s.prompt });
+  let message = s.prompt ?? "";
+  if (s.promptFile) {
+    const abs = realpathSync(join(run.project, s.promptFile));
+    message = `<file name="${abs}">\n${readFileSync(abs, "utf8")}\n</file>\n${message}`;
+  }
+  const resp = await send({ type: "prompt", message });
   if (resp.success === false) out(`_Prompt failed: ${resp.error}_\n`);
   // A command (such as a skill's short command) is "handled" but may start a run itself.
   if (resp.data?.disposition === "handled") {
@@ -195,7 +238,7 @@ async function step(s) {
   };
   appendFileSync(metricsFile, `${JSON.stringify(m)}\n`);
   out(
-    `\n**Driver summary:** ${m.questions} question call(s), ${m.dialogs} dialog(s) allowed, ${m.unexpected.length} unexpected (declined), missing expected: ${missing.join(", ") || "none"}; ${m.turns} turns, $${m.cost}, ${m.seconds}s.\n`,
+    `\n**Driver summary:** ${m.questions} question call(s), ${m.dialogs} expected dialog(s), ${m.unexpected.length} unexpected (declined), missing expected: ${missing.join(", ") || "none"}; ${m.turns} turns, $${m.cost}, ${m.seconds}s.\n`,
   );
   report.push(m);
 }
@@ -228,7 +271,15 @@ function handleUi(rec, seen, expected) {
   const match = expected.find((e) => e.kind === kind && e.re.test(body));
   if (match) {
     match.hits++;
-    seen.dialogs.push({ kind, id: match.id, title });
+    seen.dialogs.push({ kind, id: match.id, title, answer: match.answer ?? "allow" });
+    if (match.answer === "decline") {
+      out(
+        `**Dialog (${kind}, expected: ${match.id}) → declined, as planned:**\n\n\`\`\`\n${clip(body, 3000)}\n\`\`\`\n`,
+      );
+      if (method === "select") reply(id, { value: "Block" });
+      else reply(id, { confirmed: false });
+      return;
+    }
     out(
       `**Dialog (${kind}, expected: ${match.id}) → allowed:**\n\n\`\`\`\n${clip(body, 3000)}\n\`\`\`\n`,
     );
@@ -245,6 +296,10 @@ function handleUi(rec, seen, expected) {
 
 let spent = 0;
 for (const s of run.steps) {
+  if (exited) {
+    out(`\n**Driver: TapeLoop has exited; step "${s.label}" not run.**\n`);
+    break;
+  }
   await step(s);
   spent += report.at(-1)?.cost ?? 0;
   if (spentBefore + spent > BUDGET)

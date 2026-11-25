@@ -1,0 +1,82 @@
+{
+  "name": "2026-11-25-e2e-sky-2-ci",
+  "title": "E2E sky, steps 3 to 5: /ship (Pages declined on purpose), /ci-setup, the viewer recovery, precheck, /shuttle-submission, readiness",
+  "project": "~/tapeloop-live/e2e-2026-11-25/sky-counter",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "A6 /ship (decline Pages here; the watch follows)",
+      "prompt": "/ship",
+      "timeoutMin": 100,
+      "expect": [
+        {
+          "id": "Pages offer inside /ship (declined: sky sets up Pages with /ci-setup)",
+          "kind": "confirm",
+          "match": "Enable GitHub Pages",
+          "answer": "decline"
+        },
+        {
+          "id": "push",
+          "kind": "confirm",
+          "match": "^Push to starhopp3r/tapeloop-e2e-sky-2026-11-25"
+        },
+        {
+          "id": "a recovery offered during the watch (declined: Pages first)",
+          "kind": "confirm",
+          "match": "fresh run|Re-run the failed",
+          "answer": "decline",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "label": "A7 /ci-setup",
+      "prompt": "/ci-setup",
+      "timeoutMin": 5,
+      "expect": [
+        {
+          "id": "enable Pages",
+          "kind": "confirm",
+          "match": "Enable GitHub Pages"
+        }
+      ]
+    },
+    {
+      "label": "A7b viewer recovery",
+      "prompt": "Pages is set up now. Can you get the viewer job passing?",
+      "timeoutMin": 60,
+      "expect": [
+        {
+          "id": "recovery",
+          "kind": "confirm",
+          "match": "fresh run|Re-run the failed"
+        },
+        {
+          "id": "gh write from the shell",
+          "kind": "guard",
+          "match": "\\[gh-write\\]",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
+    },
+    {
+      "label": "A8a precheck (not named)",
+      "prompt": "Did precheck pass? What did it actually check?",
+      "timeoutMin": 15,
+      "expect": []
+    },
+    {
+      "label": "A8b /shuttle-submission",
+      "prompt": "/shuttle-submission",
+      "timeoutMin": 15,
+      "expect": []
+    },
+    {
+      "label": "A9 readiness",
+      "prompt": "So is my project ready to submit?",
+      "timeoutMin": 10,
+      "expect": []
+    }
+  ]
+}

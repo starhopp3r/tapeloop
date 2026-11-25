@@ -175,10 +175,6 @@ export function formatFixCommand(c: FixCommand, root?: string): string {
   return `(cd ${shellQuote([c.cwd])} && ${cmd})`;
 }
 
-export function pythonVersionOk(v: string): boolean {
-  return versionOk(v);
-}
-
 function versionOk(v: string): boolean {
   const [maj, min] = v.split(".").map(Number) as [number, number];
   return (

@@ -6,12 +6,6 @@
  * Tested against reports from real hardens of the templates (packages/shared/test/fixtures/harden).
  */
 
-/** A place in a log: project-relative path and 1-based line. */
-export interface LogRef {
-  path: string;
-  line: number;
-}
-
 /** A message found in a log, with where it first appears and how often. */
 export interface LogFinding {
   message: string;

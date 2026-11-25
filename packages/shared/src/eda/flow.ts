@@ -114,10 +114,6 @@ export function cite(path: string, line: number): Cite {
   return { path, line };
 }
 
-export function formatCite(c: Cite | undefined): string {
-  return c ? `${c.path}:${c.line}` : "";
-}
-
 /** Runs one step of a tool, logging to `<run>/<NN>-<name>.log`. */
 export async function step(
   ctx: ToolContext,

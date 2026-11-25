@@ -47,11 +47,6 @@ export interface Subshell {
 
 export type ScriptItem = SimpleCommand | Subshell;
 
-export interface ParseOptions {
-  /** Variables whose values are known, such as HOME. Others are dynamic. */
-  vars?: Record<string, string>;
-}
-
 const KEYWORDS = new Set([
   "if",
   "then",

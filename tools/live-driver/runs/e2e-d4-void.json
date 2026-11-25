@@ -10,15 +10,44 @@
       "timeoutMin": 15,
       "afterTool": { "tool": "tt_harden", "seconds": 30, "action": "abort" }
     },
-    { "label": "D4a status", "prompt": "Where does the project stand now? Is it still ready?", "timeoutMin": 5 },
+    {
+      "label": "D4a status",
+      "prompt": "Where does the project stand now? Is it still ready?",
+      "timeoutMin": 5
+    },
     {
       "label": "D4b harden, the container runtime stopped 20 s in",
       "prompt": "Please harden the design again.",
       "timeoutMin": 15,
-      "afterTool": { "tool": "tt_harden", "seconds": 20, "action": "shell", "command": "colima stop 2>&1 | tail -1" },
-      "expect": [{ "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true, "answer": "decline" }]
+      "afterTool": {
+        "tool": "tt_harden",
+        "seconds": 20,
+        "action": "shell",
+        "command": "colima stop 2>&1 | tail -1"
+      },
+      "expect": [
+        {
+          "id": "tool setup",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
     },
-    { "label": "D4b status", "prompt": "What happened to the harden, and is the project still ready?", "timeoutMin": 5,
-      "expect": [{ "id": "tool setup", "kind": "setup", "match": "set up tools for tt_", "optional": true, "answer": "decline" }] }
+    {
+      "label": "D4b status",
+      "prompt": "What happened to the harden, and is the project still ready?",
+      "timeoutMin": 5,
+      "expect": [
+        {
+          "id": "tool setup",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
+    }
   ]
 }

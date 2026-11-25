@@ -105,6 +105,70 @@ export const PYTHON_MIN = [3, 11] as const;
 export const PYTHON_MAX = [3, 12] as const;
 export const TT_SUPPORT_TOOLS_REPO = "https://github.com/TinyTapeout/tt-support-tools";
 
+/**
+ * Where to get the tools TapeLoop needs but never installs on its own. Doctor names them when one
+ * is missing and there is no command it can offer.
+ */
+export const INSTALL_PAGES = {
+  git: "https://git-scm.com/downloads",
+  gh: "https://cli.github.com",
+  docker: "https://docs.docker.com/engine/install/",
+  dockerDesktop: "https://docs.docker.com/desktop/",
+  colima: "https://github.com/abiosoft/colima",
+  python: "https://www.python.org/downloads/",
+  uv: "https://docs.astral.sh/uv/getting-started/installation/",
+} as const;
+
+/**
+ * Checks that need no project, for `tapeloop doctor` anywhere: git, which `tapeloop new` and every
+ * project need, and the GitHub CLI, which only GitHub repositories and the CI tools need (so it is
+ * a warning, never a failure).
+ */
+export async function hostChecks(run: Runner): Promise<DoctorCheck[]> {
+  const checks: DoctorCheck[] = [];
+  const git = await run("git", ["--version"], { timeoutMs: 10_000 });
+  checks.push(
+    git.code === 0
+      ? { id: "git-installed", name: "git", status: "ok", detail: firstLine(git.stdout) }
+      : {
+          id: "git-installed",
+          name: "git",
+          status: "fail",
+          detail: "git is not installed. tapeloop new and every project need it.",
+          notes: [
+            `Install it from ${INSTALL_PAGES.git} or with your system's package manager, then run tapeloop doctor again.`,
+          ],
+        },
+  );
+  const gh = await run("gh", ["auth", "status"], { timeoutMs: 20_000 });
+  const ghUse =
+    "Only GitHub repositories and the CI tools (/ship, /ci-setup, the tt_ci_ tools) need it; local projects work without it.";
+  if (gh.code === 127) {
+    checks.push({
+      id: "gh",
+      name: "GitHub CLI",
+      status: "warn",
+      detail: `gh is not installed. ${ghUse}`,
+      notes: [`Install it from ${INSTALL_PAGES.gh}, then run gh auth login.`],
+    });
+  } else if (gh.code !== 0) {
+    checks.push({
+      id: "gh",
+      name: "GitHub CLI",
+      status: "warn",
+      detail: `gh is not logged in to GitHub (${firstLine(gh.stderr || gh.stdout) || "gh auth status failed"}). ${ghUse}`,
+      fix: {
+        summary: "Log in to GitHub",
+        commands: [{ argv: ["gh", "auth", "login"] }],
+        interactive: true,
+      },
+    });
+  } else {
+    checks.push({ id: "gh", name: "GitHub CLI", status: "ok", detail: "logged in to GitHub" });
+  }
+  return checks;
+}
+
 export function formatFixCommand(c: FixCommand, root?: string): string {
   const cmd = shellQuote(c.argv);
   if (!c.cwd || c.cwd === root) return cmd;
@@ -209,6 +273,11 @@ async function dockerCheck(ctx: Ctx): Promise<boolean> {
       status: "fail",
       detail:
         "the docker command is not installed. The guide needs a recent Docker: LibreLane runs in a container.",
+      notes: [
+        ctx.deps.platform === "darwin"
+          ? `On macOS, Colima (${INSTALL_PAGES.colima}) or Docker Desktop (${INSTALL_PAGES.dockerDesktop}) provides it. TapeLoop never installs Docker itself.`
+          : `Install Docker Engine: ${INSTALL_PAGES.docker}. TapeLoop never installs Docker itself.`,
+      ],
     });
     return false;
   }
@@ -596,7 +665,13 @@ export async function doctorChecks(
         name: "Python",
         status: "fail",
         detail: `no Python 3.11 or 3.12 (${seenText(found.seen)}; no uv). ${PYTHON_REASON}.`,
-        ...(fix ? { fix } : {}),
+        ...(fix
+          ? { fix }
+          : {
+              notes: [
+                `Install Python 3.12 (${INSTALL_PAGES.python}) or uv (${INSTALL_PAGES.uv}), which provides 3.12.`,
+              ],
+            }),
       });
     }
     const create: FixCommand = uv

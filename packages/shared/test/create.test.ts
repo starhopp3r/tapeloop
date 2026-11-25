@@ -369,3 +369,20 @@ describe("createProject, GitHub", { timeout: 30_000 }, () => {
     expect(entries(work)).toEqual([]);
   });
 });
+
+describe("createProject without git", () => {
+  it("refuses before fetching, says git is missing, and does not blame the network", async () => {
+    const calls: string[] = [];
+    const run: Runner = async (command, args) => {
+      calls.push([command, ...args].join(" "));
+      return { code: 127, stdout: "", stderr: `${command}: command not found` };
+    };
+    const err = await createProject(request(), { run }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ProjectError);
+    expect(String((err as Error).message)).toContain("git is not installed");
+    expect(String((err as Error).message)).toContain("https://git-scm.com/downloads");
+    expect(String((err as Error).message)).not.toContain("network");
+    expect(calls).toEqual(["git --version"]);
+    expect(existsSync(join(work, "adder"))).toBe(false);
+  });
+});

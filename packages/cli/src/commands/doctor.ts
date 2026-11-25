@@ -10,6 +10,7 @@ import {
   formatDoctor,
   formatFixCommand,
   formatPinFindings,
+  hostChecks,
   loadPins,
   loadTemplates,
   type Runner,
@@ -73,10 +74,12 @@ export interface DoctorIO {
 
 export const DOCTOR_USAGE = `Usage: tapeloop doctor [--check-pins]
 
-Checks Node, Pi and, inside a Tiny Tapeout project, the chip tools the project needs: Docker,
-Python, the TapeLoop-managed Python environment, tt-support-tools in tt/, LibreLane at the pinned
-version, the PDK, and the tools for tests. In a terminal it offers to fix each failed item and
-shows the exact commands before running them.
+Checks Node, Pi, git and the GitHub CLI (only GitHub repositories and the CI tools need it) and,
+inside a Tiny Tapeout project, the chip tools the project needs: Docker, Python, the
+TapeLoop-managed Python environment, tt-support-tools in tt/, LibreLane at the pinned version, the
+PDK, and the tools for tests. In a terminal it offers to fix each failed item and shows the exact
+commands before running them. It never installs Docker, Python, git or gh itself: it says where to
+get them.
 
   --check-pins   Compare data/versions.json with the local hardening guide and the tt-gds-action
                  defaults it points to, and warn where upstream has moved. Needs the network.`;
@@ -137,7 +140,9 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   }
   const core = doctorChecks();
   for (const c of core) out(`${c.ok ? "ok  " : "FAIL"} ${c.name}: ${c.detail}`);
-  let failed = !core.every((c) => c.ok);
+  const host = await hostChecks(run);
+  for (const line of formatDoctor(host)) out(line);
+  let failed = !core.every((c) => c.ok) || host.some((c) => c.status === "fail");
 
   const identity = detectProject(io.cwd, loadTemplates());
   if (!identity.template) {

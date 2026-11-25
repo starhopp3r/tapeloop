@@ -13,6 +13,8 @@ import {
   excludeTt,
   formatDoctor,
   formatPinFindings,
+  hostChecks,
+  INSTALL_PAGES,
   keepReports,
   loadPins,
   loadTemplates,
@@ -913,5 +915,78 @@ runs:
     expect(formatPinFindings(findings)[0]).toMatch(
       /Could not read https:\/\/tinytapeout\.com\/guides\/local-hardening\/: offline/,
     );
+  });
+});
+
+describe("doctor on a machine with nothing but Node", () => {
+  // The release check of 2026-11-25 in node:22.19.0-slim: no git, Python, Docker or gh. Every
+  // missing tool must say where to get it, since doctor never installs these itself.
+  const home = join(tmp.path, "home-bare");
+  const root = join(home, "proj");
+  beforeAll(() => {
+    mkdirSync(join(root, "test"), { recursive: true });
+    writeFileSync(join(root, "test", "requirements.txt"), "cocotb==2.1.0\n");
+  });
+
+  it("names where to get Docker and Python on Linux", async () => {
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run: fakeRunner({}),
+      home,
+      platform: "linux",
+      env: {},
+      exists: () => false,
+    });
+    const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
+    expect(byId.docker?.status).toBe("fail");
+    expect(byId.docker?.notes).toEqual([
+      `Install Docker Engine: ${INSTALL_PAGES.docker}. TapeLoop never installs Docker itself.`,
+    ]);
+    expect(byId.python?.status).toBe("fail");
+    expect(byId.python?.notes?.[0]).toContain(INSTALL_PAGES.uv);
+    expect(formatDoctor(checks).join("\n")).toContain(INSTALL_PAGES.python);
+  });
+
+  it("names Colima and Docker Desktop on macOS", async () => {
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run: fakeRunner({}),
+      home,
+      platform: "darwin",
+      env: {},
+      exists: () => false,
+    });
+    const docker = checks.find((c) => c.id === "docker");
+    expect(docker?.notes?.[0]).toContain(INSTALL_PAGES.colima);
+    expect(docker?.notes?.[0]).toContain(INSTALL_PAGES.dockerDesktop);
+  });
+
+  it("host checks: git missing fails with where to get it; gh missing only warns", async () => {
+    const checks = await hostChecks(fakeRunner({}));
+    expect(checks.map((c) => [c.id, c.status])).toEqual([
+      ["git-installed", "fail"],
+      ["gh", "warn"],
+    ]);
+    expect(checks[0]?.notes?.[0]).toContain(INSTALL_PAGES.git);
+    expect(checks[1]?.detail).toContain("local projects work without it");
+    expect(checks[1]?.notes?.[0]).toContain(INSTALL_PAGES.gh);
+  });
+
+  it("host checks: gh installed but logged out offers gh auth login", async () => {
+    const checks = await hostChecks(
+      fakeRunner({
+        "git --version": { stdout: "git version 2.39.5\n" },
+        "gh auth status": { code: 1, stderr: "You are not logged into any GitHub hosts.\n" },
+      }),
+    );
+    expect(checks[0]).toMatchObject({ status: "ok", detail: "git version 2.39.5" });
+    expect(checks[1]?.status).toBe("warn");
+    expect(checks[1]?.detail).toContain("You are not logged into any GitHub hosts.");
+    expect(checks[1]?.fix?.commands).toEqual([{ argv: ["gh", "auth", "login"] }]);
+  });
+
+  it("host checks: all present", async () => {
+    const checks = await hostChecks(
+      fakeRunner({ "git --version": { stdout: "git version 2.50.1\n" }, "gh auth status": {} }),
+    );
+    expect(checks.map((c) => c.status)).toEqual(["ok", "ok"]);
   });
 });

@@ -269,6 +269,13 @@ export async function createProject(
   const problems = requestProblems({ ...req, targetDir });
   if (problems.length > 0) throw new ProjectError(problems.join(" "));
 
+  // Without git, every later step fails, and the upstream check would blame the network.
+  const gitVersion = await run("git", ["--version"]);
+  if (gitVersion.code !== 0) {
+    throw new ProjectError(
+      "git is not installed, and every project is a git repository. Install it from https://git-scm.com/downloads or with your system's package manager, then try again. tapeloop doctor checks everything TapeLoop needs.",
+    );
+  }
   const warnings: string[] = [];
   if (req.github) await checkGh(run);
   log(`Checking ${template.githubRepo} upstream`);

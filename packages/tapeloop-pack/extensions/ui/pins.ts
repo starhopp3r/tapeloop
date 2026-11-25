@@ -155,8 +155,6 @@ export function renderPins(
   return finish(card(ink, w, "Pin planner · info.yaml", "", shown), ink);
 }
 
-export type PinKey = "up" | "down" | "left" | "right" | "enter" | "escape" | "backspace" | "delete";
-
 /** Handles a key; returns "save", "close" or nothing. */
 export function pinInput(
   plan: PinPlan,

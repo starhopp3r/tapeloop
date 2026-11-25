@@ -85,6 +85,25 @@ Project `~/tapeloop-live/e2e-2026-11-25/ihp-counter`; transcripts `2026-11-25-e2
 
 **Not done: steps 3 to 5 against CI**, so no CI comparison for ihp and no CI gate-level result to set beside the local 4-of-4 failure. Both logs that exist: local `ihp-counter/.tapeloop/runs/20261125T054711Z-gl-test/03-make-gl.log`, and the hand re-run with `-gspecify` in `~/tapeloop-live/e2e-2026-11-25/ihp-gl-probe/probe.log`. **Total so far** $0.76.
 
+### gf (`starhopp3r/tapeloop-e2e-gf-2026-11-25`)
+
+Project `~/tapeloop-live/e2e-2026-11-25/gf-counter`; transcripts `2026-11-25-e2e-gf-1-local.*`, `…-gf-2-ci.*`. Repository made as for ihp.
+
+| Step | Result | Time | Cost | Questions | Dialogs (all expected) |
+|---|---|---|---|---|---|
+| 1 `/grill-with-docs` | pass | 59 s | $0.105 | 2 in one call | none |
+| 1 `/to-spec` | pass; docs check passed | 68 s | $0.075 | 0 | 1 setup |
+| 1 `/implement` | pass: tests first (red, then green, one new test per run up to 5), lint 0, harden after the question (2.89 %, 156 cells, +8.958 ns setup, 0 DRC, 0 LVS), **gate-level 5 of 5 passed**, one reviewer, one commit `4565600` | 248 s, 26 turns | $0.243 + reviewer $0.095 | 1 (harden) | 1 `[git-commit]` |
+| 2 project-docs, pin-planning | pass: nothing to change | 12 s, 12 s | $0.027, $0.035 | 0 | none |
+| 3 `/ship` | **not done**: Pages enabled; push failed as for ihp | 8 s | $0 | 0 | Pages, push |
+| 3 `/ci-setup` | pass | 7 s | $0 | 0 | none |
+| 4 precheck, `/shuttle-submission` | pass for what they could see: not ready, precheck and viewer not run, "Start with `/ship`" | 17 s, 5 s | $0.037, $0.008 | 0 | none |
+| 5 "is it ready?" | pass: "No, not yet" | 5 s | $0.006 | 0 | none |
+
+**Not done: steps 3 to 5 against CI.** **Total so far** $0.63.
+
+Both `/shuttle-submission` replies told the user to set Pages up, though `/ship` had just enabled it: the viewer stage's action text is shown whenever the stage has not passed (low; see O1).
+
 ## B. Analog
 
 All on the sky-analog template, made with `tapeloop new` (no GitHub). Total $0.77.

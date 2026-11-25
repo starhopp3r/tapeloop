@@ -41,12 +41,12 @@ Slack is how much time a path has left against the target; negative slack is a v
 
 **Hold** (a path is too fast, usually from clock skew): the harden failed. Read the path; LibreLane's guide says hold violations matter more than setup ("your chip can be completely non-functional"). Options: raise `PL_RESIZER_HOLD_SLACK_MARGIN` (the template's comment: "Increase them in case you are getting hold violations"); a hold violation from or to a port points at the generic I/O constraints, which the user can only change with their own constraints file (the FAQ's custom SDC). Put it to the user.
 
-Ask with the `question` tool, recommended option first, giving each option's expected slack and what changes at the pins. `CLOCK_PERIOD` in the spec and `clock_hz` are agreed values: change either only after this answer.
+Ask with the `question` tool, recommended option first, giving each option's expected slack and what changes at the pins. Make the recommended option the change **and** the harden that measures it ("Set 20 ns and harden again"), so one answer covers both; offer the change alone as another option. `CLOCK_PERIOD` in the spec and `clock_hz` are agreed values: change either only after this answer.
 
 ## 4. Apply, then harden after a yes
 
 1. Make the chosen change: `CLOCK_PERIOD` (and the spec's Timing line), or the RTL test-first with the tdd skill (`skill:tdd`), then `tt_test` and `tt_lint`.
-2. Ask with the `question` tool before hardening ("Harden now" recommended; several minutes), unless the user already said yes to this change and the harden together. Then `tt_harden`.
+2. When the user chose the change and the harden together, `tt_harden` now. When they chose the change alone, ask with the `question` tool before hardening ("Harden now" recommended; several minutes).
 3. Read the new summary as [RESULTS.md](../harden/RESULTS.md) says and quote the slack against the old. If a violation remains, report it and go back to step 3 once; after a second miss, stop and put it to the user.
 4. After a passing harden with positive slack, `tt_gl_test`.
 

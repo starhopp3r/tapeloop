@@ -37,13 +37,13 @@ One line per check, each with its outcome and the evidence: the tool, and the su
 
 `tt_analog_check`'s summary gives the checklist (`checklist`), taken from the analog spec page. Give every item, in order, each marked from [CHECKLIST.md](CHECKLIST.md) with whether CI's precheck also catches it, and say what the person does to confirm it. Some evidence exists for a few items: say where (the post-layout simulation's verdicts for the path limits, LVS for wiring) without ticking them for the person.
 
-Then ask with the `question` tool which items the person has confirmed, in one call ("All confirmed", "Some not yet", "Not looked yet"). Record nothing as confirmed unless the person says so.
+When a layout exists (`mag/<top_module>.mag` or the GDS), ask with the `question` tool which items the person has confirmed, in one call, with the cautious answer first: "Not all yet" (recommended), then "All confirmed". Record nothing as confirmed unless the person says so. With no layout there is nothing to confirm: give the checklist as what to check once it is drawn, and ask nothing.
 
 ## 5. What the review leaves
 
 **Light**: the two lists in the reply, and the person's answer in the spec's "Decisions and assumptions" ("checklist confirmed by the user, <date>") only when they confirm. **Full**: also a comment on the layout ticket if there is one; the guard asks before the `gh` write.
 
-When files are missing (no layout yet, on a fresh project), list one shows which checks could not run and why, list two still gives the whole checklist, and the next step is the person's: drawing the layout as the analog-flow skill's STEPS.md says.
+When files are missing (no layout yet, on a fresh project), list one shows which checks could not run and why, list two gives the whole checklist as what to check once the layout is drawn, and the next step is the person's: drawing the layout as the analog-flow skill's [STEPS.md](../analog-flow/STEPS.md) says.
 
 Stop and ask before changing any file; a layout fix is the person's work in Magic. Nothing is committed unless the user asks; the guard confirms the commit.
 

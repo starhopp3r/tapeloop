@@ -10,6 +10,8 @@ import {
   MAX_VISIBLE,
   selectComponent,
   selectDialog,
+  typedConfirmComponent,
+  typedConfirmDialog,
 } from "../extensions/ui/dialogs.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
 
@@ -181,5 +183,63 @@ describe("inputComponent", () => {
     c.handleInput("x");
     expect(c.value).toBe("x");
     expect(text(c.render(40))).toContain("Label");
+  });
+});
+
+describe("typed confirmation (making a repository public): one panel, not two dialogs", () => {
+  it("stays open with a note when the name does not match, and confirms when it does", () => {
+    let result: boolean | undefined | null = null;
+    const c = typedConfirmComponent(
+      "Make octocat/adder public?",
+      "Anyone can see the code.",
+      "octocat/adder",
+      theme,
+      keys,
+      (v) => {
+        result = v;
+      },
+      caps,
+    );
+    const shown = text(c.render(60));
+    expect(shown).toMatch(
+      /Make octocat\/adder public\?\nAnyone can see the code\.\n\nType octocat\/adder to confirm\./,
+    );
+    for (const ch of "octocat/add") c.handleInput(ch);
+    c.handleInput("enter");
+    expect(result).toBeNull();
+    expect(text(c.render(60))).toContain("That is not octocat/adder.");
+    for (const ch of "er") c.handleInput(ch);
+    expect(text(c.render(60))).not.toContain("That is not");
+    c.handleInput("enter");
+    expect(result).toBe(true);
+  });
+
+  it("answers declined on escape", async () => {
+    expect(await typedConfirmDialog(tuiCtx(["esc"]).ctx, "Make x public?", "m", "x")).toBe(
+      "declined",
+    );
+    expect(await typedConfirmDialog(tuiCtx(["x", "enter"]).ctx, "Make x public?", "m", "x")).toBe(
+      "confirmed",
+    );
+  });
+
+  it("keeps Pi's confirm, then its input, outside the TUI", async () => {
+    const asked: string[] = [];
+    const ctx = {
+      mode: "rpc",
+      ui: {
+        select: vi.fn(),
+        confirm: vi.fn(async (t: string) => {
+          asked.push(t);
+          return true;
+        }),
+        input: vi.fn(async (t: string) => {
+          asked.push(t);
+          return "y";
+        }),
+      },
+    };
+    expect(await typedConfirmDialog(ctx, "Make x public?", "m", "x")).toBe("mismatch");
+    expect(asked).toEqual(["Make x public?", "Type x to confirm"]);
   });
 });

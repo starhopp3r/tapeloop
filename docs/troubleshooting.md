@@ -12,6 +12,8 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"…is your home directory", "…the root of the file system" or "…inside ~/.tapeloop".** A project needs a directory of its own. Give a new one, such as `~/chip`.
 
+**The suggested top module has the wrong GitHub username, or none.** The form suggests `tt_um_<username>_<title>` from the first of: the account gh is logged in to, `github.user` in git's configuration, the owner of the current repository's GitHub remote, and a GitHub noreply address in git's `user.email`; the field's hint names the one it used. Edit the name in the field, or pass `--top-module`. To have another username suggested, log gh in to that account, or, without gh, run `git config --global github.user <username>`. When nothing answers within a few seconds the form suggests `tt_um_<title>` and says that adding your username keeps the name unique.
+
 **The session is still in the old directory after `/new-project`.** It stays where it was started. The success message ends with the command to open the new project: `cd /full/path && tapeloop`.
 
 **`tapeloop new` says "git is not installed".** Every project is a git repository. Install git from https://git-scm.com/downloads or your package manager. `tapeloop doctor` checks git anywhere, inside a project or not.

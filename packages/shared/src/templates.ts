@@ -174,6 +174,11 @@ export interface ProtectedRule {
   shell?: GuardAction;
   /** JSON files: only a change to one of these keys counts as a protected change. */
   keys?: string[];
+  /**
+   * With `keys`: names an earlier pinned commit of the template used for the same settings.
+   * Projects created from that commit still have them, so the guard protects them too.
+   */
+  formerKeys?: string[];
   /** A content check that decides whether a write with known content is a protected change. */
   check?: ProtectedCheck;
   /** Why, in a sentence or two, for the block or confirmation message. */
@@ -339,6 +344,12 @@ function parseProtected(value: unknown, where: string): ProtectedRule[] {
       reason: str(raw, "reason", w),
     };
     if (raw.keys !== undefined) rule.keys = strings(raw.keys, `${w}.keys`, PORT_NAME);
+    if (raw.formerKeys !== undefined) {
+      if (!rule.keys) throw new Error(`${w}.formerKeys needs keys`);
+      rule.formerKeys = strings(raw.formerKeys, `${w}.formerKeys`, PORT_NAME);
+      const both = rule.formerKeys.filter((k) => rule.keys?.includes(k));
+      if (both.length > 0) throw new Error(`${w}.formerKeys repeats keys: ${both.join(", ")}`);
+    }
     if (raw.check !== undefined) {
       const check = raw.check;
       if (typeof check !== "string" || !(PROTECTED_CHECKS as readonly string[]).includes(check)) {

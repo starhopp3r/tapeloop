@@ -33,12 +33,12 @@
     "project.v": {
       "kind": "template",
       "path": "src/project.v",
-      "checked": "2026-11-26"
+      "checked": "2026-11-27"
     },
     "info.yaml": {
       "kind": "template",
       "path": "info.yaml",
-      "checked": "2026-11-26"
+      "checked": "2026-11-27"
     },
     "tapeloop-pinout": {
       "kind": "tapeloop",

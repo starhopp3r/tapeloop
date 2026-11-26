@@ -206,7 +206,9 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
         const key = `${width}|${workStarted}`;
         if (cache?.key !== key) {
           const k = ink(theme, caps);
-          const lines = workStarted ? [compactHeader(view(), width, k)] : [];
+          // The project's line once work starts; none outside a project.
+          const head = workStarted ? compactHeader(view(), width, k) : undefined;
+          const lines = head === undefined ? [] : [head];
           lines.push(...renderRail(view(), width, k));
           cache = { key, lines };
         }

@@ -9,7 +9,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../shared/test/helpers.ts";
 import { ROUND } from "../extensions/ui/box.ts";
 import { BLOCK_GAP } from "../extensions/ui/panel.ts";
-import { FORM_ROWS, formHeight, projectFormComponent } from "../extensions/ui/project-form.ts";
+import {
+  ANSWERS_TITLE,
+  FORM_ROWS,
+  formHeight,
+  projectFormComponent,
+} from "../extensions/ui/project-form.ts";
 import { loadTheme, THEME_NAMES } from "../extensions/ui/themes.ts";
 import { boxProblems } from "./box-geometry.ts";
 import { panelProblems } from "./panel-geometry.ts";
@@ -107,6 +112,19 @@ describe("the form's panel", () => {
     }
   });
 
+  it("fits the whole box title in its top border, a line on each side, at every width", () => {
+    expect(ANSWERS_TITLE).toBe("Project configuration");
+    for (const width of [40, 44, 50, 60, 80, 100, 120]) {
+      const f = open();
+      for (let step = 0; step < 3; step++) {
+        const top = f.text(width).find((l) => l.includes("╭─ Project"));
+        expect(top, `${width}`).toMatch(/╭─ Project configuration ─+╮/);
+        f.c.handleInput("\r");
+        f.type("Adder");
+      }
+    }
+  });
+
   it("keeps its height on a short terminal too, at the most the overlay may take", () => {
     expect(formHeight(40)).toBe(FORM_ROWS);
     expect(formHeight(30)).toBe(27);
@@ -128,7 +146,9 @@ describe("the form's panel", () => {
     f.c.handleInput("\r");
     const t = f.text().join("\n");
     expect(t).toContain("New project · step 3 of 10");
-    expect(t).toMatch(/So far[\s\S]*Template\s+IHP, digital Verilog[\s\S]*Project title\s+Adder/);
+    expect(t).toMatch(
+      /Project configuration[\s\S]*Template\s+IHP, digital Verilog[\s\S]*Project title\s+Adder/,
+    );
     expect(t).toMatch(/Author\s*\n.*Your name, as info\.yaml/);
     expect(t).toContain("enter next · shift+tab back · esc cancel");
   });

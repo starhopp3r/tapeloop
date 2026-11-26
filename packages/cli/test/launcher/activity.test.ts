@@ -1,10 +1,11 @@
 // biome-ignore-all lint/suspicious/noControlCharactersInRegex: these tests match terminal escape sequences.
 // The agent's activity, folded, in a real terminal (ADR 0006, Amendments, 2026-11-26): a run of
-// tool calls between the agent's text is one dim line of counts; a click opens and closes that group
-// alone, the expand key opens none, /open-activity and /close-activity open and close them all, and
-// an open group stays open as the conversation goes on; a running harden keeps its progress until it
-// ends, a failed chip tool is flagged, a resumed session looks the same with every group closed,
-// "full" draws everything, and print mode is unchanged.
+// tool calls between the agent's text is one dim line of counts; a click on it opens that group
+// alone to one row per item, and a click on a row opens that item's output; the expand key opens
+// nothing; /open-activity (with "all", every item too) and /close-activity open and close them all;
+// states survive new messages; a running harden shows its progress in its row until it ends, a
+// failed chip tool is flagged, no row wraps, a resumed session looks the same with every group
+// closed, "full" draws everything, and print mode is unchanged.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -108,24 +109,25 @@ describe("the agent's activity, folded", () => {
       expect(text).not.toContain("$ echo hi");
       expect(text).not.toMatch(/▸ tt_status|▾ tt_status/);
 
-      // A click draws every block under the line, in order, with its output; again folds them.
+      // A click opens the group to one row per item, in order, with no output; again closes it.
       const screen = await rows(s);
-      click(
-        s,
-        screen.findIndex((r) => r.startsWith(" + ")),
-      );
+      const at = screen.findIndex((r) => r.startsWith(" + "));
+      click(s, at);
       await settle(1000);
-      const open = (await rows(s)).join("\n");
-      expect(open).toContain("echo hi");
-      expect(open).toContain("out.txt");
-      expect(open).toContain("notes.txt");
-      expect((open.match(/tt_status/g) ?? []).length).toBeGreaterThanOrEqual(4);
-      expect(summaries(open.split("\n"))).toEqual([
+      const open = await rows(s);
+      expect(summaries(open)).toEqual([
         " - 1 command, 1 edit, 1 read, 4 tools · click to collapse",
       ]);
-      // In order: the read, the command, the write, then the tools.
-      const order = ["notes.txt", "echo hi", "out.txt", "tt_status"].map((t) => open.indexOf(t));
-      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      expect(open.slice(at + 1, at + 8)).toEqual([
+        "   ▸ read  notes.txt",
+        "   ▸ $  echo hi",
+        "   ▸ write  out.txt · +1",
+        "   ▸ tt_status  0 of 0 passed",
+        "   ▸ tt_status  0 of 0 passed",
+        "   ▸ tt_status  0 of 0 passed",
+        "   ▸ tt_status  0 of 0 passed",
+      ]);
+      expect(open[at + 8]).toBe("");
       click(
         s,
         screen.findIndex((r) => r.startsWith(" + ")),
@@ -186,8 +188,10 @@ describe("the agent's activity, folded", () => {
       s.write("go\r");
       await s.waitForText("step 2 of 3", 20_000);
       const during = (await rows(s)).join("\n");
-      expect(during).toMatch(/tt_harden/);
-      expect(during).toMatch(/step 2 of 3/);
+      // Its group is open while it runs, its row marked running and open on its live progress.
+      expect(during).toMatch(/^ - 1 tool · click to collapse$/m);
+      expect(during).toMatch(/^ {3}▾ tt_fake_harden · running$/m);
+      expect(during).toMatch(/step 2\/3/);
       await s.waitForText("Here is the answer.", 30_000);
       await settle(1000);
       const after = chat(await rows(s));
@@ -234,45 +238,66 @@ describe("the agent's activity, folded", () => {
   });
 });
 
-/** Three groups: a read and a command; a write and a tool; two reads. */
+/** Three groups of mixed items: a read and a command; a write, an edit and a tool; a read and a
+ * chip tool that fails. */
+const LONG = "echo one two three four five six seven eight nine ten eleven twelve thirteen";
 const THREE = [
-  { blocks: [{ text: "First, the files." }, { tool: "read", args: { path: "notes.txt" } }] },
-  { tool: "bash", args: { command: "echo one" } },
+  {
+    blocks: [
+      { text: "First, the files." },
+      { tool: "read", args: { path: "notes.txt", offset: 1, limit: 2 } },
+    ],
+  },
+  { tool: "bash", args: { command: LONG } },
   {
     blocks: [
       { text: "Now the edit." },
-      { tool: "write", args: { path: "out.txt", content: "x\n" } },
+      { tool: "write", args: { path: "out.txt", content: "alpha\nbeta\n" } },
     ],
+  },
+  {
+    tool: "edit",
+    args: { path: "notes.txt", edits: [{ oldText: "notes", newText: "notes\nmore" }] },
   },
   { tool: "tt_status", args: {} },
   {
     blocks: [
       { text: "Then a last look." },
       { tool: "read", args: { path: "extra.txt" } },
-      { tool: "read", args: { path: "more.txt" } },
+      { tool: "tt_fake_harden", args: { fail: true } },
     ],
   },
   { blocks: [{ text: "Here is the answer." }] },
 ];
-const LINES = [" + 1 command, 1 read · click to expand", " + 1 edit, 1 tool", " + 2 reads"];
-/** What only an open group draws: its blocks. */
-const BLOCKS = ["echo one", "out.txt", "tt_status", "extra.txt", "more.txt"];
+const LINES = [
+  " + 1 command, 1 read · click to expand",
+  " + 2 edits, 1 tool",
+  " + 1 read, 1 tool, 1 failed",
+];
+const ROWS2 = [
+  "   ▸ write  out.txt · +2",
+  "   ▸ edit  notes.txt · +1 -0",
+  "   ▸ tt_status  0 of 0 passed",
+];
+/** What only an opened item draws: the written file's lines. */
+const WRITTEN = "alpha";
+/** An item's row, by what it starts with. */
+const rowOf = (screen: string[], start: string) => screen.findIndex((r) => r.startsWith(start));
 
-describe("each group opens on its own", () => {
+describe("groups open to their items, and each item opens on its own", () => {
   let sb: Sandbox;
   beforeEach(() => {
     sb = makeSandbox();
-    for (const f of ["notes.txt", "extra.txt", "more.txt"])
-      writeFileSync(join(sb.cwd, f), "notes\n");
+    for (const f of ["notes.txt", "extra.txt"]) writeFileSync(join(sb.cwd, f), "notes\n");
   });
   afterEach(() => sb.cleanup());
 
-  async function started(): Promise<PtySession> {
+  async function started(cols = COLS): Promise<PtySession> {
     const s = new PtySession(
       sb,
       FAUX_ARGS,
-      { TAPELOOP_TEST_STEPS: JSON.stringify(THREE) },
-      { raw: true, cols: COLS, rows: ROWS },
+      { TAPELOOP_TEST_STEPS: JSON.stringify(THREE), TAPELOOP_TEST_SLOW_TOOL: "1" },
+      { raw: true, cols, rows: ROWS },
     );
     await s.waitForText("Chip design harness for Tiny Tapeout");
     s.write("go\r");
@@ -280,34 +305,31 @@ describe("each group opens on its own", () => {
     await settle(1000);
     return s;
   }
-  const drawn = (screen: string[]) => BLOCKS.filter((b) => screen.join("\n").includes(b));
+  const at = (s: PtySession, cols = COLS) =>
+    frames(s.raw, cols, ROWS).then((f) => (f.at(-1)?.rows ?? []).map((r) => r.trimEnd()));
 
-  it("a click opens only that group, under its line, and moves nothing else; again closes it", async () => {
+  it("a group opens to one row per item with no output, and moves nothing else", async () => {
     const s = await started();
     try {
       const folded = await rows(s);
       expect(summaries(folded)).toEqual(LINES);
-      expect(drawn(folded)).toEqual([]);
-      const at = folded.indexOf(LINES[1] as string);
-
-      click(s, at);
+      const g = folded.indexOf(LINES[1] as string);
+      click(s, g);
       await settle(1000);
       const open = await rows(s);
-      expect(summaries(open)).toEqual([LINES[0], " - 1 edit, 1 tool", LINES[2]]);
-      // Only the middle group's blocks, directly under its line.
-      expect(drawn(open)).toEqual(["out.txt", "tt_status"]);
-      expect(open[at + 1]).toBe("");
-      expect(open.slice(at + 2, at + 6).join("\n")).toContain("out.txt");
-      // Nothing else moves: the rows above stay, the rows below come after the added rows, and the
-      // rail, the input box and the footer keep their places.
-      expect(open.slice(0, at)).toEqual(folded.slice(0, at));
+      expect(summaries(open)).toEqual([LINES[0], " - 2 edits, 1 tool", LINES[2]]);
+      // One row per item, in order, one line each, no blank rows between, and no output.
+      expect(open.slice(g + 1, g + 4)).toEqual(ROWS2);
+      expect(open[g + 4]).toBe("");
+      expect(open.join("\n")).not.toContain(WRITTEN);
+      // Nothing else moves: rows above stay; rows below come after the 3 added rows; the rail,
+      // the input box and the footer keep their places.
+      expect(open.slice(0, g)).toEqual(folded.slice(0, g));
       const below = chat(folded).slice(chat(folded).indexOf(LINES[1] as string) + 1);
-      const added = chat(open).length - chat(folded).length;
-      expect(added).toBeGreaterThan(0);
-      expect(open.slice(at + 1 + added, at + 1 + added + below.length)).toEqual(below);
+      expect(open.slice(g + 4, g + 4 + below.length)).toEqual(below);
       expect(open.slice(-8)).toEqual(folded.slice(-8));
-
-      click(s, at);
+      // Closed again, the screen is as it was.
+      click(s, g);
       await settle(1000);
       expect(await rows(s)).toEqual(folded);
     } finally {
@@ -315,34 +337,71 @@ describe("each group opens on its own", () => {
     }
   });
 
-  it("the expand key opens and closes no group", async () => {
+  it("a click on a row opens only that item under it; again closes it; the group keeps them", async () => {
     const s = await started();
     try {
       const folded = await rows(s);
-      const at = folded.indexOf(LINES[2] as string);
-      s.write(CTRL_O);
-      await settle(1000);
-      let screen = await rows(s);
-      expect(summaries(screen)).toEqual(LINES);
-      expect(drawn(screen)).toEqual([]);
-      // With one group open, the key closes nothing either.
-      s.write(CTRL_O);
-      await settle(600);
-      click(s, at);
+      const g = folded.indexOf(LINES[1] as string);
+      click(s, g);
       await settle(1000);
       const open = await rows(s);
-      s.write(CTRL_O);
+      click(s, g + 1);
       await settle(1000);
-      screen = await rows(s);
-      expect(summaries(screen)).toEqual([LINES[0], LINES[1], " - 2 reads"]);
-      expect(drawn(screen)).toEqual(drawn(open));
-      expect(drawn(screen)).toEqual(["extra.txt", "more.txt"]);
+      const item = await rows(s);
+      // Its marker turns, its output is under it, indented; the other items and groups are as they were.
+      expect(item[g + 1]).toBe("   ▾ write  out.txt · +2");
+      const next = rowOf(item, "   ▸ edit");
+      const output = item.slice(g + 2, next);
+      expect(output.join("\n")).toContain(WRITTEN);
+      for (const l of output) if (l) expect(l).toMatch(/^ {5}/);
+      expect(item.slice(next, next + 2)).toEqual(ROWS2.slice(1));
+      expect(summaries(item)).toEqual(summaries(open));
+      expect(item.slice(0, g + 1)).toEqual(open.slice(0, g + 1));
+      const end = open.findIndex((r) => r.includes("Here is the answer."));
+      const below = open.slice(g + 2, end + 1);
+      expect(item.slice(next, next + below.length)).toEqual(below);
+      expect(item.slice(-8)).toEqual(open.slice(-8));
+      // Closing and reopening the group brings the item back open.
+      click(s, g);
+      await settle(1000);
+      expect(summaries(await rows(s))).toEqual(LINES);
+      click(s, g);
+      await settle(1000);
+      expect(await rows(s)).toEqual(item);
+      // A second click on the row closes it.
+      click(s, g + 1);
+      await settle(1000);
+      expect(await rows(s)).toEqual(open);
     } finally {
       await s.quit();
     }
   });
 
-  it("/open-activity opens every group and /close-activity closes them", async () => {
+  it("the expand key opens and closes nothing", async () => {
+    const s = await started();
+    try {
+      const folded = await rows(s);
+      const g = folded.indexOf(LINES[1] as string);
+      click(s, g);
+      await settle(800);
+      click(s, g + 1);
+      await settle(1000);
+      const before = chat(await rows(s));
+      for (let i = 0; i < 2; i++) {
+        s.write(CTRL_O);
+        await settle(1000);
+        const after = chat(await rows(s));
+        expect(summaries(after)).toEqual(summaries(before));
+        expect(after.filter((r) => /^ {3}[▸▾] /.test(r))).toEqual(
+          before.filter((r) => /^ {3}[▸▾] /.test(r)),
+        );
+      }
+    } finally {
+      await s.quit();
+    }
+  });
+
+  it("/open-activity opens the groups, with all every item too, and /close-activity everything", async () => {
     const s = await started();
     try {
       s.write("/open-activity\r");
@@ -350,32 +409,89 @@ describe("each group opens on its own", () => {
       let screen = await rows(s);
       expect(summaries(screen)).toEqual([
         " - 1 command, 1 read · click to collapse",
-        " - 1 edit, 1 tool",
-        " - 2 reads",
+        " - 2 edits, 1 tool",
+        " - 1 read, 1 tool, 1 failed",
       ]);
-      expect(drawn(screen)).toEqual(BLOCKS);
+      expect(screen.filter((r) => r.startsWith("   ▸ ")).length).toBe(7);
+      expect(screen.join("\n")).not.toContain(WRITTEN);
+      s.write("/open-activity all\r");
+      await settle(1500);
+      screen = await rows(s);
+      expect(screen.filter((r) => r.startsWith("   ▾ ")).length).toBe(7);
+      expect(screen.join("\n")).toContain(WRITTEN);
       s.write("/close-activity\r");
       await settle(1500);
       screen = await rows(s);
       expect(summaries(screen)).toEqual(LINES);
-      expect(drawn(screen)).toEqual([]);
+      // Everything closed: reopening a group shows its items closed.
+      click(s, screen.indexOf(LINES[1] as string));
+      await settle(1000);
+      screen = await rows(s);
+      expect(screen.filter((r) => r.startsWith("   ▸ "))).toEqual(ROWS2);
     } finally {
       await s.quit();
     }
   });
 
-  it("an open group stays open when a new message arrives", async () => {
+  it("flags a failed item on its row and on the line", async () => {
     const s = await started();
     try {
       const folded = await rows(s);
-      click(s, folded.indexOf(LINES[1] as string));
+      expect(folded).toContain(LINES[2]);
+      click(s, folded.indexOf(LINES[2] as string));
       await settle(1000);
+      const open = await rows(s);
+      expect(open).toContain("   ▸ tt_fake_harden  failed · 3.0 s");
+      // The failed row's marker is drawn in another colour than a row that passed.
+      const marker = (name: string) =>
+        new RegExp(`(\\x1b\\[[0-9;]*m)▸(?:\\x1b\\[[0-9;]*m)* (?:\\x1b\\[[0-9;]*m)*${name}`).exec(
+          s.raw,
+        )?.[1];
+      expect(marker("tt_fake_harden")).toBeDefined();
+      expect(marker("tt_fake_harden")).not.toBe(marker("read"));
+    } finally {
+      await s.quit();
+    }
+  });
+
+  for (const cols of [60, 50]) {
+    it(`no row wraps at ${cols} columns`, async () => {
+      const s = await started(cols);
+      try {
+        s.write("/open-activity\r");
+        await settle(1500);
+        const screen = await at(s, cols);
+        const rowsDrawn = screen.filter((r) => /^ {3}▸ /.test(r));
+        expect(rowsDrawn.length).toBe(7);
+        // Each group's rows run straight from its line to the blank row after it.
+        for (const line of summaries(screen)) {
+          const i = screen.indexOf(line);
+          const n = screen.slice(i + 1).findIndex((r) => r === "");
+          expect(screen.slice(i + 1, i + 1 + n).every((r) => /^ {3}▸ /.test(r))).toBe(true);
+        }
+        const command = rowsDrawn.find((r) => r.includes("$")) as string;
+        expect(command.endsWith("…")).toBe(true);
+        expect(command.length).toBeLessThanOrEqual(cols);
+      } finally {
+        await s.quit();
+      }
+    });
+  }
+
+  it("keeps groups and items as they were when a new message arrives", async () => {
+    const s = await started();
+    try {
+      const folded = await rows(s);
+      const g = folded.indexOf(LINES[1] as string);
+      click(s, g);
+      await settle(800);
+      click(s, g + 1);
+      await settle(1000);
+      const before = chat(await rows(s));
       s.write("more\r");
       await s.waitForText("pong from faux model", 20_000);
       await settle(1000);
-      const screen = await rows(s);
-      expect(summaries(screen)).toEqual([LINES[0], " - 1 edit, 1 tool", LINES[2]]);
-      expect(drawn(screen)).toEqual(["out.txt", "tt_status"]);
+      expect(chat(await rows(s))).toEqual(before);
     } finally {
       await s.quit();
     }

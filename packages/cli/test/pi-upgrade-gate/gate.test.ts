@@ -686,6 +686,36 @@ describe("pi-upgrade-gate", () => {
       );
     });
 
+    it("a group's first row can draw the other rows' items, and their rows say what they were", () => {
+      const tuiDist = (f: string) =>
+        readFileSync(
+          join(REPO_ROOT, "node_modules", "@earendil-works", "pi-tui", "dist", f),
+          "utf8",
+        );
+      // Every frame draws every child again, so the group's first row draws each opened item's
+      // block (made by that item's own row, which draws nothing itself) as it is now.
+      expect(tuiDist("tui.js")).toContain(
+        "const parts = children.map((child) => child.render(width));",
+      );
+      // A row's results say how long the tool ran.
+      const types = readFileSync(
+        join(REPO_ROOT, "node_modules", "@earendil-works", "pi-ai", "dist", "types.d.ts"),
+        "utf8",
+      );
+      expect(types).toContain(
+        "/** Milliseconds the tool's execution took, measured with a monotonic clock. Absent for legacy results. */",
+      );
+      // A command's row gives its exit code from the result's text; an edit's row its lines
+      // changed from the result's patch.
+      expect(dist("core/tools/bash.js")).toContain(
+        "appendStatus(outputText, `Command exited with code $" + "{exitCode}`)",
+      );
+      expect(dist("core/tools/edit-diff.js")).toContain(
+        'return { diff: output.join("\\n"), patch, firstChangedLine };',
+      );
+      expect(dist("core/tools/edit.js")).toContain("details: editDiff,");
+    });
+
     it("the HTML export never reads renderShell, so it gets every row's own renderers", () => {
       expect(dist("core/export-html/tool-renderer.js")).not.toContain("renderShell");
       expect(dist("core/export-html/index.js")).not.toContain("renderShell");

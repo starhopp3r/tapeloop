@@ -473,6 +473,27 @@ describe("pi-upgrade-gate", () => {
     });
   });
 
+  // A clean exit (ADR 0006, Amendments, 2026-11-26) rests on three Pi methods the launcher wraps in
+  // memory, and on Pi's quit order: stop() before session_shutdown, then the resume hint.
+  describe("what a clean exit relies on", () => {
+    it("Pi still has the methods the launcher wraps, and the quit order the ui extension uses", async () => {
+      const pi = await import("@earendil-works/pi-coding-agent");
+      expect(typeof pi.InteractiveMode.prototype.stop).toBe("function");
+      expect(typeof pi.CustomEditor.prototype.render).toBe("function");
+      expect(typeof pi.SettingsManager.prototype.getFullscreenExitOutput).toBe("function");
+      const src = readFileSync(
+        join(REPO_ROOT, "node_modules", PI, "dist/modes/interactive/interactive-mode.js"),
+        "utf8",
+      );
+      const shutdown = src.slice(src.indexOf("async shutdown(options)"));
+      const quit = shutdown.slice(shutdown.indexOf("// Interactive quit"));
+      expect(quit.indexOf("this.stop();")).toBeLessThan(quit.indexOf("this.runtimeHost.dispose()"));
+      expect(quit.indexOf("this.runtimeHost.dispose()")).toBeLessThan(
+        quit.indexOf("To resume this session:"),
+      );
+    });
+  });
+
   describe("control: the checks can see Pi's own self-update", () => {
     it("Pi's own bin asks pi.dev for the latest version on `update`", async () => {
       const sb = makeSandbox();

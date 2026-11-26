@@ -76,3 +76,63 @@ export function panelAround(s: Screen, anchor: RegExp): Rect | undefined {
   while (s.bg(x, y1 + 1) === bg) y1++;
   return { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
 }
+
+/** The terminal after a program exited: what is on screen, and the modes it was left in. */
+export interface AfterExit {
+  /** The visible rows, trailing spaces removed. */
+  rows: string[];
+  /** Rows with any text. */
+  text: string[];
+  /** "normal", or "alternate" when the program left the alternate screen on. */
+  buffer: string;
+  bracketedPaste: boolean;
+  mouse: string;
+  focusEvents: boolean;
+  /** The cursor was shown after it was last hidden. */
+  cursorVisible: boolean;
+  /** A character written now would have default colours and no style. */
+  plainText: boolean;
+  /** The title saved at start (CSI 22;0t) was restored (CSI 23;0t) after the last title change. */
+  titleRestored: boolean;
+}
+
+export async function afterExit(raw: string, cols: number, rows: number): Promise<AfterExit> {
+  const t = new Terminal({ cols, rows, allowProposedApi: true });
+  await new Promise<void>((r) => t.write(raw, r));
+  const buf = t.buffer.active;
+  const lines = [...Array(rows).keys()].map(
+    (y) => buf.getLine(buf.viewportY + y)?.translateToString(true) ?? "",
+  );
+  const modes = t.modes;
+  const after = {
+    buffer: buf.type,
+    bracketedPaste: modes.bracketedPasteMode,
+    mouse: modes.mouseTrackingMode,
+    focusEvents: modes.sendFocusMode,
+  };
+  // Write one character where the cursor is and look at its attributes.
+  const x = buf.cursorX;
+  const y = buf.cursorY;
+  await new Promise<void>((r) => t.write("Z", r));
+  const cell = t.buffer.active.getLine(t.buffer.active.viewportY + y)?.getCell(x);
+  const plainText = Boolean(
+    cell &&
+      cell.isFgDefault() &&
+      cell.isBgDefault() &&
+      !cell.isBold() &&
+      !cell.isDim() &&
+      !cell.isItalic() &&
+      !cell.isUnderline() &&
+      !cell.isInverse(),
+  );
+  t.dispose();
+  const lastTitle = Math.max(raw.lastIndexOf("\x1b]0;"), raw.lastIndexOf("\x1b]2;"));
+  return {
+    rows: lines,
+    text: lines.filter((l) => l.trim() !== ""),
+    ...after,
+    cursorVisible: raw.lastIndexOf("\x1b[?25h") > raw.lastIndexOf("\x1b[?25l"),
+    plainText,
+    titleRestored: raw.lastIndexOf("\x1b[23;0t") > lastTitle && raw.indexOf("\x1b[22;0t") >= 0,
+  };
+}

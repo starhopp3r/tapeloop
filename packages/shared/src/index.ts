@@ -93,6 +93,7 @@ export {
   projectFiles,
   sectionInput,
 } from "./project/fingerprint.js";
+export * from "./project/form.js";
 export { globRegex, globSet } from "./project/glob.js";
 export {
   editInfoYaml,
@@ -196,6 +197,7 @@ export {
   GITHUB_CHOICE,
   LOCAL_CHOICE,
   runWizard,
+  tileOption,
   type WizardUI,
 } from "./project/wizard.js";
 export * from "./shuttle.js";

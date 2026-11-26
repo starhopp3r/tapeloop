@@ -39,7 +39,7 @@ import {
   viewerFindings,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
-import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
+import { confirmDialog, selectDialog, typedConfirmDialog } from "../ui/dialogs.ts";
 
 export interface CiDeps {
   model: ProjectModel;
@@ -171,19 +171,15 @@ export async function offerMakePublic(
 ): Promise<string> {
   if (!ctx.hasUI)
     return `Not changed: making ${p.ci.gh.repo} public needs your explicit confirmation in an interactive session. The command is: ${cmdText(fix)}`;
-  const ok = await confirmDialog(
+  // One panel in the TUI: the consequences, then the name typed back (ui/dialogs.ts).
+  const answer = await typedConfirmDialog(
     ctx,
     `Make ${p.ci.gh.repo} public?`,
     `${PUBLIC_CONSEQUENCES}\n\n${PAGES_ARE_PUBLIC}\n\nTapeLoop will run:\n\n$ ${cmdText(fix)}`,
-  );
-  if (!ok) return `Left ${p.ci.gh.repo} private.`;
-  const typed = await inputDialog(
-    ctx,
-    `Type ${p.ci.gh.repo} to confirm making it public`,
     p.ci.gh.repo,
   );
-  if (typed?.trim() !== p.ci.gh.repo)
-    return `Left ${p.ci.gh.repo} private: the name typed did not match.`;
+  if (answer === "declined") return `Left ${p.ci.gh.repo} private.`;
+  if (answer === "mismatch") return `Left ${p.ci.gh.repo} private: the name typed did not match.`;
   await applyFix(p.ci.run, p.identity.root, fix);
   return `${p.ci.gh.repo} is now public.`;
 }

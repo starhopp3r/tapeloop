@@ -151,6 +151,57 @@ export function inputComponent(
   };
 }
 
+/**
+ * A confirmation that needs the name typed, in one panel: the title and message, then an input.
+ * Enter is accepted only when the text matches `expected`; otherwise it says so under the input
+ * and the panel stays. Esc answers false.
+ */
+export function typedConfirmComponent(
+  title: string,
+  message: string,
+  expected: string,
+  theme: ThemeLike,
+  keys: Keys,
+  done: Done<boolean | undefined>,
+  caps: UiCaps = detectCaps(),
+) {
+  const k = ink(theme, caps);
+  const input = new Input();
+  let focused = false;
+  let wrong = false;
+  const prompt = `Type ${expected} to confirm.`;
+  return {
+    get focused() {
+      return focused;
+    },
+    set focused(value: boolean) {
+      focused = value;
+      input.focused = value;
+    },
+    render(width: number): string[] {
+      return panel({ width, need: visibleWidth(INPUT_HINT), fill: k.fill }, (w) => [
+        ...finish([...titleLines(`${title}\n${message}`, w, k), "", k.fg("text", prompt)], k),
+        ...input.render(w),
+        ...finish(
+          [wrong ? k.fg("warning", `That is not ${expected}.`) : "", "", k.fg("dim", INPUT_HINT)],
+          k,
+        ),
+      ]);
+    },
+    handleInput(data: string): void {
+      if (keys.matches(data, "tui.select.confirm") || data === "\n") {
+        if (input.getValue().trim() === expected) done(true);
+        else wrong = true;
+      } else if (keys.matches(data, "tui.select.cancel")) done(false);
+      else {
+        wrong = false;
+        input.handleInput(data);
+      }
+    },
+    invalidate(): void {},
+  };
+}
+
 /** True when the dialog is TapeLoop's: in the TUI, with ctx.ui.custom, and no timeout. */
 function framed(ctx: DialogContext, opts: DialogOptions | undefined): boolean {
   return ctx.mode === "tui" && typeof ctx.ui.custom === "function" && !opts?.timeout;
@@ -241,4 +292,30 @@ export function inputDialog(
     { kind: "question", message: title },
     opts,
   );
+}
+
+/**
+ * A confirmation that needs `expected` typed: one panel in the TUI. Elsewhere Pi's confirm, then
+ * its input, as before. "confirmed" only when the user agreed and typed it exactly; "mismatch"
+ * when Pi's input got other text (TapeLoop's panel never closes on a mismatch).
+ */
+export async function typedConfirmDialog(
+  ctx: DialogContext,
+  title: string,
+  message: string,
+  expected: string,
+  opts?: DialogOptions,
+): Promise<"confirmed" | "declined" | "mismatch"> {
+  if (!framed(ctx, opts)) {
+    if (!(await ctx.ui.confirm(title, message, opts))) return "declined";
+    const typed = await ctx.ui.input(`Type ${expected} to confirm`, expected, opts);
+    return typed?.trim() === expected ? "confirmed" : "mismatch";
+  }
+  const answer = await show<boolean>(
+    ctx,
+    (_tui, theme, keys, done) => typedConfirmComponent(title, message, expected, theme, keys, done),
+    { kind: "permission", message: title },
+    opts,
+  );
+  return answer === true ? "confirmed" : "declined";
 }

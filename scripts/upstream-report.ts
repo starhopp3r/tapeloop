@@ -6,7 +6,10 @@
 //   - npm, for Pi releases newer than the pinned @earendil-works/pi-coding-agent;
 //   - GitHub, for commits in mattpocock/skills after the pinned commit;
 //   - each digital template's test/requirements.txt at HEAD for its cocotb, against the versions
-//     TapeLoop's narrowed test runs are verified on, and PyPI for cocotb's newest release.
+//     TapeLoop's narrowed test runs are verified on, and PyPI for cocotb's newest release;
+//   - the tinytapeout.com pages the Pins step's information view is written from
+//     (data/pin-help.json): a page whose text changed since it was checked, and any quote it no
+//     longer holds, so the text can be reviewed.
 //
 // It prints a Markdown report. With --issue it also opens or updates one GitHub issue labelled
 // `upstream` through gh, and closes it when nothing has moved. It never merges, re-pins or pushes.
@@ -47,6 +50,19 @@ export interface UpstreamInput {
     templates: { id: string; version: string | Error }[];
     latest: string | Error;
   };
+  /** The pages data/pin-help.json is written from: their text's SHA-256 now, and lost quotes. */
+  pinHelp?: PinHelpPage[];
+}
+
+export interface PinHelpPage {
+  url: string;
+  checked: string;
+  /** The SHA-256 recorded in data/pin-help.json. */
+  recorded: string;
+  /** The page's text (pageText) as SHA-256 now, or why it could not be read. */
+  current: string | Error;
+  /** Quotes the text rests on that the page no longer holds. */
+  missing: string[];
 }
 
 export interface Report {
@@ -165,6 +181,21 @@ export function buildReport(input: UpstreamInput): Report {
     }
   }
 
+  // The pages the Pins step's information view is written from.
+  for (const p of input.pinHelp ?? []) {
+    if (err(p.current)) {
+      errors.push(`Could not read ${p.url} for the pin information: ${p.current.message}`);
+      continue;
+    }
+    if (p.current === p.recorded && p.missing.length === 0) continue;
+    const lost = p.missing.length
+      ? ` These quotes are gone: ${p.missing.map((q) => `"${q}"`).join(", ")}.`
+      : "";
+    items.push(
+      `**Pin information**: ${p.url} changed since it was checked on ${p.checked}.${lost} Review the text written from it in \`data/pin-help.json\` (the Pins step's information view and /pins), then record the new date and \`sha256\`.`,
+    );
+  }
+
   const moved = items.length > 0;
   const okLines = input.pins.filter((f) => f.status === "ok").map((f) => `- ${who(f)}${f.message}`);
   const md = [
@@ -187,6 +218,9 @@ export function buildReport(input: UpstreamInput): Report {
     ...input.cocotb.templates.map(
       (t) => `- **${t.id}**: cocotb ${err(t.version) ? "not read" : t.version} at HEAD`,
     ),
+    ...(input.pinHelp ?? [])
+      .filter((p) => !err(p.current) && p.current === p.recorded && p.missing.length === 0)
+      .map((p) => `- **Pin information**: ${p.url} unchanged since ${p.checked}`),
     "",
     "</details>",
     "",
@@ -235,6 +269,12 @@ async function gather(): Promise<UpstreamInput> {
     };
     defaultRunner: unknown;
     COCOTB_TESTCASE_VERIFIED: readonly string[];
+    loadPinHelp: () => {
+      sources: Record<string, { kind: string; url?: string; checked: string; sha256?: string }>;
+    };
+    pageText: (html: string) => string;
+    textSha256: (text: string) => string;
+    missingQuotes: (data: unknown, id: string, text: string) => string[];
   };
   const templates = shared.loadTemplates();
   const pins = shared.loadPins();
@@ -309,8 +349,25 @@ async function gather(): Promise<UpstreamInput> {
     return j.info.version;
   });
 
+  const help = shared.loadPinHelp();
+  const pinHelp: PinHelpPage[] = await Promise.all(
+    Object.entries(help.sources)
+      .filter(([, s]) => s.kind === "page" && s.url)
+      .map(async ([id, s]) => {
+        const text = await attempt(async () => shared.pageText(await fetchText(s.url as string)));
+        return {
+          url: s.url as string,
+          checked: s.checked,
+          recorded: s.sha256 ?? "",
+          current: err(text) ? text : shared.textSha256(text),
+          missing: err(text) ? [] : shared.missingQuotes(help, id, text),
+        };
+      }),
+  );
+
   return {
     date: new Date().toISOString().slice(0, 10),
+    pinHelp,
     pins: pinFindings,
     pi: { pinned: pins.pi.version, latest: piLatest, newer: piNewer },
     skills: {

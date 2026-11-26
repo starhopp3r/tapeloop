@@ -154,4 +154,41 @@ describe("upstream report", () => {
       ".claude-plugin/plugin.json",
     ]);
   });
+
+  it("asks for the pin information to be reviewed when a page it is written from changes", () => {
+    const page = {
+      url: "https://tinytapeout.com/specs/gpio/",
+      checked: "2026-11-26",
+      recorded: "a".repeat(64),
+    };
+    const same = buildReport(
+      input({ pinHelp: [{ ...page, current: "a".repeat(64), missing: [] }] }),
+    );
+    expect(same.moved).toBe(false);
+    expect(same.markdown).toContain(
+      "https://tinytapeout.com/specs/gpio/ unchanged since 2026-11-26",
+    );
+
+    const changed = buildReport(
+      input({
+        pinHelp: [
+          { ...page, current: "b".repeat(64), missing: ["The input pins are not 5V tolerant."] },
+        ],
+      }),
+    );
+    expect(changed.moved).toBe(true);
+    expect(changed.items[0]).toContain(
+      "**Pin information**: https://tinytapeout.com/specs/gpio/ changed since it was checked on 2026-11-26.",
+    );
+    expect(changed.items[0]).toContain('"The input pins are not 5V tolerant."');
+    expect(changed.items[0]).toContain("data/pin-help.json");
+
+    const unread = buildReport(
+      input({ pinHelp: [{ ...page, current: new Error("HTTP 503"), missing: [] }] }),
+    );
+    expect(unread.moved).toBe(true);
+    expect(unread.markdown).toContain(
+      "Could not read https://tinytapeout.com/specs/gpio/ for the pin information: HTTP 503",
+    );
+  });
 });

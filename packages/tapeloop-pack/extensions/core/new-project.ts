@@ -174,7 +174,9 @@ export async function handleNewProject(
         }
       }
     }
-    for (const line of createdSummary(created, ctx.cwd, pushed)) {
+    // In a session that goes on, it stays where it started: say how to work on the project.
+    const inSession = ctx.hasUI && !args.exitWhenDone;
+    for (const line of createdSummary(created, ctx.cwd, pushed, inSession)) {
       report(line, line.startsWith("Warning:") ? "warning" : "info");
     }
   } catch (err) {

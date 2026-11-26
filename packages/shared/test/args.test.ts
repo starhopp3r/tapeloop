@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   joinArgs,
@@ -114,11 +117,12 @@ describe("requestFromArgs", () => {
   ];
 
   it("defaults the tile size to the template's and the directory to the title", () => {
-    const { request } = requestFromArgs(parseNewArgs(base).args, templates, "/work");
+    const work = mkdtempSync(join(tmpdir(), "tapeloop-args-"));
+    const { request } = requestFromArgs(parseNewArgs(base).args, templates, work);
     expect(request?.fields.tiles).toBe("1x2");
     expect(request?.fields.description).toBe("An amplifier");
     expect(request?.fields.pins).toEqual({ "ua[0]": "in", "ua[1]": "out" });
-    expect(request?.targetDir).toBe("/work/my-amp");
+    expect(request?.targetDir).toBe(join(work, "my-amp"));
     expect(request?.github).toBeUndefined();
   });
 
@@ -126,7 +130,7 @@ describe("requestFromArgs", () => {
     const { request } = requestFromArgs(
       parseNewArgs([...base, "--github", "amp"]).args,
       templates,
-      "/w",
+      mkdtempSync(join(tmpdir(), "tapeloop-args-")),
     );
     expect(request?.github).toEqual({ repo: "amp", visibility: "private" });
   });

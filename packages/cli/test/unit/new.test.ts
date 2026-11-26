@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { loadTemplates } from "@tapeloop/shared";
 import { describe, expect, it } from "vitest";
 import { type NewEnv, runNew } from "../../src/commands/new.ts";
@@ -55,7 +58,7 @@ describe("runNew", () => {
     const s = env();
     const code = await runNew(
       [
-        "/nonexistent-root/x",
+        join(mkdtempSync(join(tmpdir(), "tapeloop-new-")), "x"),
         "--template",
         "sky",
         "--title",

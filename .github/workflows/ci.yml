@@ -1,12 +1,19 @@
 name: CI
 
 on:
+  # Every branch, so work in progress (ui-polish and the like) is checked on Linux before it
+  # reaches main; and pull requests.
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
 permissions:
   contents: read
+
+# A newer push to the same branch, or to the same pull request, cancels the run it supersedes.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check-and-test:

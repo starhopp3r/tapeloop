@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readdirSync,
   renameSync,
+  rmdirSync,
   rmSync,
   statSync,
 } from "node:fs";
@@ -14,6 +15,7 @@ import { RTL_BASELINE_INPUTS } from "./checks.js";
 import { customizeProject, fieldProblems, ProjectError, type ProjectFields } from "./customize.js";
 import { workflowFacts } from "./detect.js";
 import { digest, Fingerprinter } from "./fingerprint.js";
+import { checkLocation, parentsQuestion, repoQuestion, shellPath } from "./location.js";
 import { type ProjectManifest, writeManifest } from "./manifest.js";
 import { githubRepoProblems } from "./naming.js";
 import { defaultRunner, type Runner } from "./run.js";
@@ -43,8 +45,16 @@ export const TEMPLATE_MODE_WARNINGS = [
 export interface ProjectRequest {
   template: Template;
   fields: ProjectFields;
-  /** Where the project ends up. Must not exist, or be an empty directory. */
+  /** Where the project ends up, absolute (location.ts). Must not exist, or be an empty directory. */
   targetDir: string;
+  /** What the user typed for the directory, when they typed one: shown beside targetDir. */
+  typedDir?: string;
+  /**
+   * What the user agreed to when asked (location.ts, checkLocation): creating directories that do
+   * not exist yet, and creating the project inside an existing git repository. Without it, either
+   * is a reason to refuse.
+   */
+  allow?: { parents?: boolean; insideRepo?: boolean };
   /**
    * Also create a GitHub repository: empty by default; from the template with
    * `gh repo create --template` when `mode` is "template" and the template's upstream HEAD equals
@@ -91,19 +101,34 @@ export interface CreateDeps {
 
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** Problems with the target directory. An empty list means a project can be created there. */
-export function targetProblems(targetDir: string): string[] {
-  if (!existsSync(targetDir)) return [];
-  if (!statSync(targetDir).isDirectory()) return [`${targetDir} exists and is not a directory.`];
-  if (readdirSync(targetDir).length > 0) return [`${targetDir} already exists and is not empty.`];
-  return [];
+/**
+ * Problems with the target directory (location.ts, checkLocation), including what the user would
+ * be asked about and has not agreed to. An empty list means a project can be created there.
+ */
+export function targetProblems(
+  targetDir: string,
+  allow: ProjectRequest["allow"] = {},
+  home?: string,
+): string[] {
+  const check = checkLocation(targetDir, home === undefined ? {} : { home });
+  const problems = [...check.problems];
+  if (problems.length > 0) return problems;
+  if (check.parents.length > 0 && !allow.parents)
+    problems.push(
+      `${parentsQuestion(check.parents)} Create them first (mkdir -p ${shellPath(dirname(targetDir))}), or pass --parents to have TapeLoop create them.`,
+    );
+  if (check.repo && !allow.insideRepo)
+    problems.push(
+      `${repoQuestion(targetDir, check.repo)} Choose a directory outside it, or pass --inside-repo to create it there anyway.`,
+    );
+  return problems;
 }
 
 /** Every problem with a request that can be found without touching the network. */
-export function requestProblems(req: ProjectRequest): string[] {
+export function requestProblems(req: ProjectRequest, home?: string): string[] {
   return [
     ...fieldProblems(req.template, req.fields),
-    ...targetProblems(req.targetDir),
+    ...targetProblems(req.targetDir, req.allow, home),
     ...(req.github ? githubRepoProblems(req.github.repo) : []),
   ];
 }
@@ -298,8 +323,12 @@ export async function createProject(
   }
   if (req.github && mode === "template") warnings.push(...TEMPLATE_MODE_WARNINGS);
 
+  // Directories the user agreed to have created (allow.parents), outermost first; removed again,
+  // when still empty, if creation fails.
   const parent = dirname(targetDir);
-  mkdirSync(parent, { recursive: true });
+  const madeParents = checkLocation(targetDir).parents;
+  for (const d of madeParents) mkdirSync(d);
+  let created = false;
   const scratch = mkdtempSync(join(parent, `.tapeloop-new-${basename(targetDir)}-`));
   const work = join(scratch, "project");
   try {
@@ -333,6 +362,7 @@ export async function createProject(
 
     // rename() replaces an empty directory atomically on POSIX.
     renameSync(work, targetDir);
+    created = true;
     log(`Created ${targetDir}`);
     return {
       dir: targetDir,
@@ -347,6 +377,15 @@ export async function createProject(
     };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+    if (!created) {
+      for (const d of [...madeParents].reverse()) {
+        try {
+          rmdirSync(d);
+        } catch {
+          break; // Not empty: something else was put there.
+        }
+      }
+    }
   }
 }
 
@@ -408,21 +447,32 @@ export async function pushProject(dir: string, run: Runner = defaultRunner): Pro
 }
 
 /** What to tell the user after createProject, one line per entry. */
-export function createdSummary(created: CreatedProject, cwd: string, pushed = false): string[] {
-  const rel = relative(cwd, created.dir) || ".";
-  const shown = rel.startsWith("..") ? created.dir : rel;
+/**
+ * What to say once a project exists: its absolute path, and the exact command to start working
+ * there. Inside a session the session stays where it was started, so it says that too.
+ */
+export function createdSummary(
+  created: CreatedProject,
+  cwd: string,
+  pushed = false,
+  inSession = false,
+): string[] {
   const lines = [
-    `Created ${shown} from ${created.templateId} at ${short(created.commit)}; top module ${created.previousTopModule} renamed in ${created.changedFiles.join(", ")}.`,
+    `Created ${created.dir} from ${created.templateId} at ${short(created.commit)}; top module ${created.previousTopModule} renamed in ${created.changedFiles.join(", ")}.`,
   ];
   for (const w of created.warnings) lines.push(`Warning: ${w}`);
-  const cd = /\s/.test(shown) ? JSON.stringify(shown) : shown;
+  const cd = `cd ${shellPath(created.dir)}`;
   if (created.githubUrl) {
     lines.push(
       pushed
         ? `GitHub repository: ${created.githubUrl} (first commit pushed).`
-        : `GitHub repository: ${created.githubUrl}${created.githubMode === "empty" ? " (empty)" : ""}. The project's first commit is not pushed; push it with: cd ${cd} && ${PUSH_COMMAND}`,
+        : `GitHub repository: ${created.githubUrl}${created.githubMode === "empty" ? " (empty)" : ""}. The project's first commit is not pushed; push it with: ${cd} && ${PUSH_COMMAND}`,
     );
   }
-  lines.push(`Next: cd ${cd} && tapeloop`);
+  lines.push(
+    inSession && resolve(cwd) !== created.dir
+      ? `This session stays in ${resolve(cwd)}. To work on the project, run: ${cd} && tapeloop`
+      : `Next: ${cd} && tapeloop`,
+  );
   return lines;
 }

@@ -215,7 +215,7 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
       ctx,
       { templates: [template] },
     );
-    expect(notes.join("\n")).toMatch(/^Created adder from sky/m);
+    expect(notes.join("\n")).toMatch(/^Created \S+\/adder from sky/m);
 
     const model = projectModel(createEventBus(), { templates: [template] });
     const text = model.summary(join(work, "adder"));

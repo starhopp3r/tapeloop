@@ -18,3 +18,17 @@ The second argument is what earlier runs of the session have spent, in dollars.
 - **Output**: `<transcripts>/<name>.md` (the transcript), `.events.jsonl`, `.metrics.jsonl` (per step: questions, dialogs, turns, tokens, cost, tools), `.report.json` and `.stderr.log`. `project` and `transcripts` may start with `~/`.
 
 `runs/` holds the run files of the chip-skills sessions (11 to 16) (ADR 0008, Amendments, 2026-11-25), with their expected dialogs. The projects they name are scratch, made by hand with `tapeloop new` as the ADR describes.
+
+## The terminal UI: `tui.mjs`
+
+`drive.mjs` speaks RPC, which never draws the TUI. `tui.mjs` runs the built CLI in a pseudo-terminal with the logged-in provider (Pi's fullscreen mode, so clicks reach it), keeps what a terminal would show in `@xterm/headless`, and takes one command at a time from whoever plays the hobbyist:
+
+```sh
+npm run build
+LIVE_BUDGET=2 node tools/live-driver/tui.mjs start ~/tapeloop-live/ui-run ~/tapeloop-live/transcripts/ui-run 100 40 &
+node tools/live-driver/tui.mjs send ~/tapeloop-live/transcripts/ui-run '{"keys":"/new-project\r"}'
+node tools/live-driver/tui.mjs send ~/tapeloop-live/transcripts/ui-run '{"wait":"step 1 of","timeout":20000}'
+node tools/live-driver/tui.mjs send ~/tapeloop-live/transcripts/ui-run '{"click":[3,12]}'
+```
+
+Commands: `keys` (typed as is: `\r` Enter, `\x1b` Esc), `click` (a 1-based cell, sent as an SGR press and release), `wait` (until the screen shows a text, or with `"gone": true` no longer shows it), `screen` and `cost`. Each answers with the screen and the spending so far, read from the session files Pi writes (sub-agents' costs added, ADR 0009). It sends Esc and then stops TapeLoop when spending passes `LIVE_BUDGET` dollars ($2 by default). Paths are absolute or start with `~/`. The output directory gets `raw.log` (everything TapeLoop wrote, for checking the terminal after exit), `transcript.md` (each command and the screen after it) and the control socket.

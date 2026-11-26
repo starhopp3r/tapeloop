@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatLoaded, loadedResources } from "./loaded.ts";
 import { registerNewProject } from "./new-project.ts";
+import { registerOpenProject } from "./open-project.ts";
 import { projectModel } from "./project.ts";
 import { registerTtStatus } from "./tt-status.ts";
 
@@ -22,6 +23,7 @@ export default function core(pi: ExtensionAPI) {
   const version = readPackVersion();
   const model = projectModel(pi.events);
   registerNewProject(pi);
+  registerOpenProject(pi);
   registerTtStatus(pi, model);
 
   // Announce the project's state when a session starts, and again after each agent run, whose

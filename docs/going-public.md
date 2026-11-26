@@ -9,7 +9,7 @@ What it would take to make this repository public. Nothing here has been done: t
 | Secrets | None in the tree or the history (gitleaks and a pattern scan, below) | No |
 | Package tarball | No personal data; a test checks it on every run | No |
 | Commit metadata | Every commit carries the owner's personal Gmail address as author and committer | **The owner's choice**: see "The commit history" |
-| GitHub username | About 400 mentions in 51 tracked files, mostly recorded CI fixtures and development records | Acceptable if the owner is happy to be linked to the project; otherwise scrub (and rewrite history) |
+| GitHub username | About 450 mentions in 62 tracked files, mostly recorded CI fixtures, development records and the top-module suggestion's tests | Acceptable if the owner is happy to be linked to the project; otherwise scrub (and rewrite history) |
 | Pages custom domain | The owner's personal domain in 4 CI fixture files (6 mentions, 4 commits) | Scrub if the domain should not be linked |
 | Home directory paths | None, in the tree or the history | No |
 | Development records | `CLAUDE.md`, `docs/plans/`, `docs/e2e-report.md`, `tools/live-driver/runs/` describe how TapeLoop was built, with costs, model names and scratch paths | The owner's choice: they are not secret, but they are internal |
@@ -20,11 +20,12 @@ Checked with `git grep` over the tree and `git log -S` over the history of every
 
 - **Email in commit metadata.** All 213 commits (and every commit since) are authored and committed as `Nikhil Raghavendra <raghavendranikhil@gmail.com>`. A public repository shows it on every commit page and in every clone (`git log`). No file content, now or in the history, contains it.
 - **GitHub noreply address.** `18715837+starhopp3r@users.noreply.github.com` (which carries the account's numeric id) appears in `docs/e2e-report.md` and `tools/live-driver/runs/e2e-f1-default-mode.json`, quoting a confirmation dialog from the end-to-end test. It is the address GitHub publishes for the account anyway.
-- **GitHub username `starhopp3r`.** About 400 mentions in 51 tracked files (not counting this page and the package test that looks for it), added by 17 commits:
+- **GitHub username `starhopp3r`.** About 450 mentions in 62 tracked files (not counting this page and the package test that looks for it; 400 in 51 before the `ui-polish` branch, recounted 2026-11-26):
   - recorded `gh` output in `packages/shared/test/fixtures/ci/scratch/` and `fixtures/ci/e2e/` (API URLs, repository names, run logs), and the tests that read them;
   - `packages/shared/test/integration/ci-github.test.ts`, which reads the public `tapeloop-e2e-fallback-2026-11-25` repository;
   - `tools/live-driver/runs/` (the end-to-end test's prompts, which name the repositories it made);
-  - `CLAUDE.md`, `docs/e2e-report.md`, an ADR and the fixture READMEs.
+  - `CLAUDE.md`, `docs/e2e-report.md`, two ADRs and the fixture READMEs;
+  - the top-module suggestion's tests and their snapshot (`ui-polish`, 2026-11-26), which use the account as the example GitHub username in its spellings `starhopp3r`, `Star-Hopp3r` and `star_hopp3r`. No source file uses it since 2026-11-26 (the naming examples say `Octo-Cat`), and the package test now looks for all three spellings.
 
   The repositories it names are already public. Scrubbing it from fixtures means re-recording them or rewriting the recorded JSON and logs, and the CI tests compare against them.
 - **Pages custom domain `nikhilr.io`.** GitHub Pages for the account is served on a personal domain, so the recorded Pages settings (`fixtures/ci/scratch/repo/pages.json`, `fixtures/ci/e2e/repo/pages.json`: `html_url` and the certificate's domains) and the two passing viewer logs (`…/logs/viewer-45304198237-1-passed.log`, `viewer-45555112074-1-passed.log`: the deployed page URL) contain it. Four commits added them. The tests read `pages.json` (`ci-helpers.ts`, `state.test.ts`) but not the domain, so replacing it with a placeholder such as `example.github.io` in those four files is safe; the history still holds it unless rewritten.

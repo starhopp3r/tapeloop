@@ -175,7 +175,7 @@ export function fileChangeFindings(
     const rule = ctx.rules.find((r) => r.id === f.id);
     if (!rule || newText === undefined) return [f];
     if (rule.keys) {
-      const keys = changedKeys(oldText, newText, rule.keys);
+      const keys = changedKeys(oldText, newText, [...rule.keys, ...(rule.formerKeys ?? [])]);
       return keys.length > 0 ? [{ ...f, detail: `${f.detail}: ${keys.join(", ")}` }] : [];
     }
     if (rule.check === "mag-pins") {

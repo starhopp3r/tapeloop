@@ -2,16 +2,16 @@
 
 This is the reference for the four templates TapeLoop offers. Later sessions build on it, so every fact names its source: a file in the template at the commit below, a tinytapeout.com page, or a file in a Tiny Tapeout tool repository at a named commit or ref.
 
-Read 2026-11-23 and 2026-11-24. The template commits are the pins in `data/versions.json`. Exact copies of all four templates at those commits are in `packages/shared/test/fixtures/templates/<id>/`, and unit tests check `data/templates.json` against them.
+Read 2026-11-23 and 2026-11-24; ihp re-read at its new pin on 2026-11-27. The template commits are the pins in `data/versions.json`. Exact copies of all four templates at those commits are in `packages/shared/test/fixtures/templates/<id>/`, and unit tests check `data/templates.json` against them.
 
 | Registry id | Repository | Commit read | Commit date |
 |---|---|---|---|
-| `ihp` | https://github.com/TinyTapeout/ttihp-verilog-template | `4b1204ab387b5ab94db1d57067051d8d89a2f83c` | 2026-10-28 |
+| `ihp` | https://github.com/TinyTapeout/ttihp-verilog-template | `1b6c4c79c9f29510ba8bfe4a61c7dfcc9f202063` | 2026-11-25 |
 | `sky` | https://github.com/TinyTapeout/ttsky-verilog-template | `a42e6662fab316e93b4e26399e21d41664a460b7` | 2026-10-14 |
 | `sky-analog` | https://github.com/TinyTapeout/ttsky-analog-template | `301590bc02ffeabc2bb176489de9db0818a4b958` | 2026-09-15 |
 | `gf` | https://github.com/TinyTapeout/ttgf-verilog-template | `e0d770f2c5683019858465324f6a4c36e94504db` | 2026-09-30 |
 
-Each commit was the `main` HEAD when read. `ttihp-verilog-template` also has branches `cmos5l` and `ttihp0p2` and the tag `ttihp26b`. TapeLoop uses none of them.
+Each commit was the `main` HEAD when read. ihp was pinned at `4b1204ab387b5ab94db1d57067051d8d89a2f83c` (2026-10-28) until 2026-11-27; the only change since is in `src/config.json` (below). `ttihp-verilog-template` also has branches `cmos5l` and `ttihp0p2` and the tag `ttihp26b`. TapeLoop uses none of them.
 
 Other sources:
 
@@ -58,7 +58,7 @@ No source gives a length limit: tt-support-tools at `7d2d2ef5261eb1df16d0bc34283
 
 ## ihp: IHP, digital Verilog
 
-https://github.com/TinyTapeout/ttihp-verilog-template at `4b1204ab387b5ab94db1d57067051d8d89a2f83c`.
+https://github.com/TinyTapeout/ttihp-verilog-template at `1b6c4c79c9f29510ba8bfe4a61c7dfcc9f202063`.
 
 ### Files
 
@@ -101,7 +101,7 @@ Same fields and values as sky's (see sky) except the tile comment:
 ### src/
 
 - `src/project.v`: identical to sky's. Module `tt_um_example`.
-- `src/config.json`: sky's file with `"FP_PDN_VPITCH": 50.0,` instead of `38.87`, and an added `"FP_PDN_VWIDTH": 2.1,`.
+- `src/config.json`: sky's file with `"PDN_VPITCH": 50.0,` instead of `38.87`, an added `"PDN_VWIDTH": 2.1,`, and five keys below "DO NOT CHANGE ANYTHING BELOW THIS POINT" under LibreLane's current names: `IO_PIN_H_LENGTH`, `IO_PIN_V_LENGTH`, `PDN_VPITCH`, `PDN_VWIDTH` and `PDN_MULTILAYER`, where sky and gf still use the deprecated `FP_IO_HLENGTH`, `FP_IO_VLENGTH`, `FP_PDN_VPITCH`, `FP_PDN_VWIDTH` and `FP_PDN_MULTILAYER`. The values are unchanged. The rename is commit `18742c8b` ("Fix deprecated librelane config vars", merged as `1b6c4c79`, 2026-11-25), the only change between the earlier pin `4b1204ab` and this one: no other file, `info.yaml` field, workflow, job, tool version or port changed. Projects created from `4b1204ab` keep the old names, so the registry's `config-json` rule lists them as `formerKeys` and the guard protects both.
 
 ### test/
 
@@ -353,7 +353,7 @@ Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, 
 | `workflows` | `data/templates.json` | `.github/workflows/*.yaml`: `name`, job ids, and whether `push` is limited to `branches: none`; for each job, the stages it proves and the artifacts it uploads (CI jobs and stages, above) |
 | `stages` | `data/templates.json` | The workflows' jobs, local steps from the local hardening guide and the analog spec page, and the files each step reads (ADR 0003) |
 | `ports` | `data/templates.json` | The top module's port list in `src/project.v` (name, direction, width). The analog `VAPWR` is commented out in the template and is `optional` |
-| `protected` | `data/templates.json` | TapeLoop's own choice of files the guard protects (ADR 0007, docs/security.md). The paths come from the template: `workflows` from `.github/workflows/`, `harden-output` and `test-output` from `.gitignore`, `config-json` keys from the lines below "DO NOT CHANGE ANYTHING BELOW THIS POINT" in `src/config.json`, and on analog `def-template`, `analog-pins`, `metal5` and `analog-export` from https://tinytapeout.com/specs/analog/ |
+| `protected` | `data/templates.json` | TapeLoop's own choice of files the guard protects (ADR 0007, docs/security.md). The paths come from the template: `workflows` from `.github/workflows/`, `harden-output` and `test-output` from `.gitignore`, `config-json` keys from the lines below "DO NOT CHANGE ANYTHING BELOW THIS POINT" in `src/config.json` (and `formerKeys`, the names an earlier pin used for the same settings, which projects created from it still have), and on analog `def-template`, `analog-pins`, `metal5` and `analog-export` from https://tinytapeout.com/specs/analog/ |
 | `stages[].short` | `data/templates.json` | TapeLoop's own choice, not a template value: a label of at most six characters for the flow rail ("check" for precheck, "pl-sim" for post-layout simulation) |
 
 `packages/shared/test/templates.test.ts` checks every row except `commit` and `stages[].short` against the fixtures (for `protected`, the paths and keys, not the choice of rules). For `stages` it checks that every CI job that runs on push has a stage, that no stage input matches a file the template's `.gitignore` treats as tool output, and that every info.yaml field an input names exists. A separate test ties the fixtures to the pinned commits.

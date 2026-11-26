@@ -39,18 +39,18 @@
   },
   "templates": {
     "ihp": {
-      "commit": "4b1204ab387b5ab94db1d57067051d8d89a2f83c",
+      "commit": "1b6c4c79c9f29510ba8bfe4a61c7dfcc9f202063",
       "shuttle": "ttihp27a",
       "shuttleCommit": "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
       "shuttleStatus": {
         "state": "future",
         "deadline": "March 2027",
-        "checked": "2026-11-25"
+        "checked": "2026-11-27"
       },
       "pdk": "ihp-sg13cmos5l",
       "librelane": "3.1.0.dev4",
       "precheckPdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
-      "verified": "2026-11-25"
+      "verified": "2026-11-27"
     },
     "sky": {
       "commit": "a42e6662fab316e93b4e26399e21d41664a460b7",
@@ -59,12 +59,12 @@
       "shuttleStatus": {
         "state": "open",
         "closes": "2026-11-30",
-        "checked": "2026-11-25"
+        "checked": "2026-11-27"
       },
       "pdk": "sky130A",
       "librelane": "3.0.14",
       "precheckPdk": "0536d02d875c8f67dd7cca3902ac457e62f20005",
-      "verified": "2026-11-25"
+      "verified": "2026-11-27"
     },
     "sky-analog": {
       "commit": "301590bc02ffeabc2bb176489de9db0818a4b958",
@@ -73,12 +73,12 @@
       "shuttleStatus": {
         "state": "open",
         "closes": "2026-11-30",
-        "checked": "2026-11-25"
+        "checked": "2026-11-27"
       },
       "pdk": "sky130A",
       "librelane": null,
       "precheckPdk": "0536d02d875c8f67dd7cca3902ac457e62f20005",
-      "verified": "2026-11-25"
+      "verified": "2026-11-27"
     },
     "gf": {
       "commit": "e0d770f2c5683019858465324f6a4c36e94504db",
@@ -87,12 +87,12 @@
       "shuttleStatus": {
         "state": "open",
         "closes": "2026-12-07",
-        "checked": "2026-11-25"
+        "checked": "2026-11-27"
       },
       "pdk": "gf180mcuD",
       "librelane": "3.0.14",
       "precheckPdk": "e8daeda73ca8f5814dbc0b11d1d05802251a3750",
-      "verified": "2026-11-25"
+      "verified": "2026-11-27"
     }
   }
 }

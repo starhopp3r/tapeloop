@@ -393,6 +393,45 @@ describe("edit and write tools: content checks", () => {
     ]);
   });
 
+  it("asks for ihp's renamed keys, and for their former names in a project made before the rename", () => {
+    const ihp = readFileSync(
+      new URL("./fixtures/templates/ihp/src/config.json", import.meta.url),
+      "utf8",
+    );
+    const ictx = () => ctxFor("ihp");
+    const now = fileChangeFindings(
+      ictx(),
+      path("src/config.json"),
+      ihp,
+      ihp.replace('"PDN_VPITCH": 50.0', '"PDN_VPITCH": 40.0'),
+    );
+    expect(now).toMatchObject([
+      { id: "config-json", decision: "ask", detail: "src/config.json: PDN_VPITCH" },
+    ]);
+    // The template's src/config.json before 18742c8b ("Fix deprecated librelane config vars").
+    const before = ihp
+      .replace('"IO_PIN_H_LENGTH"', '"FP_IO_HLENGTH"')
+      .replace('"PDN_VPITCH"', '"FP_PDN_VPITCH"')
+      .replace('"PDN_MULTILAYER"', '"FP_PDN_MULTILAYER"');
+    const old = fileChangeFindings(
+      ictx(),
+      path("src/config.json"),
+      before,
+      before.replace('"FP_PDN_VPITCH": 50.0', '"FP_PDN_VPITCH": 40.0'),
+    );
+    expect(old).toMatchObject([
+      { id: "config-json", decision: "ask", detail: "src/config.json: FP_PDN_VPITCH" },
+    ]);
+    expect(
+      fileChangeFindings(
+        ictx(),
+        path("src/config.json"),
+        before,
+        before.replace('"CLOCK_PERIOD": 20', '"CLOCK_PERIOD": 25'),
+      ),
+    ).toEqual([]);
+  });
+
   const mag = readFileSync(
     new URL("./fixtures/analog/project/mag/tt_um_tapeloop_analog.mag", import.meta.url),
     "utf8",

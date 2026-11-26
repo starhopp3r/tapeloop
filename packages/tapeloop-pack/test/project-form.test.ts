@@ -505,3 +505,156 @@ describe("editing a step's starting text", () => {
     expect(f.form.shown().find((a) => a.label === "Top module")?.value).toBe("tt_um_smol_gpu_v2");
   });
 });
+
+describe("the pins step's information view", () => {
+  const F1 = "\x1bOP";
+  /** The form at the pins step of a template, every earlier answer given as a flag. */
+  function atPins(template = "sky", width = 80) {
+    const f = open(
+      parseNewArgs([
+        "--template",
+        template,
+        "--title",
+        "A",
+        "--author",
+        "B",
+        "--description",
+        "C",
+        "--tiles",
+        template === "sky-analog" ? "1x2" : "1x1",
+        "--top-module",
+        "tt_um_a",
+      ]).args,
+    );
+    expect(f.form.current()).toBe("pins");
+    const lines = () => f.c.render(width);
+    const shown = () => f.text(width).join("\n");
+    return { ...f, lines, shown };
+  }
+  const isOpen = (s: string) => s.includes("Pins: what this step asks");
+
+  it("opens with i while the field is empty, and types i once it has text", () => {
+    const f = atPins();
+    expect(f.shown()).toContain("i info · esc cancel");
+    f.c.handleInput("i");
+    expect(isOpen(f.shown())).toBe(true);
+    f.c.handleInput("i"); // i also closes it
+    expect(isOpen(f.shown())).toBe(false);
+    f.type("ui[0]=");
+    expect(f.shown()).toContain("F1 info · esc cancel");
+    f.type("in");
+    expect(isOpen(f.shown())).toBe(false);
+    expect(f.shown()).toContain("> ui[0]=in");
+  });
+
+  it("opens with F1 at any time, and esc, i or F1 return with the text as typed", () => {
+    for (const close of ["\x1b", "i", F1]) {
+      const f = atPins();
+      f.type("ui[0]=go");
+      f.c.handleInput(F1);
+      expect(isOpen(f.shown()), JSON.stringify(close)).toBe(true);
+      f.c.handleInput(close);
+      expect(isOpen(f.shown())).toBe(false);
+      expect(f.shown()).toContain("> ui[0]=go");
+      expect(f.result.done).toBe(false);
+      f.c.handleInput("\r");
+      expect(f.form.current()).toBe("dir");
+    }
+  });
+
+  it("keeps the panel's size and frame, at every width and in both themes", () => {
+    for (const name of THEME_NAMES)
+      for (const width of [60, 80, 100]) {
+        const f = open(
+          parseNewArgs(["--template", "sky", "--title", "A", "--author", "B", "--description", "C"])
+            .args,
+          name,
+        );
+        f.c.handleInput("\r");
+        f.c.handleInput("\r");
+        expect(f.form.current()).toBe("pins");
+        const before = f.c.render(width);
+        f.c.handleInput("i");
+        const during = f.c.render(width);
+        expect(during).toHaveLength(before.length);
+        expect(during).toHaveLength(FORM_ROWS);
+        for (const l of during) expect(visibleWidth(l)).toBe(width);
+        const padX = width >= 66 ? 2 : 1;
+        expect(panelProblems(during, { width, padX, filled: true }), `${name} ${width}`).toEqual(
+          [],
+        );
+        // Nothing is cut at the side: the text wraps.
+        for (const l of during) expect(stripTerminalSequences(l)).not.toMatch(/…\s*$/);
+      }
+  });
+
+  it("scrolls when the text is longer than the panel, and says so", () => {
+    const f = atPins("sky-analog", 60);
+    f.c.handleInput("i");
+    const first = f.shown();
+    expect(first).toMatch(/lines 1–\d+ of \d+ · ↓ more/);
+    expect(first).toContain("↑↓ scroll · esc, i or F1 back");
+    expect(first).not.toContain("Where this came from");
+    for (let i = 0; i < 60; i++) f.c.handleInput("\x1b[B");
+    const last = f.shown();
+    expect(last).toMatch(/lines \d+–(\d+) of \1 · ↑ more/);
+    expect(last).toContain("Where this came from");
+    expect(last).toContain("https://tinytapeout.com/specs/analog/, checked 2026-11-26");
+    f.c.handleInput("\x1b[A");
+    expect(f.shown()).toMatch(/↑ more · ↓ more/);
+  });
+
+  it("never ends a scrolled window on a heading cut from its text", () => {
+    for (const template of ["sky", "ihp", "sky-analog"])
+      for (const width of [60, 100]) {
+        const f = atPins(template, width);
+        f.c.handleInput("i");
+        for (let i = 0; i < 40; i++) {
+          const rows = f.text(width).map((r) => r.trim());
+          const at = rows.findIndex((r) => /^lines \d/.test(r));
+          if (at < 0) break;
+          // The last text row sits two rows above the position line (one gap between).
+          const lastText = rows[at - 2] ?? "";
+          expect(
+            ["What you are doing", "Your pins", "Example", "Where this came from"].includes(
+              lastText,
+            ),
+            `${template} ${width}: ${lastText}`,
+          ).toBe(false);
+          f.c.handleInput("\x1b[B");
+        }
+      }
+  });
+
+  it("shows only the template's own limits", () => {
+    for (const template of ["ihp", "gf"]) {
+      const f = atPins(template, 100);
+      f.c.handleInput("i");
+      for (let i = 0; i < 40; i++) f.c.handleInput("\x1b[B");
+      const t = f.shown().replace(/[\s│]+/g, " ");
+      expect(t).toContain("no official figures were found");
+      expect(t).not.toMatch(/66 MHz|4 mA|3\.3 V/);
+    }
+  });
+
+  it("matches the snapshot of every template's view at 100 and 60 columns", async () => {
+    const out: string[] = [];
+    for (const template of ["sky", "ihp", "gf", "sky-analog"])
+      for (const width of [100, 60]) {
+        const f = atPins(template, width);
+        f.c.handleInput("i");
+        out.push(
+          `=== ${template}, ${width} columns, first screen`,
+          ...f.text(width).map((l) => `|${l}|`),
+        );
+        for (let i = 0; i < 60; i++) f.c.handleInput("\x1b[B");
+        out.push(
+          `=== ${template}, ${width} columns, scrolled to the end`,
+          ...f.text(width).map((l) => `|${l}|`),
+        );
+      }
+    await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
+      join(import.meta.dirname, "__snapshots__/form/pins-info.txt"),
+    );
+  });
+});

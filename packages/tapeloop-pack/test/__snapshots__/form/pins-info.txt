@@ -1,0 +1,576 @@
+=== sky, 100 columns, first screen
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your Verilog decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Your pins                                                                                         |
+|  Every project on this template has these pins (form name, then Verilog port):                     |
+|  • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].                                                  |
+|  • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].                                                |
+|  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
+|    uio_oe.                                                                                         |
+|                                                                                                    |
+|  Inputs, outputs and both                                                                          |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|  Example                                                                                           |
+|    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
+|                                                                                                    |
+|  lines 1–26 of 38 · ↓ more                                                                         |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== sky, 100 columns, scrolled to the end
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|    uio_oe.                                                                                         |
+|                                                                                                    |
+|  Inputs, outputs and both                                                                          |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|  Example                                                                                           |
+|    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
+|                                                                                                    |
+|  Limits of the SKY130 pins                                                                         |
+|  • The demo board powers the pins at 3.3 V.                                                        |
+|  • The inputs are not 5 V tolerant: they are not made to take 5 V signals.                         |
+|  • Each output drives at most 4 mA, whether it supplies current (source) or takes it in (sink).    |
+|  • Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz.                                        |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                                           |
+|  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
+|  The template's info.yaml and src/project.v:                                                       |
+|  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-11-26              |
+|                                                                                                    |
+|  lines 13–38 of 38 · ↑ more                                                                        |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== sky, 60 columns, first screen
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your Verilog decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Your pins                                                  |
+| Every project on this template has these pins (form name,  |
+| then Verilog port):                                        |
+| • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].           |
+| • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].         |
+| • uio[0] to uio[7]: 8 bidirectional pins, each an input or |
+|   an output. Verilog: uio_in, uio_out, uio_oe.             |
+|                                                            |
+| Inputs, outputs and both                                   |
+| Your design sets each uio pin's direction with uio_oe, one |
+| bit per pin: 1 makes the pin an output, driven by uio_out; |
+| 0 makes it an input, read on uio_in.                       |
+|                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
+| pins, not named here.                                      |
+|                                                            |
+| How much to enter                                          |
+| One name is enough to go on. Add or change names later     |
+|                                                            |
+| lines 1–26 of 45 · ↓ more                                  |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== sky, 60 columns, scrolled to the end
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| 0 makes it an input, read on uio_in.                       |
+|                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
+| pins, not named here.                                      |
+|                                                            |
+| How much to enter                                          |
+| One name is enough to go on. Add or change names later     |
+| with /pins; the spec step goes through them with you.      |
+|                                                            |
+| Example                                                    |
+|   ui[0]=button, uo[0]=led, uio[0]=data                     |
+|                                                            |
+| Limits of the SKY130 pins                                  |
+| • The demo board powers the pins at 3.3 V.                 |
+| • The inputs are not 5 V tolerant: they are not made to    |
+|   take 5 V signals.                                        |
+| • Each output drives at most 4 mA, whether it supplies     |
+|   current (source) or takes it in (sink).                  |
+| • Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz. |
+|                                                            |
+| Where this came from                                       |
+| https://tinytapeout.com/specs/gpio/, checked 2026-11-26    |
+| https://tinytapeout.com/hdl/important/, checked 2026-11-26 |
+| The template's info.yaml and src/project.v:                |
+| https://github.com/TinyTapeout/ttsky-verilog-template at   |
+| a42e666, checked 2026-11-26                                |
+|                                                            |
+| lines 20–45 of 45 · ↑ more                                 |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== ihp, 100 columns, first screen
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your Verilog decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Your pins                                                                                         |
+|  Every project on this template has these pins (form name, then Verilog port):                     |
+|  • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].                                                  |
+|  • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].                                                |
+|  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
+|    uio_oe.                                                                                         |
+|                                                                                                    |
+|  Inputs, outputs and both                                                                          |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|  Example                                                                                           |
+|    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
+|                                                                                                    |
+|  lines 1–26 of 37 · ↓ more                                                                         |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== ihp, 100 columns, scrolled to the end
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
+|    uio_oe.                                                                                         |
+|                                                                                                    |
+|  Inputs, outputs and both                                                                          |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|  Example                                                                                           |
+|    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
+|                                                                                                    |
+|  Limits                                                                                            |
+|  Tiny Tapeout's GPIO page gives pin limits for SKY130 chips only, and no official figures were     |
+|  found for ihp-sg13cmos5l. See tinytapeout.com/specs/ before planning voltages or speeds.          |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                                           |
+|  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
+|  https://tinytapeout.com/specs/, checked 2026-11-26                                                |
+|  The template's info.yaml and src/project.v:                                                       |
+|  https://github.com/TinyTapeout/ttihp-verilog-template at 4b1204a, checked 2026-11-26              |
+|                                                                                                    |
+|  lines 12–37 of 37 · ↑ more                                                                        |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== ihp, 60 columns, first screen
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your Verilog decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Your pins                                                  |
+| Every project on this template has these pins (form name,  |
+| then Verilog port):                                        |
+| • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].           |
+| • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].         |
+| • uio[0] to uio[7]: 8 bidirectional pins, each an input or |
+|   an output. Verilog: uio_in, uio_out, uio_oe.             |
+|                                                            |
+| Inputs, outputs and both                                   |
+| Your design sets each uio pin's direction with uio_oe, one |
+| bit per pin: 1 makes the pin an output, driven by uio_out; |
+| 0 makes it an input, read on uio_in.                       |
+|                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
+| pins, not named here.                                      |
+|                                                            |
+| How much to enter                                          |
+| One name is enough to go on. Add or change names later     |
+|                                                            |
+| lines 1–26 of 44 · ↓ more                                  |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== ihp, 60 columns, scrolled to the end
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| bit per pin: 1 makes the pin an output, driven by uio_out; |
+| 0 makes it an input, read on uio_in.                       |
+|                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
+| pins, not named here.                                      |
+|                                                            |
+| How much to enter                                          |
+| One name is enough to go on. Add or change names later     |
+| with /pins; the spec step goes through them with you.      |
+|                                                            |
+| Example                                                    |
+|   ui[0]=button, uo[0]=led, uio[0]=data                     |
+|                                                            |
+| Limits                                                     |
+| Tiny Tapeout's GPIO page gives pin limits for SKY130 chips |
+| only, and no official figures were found for               |
+| ihp-sg13cmos5l. See tinytapeout.com/specs/ before planning |
+| voltages or speeds.                                        |
+|                                                            |
+| Where this came from                                       |
+| https://tinytapeout.com/specs/gpio/, checked 2026-11-26    |
+| https://tinytapeout.com/hdl/important/, checked 2026-11-26 |
+| https://tinytapeout.com/specs/, checked 2026-11-26         |
+| The template's info.yaml and src/project.v:                |
+| https://github.com/TinyTapeout/ttihp-verilog-template at   |
+| 4b1204a, checked 2026-11-26                                |
+|                                                            |
+| lines 19–44 of 44 · ↑ more                                 |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== gf, 100 columns, first screen
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your Verilog decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Your pins                                                                                         |
+|  Every project on this template has these pins (form name, then Verilog port):                     |
+|  • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].                                                  |
+|  • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].                                                |
+|  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
+|    uio_oe.                                                                                         |
+|                                                                                                    |
+|  Inputs, outputs and both                                                                          |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|  Example                                                                                           |
+|    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
+|                                                                                                    |
+|  lines 1–26 of 37 · ↓ more                                                                         |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== gf, 100 columns, scrolled to the end
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
+|    uio_oe.                                                                                         |
+|                                                                                                    |
+|  Inputs, outputs and both                                                                          |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|  Example                                                                                           |
+|    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
+|                                                                                                    |
+|  Limits                                                                                            |
+|  Tiny Tapeout's GPIO page gives pin limits for SKY130 chips only, and no official figures were     |
+|  found for gf180mcuD. See tinytapeout.com/specs/ before planning voltages or speeds.               |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                                           |
+|  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
+|  https://tinytapeout.com/specs/, checked 2026-11-26                                                |
+|  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttgf-verilog-template  |
+|  at e0d770f, checked 2026-11-26                                                                    |
+|                                                                                                    |
+|  lines 12–37 of 37 · ↑ more                                                                        |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== gf, 60 columns, first screen
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your Verilog decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Your pins                                                  |
+| Every project on this template has these pins (form name,  |
+| then Verilog port):                                        |
+| • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].           |
+| • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].         |
+| • uio[0] to uio[7]: 8 bidirectional pins, each an input or |
+|   an output. Verilog: uio_in, uio_out, uio_oe.             |
+|                                                            |
+| Inputs, outputs and both                                   |
+| Your design sets each uio pin's direction with uio_oe, one |
+| bit per pin: 1 makes the pin an output, driven by uio_out; |
+| 0 makes it an input, read on uio_in.                       |
+|                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
+| pins, not named here.                                      |
+|                                                            |
+| How much to enter                                          |
+| One name is enough to go on. Add or change names later     |
+|                                                            |
+| lines 1–26 of 44 · ↓ more                                  |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== gf, 60 columns, scrolled to the end
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| bit per pin: 1 makes the pin an output, driven by uio_out; |
+| 0 makes it an input, read on uio_in.                       |
+|                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
+| pins, not named here.                                      |
+|                                                            |
+| How much to enter                                          |
+| One name is enough to go on. Add or change names later     |
+| with /pins; the spec step goes through them with you.      |
+|                                                            |
+| Example                                                    |
+|   ui[0]=button, uo[0]=led, uio[0]=data                     |
+|                                                            |
+| Limits                                                     |
+| Tiny Tapeout's GPIO page gives pin limits for SKY130 chips |
+| only, and no official figures were found for gf180mcuD.    |
+| See tinytapeout.com/specs/ before planning voltages or     |
+| speeds.                                                    |
+|                                                            |
+| Where this came from                                       |
+| https://tinytapeout.com/specs/gpio/, checked 2026-11-26    |
+| https://tinytapeout.com/hdl/important/, checked 2026-11-26 |
+| https://tinytapeout.com/specs/, checked 2026-11-26         |
+| The template's info.yaml and src/project.v:                |
+| https://github.com/TinyTapeout/ttgf-verilog-template at    |
+| e0d770f, checked 2026-11-26                                |
+|                                                            |
+| lines 19–44 of 44 · ↑ more                                 |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== sky-analog, 100 columns, first screen
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your circuit decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Your pins                                                                                         |
+|  Every project on this template has these pins (form name, then Verilog port):                     |
+|  • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].                                                  |
+|  • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].                                                |
+|  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
+|    uio_oe.                                                                                         |
+|  • ua[0] to ua[5]: up to 6 analog pins, used in order. Only as many as info.yaml's analog_pins     |
+|    (here 2) are connected, each at extra cost. Verilog: ua.                                        |
+|                                                                                                    |
+|  Inputs, outputs and both                                                                          |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  lines 1–26 of 43 · ↓ more                                                                         |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== sky-analog, 100 columns, scrolled to the end
+|                                                                                                    |
+|  New project · step 7 of 10                                                                        |
+|                                                                                                    |
+|  Pins: what this step asks                                                                         |
+|                                                                                                    |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
+|  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
+|                                                                                                    |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.                  |
+|                                                                                                    |
+|  How much to enter                                                                                 |
+|  One name is enough to go on. Add or change names later with /pins; the spec step goes through     |
+|  them with you.                                                                                    |
+|                                                                                                    |
+|  Example                                                                                           |
+|    ui[0]=enable, uo[0]=ready, ua[0]=vin                                                            |
+|                                                                                                    |
+|  Limits of the SKY130 pins                                                                         |
+|  • The demo board powers the pins at 3.3 V.                                                        |
+|  • The inputs are not 5 V tolerant: they are not made to take 5 V signals.                         |
+|  • Each output drives at most 4 mA, whether it supplies current (source) or takes it in (sink).    |
+|  • Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz.                                        |
+|  • Each analog pin's path to its pad adds under 500 ohms and under 5 pF (picofarads), and carries  |
+|    at most 4 mA.                                                                                   |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  https://tinytapeout.com/specs/analog/, checked 2026-11-26                                         |
+|  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                                           |
+|  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
+|  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttsky-analog-template  |
+|  at 301590b, checked 2026-11-26                                                                    |
+|                                                                                                    |
+|  lines 18–43 of 43 · ↑ more                                                                        |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== sky-analog, 60 columns, first screen
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your circuit decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Your pins                                                  |
+| Every project on this template has these pins (form name,  |
+| then Verilog port):                                        |
+| • ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].           |
+| • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].         |
+| • uio[0] to uio[7]: 8 bidirectional pins, each an input or |
+|   an output. Verilog: uio_in, uio_out, uio_oe.             |
+| • ua[0] to ua[5]: up to 6 analog pins, used in order. Only |
+|   as many as info.yaml's analog_pins (here 2) are          |
+|   connected, each at extra cost. Verilog: ua.              |
+|                                                            |
+| Inputs, outputs and both                                   |
+| Your design sets each uio pin's direction with uio_oe, one |
+| bit per pin: 1 makes the pin an output, driven by uio_out; |
+| 0 makes it an input, read on uio_in.                       |
+|                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
+| pins, not named here.                                      |
+|                                                            |
+| lines 1–26 of 51 · ↓ more                                  |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== sky-analog, 60 columns, scrolled to the end
+|                                                            |
+| New project · step 7 of 10                                 |
+|                                                            |
+| Pins: what this step asks                                  |
+|                                                            |
+| pins, not named here.                                      |
+|                                                            |
+| How much to enter                                          |
+| One name is enough to go on. Add or change names later     |
+| with /pins; the spec step goes through them with you.      |
+|                                                            |
+| Example                                                    |
+|   ui[0]=enable, uo[0]=ready, ua[0]=vin                     |
+|                                                            |
+| Limits of the SKY130 pins                                  |
+| • The demo board powers the pins at 3.3 V.                 |
+| • The inputs are not 5 V tolerant: they are not made to    |
+|   take 5 V signals.                                        |
+| • Each output drives at most 4 mA, whether it supplies     |
+|   current (source) or takes it in (sink).                  |
+| • Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz. |
+| • Each analog pin's path to its pad adds under 500 ohms    |
+|   and under 5 pF (picofarads), and carries at most 4 mA.   |
+|                                                            |
+| Where this came from                                       |
+| https://tinytapeout.com/specs/analog/, checked 2026-11-26  |
+| https://tinytapeout.com/specs/gpio/, checked 2026-11-26    |
+| https://tinytapeout.com/hdl/important/, checked 2026-11-26 |
+| The template's info.yaml and src/project.v:                |
+| https://github.com/TinyTapeout/ttsky-analog-template at    |
+| 301590b, checked 2026-11-26                                |
+|                                                            |
+| lines 26–51 of 51 · ↑ more                                 |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |

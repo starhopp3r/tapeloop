@@ -63,6 +63,7 @@ import {
   pinEdits,
   pinGroups,
   pinInput,
+  pinsPanel,
   readPinPlan,
 } from "../extensions/ui/pins.ts";
 import {
@@ -678,6 +679,33 @@ describe("the pin planner", () => {
     expect(cursor.confirmDiscard).toBe(true);
     expect(pinInput(plan, cursor, "s")).toBe("save");
     expect(pinInput(plan, cursor, "\x1b")).toBe("close");
+  });
+
+  it("opens the pins information with i, or F1 while typing a label, in a panel of the same size", () => {
+    const dir = buildState("sky", "fresh", fresh());
+    const plan = readPinPlan(dir, sky);
+    const cursor: PinCursor = { group: 0, index: 0 };
+    const k = dark();
+    const shown = () => pinsPanel(plan, cursor, 80, 30, k).map((l) => stripTerminalSequences(l));
+    const planner = pinsPanel(plan, cursor, 80, 30, k);
+    expect(shown().join("\n")).toContain("i info · esc close");
+    pinInput(plan, cursor, "i");
+    const view = pinsPanel(plan, cursor, 80, 30, k);
+    expect(view).toHaveLength(planner.length);
+    for (const l of view) expect(visibleWidth(l)).toBe(80);
+    expect(shown().join("\n")).toContain("Pins: what this step asks");
+    expect(pinInput(plan, cursor, "\x1b")).toBeUndefined(); // closes the view, not the planner
+    expect(cursor.info).toBeUndefined();
+    // While typing a label, i is a letter and F1 opens the view; the label survives.
+    pinInput(plan, cursor, "\r");
+    for (const ch of "in") pinInput(plan, cursor, ch);
+    expect(cursor.editing).toBe("a0in");
+    expect(shown().join("\n")).toContain("F1 info");
+    pinInput(plan, cursor, "\x1bOP");
+    expect(cursor.info).toBeDefined();
+    pinInput(plan, cursor, "\x1bOP");
+    expect(cursor.info).toBeUndefined();
+    expect(cursor.editing).toBe("a0in");
   });
 
   it("saves through the project model, keeping info.yaml's comments", () => {

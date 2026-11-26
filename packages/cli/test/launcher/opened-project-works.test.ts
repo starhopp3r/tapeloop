@@ -20,11 +20,11 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { integrationEnabled } from "@tapeloop/shared";
 import { afterEach, describe, expect, it } from "vitest";
-import { FAUX_EXTENSION, makeSandbox, type Sandbox } from "../helpers.ts";
+import { FAUX_EXTENSION, makeSandbox, OUTSIDE_TEMP, type Sandbox } from "../helpers.ts";
 import { offlineTemplates } from "../offline-template.ts";
 import { PtySession } from "../pty.ts";
 import { frames } from "../screen.ts";
@@ -53,8 +53,8 @@ async function onScreen(s: PtySession, pattern: RegExp, timeoutMs = 30_000): Pro
 }
 
 /** The sandbox with the test model installed as a global extension. */
-function sandboxWithModel(): Sandbox {
-  const sb = makeSandbox();
+function sandboxWithModel(base?: string): Sandbox {
+  const sb = makeSandbox(base);
   const ext = join(sb.home, ".tapeloop", "agent", "extensions");
   mkdirSync(ext, { recursive: true });
   writeFileSync(
@@ -90,7 +90,11 @@ describe("an opened project is where the agent works", () => {
   it("commits, the guard, tt_test, tt_harden and a sub-agent all work in the new project", {
     timeout: 240_000,
   }, async () => {
-    sb = sandboxWithModel();
+    // The old directory must be one the guard asks about. The guard always lets the agent write to
+    // /tmp and /var/tmp, where the system's temporary directory is on Linux; there the sandbox goes
+    // outside them. ($TMPDIR, macOS's, is not passed to the launcher, so it is not allowed there.)
+    const temp = realpathSync(tmpdir());
+    sb = sandboxWithModel(/^\/(private\/)?(var\/)?tmp(\/|$)/.test(temp) ? OUTSIDE_TEMP : undefined);
     const old = realpathSync(sb.cwd);
     const dir = join(realpathSync(sb.root), "adder");
     const env = {

@@ -17,7 +17,7 @@ export interface SkillAlias {
 
 export const ALIASES_FILE = join(dirname(fileURLToPath(import.meta.url)), "skill-aliases.json");
 
-/** Pi 1.6.0's built-in slash commands: its docs/slash-commands.md and core/slash-commands.js. */
+/** Pi 1.6.1's built-in slash commands (unchanged from 1.6.0): its docs/slash-commands.md and core/slash-commands.js. */
 export const PI_COMMANDS: readonly string[] = [
   "settings",
   "model",

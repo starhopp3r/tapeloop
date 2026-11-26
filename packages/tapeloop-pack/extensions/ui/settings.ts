@@ -23,12 +23,20 @@ export interface UiSettings {
    * without the input box, footer, rail or any open panel). The launcher reads it too.
    */
   exit: "clear" | "keep";
+  /**
+   * How the agent's activity (shell commands, reads, edits, skill loads and other tool calls) is
+   * drawn in the TUI: "summary" (the default) folds each run between the agent's text into one
+   * dim line of counts, which the expand key opens; "full" draws every block, as Pi does
+   * (ADR 0006, Amendments, 2026-11-26).
+   */
+  activity: "summary" | "full";
 }
 
 export const DEFAULT_UI_SETTINGS: UiSettings = {
   dashboardKey: "f2",
   corners: "round",
   exit: "clear",
+  activity: "summary",
 };
 
 /** A key in Pi's syntax: optional modifiers, then one key name. */
@@ -60,5 +68,6 @@ export function readUiSettings(path: string = settingsPath()): UiSettings {
         : DEFAULT_UI_SETTINGS.dashboardKey,
     corners: ui.corners === "square" ? "square" : DEFAULT_UI_SETTINGS.corners,
     exit: ui.exit === "keep" ? "keep" : "clear",
+    activity: ui.activity === "full" ? "full" : "summary",
   };
 }

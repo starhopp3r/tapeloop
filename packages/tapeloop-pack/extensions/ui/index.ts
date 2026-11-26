@@ -22,6 +22,7 @@ import {
   sumTotals,
 } from "../agents/usage.ts";
 import { projectModel } from "../core/project.ts";
+import { describeTool, elapsed, type LiveState, registerActivityFold } from "./activity.ts";
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
@@ -130,6 +131,15 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   let nextWalk = 0;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // The agent's activity, folded into one line per run (activity.ts); outside the chip tools'
+  // renderers, so opening a row shows theirs.
+  const activityLive: LiveState = { results: new Map(), running: false, progressing: new Set() };
+  let foldCtx: ExtensionContext | undefined;
+  const fold = registerActivityFold(pi, {
+    activity: () => settings.activity,
+    ctx: () => foldCtx,
+    live: activityLive,
+  });
   registerToolRenderers(pi, caps);
   registerQuestionTool(pi, caps);
   registerSkillAliases(pi);
@@ -217,6 +227,11 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     if (isExiting() && settings.exit === "clear") eraseDocument(currentTui);
   });
   pi.on("session_start", async (_event, ctx) => {
+    foldCtx = ctx;
+    activityLive.assistant = undefined;
+    activityLive.results.clear();
+    activityLive.progressing?.clear();
+    activityLive.running = false;
     workStarted = false;
     store.load(ctx.cwd);
     if (ctx.mode !== "tui") return;
@@ -280,16 +295,68 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   pi.on("agent_start", async () => {
+    activityLive.running = true;
     if (workStarted) return;
     workStarted = true;
     store.republish();
   });
 
+  pi.on("agent_end", async () => {
+    activityLive.running = false;
+    // A tool that failed last, when the run stopped, is shown rather than folded.
+    fold.refresh();
+  });
+
+  pi.on("session_tree", async () => {
+    fold.refresh();
+  });
+
+  // What is streaming now, which the session stores only when each message ends (activity.ts).
+  pi.on("message_start", async (event) => {
+    if (event.message.role === "assistant")
+      activityLive.assistant = event.message as LiveState["assistant"];
+  });
+  pi.on("message_update", async (event) => {
+    if (event.message.role === "assistant")
+      activityLive.assistant = event.message as LiveState["assistant"];
+  });
+  pi.on("message_end", async (event) => {
+    if (event.message.role === "assistant") activityLive.assistant = undefined;
+  });
+
+  // The working indicator's line says what is running now: every tool when activity is folded
+  // (with its elapsed time), the chip tools as before when it is not.
+  const running = new Map<string, { desc: string; startedAt: number }>();
+  let ticker: ReturnType<typeof setInterval> | undefined;
+  const folded = () => settings.activity === "summary";
+  const showRunning = (ctx: ExtensionContext) => {
+    if (ctx.mode !== "tui") return;
+    const now = [...running.values()].at(-1);
+    if (!now) {
+      ctx.ui.setWorkingMessage();
+      return;
+    }
+    const took = Date.now() - now.startedAt;
+    ctx.ui.setWorkingMessage(
+      folded() && took >= 1000 ? `${now.desc} · ${elapsed(took)}` : now.desc,
+    );
+  };
+
   pi.on("tool_execution_start", async (event, ctx) => {
-    if (!isTapeloopTool(event.toolName)) return;
+    const chip = isTapeloopTool(event.toolName);
+    if (!chip && !folded()) return;
+    running.set(event.toolCallId, {
+      desc: chip ? `${event.toolName} starting` : describeTool(event.toolName, event.args),
+      startedAt: Date.now(),
+    });
+    if (folded() && !ticker && ctx.mode === "tui") {
+      ticker = setInterval(() => showRunning(ctx), 1000);
+      ticker.unref?.();
+    }
+    showRunning(ctx);
+    if (!chip) return;
     store.setRunning({ tool: event.toolName, startedAt: Date.now() });
     if (ctx.mode === "tui") {
-      ctx.ui.setWorkingMessage(`${event.toolName} starting`);
       ctx.ui.setWorkingIndicator({
         frames: (caps.glyphs === "ascii" ? ["-", "\\", "|", "/"] : ["▖", "▘", "▝", "▗"]).map((f) =>
           ctx.ui.theme.fg("warning", f),
@@ -305,6 +372,11 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     )?.details;
     const tool = details?.tool?.startsWith("tt_") ? details.tool : event.toolName;
     if (!isTapeloopTool(tool)) return;
+    // Streams a chip tool's progress: its row stays on screen until it finishes (activity.ts).
+    if (!activityLive.progressing?.has(event.toolCallId)) {
+      activityLive.progressing ??= new Set();
+      activityLive.progressing.add(event.toolCallId);
+    }
     const before = store.running;
     store.setRunning({
       tool,
@@ -315,18 +387,36 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     if (ctx.mode === "tui" && details?.progress) {
       const p = parseProgress(details.progress);
       const step = p?.step ? `step ${p.step}${p.total ? ` of ${p.total}` : ""} · ` : "";
-      ctx.ui.setWorkingMessage(`${tool} · ${step}${p?.what ?? ""}`);
+      const entry = running.get(event.toolCallId);
+      const desc = `${tool} · ${step}${p?.what ?? ""}`;
+      if (entry) entry.desc = desc;
+      else running.set(event.toolCallId, { desc, startedAt: Date.now() });
+      showRunning(ctx);
     }
   });
 
   pi.on("tool_execution_end", async (event, ctx) => {
+    const r = event.result as
+      | { content?: { type: string; text?: string }[]; details?: unknown }
+      | undefined;
+    activityLive.results.set(event.toolCallId, {
+      isError: event.isError,
+      text: (r?.content ?? [])
+        .filter((c) => c.type === "text")
+        .map((c) => c.text ?? "")
+        .join("\n"),
+      details: r?.details,
+    });
+    running.delete(event.toolCallId);
+    if (running.size === 0 && ticker) {
+      clearInterval(ticker);
+      ticker = undefined;
+    }
     if (isTapeloopTool(event.toolName) || store.running) {
       store.setRunning(undefined);
-      if (ctx.mode === "tui") {
-        ctx.ui.setWorkingMessage();
-        ctx.ui.setWorkingIndicator();
-      }
+      if (ctx.mode === "tui") ctx.ui.setWorkingIndicator();
     }
+    showRunning(ctx);
     // A tool may have changed project files: re-read status soon, announcing only real changes.
     if (refreshTimer) clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => model.refresh(ctx.cwd), 250);

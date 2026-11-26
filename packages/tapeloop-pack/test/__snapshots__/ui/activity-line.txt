@@ -1,0 +1,20 @@
+=== tapeloop-dark, 100 columns
+| + 1 command, 1 edit, 1 read, 4 tools · ctrl+o to expand                                            |
+| + 2 reads                                                                                          |
+| + 4 tools, 1 failed                                                                                |
+| + 12 commands, 7 edits, 33 reads, 2 skills, 14 tools, 3 failed · ctrl+o to expand                  |
+=== tapeloop-dark, 60 columns
+| + 1 command, 1 edit, 1 read, 4 tools · ctrl+o to expand    |
+| + 2 reads                                                  |
+| + 4 tools, 1 failed                                        |
+| + 12 commands, 7 edits, 33 reads, 2 skills, …, 3 failed    |
+=== tapeloop-light, 100 columns
+| + 1 command, 1 edit, 1 read, 4 tools · ctrl+o to expand                                            |
+| + 2 reads                                                                                          |
+| + 4 tools, 1 failed                                                                                |
+| + 12 commands, 7 edits, 33 reads, 2 skills, 14 tools, 3 failed · ctrl+o to expand                  |
+=== tapeloop-light, 60 columns
+| + 1 command, 1 edit, 1 read, 4 tools · ctrl+o to expand    |
+| + 2 reads                                                  |
+| + 4 tools, 1 failed                                        |
+| + 12 commands, 7 edits, 33 reads, 2 skills, …, 3 failed    |

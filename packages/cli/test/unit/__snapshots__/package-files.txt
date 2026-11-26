@@ -46,6 +46,7 @@ node_modules/@tapeloop/pack/extensions/eda/wave-tool.ts
 node_modules/@tapeloop/pack/extensions/guard/claims.ts
 node_modules/@tapeloop/pack/extensions/guard/index.ts
 node_modules/@tapeloop/pack/extensions/guard/prompt.ts
+node_modules/@tapeloop/pack/extensions/ui/activity.ts
 node_modules/@tapeloop/pack/extensions/ui/aliases.ts
 node_modules/@tapeloop/pack/extensions/ui/banner.ts
 node_modules/@tapeloop/pack/extensions/ui/box.ts

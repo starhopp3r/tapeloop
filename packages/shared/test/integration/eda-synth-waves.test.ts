@@ -23,6 +23,7 @@ import {
   looksLikeVcd,
   parseVcd,
   rtlTest,
+  runIn,
   synth,
   type Template,
   toolEnv,
@@ -83,7 +84,7 @@ describe.skipIf(!enabled)("synthesis only and VCD waves on the sky template", ()
     if (blockers.length > 0) {
       throw new Error(`Set up the test tools first:\n${formatDoctor(blockers, root).join("\n")}`);
     }
-    const choice = await chooseSimulator(defaultRunner, loadPins().simulation);
+    const choice = await chooseSimulator(runIn(defaultRunner, root), loadPins().simulation);
     if (!choice.simulator) throw new Error(choice.missing);
     // A second test that must not run: if the pinned cocotb stopped honouring COCOTB_TESTCASE it
     // would run and fail, and tt_test would say test selection did not work.

@@ -1,4 +1,4 @@
-import { cpSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -11,6 +11,11 @@ import {
 } from "../helpers.ts";
 
 const SHARED_FIXTURES = join(PACK_ROOT, "..", "shared", "test", "fixtures", "templates");
+
+/** The pack's skills by name: each directory with a SKILL.md, sorted as /tapeloop sorts them. */
+const packSkills = readdirSync(join(PACK_ROOT, "skills"))
+  .filter((d) => existsSync(join(PACK_ROOT, "skills", d, "SKILL.md")))
+  .sort((a, b) => a.localeCompare(b));
 
 const packVersion = (
   JSON.parse(readFileSync(join(PACK_ROOT, "package.json"), "utf8")) as { version: string }
@@ -50,7 +55,23 @@ describe("TapeLoop pack in a non-interactive mode (RPC)", () => {
     const notify = await rpc.waitFor(
       (m) => m.type === "extension_ui_request" && m.method === "notify",
     );
-    expect(notify.message).toBe(`TapeLoop pack ${packVersion}`);
+    const lines = String(notify.message).split("\n");
+    expect(lines[0]).toBe(`TapeLoop pack ${packVersion}`);
+    expect(lines[1]).toBe("Extensions: agents, ci, core, eda, guard, ui");
+    expect(lines[2]).toBe(`Skills: ${packSkills.length} (/tapeloop skills lists them)`);
+  });
+
+  it("/tapeloop skills lists the pack's skills", async () => {
+    rpc.send({ id: "skills", type: "prompt", message: "/tapeloop skills" });
+    await rpc.waitFor((m) => m.id === "skills");
+    const notify = await rpc.waitFor(
+      (m) =>
+        m.type === "extension_ui_request" &&
+        m.method === "notify" &&
+        String(m.message).includes("Skills ("),
+    );
+    const line = String(notify.message).split("\n")[2] ?? "";
+    expect(line).toBe(`Skills (${packSkills.length}): ${packSkills.join(", ")}`);
   });
 });
 

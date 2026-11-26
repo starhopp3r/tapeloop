@@ -2,6 +2,8 @@ import {
   type CreateDeps,
   createdSummary,
   createProject,
+  type GithubUser,
+  githubUserWithin,
   joinArgs,
   loadTemplates,
   missingFlags,
@@ -9,8 +11,13 @@ import {
   ProjectError,
   parseNewArgs,
   requestFromArgs,
+  sessionGithubUser,
   type Template,
+  topModuleSuggestion,
 } from "@tapeloop/shared";
+
+/** How long a run that prints and exits waits for the GitHub username before going without. */
+export const USER_WAIT_MS = 3000;
 
 export interface NewEnv {
   cwd: string;
@@ -22,6 +29,8 @@ export interface NewEnv {
   launch: (piArgs: string[]) => Promise<void>;
   templates?: Template[];
   deps?: CreateDeps;
+  /** The GitHub username lookup (github-user.ts); tests replace it. */
+  githubUser?: (cwd: string) => Promise<GithubUser | undefined>;
 }
 
 /**
@@ -57,8 +66,13 @@ export async function runNew(argv: string[], env: NewEnv): Promise<number> {
       ]);
       return 0;
     }
+    // The top module the form would suggest, when one can be built: worth a short wait.
+    const user =
+      args.topModule === undefined && args.title !== undefined
+        ? await githubUserWithin((env.githubUser ?? sessionGithubUser)(env.cwd), USER_WAIT_MS)
+        : undefined;
     env.err(
-      `tapeloop new: missing ${missing.join(", ")}. Run it in a terminal to be asked, or pass them as flags.`,
+      `tapeloop new: missing ${missing.join(", ")}. Run it in a terminal to be asked, or pass them as flags.${topModuleSuggestion(args, user?.login)}`,
     );
     env.err(usage);
     return 2;

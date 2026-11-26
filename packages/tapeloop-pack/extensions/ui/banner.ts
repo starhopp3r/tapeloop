@@ -182,15 +182,32 @@ export function renderBanner(
 }
 
 /** The one-line header kept on screen once work starts. */
-export function compactHeader(view: FlowView | undefined, width: number, ink: Ink): string {
-  return finish([compactLine(view, width, ink)], ink)[0] as string;
+export function compactHeader(
+  view: FlowView | undefined,
+  width: number,
+  ink: Ink,
+): string | undefined {
+  const line = compactLine(view, width, ink);
+  return line === undefined ? undefined : (finish([line], ink)[0] as string);
 }
 
-/** "TapeLoop" in the wordmark's colour, then title, top module, template and tile size. */
-function compactLine(view: FlowView | undefined, width: number, ink: Ink): string {
-  const name = ink.bold(nameColor(ink, "TapeLoop"));
-  if (!view?.inProject) return clip(` ${name}`, width);
-  const parts = [view.title || "untitled", view.topModule].filter(Boolean).join(" · ");
-  const tag = view.tag ? ink.fg("dim", ` · ${view.tag}`) : "";
-  return clip(` ${name}  ${ink.fg("text", parts)}${tag}`, width);
+/**
+ * The project's title, top module, PDK and tile size, from the left margin; nothing outside a
+ * project, where the footer already says there is none (ADR 0006, Amendments, 2026-11-24, note of
+ * 2026-11-26). Too long for the width: the top module is shortened first, then the line is cut.
+ */
+function compactLine(view: FlowView | undefined, width: number, ink: Ink): string | undefined {
+  if (!view?.inProject) return undefined;
+  const title = view.title || "untitled";
+  const tag = view.tag ? ` · ${view.tag}` : "";
+  const room = width - 1;
+  let top = view.topModule ?? "";
+  const without = visibleWidth(title) + visibleWidth(tag);
+  if (top && without + 3 + visibleWidth(top) > room) {
+    // Top module names are ASCII (tt_um_ and letters, digits, underscores): cut by characters.
+    const spare = room - without - 3;
+    top = spare >= 2 ? `${top.slice(0, spare - 1)}…` : "";
+  }
+  const parts = [title, top].filter(Boolean).join(" · ");
+  return clip(` ${ink.fg("text", parts)}${tag ? ink.fg("dim", tag) : ""}`, width);
 }

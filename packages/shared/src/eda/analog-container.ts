@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AnalogPin } from "../pins.js";
-import type { Runner } from "../project/run.js";
+import type { BoundRunner } from "../project/run.js";
 import { containerRun } from "./sim.js";
 import type { ToolDirs } from "./toolenv.js";
 
@@ -122,7 +122,7 @@ export interface AnalogRunnerChoice {
  * built. A command in neither place has no runner.
  */
 export async function chooseAnalogRunners(
-  run: Runner,
+  run: BoundRunner,
   pin: AnalogPin,
   env: Record<string, string | undefined> = process.env,
   tools: readonly ContainerTool[] = CONTAINER_TOOLS,

@@ -12,6 +12,7 @@
 // /ci-setup: the first-time repository checks (Actions, Pages), offering each fix with its command.
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { type PushPlan, planPush, push, uncommitted } from "@tapeloop/shared";
+import { confirmDialog } from "../ui/dialogs.ts";
 import { type CiDeps, type CiProject, errorText, openProject, runSetup, say } from "./common.ts";
 
 /**
@@ -102,7 +103,7 @@ export async function handleShip(ctx: ExtensionCommandContext, deps: CiDeps): Pr
       );
       return;
     }
-    const ok = await ctx.ui.confirm(`Push to ${p.ci.target.repo}?`, text);
+    const ok = await confirmDialog(ctx, `Push to ${p.ci.target.repo}?`, text);
     if (!ok) {
       await say(ctx, "Not pushed.");
       return;

@@ -1,5 +1,5 @@
-=== fresh · 50 columns · dark/truecolor=cde5219f4096 dark/256=03c0d536a38f light/truecolor=4d20e94ea85d light/256=4e63f6f58f73
-|╭ Pin planner · info.yaml ───────────────────────╮
+=== fresh · 50 columns · dark/truecolor=561da8d1371f dark/256=0a190ba61fbd light/truecolor=564cbd874b31 light/256=8147751eaa6b
+|╭─ Pin planner · info.yaml ──────────────────────╮
 |│ Inputs ui                                      │
 |│  ui[0]  a0                                     │
 |│ ›ui[1]  load▌                                  │
@@ -29,8 +29,8 @@
 |│  uio[7] ·                                      │
 |│                                                │
 |╰────────────────────────────────────────────────╯
-=== fresh · 60 columns · dark/truecolor=40cdff7666ec dark/256=2da7407fa729 light/truecolor=1a37169377c8 light/256=a7edb5eee296
-|╭ Pin planner · info.yaml ─────────────────────────────────╮
+=== fresh · 60 columns · dark/truecolor=3c254b8c4d19 dark/256=4e9883219011 light/truecolor=bcc2e9d5de83 light/256=8a49dfd154bd
+|╭─ Pin planner · info.yaml ────────────────────────────────╮
 |│ Inputs ui                                                │
 |│  ui[0]  a0                                               │
 |│ ›ui[1]  load▌                                            │
@@ -60,8 +60,8 @@
 |│  uio[7] ·                                                │
 |│                                                          │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=845d7ac66729 dark/256=e592280cf8f1 light/truecolor=b8c0e546e1c7 light/256=8419b35475aa
-|╭ Pin planner · info.yaml ─────────────────────────────────────────────────────╮
+=== fresh · 80 columns · dark/truecolor=9a693cead39e dark/256=347c6575c0ea light/truecolor=40f6ef98bf0a light/256=0910634f120b
+|╭─ Pin planner · info.yaml ────────────────────────────────────────────────────╮
 |│ Inputs ui                Outputs uo               Bidirectional uio          │
 |│  ui[0]  a0                uo[0]  ·                 uio[0] ·                  │
 |│ ›ui[1]  load▌             uo[1]  ·                 uio[1] ·                  │
@@ -73,10 +73,10 @@
 |│  ui[7]  ·                 uo[7]  ·                 uio[7] ·                  │
 |│                                                                              │
 |│ info.yaml is up to date                                                      │
-|│ enter keep · esc undo                                                        │
+|│ enter keep · esc undo · F1 info                                              │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=6b19a5d4185d dark/256=91c5e7ff8191 light/truecolor=fb1696073b66 light/256=1cd499cd8395
-|╭ Pin planner · info.yaml ─────────────────────────────────────────────────────────────────────────╮
+=== fresh · 100 columns · dark/truecolor=5a01804f81e4 dark/256=ad82edac79ee light/truecolor=65e5fbd82330 light/256=2b118bbe5f62
+|╭─ Pin planner · info.yaml ────────────────────────────────────────────────────────────────────────╮
 |│ Inputs ui                       Outputs uo                      Bidirectional uio                │
 |│  ui[0]  a0                       uo[0]  ·                        uio[0] ·                        │
 |│ ›ui[1]  load▌                    uo[1]  ·                        uio[1] ·                        │
@@ -88,5 +88,5 @@
 |│  ui[7]  ·                        uo[7]  ·                        uio[7] ·                        │
 |│                                                                                                  │
 |│ info.yaml is up to date                                                                          │
-|│ enter keep · esc undo                                                                            │
+|│ enter keep · esc undo · F1 info                                                                  │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

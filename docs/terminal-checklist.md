@@ -1,6 +1,6 @@
 # Checking the UI in real terminals
 
-TapeLoop's UI has been viewed only in xterm.js, through replays of real sessions (ADR 0006). This checklist is for checking it by hand in the terminals people use. Run it after UI changes and Pi bumps, and record the result in the table at the end.
+TapeLoop's UI is tested in xterm.js, through replays of real sessions and the PTY tests (ADR 0006), and has been checked by hand in Ghostty (see Results). This checklist is for checking it by hand in the terminals people use. Run it after UI changes and Pi bumps, and record the result in the table at the end.
 
 ## Set up
 
@@ -24,7 +24,7 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 - [ ] Solid links run between finished stages, dotted links ahead.
 - [ ] At 60 columns the rail wraps into two tracks without overlapping.
 - [ ] The footer shows the current stage, the last harden (or "no harden yet"), CI, then the model and context.
-- [ ] Type a message: the one-line compact header (TapeLoop, the project, its template and tiles) appears above the rail and stays when the chat scrolls.
+- [ ] Type a message: the one-line compact header (the project's title, its top module, PDK and tiles, from the left margin; none outside a project) appears above the rail and stays when the chat scrolls.
 - [ ] While a tool runs, only the working indicator and the tool's own row change by themselves.
 
 ## Dashboard
@@ -35,7 +35,17 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 
 ## Glyphs
 
-- [ ] Every glyph renders with no boxes or question marks: `▀ █ ╗ ║ ╚ ═ ╝ ╔ ● ◉ ○ ◆ ◇ ■ □ ◌ ◐ ✗ ◎ ━ ┄ ╭ ╮ ╰ ╯`.
+- [ ] Every glyph renders with no boxes or question marks: `▀ █ ╗ ║ ╚ ═ ╝ ╔ ● ◉ ○ ◆ ◇ ■ □ ◌ ◐ ✗ ◎ ━ ┄ ╭ ╮ ╰ ╯`, and with `"ui": { "corners": "square" }` in `~/.tapeloop/tapeloop.json`, `┌ ┐ └ ┘`.
+- [ ] Every box's corners touch its lines (no gap between a corner and the line beside or below it), and its right side is one straight line: the project card, `/dash`, `/pins` and `/new-project`'s template cards.
+
+## Dialogs and overlays
+
+- [ ] `/new-project`'s form, `/dash`, `/pins`, a question from the agent and a guard confirmation (ask the agent to `git push`) each sit on a panel in a slightly raised background, with two blank columns at each side and one blank row above and below the content; nothing from the screen behind shows inside the panel.
+- [ ] At 50 columns the side padding is one column and no line wraps.
+- [ ] `/new-project` opens one panel that stays put from the template to the summary: typing, an empty title (its error appears under the field), shift+tab back a step and esc (asks once when something was typed) never close it or make it jump.
+- [ ] Ask for something that reads and runs a few tools, so the reply has at least two `+ …` activity lines. Click one: only that group opens, its line starting with `-` and one row per step under it, one line each, with no output. Click a row: only that step's output opens under it, indented; click it again to close it. Close the group and reopen it: the step you left open is still open. Nothing else on screen moves except the rows added or removed. `ctrl+o` opens or closes nothing. `/open-activity` opens every group to its rows, `/open-activity all` every step's output too, and `/close-activity` closes everything. Record here whether the terminal passes the click (Pi's fullscreen mode, the default, turns on SGR mouse reports).
+- [ ] `/new-project` from a folder that is not a project: after Create, the form's panel shows the progress in place, then the screen is the new project's (banner, card with its name, rail, hints), with no flash of the old screen or of Pi's own header in between. `/quit` leaves the shell's screen as it was, with at most Pi's two-line note on resuming.
+- [ ] On the form's Pins step, i with the field empty and F1 at any time (fn+F1 on a Mac laptop keyboard with default settings) open the information view in the same panel; it scrolls with the arrow keys and says so; esc, i or F1 return with what was typed. `/pins` opens the same view with i.
 
 ## Results
 
@@ -43,4 +53,4 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 |---|---|---|---|---|
 | Terminal.app | | | | not yet confirmed |
 | iTerm2 | | | | not yet confirmed |
-| Ghostty | | | | not yet confirmed |
+| Ghostty | 1.4.0 | the owner | 2026-11-26 | every check above confirmed, including clicks on the activity view (it passes them) |

@@ -1,0 +1,648 @@
+=== round · 8 columns · title "Dashboard" · hint "esc close"
+|╭─ D… ─╮|
+|│      │|
+|│ pla… │|
+|│ col… │|
+|│ 宽…  │|
+|│      │|
+|│ xxx… │|
+|╰──────╯|
+=== round · 9 columns · title "Dashboard" · hint "esc close"
+|╭─ Da… ─╮|
+|│       │|
+|│ plai… │|
+|│ colo… │|
+|│ 宽字… │|
+|│       │|
+|│ xxxx… │|
+|╰───────╯|
+=== round · 10 columns · title "Dashboard" · hint "esc close"
+|╭─ Das… ─╮|
+|│        │|
+|│ plain… │|
+|│ colou… │|
+|│ 宽字…  │|
+|│        │|
+|│ xxxxx… │|
+|╰────────╯|
+=== round · 12 columns · title "Dashboard" · hint "esc close"
+|╭─ Dashb… ─╮|
+|│          │|
+|│ plain r… │|
+|│ coloure… │|
+|│ 宽字符…  │|
+|│          │|
+|│ xxxxxxx… │|
+|╰──────────╯|
+=== round · 16 columns · title "Dashboard" · hint "esc close"
+|╭─ Dashboard ──╮|
+|│              │|
+|│ plain row    │|
+|│ coloured row │|
+|│ 宽字符行 wi… │|
+|│              │|
+|│ xxxxxxxxxxx… │|
+|╰──────────────╯|
+=== round · 24 columns · title "Dashboard" · hint "esc close"
+|╭─ Dashboard ──────────╮|
+|│                      │|
+|│ plain row            │|
+|│ coloured row         │|
+|│ 宽字符行 wide row    │|
+|│                      │|
+|│ xxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────╯|
+=== round · 40 columns · title "Dashboard" · hint "esc close"
+|╭─ Dashboard ────────────── esc close ─╮|
+|│                                      │|
+|│ plain row                            │|
+|│ coloured row                         │|
+|│ 宽字符行 wide row                    │|
+|│                                      │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────╯|
+=== round · 60 columns · title "Dashboard" · hint "esc close"
+|╭─ Dashboard ────────────────────────────────── esc close ─╮|
+|│                                                          │|
+|│ plain row                                                │|
+|│ coloured row                                             │|
+|│ 宽字符行 wide row                                        │|
+|│                                                          │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────────────────────────╯|
+=== round · 100 columns · title "Dashboard" · hint "esc close"
+|╭─ Dashboard ────────────────────────────────────────────────────────────────────────── esc close ─╮|
+|│                                                                                                  │|
+|│ plain row                                                                                        │|
+|│ coloured row                                                                                     │|
+|│ 宽字符行 wide row                                                                                │|
+|│                                                                                                  │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯|
+=== round · 8 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ D… ─╮|
+|│      │|
+|│ pla… │|
+|│ col… │|
+|│ 宽…  │|
+|│      │|
+|│ xxx… │|
+|╰──────╯|
+=== round · 9 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Da… ─╮|
+|│       │|
+|│ plai… │|
+|│ colo… │|
+|│ 宽字… │|
+|│       │|
+|│ xxxx… │|
+|╰───────╯|
+=== round · 10 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Das… ─╮|
+|│        │|
+|│ plain… │|
+|│ colou… │|
+|│ 宽字…  │|
+|│        │|
+|│ xxxxx… │|
+|╰────────╯|
+=== round · 12 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Dashb… ─╮|
+|│          │|
+|│ plain r… │|
+|│ coloure… │|
+|│ 宽字符…  │|
+|│          │|
+|│ xxxxxxx… │|
+|╰──────────╯|
+=== round · 16 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Dashboard… ─╮|
+|│              │|
+|│ plain row    │|
+|│ coloured row │|
+|│ 宽字符行 wi… │|
+|│              │|
+|│ xxxxxxxxxxx… │|
+|╰──────────────╯|
+=== round · 24 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Dashboard · a pro… ─╮|
+|│                      │|
+|│ plain row            │|
+|│ coloured row         │|
+|│ 宽字符行 wide row    │|
+|│                      │|
+|│ xxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────╯|
+=== round · 40 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Dashboard · a project title far t… ─╮|
+|│                                      │|
+|│ plain row                            │|
+|│ coloured row                         │|
+|│ 宽字符行 wide row                    │|
+|│                                      │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────╯|
+=== round · 60 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Dashboard · a project title far too long for any box … ─╮|
+|│                                                          │|
+|│ plain row                                                │|
+|│ coloured row                                             │|
+|│ 宽字符行 wide row                                        │|
+|│                                                          │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────────────────────────╯|
+=== round · 100 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|╭─ Dashboard · a project title far too long for any box it is drawn in ────────────────────────────╮|
+|│                                                                                                  │|
+|│ plain row                                                                                        │|
+|│ coloured row                                                                                     │|
+|│ 宽字符行 wide row                                                                                │|
+|│                                                                                                  │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯|
+=== round · 8 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ … ──╮|
+|│      │|
+|│ pla… │|
+|│ col… │|
+|│ 宽…  │|
+|│      │|
+|│ xxx… │|
+|╰──────╯|
+=== round · 9 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯… ─╮|
+|│       │|
+|│ plai… │|
+|│ colo… │|
+|│ 宽字… │|
+|│       │|
+|│ xxxx… │|
+|╰───────╯|
+=== round · 10 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯… ──╮|
+|│        │|
+|│ plain… │|
+|│ colou… │|
+|│ 宽字…  │|
+|│        │|
+|│ xxxxx… │|
+|╰────────╯|
+=== round · 12 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯片 … ─╮|
+|│          │|
+|│ plain r… │|
+|│ coloure… │|
+|│ 宽字符…  │|
+|│          │|
+|│ xxxxxxx… │|
+|╰──────────╯|
+=== round · 16 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯片 Chip… ─╮|
+|│              │|
+|│ plain row    │|
+|│ coloured row │|
+|│ 宽字符行 wi… │|
+|│              │|
+|│ xxxxxxxxxxx… │|
+|╰──────────────╯|
+=== round · 24 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯片 Chip 设计 · … ─╮|
+|│                      │|
+|│ plain row            │|
+|│ coloured row         │|
+|│ 宽字符行 wide row    │|
+|│                      │|
+|│ xxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────╯|
+=== round · 40 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯片 Chip 设计 · 天 ─────── 天 1x1 ─╮|
+|│                                      │|
+|│ plain row                            │|
+|│ coloured row                         │|
+|│ 宽字符行 wide row                    │|
+|│                                      │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────╯|
+=== round · 60 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯片 Chip 设计 · 天 ─────────────────────────── 天 1x1 ─╮|
+|│                                                          │|
+|│ plain row                                                │|
+|│ coloured row                                             │|
+|│ 宽字符行 wide row                                        │|
+|│                                                          │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────────────────────────╯|
+=== round · 100 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|╭─ 芯片 Chip 设计 · 天 ─────────────────────────────────────────────────────────────────── 天 1x1 ─╮|
+|│                                                                                                  │|
+|│ plain row                                                                                        │|
+|│ coloured row                                                                                     │|
+|│ 宽字符行 wide row                                                                                │|
+|│                                                                                                  │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯|
+=== round · 8 columns · title "" · hint ""
+|╭──────╮|
+|│      │|
+|│      │|
+|│      │|
+|╰──────╯|
+=== round · 9 columns · title "" · hint ""
+|╭───────╮|
+|│       │|
+|│       │|
+|│       │|
+|╰───────╯|
+=== round · 10 columns · title "" · hint ""
+|╭────────╮|
+|│        │|
+|│        │|
+|│        │|
+|╰────────╯|
+=== round · 12 columns · title "" · hint ""
+|╭──────────╮|
+|│          │|
+|│          │|
+|│          │|
+|╰──────────╯|
+=== round · 16 columns · title "" · hint ""
+|╭──────────────╮|
+|│              │|
+|│              │|
+|│              │|
+|╰──────────────╯|
+=== round · 24 columns · title "" · hint ""
+|╭──────────────────────╮|
+|│                      │|
+|│                      │|
+|│                      │|
+|╰──────────────────────╯|
+=== round · 40 columns · title "" · hint ""
+|╭──────────────────────────────────────╮|
+|│                                      │|
+|│                                      │|
+|│                                      │|
+|╰──────────────────────────────────────╯|
+=== round · 60 columns · title "" · hint ""
+|╭──────────────────────────────────────────────────────────╮|
+|│                                                          │|
+|│                                                          │|
+|│                                                          │|
+|╰──────────────────────────────────────────────────────────╯|
+=== round · 100 columns · title "" · hint ""
+|╭──────────────────────────────────────────────────────────────────────────────────────────────────╮|
+|│                                                                                                  │|
+|│                                                                                                  │|
+|│                                                                                                  │|
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯|
+=== round · 8 columns · title "No hint" · hint ""
+|╭─ N… ─╮|
+|╰──────╯|
+=== round · 9 columns · title "No hint" · hint ""
+|╭─ No… ─╮|
+|╰───────╯|
+=== round · 10 columns · title "No hint" · hint ""
+|╭─ No … ─╮|
+|╰────────╯|
+=== round · 12 columns · title "No hint" · hint ""
+|╭─ No hi… ─╮|
+|╰──────────╯|
+=== round · 16 columns · title "No hint" · hint ""
+|╭─ No hint ────╮|
+|╰──────────────╯|
+=== round · 24 columns · title "No hint" · hint ""
+|╭─ No hint ────────────╮|
+|╰──────────────────────╯|
+=== round · 40 columns · title "No hint" · hint ""
+|╭─ No hint ────────────────────────────╮|
+|╰──────────────────────────────────────╯|
+=== round · 60 columns · title "No hint" · hint ""
+|╭─ No hint ────────────────────────────────────────────────╮|
+|╰──────────────────────────────────────────────────────────╯|
+=== round · 100 columns · title "No hint" · hint ""
+|╭─ No hint ────────────────────────────────────────────────────────────────────────────────────────╮|
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯|
+=== square · 8 columns · title "Dashboard" · hint "esc close"
+|┌─ D… ─┐|
+|│      │|
+|│ pla… │|
+|│ col… │|
+|│ 宽…  │|
+|│      │|
+|│ xxx… │|
+|└──────┘|
+=== square · 9 columns · title "Dashboard" · hint "esc close"
+|┌─ Da… ─┐|
+|│       │|
+|│ plai… │|
+|│ colo… │|
+|│ 宽字… │|
+|│       │|
+|│ xxxx… │|
+|└───────┘|
+=== square · 10 columns · title "Dashboard" · hint "esc close"
+|┌─ Das… ─┐|
+|│        │|
+|│ plain… │|
+|│ colou… │|
+|│ 宽字…  │|
+|│        │|
+|│ xxxxx… │|
+|└────────┘|
+=== square · 12 columns · title "Dashboard" · hint "esc close"
+|┌─ Dashb… ─┐|
+|│          │|
+|│ plain r… │|
+|│ coloure… │|
+|│ 宽字符…  │|
+|│          │|
+|│ xxxxxxx… │|
+|└──────────┘|
+=== square · 16 columns · title "Dashboard" · hint "esc close"
+|┌─ Dashboard ──┐|
+|│              │|
+|│ plain row    │|
+|│ coloured row │|
+|│ 宽字符行 wi… │|
+|│              │|
+|│ xxxxxxxxxxx… │|
+|└──────────────┘|
+=== square · 24 columns · title "Dashboard" · hint "esc close"
+|┌─ Dashboard ──────────┐|
+|│                      │|
+|│ plain row            │|
+|│ coloured row         │|
+|│ 宽字符行 wide row    │|
+|│                      │|
+|│ xxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────┘|
+=== square · 40 columns · title "Dashboard" · hint "esc close"
+|┌─ Dashboard ────────────── esc close ─┐|
+|│                                      │|
+|│ plain row                            │|
+|│ coloured row                         │|
+|│ 宽字符行 wide row                    │|
+|│                                      │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────┘|
+=== square · 60 columns · title "Dashboard" · hint "esc close"
+|┌─ Dashboard ────────────────────────────────── esc close ─┐|
+|│                                                          │|
+|│ plain row                                                │|
+|│ coloured row                                             │|
+|│ 宽字符行 wide row                                        │|
+|│                                                          │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────────────────────────┘|
+=== square · 100 columns · title "Dashboard" · hint "esc close"
+|┌─ Dashboard ────────────────────────────────────────────────────────────────────────── esc close ─┐|
+|│                                                                                                  │|
+|│ plain row                                                                                        │|
+|│ coloured row                                                                                     │|
+|│ 宽字符行 wide row                                                                                │|
+|│                                                                                                  │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────────────────────────────────────────────────────────────────┘|
+=== square · 8 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ D… ─┐|
+|│      │|
+|│ pla… │|
+|│ col… │|
+|│ 宽…  │|
+|│      │|
+|│ xxx… │|
+|└──────┘|
+=== square · 9 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Da… ─┐|
+|│       │|
+|│ plai… │|
+|│ colo… │|
+|│ 宽字… │|
+|│       │|
+|│ xxxx… │|
+|└───────┘|
+=== square · 10 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Das… ─┐|
+|│        │|
+|│ plain… │|
+|│ colou… │|
+|│ 宽字…  │|
+|│        │|
+|│ xxxxx… │|
+|└────────┘|
+=== square · 12 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Dashb… ─┐|
+|│          │|
+|│ plain r… │|
+|│ coloure… │|
+|│ 宽字符…  │|
+|│          │|
+|│ xxxxxxx… │|
+|└──────────┘|
+=== square · 16 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Dashboard… ─┐|
+|│              │|
+|│ plain row    │|
+|│ coloured row │|
+|│ 宽字符行 wi… │|
+|│              │|
+|│ xxxxxxxxxxx… │|
+|└──────────────┘|
+=== square · 24 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Dashboard · a pro… ─┐|
+|│                      │|
+|│ plain row            │|
+|│ coloured row         │|
+|│ 宽字符行 wide row    │|
+|│                      │|
+|│ xxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────┘|
+=== square · 40 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Dashboard · a project title far t… ─┐|
+|│                                      │|
+|│ plain row                            │|
+|│ coloured row                         │|
+|│ 宽字符行 wide row                    │|
+|│                                      │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────┘|
+=== square · 60 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Dashboard · a project title far too long for any box … ─┐|
+|│                                                          │|
+|│ plain row                                                │|
+|│ coloured row                                             │|
+|│ 宽字符行 wide row                                        │|
+|│                                                          │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────────────────────────┘|
+=== square · 100 columns · title "Dashboard · a project title far too long for any box it is drawn in" · hint "↑↓ stage · enter detail · esc close"
+|┌─ Dashboard · a project title far too long for any box it is drawn in ────────────────────────────┐|
+|│                                                                                                  │|
+|│ plain row                                                                                        │|
+|│ coloured row                                                                                     │|
+|│ 宽字符行 wide row                                                                                │|
+|│                                                                                                  │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────────────────────────────────────────────────────────────────┘|
+=== square · 8 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ … ──┐|
+|│      │|
+|│ pla… │|
+|│ col… │|
+|│ 宽…  │|
+|│      │|
+|│ xxx… │|
+|└──────┘|
+=== square · 9 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯… ─┐|
+|│       │|
+|│ plai… │|
+|│ colo… │|
+|│ 宽字… │|
+|│       │|
+|│ xxxx… │|
+|└───────┘|
+=== square · 10 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯… ──┐|
+|│        │|
+|│ plain… │|
+|│ colou… │|
+|│ 宽字…  │|
+|│        │|
+|│ xxxxx… │|
+|└────────┘|
+=== square · 12 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯片 … ─┐|
+|│          │|
+|│ plain r… │|
+|│ coloure… │|
+|│ 宽字符…  │|
+|│          │|
+|│ xxxxxxx… │|
+|└──────────┘|
+=== square · 16 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯片 Chip… ─┐|
+|│              │|
+|│ plain row    │|
+|│ coloured row │|
+|│ 宽字符行 wi… │|
+|│              │|
+|│ xxxxxxxxxxx… │|
+|└──────────────┘|
+=== square · 24 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯片 Chip 设计 · … ─┐|
+|│                      │|
+|│ plain row            │|
+|│ coloured row         │|
+|│ 宽字符行 wide row    │|
+|│                      │|
+|│ xxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────┘|
+=== square · 40 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯片 Chip 设计 · 天 ─────── 天 1x1 ─┐|
+|│                                      │|
+|│ plain row                            │|
+|│ coloured row                         │|
+|│ 宽字符行 wide row                    │|
+|│                                      │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────┘|
+=== square · 60 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯片 Chip 设计 · 天 ─────────────────────────── 天 1x1 ─┐|
+|│                                                          │|
+|│ plain row                                                │|
+|│ coloured row                                             │|
+|│ 宽字符行 wide row                                        │|
+|│                                                          │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────────────────────────┘|
+=== square · 100 columns · title "芯片 Chip 设计 · 天" · hint "天 1x1"
+|┌─ 芯片 Chip 设计 · 天 ─────────────────────────────────────────────────────────────────── 天 1x1 ─┐|
+|│                                                                                                  │|
+|│ plain row                                                                                        │|
+|│ coloured row                                                                                     │|
+|│ 宽字符行 wide row                                                                                │|
+|│                                                                                                  │|
+|│ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… │|
+|└──────────────────────────────────────────────────────────────────────────────────────────────────┘|
+=== square · 8 columns · title "" · hint ""
+|┌──────┐|
+|│      │|
+|│      │|
+|│      │|
+|└──────┘|
+=== square · 9 columns · title "" · hint ""
+|┌───────┐|
+|│       │|
+|│       │|
+|│       │|
+|└───────┘|
+=== square · 10 columns · title "" · hint ""
+|┌────────┐|
+|│        │|
+|│        │|
+|│        │|
+|└────────┘|
+=== square · 12 columns · title "" · hint ""
+|┌──────────┐|
+|│          │|
+|│          │|
+|│          │|
+|└──────────┘|
+=== square · 16 columns · title "" · hint ""
+|┌──────────────┐|
+|│              │|
+|│              │|
+|│              │|
+|└──────────────┘|
+=== square · 24 columns · title "" · hint ""
+|┌──────────────────────┐|
+|│                      │|
+|│                      │|
+|│                      │|
+|└──────────────────────┘|
+=== square · 40 columns · title "" · hint ""
+|┌──────────────────────────────────────┐|
+|│                                      │|
+|│                                      │|
+|│                                      │|
+|└──────────────────────────────────────┘|
+=== square · 60 columns · title "" · hint ""
+|┌──────────────────────────────────────────────────────────┐|
+|│                                                          │|
+|│                                                          │|
+|│                                                          │|
+|└──────────────────────────────────────────────────────────┘|
+=== square · 100 columns · title "" · hint ""
+|┌──────────────────────────────────────────────────────────────────────────────────────────────────┐|
+|│                                                                                                  │|
+|│                                                                                                  │|
+|│                                                                                                  │|
+|└──────────────────────────────────────────────────────────────────────────────────────────────────┘|
+=== square · 8 columns · title "No hint" · hint ""
+|┌─ N… ─┐|
+|└──────┘|
+=== square · 9 columns · title "No hint" · hint ""
+|┌─ No… ─┐|
+|└───────┘|
+=== square · 10 columns · title "No hint" · hint ""
+|┌─ No … ─┐|
+|└────────┘|
+=== square · 12 columns · title "No hint" · hint ""
+|┌─ No hi… ─┐|
+|└──────────┘|
+=== square · 16 columns · title "No hint" · hint ""
+|┌─ No hint ────┐|
+|└──────────────┘|
+=== square · 24 columns · title "No hint" · hint ""
+|┌─ No hint ────────────┐|
+|└──────────────────────┘|
+=== square · 40 columns · title "No hint" · hint ""
+|┌─ No hint ────────────────────────────┐|
+|└──────────────────────────────────────┘|
+=== square · 60 columns · title "No hint" · hint ""
+|┌─ No hint ────────────────────────────────────────────────┐|
+|└──────────────────────────────────────────────────────────┘|
+=== square · 100 columns · title "No hint" · hint ""
+|┌─ No hint ────────────────────────────────────────────────────────────────────────────────────────┐|
+|└──────────────────────────────────────────────────────────────────────────────────────────────────┘|

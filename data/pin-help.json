@@ -1,0 +1,449 @@
+{
+  "$comment": "The information view of the new-project form's Pins step and of /pins (ADR 0006, Amendments, 2026-11-26). Read only through packages/shared/src/project/pin-help.ts. Every block names its sources; a quote is text the source holds (checked by the tests for template files and by scripts/upstream-report.ts for pages). `when` picks sections and blocks by the template's PDK or kind, and by the place showing the view: `form` (the new-project form's Pins step), `pins` (/pins) or `reference` (the pin-planning skill's PINS.md); the facts are shared, only sentences about the place itself differ. Placeholders: {pdk}, {uaCount}, {uaLast}.",
+  "titles": {
+    "form": "Pins: what this step asks",
+    "pins": "Pins: what the names are for",
+    "reference": "The pins"
+  },
+  "sources": {
+    "gpio": {
+      "kind": "page",
+      "url": "https://tinytapeout.com/specs/gpio/",
+      "checked": "2026-11-26",
+      "sha256": "6dff2d0e5fe84c4a5405094f30c8ac191ad0251f69a0fe7a3465f4ffa8290374"
+    },
+    "analog": {
+      "kind": "page",
+      "url": "https://tinytapeout.com/specs/analog/",
+      "checked": "2026-11-26",
+      "sha256": "12eb628124baf74ff97a1bd5f984515cbb08e89fb4d5fc1657c072221916b0f6"
+    },
+    "hdl-important": {
+      "kind": "page",
+      "url": "https://tinytapeout.com/hdl/important/",
+      "checked": "2026-11-26",
+      "sha256": "d8f66b8f7ed57cd352d3e5d34ad067472afb8a954712b573d8211dca7cc60173"
+    },
+    "specs": {
+      "kind": "page",
+      "url": "https://tinytapeout.com/specs/",
+      "checked": "2026-11-26",
+      "sha256": "fb8b416a33047225f026783e35fe3feb43ba51a3b4ac087534ea0c5d6c7a663e"
+    },
+    "project.v": {
+      "kind": "template",
+      "path": "src/project.v",
+      "checked": "2026-11-26"
+    },
+    "info.yaml": {
+      "kind": "template",
+      "path": "info.yaml",
+      "checked": "2026-11-26"
+    },
+    "tapeloop-pinout": {
+      "kind": "tapeloop",
+      "path": "packages/shared/src/project/pinout.ts",
+      "checked": "2026-11-26"
+    },
+    "tapeloop-form": {
+      "kind": "tapeloop",
+      "path": "packages/shared/src/project/form.ts",
+      "checked": "2026-11-26"
+    },
+    "tapeloop-pins": {
+      "kind": "tapeloop",
+      "path": "packages/tapeloop-pack/extensions/ui/pins.ts",
+      "checked": "2026-11-26"
+    },
+    "tapeloop-to-spec": {
+      "kind": "tapeloop",
+      "path": "packages/tapeloop-pack/skills/to-spec/SKILL.md",
+      "checked": "2026-11-26"
+    }
+  },
+  "sections": [
+    {
+      "heading": "What you are doing",
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Name each pin you use for what your design does with it, such as button or led. The names go into info.yaml and the datasheet.",
+          "sources": [
+            {
+              "source": "info.yaml",
+              "quote": "This section is for the datasheet/website. Use descriptive names"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "The names do not change the chip: your Verilog decides what each pin does; match the names to it.",
+          "sources": [
+            {
+              "source": "info.yaml",
+              "quote": "This section is for the datasheet/website."
+            },
+            {
+              "source": "project.v",
+              "quote": "All output pins must be assigned."
+            }
+          ],
+          "when": {
+            "kind": ["digital"]
+          }
+        },
+        {
+          "kind": "text",
+          "when": {
+            "kind": ["analog"]
+          },
+          "text": "The names do not change the chip: your circuit decides what each pin does; match the names to it.",
+          "sources": [
+            {
+              "source": "info.yaml",
+              "quote": "This section is for the datasheet/website."
+            },
+            {
+              "source": "analog",
+              "quote": "describe the function of each digital / analog pin you use"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Your pins",
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Every project on this template has these pins (pin name, then Verilog port):",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "There are total of 26 I/O pins available for your design"
+            },
+            {
+              "source": "info.yaml",
+              "quote": "DO NOT delete or add any pins."
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "text": "ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "General purpose input"
+            },
+            {
+              "source": "info.yaml",
+              "quote": "ui[7]"
+            },
+            {
+              "source": "project.v",
+              "quote": "input wire [7:0] ui_in, // Dedicated inputs"
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "text": "uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "General purpose output"
+            },
+            {
+              "source": "info.yaml",
+              "quote": "uo[7]"
+            },
+            {
+              "source": "project.v",
+              "quote": "output wire [7:0] uo_out, // Dedicated outputs"
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "text": "uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out, uio_oe.",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "General purpose I/O"
+            },
+            {
+              "source": "info.yaml",
+              "quote": "# Bidirectional pins"
+            },
+            {
+              "source": "project.v",
+              "quote": "input wire [7:0] uio_in, // IOs: Input path"
+            },
+            {
+              "source": "project.v",
+              "quote": "output wire [7:0] uio_out, // IOs: Output path"
+            },
+            {
+              "source": "project.v",
+              "quote": "output wire [7:0] uio_oe, // IOs: Enable path"
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "when": {
+            "kind": ["analog"]
+          },
+          "text": "ua[0] to ua[5]: up to 6 analog pins, used in order. Only as many as info.yaml's analog_pins (here {uaCount}) are connected, each at extra cost. Verilog: ua.",
+          "sources": [
+            {
+              "source": "analog",
+              "quote": "The analog pins are labeled ua[0] through ua[5]"
+            },
+            {
+              "source": "analog",
+              "quote": "You must use the pins in order, starting from 0."
+            },
+            {
+              "source": "project.v",
+              "quote": "inout wire [7:0] ua, // Analog pins, only ua[5:0] can be used"
+            },
+            {
+              "source": "analog",
+              "quote": "The number of pins that will actually be connected to pads depends on the number of analog pins that you defined in the pinout section in info.yaml (and paid for)."
+            },
+            {
+              "source": "analog",
+              "quote": "there is a cost for each analog pin"
+            },
+            {
+              "source": "info.yaml",
+              "quote": "analog_pins: 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Inputs, outputs and both",
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an output, driven by uio_out; 0 makes it an input, read on uio_in.",
+          "sources": [
+            {
+              "source": "project.v",
+              "quote": "output wire [7:0] uio_oe, // IOs: Enable path (active high: 0=input, 1=output)"
+            },
+            {
+              "source": "hdl-important",
+              "quote": "IOs: Enable path (active high: 0=input, 1=output)"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "Clock input"
+            },
+            {
+              "source": "gpio",
+              "quote": "Active low reset"
+            },
+            {
+              "source": "project.v",
+              "quote": "input wire rst_n // reset_n - low to reset"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "How much to enter",
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "One name is enough to go on. Add or change names later with /pins; the spec step goes through them with you.",
+          "sources": [
+            {
+              "source": "tapeloop-pinout",
+              "quote": "Name at least one pin"
+            },
+            {
+              "source": "tapeloop-pins",
+              "quote": "The pin planner (/pins)"
+            },
+            {
+              "source": "tapeloop-to-spec",
+              "quote": "each pinout label matches the Pinout table's label"
+            }
+          ]
+        }
+      ],
+      "when": {
+        "place": ["form"]
+      }
+    },
+    {
+      "heading": "Changing names",
+      "when": {
+        "place": ["pins"]
+      },
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Add or change names here at any time: enter edits a pin's name, and s saves the names to info.yaml. The spec step goes through them with you.",
+          "sources": [
+            {
+              "source": "tapeloop-pins",
+              "quote": "enter edit · del clear · s save"
+            },
+            {
+              "source": "tapeloop-pins",
+              "quote": "written back to info.yaml"
+            },
+            {
+              "source": "tapeloop-to-spec",
+              "quote": "each pinout label matches the Pinout table's label"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Example",
+      "blocks": [
+        {
+          "kind": "example",
+          "when": {
+            "kind": ["digital"]
+          },
+          "text": "ui[0]=button, uo[0]=led, uio[0]=data",
+          "sources": [
+            {
+              "source": "tapeloop-form",
+              "quote": "as pin=label pairs separated by commas"
+            }
+          ]
+        },
+        {
+          "kind": "example",
+          "when": {
+            "kind": ["analog"]
+          },
+          "text": "ui[0]=enable, uo[0]=ready, ua[0]=vin",
+          "sources": [
+            {
+              "source": "tapeloop-form",
+              "quote": "as pin=label pairs separated by commas"
+            }
+          ]
+        }
+      ],
+      "when": {
+        "place": ["form"]
+      }
+    },
+    {
+      "heading": "Limits of the SKY130 pins",
+      "limits": true,
+      "when": {
+        "pdk": ["sky130A"]
+      },
+      "blocks": [
+        {
+          "kind": "bullet",
+          "text": "The demo board powers the pins at 3.3 V.",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "The demo board provides 3.3V IO supply voltage."
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "text": "The inputs are not 5 V tolerant: they are not made to take 5 V signals.",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "The input pins are not 5V tolerant."
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "text": "Each output drives at most 4 mA, whether it supplies current (source) or takes it in (sink).",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "Drive strength (source/sink) 4 mA"
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "text": "Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz.",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "For SKY130 the IO pads themselves are rated to 66 MHz"
+            },
+            {
+              "source": "gpio",
+              "quote": "For SKY130 the official rating is 33 MHz"
+            }
+          ]
+        },
+        {
+          "kind": "bullet",
+          "when": {
+            "kind": ["analog"]
+          },
+          "text": "Each analog pin's path to its pad adds under 500 ohms and under 5 pF (picofarads), and carries at most 4 mA.",
+          "sources": [
+            {
+              "source": "analog",
+              "quote": "Resistance: < 500 ohm"
+            },
+            {
+              "source": "analog",
+              "quote": "Capacitance: < 5 pf"
+            },
+            {
+              "source": "analog",
+              "quote": "Max current: 4 mA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Limits",
+      "limits": true,
+      "when": {
+        "pdkNot": ["sky130A"]
+      },
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Tiny Tapeout's GPIO page gives pin limits for SKY130 chips only, and no official figures were found for {pdk}. See tinytapeout.com/specs/ before planning voltages or speeds.",
+          "sources": [
+            {
+              "source": "gpio",
+              "quote": "The chip uses the sky130_ef_io_gpiov2_pad macro for the I/O pads."
+            },
+            {
+              "source": "specs",
+              "quote": "GPIO pin specifications and limitations"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

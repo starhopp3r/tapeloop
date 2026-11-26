@@ -162,7 +162,7 @@ async function step(s) {
               else if (a.action === "shell") {
                 try {
                   out(
-                    `\`\`\`\n${execSync(a.command, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })}\n\`\`\`\n`,
+                    `\`\`\`\n${execSync(a.command, { cwd: run.project, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })}\n\`\`\`\n`,
                   );
                 } catch (e) {
                   out(`_Driver: the command failed: ${e.message}_\n`);

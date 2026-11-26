@@ -5,9 +5,25 @@ import { join } from "node:path";
 export interface TapeloopSettings {
   /** Opt in to Pi's install telemetry and provider attribution headers. Off unless set to true. */
   telemetry: boolean;
+  /**
+   * `ui.startupListing`: show Pi's startup listing of loaded context files, skills, prompts and
+   * extensions, for debugging. Off unless set to true; Pi's `quietStartup` setting, when the user
+   * sets it, wins either way (ADR 0006, Amendments, 2026-11-25).
+   */
+  startupListing: boolean;
+  /**
+   * `ui.exit`: what stays in the terminal when the TUI exits (ADR 0006, Amendments, 2026-11-26).
+   * "clear" (the default) leaves the shell's screen as it was, plus Pi's two-line note on how to resume;
+   * "keep" leaves the conversation without the input box, footer, rail or any open panel.
+   */
+  exit: "clear" | "keep";
 }
 
-export const DEFAULT_SETTINGS: TapeloopSettings = { telemetry: false };
+export const DEFAULT_SETTINGS: TapeloopSettings = {
+  telemetry: false,
+  startupListing: false,
+  exit: "clear",
+};
 
 export function settingsFile(tapeloopHome: string): string {
   return join(tapeloopHome, "tapeloop.json");
@@ -36,5 +52,14 @@ export function readSettings(
     return { ...DEFAULT_SETTINGS };
   }
   // Only the literal value true opts in.
-  return { telemetry: (json as Record<string, unknown>).telemetry === true };
+  const record = json as Record<string, unknown>;
+  const ui =
+    typeof record.ui === "object" && record.ui !== null
+      ? (record.ui as Record<string, unknown>)
+      : {};
+  return {
+    telemetry: record.telemetry === true,
+    startupListing: ui.startupListing === true,
+    exit: ui.exit === "keep" ? "keep" : "clear",
+  };
 }

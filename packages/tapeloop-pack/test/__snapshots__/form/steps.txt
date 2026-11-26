@@ -1,0 +1,648 @@
+=== frame 0
+|                                                                                |
+|  New project · step 1 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                              │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Template                                                                      |
+|  The Tiny Tapeout template and shuttle the project starts from.                |
+|                                                                                |
+|  › 1  IHP, digital Verilog                                                     |
+|    2  SkyWater 130, digital Verilog                                            |
+|    3  SkyWater 130, analog and mixed signal                                    |
+|    4  GlobalFoundries 180, digital Verilog                                     |
+|                                                                                |
+|  ╭─ 1  IHP, digital Verilog ────────────────────────────────────────────────╮  |
+|  │ PDK ihp-sg13cmos5l · digital · shuttle ttihp27a                          │  |
+|  │ Shuttle not open yet (March 2027) (checked 2026-11-25)                   │  |
+|  │ Digital Verilog for the IHP shuttle. Offers the most tile sizes, up to   │  |
+|  │ 8x4.                                                                     │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · esc cancel                                           |
+|                                                                                |
+=== frame 1
+|                                                                                |
+|  New project · step 1 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                              │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Template                                                                      |
+|  The Tiny Tapeout template and shuttle the project starts from.                |
+|                                                                                |
+|    1  IHP, digital Verilog                                                     |
+|  › 2  SkyWater 130, digital Verilog                                            |
+|    3  SkyWater 130, analog and mixed signal                                    |
+|    4  GlobalFoundries 180, digital Verilog                                     |
+|                                                                                |
+|  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────╮  |
+|  │ PDK sky130A · digital · shuttle ttsky26d                                 │  |
+|  │ Shuttle open until 2026-11-30 (checked 2026-11-25)                       │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.     │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · esc cancel                                           |
+|                                                                                |
+=== frame 2
+|                                                                                |
+|  New project · step 2 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Project title                                                                 |
+|  The title in info.yaml and on the datasheet.                                  |
+|                                                                                |
+|  >                                                                             |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 3
+|                                                                                |
+|  New project · step 2 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Project title                                                                 |
+|  The title in info.yaml and on the datasheet.                                  |
+|                                                                                |
+|  > Adder                                                                       |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 4
+|                                                                                |
+|  New project · step 3 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Author                                                                        |
+|  Your name, as info.yaml and the datasheet show it.                            |
+|                                                                                |
+|  >                                                                             |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 5
+|                                                                                |
+|  New project · step 3 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Author                                                                        |
+|  Your name, as info.yaml and the datasheet show it.                            |
+|                                                                                |
+|  > Octo Cat                                                                    |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 6
+|                                                                                |
+|  New project · step 4 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Description                                                                   |
+|  One line on what the project does.                                            |
+|                                                                                |
+|  >                                                                             |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 7
+|                                                                                |
+|  New project · step 4 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Description                                                                   |
+|  One line on what the project does.                                            |
+|                                                                                |
+|  > Adds numbers                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 8
+|                                                                                |
+|  New project · step 5 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Tile size                                                                     |
+|  The area the design gets; each extra tile costs more.                         |
+|                                                                                |
+|  › 1x1 (template default)                                                      |
+|    1x2                                                                         |
+|    2x2                                                                         |
+|    3x2                                                                         |
+|    4x2                                                                         |
+|    6x2                                                                         |
+|    8x2                                                                         |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
+|                                                                                |
+=== frame 9
+|                                                                                |
+|  New project · step 6 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Top module                                                                    |
+|  Starts with tt_um_; adding your GitHub username keeps the name unique.        |
+|                                                                                |
+|  > tt_um_adder                                                                 |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 10
+|                                                                                |
+|  New project · step 7 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Pins                                                                          |
+|  At least one, as pin=label pairs separated by commas: ui[0]=start,            |
+|  uo[0]=done.                                                                   |
+|                                                                                |
+|  >                                                                             |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · i info · esc cancel                             |
+|                                                                                |
+=== frame 11
+|                                                                                |
+|  New project · step 7 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Pins                                                                          |
+|  At least one, as pin=label pairs separated by commas: ui[0]=start,            |
+|  uo[0]=done.                                                                   |
+|                                                                                |
+|  > ui[0]=a, uo[0]=sum                                                          |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · F1 info · esc cancel                            |
+|                                                                                |
+=== frame 12
+|                                                                                |
+|  New project · step 8 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Directory                                                                     |
+|  Where to create it: ~ is your home directory; a relative path is taken from   |
+|  the folder TapeLoop is working in.                                            |
+|                                                                                |
+|  > adder                                                                       |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 13
+|                                                                                |
+|  New project · step 9 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
+|  │ Directory         adder → /tmp/tlf-XXXXXX/home/work/adder                │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Where it lives                                                                |
+|  A local git repository, or a new GitHub repository as well.                   |
+|                                                                                |
+|  › Local project at the pinned template commit                                 |
+|    New GitHub repository, also at the pinned template commit                   |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
+|                                                                                |
+=== frame 14
+|                                                                                |
+|  New project · step 9 of 10                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
+|  │ Directory         adder → /tmp/tlf-XXXXXX/home/work/adder                │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Where it lives                                                                |
+|  A local git repository, or a new GitHub repository as well.                   |
+|                                                                                |
+|    Local project at the pinned template commit                                 |
+|  › New GitHub repository, also at the pinned template commit                   |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
+|                                                                                |
+=== frame 15
+|                                                                                |
+|  New project · step 10 of 12                                                   |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
+|  │ Directory         adder → /tmp/tlf-XXXXXX/home/work/adder                │  |
+|  │ Where it lives    GitHub repository too                                  │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  GitHub repository                                                             |
+|  A name, or owner/name.                                                        |
+|                                                                                |
+|  > adder                                                                       |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  enter next · shift+tab back · esc cancel                                      |
+|                                                                                |
+=== frame 16
+|                                                                                |
+|  New project · step 11 of 12                                                   |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
+|  │ Directory         adder → /tmp/tlf-XXXXXX/home/work/adder                │  |
+|  │ Where it lives    GitHub repository too                                  │  |
+|  │ GitHub repository adder                                                  │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Visibility                                                                    |
+|  Who can see the GitHub repository.                                            |
+|                                                                                |
+|  › private                                                                     |
+|    public                                                                      |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
+|                                                                                |
+=== frame 17
+|                                                                                |
+|  New project · step 12 of 12                                                   |
+|                                                                                |
+|  ╭─ Summary ────────────────────────────────────────────────────────────────╮  |
+|  │ Template: SkyWater 130, digital Verilog (sky),                           │  |
+|  │ TinyTapeout/ttsky-verilog-template at a42e6662fab3                       │  |
+|  │ PDK: sky130A, shuttle: ttsky26d                                          │  |
+|  │ Title: Adder                                                             │  |
+|  │ Author: Octo Cat                                                         │  |
+|  │ Description: Adds numbers                                                │  |
+|  │ Tiles: 1x1                                                               │  |
+|  │ Top module: tt_um_adder                                                  │  |
+|  │ Pins: ui[0]=a, uo[0]=sum                                                 │  |
+|  │ Directory: adder → /tmp/tlf-XXXXXX/home/work/adder                       │  |
+|  │ GitHub: creates private repository adder, empty; the project's first     │  |
+|  │ commit is pushed to it only after you confirm.                           │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Create this project?                                                          |
+|  Nothing is created until you choose Create.                                   |
+|                                                                                |
+|  › Create                                                                      |
+|    Cancel                                                                      |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter confirm · shift+tab back · esc cancel                       |
+|                                                                                |

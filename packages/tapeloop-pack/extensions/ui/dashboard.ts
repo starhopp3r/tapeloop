@@ -1,4 +1,5 @@
-// The dashboard overlay (/dash, or the ui.dashboardKey shortcut, F2 by default): a rounded panel with tile utilisation as a grid of
+// The dashboard overlay (/dash, or the ui.dashboardKey shortcut, F2 by default): a rounded box, in
+// the shared panel (panel.ts), with tile utilisation as a grid of
 // cells, timing, DRC and LVS, test results, CI jobs by stage, readiness with its blockers and recent
 // runs with their log paths, then the stage list. Selecting a stage opens its evidence from both
 // sources, the full wording of what a setup stage needs, and for a classified viewer failure the
@@ -6,10 +7,11 @@
 // results and the manual checklist instead of the digital panels.
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { ANALOG_CHECKLIST, OFFER_TEXT, type StageRecord, type StageView } from "@tapeloop/shared";
-import { card, clip, fit } from "./box.ts";
+import { boxNeed, card, clip, fit } from "./box.ts";
 import { type FlowStage, type FlowView, runLog } from "./flow.ts";
 import { drcTotal, percent, slack } from "./footer.ts";
 import { finish, type Ink, type InkColor } from "./ink.ts";
+import { panel } from "./panel.ts";
 import { nodeGlyph } from "./rail.ts";
 
 export const DASH_TITLE = "Dashboard";
@@ -196,7 +198,8 @@ function ciRow(view: FlowView, ink: Ink): string {
   return row("CI", parts.join("  ") + watching, ink);
 }
 
-function readyRow(view: FlowView, ink: Ink): string[] {
+/** Readiness; the list of blockers wraps under its label at `width` instead of being cut. */
+function readyRow(view: FlowView, ink: Ink, width: number): string[] {
   if (view.ready)
     return [
       row(
@@ -206,9 +209,14 @@ function readyRow(view: FlowView, ink: Ink): string[] {
       ),
     ];
   const blocking = view.blockers.map((b) => b.message.split(":")[0]).join(", ");
-  return [
-    row("Ready", `${ink.fg("warning", "no")}${ink.fg("dim", ` · blocked by ${blocking}`)}`, ink),
-  ];
+  const text = `no · blocked by ${blocking}`;
+  return wrapTextWithAnsi(text, Math.max(10, width - 9)).map((l, i) =>
+    row(
+      i === 0 ? "Ready" : "",
+      i === 0 ? `${ink.fg("warning", "no")}${ink.fg("dim", l.slice(2))}` : ink.fg("dim", l),
+      ink,
+    ),
+  );
 }
 
 function runRows(view: FlowView, ink: Ink, max: number): string[] {
@@ -373,6 +381,53 @@ export interface DashFrame {
   bodyLength: number;
 }
 
+const dashHint = (state: DashState) =>
+  state.detail ? "esc back" : "↑↓ stage · enter detail · esc close";
+
+const dashTitle = (view: FlowView) => `${DASH_TITLE}${view.title ? ` · ${view.title}` : ""}`;
+
+function noProjectRow(view: FlowView | undefined, ink: Ink): string {
+  return view?.note
+    ? ink.fg("warning", view.note)
+    : ink.fg("dim", "No TapeLoop project here. Start one with /new-project.");
+}
+
+/**
+ * The content width the dashboard needs to show its title, full key hint and rows without cutting
+ * (readiness, the stage detail and the analog checklist wrap, so they set no width).
+ */
+export function dashboardNeed(view: FlowView | undefined, state: DashState, ink: Ink): number {
+  if (!view?.inProject || view.stages.length === 0)
+    return boxNeed(DASH_TITLE, "esc close", [noProjectRow(view, ink)]);
+  const panels = view.kind === "analog" ? analogPanels(view, 0, ink) : digitalPanels(view, 0, ink);
+  const rows = [
+    ...panels,
+    ciRow(view, ink),
+    ...runRows(view, ink, 4),
+    ...stageList(view, state.selected, ink),
+  ];
+  return boxNeed(dashTitle(view), dashHint(state), rows);
+}
+
+/** The dashboard in its panel: `width` columns, at most `height` rows, padding included. */
+export function dashboardPanel(
+  view: FlowView | undefined,
+  width: number,
+  height: number,
+  state: DashState,
+  ink: Ink,
+): DashFrame {
+  let frame: DashFrame = { lines: [], focus: 0, bodyLength: 0 };
+  const lines = panel(
+    { width, need: dashboardNeed(view, state, ink), maxRows: height, fill: ink.fill },
+    (inner) => {
+      frame = renderDashboard(view, inner, height - 2, state, ink);
+      return frame.lines;
+    },
+  );
+  return { ...frame, lines };
+}
+
 /** The dashboard card at a size. Height is the most rows it may use. */
 export function renderDashboard(
   view: FlowView | undefined,
@@ -383,13 +438,9 @@ export function renderDashboard(
 ): DashFrame {
   const w = Math.max(1, width);
   const inner = Math.max(1, w - 4);
-  const hint = state.detail ? "esc back" : "↑↓ stage · enter detail · esc close";
+  const hint = dashHint(state);
   if (!view?.inProject || view.stages.length === 0) {
-    const lines = card(ink, w, DASH_TITLE, "esc close", [
-      view?.note
-        ? ink.fg("warning", view.note)
-        : ink.fg("dim", "No TapeLoop project here. Start one with /new-project."),
-    ]);
+    const lines = card(ink, w, DASH_TITLE, "esc close", [noProjectRow(view, ink)]);
     return { lines: finish(lines, ink), focus: 0, bodyLength: 1 };
   }
   const body: string[] = [];
@@ -398,9 +449,10 @@ export function renderDashboard(
     view.kind === "analog"
       ? analogPanels(view, twoCol ? Math.floor(inner / 2) : inner, ink)
       : digitalPanels(view, inner, ink);
-  const side = [ciRow(view, ink), ...readyRow(view, ink), ...runRows(view, ink, 4)];
-  if (twoCol && view.kind !== "analog") {
-    const leftW = Math.max(...panels.map((l) => visibleWidth(l))) + 3;
+  const sideBy = twoCol && view.kind !== "analog";
+  const leftW = sideBy ? Math.max(...panels.map((l) => visibleWidth(l))) + 3 : 0;
+  const side = [ciRow(view, ink), ...readyRow(view, ink, inner - leftW), ...runRows(view, ink, 4)];
+  if (sideBy) {
     const n = Math.max(panels.length, side.length);
     for (let i = 0; i < n; i++)
       body.push(`${fit(panels[i] ?? "", leftW)}${clip(side[i] ?? "", inner - leftW)}`);
@@ -435,8 +487,13 @@ export function renderDashboard(
   const lines = card(
     ink,
     w,
-    `${DASH_TITLE}${view.title ? ` · ${view.title}` : ""}`,
-    `${more}${hint}`,
+    dashTitle(view),
+    // When the keys do not fit beside the title, keep at least the way out.
+    [
+      `${more}${hint}`,
+      `${more}${state.detail ? "esc back" : "esc close"}`,
+      state.detail ? "esc back" : "esc close",
+    ],
     shown,
   );
   return { lines: finish(lines, ink), focus, bodyLength: body.length };

@@ -32,7 +32,7 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
 ## Your first project in five minutes
 
-1. **Create a project.** In a terminal, `tapeloop new` opens a template chooser and asks for a title, author, description, tile size, top module name and at least one pin label. Or give them as flags:
+1. **Create a project.** In a terminal, `tapeloop new` opens a form, one panel from the template to the summary, that asks for a title, author, description, tile size, top module name and at least one pin label (shift+tab goes back a step; on the Pins step, F1, or i while the field is empty, explains the pins in plain words, with Tiny Tapeout's own figures for the template). The top module name is suggested as `tt_um_<GitHub username>_<title>` when TapeLoop finds your username (from gh, git's `github.user`, the repository's GitHub remote or a noreply email), and you can edit it. Or give them as flags:
 
    ```sh
    tapeloop new my-counter --template sky --title "8-bit counter" --author "Ada" \
@@ -42,15 +42,21 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
    TapeLoop fetches the template at the commit it pinned, fills in `info.yaml`, renames the top module and makes a fresh git repository. Add `--github my-counter` to also create a GitHub repository (empty; nothing is pushed until you confirm).
 
-   The directory can be relative (to where you run the command) or start with `~/`, also inside TapeLoop with `/new-project ~/chips/counter` where no shell expands it. TapeLoop shows the full path before creating anything, asks before making missing parent directories or creating inside another git repository (`--parents` and `--inside-repo` say yes up front), and refuses `$HOME`, backticks or a `~` later in the path rather than creating a directory with that name. When it is done it prints the `cd … && tapeloop` command for the new project.
+   The directory can be relative (to where you run the command) or start with `~/`, also inside TapeLoop with `/new-project ~/chips/counter` where no shell expands it. TapeLoop shows the full path before creating anything, asks before making missing parent directories or creating inside another git repository (`--parents` and `--inside-repo` say yes up front), and refuses `$HOME`, backticks or a `~` later in the path rather than creating a directory with that name.
 
-2. **Check the tools.** `cd my-counter && tapeloop doctor`. In a terminal it offers each fix with its commands. You can skip this; every tool checks what it needs before it runs and asks the same way.
+   When the form's Create step succeeds, TapeLoop opens the new project in the same window: its banner, project card, flow rail and hints, with the agent's tools, files and checks working there. Nothing else is shown in between, and Pi's "trust this project folder" question is not asked for a project TapeLoop just created. If the session had a conversation, TapeLoop asks once first and offers to stay; the conversation is saved and can be resumed from its own directory. `/new-project` does the same inside a session. `--no-open` creates the project without opening it, and with every value given as a flag, or without a terminal, `tapeloop new` creates the project, prints where and exits as before.
 
-3. **Start TapeLoop.** Run `tapeloop`. The banner shows the project and its flow rail. If no model is set up, type `/login`, then `/model`.
+2. **Check the tools.** `tapeloop doctor` in the project (or `/doctor` inside TapeLoop). In a terminal it offers each fix with its commands. You can skip this; every tool checks what it needs before it runs and asks the same way.
+
+3. **Start TapeLoop.** Run `tapeloop` in the project, unless it opened the project for you. The banner shows the project and its flow rail. If no model is set up, type `/login`, then `/model`.
+
+   While the agent works, what it does between its sentences (commands, reads, edits, skill loads, chip tools) is folded into one dim line such as `+ 1 command, 1 edit, 1 read, 4 tools`, with a failed chip tool flagged on it; the line above the editor says what is running now, and a running harden keeps its progress on screen until it ends. Click a line to open that group: its line then starts with `-`, and under it each step has one row saying what it was and how it ended (the file read, the command and its exit code, the lines an edit changed, a chip tool's result). Click a row to see that step's full output under it, and click again to close it; each group and each step opens on its own, and a closed group keeps its steps as you left them. Clicks reach TapeLoop in Pi's fullscreen mode, its default; in a terminal or remote session that passes no clicks, or with `--tui-mode regular`, `/open-activity` opens every group to its rows, `/open-activity all` opens every step's output too, and `/close-activity` closes everything. To always see every block, set `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json`.
 
 4. **Plan, specify, build.** Type `/grill-with-docs` and describe the chip in a sentence. In the light process the agent proposes sensible defaults in one bundle and asks only about real trade-offs (the pinout, the clock you will see on the board). Then `/to-spec` writes `docs/spec.md` and brings `info.yaml` and `docs/info.md` in step, and `/implement` builds it test-first: a failing test, the RTL, lint, then a harden after it asks, the gate-level test and a review. It commits after the guard shows you the files.
 
 5. **See where you stand.** Ask "is it ready?", or press F2 for the dashboard. Each stage shows its latest local and CI result with evidence; a stage whose inputs changed goes stale.
+
+6. **Leave.** `/quit`, Ctrl+D, or Ctrl+C twice. The terminal goes back to how it was before TapeLoop started, with one note on how to come back (`tapeloop --session <id>`, run in the project's directory) when there is a conversation to resume. If TapeLoop opened a new project for you, your shell is still where you started: `cd` into the project first. To keep the conversation in the terminal instead, set `"ui": { "exit": "keep" }` in `~/.tapeloop/tapeloop.json`; the input box, footer, rail and any open panel are removed either way.
 
 From there, `/ship` pushes to GitHub after you confirm and watches the template's Actions, and `/shuttle-submission` gives the checklist and the link once everything passes. `/ask-tapeloop` suggests what to do next at any point.
 
@@ -94,7 +100,7 @@ Off by default. Pi can report installs and add attribution headers to some provi
 
 ## How it works
 
-- **A branded Pi.** `tapeloop` depends on the published Pi package at an exact version and launches it with TapeLoop's identity, so it keeps its config, sessions and credentials in `~/.tapeloop/agent` and never touches your own `~/.pi`. It loads TapeLoop's Pi package (extensions, skills, themes) on every start. Some of Pi's own text still says "pi", for example `tapeloop auth --help`. ([ADR 0001](docs/adr/0001-pi-wrapper.md))
+- **A branded Pi.** `tapeloop` depends on the published Pi package at an exact version and launches it with TapeLoop's identity, so it keeps its config, sessions and credentials in `~/.tapeloop/agent` and never touches your own `~/.pi`. It loads TapeLoop's Pi package (extensions, skills, themes) on every start; `/tapeloop` shows what loaded, since Pi's startup listing is hidden by default. Some of Pi's own text still says "pi", for example `tapeloop auth --help`. ([ADR 0001](docs/adr/0001-pi-wrapper.md))
 - **Templates are data.** `data/templates.json` describes each template; `data/versions.json` pins every version: the template commits, shuttles, LibreLane, PDKs, images and Pi. A weekly job reports what moved upstream; nothing is ever re-pinned on its own, and a project never moves to a newer template unless you move it. ([ADR 0002](docs/adr/0002-project-creation.md))
 - **Stages and evidence.** `.tapeloop/project.json` (committed) records the template; `.tapeloop/state.json` (not committed) holds each stage's latest local and CI result with its evidence. A stage passes only when no current result failed, shows a disagreement when local and CI differ, and goes stale when its inputs change. ([ADR 0003](docs/adr/0003-project-model.md))
 - **Chip tools** run Tiny Tapeout's own flow locally, write full logs to `.tapeloop/runs/`, and give the agent a short summary citing log lines. ([ADR 0004](docs/adr/0004-chip-tools.md))
@@ -107,7 +113,7 @@ Off by default. Pi can report installs and add attribution headers to some provi
 npm ci              # lifecycle scripts stay off (.npmrc), as Pi's README recommends
 npm run check       # typecheck, Biome lint and format, the skills check, the generated docs check
 npm test            # build, then every test suite
-npm run docs        # regenerate docs/reference/ and docs/licences.md
+npm run docs        # regenerate docs/reference/, docs/licences.md and skills/pin-planning/PINS.md
 npm run pack:release  # build the publishable tarball into .release/
 ```
 
@@ -118,7 +124,7 @@ Run the launcher from a checkout with `node packages/cli/dist/bin.js` after `npm
 | `packages/cli` | The `tapeloop` executable: launcher, `new`, `doctor` |
 | `packages/tapeloop-pack` | The Pi package: `extensions/` (`core`, `ui`, `eda`, `ci`, `guard`, `agents`), `skills/`, `agents/`, `themes/` |
 | `packages/shared` | Plain TypeScript with no Pi imports: pins and registry, project creation and model, chip tool flows, CI, the guard's rules |
-| `data/` | `versions.json` (every pin) and `templates.json` (the registry) |
+| `data/` | `versions.json` (every pin), `templates.json` (the registry) and `pin-help.json` (the Pins step's information, with its sources) |
 | `scripts/` | Packaging, install checks, generated docs, the upstream report and release helpers (never packaged) |
 | `tools/live-driver` | The live-run driver used for end-to-end tests with a real model (never packaged) |
 

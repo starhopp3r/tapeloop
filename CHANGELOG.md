@@ -4,24 +4,50 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
-- Fixed: started from the home directory, TapeLoop stopped before its screen with a warning about a `tools/` directory of old custom tools and waited for a key. TapeLoop's tool directory is now `~/.tapeloop/toolchain`; an existing `~/.tapeloop/tools` is moved there on the next start when it holds only TapeLoop's files and nothing is using it, and `tapeloop doctor` repairs Python environments that recorded the old path.
-
 ## 0.1.0
 
-The first release.
+The first release: `tapeloop`, a chip design agent for Tiny Tapeout in your terminal, built on Pi (`@earendil-works/pi-coding-agent` 1.6.0, pinned exactly). It takes a design from an idea to readiness for a shuttle. It never submits one: you do that on tinytapeout.com.
 
-- `tapeloop`, a terminal chip design agent for Tiny Tapeout built on Pi `@earendil-works/pi-coding-agent` 1.6.0 (pinned exactly).
-- Four templates: ihp, sky and gf (digital Verilog) and sky-analog. `tapeloop new` and `/new-project` create a local project or a GitHub repository (empty by default; `--github-template` for GitHub's template mode).
-- The project model: stage status from local tools and the template's GitHub Actions side by side, staleness when a stage's inputs change, and readiness. TapeLoop never submits a design.
-- Chip tools in `~/.tapeloop/tools` and pinned containers: harden, lint, synthesis estimate, RTL and gate-level tests, render, view, docs check, waveforms; analog check, DRC, LVS and simulation judged against the spec's limits.
-- CI tools: status, watch, logs, artifacts, viewer-failure recovery and setup, with `/ship` and `/ci-setup`.
-- 39 skills (27 ported from mattpocock/skills and rewritten for chip design, 12 written for TapeLoop), each with a short command, in a light or full process.
-- Sub-agents for implementation, review, design alternatives and research.
-- The guard: a safety net (not a security boundary) that asks before commits, pushes and other risky commands and protects evidence and template files.
-- `tapeloop doctor` and `tapeloop doctor --check-pins`.
+**Projects**
 
-Notes for this release:
+- Four Tiny Tapeout templates: sky, gf and ihp (digital Verilog) and sky-analog. Each is fetched at a pinned commit, and TapeLoop warns when a template, its shuttle or the tools have moved upstream.
+- `tapeloop new` (or `/new-project` inside TapeLoop) asks for everything in one form: the template, then title, author, description, tile size, top module, pin labels, the directory and, if you want one, a GitHub repository, one step at a time in a panel that stays in place. Shift+Tab goes back a step. On the pins step, F1 (or i while the field is empty) explains the pins in plain words, with Tiny Tapeout's own figures for your template and where each comes from; `/pins` shows the same.
+- The top module name is suggested as `tt_um_<your GitHub username>_<title>` when TapeLoop can find your username, and you can change it.
+- When the project is created, TapeLoop opens it in the same window, ready to work. `--no-open` creates it without opening it. With every answer given as a flag, or outside a terminal, `tapeloop new` creates the project and exits.
+- Create a local project, or a GitHub repository too (empty by default; `--github-template` uses GitHub's template mode). Nothing is pushed until you confirm.
 
-- The first gate-level run builds the simulation image with Icarus Verilog 13.0 from source (about 4 minutes, 825 MB), after asking.
+**Working with the agent**
+
+- 39 skills, each with a short command: 27 ported from mattpocock/skills and rewritten for chip design, and 12 written for TapeLoop. Start with `/grill-with-docs`, `/to-spec` and `/implement`, or ask `/ask-tapeloop` what to do next.
+- A light process (the default: sensible defaults proposed in one bundle, decisions kept in `docs/spec.md`) or a full one (glossary, ADRs, issues).
+- Sub-agents for building in a separate worktree, review, design alternatives and research. At most two run at once by default; Esc stops them.
+- The guard, a safety net and not a security boundary: it asks before commits (showing the files), pushes, history rewrites, package installs and writes outside the project, and protects the template's fixed files and TapeLoop's evidence. `docs/security.md` says what it cannot stop.
+
+**Chip tools**
+
+- Harden, lint, a synthesis area estimate, RTL and gate-level tests, render, view, the docs check and waveforms for the digital templates; for analog, Magic DRC, netgen LVS, the export check and ngspice simulation judged against the limits in your spec.
+- They run in `~/.tapeloop/toolchain` and in pinned containers, never install anything on your system, and show every download or build command before it runs. Each run keeps its full log in `.tapeloop/runs/`.
+- The template's own GitHub Actions: status, watch, logs, artifacts, setup, and recovery from the known viewer failures, with `/ship` to push after you confirm and `/ci-setup`.
+- Each stage shows its latest local and CI result side by side, with evidence. A result goes stale when the files it checked change, and a pass from one place never hides a failure from the other. Ask "is it ready?" for the verdict.
+
+**The screen**
+
+- A banner with the project card and the main commands, then a flow rail above the input box with one mark per stage, a footer with the current stage, the last harden and CI, and a one-line header with the project's title, top module, PDK and tiles that stays once the conversation scrolls. Outside a project there is no header.
+- What the agent does between its sentences (commands, reads, edits, skills, chip tools) is folded into one dim line per group, such as `+ 1 command, 1 edit, 2 tools`, with failures marked. Click the line to see one row per step (the file read, the command and its exit code, the lines changed, the chip tool's result), and click a row to see that step's full output. Each group and each step opens on its own. Without a mouse, `/open-activity` opens every group, `/open-activity all` every step's output too, and `/close-activity` closes everything. `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json` always shows everything.
+- `/dash` (or F2) for every stage and its evidence. Dialogs, questions and the form sit on one kind of panel, and every box has the same border (rounded corners by default; `"ui": { "corners": "square" }`).
+- Pi's list of loaded extensions and skills is no longer printed at startup; `/tapeloop` shows what loaded.
+- Leaving with `/quit`, Ctrl+D or Ctrl+C twice puts the terminal back as it was, with a note on how to resume the conversation. `"ui": { "exit": "keep" }` keeps the conversation on screen instead.
+- Light and dark themes, used unless you picked another.
+
+**Commands outside a session**
+
+- `tapeloop doctor` checks git, gh, Docker, Python, the tool environment, the PDK and the containers, and offers each fix with its commands. `tapeloop doctor --check-pins` compares the pins with upstream.
+- `tapeloop --version`. `tapeloop update` deliberately does not update TapeLoop or Pi: install a new release with npm instead.
+
+**Notes**
+
+- The first gate-level test builds the simulation image with Icarus Verilog 13.0 from source (about 4 minutes, 825 MB), after asking.
 - When Colima is restarted, Docker's context may be left on `default`; `/doctor` offers `docker context use colima`.
-- `docs/unverified.md` lists the paths that have not run with the real tool yet, chiefly xschem and the analog steps that need a drawn layout.
+- If you started an earlier development build from your home directory, TapeLoop's old tool directory `~/.tapeloop/tools` is moved to `~/.tapeloop/toolchain` on the next start, when it holds only TapeLoop's files and nothing is using it.
+- Clicks on the activity view need Pi's fullscreen mode (the default) and a terminal that reports mouse clicks. The screen has been checked by hand in Ghostty; Terminal.app and iTerm2 have not been checked yet.
+- `docs/unverified.md` lists the paths that have not yet run with the real tool, chiefly xschem and the analog steps that need a drawn layout.

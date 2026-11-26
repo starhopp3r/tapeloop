@@ -26,6 +26,7 @@ import {
   loadPins,
   loadTemplates,
   rtlTest,
+  runIn,
   type Template,
   toolEnv,
 } from "../../src/index.ts";
@@ -115,7 +116,7 @@ describe.skipIf(!enabled).each(["sky", "gf", "ihp"])("real harden of the %s temp
         `Set up the test tools first (tapeloop doctor):\n${formatDoctor(blockers, root).join("\n")}`,
       );
     }
-    const choice = await chooseSimulator(defaultRunner, loadPins().simulation);
+    const choice = await chooseSimulator(runIn(defaultRunner, root), loadPins().simulation);
     if (!choice.simulator) throw new Error(choice.missing);
     return choice.simulator;
   }

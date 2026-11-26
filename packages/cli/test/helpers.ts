@@ -10,7 +10,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,9 +42,20 @@ export interface Sandbox {
   cleanup(): void;
 }
 
-/** A throwaway HOME with a fake ~/.pi, so a real ~/.pi or ~/.tapeloop is never touched. */
-export function makeSandbox(): Sandbox {
-  const root = mkdtempSync(join(tmpdir(), "tapeloop-test-"));
+/**
+ * Where a test's sandbox goes when it must not be inside a temporary directory, which the guard
+ * lets the agent write to (/tmp, /var/tmp, $TMPDIR), nor inside a git repository, which the form
+ * asks about: the user's cache directory.
+ */
+export const OUTSIDE_TEMP = join(homedir(), ".cache", "tapeloop-tests");
+
+/**
+ * A throwaway HOME with a fake ~/.pi, so a real ~/.pi or ~/.tapeloop is never touched. In the
+ * system's temporary directory unless `base` names another.
+ */
+export function makeSandbox(base: string = tmpdir()): Sandbox {
+  mkdirSync(base, { recursive: true });
+  const root = mkdtempSync(join(base, "tapeloop-test-"));
   const home = join(root, "home");
   const cwd = join(root, "work");
   const piDir = join(home, ".pi");
@@ -58,7 +69,9 @@ export function makeSandbox(): Sandbox {
     piDir,
     fetchLog: join(root, "fetch.log"),
     testLog: join(root, "test.log"),
-    cleanup: () => rmSync(root, { recursive: true, force: true }),
+    // Retried: a gh started by the GitHub username lookup may still be writing its state file
+    // under HOME (~/.local/state/gh) as the launcher exits.
+    cleanup: () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }),
   };
 }
 

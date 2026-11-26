@@ -22,6 +22,7 @@ import {
   loadPins,
   type ProjectIdentity,
   type Runner,
+  runIn,
   runStep,
   runtimeLostLine,
   type Simulator,
@@ -37,6 +38,7 @@ import {
   writeRunRecord,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
+import { confirmDialog } from "../ui/dialogs.ts";
 
 /** The line near the end of a run's main log that says the container runtime went away. */
 function logTail(root: string, log: string): { line: number; text: string } | undefined {
@@ -193,9 +195,12 @@ async function preflight(
           : []),
       ].join("\n");
     }
-    const ok = await ctx.ui.confirm(
+    const ok = await confirmDialog(
+      ctx,
       `TapeLoop needs to set up tools for ${spec.name}`,
       `${report}\n\nIt will run these commands (downloads go to ~/.tapeloop/toolchain or Docker's image store):\n\n${fixLines(fixes, identity.root).join("\n")}`,
+      // Closed, and declined, when the run is aborted.
+      signal ? { signal } : undefined,
     );
     if (!ok)
       return `${spec.name} did not run: the user declined the setup commands.\n${fixLines(fixes, identity.root).join("\n")}`;
@@ -282,7 +287,7 @@ export async function runChipTool<S>(
         ? Object.fromEntries(needs.map((t) => [t, { mode: "local" } as AnalogRunner]))
         : (
             await chooseAnalogRunners(
-              deps.run ?? defaultRunner,
+              runIn(deps.run ?? defaultRunner, identity.root),
               loadPins().analog,
               process.env,
               needs,
@@ -300,7 +305,12 @@ export async function runChipTool<S>(
   if (spec.simulation) {
     simulator =
       deps.simulator ??
-      (await chooseSimulator(deps.run ?? defaultRunner, loadPins().simulation)).simulator;
+      (
+        await chooseSimulator(
+          runIn(deps.run ?? defaultRunner, identity.root),
+          loadPins().simulation,
+        )
+      ).simulator;
     if (!simulator)
       return blocked(spec.name, `${spec.name}: no simulator. Run /doctor or tapeloop doctor.`);
   }

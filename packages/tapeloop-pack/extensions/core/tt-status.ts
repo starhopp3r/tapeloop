@@ -36,7 +36,7 @@ export function ttStatusDetails(status: ProjectStatus): TtStatusDetails {
 
 /**
  * Outside a project: the templates TapeLoop offers, each with its PDK and its shuttle's recorded
- * status, so the agent can help choose one without the chooser the user sees.
+ * status, so the agent can help choose one without the new-project form the user sees.
  */
 export function templateOffer(templates: readonly Template[]): string {
   return [

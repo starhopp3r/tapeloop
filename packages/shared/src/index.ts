@@ -44,6 +44,7 @@ export {
   parseNewArgs,
   requestFromArgs,
   splitArgs,
+  topModuleSuggestion,
 } from "./project/args.js";
 export {
   type CheckResult,
@@ -93,6 +94,22 @@ export {
   projectFiles,
   sectionInput,
 } from "./project/fingerprint.js";
+export * from "./project/form.js";
+export {
+  findGithubUser,
+  type GithubUser,
+  type GithubUserSource,
+  githubUserWithin,
+  isGithubLogin,
+  type LookupDeps,
+  noreplyLogin,
+  remoteOwner,
+  resetGithubUserMemo,
+  SOURCE_TEXT,
+  sessionGhApiLogin,
+  sessionGithubUser,
+  topModuleHint,
+} from "./project/github-user.js";
 export { globRegex, globSet } from "./project/glob.js";
 export {
   editInfoYaml,
@@ -136,12 +153,35 @@ export {
 export { type MarkdownSection, markdownSections, sectionHasText } from "./project/markdown.js";
 export {
   githubRepoProblems,
+  identifierPart,
   suggestDirName,
   suggestTopModule,
+  TOP_MODULE_MAX_LENGTH,
   TOP_MODULE_PREFIX,
   textFieldProblems,
   topModuleProblems,
 } from "./project/naming.js";
+export {
+  HELP_PLACES,
+  type HelpBlock,
+  type HelpCite,
+  type HelpPlace,
+  type HelpSection,
+  type HelpSource,
+  type HelpWhen,
+  type InfoBlock,
+  type InfoDoc,
+  loadPinHelp,
+  missingQuotes,
+  type PinHelpData,
+  pageText,
+  pinHelp,
+  pinHelpProblems,
+  pinHelpSections,
+  squash,
+  textSha256,
+  wordsBeforeLimits,
+} from "./project/pin-help.js";
 export {
   formatPinList,
   type PinLabels,
@@ -150,7 +190,14 @@ export {
   pinoutProblems,
   pinProblems,
 } from "./project/pinout.js";
-export { defaultRunner, type Runner, type RunOptions, type RunResult } from "./project/run.js";
+export {
+  type BoundRunner,
+  defaultRunner,
+  type Runner,
+  type RunOptions,
+  type RunResult,
+  runIn,
+} from "./project/run.js";
 export {
   type Blocker,
   type Disagreement as StageDisagreement,
@@ -196,6 +243,8 @@ export {
   GITHUB_CHOICE,
   LOCAL_CHOICE,
   runWizard,
+  tileOption,
+  type WizardOptions,
   type WizardUI,
 } from "./project/wizard.js";
 export * from "./shuttle.js";

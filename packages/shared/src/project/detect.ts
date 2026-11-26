@@ -13,9 +13,10 @@
  *   template, through the registry's PDK family.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { parseDocument } from "yaml";
 import type { Template } from "../templates.js";
+import { absolutePath } from "./location.js";
 import { PROJECT_FILE, type ProjectManifest, readManifest } from "./manifest.js";
 
 const ACTION = /^TinyTapeout\/tt-gds-action(?:\/([A-Za-z0-9_/-]+))?@([A-Za-z0-9._-]+)$/;
@@ -108,7 +109,7 @@ function infoFacts(root: string): { exists: boolean; project: boolean; language?
  * TapeLoop finds the project from any subdirectory. Undefined when there is none.
  */
 export function findProjectRoot(start: string): string | undefined {
-  let dir = resolve(start);
+  let dir = absolutePath(start);
   for (;;) {
     if (existsSync(join(dir, PROJECT_FILE)) || existsSync(join(dir, "info.yaml"))) return dir;
     const parent = dirname(dir);
@@ -124,7 +125,7 @@ function shuttleSeries(ref: string): string {
 
 /** Detects the project at `dir` (or the nearest one above it). */
 export function detectProject(dir: string, templates: readonly Template[]): ProjectIdentity {
-  const root = findProjectRoot(dir) ?? resolve(dir);
+  const root = findProjectRoot(dir) ?? absolutePath(dir);
   const identity: ProjectIdentity = {
     root,
     isTinyTapeout: false,

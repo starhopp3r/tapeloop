@@ -58,13 +58,15 @@ import {
   watchCommit,
 } from "../src/index.ts";
 import {
+  CI_FIXTURE,
   ciFixture,
   ciJson,
-  E2E_FIX,
-  E2E_REPO,
+  FIXTURE_DIR,
+  FIXTURE_REPO,
+  FIXTURE_SHA,
   recordedError,
+  requireFixture,
   SCRATCH,
-  SHA_E2E,
   SHA_INIT,
   SHA_PASS,
   scratchGh,
@@ -907,19 +909,20 @@ describe("reading a commit end to end, and recording it", () => {
   });
 });
 
-describe("fixtures recorded from the end-to-end repository (2026-11-25)", () => {
-  // The repository the github integration test reads; tt-gds-action at df73a1e7.
-  const e2e = (f: string) => readFileSync(join(E2E_FIX, f), "utf8");
+describe("fixtures recorded from the CI fixture repository", () => {
+  // The repository the github integration test reads (fixtures/ci/fixture/README.md).
+  const fix = (f: string) => readFileSync(join(FIXTURE_DIR, f), "utf8");
+  const R = CI_FIXTURE.runs;
   it("builds the snapshot, classifies both viewer logs and reads precheck's report", () => {
-    const runs = (JSON.parse(e2e("runs/ca2d2ab.json")) as { workflow_runs: GhRun[] }).workflow_runs;
+    const runs = (JSON.parse(fix("runs/commit.json")) as { workflow_runs: GhRun[] }).workflow_runs;
     const jobs = new Map<number, GhJob[]>(
-      [45555112074, 45554351832, 45554351703, 45554351649].map((id) => [
+      [R.gdsPassed, R.gdsViewerFailed, R.docs, R.test].map((id) => [
         id,
-        (JSON.parse(e2e(`jobs/${id}-1.json`)) as { jobs: GhJob[] }).jobs,
+        (JSON.parse(fix(`jobs/${id}-1.json`)) as { jobs: GhJob[] }).jobs,
       ]),
     );
-    const snap = buildSnapshot(sky, E2E_REPO, SHA_E2E, runs, jobs);
-    expect(snap.runs.map((r) => r.id).sort()).toEqual([45554351649, 45554351703, 45555112074]);
+    const snap = buildSnapshot(sky, FIXTURE_REPO, FIXTURE_SHA, runs, jobs);
+    expect(snap.runs.map((r) => r.id).sort()).toEqual([R.test, R.docs, R.gdsPassed].sort());
     const byJob = Object.fromEntries(snap.jobs.map((j) => [j.job.name, j.outcome]));
     expect(byJob).toMatchObject({
       gds: "passed",
@@ -930,12 +933,13 @@ describe("fixtures recorded from the end-to-end repository (2026-11-25)", () => 
       test: "passed",
     });
     expect(
-      classifyViewerFailure(e2e("logs/viewer-45554351832-1-pages-not-enabled.failed.log")).cause,
+      classifyViewerFailure(fix(`logs/viewer-${R.gdsViewerFailed}-1-pages-not-enabled.failed.log`))
+        .cause,
     ).toBe("pages-not-enabled");
-    expect(viewerDeployed(e2e("logs/viewer-45555112074-1-passed.log"))).toBe(true);
-    expect(e2e("logs/docs-45554351703-1.failed.log")).toMatch(/Errors in docs\/info\.md/);
+    expect(viewerDeployed(fix(`logs/viewer-${R.gdsPassed}-1-passed.log`))).toBe(true);
+    expect(fix(`logs/docs-${R.docs}-1.failed.log`)).toMatch(/Errors in docs\/info\.md/);
     expect(
-      precheckFromXml(e2e("artifacts/precheck_reports/results.xml")).every((c) => c.passed),
+      precheckFromXml(fix("artifacts/precheck_reports/results.xml")).every((c) => c.passed),
     ).toBe(true);
   });
 });
@@ -1105,5 +1109,38 @@ describe("artifacts", () => {
 describe("CiError", () => {
   it("carries its kind", () => {
     expect(new CiError("no-remote", "x").kind).toBe("no-remote");
+  });
+});
+
+describe("the github integration test's check of the CI fixture repository", () => {
+  const answer =
+    (repo: { code: number; stderr?: string }, ids: number[]): Runner =>
+    async (_command, args) =>
+      args[1] === `repos/${FIXTURE_REPO}`
+        ? {
+            code: repo.code,
+            stdout: repo.code === 0 ? FIXTURE_REPO : "",
+            stderr: repo.stderr ?? "",
+          }
+        : { code: 0, stdout: ids.map((i) => `${i}\n`).join(""), stderr: "" };
+  const all = Object.values(CI_FIXTURE.runs);
+
+  it("passes when the repository has every recorded run", async () => {
+    await expect(requireFixture(answer({ code: 0 }, [...all, 1]), "/")).resolves.toBeUndefined();
+  });
+
+  it("names a missing repository, says it is required and how to recreate it", async () => {
+    const run = answer({ code: 1, stderr: "gh: Not Found (HTTP 404)" }, []);
+    await expect(requireFixture(run, "/")).rejects.toThrow(
+      new RegExp(
+        `CI fixture repository ${FIXTURE_REPO} does not exist .* required by the github integration tests and by the release workflow .*"Recreating the repository"`,
+      ),
+    );
+  });
+
+  it("names a repository that came back without its runs", async () => {
+    await expect(requireFixture(answer({ code: 0 }, []), "/")).rejects.toThrow(
+      /exists but has lost the recorded runs .* restored on GitHub comes back without its Actions runs/,
+    );
   });
 });

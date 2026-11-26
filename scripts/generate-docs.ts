@@ -4,6 +4,9 @@
 //   docs/reference/tools.md     every tool the extensions register, with its parameters
 //   docs/reference/skills.md    every skill's frontmatter, its short command and its origin
 //   docs/licences.md            the licence of every production dependency (package-lock.json)
+//   packages/tapeloop-pack/skills/pin-planning/PINS.md
+//                               the Pins step's information view for every template
+//                               (data/pin-help.json), which the pin-planning skill reads
 //
 // The extensions are loaded with a fake Pi API that records registrations, in a throwaway HOME so
 // no user setting (the dashboard key, for one) leaks in. Shell usage texts come from the built
@@ -294,6 +297,9 @@ async function commandsPage(regs: Registrations, skills: Skill[]): Promise<strin
       lines.push(`| ${s.key} | ${s.extension} | ${cell(s.description)} |`);
     lines.push("");
   }
+  lines.push(
+    'The agent\'s activity (shell commands, reads, edits, skill loads and other tool calls) is folded into one dim line of counts per run, such as `+ 1 command, 1 edit, 1 read, 4 tools`. Clicking a line opens that group (`-` while open) to one row per step, saying what it was and how it ended; clicking a row opens that step\'s full output under it, and each group and step opens and closes on its own. Clicks reach TapeLoop in Pi\'s fullscreen mode (its default), not with `--tui-mode regular`. `/open-activity` opens every group to its rows, `/open-activity all` every step\'s output too, and `/close-activity` closes everything, and `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json` always draws every block (ADR 0006, Amendments, 2026-11-26).\n',
+  );
   lines.push("## Skill commands\n");
   lines.push(
     "Each skill a person starts has a short command that runs `/skill:<name>`. The model loads the other skills itself when they fit; [skills.md](skills.md) lists them all.\n",
@@ -446,6 +452,46 @@ function licencesPage(): { page: string; nonPermissive: string[] } {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The pins information, for the pin-planning skill
+
+interface InfoBlockLike {
+  kind: "heading" | "text" | "bullet" | "example" | "source";
+  text: string;
+}
+
+async function pinsInfoPage(): Promise<string> {
+  const shared = (await import(
+    pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
+  )) as {
+    loadTemplates: () => { id: string; label: string }[];
+    pinHelp: (t: unknown, place: string) => { title: string; blocks: InfoBlockLike[] };
+  };
+  const lines = [
+    HEADER("data/pin-help.json"),
+    "# The pins, per template",
+    "",
+    "The facts the new-project form's Pins step and `/pins` show (i or F1), one section per template, without the sentences about those places. Every fact here comes from the Tiny Tapeout page or template file named under its \"Where this came from\", on the date given; the electrical limits are those of the template's own PDK.",
+    "",
+  ];
+  for (const t of shared.loadTemplates()) {
+    lines.push(`## ${t.label} (\`${t.id}\`)`, "");
+    for (const b of shared.pinHelp(t, "reference").blocks) {
+      if (b.kind === "heading") lines.push(`### ${b.text}`, "");
+      else if (b.kind === "bullet" || b.kind === "source") lines.push(`- ${b.text}`);
+      else if (b.kind === "example") lines.push(`Example: \`${b.text}\``, "");
+      else lines.push(b.text, "");
+    }
+    lines.push("");
+  }
+  // Single blank lines only: bullets end their list with one.
+  return `${lines
+    .join("\n")
+    .replace(/(^- .*\n)(?!- )(?=\S)/gm, "$1\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trimEnd()}\n`;
+}
+
+// ---------------------------------------------------------------------------------------------
 
 const check = process.argv.includes("--check");
 const regs = await loadRegistrations();
@@ -456,6 +502,7 @@ const pages: Record<string, string> = {
   "docs/reference/tools.md": toolsPage(regs),
   "docs/reference/skills.md": skillsPage(skills, regs),
   "docs/licences.md": licences.page,
+  "packages/tapeloop-pack/skills/pin-planning/PINS.md": await pinsInfoPage(),
 };
 
 let stale = 0;

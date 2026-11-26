@@ -3,25 +3,38 @@
 // "/new" always reaches it, so TapeLoop's command has its own name.
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import {
+  type CreatedProject,
   commitAuthors,
   createdSummary,
   createProject,
+  type GithubUser,
+  githubUserWithin,
   loadTemplates,
   missingFlags,
+  type NewArgs,
   newUsage,
   ProjectError,
+  ProjectForm,
+  type ProjectRequest,
   PUSH_COMMAND,
   parseNewArgs,
   pushProject,
   type Runner,
   requestFromArgs,
   runWizard,
+  sessionGithubUser,
+  shellPath,
   shuttleBadge,
   splitArgs,
   type Template,
+  topModuleSuggestion,
   type WizardUI,
 } from "@tapeloop/shared";
-import { createTemplateChooser } from "../ui/template-chooser.ts";
+import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
+import { live } from "../ui/exit.ts";
+import { creationCover, formOverlayOptions, projectFormComponent } from "../ui/project-form.ts";
+import { cardFrame, settingsCaps } from "../ui/template-card.ts";
+import { hasConversation, openProject, resumeCommand } from "./open-project.ts";
 
 const STATUS_KEY = "tapeloop-new";
 
@@ -30,28 +43,17 @@ export function templateOption(t: Template): string {
   return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}; shuttle ${t.pin.shuttle} ${shuttleBadge(t.pin.shuttleStatus)}). ${t.summary}`;
 }
 
-/** ctx.ui adapted to the wizard. The card overlay needs the TUI; RPC gets a plain select. */
+/** ctx.ui adapted to the dialog wizard, which RPC mode uses: one dialog per question. */
 export function wizardUI(ctx: ExtensionCommandContext): WizardUI {
   return {
     async chooseTemplate(templates) {
-      if (ctx.mode === "tui") {
-        return ctx.ui.custom<Template | undefined>(
-          (tui, theme, keybindings, done) =>
-            createTemplateChooser(templates, theme, keybindings, done, () => tui.requestRender()),
-          {
-            overlay: true,
-            overlayOptions: { anchor: "center", width: "80%", minWidth: 40, maxHeight: "90%" },
-            blocked: { kind: "question", message: "Choose a Tiny Tapeout template" },
-          },
-        );
-      }
       const options = templates.map(templateOption);
       const picked = await ctx.ui.select("Choose a Tiny Tapeout template", options);
       return picked === undefined ? undefined : templates[options.indexOf(picked)];
     },
-    input: (title, placeholder) => ctx.ui.input(title, placeholder),
-    select: (title, options) => ctx.ui.select(title, options),
-    confirm: (title, message) => ctx.ui.confirm(title, message),
+    input: (title, placeholder) => inputDialog(ctx, title, placeholder),
+    select: (title, options) => selectDialog(ctx, title, options),
+    confirm: (title, message) => confirmDialog(ctx, title, message),
     notify: (message, level) => ctx.ui.notify(message, level),
   };
 }
@@ -65,6 +67,88 @@ function writeStderr(lines: string[]): Promise<void> {
 export interface NewProjectDeps {
   templates?: Template[];
   run?: Runner;
+  /** The GitHub username lookup for the suggested top module (github-user.ts); tests replace it. */
+  githubUser?: (cwd: string) => Promise<GithubUser | undefined>;
+}
+
+/** How long print and JSON modes wait for the GitHub username before going without. */
+export const USER_WAIT_MS = 3000;
+
+/**
+ * The TUI's form: one overlay panel for every step, open until the user creates or cancels
+ * (ADR 0006, Amendments, 2026-11-26). Same steps and validation as the dialog wizard.
+ */
+async function formRequest(
+  ctx: ExtensionCommandContext,
+  templates: Template[],
+  args: NewArgs,
+  user: Promise<GithubUser | undefined>,
+): Promise<{ request: ProjectRequest | undefined; cover?: Cover }> {
+  const form = new ProjectForm(templates, args, { cwd: ctx.cwd });
+  let shown: Cover | undefined;
+  const request = await ctx.ui.custom<ProjectRequest | undefined>(
+    (tui, theme, keybindings, done) =>
+      live(
+        projectFormComponent(
+          form,
+          theme,
+          keybindings,
+          (r) => {
+            // Create: the cover takes the panel's place before the form closes, so the screen
+            // behind it is not seen again (creationCover).
+            if (r && typeof tui.showOverlay === "function") shown = showCover(tui, form, theme);
+            done(r);
+          },
+          () => tui.requestRender(),
+          {
+            rows: () => tui.terminal.rows ?? 30,
+            frame: cardFrame(),
+            caps: settingsCaps(),
+            githubUser: user,
+          },
+        ),
+      ),
+    {
+      overlay: true,
+      overlayOptions: formOverlayOptions(form),
+      blocked: { kind: "question", message: "New project" },
+    },
+  );
+  return { request, ...(shown ? { cover: shown } : {}) };
+}
+
+/** The creation cover on the TUI, with what the steps say as they run. */
+interface Cover {
+  log(line: string): void;
+  hide(): void;
+}
+
+function showCover(
+  tui: Parameters<Parameters<ExtensionCommandContext["ui"]["custom"]>[0]>[0],
+  form: ProjectForm,
+  theme: Parameters<Parameters<ExtensionCommandContext["ui"]["custom"]>[0]>[1],
+): Cover {
+  const cover = live(
+    creationCover(form, theme, { rows: () => tui.terminal.rows ?? 30, caps: settingsCaps() }),
+  );
+  const handle = tui.showOverlay(cover, {
+    anchor: "top-left",
+    width: "100%",
+    maxHeight: "100%",
+    nonCapturing: true,
+  });
+  const lines: string[] = [];
+  return {
+    log(line) {
+      lines.push(line);
+      cover.setLines(lines.slice(-8));
+      tui.requestRender();
+    },
+    hide() {
+      handle.hide();
+      tui.requestRender();
+    },
+  };
 }
 
 export async function handleNewProject(
@@ -101,14 +185,31 @@ export async function handleNewProject(
     return finish();
   }
 
+  // The GitHub username for the suggested top module, looked up once per session; nothing
+  // waits for it except an error that names the missing top module.
+  const lookup = () => (deps.githubUser ?? sessionGithubUser)(ctx.cwd).catch(() => undefined);
   let request: Awaited<ReturnType<typeof runWizard>>;
-  if (ctx.hasUI) {
-    request = await runWizard(wizardUI(ctx), templates, args, ctx.cwd);
+  let cover: Cover | undefined;
+  if (ctx.mode === "tui") {
+    const user = args.topModule === undefined ? lookup() : Promise.resolve(undefined);
+    const fromForm = await formRequest(ctx, templates, args, user);
+    request = fromForm.request;
+    cover = fromForm.cover;
+  } else if (ctx.hasUI) {
+    let found: GithubUser | undefined;
+    if (args.topModule === undefined) void lookup().then((u) => (found = u));
+    request = await runWizard(wizardUI(ctx), templates, args, ctx.cwd, undefined, {
+      githubUser: () => found,
+    });
   } else {
     const missing = missingFlags(args);
     if (missing.length > 0) {
+      const user =
+        args.topModule === undefined && args.title !== undefined
+          ? await githubUserWithin(lookup(), USER_WAIT_MS)
+          : undefined;
       report(
-        `/new-project cannot ask questions in ${ctx.mode} mode. Missing ${missing.join(", ")}.`,
+        `/new-project cannot ask questions in ${ctx.mode} mode. Missing ${missing.join(", ")}.${topModuleSuggestion(args, user?.login)}`,
         "error",
       );
       return finish();
@@ -124,7 +225,10 @@ export async function handleNewProject(
 
   try {
     const created = await createProject(request, {
-      log: (line) => (ctx.hasUI ? ctx.ui.setStatus(STATUS_KEY, line) : undefined),
+      log: (line) => {
+        if (cover) cover.log(line);
+        else if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, line);
+      },
       ...(deps.run ? { run: deps.run } : {}),
     });
     if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
@@ -143,9 +247,11 @@ export async function handleNewProject(
         authors.length > 0
           ? `\nAuthor email on the commit, which the public repository will show: ${authors.join(", ")}.`
           : "";
-      const push = await ctx.ui.confirm(
+      const push = await confirmDialog(
+        ctx,
         "Push the first commit?",
         `${what} This runs ${PUSH_COMMAND} in ${created.dir}.${authorLine}`,
+        cover ? { overlay: true } : undefined,
       );
       if (push) {
         try {
@@ -157,6 +263,19 @@ export async function handleNewProject(
         }
       }
     }
+    // In the TUI, open the project unless asked not to (ADR 0002, Amendments, 2026-11-26).
+    if (ctx.mode === "tui" && !args.noOpen) {
+      const opened = await openCreated(ctx, created, pushed, cover);
+      if (opened === "opened") return;
+      if (opened !== "stayed") {
+        // The project is there either way: say so first, then how to open it by hand.
+        report(
+          `The project is ready in ${created.dir}, and nothing in it changed, but TapeLoop could not open it here: ${opened}.`,
+          "warning",
+        );
+      }
+    }
+    cover?.hide();
     // In a session that goes on, it stays where it started: say how to work on the project.
     const inSession = ctx.hasUI && !args.exitWhenDone;
     for (const line of createdSummary(created, ctx.cwd, pushed, inSession)) {
@@ -164,12 +283,62 @@ export async function handleNewProject(
     }
   } catch (err) {
     if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
+    cover?.hide();
     report(
       err instanceof ProjectError ? err.message : `Creating the project failed: ${String(err)}`,
       "error",
     );
   }
   return finish();
+}
+
+/**
+ * Opens the created project in this TUI: asks first when the session has a conversation (which is
+ * saved, and can be resumed from its own directory), then switches. Returns "opened", "stayed"
+ * (the user chose to stay) or why it could not open.
+ */
+async function openCreated(
+  ctx: ExtensionCommandContext,
+  created: CreatedProject,
+  pushed: boolean,
+  cover: Cover | undefined,
+): Promise<"opened" | "stayed" | string> {
+  if (hasConversation(ctx)) {
+    const OPEN = "Open the project";
+    const STAY = "Stay here";
+    const picked = await selectDialog(
+      ctx,
+      `Open the new project?\nTapeLoop would continue in ${created.dir}. This conversation is saved; to come back to it later, run ${resumeCommand(ctx)} in ${shellPath(ctx.cwd)}.`,
+      [OPEN, STAY],
+      cover ? { overlay: true } : undefined,
+    );
+    if (picked !== OPEN) {
+      cover?.hide();
+      return "stayed";
+    }
+  }
+  cover?.log(`Opening ${created.dir}`);
+  // What the old session would have said, said again in the new one (the switch clears the chat).
+  const said = createdSummary(created, created.dir, pushed, false).filter(
+    (l) => !l.startsWith("Next:"),
+  );
+  const result = await openProject(ctx, created.dir);
+  if (!result.opened) {
+    cover?.hide();
+    return result.reason;
+  }
+  const first = `Opened ${created.dir}: a new project from ${created.templateId}.`;
+  // An info note replaces Pi's own "Resumed session" line in place.
+  result.ctx.ui.notify(
+    [first, ...said.filter((l) => !l.startsWith("Created ") && !l.startsWith("Warning:"))].join(
+      "\n",
+    ),
+    "info",
+  );
+  for (const w of said.filter((l) => l.startsWith("Warning:"))) result.ctx.ui.notify(w, "warning");
+  // The new project's screen is ready under the cover, with this note in place of Pi's.
+  cover?.hide();
+  return "opened";
 }
 
 export function registerNewProject(pi: ExtensionAPI): void {

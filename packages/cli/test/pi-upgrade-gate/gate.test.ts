@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   PI_PROJECT_CONFIG_NAMES,
   TAPELOOP_HOME_ENTRIES,
@@ -32,6 +32,10 @@ interface Pins {
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 const pins = readJson<Pins>(join(REPO_ROOT, "data/versions.json"));
 const PI = pins.pi.package;
+/** The pack's skills: one directory with a SKILL.md each. */
+const PACK_SKILLS = readdirSync(join(PACK_ROOT, "skills")).filter((d) =>
+  existsSync(join(PACK_ROOT, "skills", d, "SKILL.md")),
+).length;
 
 describe("pi-upgrade-gate", () => {
   describe("pins", () => {
@@ -144,6 +148,7 @@ describe("pi-upgrade-gate", () => {
       expect(r.code, r.stderr).toBe(0);
       // Pi sends extension output to stderr outside the TUI.
       expect(r.stderr).toMatch(/^TapeLoop pack \S+$/m);
+      expect(r.stderr).toMatch(/^Extensions: agents, ci, core, eda, guard, ui$/m);
       const answer = await runLauncher(sb, [...FAUX_ARGS, "-p", "hello"]);
       expect(answer.code, answer.stderr).toBe(0);
       expect(answer.stdout).toContain("pong from faux model");
@@ -189,10 +194,12 @@ describe("pi-upgrade-gate", () => {
       const tui = new PtySession(sb);
       try {
         await tui.waitForText("Chip design harness for Tiny Tapeout");
-        await tui.waitForText("ci, core, eda");
-        expect(tui.text()).toMatch(/ci, core, eda, faux-model\.ts, guard, ui/);
         await tui.command("/tapeloop");
         await tui.waitForText("TapeLoop pack ");
+        // The pack's extensions loaded; Pi's startup listing is hidden (ADR 0006, Amendments).
+        await tui.waitForText("Extensions: agents, ci, core, eda, guard, ui");
+        await tui.waitForText(`Skills: ${PACK_SKILLS} (/tapeloop skills lists them)`);
+        expect(tui.text()).not.toMatch(/\[(Context|Skills|Prompts|Extensions)\]/);
         expect(tui.titles().length).toBeGreaterThan(0);
         for (const title of tui.titles()) expect(title).not.toMatch(/\bpi\b|π/);
       } finally {
@@ -266,6 +273,66 @@ describe("pi-upgrade-gate", () => {
     });
   });
 
+  // TapeLoop makes Pi's quietStartup "header" its default without writing a setting (launch.ts,
+  // ADR 0006 Amendments). These rest on Pi's SettingsManager.getQuietStartup and its startup
+  // listing, so they belong to the gate.
+  describe("startup listing", () => {
+    const LISTING = /\[(Context|Skills|Prompts|Extensions)\]/;
+    let sb: Sandbox;
+    beforeEach(() => {
+      sb = makeSandbox();
+    });
+    afterEach(() => sb.cleanup());
+
+    const startup = async (wait: string): Promise<string> => {
+      const tui = new PtySession(sb);
+      try {
+        await tui.waitForText("Chip design harness for Tiny Tapeout");
+        await tui.waitForText(wait);
+        await new Promise((r) => setTimeout(r, 500));
+        return tui.text();
+      } finally {
+        await tui.quit();
+      }
+    };
+    const writeFile = (path: string, text: string) => {
+      mkdirSync(join(path, ".."), { recursive: true });
+      writeFileSync(path, text);
+    };
+
+    it("is hidden by default, and no Pi setting is written", async () => {
+      const text = await startup("no project");
+      expect(text).not.toMatch(LISTING);
+      expect(text).toContain("████████╗");
+      const settings = join(sb.home, ".tapeloop/agent/settings.json");
+      if (existsSync(settings))
+        expect(readFileSync(settings, "utf8")).not.toContain("quietStartup");
+    });
+
+    it("shows when the user's Pi settings set quietStartup to false", async () => {
+      writeFile(join(sb.home, ".tapeloop/agent/settings.json"), '{ "quietStartup": false }\n');
+      const text = await startup("[Extensions]");
+      expect(text).toMatch(/\[Skills\]/);
+      expect(text).toMatch(/ci, core, eda, faux-model\.ts, guard, ui/);
+    });
+
+    it("shows when ui.startupListing is on in tapeloop.json", async () => {
+      writeFile(join(sb.home, ".tapeloop/tapeloop.json"), '{ "ui": { "startupListing": true } }\n');
+      const text = await startup("[Extensions]");
+      expect(text).toMatch(/\[Skills\]/);
+    });
+
+    it("still shows a broken skill's warning when hidden", async () => {
+      writeFile(
+        join(sb.home, ".tapeloop/agent/skills/broken-skill/SKILL.md"),
+        "---\nname: broken-skill\ndescription: [unclosed\n---\n\nBody.\n",
+      );
+      const text = await startup("[Skill warnings]");
+      expect(text).toContain("broken-skill");
+      expect(text).not.toMatch(LISTING);
+    });
+  });
+
   // Pi's startup migrations read `<cwd>/.tapeloop`, which is ~/.tapeloop itself in the home
   // directory: a legacy name there stops startup with a warning naming Pi's repository and waits
   // for a key (ADR 0004, Amendments, 2026-11-26).
@@ -319,7 +386,9 @@ describe("pi-upgrade-gate", () => {
       const tui = new PtySession({ ...sb, cwd }, [], { TAPELOOP_TEST_PS: "" });
       try {
         await tui.waitForText("Chip design harness for Tiny Tapeout");
-        await tui.waitForText("ci, core, eda");
+        // The startup listing is hidden (ADR 0006, Amendments): /tapeloop shows the TUI took input.
+        await tui.command("/tapeloop");
+        await tui.waitForText("TapeLoop pack ");
         const text = tui.text();
         expect(text).not.toContain("Press any key");
         expect(text).not.toMatch(/Warning: (Global|Project) /);
@@ -401,6 +470,263 @@ describe("pi-upgrade-gate", () => {
       } finally {
         sb.cleanup();
       }
+    });
+  });
+
+  // A clean exit (ADR 0006, Amendments, 2026-11-26) rests on three Pi methods the launcher wraps in
+  // memory, and on Pi's quit order: stop() before session_shutdown, then the resume hint.
+  describe("what a clean exit relies on", () => {
+    it("Pi still has the methods the launcher wraps, and the quit order the ui extension uses", async () => {
+      const pi = await import("@earendil-works/pi-coding-agent");
+      expect(typeof pi.InteractiveMode.prototype.stop).toBe("function");
+      expect(typeof pi.CustomEditor.prototype.render).toBe("function");
+      expect(typeof pi.SettingsManager.prototype.getFullscreenExitOutput).toBe("function");
+      const src = readFileSync(
+        join(REPO_ROOT, "node_modules", PI, "dist/modes/interactive/interactive-mode.js"),
+        "utf8",
+      );
+      const shutdown = src.slice(src.indexOf("async shutdown(options)"));
+      const quit = shutdown.slice(shutdown.indexOf("// Interactive quit"));
+      expect(quit.indexOf("this.stop();")).toBeLessThan(quit.indexOf("this.runtimeHost.dispose()"));
+      expect(quit.indexOf("this.runtimeHost.dispose()")).toBeLessThan(
+        quit.indexOf("To resume this session:"),
+      );
+    });
+  });
+
+  // Opening a created project in the same TUI (ADR 0002 and ADR 0006, Amendments, 2026-11-26)
+  // rests on ctx.switchSession() taking the working directory from the session file's header, and
+  // on how the TUI behaves around the switch.
+  describe("what opening a new project relies on", () => {
+    const dist = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "dist", f), "utf8");
+    const docs = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "docs", f), "utf8");
+    const method = (src: string, name: string) => {
+      const start = src.indexOf(`    ${name}(`);
+      const end = src.indexOf("\n    }\n", start);
+      expect(start, name).toBeGreaterThan(-1);
+      return src.slice(start, end);
+    };
+
+    it("documents that a resumed session runs in its own working directory, and switchSession", () => {
+      expect(docs("sessions.md")).toContain(
+        "Each session records the working directory it was created in and never changes it.",
+      );
+      expect(docs("sessions.md")).toMatch(
+        /`--resume`, `\/resume`, `--session`, `\/import` \| The session's working directory/,
+      );
+      const ext = docs("extensions.md");
+      expect(ext).toContain("### ctx.switchSession(sessionPath, options?)");
+      expect(ext).toContain(
+        "`project_trust` runs before trusted project resources load and can run again when session replacement enters a new working directory.",
+      );
+      expect(ext).toContain("Only user/global extensions and CLI `-e` extensions participate");
+    });
+
+    it("switches to the header's cwd, and asks about trust only for trust-requiring resources", () => {
+      const runtime = dist("core/agent-session-runtime.js");
+      const sw = method(runtime, "async switchSession");
+      expect(sw).toContain("SessionManager.open(sessionPath, undefined, options?.cwdOverride)");
+      expect(sw).toContain("cwd: sessionManager.getCwd()");
+      const sm = dist("core/session-manager.js");
+      expect(method(sm, "static open")).toContain("getSessionHeaderCwd(header)");
+      // The file is written once a conversation exists, so one is on disk before any switch.
+      expect(method(sm, "_persist")).toContain("if (!this._hasConversation())");
+      const trust = dist("core/project-trust.js");
+      expect(trust).toContain("if (!hasTrustRequiringProjectResources(options.cwd))");
+      expect(trust.indexOf("emitProjectTrustEvent")).toBeLessThan(
+        trust.indexOf("selectProjectTrustOption(options.cwd"),
+      );
+    });
+
+    it("the TUI's switch: status line, overlays it removes, fatal errors and the resume note", () => {
+      const tui = dist("modes/interactive/interactive-mode.js");
+      const resume = method(tui, "async handleResumeSession");
+      expect(resume).toContain('this.showStatus("Resumed session")');
+      expect(resume).toContain(
+        'return this.handleFatalRuntimeError("Failed to resume session", error)',
+      );
+      // An info notify replaces the last status line in place, so TapeLoop's note takes its place.
+      expect(method(tui, "showExtensionNotify")).toContain("this.showStatus(message)");
+      expect(method(tui, "showStatus")).toContain("last === this.lastStatusText");
+      // A session switch removes ctx.ui.custom overlays only; one shown on the TUI itself stays.
+      expect(method(tui, "resetExtensionUI")).toContain("this.extensionOverlays.values()");
+      expect(method(tui, "async handleFatalRuntimeError")).toContain("process.exit(1)");
+      // No resume note for a session file that is gone (TapeLoop removes an empty opened one).
+      const note = tui.slice(tui.indexOf("export function formatResumeCommand"));
+      expect(note.slice(0, 400)).toContain("!fs.existsSync(sessionFile)");
+    });
+  });
+
+  // Folding the agent's activity (ADR 0006, Amendments, 2026-11-26) gives every tool row renderers
+  // whose renderShell, renderCall and renderResult are getters, and relies on when Pi reads them.
+  describe("what folding the agent's activity relies on", () => {
+    const dist = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "dist", f), "utf8");
+    const body = (src: string, start: string) => {
+      const i = src.indexOf(start);
+      expect(i, start).toBeGreaterThan(-1);
+      return src.slice(i, src.indexOf("\n    }\n", i));
+    };
+
+    it("a tool row reads its shell first in the constructor, then on every update", () => {
+      const row = dist("modes/interactive/components/tool-execution.js");
+      const ctor = body(row, "    constructor(toolName");
+      // The constructor picks its container from the first read, then updates once.
+      expect(ctor).toContain(
+        'this.addChild(this.getRenderShell() === "self" ? this.selfRenderContainer : this.contentBox);',
+      );
+      expect(ctor.indexOf("getRenderShell()")).toBeLessThan(ctor.indexOf("this.updateDisplay();"));
+      // Every update reads the shell and both renderers again.
+      const update = body(row, "    updateDisplay()");
+      expect(update).toContain(
+        'this.getRenderShell() === "self" ? this.selfRenderContainer : this.contentBox',
+      );
+      expect(update).toContain("const callRenderer = this.getCallRenderer();");
+      expect(update).toContain("const resultRenderer = this.getResultRenderer();");
+      expect(body(row, "    getRenderShell()")).toContain("this.toolDefinition?.renderShell");
+      expect(body(row, "    getCallRenderer()")).toContain("this.toolDefinition?.renderCall");
+      // A "self" row with nothing to draw takes no rows, and one line above what it draws.
+      const render = body(row, "    render(width)");
+      expect(render).toContain(
+        "if (contentLines.length === 0 && this.imageComponents.length === 0) {",
+      );
+      expect(render).toContain('lines.push("");');
+    });
+
+    it("each row gets its own renderers, and the expand key only sets each row's own state", () => {
+      const tui = dist("modes/interactive/interactive-mode.js");
+      const creations =
+        tui.match(/new ToolExecutionComponent\([^;]*?this\.getRegisteredToolDefinition\(/gs) ?? [];
+      expect(creations.length).toBe((tui.match(/new ToolExecutionComponent\(/g) ?? []).length);
+      expect(body(tui, "    getRegisteredToolDefinition(toolName)")).toContain(
+        "this.session.extensionRunner.resolveToolRenderers(toolName",
+      );
+      expect(body(tui, "    toggleToolOutputExpansion()")).toContain(
+        "this.setToolsExpanded(!this.toolOutputExpanded);",
+      );
+      expect(body(tui, "    setToolsExpanded(expanded)")).toContain("child.setExpanded(expanded);");
+      // A row's expand state is its own field, which reaches the renderers only as `expanded` in
+      // their options and context; the fold tells an open group's renderers `expanded` itself.
+      const row = dist("modes/interactive/components/tool-execution.js");
+      const set = body(row, "    setExpanded(expanded)");
+      expect(set).toContain("this.expanded = expanded;");
+      expect(set).toContain("this.updateDisplay();");
+      expect(body(row, "    getRenderContext(lastComponent)")).toContain(
+        "expanded: this.expanded,",
+      );
+      expect(body(row, "    updateDisplay()")).toContain(
+        "{ expanded: this.expanded, isPartial: this.isPartial }",
+      );
+    });
+
+    it("an open group's first row draws its block as Pi's default shell does", () => {
+      const row = dist("modes/interactive/components/tool-execution.js");
+      const ctor = body(row, "    constructor(toolName");
+      // A blank row, then a Box with padding 1 and the row's background (rowBackground in
+      // extensions/ui/activity.ts), its x padding the row's outputPad; call, then result.
+      expect(ctor).toContain("this.addChild(new Spacer(1));");
+      expect(ctor).toContain(
+        'this.contentBox = new Box(1, 1, (text) => theme.bg("toolPendingBg", text));',
+      );
+      const update = body(row, "    updateDisplay()");
+      expect(update.replace(/\s+/g, " ")).toContain(
+        'const bgFn = this.isPartial ? (text) => theme.bg("toolPendingBg", text) : this.result?.isError ? (text) => theme.bg("toolErrorBg", text) : (text) => theme.bg("toolSuccessBg", text);',
+      );
+      expect(update).toContain("renderContainer.setPaddingX(this.outputPad);");
+      expect(update.indexOf("callRenderer(this.args")).toBeLessThan(
+        update.indexOf("resultRenderer({ content"),
+      );
+      // The context carries what that needs.
+      const context = body(row, "    getRenderContext(lastComponent)");
+      for (const field of [
+        "isPartial: this.isPartial,",
+        "isError: this.result?.isError ?? false,",
+        "outputPad: this.outputPad,",
+        "lastComponent,",
+      ])
+        expect(context).toContain(field);
+      // A tool without renderers is drawn by Pi's fallback, which follows the row's own state:
+      // the fold never folds one.
+      expect(body(row, "    createResultFallback()")).toContain(
+        "const displayLines = this.expanded ? lines : lines.slice(0, FALLBACK_PREVIEW_LINES);",
+      );
+    });
+
+    it("a click reaches the line's component first, only in fullscreen mode", () => {
+      const row = dist("modes/interactive/components/tool-execution.js");
+      // A "self" row hands mouse events to its own container, one row down (its blank line).
+      const mouse = body(row, "    handleMouse(event)");
+      expect(mouse).toContain("return this.selfRenderContainer.handleMouse({");
+      expect(mouse).toContain("y: event.y - 1,");
+      // Each component is wrapped in a region that asks the component first, and only otherwise
+      // flips that row's expand state.
+      expect(body(row, "    createResultRegion(component)")).toContain(
+        "this.setExpanded(!this.expanded);",
+      );
+      const tuiDist = (f: string) =>
+        readFileSync(
+          join(REPO_ROOT, "node_modules", "@earendil-works", "pi-tui", "dist", f),
+          "utf8",
+        );
+      expect(tuiDist("components/mouse-region.js")).toContain(
+        "return childResult ?? this.onMouse(event);",
+      );
+      // A container routes an event to the child drawn on that line.
+      expect(tuiDist("tui.js")).toContain(
+        "return dispatchMouseEvent(layout.children[index], { ...event, y: event.y - childY, height: childHeight });",
+      );
+      // Only the fullscreen renderer turns on mouse reports; regular mode leaves them to the
+      // terminal, so the line's hint names the command there.
+      expect(tuiDist("tui-alt-screen.js")).toContain("\\x1b[?1006h");
+      expect(tuiDist("tui.js")).not.toContain("\\x1b[?1006h");
+      expect(readFileSync(join(REPO_ROOT, "node_modules", PI, "docs", "tui.md"), "utf8")).toContain(
+        "Regular mode leaves mouse input to the terminal because the terminal owns scrollback.",
+      );
+    });
+
+    it("a group's first row can draw the other rows' items, and their rows say what they were", () => {
+      const tuiDist = (f: string) =>
+        readFileSync(
+          join(REPO_ROOT, "node_modules", "@earendil-works", "pi-tui", "dist", f),
+          "utf8",
+        );
+      // Every frame draws every child again, so the group's first row draws each opened item's
+      // block (made by that item's own row, which draws nothing itself) as it is now.
+      expect(tuiDist("tui.js")).toContain(
+        "const parts = children.map((child) => child.render(width));",
+      );
+      // A row's results say how long the tool ran.
+      const types = readFileSync(
+        join(REPO_ROOT, "node_modules", "@earendil-works", "pi-ai", "dist", "types.d.ts"),
+        "utf8",
+      );
+      expect(types).toContain(
+        "/** Milliseconds the tool's execution took, measured with a monotonic clock. Absent for legacy results. */",
+      );
+      // A command's row gives its exit code from the result's text; an edit's row its lines
+      // changed from the result's patch.
+      expect(dist("core/tools/bash.js")).toContain(
+        "appendStatus(outputText, `Command exited with code $" + "{exitCode}`)",
+      );
+      expect(dist("core/tools/edit-diff.js")).toContain(
+        'return { diff: output.join("\\n"), patch, firstChangedLine };',
+      );
+      expect(dist("core/tools/edit.js")).toContain("details: editDiff,");
+    });
+
+    it("the HTML export never reads renderShell, so it gets every row's own renderers", () => {
+      expect(dist("core/export-html/tool-renderer.js")).not.toContain("renderShell");
+      expect(dist("core/export-html/index.js")).not.toContain("renderShell");
+    });
+
+    it("thinking is drawn by the assistant message, which the expand key does not reach", () => {
+      const msg = dist("modes/interactive/components/assistant-message.js");
+      expect(msg).not.toContain("setExpanded(");
+      expect(msg).toContain(
+        "// A hidden run with an empty label renders nothing, including no spacing.",
+      );
     });
   });
 

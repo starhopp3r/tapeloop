@@ -115,6 +115,8 @@ Keyboard shortcuts (the default key; `ui.dashboardKey` in `~/.tapeloop/tapeloop.
 |---|---|---|
 | f2 | ui | Open the TapeLoop dashboard |
 
+The agent's activity (shell commands, reads, edits, skill loads and other tool calls) is folded into one dim line of counts per run, such as `+ 1 command, 1 edit, 1 read, 4 tools`. Pi's expand key (`ctrl+o` by default, `app.tools.expand`) draws every block and folds them again; `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json` always draws them (ADR 0006, Amendments, 2026-11-26).
+
 ## Skill commands
 
 Each skill a person starts has a short command that runs `/skill:<name>`. The model loads the other skills itself when they fit; [skills.md](skills.md) lists them all.

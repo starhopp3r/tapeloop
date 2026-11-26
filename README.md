@@ -42,6 +42,8 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
    TapeLoop fetches the template at the commit it pinned, fills in `info.yaml`, renames the top module and makes a fresh git repository. Add `--github my-counter` to also create a GitHub repository (empty; nothing is pushed until you confirm).
 
+   The directory can be relative (to where you run the command) or start with `~/`, also inside TapeLoop with `/new-project ~/chips/counter` where no shell expands it. TapeLoop shows the full path before creating anything, asks before making missing parent directories or creating inside another git repository (`--parents` and `--inside-repo` say yes up front), and refuses `$HOME`, backticks or a `~` later in the path rather than creating a directory with that name. When it is done it prints the `cd … && tapeloop` command for the new project.
+
 2. **Check the tools.** `cd my-counter && tapeloop doctor`. In a terminal it offers each fix with its commands. You can skip this; every tool checks what it needs before it runs and asks the same way.
 
 3. **Start TapeLoop.** Run `tapeloop`. The banner shows the project and its flow rail. If no model is set up, type `/login`, then `/model`.

@@ -54,7 +54,8 @@ describe("the compact header", () => {
       const { before, after } = await beforeAndAfter(cwd, cols);
       const header = after.find((r) => r.includes(" · sky130A · "));
       expect(header?.trimEnd()).toBe(" Adder · tt_um_octocat_adder · sky130A · 1x1");
-      expect(after.join("\n")).not.toMatch(/^ TapeLoop/m);
+      // The old header began " TapeLoop · "; Pi's own notes may wrap a line onto "TapeLoop …".
+      expect(after.join("\n")).not.toMatch(/^ TapeLoop · /m);
       // The rail is directly under it, and the rail, input box and footer keep their rows.
       const at = after.indexOf(header as string);
       expect(after[at + 1]).toMatch(/[●○◇□]/);

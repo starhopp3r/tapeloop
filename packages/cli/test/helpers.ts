@@ -42,9 +42,19 @@ export interface Sandbox {
   cleanup(): void;
 }
 
-/** A throwaway HOME with a fake ~/.pi, so a real ~/.pi or ~/.tapeloop is never touched. */
-export function makeSandbox(): Sandbox {
-  const root = mkdtempSync(join(tmpdir(), "tapeloop-test-"));
+/**
+ * Where a test's sandbox goes when it must not be inside a temporary directory, which the guard
+ * lets the agent write to (/tmp, /var/tmp, $TMPDIR): git-ignored, under the repository.
+ */
+export const OUTSIDE_TEMP = join(REPO_ROOT, "node_modules", ".cache", "tapeloop-tests");
+
+/**
+ * A throwaway HOME with a fake ~/.pi, so a real ~/.pi or ~/.tapeloop is never touched. In the
+ * system's temporary directory unless `base` names another.
+ */
+export function makeSandbox(base: string = tmpdir()): Sandbox {
+  mkdirSync(base, { recursive: true });
+  const root = mkdtempSync(join(base, "tapeloop-test-"));
   const home = join(root, "home");
   const cwd = join(root, "work");
   const piDir = join(home, ".pi");

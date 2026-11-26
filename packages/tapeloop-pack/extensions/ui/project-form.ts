@@ -375,3 +375,89 @@ function pad(rows: readonly string[], n: number): string[] {
   while (out.length < n) out.push("");
   return out;
 }
+
+/** The overlay options the form opens with (core/new-project.ts), which the cover repeats. */
+export function formOverlayOptions(form: ProjectForm) {
+  return {
+    anchor: "center" as const,
+    width: "80%" as const,
+    // Wide enough for a template card plus the panel's padding, when the terminal is.
+    minWidth: formNeed(form) + 4,
+    maxHeight: "90%" as const,
+  };
+}
+
+/**
+ * Where pi-tui puts the form's panel on a terminal of `cols` by `rows` (tui.js,
+ * resolveOverlayLayout: the width from "80%" and minWidth, the height capped at "90%", centred).
+ */
+export function formRect(form: ProjectForm, cols: number, rows: number) {
+  const o = formOverlayOptions(form);
+  const width = Math.max(1, Math.min(Math.max(Math.floor(cols * 0.8), o.minWidth), cols));
+  const height = Math.min(formHeight(rows), Math.max(1, Math.floor(rows * 0.9)));
+  return {
+    row: Math.max(0, Math.floor((rows - height) / 2)),
+    col: Math.max(0, Math.floor((cols - width) / 2)),
+    width,
+    height,
+  };
+}
+
+/**
+ * The screen while a project is created and opened (ADR 0006, Amendments, 2026-11-26): the form's
+ * panel where it was, saying what is happening, and nothing else, so neither the old session's
+ * screen nor what Pi shows while it loads the new one is seen. A full-screen overlay put on the TUI
+ * itself (not through ctx.ui.custom, whose overlays a session switch removes); `hide()` ends it.
+ */
+export function creationCover(
+  form: ProjectForm,
+  theme: ThemeLike,
+  options: { rows: () => number; caps?: UiCaps },
+) {
+  const caps = options.caps ?? detectCaps();
+  const k = ink(theme, caps);
+  let lines: string[] = [];
+  let title = "New project · creating";
+  return {
+    /** The progress shown under the heading; the last line is the newest. */
+    setLines(next: string[]): void {
+      lines = next;
+    },
+    setTitle(next: string): void {
+      title = next;
+    },
+    render(width: number): string[] {
+      const rows = options.rows();
+      const rect = formRect(form, width, rows);
+      const box = panel(
+        { width: rect.width, need: formNeed(form), maxRows: rect.height, fill: k.fill },
+        (inner) =>
+          finish(
+            layout(
+              [
+                [k.bold(k.fg("accent", title))],
+                lines.flatMap((l, i) =>
+                  wrapTextWithAnsi(k.fg(i === lines.length - 1 ? "text" : "muted", l), inner),
+                ),
+              ],
+              { rows: rect.height - 2 },
+            ),
+            k,
+          ),
+      );
+      const blank = " ".repeat(width);
+      const out: string[] = [];
+      for (let r = 0; r < rows; r++) {
+        const line = box[r - rect.row];
+        out.push(
+          line === undefined
+            ? blank
+            : `${" ".repeat(rect.col)}${line}${" ".repeat(Math.max(0, width - rect.col - rect.width))}`,
+        );
+      }
+      return out;
+    },
+    handleInput(): void {},
+    invalidate(): void {},
+  };
+}

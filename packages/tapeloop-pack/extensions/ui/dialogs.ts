@@ -18,6 +18,11 @@ import { layout, panel } from "./panel.ts";
 export interface DialogOptions {
   signal?: AbortSignal;
   timeout?: number;
+  /**
+   * Show the dialog's panel as a centred overlay instead of in the editor's place: for a question
+   * asked while a full-screen overlay is up (the new-project cover), which would hide it.
+   */
+  overlay?: boolean;
 }
 
 type Keys = Pick<KeybindingsManager, "matches">;
@@ -231,7 +236,11 @@ function show<T>(
   if (opts?.signal?.aborted) return Promise.resolve(undefined);
   const custom = ctx.ui.custom as (
     f: (tui: never, theme: never, keys: never, done: Done<T | undefined>) => unknown,
-    o: { blocked: typeof blocked },
+    o: {
+      blocked: typeof blocked;
+      overlay?: boolean;
+      overlayOptions?: { anchor: "center"; width: string; maxHeight: string };
+    },
   ) => Promise<T | undefined>;
   return custom(
     (tui, theme, keys, done) => {
@@ -255,7 +264,13 @@ function show<T>(
         dispose: () => opts?.signal?.removeEventListener("abort", onAbort),
       });
     },
-    { blocked },
+    opts?.overlay
+      ? {
+          blocked,
+          overlay: true,
+          overlayOptions: { anchor: "center", width: "80%", maxHeight: "90%" },
+        }
+      : { blocked },
   );
 }
 

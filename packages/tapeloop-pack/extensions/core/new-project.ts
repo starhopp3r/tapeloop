@@ -3,6 +3,7 @@
 // "/new" always reaches it, so TapeLoop's command has its own name.
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import {
+  type CreatedProject,
   commitAuthors,
   createdSummary,
   createProject,
@@ -22,6 +23,7 @@ import {
   requestFromArgs,
   runWizard,
   sessionGithubUser,
+  shellPath,
   shuttleBadge,
   splitArgs,
   type Template,
@@ -30,8 +32,9 @@ import {
 } from "@tapeloop/shared";
 import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
 import { live } from "../ui/exit.ts";
-import { formNeed, projectFormComponent } from "../ui/project-form.ts";
+import { creationCover, formOverlayOptions, projectFormComponent } from "../ui/project-form.ts";
 import { chooserFrame } from "../ui/template-chooser.ts";
+import { hasConversation, openProject, resumeCommand } from "./open-project.ts";
 
 const STATUS_KEY = "tapeloop-new";
 
@@ -80,29 +83,69 @@ async function formRequest(
   templates: Template[],
   args: NewArgs,
   user: Promise<GithubUser | undefined>,
-): Promise<ProjectRequest | undefined> {
+): Promise<{ request: ProjectRequest | undefined; cover?: Cover }> {
   const form = new ProjectForm(templates, args, { cwd: ctx.cwd });
-  return ctx.ui.custom<ProjectRequest | undefined>(
+  let shown: Cover | undefined;
+  const request = await ctx.ui.custom<ProjectRequest | undefined>(
     (tui, theme, keybindings, done) =>
       live(
-        projectFormComponent(form, theme, keybindings, done, () => tui.requestRender(), {
-          rows: () => tui.terminal.rows ?? 30,
-          frame: chooserFrame(),
-          githubUser: user,
-        }),
+        projectFormComponent(
+          form,
+          theme,
+          keybindings,
+          (r) => {
+            // Create: the cover takes the panel's place before the form closes, so the screen
+            // behind it is not seen again (creationCover).
+            if (r && typeof tui.showOverlay === "function") shown = showCover(tui, form, theme);
+            done(r);
+          },
+          () => tui.requestRender(),
+          {
+            rows: () => tui.terminal.rows ?? 30,
+            frame: chooserFrame(),
+            githubUser: user,
+          },
+        ),
       ),
     {
       overlay: true,
-      overlayOptions: {
-        anchor: "center",
-        width: "80%",
-        // Wide enough for a template card plus the panel's padding, when the terminal is.
-        minWidth: formNeed(form) + 4,
-        maxHeight: "90%",
-      },
+      overlayOptions: formOverlayOptions(form),
       blocked: { kind: "question", message: "New project" },
     },
   );
+  return { request, ...(shown ? { cover: shown } : {}) };
+}
+
+/** The creation cover on the TUI, with what the steps say as they run. */
+interface Cover {
+  log(line: string): void;
+  hide(): void;
+}
+
+function showCover(
+  tui: Parameters<Parameters<ExtensionCommandContext["ui"]["custom"]>[0]>[0],
+  form: ProjectForm,
+  theme: Parameters<Parameters<ExtensionCommandContext["ui"]["custom"]>[0]>[1],
+): Cover {
+  const cover = live(creationCover(form, theme, { rows: () => tui.terminal.rows ?? 30 }));
+  const handle = tui.showOverlay(cover, {
+    anchor: "top-left",
+    width: "100%",
+    maxHeight: "100%",
+    nonCapturing: true,
+  });
+  const lines: string[] = [];
+  return {
+    log(line) {
+      lines.push(line);
+      cover.setLines(lines.slice(-8));
+      tui.requestRender();
+    },
+    hide() {
+      handle.hide();
+      tui.requestRender();
+    },
+  };
 }
 
 export async function handleNewProject(
@@ -143,9 +186,12 @@ export async function handleNewProject(
   // waits for it except an error that names the missing top module.
   const lookup = () => (deps.githubUser ?? sessionGithubUser)(ctx.cwd).catch(() => undefined);
   let request: Awaited<ReturnType<typeof runWizard>>;
+  let cover: Cover | undefined;
   if (ctx.mode === "tui") {
     const user = args.topModule === undefined ? lookup() : Promise.resolve(undefined);
-    request = await formRequest(ctx, templates, args, user);
+    const fromForm = await formRequest(ctx, templates, args, user);
+    request = fromForm.request;
+    cover = fromForm.cover;
   } else if (ctx.hasUI) {
     let found: GithubUser | undefined;
     if (args.topModule === undefined) void lookup().then((u) => (found = u));
@@ -176,7 +222,10 @@ export async function handleNewProject(
 
   try {
     const created = await createProject(request, {
-      log: (line) => (ctx.hasUI ? ctx.ui.setStatus(STATUS_KEY, line) : undefined),
+      log: (line) => {
+        if (cover) cover.log(line);
+        else if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, line);
+      },
       ...(deps.run ? { run: deps.run } : {}),
     });
     if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
@@ -199,6 +248,7 @@ export async function handleNewProject(
         ctx,
         "Push the first commit?",
         `${what} This runs ${PUSH_COMMAND} in ${created.dir}.${authorLine}`,
+        cover ? { overlay: true } : undefined,
       );
       if (push) {
         try {
@@ -210,6 +260,19 @@ export async function handleNewProject(
         }
       }
     }
+    // In the TUI, open the project unless asked not to (ADR 0002, Amendments, 2026-11-26).
+    if (ctx.mode === "tui" && !args.noOpen) {
+      const opened = await openCreated(ctx, created, pushed, cover);
+      if (opened === "opened") return;
+      if (opened !== "stayed") {
+        // The project is there either way: say so first, then how to open it by hand.
+        report(
+          `The project is ready in ${created.dir}, and nothing in it changed, but TapeLoop could not open it here: ${opened}.`,
+          "warning",
+        );
+      }
+    }
+    cover?.hide();
     // In a session that goes on, it stays where it started: say how to work on the project.
     const inSession = ctx.hasUI && !args.exitWhenDone;
     for (const line of createdSummary(created, ctx.cwd, pushed, inSession)) {
@@ -217,12 +280,62 @@ export async function handleNewProject(
     }
   } catch (err) {
     if (ctx.hasUI) ctx.ui.setStatus(STATUS_KEY, undefined);
+    cover?.hide();
     report(
       err instanceof ProjectError ? err.message : `Creating the project failed: ${String(err)}`,
       "error",
     );
   }
   return finish();
+}
+
+/**
+ * Opens the created project in this TUI: asks first when the session has a conversation (which is
+ * saved, and can be resumed from its own directory), then switches. Returns "opened", "stayed"
+ * (the user chose to stay) or why it could not open.
+ */
+async function openCreated(
+  ctx: ExtensionCommandContext,
+  created: CreatedProject,
+  pushed: boolean,
+  cover: Cover | undefined,
+): Promise<"opened" | "stayed" | string> {
+  if (hasConversation(ctx)) {
+    const OPEN = "Open the project";
+    const STAY = "Stay here";
+    const picked = await selectDialog(
+      ctx,
+      `Open the new project?\nTapeLoop would continue in ${created.dir}. This conversation is saved; to come back to it later, run ${resumeCommand(ctx)} in ${shellPath(ctx.cwd)}.`,
+      [OPEN, STAY],
+      cover ? { overlay: true } : undefined,
+    );
+    if (picked !== OPEN) {
+      cover?.hide();
+      return "stayed";
+    }
+  }
+  cover?.log(`Opening ${created.dir}`);
+  // What the old session would have said, said again in the new one (the switch clears the chat).
+  const said = createdSummary(created, created.dir, pushed, false).filter(
+    (l) => !l.startsWith("Next:"),
+  );
+  const result = await openProject(ctx, created.dir);
+  if (!result.opened) {
+    cover?.hide();
+    return result.reason;
+  }
+  const first = `Opened ${created.dir}: a new project from ${created.templateId}.`;
+  // An info note replaces Pi's own "Resumed session" line in place.
+  result.ctx.ui.notify(
+    [first, ...said.filter((l) => !l.startsWith("Created ") && !l.startsWith("Warning:"))].join(
+      "\n",
+    ),
+    "info",
+  );
+  for (const w of said.filter((l) => l.startsWith("Warning:"))) result.ctx.ui.notify(w, "warning");
+  // The new project's screen is ready under the cover, with this note in place of Pi's.
+  cover?.hide();
+  return "opened";
 }
 
 export function registerNewProject(pi: ExtensionAPI): void {

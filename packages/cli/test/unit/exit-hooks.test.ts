@@ -9,6 +9,7 @@ import {
   hideEditorAtExit,
   RESTORE_TITLE,
   SAVE_TITLE,
+  shellNote,
   startsTui,
   TERMINAL_RESET,
 } from "../../src/launch.ts";
@@ -99,5 +100,19 @@ describe("startsTui", () => {
     expect(RESTORE_TITLE).toBe("\x1b[23;0t");
     for (const mode of ["?1000l", "?1002l", "?1003l", "?1006l", "?1004l", "?2004l", "0m", "?25h"])
       expect(TERMINAL_RESET).toContain(`\x1b[${mode}`);
+  });
+});
+
+describe("the closing note about the shell's directory (ADR 0002, Amendments, 2026-11-26)", () => {
+  it("is one line with the cd when TapeLoop ended in another directory, and nothing otherwise", () => {
+    expect(shellNote("/home/u", "/home/u/chips/adder")).toBe(
+      "Your shell is still in /home/u. To work in the project: cd /home/u/chips/adder\n",
+    );
+    expect(shellNote("/home/u", "/home/u/my chip")).toBe(
+      "Your shell is still in /home/u. To work in the project: cd '/home/u/my chip'\n",
+    );
+    expect(shellNote("/home/u", "/home/u")).toBe("");
+    expect(shellNote("/home/u", "/home/u/")).toBe("");
+    expect(shellNote("/home/u", undefined)).toBe("");
   });
 });

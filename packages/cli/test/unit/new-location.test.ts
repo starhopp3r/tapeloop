@@ -192,7 +192,11 @@ describe("/new-project in the TUI, as first typed: ~/Desktop/test", { timeout: 6
   it("asks in the panel before creating ~/Desktop, shows both paths, creates exactly there and says how to work there", async () => {
     // The directory step (first without an answer), its question, the GitHub choice, Create.
     const r = tuiForm(["\r", "\r", "\r", "\r"]);
-    await handleNewProject(`~/Desktop/test ${FLAG_TEXT}`, r.ctx, { templates: [template] });
+    // --no-open: this is about the path; opening the project is tested in a terminal
+    // (launcher/open-project.test.ts).
+    await handleNewProject(`~/Desktop/test --no-open ${FLAG_TEXT}`, r.ctx, {
+      templates: [template],
+    });
     const target = join(home, "Desktop", "test");
     expect(r.screens[0]).toContain("Directory");
     expect(r.screens[1]).toContain("Create these directories?");

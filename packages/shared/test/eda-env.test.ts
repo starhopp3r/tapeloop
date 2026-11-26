@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   actionLibrelane,
+  type BoundRunner,
   blockingChecks,
   checkPins,
   createRunDir,
@@ -229,7 +230,7 @@ describe("tool environment", () => {
 /** A fake machine: answers commands from a table, records what was asked. */
 function fakeRunner(
   answers: Record<string, Partial<RunResult> | ((args: string[]) => Partial<RunResult>)>,
-): Runner & { calls: string[] } {
+): BoundRunner & { calls: string[] } {
   const calls: string[] = [];
   const run = (async (command: string, args: string[]) => {
     const key = [command, ...args].join(" ");
@@ -241,7 +242,7 @@ function fakeRunner(
         : hit[1]
       : { code: 127, stderr: `${command}: command not found` };
     return { code: 0, stdout: "", stderr: "", ...a };
-  }) as Runner & { calls: string[] };
+  }) as BoundRunner & { calls: string[] };
   run.calls = calls;
   return run;
 }

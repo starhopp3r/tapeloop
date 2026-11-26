@@ -186,7 +186,7 @@ export async function runWizard(
     let check: LocationCheck | undefined;
     const dir = await ask(
       ui,
-      "Project directory (~ is your home directory; a relative path is taken from where TapeLoop started)",
+      "Project directory (~ is your home directory; a relative path is taken from the folder TapeLoop is working in)",
       (v) => {
         const r = resolveLocation(v, ctx);
         if (!r.ok) return [r.problem];

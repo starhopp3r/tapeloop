@@ -23,6 +23,7 @@ import {
   integrationEnabled,
   loadPins,
   loadTemplates,
+  runIn,
   type Template,
   type ToolContext,
   toolEnv,
@@ -46,7 +47,7 @@ describe.skipIf(!enabled)("analog tools, local or in the analog image", () => {
     ).filter((c) => c.id !== "tt-support-tools");
     if (blockers.length > 0)
       throw new Error(`Set up the tools first:\n${formatDoctor(blockers, root).join("\n")}`);
-    const choice = await chooseAnalogRunners(defaultRunner, loadPins().analog);
+    const choice = await chooseAnalogRunners(runIn(defaultRunner, root), loadPins().analog);
     return {
       root,
       template,

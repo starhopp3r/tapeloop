@@ -206,7 +206,7 @@ export class ProjectForm {
         return {
           id,
           label: "Directory",
-          hint: "Where to create it: ~ is your home directory; a relative path is taken from where TapeLoop started.",
+          hint: "Where to create it: ~ is your home directory; a relative path is taken from the folder TapeLoop is working in.",
           kind: "text",
         };
       case "where":

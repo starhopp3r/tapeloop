@@ -24,6 +24,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import {
   type AllowList,
+  absolutePath,
   analyzeCommandDetailed,
   applyEdits,
   childEnv,
@@ -223,7 +224,9 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     "subagentLogDir" in deps
       ? deps.subagentLogDir
       : process.env.TAPELOOP_SUBAGENT_LOG_DIR || undefined;
-  const skipParentLogs = subagent !== undefined && logDir ? realPath(resolve(logDir)) : undefined;
+  // The parent passes an absolute path (agents/run.ts); a relative one would mean nothing here.
+  const skipParentLogs =
+    subagent !== undefined && logDir && isAbsolute(logDir) ? realPath(logDir) : undefined;
   let allow: AllowList | undefined;
   // Kinds of action the user allowed for the rest of the current run; cleared when a run starts
   // and when it settles.
@@ -273,9 +276,9 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     const root = inProject ? identity.root : cwd;
     const tooBroad =
       !inProject &&
-      (resolve(root) === resolve(home) ||
-        resolve(home).startsWith(resolve(root) + sep) ||
-        resolve(root) === sep);
+      (absolutePath(root) === absolutePath(home) ||
+        absolutePath(home).startsWith(absolutePath(root) + sep) ||
+        absolutePath(root) === sep);
     const gctx: GuardContext = {
       projectRoot: tooBroad ? join(home, ".tapeloop", "no-project") : root,
       home,
@@ -610,7 +613,9 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   // The agent's shell gets the user's own PI_TELEMETRY and PI_SKIP_VERSION_CHECK (guard/env.ts).
   // Only needed under the launcher, which records them; plain Pi keeps its own bash tool.
   if (launchEnvRecorded()) {
-    const base = createBashToolDefinition(process.cwd());
+    // Only the name, description and parameters are taken from this definition: execute below
+    // always runs in the session's directory (ctx.cwd), never the process's.
+    const base = createBashToolDefinition(sep);
     pi.registerTool({
       ...base,
       async execute(id, params, signal, onUpdate, ctx) {

@@ -14,7 +14,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { loadPins, type Pins } from "../pins.js";
-import type { Runner } from "../project/run.js";
+import { type BoundRunner, type Runner, runIn } from "../project/run.js";
 import type { Template } from "../templates.js";
 import { linkPdk } from "./analog.js";
 import {
@@ -125,7 +125,7 @@ export const INSTALL_PAGES = {
  * project need, and the GitHub CLI, which only GitHub repositories and the CI tools need (so it is
  * a warning, never a failure).
  */
-export async function hostChecks(run: Runner): Promise<DoctorCheck[]> {
+export async function hostChecks(run: BoundRunner): Promise<DoctorCheck[]> {
   const checks: DoctorCheck[] = [];
   const git = await run("git", ["--version"], { timeoutMs: 10_000 });
   checks.push(
@@ -189,7 +189,12 @@ const firstLine = (s: string) => s.trim().split("\n")[0]?.trim() ?? "";
 interface Ctx {
   root: string;
   template: Template;
-  deps: Required<Omit<DoctorDeps, "dirs" | "pins">> & { dirs: ToolDirs; pins: Pins };
+  /** `run` is bound to `root`: every check runs in the project (or where doctor was asked). */
+  deps: Required<Omit<DoctorDeps, "dirs" | "pins" | "run">> & {
+    run: BoundRunner;
+    dirs: ToolDirs;
+    pins: Pins;
+  };
   checks: DoctorCheck[];
   /** Set by the Docker check: the docker command exists, whether or not its daemon answers. */
   dockerInstalled?: boolean;
@@ -487,7 +492,7 @@ export async function doctorChecks(
     template,
     checks: [],
     deps: {
-      run: deps.run,
+      run: runIn(deps.run, root),
       dirs: deps.dirs ?? toolDirs(deps.home),
       platform: deps.platform ?? process.platform,
       env: deps.env ?? process.env,

@@ -20,7 +20,7 @@ import {
   getAgentDir,
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import { shellPath } from "@tapeloop/shared";
+import { absolutePath, shellPath } from "@tapeloop/shared";
 
 /** The context a session switch hands its `withSession` callback, bound to the new session. */
 type ReplacedSessionContext = Parameters<
@@ -35,7 +35,7 @@ type ReplacedSessionContext = Parameters<
  */
 export function customSessionDir(sessionDir: string): string | undefined {
   if (!sessionDir) return undefined;
-  return resolve(dirname(sessionDir)) === resolve(getAgentDir(), "sessions")
+  return absolutePath(dirname(sessionDir)) === resolve(getAgentDir(), "sessions")
     ? undefined
     : sessionDir;
 }
@@ -55,11 +55,11 @@ const g = globalThis as Globals;
 /** Records that TapeLoop created `dir` in this process, so opening it asks nothing about trust. */
 export function markCreated(dir: string): void {
   g[CREATED] ??= new Set();
-  g[CREATED].add(resolve(dir));
+  g[CREATED].add(absolutePath(dir));
 }
 
 export function wasCreated(dir: string): boolean {
-  return g[CREATED]?.has(resolve(dir)) ?? false;
+  return g[CREATED]?.has(absolutePath(dir)) ?? false;
 }
 
 /**
@@ -68,7 +68,7 @@ export function wasCreated(dir: string): boolean {
  */
 export function ancestorNeedsTrust(dir: string): boolean {
   const userSkills = resolve(process.env.HOME || homedir(), ".agents", "skills");
-  let current = dirname(resolve(dir));
+  let current = dirname(absolutePath(dir));
   for (;;) {
     const skills = join(current, ".agents", "skills");
     if (skills !== userSkills && existsSync(skills)) return true;

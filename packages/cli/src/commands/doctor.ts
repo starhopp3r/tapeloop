@@ -16,6 +16,7 @@ import {
   loadTemplates,
   planLegacyMove,
   type Runner,
+  runIn,
   toolDirs,
 } from "@tapeloop/shared";
 import { cliRoot, piRoot, readPackageJson, tapeloopDir } from "../paths.js";
@@ -153,7 +154,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   if (args.includes("--check-pins")) {
     const findings = await checkPins(loadTemplates(), {
       fetchText: io.fetchText ?? defaultFetch,
-      run,
+      run: runIn(run, io.cwd),
       analog: loadPins().analog,
       simulation: loadPins().simulation,
     });
@@ -168,7 +169,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   }
   const core = doctorChecks(process.version, io.home);
   for (const c of core) out(`${c.ok ? "ok  " : "FAIL"} ${c.name}: ${c.detail}`);
-  const host = await hostChecks(run);
+  const host = await hostChecks(runIn(run, io.cwd));
   for (const line of formatDoctor(host)) out(line);
   let failed = !core.every((c) => c.ok) || host.some((c) => c.status === "fail");
 

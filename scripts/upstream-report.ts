@@ -268,6 +268,7 @@ async function gather(): Promise<UpstreamInput> {
       simulation: unknown;
     };
     defaultRunner: unknown;
+    runIn: (run: unknown, cwd: string) => unknown;
     COCOTB_TESTCASE_VERIFIED: readonly string[];
     loadPinHelp: () => {
       sources: Record<string, { kind: string; url?: string; checked: string; sha256?: string }>;
@@ -280,7 +281,7 @@ async function gather(): Promise<UpstreamInput> {
   const pins = shared.loadPins();
   const pinFindings = await shared.checkPins(templates, {
     fetchText: (u: string) => fetchText(u),
-    run: shared.defaultRunner,
+    run: shared.runIn(shared.defaultRunner, ROOT),
     analog: pins.analog,
     simulation: pins.simulation,
   });

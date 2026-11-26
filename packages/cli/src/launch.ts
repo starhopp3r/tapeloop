@@ -1,11 +1,12 @@
 import { readFileSync, writeSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rewriteNoModels, shellPath } from "@tapeloop/shared";
+import { absolutePath, rewriteNoModels, shellPath } from "@tapeloop/shared";
 import { applyLaunchEnv, applyProcessMarkers } from "./env.js";
 import { writeIdentity } from "./identity.js";
 import { packRoot, piRoot, readPackageJson, tapeloopDir } from "./paths.js";
 import { readSettings } from "./settings.js";
+import { STARTUP_DIRECTORY } from "./startup.js";
 
 export const TAPELOOP_HELP = `TapeLoop commands:
   tapeloop              Start the interactive agent
@@ -177,8 +178,8 @@ export const SESSION_CWD = Symbol.for("tapeloop.sessionCwd");
  * opened a new project there): a program cannot change its shell's directory, so give the cd.
  */
 export function shellNote(shellCwd: string, sessionCwd: string | undefined): string {
-  if (!sessionCwd || resolve(sessionCwd) === resolve(shellCwd)) return "";
-  return `Your shell is still in ${shellCwd}. To work in the project: cd ${shellPath(resolve(sessionCwd))}\n`;
+  if (!sessionCwd || absolutePath(sessionCwd) === absolutePath(shellCwd)) return "";
+  return `Your shell is still in ${shellCwd}. To work in the project: cd ${shellPath(absolutePath(sessionCwd))}\n`;
 }
 
 export function guardTerminal(write: (s: string) => void = (s) => writeSync(1, s)): void {
@@ -189,7 +190,7 @@ export function guardTerminal(write: (s: string) => void = (s) => writeSync(1, s
       // After Pi's own note on how to resume, on a quit only (a crash prints its own message).
       const g = globalThis as Record<symbol, unknown>;
       if (code === 0 && g[EXITING] === true) {
-        const note = shellNote(process.cwd(), g[SESSION_CWD] as string | undefined);
+        const note = shellNote(STARTUP_DIRECTORY, g[SESSION_CWD] as string | undefined);
         if (note) write(note);
       }
     } catch {

@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, renameSync, rmdirSync, rmSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmdirSync, rmSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, normalize, resolve } from "node:path";
 import { noGitLoginHint } from "../ci/git.js";
 import type { Template } from "../templates.js";
 import { RTL_BASELINE_INPUTS } from "./checks.js";
@@ -92,6 +92,13 @@ export interface CreateDeps {
 
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** The nearest directory at or above `dir` (absolute) that exists. */
+function nearestExisting(dir: string): string {
+  let d = dir;
+  while (!existsSync(d) && dirname(d) !== d) d = dirname(d);
+  return d;
+}
+
 /**
  * Problems with the target directory (location.ts, checkLocation), including what the user would
  * be asked about and has not agreed to. An empty list means a project can be created there.
@@ -137,15 +144,19 @@ Top module: ${req.fields.topModule}
 Tiles: ${req.fields.tiles}`;
 }
 
-async function git(run: Runner, args: string[], cwd?: string, what = `git ${args[0]}`) {
-  const r = await run("git", args, cwd === undefined ? {} : { cwd });
+async function git(run: Runner, args: string[], cwd: string, what = `git ${args[0]}`) {
+  const r = await run("git", args, { cwd });
   if (r.code !== 0) throw new ProjectError(`${what} failed: ${(r.stderr || r.stdout).trim()}`);
   return r.stdout.trim();
 }
 
 /** The template's upstream HEAD, or undefined when it cannot be read. */
-async function upstreamHead(run: Runner, repository: string): Promise<string | undefined> {
-  const r = await run("git", ["ls-remote", repository, "HEAD"]);
+async function upstreamHead(
+  run: Runner,
+  repository: string,
+  cwd: string,
+): Promise<string | undefined> {
+  const r = await run("git", ["ls-remote", repository, "HEAD"], { cwd });
   if (r.code !== 0) return undefined;
   return /^([0-9a-f]{40})\s+HEAD$/m.exec(r.stdout)?.[1];
 }
@@ -173,8 +184,8 @@ async function fetchPinned(run: Runner, template: Template, work: string): Promi
   await git(run, ["init", "-q", "--initial-branch=main"], work);
 }
 
-async function checkGh(run: Runner): Promise<void> {
-  const auth = await run("gh", ["auth", "status"]);
+async function checkGh(run: Runner, cwd: string): Promise<void> {
+  const auth = await run("gh", ["auth", "status"], { cwd });
   if (auth.code === 127)
     throw new ProjectError("The GitHub CLI (gh) is not installed. See https://cli.github.com.");
   if (auth.code !== 0)
@@ -182,14 +193,19 @@ async function checkGh(run: Runner): Promise<void> {
 }
 
 /** Runs `gh repo create` with the given arguments and returns the new repository's URL. */
-async function ghRepoCreate(run: Runner, target: GithubTarget, args: string[]): Promise<string> {
-  const created = await run("gh", [
-    "repo",
-    "create",
-    target.repo,
-    `--${target.visibility}`,
-    ...args,
-  ]);
+async function ghRepoCreate(
+  run: Runner,
+  target: GithubTarget,
+  args: string[],
+  cwd: string,
+): Promise<string> {
+  const created = await run(
+    "gh",
+    ["repo", "create", target.repo, `--${target.visibility}`, ...args],
+    {
+      cwd,
+    },
+  );
   if (created.code !== 0) {
     throw new ProjectError(`gh repo create failed: ${(created.stderr || created.stdout).trim()}`);
   }
@@ -206,18 +222,18 @@ async function createOnGithub(
 ): Promise<string> {
   const { template, github: target } = req;
   deps.log(`Creating GitHub repository ${target.repo} from ${template.githubRepo}`);
-  const url = await ghRepoCreate(run, target, [
-    "--template",
-    template.githubRepo,
-    "--description",
-    req.fields.description,
-  ]);
+  const url = await ghRepoCreate(
+    run,
+    target,
+    ["--template", template.githubRepo, "--description", req.fields.description],
+    dirname(work),
+  );
 
   // GitHub fills a repository created from a template asynchronously, so the first clone can be
   // empty. Retry until HEAD exists.
   for (let attempt = 1; ; attempt++) {
     rmSync(work, { recursive: true, force: true });
-    const clone = await run("gh", ["repo", "clone", url, work, "--", "-q"]);
+    const clone = await run("gh", ["repo", "clone", url, work, "--", "-q"], { cwd: dirname(work) });
     const head =
       clone.code === 0 ? await run("git", ["rev-parse", "HEAD"], { cwd: work }) : undefined;
     if (head?.code === 0) break;
@@ -257,14 +273,12 @@ async function createEmptyOnGithub(
   log: (line: string) => void,
 ): Promise<string> {
   log(`Creating empty GitHub repository ${req.github.repo}`);
-  return ghRepoCreate(run, req.github, [
-    "--description",
-    req.fields.description,
-    "--source",
+  return ghRepoCreate(
+    run,
+    req.github,
+    ["--description", req.fields.description, "--source", work, "--remote", "origin"],
     work,
-    "--remote",
-    "origin",
-  ]);
+  );
 }
 
 /**
@@ -279,23 +293,27 @@ export async function createProject(
   const run = deps.run ?? defaultRunner;
   const log = deps.log ?? (() => {});
   const sleep = deps.sleep ?? realSleep;
-  const targetDir = resolve(req.targetDir);
+  if (!isAbsolute(req.targetDir))
+    throw new ProjectError(`The project directory must be an absolute path: ${req.targetDir}.`);
+  const targetDir = normalize(req.targetDir);
+  // Checks that run before the project exists run in the nearest folder above it that does.
+  const near = nearestExisting(dirname(targetDir));
   const { template } = req;
 
   const problems = requestProblems({ ...req, targetDir });
   if (problems.length > 0) throw new ProjectError(problems.join(" "));
 
   // Without git, every later step fails, and the upstream check would blame the network.
-  const gitVersion = await run("git", ["--version"]);
+  const gitVersion = await run("git", ["--version"], { cwd: near });
   if (gitVersion.code !== 0) {
     throw new ProjectError(
       "git is not installed, and every project is a git repository. Install it from https://git-scm.com/downloads or with your system's package manager, then try again. tapeloop doctor checks everything TapeLoop needs.",
     );
   }
   const warnings: string[] = [];
-  if (req.github) await checkGh(run);
+  if (req.github) await checkGh(run, near);
   log(`Checking ${template.githubRepo} upstream`);
-  const head = await upstreamHead(run, template.repository);
+  const head = await upstreamHead(run, template.repository, near);
   let mode: GithubMode = req.github?.mode === "template" ? "template" : "empty";
   let upstreamMoved = false;
   if (head === undefined) {
@@ -461,8 +479,8 @@ export function createdSummary(
     );
   }
   lines.push(
-    inSession && resolve(cwd) !== created.dir
-      ? `This session stays in ${resolve(cwd)}. To work on the project, run: ${cd} && tapeloop`
+    inSession && resolve(cwd, ".") !== created.dir
+      ? `This session stays in ${resolve(cwd, ".")}. To work on the project, run: ${cd} && tapeloop`
       : `Next: ${cd} && tapeloop`,
   );
   return lines;

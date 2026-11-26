@@ -5,15 +5,19 @@
  *
  * A shell expands `~` before a program sees it; inside the TUI, or with `tapeloop new "~/chip"`,
  * nothing does. So a leading `~` or `~/` means the home directory here too, a relative path is
- * taken from the directory TapeLoop was started in, and the result is one normalised absolute path.
+ * taken from the session's directory (where TapeLoop started, or the project it opened since), and the
+ * result is one normalised absolute path.
  * Nothing else is expanded: other shell syntax is refused, never turned into a directory name.
  */
 import { accessSync, constants, existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
 
 export interface LocationContext {
-  /** The directory TapeLoop was started in; relative paths are taken from it. */
+  /**
+   * The session's directory: where TapeLoop started, or the project /new-project opened since.
+   * Relative paths are taken from it, never from the process's directory.
+   */
   cwd: string;
   /** The user's home directory. Default: os.homedir(). */
   home?: string;
@@ -47,8 +51,19 @@ function shellSyntax(typed: string): string | undefined {
  * path from the starting directory, normalised (no `..`, no doubled or trailing slashes). Refuses,
  * saying what to type instead, anything a shell would have expanded differently.
  */
+/**
+ * `path`, which must already be absolute, normalised and without a trailing separator. It is never
+ * resolved against the process's directory, which after /new-project opens a project is not the
+ * session's (scripts/test/no-process-cwd.test.ts): a relative path is a mistake, and throws.
+ */
+export function absolutePath(path: string): string {
+  if (!isAbsolute(path)) throw new Error(`Expected an absolute path, got "${path}".`);
+  const n = normalize(path);
+  return n.length > 1 && n.endsWith(sep) ? n.slice(0, -1) : n;
+}
+
 export function resolveLocation(typed: string, ctx: LocationContext): Resolved {
-  const home = resolve(ctx.home ?? homedir());
+  const home = absolutePath(ctx.home ?? homedir());
   const no = (problem: string): Resolved => ({ ok: false, typed, problem });
   if (typed.trim() === "")
     return no("The project directory is empty. Type a path, such as ~/chip.");
@@ -84,7 +99,7 @@ export function resolveLocation(typed: string, ctx: LocationContext): Resolved {
     return no(
       `"${typed}" has a ~ after the start. Only a leading ~ or ~/ means your home directory, so TapeLoop never creates a directory with a ~ in its name. Type ~/… or the full path instead.`,
     );
-  return { ok: true, typed, path: isAbsolute(path) ? resolve(path) : resolve(ctx.cwd, path) };
+  return { ok: true, typed, path: isAbsolute(path) ? absolutePath(path) : resolve(ctx.cwd, path) };
 }
 
 /** What creating a project at a path would do, and what stands in its way. */
@@ -126,7 +141,7 @@ export function checkLocation(
   path: string,
   ctx: Pick<LocationContext, "home"> = {},
 ): LocationCheck {
-  const home = resolve(ctx.home ?? homedir());
+  const home = absolutePath(ctx.home ?? homedir());
   const problems: string[] = [];
   const out: LocationCheck = { path, problems, parents: [] };
   // The directories that would be made: the target and any missing parent.

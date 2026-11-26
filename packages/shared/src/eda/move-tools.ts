@@ -104,12 +104,16 @@ export interface MoveDeps {
 }
 
 /** Every other running process's command line, or undefined when `ps` cannot be run. */
-function psCommands(): string[] | undefined {
+function psCommands(home: string): string[] | undefined {
   // Tests of the launcher run beside other TapeLoop sessions: they give the process list here.
   const fake = process.env.TAPELOOP_TEST_PS;
   if (fake !== undefined) return fake.split("\n").filter(Boolean);
   try {
-    return execFileSync("ps", ["-Ao", "pid=,command="], { encoding: "utf8", timeout: 5000 })
+    return execFileSync("ps", ["-Ao", "pid=,command="], {
+      cwd: home,
+      encoding: "utf8",
+      timeout: 5000,
+    })
       .split("\n")
       .map((l) => /^\s*(\d+)\s+(.*)$/.exec(l))
       .filter((m): m is RegExpExecArray => m !== null && Number(m[1]) !== process.pid)
@@ -172,7 +176,7 @@ export function planLegacyMove(deps: MoveDeps = {}): MovePlan {
   if (clearTarget && !onlyDuplicateRecipes(to, from))
     return kept(`${to} already exists and holds more than copies of TapeLoop's image recipes`);
   // A tool run in another terminal would lose its files part way: wait for it to finish.
-  const processes = (deps.processes ?? psCommands)();
+  const processes = (deps.processes ?? (() => psCommands(home)))();
   if (processes === undefined) return kept("the running processes could not be checked");
   const real = isLink ? safeReal(from) : from;
   const busy = processes.find(

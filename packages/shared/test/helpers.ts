@@ -183,7 +183,7 @@ export function fakeGh(
           stderr: "warning: You appear to have cloned an empty repository.",
         };
       }
-      return defaultRunner("git", ["clone", "-q", bare, dest]);
+      return defaultRunner("git", ["clone", "-q", bare, dest], { cwd: root });
     }
     return { code: 1, stdout: "", stderr: `unexpected gh ${a.join(" ")}` };
   };

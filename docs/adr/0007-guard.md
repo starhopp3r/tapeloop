@@ -96,3 +96,7 @@ Batch B's `implement-spec` and `triage` can ask the same kind of confirmation se
 - It is offered only in the TUI and RPC (`ctx.mode`); print and JSON modes have no dialog and keep the allow-list as the only grant. Sub-agents run in JSON mode and are unaffected.
 - `docs/security.md` describes it. Tests: the three choices, no second dialog in the same run, a push still asked yes/no, the next run asking again, and the GitHub-write wording.
 
+### 2026-11-26: the managed directory is ~/.tapeloop/toolchain
+
+TapeLoop's tool directory moved from `~/.tapeloop/tools` to `~/.tapeloop/toolchain` (ADR 0004, Amendments, 2026-11-26), so that is now the managed directory where writes and deletes outside the project are allowed. `~/.tapeloop/tools` is no longer one: after the move it does not exist, and while it is left in place for a reason doctor reports, the agent's writes there ask.
+

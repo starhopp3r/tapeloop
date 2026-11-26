@@ -8,6 +8,8 @@ import { runDoctor } from "../../src/commands/doctor.ts";
 
 const tmp = tempDir("tapeloop-cli-doctor-");
 afterAll(() => tmp.cleanup());
+/** Doctor writes image recipes under ~/.tapeloop: never into the developer's own. */
+const home = join(tmp.path, "home");
 
 function machine() {
   const state = { docker: false };
@@ -32,6 +34,7 @@ describe("tapeloop doctor in a project", () => {
       out: (l) => out.push(l),
       cwd: root,
       interactive: false,
+      home,
       run: machine().run,
     });
     expect(code).toBe(1);
@@ -51,6 +54,7 @@ describe("tapeloop doctor in a project", () => {
       out: (l) => out.push(l),
       cwd: root,
       interactive: true,
+      home,
       run: m.run,
       ask: async (q) => {
         asked.push(out.at(-2) ?? q);
@@ -74,6 +78,7 @@ describe("tapeloop doctor in a project", () => {
       out: (l) => out.push(l),
       cwd: tmp.path,
       interactive: false,
+      home,
       run: machine().run,
     });
     expect(out.at(-1)).toBe("Not inside a Tiny Tapeout project, so chip tools were not checked.");
@@ -98,6 +103,7 @@ describe("tapeloop doctor --check-pins", () => {
       out: (l) => out.push(l),
       cwd: tmp.path,
       interactive: false,
+      home,
       fetchText: async () => {
         throw new Error("offline");
       },

@@ -4,7 +4,7 @@
  * Everything the digital flow downloads lives in one directory outside the project (CLAUDE.md,
  * "Tool environment"):
  *
- *   ~/.tapeloop/tools/
+ *   ~/.tapeloop/toolchain/
  *     venvs/librelane-<version>/   Python environment: tt-support-tools' requirements and LibreLane
  *     venvs/tt-support-tools/      the same without LibreLane, for templates that pin none (analog)
  *     venvs/cocotb-<hash>/         one per distinct test/requirements.txt (cocotb versions differ by
@@ -32,8 +32,16 @@ import { delimiter, join } from "node:path";
 import { childEnv, LAUNCH_ENV_VARS } from "../guard/env.js";
 import type { TemplatePin } from "../pins.js";
 
+/**
+ * The managed directory's name inside ~/.tapeloop. Not `tools`: Pi reads `<cwd>/.tapeloop/tools/`
+ * as a legacy custom-tools folder and stops at startup with a migration warning, and started from
+ * the home directory `<cwd>/.tapeloop` is ~/.tapeloop (ADR 0004, Amendments, 2026-11-26). Names Pi
+ * reads there are listed in packages/shared/src/eda/move-tools.ts.
+ */
+export const TOOL_DIR_NAME = "toolchain";
+
 export interface ToolDirs {
-  /** ~/.tapeloop/tools */
+  /** ~/.tapeloop/toolchain */
   tools: string;
   venvs: string;
   /** Parent of the PDK roots (pdkRootFor). */
@@ -41,7 +49,7 @@ export interface ToolDirs {
 }
 
 export function toolDirs(home: string = homedir()): ToolDirs {
-  const tools = join(home, ".tapeloop", "tools");
+  const tools = join(home, ".tapeloop", TOOL_DIR_NAME);
   return { tools, venvs: join(tools, "venvs"), pdks: join(tools, "pdk") };
 }
 

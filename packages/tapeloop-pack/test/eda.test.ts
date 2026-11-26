@@ -129,6 +129,8 @@ function setup(id = "sky", extra: Partial<ChipToolDeps> = {}) {
     skipPreflight: true,
     env: (t: Template) => toolEnv(t.pin, { dirs: toolDirs(home), base: { PATH: "/usr/bin" } }),
     ...extra,
+    // Doctor reads ~/.tapeloop: a scratch home, never the developer's own.
+    doctor: { home, dirs: toolDirs(home), ...extra.doctor },
   };
   registerDigitalTools(f.pi, deps);
   registerAnalogTools(f.pi, deps);
@@ -668,7 +670,7 @@ describe("/doctor", () => {
         },
         notes,
       ) as unknown as ExtensionCommandContext,
-      { model, run, exec },
+      { model, run, exec, home: join(tmp.path, "home") },
     );
     expect(notes[0]).toMatch(/^Doctor for sky \(sky130A\):/);
     expect(asked[0]).toBe(
@@ -695,6 +697,7 @@ describe("/doctor", () => {
     try {
       await handleDoctor("", printCtx(root) as unknown as ExtensionCommandContext, {
         model,
+        home: join(tmp.path, "home"),
         run: async () => ({ code: 127, stdout: "", stderr: "" }),
       });
     } finally {

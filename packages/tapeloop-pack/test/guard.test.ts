@@ -35,7 +35,7 @@ afterAll(() => {
 afterEach(() => resetLaunchEnv());
 
 const HOME = join(tmp.path, "home");
-const TOOLS = join(HOME, ".tapeloop", "tools");
+const TOOLS = join(HOME, ".tapeloop", "toolchain");
 mkdirSync(TOOLS, { recursive: true });
 const templates = loadTemplates();
 

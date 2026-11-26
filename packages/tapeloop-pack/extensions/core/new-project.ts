@@ -8,8 +8,11 @@ import {
   createProject,
   loadTemplates,
   missingFlags,
+  type NewArgs,
   newUsage,
   ProjectError,
+  ProjectForm,
+  type ProjectRequest,
   PUSH_COMMAND,
   parseNewArgs,
   pushProject,
@@ -22,7 +25,8 @@ import {
   type WizardUI,
 } from "@tapeloop/shared";
 import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
-import { chooserNeed, createTemplateChooser } from "../ui/template-chooser.ts";
+import { formNeed, projectFormComponent } from "../ui/project-form.ts";
+import { chooserFrame } from "../ui/template-chooser.ts";
 
 const STATUS_KEY = "tapeloop-new";
 
@@ -31,36 +35,10 @@ export function templateOption(t: Template): string {
   return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}; shuttle ${t.pin.shuttle} ${shuttleBadge(t.pin.shuttleStatus)}). ${t.summary}`;
 }
 
-/** ctx.ui adapted to the wizard. The card overlay needs the TUI; RPC gets a plain select. */
+/** ctx.ui adapted to the dialog wizard, which RPC mode uses: one dialog per question. */
 export function wizardUI(ctx: ExtensionCommandContext): WizardUI {
   return {
     async chooseTemplate(templates) {
-      if (ctx.mode === "tui") {
-        return ctx.ui.custom<Template | undefined>(
-          (tui, theme, keybindings, done) =>
-            createTemplateChooser(
-              templates,
-              theme,
-              keybindings,
-              done,
-              () => tui.requestRender(),
-              undefined,
-              // The overlay's maxHeight, so the chooser keeps its panel's bottom padding.
-              () => Math.floor((tui.terminal.rows ?? 30) * 0.9),
-            ),
-          {
-            overlay: true,
-            overlayOptions: {
-              anchor: "center",
-              width: "80%",
-              // Wide enough for the cards plus the panel's padding, when the terminal is.
-              minWidth: chooserNeed(templates) + 4,
-              maxHeight: "90%",
-            },
-            blocked: { kind: "question", message: "Choose a Tiny Tapeout template" },
-          },
-        );
-      }
       const options = templates.map(templateOption);
       const picked = await ctx.ui.select("Choose a Tiny Tapeout template", options);
       return picked === undefined ? undefined : templates[options.indexOf(picked)];
@@ -81,6 +59,36 @@ function writeStderr(lines: string[]): Promise<void> {
 export interface NewProjectDeps {
   templates?: Template[];
   run?: Runner;
+}
+
+/**
+ * The TUI's form: one overlay panel for every step, open until the user creates or cancels
+ * (ADR 0006, Amendments, 2026-11-26). Same steps and validation as the dialog wizard.
+ */
+async function formRequest(
+  ctx: ExtensionCommandContext,
+  templates: Template[],
+  args: NewArgs,
+): Promise<ProjectRequest | undefined> {
+  const form = new ProjectForm(templates, args, { cwd: ctx.cwd });
+  return ctx.ui.custom<ProjectRequest | undefined>(
+    (tui, theme, keybindings, done) =>
+      projectFormComponent(form, theme, keybindings, done, () => tui.requestRender(), {
+        rows: () => tui.terminal.rows ?? 30,
+        frame: chooserFrame(),
+      }),
+    {
+      overlay: true,
+      overlayOptions: {
+        anchor: "center",
+        width: "80%",
+        // Wide enough for a template card plus the panel's padding, when the terminal is.
+        minWidth: formNeed(form) + 4,
+        maxHeight: "90%",
+      },
+      blocked: { kind: "question", message: "New project" },
+    },
+  );
 }
 
 export async function handleNewProject(
@@ -118,7 +126,9 @@ export async function handleNewProject(
   }
 
   let request: Awaited<ReturnType<typeof runWizard>>;
-  if (ctx.hasUI) {
+  if (ctx.mode === "tui") {
+    request = await formRequest(ctx, templates, args);
+  } else if (ctx.hasUI) {
     request = await runWizard(wizardUI(ctx), templates, args, ctx.cwd);
   } else {
     const missing = missingFlags(args);

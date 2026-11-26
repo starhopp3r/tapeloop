@@ -99,3 +99,34 @@ export function panel(o: PanelOptions, content: (inner: number) => readonly stri
   const blank = Array.from({ length: py }, () => fill(" ".repeat(w)));
   return [...blank, ...rows.map((r) => fill(`${side}${fit(r, inner)}${side}`)), ...blank];
 }
+
+/**
+ * Blank rows between two blocks of a panel's content: the one spacing rule for the new-project
+ * form and the dialogs (ADR 0006, Amendments, 2026-11-26). A block is a heading, a box, a label
+ * with its hint, an input or a list of choices, a card, an error or a question.
+ */
+export const BLOCK_GAP = 1;
+
+/**
+ * Blocks one under another with BLOCK_GAP blank rows between every pair (empty blocks are left
+ * out), then the footer (the keys) after one more gap. With `rows`, exactly that many rows: the
+ * spare ones go at the bottom, below the content and above the footer, and content that does not
+ * fit is cut from the bottom.
+ */
+export function layout(
+  blocks: readonly (readonly string[])[],
+  opts: { rows?: number; footer?: readonly string[] } = {},
+): string[] {
+  const gap = () => Array.from({ length: BLOCK_GAP }, () => "");
+  const body: string[] = [];
+  for (const b of blocks.filter((x) => x.length > 0)) {
+    if (body.length > 0) body.push(...gap());
+    body.push(...b);
+  }
+  const tail = opts.footer && opts.footer.length > 0 ? [...gap(), ...opts.footer] : [];
+  if (opts.rows === undefined) return [...body, ...tail];
+  const room = Math.max(0, opts.rows - tail.length);
+  const content = body.slice(0, room);
+  while (content.length < room) content.push("");
+  return [...content, ...tail];
+}

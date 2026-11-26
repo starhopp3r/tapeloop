@@ -214,6 +214,29 @@ describe("typed confirmation (making a repository public): one panel, not two di
     expect(result).toBe(true);
   });
 
+  it("follows the panels' spacing: one blank row between its blocks, never two", () => {
+    const c = typedConfirmComponent(
+      "Make x public?",
+      "Anyone can see it.",
+      "x",
+      theme,
+      keys,
+      () => {},
+      caps,
+    );
+    for (const state of ["fresh", "wrong"]) {
+      if (state === "wrong") c.handleInput("enter");
+      const rows = c
+        .render(60)
+        .map((l) => stripTerminalSequences(l).trim())
+        .slice(1, -1);
+      const prompt = rows.indexOf("Type x to confirm.");
+      expect(rows[prompt + 1], state).toBe("");
+      expect(rows[prompt + 2], state).toMatch(/^>/);
+      expect(rows.join("\n"), state).not.toMatch(/\n\n\n/);
+    }
+  });
+
   it("answers declined on escape", async () => {
     expect(await typedConfirmDialog(tuiCtx(["esc"]).ctx, "Make x public?", "m", "x")).toBe(
       "declined",

@@ -1,13 +1,14 @@
 // biome-ignore-all lint/suspicious/noControlCharactersInRegex: these tests match terminal escape sequences.
 // The new-project form's panel (ADR 0006, Amendments, 2026-11-26): one panel whose width and height
 // never change between steps, answers so far, the field, validation and questions in place.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { loadTemplates, type NewArgs, ProjectForm, parseNewArgs } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../shared/test/helpers.ts";
 import { ROUND } from "../extensions/ui/box.ts";
+import { BLOCK_GAP } from "../extensions/ui/panel.ts";
 import { FORM_ROWS, formHeight, projectFormComponent } from "../extensions/ui/project-form.ts";
 import { loadTheme, THEME_NAMES } from "../extensions/ui/themes.ts";
 import { boxProblems } from "./box-geometry.ts";
@@ -35,8 +36,9 @@ function open(
   preset: NewArgs = parseNewArgs([]).args,
   theme: (typeof THEME_NAMES)[number] = "tapeloop-dark",
   rows = 40,
+  where = { cwd, home: join(tmp.path, "home") },
 ) {
-  const form = new ProjectForm(templates, preset, { cwd, home: join(tmp.path, "home") });
+  const form = new ProjectForm(templates, preset, where);
   const result: { done: boolean; value: unknown } = { done: false, value: undefined };
   const c = projectFormComponent(
     form,
@@ -57,8 +59,12 @@ function open(
 }
 
 /** Walks every step of a GitHub project, collecting each step's rendering at `width`. */
-function walk(width: number, theme: (typeof THEME_NAMES)[number] = "tapeloop-dark") {
-  const f = open(undefined, theme);
+function walk(
+  width: number,
+  theme: (typeof THEME_NAMES)[number] = "tapeloop-dark",
+  where?: { cwd: string; home: string },
+) {
+  const f = open(undefined, theme, 40, where);
   const frames: string[][] = [f.c.render(width)];
   const step = (fn: () => void) => {
     fn();
@@ -251,5 +257,116 @@ describe("the form's panel", () => {
     f.c.handleInput("\r");
     expect(f.result.done).toBe(true);
     expect((f.result.value as { targetDir: string }).targetDir).toBe(join(cwd, "adder"));
+  });
+});
+
+/**
+ * The spacing rule (panel.ts, layout()): the label and its hint, then exactly BLOCK_GAP blank rows,
+ * then the input or the choices; and no run of more than BLOCK_GAP blank rows anywhere between the
+ * header and the keys except the spare rows right above the keys. Returns the problems.
+ */
+function spacingProblems(lines: readonly string[], label: string): string[] {
+  const rows = lines.map((l) => stripTerminalSequences(l).trim()).slice(1, -1); // panel padding
+  const problems: string[] = [];
+  const at = rows.indexOf(label);
+  if (at < 0) return [`no label "${label}"`];
+  let i = at + 1;
+  while (i < rows.length && rows[i] !== "") i++; // the hint, one or two rows
+  if (i === at + 1) problems.push("no hint under the label");
+  let blanks = 0;
+  while (i < rows.length && rows[i] === "") {
+    blanks++;
+    i++;
+  }
+  if (blanks !== BLOCK_GAP) problems.push(`${blanks} blank rows between the hint and the input`);
+  const keys = rows.length - 1;
+  for (let r = 0, run = 0; r < keys; r++) {
+    run = rows[r] === "" ? run + 1 : 0;
+    const spare = rows.slice(r, keys).every((x) => x === "");
+    if (run > BLOCK_GAP && !spare) problems.push(`${run} blank rows in a row at row ${r}`);
+  }
+  if (rows[keys - 1] !== "") problems.push("no gap above the keys");
+  return problems;
+}
+
+describe("the form's spacing", () => {
+  it("has exactly one blank row between the hint and the input, on every step, in every state, at every width", () => {
+    for (const width of [50, 60, 80, 100, 120]) {
+      const f = open();
+      const check = (state: string) => {
+        const lines = f.c.render(width);
+        const problems = spacingProblems(lines, f.form.step().label);
+        expect(
+          problems,
+          `${width} ${f.form.current()} ${state}:\n${lines.map(stripTerminalSequences).join("\n")}`,
+        ).toEqual([]);
+      };
+      check("template");
+      f.c.handleInput("\x1b[B");
+      check("template, card 2");
+      f.c.handleInput("\r");
+      check("title");
+      f.c.handleInput("\r");
+      check("title with an error");
+      for (const v of ["Adder", "Octo Cat", "Adds numbers"]) {
+        f.type(v);
+        f.c.handleInput("\r");
+        check("text");
+      }
+      f.c.handleInput("\r"); // tiles
+      check("top module");
+      f.c.handleInput("\r");
+      check("pins");
+      f.type("ui[0]=a");
+      f.c.handleInput("\r");
+      check("directory");
+      f.type("/x");
+      f.c.handleInput("\x15");
+      f.type("~/deep/er/chip");
+      f.c.handleInput("\r");
+      check("directory's question");
+      f.c.handleInput("\r");
+      check("where it lives");
+      f.c.handleInput("\x1b");
+      check("discard question");
+      f.c.handleInput("\x1b");
+      f.c.handleInput("\r");
+      check("summary");
+      f.c.handleInput("\x1b");
+      check("summary, discard question");
+    }
+  });
+
+  it("puts the label at the same row on every step but the summary", () => {
+    const { frames } = walk(80);
+    const labelRow = (lines: string[]) =>
+      lines.findIndex(
+        (l, i) => i > 3 && /^\s{2}[A-Z]/.test(stripTerminalSequences(l)) && !/│|╭|╰/.test(l),
+      );
+    const rowsSeen = new Set(frames.slice(0, -1).map((l) => labelRow(l.map((x) => x))));
+    expect(rowsSeen.size).toBe(1);
+  });
+
+  it("matches the snapshot of every step", async () => {
+    // A short, fixed-looking directory, so the paths the steps show are the same on every run.
+    const base = mkdtempSync("/tmp/tlf-");
+    try {
+      mkdirSync(join(base, "home", "work"), { recursive: true });
+      const { frames } = walk(80, "tapeloop-dark", {
+        cwd: join(base, "home", "work"),
+        home: join(base, "home"),
+      });
+      const out = frames.map(
+        (lines, i) =>
+          `=== frame ${i}\n${lines
+            .map((l) => `|${stripTerminalSequences(l).replaceAll(base, "/tmp/tlf-XXXXXX")}|`)
+            .join("\n")}`,
+      );
+      await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
+        join(import.meta.dirname, "__snapshots__/form/steps.txt"),
+      );
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
   });
 });

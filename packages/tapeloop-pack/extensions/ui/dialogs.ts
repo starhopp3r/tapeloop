@@ -11,7 +11,7 @@ import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { Input, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { detectCaps, type UiCaps } from "./caps.ts";
 import { finish, type Ink, ink, type ThemeLike } from "./ink.ts";
-import { panel } from "./panel.ts";
+import { layout, panel } from "./panel.ts";
 
 /** Options Pi's dialogs take. A timeout keeps Pi's dialog, which counts it down. */
 export interface DialogOptions {
@@ -79,15 +79,18 @@ export function selectComponent(
           Math.min(selected - Math.floor(MAX_VISIBLE / 2), options.length - MAX_VISIBLE),
         );
         const end = Math.min(start + MAX_VISIBLE, options.length);
-        const rows = [...titleLines(title, w, k), ""];
+        const list: string[] = [];
         for (let i = start; i < end; i++) {
           const o = options[i] ?? "";
-          rows.push(i === selected ? k.fg("accent", `› ${o}`) : `  ${k.fg("text", o)}`);
+          list.push(i === selected ? k.fg("accent", `› ${o}`) : `  ${k.fg("text", o)}`);
         }
         if (start > 0 || end < options.length)
-          rows.push(k.fg("muted", `  (${selected + 1}/${options.length})`));
-        rows.push("", k.fg("dim", SELECT_HINT));
-        return finish(rows, k);
+          list.push(k.fg("muted", `  (${selected + 1}/${options.length})`));
+        // The title, the choices and the keys, one gap apart (layout()).
+        return finish(
+          layout([titleLines(title, w, k), list], { footer: [k.fg("dim", SELECT_HINT)] }),
+          k,
+        );
       });
       cache = { width, lines };
       return lines;
@@ -136,11 +139,14 @@ export function inputComponent(
       return input.getValue();
     },
     render(width: number): string[] {
-      return panel({ width, need: visibleWidth(INPUT_HINT), fill: k.fill }, (w) => [
-        ...finish([...titleLines(title, w, k), ""], k),
-        ...input.render(w),
-        ...finish(["", k.fg("dim", INPUT_HINT)], k),
-      ]);
+      return panel({ width, need: visibleWidth(INPUT_HINT), fill: k.fill }, (w) =>
+        finish(
+          layout([titleLines(title, w, k), input.render(w)], {
+            footer: [k.fg("dim", INPUT_HINT)],
+          }),
+          k,
+        ),
+      );
     },
     handleInput(data: string): void {
       if (keys.matches(data, "tui.select.confirm") || data === "\n") done(input.getValue());
@@ -179,14 +185,21 @@ export function typedConfirmComponent(
       input.focused = value;
     },
     render(width: number): string[] {
-      return panel({ width, need: visibleWidth(INPUT_HINT), fill: k.fill }, (w) => [
-        ...finish([...titleLines(`${title}\n${message}`, w, k), "", k.fg("text", prompt)], k),
-        ...input.render(w),
-        ...finish(
-          [wrong ? k.fg("warning", `That is not ${expected}.`) : "", "", k.fg("dim", INPUT_HINT)],
+      // The question, what to type, the input, a mismatch, the keys: one gap apart (layout()).
+      return panel({ width, need: visibleWidth(INPUT_HINT), fill: k.fill }, (w) =>
+        finish(
+          layout(
+            [
+              titleLines(`${title}\n${message}`, w, k),
+              [k.fg("text", prompt)],
+              input.render(w),
+              wrong ? [k.fg("warning", `That is not ${expected}.`)] : [],
+            ],
+            { footer: [k.fg("dim", INPUT_HINT)] },
+          ),
           k,
         ),
-      ]);
+      );
     },
     handleInput(data: string): void {
       if (keys.matches(data, "tui.select.confirm") || data === "\n") {

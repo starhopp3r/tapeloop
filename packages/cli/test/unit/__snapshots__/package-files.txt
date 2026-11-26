@@ -56,6 +56,7 @@ node_modules/@tapeloop/pack/extensions/ui/ink.ts
 node_modules/@tapeloop/pack/extensions/ui/palette.ts
 node_modules/@tapeloop/pack/extensions/ui/panel.ts
 node_modules/@tapeloop/pack/extensions/ui/pins.ts
+node_modules/@tapeloop/pack/extensions/ui/project-form.ts
 node_modules/@tapeloop/pack/extensions/ui/question.ts
 node_modules/@tapeloop/pack/extensions/ui/rail.ts
 node_modules/@tapeloop/pack/extensions/ui/renderers.ts
@@ -192,6 +193,7 @@ node_modules/@tapeloop/shared/dist/project/customize.js
 node_modules/@tapeloop/shared/dist/project/design.js
 node_modules/@tapeloop/shared/dist/project/detect.js
 node_modules/@tapeloop/shared/dist/project/fingerprint.js
+node_modules/@tapeloop/shared/dist/project/form.js
 node_modules/@tapeloop/shared/dist/project/glob.js
 node_modules/@tapeloop/shared/dist/project/info-yaml.js
 node_modules/@tapeloop/shared/dist/project/info.js

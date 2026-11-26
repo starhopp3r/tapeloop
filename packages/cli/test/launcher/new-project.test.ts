@@ -110,7 +110,7 @@ describe("/new-project in print mode", () => {
   });
 });
 
-describe("tapeloop new in a terminal opens the card overlay", () => {
+describe("tapeloop new in a terminal opens the new-project form", () => {
   let sb: Sandbox;
   let pty: PtySession;
   beforeEach(() => {
@@ -118,27 +118,27 @@ describe("tapeloop new in a terminal opens the card overlay", () => {
   });
   afterEach(() => sb.cleanup());
 
-  it("shows the four templates as cards, takes a choice, and exits when cancelled", async () => {
+  it("offers the four templates, takes a choice, and exits when cancelled", async () => {
     pty = new PtySession(sb, ["new"], {}, { raw: true });
-    await pty.waitForText("Choose a Tiny Tapeout template");
+    await pty.waitForText("New project · step 1 of 10");
     for (const label of [
       "1  IHP, digital Verilog",
       "2  SkyWater 130, digital Verilog",
       "3  SkyWater 130, analog and mixed signal",
+      "4  GlobalFoundries 180, digital Verilog",
     ]) {
       await pty.waitForText(label);
     }
-    // The terminal is too short for every card: the chooser shows those around the selected one.
-    await pty.waitForText("1-3 of 4");
     pty.write("4");
-    await pty.waitForText("4  GlobalFoundries 180, digital Verilog");
     await pty.waitForText("PDK gf180mcuD · digital · shuttle ttgf26c");
-
     pty.write("3");
     await new Promise((r) => setTimeout(r, 200));
     pty.write("\r");
     await pty.waitForText("Project title");
+    // A template was chosen, so cancelling asks once, in the panel.
     pty.write("\x1b");
+    await pty.waitForText("Discard what you entered?");
+    pty.write("\r");
     expect(await pty.waitForExit()).toBe(0);
     expect(pty.text()).toContain("No project created.");
     expect(readdirSync(sb.cwd)).toEqual([]);

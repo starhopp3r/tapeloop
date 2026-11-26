@@ -4,9 +4,7 @@
 // column before any content is cut, and never wider than its width.
 import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { loadTemplates } from "@tapeloop/shared";
 import { describe, expect, it } from "vitest";
-import { ROUND, SQUARE } from "../extensions/ui/box.ts";
 import type { UiCaps } from "../extensions/ui/caps.ts";
 import { inputComponent, selectComponent } from "../extensions/ui/dialogs.ts";
 import {
@@ -15,23 +13,14 @@ import {
   panelFill,
   panelInner,
   panelPadX,
-  STACK_GAP,
-  stack,
   themeFill,
 } from "../extensions/ui/panel.ts";
 import { questionComponent } from "../extensions/ui/question.ts";
-import {
-  chooserNeed,
-  renderChooser,
-  renderChooserPanel,
-} from "../extensions/ui/template-chooser.ts";
 import { loadTheme, THEME_NAMES } from "../extensions/ui/themes.ts";
-import { boxProblems } from "./box-geometry.ts";
 import { bgCells, panelProblems } from "./panel-geometry.ts";
 
 const BG = "\x1b[48;5;236m";
 const fill = panelFill(BG);
-const templates = loadTemplates();
 const TRUE: UiCaps = { color: "truecolor", glyphs: "unicode" };
 const keys = {
   matches: (data: string, action: string) =>
@@ -159,33 +148,9 @@ describe("panel()", () => {
   });
 });
 
-describe("stack()", () => {
-  it("puts the same gap between every pair of boxes, and none around them", () => {
-    const a = ["a1", "a2"];
-    const out = stack([a, ["b"], ["c1", "c2", "c3"], ["d"]]);
-    expect(out).toEqual(["a1", "a2", "", "b", "", "c1", "c2", "c3", "", "d"]);
-    expect(STACK_GAP).toBe(1);
-    expect(stack([])).toEqual([]);
-  });
-});
-
 describe("every dialog and overlay sits in the panel", () => {
   for (const name of THEME_NAMES) {
     const theme = loadTheme(name);
-
-    it(`the template chooser (${name}): padded, filled, and its cards evenly spaced`, () => {
-      const need = chooserNeed(templates);
-      for (let width = 24; width <= 140; width++) {
-        for (const frame of [ROUND, SQUARE]) {
-          const lines = renderChooserPanel(templates, 1, width, theme, frame);
-          const padX = width >= need + 4 ? 2 : 1;
-          expect(panelProblems(lines, { width, padX, filled: true }), `${width}`).toEqual([]);
-          expect(boxProblems(lines), `${width}`).toEqual([]);
-        }
-      }
-      // At 100 columns the content fits beside two columns of padding.
-      expect(sidePad(renderChooserPanel(templates, 0, 100, theme, ROUND))).toBe(2);
-    });
 
     it(`the question tool (${name})`, () => {
       const questions = [
@@ -250,44 +215,5 @@ describe("every dialog and overlay sits in the panel", () => {
     const lines = select.render(40);
     expect(lines.join("")).not.toMatch(/\x1b/);
     expect(panelProblems(lines, { width: 40, padX: 2 })).toEqual([]);
-  });
-});
-
-describe("the template chooser's cards", () => {
-  const theme = { fg: (_c: string, t: string) => t, bold: (t: string) => t };
-
-  /** The blank rows between each card's bottom border and the next card's top. */
-  function gaps(lines: readonly string[]): number[] {
-    const plain = lines.map((l) => stripTerminalSequences(l).trim());
-    const out: number[] = [];
-    let lastBottom = -1;
-    plain.forEach((l, i) => {
-      if (l.startsWith("╰")) lastBottom = i;
-      if (l.startsWith("╭") && lastBottom >= 0) out.push(i - lastBottom - 1);
-    });
-    return out;
-  }
-
-  it("have the same one-row gap between every pair, at every width", () => {
-    for (let width = 24; width <= 140; width++) {
-      for (let selected = 0; selected < templates.length; selected++) {
-        const g = gaps(renderChooser(templates, selected, width, theme, ROUND));
-        expect(g, `${width}`).toEqual(templates.slice(1).map(() => STACK_GAP));
-      }
-    }
-  });
-
-  it("show the cards around the selected one when the panel is too short, and say which", () => {
-    const lines = renderChooser(templates, 3, 80, theme, ROUND, 16);
-    expect(lines.length).toBeLessThanOrEqual(16);
-    const text = lines.join("\n");
-    expect(text).toContain(`4  ${templates[3]?.label}`);
-    expect(text).toMatch(/\d-4 of 4 · /);
-    expect(gaps(lines).every((g) => g === STACK_GAP)).toBe(true);
-  });
-
-  it("shorten the key hint to one that fits instead of cutting it", () => {
-    const hint = renderChooser(templates, 0, 46, theme, ROUND).at(-1);
-    expect(hint).toBe("up/down · 1-4 · enter chooses · esc cancels");
   });
 });

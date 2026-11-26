@@ -1,17 +1,3 @@
-// The one frame every TapeLoop dialog and overlay is drawn in (ADR 0006, Amendments, 2026-11-26):
-// the template chooser, the dashboard, the pin planner, the question tool, and the select, confirm
-// and input dialogs of dialogs.ts. The panel owns the padding and the background fill:
-//
-//   ┌──────────── panel background ────────────┐
-//   │                                          │  one blank row
-//   │  content, exactly width - 4 columns      │  two blank columns each side
-//   │                                          │  one blank row
-//   └──────────────────────────────────────────┘
-//
-// Padding is part of the panel and filled with its background, so nothing behind shows through.
-// When the content needs more than width - 4 columns, the side padding narrows to one column before
-// any content is cut. Every row is exactly the panel's width, so a line never wraps.
-import { visibleWidth } from "@earendil-works/pi-tui";
 import { fit } from "./box.ts";
 
 /** Blank columns between the panel's left and right edges and its content. */
@@ -20,8 +6,6 @@ export const PANEL_PAD_X = 2;
 export const PANEL_PAD_Y = 1;
 /** Side padding when the content does not fit beside the full padding. */
 export const PANEL_NARROW_PAD_X = 1;
-/** Blank rows between two boxes stacked in a dialog. */
-export const STACK_GAP = 1;
 /** The theme background a panel is filled with (`raised` in TapeLoop's themes). */
 export const PANEL_BG = "customMessageBg";
 
@@ -114,19 +98,4 @@ export function panel(o: PanelOptions, content: (inner: number) => readonly stri
   const side = " ".repeat(px);
   const blank = Array.from({ length: py }, () => fill(" ".repeat(w)));
   return [...blank, ...rows.map((r) => fill(`${side}${fit(r, inner)}${side}`)), ...blank];
-}
-
-/** Boxes one under another with STACK_GAP blank rows between every pair, and none around them. */
-export function stack(blocks: readonly (readonly string[])[]): string[] {
-  const out: string[] = [];
-  blocks.forEach((b, i) => {
-    if (i > 0) for (let g = 0; g < STACK_GAP; g++) out.push("");
-    out.push(...b);
-  });
-  return out;
-}
-
-/** The first of `alternatives` (longest first) that fits in `width`, else the last one. */
-export function firstThatFits(alternatives: readonly string[], width: number): string {
-  return alternatives.find((a) => visibleWidth(a) <= width) ?? alternatives.at(-1) ?? "";
 }

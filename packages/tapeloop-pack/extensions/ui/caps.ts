@@ -6,10 +6,14 @@ import { getTerminalColorMode } from "@earendil-works/pi-tui";
 
 export type ColorDepth = "truecolor" | "256" | "none";
 export type GlyphSet = "unicode" | "ascii";
+/** Box corners: rounded, or square for fonts that draw rounded corners badly (`ui.corners`). */
+export type Corners = "round" | "square";
 
 export interface UiCaps {
   color: ColorDepth;
   glyphs: GlyphSet;
+  /** Not detected: the `ui.corners` setting. Round when unset. */
+  corners?: Corners;
 }
 
 type Env = Record<string, string | undefined>;

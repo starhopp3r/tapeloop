@@ -63,6 +63,7 @@ import {
   pinEdits,
   pinGroups,
   pinInput,
+  pinsPanel,
   readPinPlan,
 } from "../extensions/ui/pins.ts";
 import {
@@ -188,6 +189,22 @@ describe("UI settings", () => {
       expect(readUiSettings(file).dashboardKey).toBe(want);
     }
   });
+
+  it('draws round corners by default and square ones only for "square"', () => {
+    const file = join(fresh(), "tapeloop.json");
+    mkdirSync(join(file, ".."), { recursive: true });
+    expect(readUiSettings(file).corners).toBe("round");
+    expect(DEFAULT_UI_SETTINGS.corners).toBe("round");
+    for (const [value, want] of [
+      ["square", "square"],
+      ["round", "round"],
+      ["Square", "round"],
+      [true, "round"],
+    ]) {
+      writeFileSync(file, JSON.stringify({ ui: { corners: value } }));
+      expect(readUiSettings(file).corners).toBe(want);
+    }
+  });
 });
 
 describe("the banner", () => {
@@ -259,14 +276,29 @@ describe("the banner", () => {
     }
   });
 
-  it("starts the compact header with TapeLoop in the wordmark's colour, then the project", () => {
+  it("starts the compact header with the project's title at the margin, and has none outside", () => {
     const k = dark();
-    const line = compactHeader(viewOf("sky", "fresh"), 100, k);
-    expect(line).toMatch(/^ (?:\x1b\[1m)?\x1b\[38;2;236;238;243mTapeLoop/);
-    expect(stripTerminalSequences(line)).toBe(
-      " TapeLoop  Adder · tt_um_octocat_adder · sky130A · 1x1",
-    );
-    expect(stripTerminalSequences(compactHeader(undefined, 100, k))).toBe(" TapeLoop");
+    const line = compactHeader(viewOf("sky", "fresh"), 100, k) as string;
+    expect(stripTerminalSequences(line)).toBe(" Adder · tt_um_octocat_adder · sky130A · 1x1");
+    expect(line).not.toContain("TapeLoop");
+    // The title and top module in the text colour, the PDK and tiles dim, as before.
+    expect(line).toContain(k.fg("text", "Adder · tt_um_octocat_adder"));
+    expect(line).toContain(k.fg("dim", " · sky130A · 1x1"));
+    expect(compactHeader(undefined, 100, k)).toBeUndefined();
+  });
+
+  it("shortens the top module first when narrow, and never wraps", () => {
+    const k = dark();
+    const at = (w: number) =>
+      stripTerminalSequences(compactHeader(viewOf("sky", "fresh"), w, k) as string);
+    expect(at(50)).toBe(" Adder · tt_um_octocat_adder · sky130A · 1x1");
+    expect(at(40)).toBe(" Adder · tt_um_octocat_… · sky130A · 1x1");
+    expect(at(40)).toHaveLength(40);
+    expect(at(30)).toBe(" Adder · tt_u… · sky130A · 1x1");
+    for (const w of [100, 60, 50, 40, 30, 20, 12]) {
+      expect(visibleWidth(at(w)), `${w}`).toBeLessThanOrEqual(w);
+      expect(at(w)).not.toContain("\n");
+    }
   });
 });
 
@@ -662,6 +694,65 @@ describe("the pin planner", () => {
     expect(cursor.confirmDiscard).toBe(true);
     expect(pinInput(plan, cursor, "s")).toBe("save");
     expect(pinInput(plan, cursor, "\x1b")).toBe("close");
+  });
+
+  it("opens the pins information with i, or F1 while typing a label, in a panel of the same size", () => {
+    const dir = buildState("sky", "fresh", fresh());
+    const plan = readPinPlan(dir, sky);
+    const cursor: PinCursor = { group: 0, index: 0 };
+    const k = dark();
+    const shown = () => pinsPanel(plan, cursor, 80, 30, k).map((l) => stripTerminalSequences(l));
+    const planner = pinsPanel(plan, cursor, 80, 30, k);
+    expect(shown().join("\n")).toContain("i info · esc close");
+    pinInput(plan, cursor, "i");
+    const view = pinsPanel(plan, cursor, 80, 30, k);
+    expect(view).toHaveLength(planner.length);
+    for (const l of view) expect(visibleWidth(l)).toBe(80);
+    const viewText = shown().join("\n");
+    expect(viewText).toContain("Pins: what the names are for");
+    expect(viewText).not.toContain("this step");
+    expect(viewText).not.toContain("How much to enter");
+    expect(pinInput(plan, cursor, "\x1b")).toBeUndefined(); // closes the view, not the planner
+    expect(cursor.info).toBeUndefined();
+    // While typing a label, i is a letter and F1 opens the view; the label survives.
+    pinInput(plan, cursor, "\r");
+    for (const ch of "in") pinInput(plan, cursor, ch);
+    expect(cursor.editing).toBe("a0in");
+    expect(shown().join("\n")).toContain("F1 info");
+    pinInput(plan, cursor, "\x1bOP");
+    expect(cursor.info).toBeDefined();
+    pinInput(plan, cursor, "\x1bOP");
+    expect(cursor.info).toBeUndefined();
+    expect(cursor.editing).toBe("a0in");
+  });
+
+  it("says in its information view that names change here and save to info.yaml", async () => {
+    const out: string[] = [];
+    for (const [id, t] of [
+      ["sky", sky],
+      ["sky-analog", analog],
+    ] as const) {
+      const dir = buildState(id, "fresh", fresh());
+      const plan = readPinPlan(dir, t);
+      const cursor: PinCursor = { group: 0, index: 0 };
+      pinInput(plan, cursor, "i");
+      for (let i = 0; i < 60; i++) pinInput(plan, cursor, "\x1b[B");
+      const end = pinsPanel(plan, cursor, 80, 34, dark()).map((l) => stripTerminalSequences(l));
+      // The planner's panel is short, so check the whole text the view scrolls through.
+      const joined = (plan.info?.blocks ?? []).map((b) => b.text).join(" ");
+      expect(plan.info?.title).toBe("Pins: what the names are for");
+      expect(joined).toContain("Add or change names here at any time");
+      expect(joined).toContain("s saves the names to info.yaml");
+      expect(joined).not.toContain("One name is enough");
+      out.push(`=== ${id}, 80 columns, scrolled to the end`, ...end.map((l) => `|${l}|`));
+      cursor.info = { scroll: 0 };
+      for (let i = 0; i < 18; i++) pinInput(plan, cursor, "\x1b[B");
+      const middle = pinsPanel(plan, cursor, 80, 34, dark()).map((l) => stripTerminalSequences(l));
+      out.push(`=== ${id}, 80 columns, scrolled 18 lines`, ...middle.map((l) => `|${l}|`));
+    }
+    await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
+      join(import.meta.dirname, "__snapshots__/ui/pins-info.txt"),
+    );
   });
 
   it("saves through the project model, keeping info.yaml's comments", () => {

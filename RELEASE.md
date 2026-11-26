@@ -23,7 +23,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
 
    After the first publish you can switch to npm's trusted publishing for this workflow (npm package settings → Trusted publisher → GitHub Actions, workflow `release.yml`) and delete the token; check npm's documentation for its current requirements for private repositories.
 
-4. **The real-terminal check.** The UI has been seen only in terminal emulators driven by tests. Run `docs/terminal-checklist.md` in at least one of Terminal.app, iTerm2 or Ghostty, and record the result there.
+4. **The real-terminal check.** Done for Ghostty 1.4.0 on 2026-11-26 (every item confirmed by the owner). Before a release with UI changes, run `docs/terminal-checklist.md` again in at least one of Terminal.app, iTerm2 or Ghostty, and record the result there.
 
 ## Each release
 
@@ -43,7 +43,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
    TAPELOOP_INTEGRATION=all npm test
    ```
 
-   Note when the `github` test says its run logs have expired (after 2027-02-23; CLAUDE.md, Open questions).
+   Note when the `github` test says its run logs have expired (after 2027-02-24; CLAUDE.md, Open questions), or that the CI fixture repository is missing or has lost its runs: it names the repository and points at `packages/shared/test/fixtures/ci/fixture/README.md` to recreate it.
 
 3. **Check upstream.** `node packages/cli/dist/bin.js doctor --check-pins`, and read the open `upstream` issue if there is one. Decide whether anything must change before the release; never re-pin as part of a release.
 
@@ -79,7 +79,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
    gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    ```
 
-   Read the "Pack and verify the install" job's `npm publish --dry-run` output: name `tapeloop`, version 0.1.0, about 207 files.
+   Read the "Pack and verify the install" job's `npm publish --dry-run` output: name `tapeloop`, version 0.1.0, 223 files.
 
 8. **Publish.** This is the deliberate step. In the browser: Actions → Release → Run workflow, version `0.1.0`, uncheck "Dry run", type `0.1.0` in "To publish: type the version again". Or:
 
@@ -145,7 +145,7 @@ Reviewed 2026-11-25.
 
 **Must be done before publishing**
 
-- *Real terminals*: no person has confirmed the UI in Terminal.app, iTerm2 or Ghostty (`docs/terminal-checklist.md`). It is TapeLoop's main surface; check it in at least one (step 4 of the first release).
+- *Real terminals*: done in Ghostty 1.4.0 on 2026-11-26 (`docs/terminal-checklist.md`); Terminal.app and iTerm2 are not yet confirmed.
 
 **Should be documented (and now are)**
 
@@ -157,7 +157,7 @@ Reviewed 2026-11-25.
 
 **Can wait**
 
-- *CI runs expire on 2027-02-23*: refresh the e2e fixtures and the github integration test's run ids before then.
+- *CI runs expire on 2027-02-24*: start fresh runs in `tapeloop-ci-fixture` and record them before then (`fixtures/ci/fixture/README.md`); the weekly upstream report reminds from 30 days before.
 - *cocotb test selection*: move to `COCOTB_TEST_FILTER` once cocotb quotes it; the weekly upstream report now watches cocotb's releases and the templates' pins.
 - *Precheck locally*: building `tt_precheck` (a pinned image, a KLayout Python module, the precheck PDKs).
 - *Scratch `~/tapeloop-live/`* and the throwaway e2e repositories: delete when convenient (not the fallback repository the integration test reads).

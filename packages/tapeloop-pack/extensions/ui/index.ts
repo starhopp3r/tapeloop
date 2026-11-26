@@ -22,10 +22,20 @@ import {
   sumTotals,
 } from "../agents/usage.ts";
 import { projectModel } from "../core/project.ts";
+import {
+  CLOSE_COMMAND,
+  describeTool,
+  elapsed,
+  type LiveState,
+  OPEN_ALL_ARGUMENT,
+  OPEN_COMMAND,
+  registerActivityFold,
+} from "./activity.ts";
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
-import { type DashState, renderDashboard } from "./dashboard.ts";
+import { type DashState, dashboardNeed, dashboardPanel } from "./dashboard.ts";
+import { eraseDocument, isExiting, live, watchExit } from "./exit.ts";
 import { FLOW_CHANGED, FlowStore, type FlowView } from "./flow.ts";
 import { type PiFooterInfo, renderFooter } from "./footer.ts";
 import { ink } from "./ink.ts";
@@ -34,8 +44,9 @@ import {
   type PinCursor,
   pinEdits,
   pinInput,
+  pinsNeed,
+  pinsPanel,
   readPinPlan,
-  renderPins,
   saveMessage,
 } from "./pins.ts";
 import { registerQuestionTool } from "./question.ts";
@@ -117,8 +128,9 @@ export interface UiDeps {
 export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   const model = projectModel(pi.events);
   const store = new FlowStore(pi.events, (cwd) => model.status(cwd));
-  const caps = deps.caps ?? detectCaps();
   const settings = deps.settings ?? readUiSettings();
+  const detected = deps.caps ?? detectCaps();
+  const caps: UiCaps = { ...detected, corners: detected.corners ?? settings.corners };
   let workStarted = false;
   let pendingNoModels = false;
   /** No model is set up: the welcome card says how to log in. */
@@ -127,14 +139,29 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   let nextWalk = 0;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // The agent's activity, folded into one line per run (activity.ts); outside the chip tools'
+  // renderers, so opening a row shows theirs.
+  const activityLive: LiveState = { results: new Map(), running: false, progressing: new Set() };
+  let foldCtx: ExtensionContext | undefined;
+  const fold = registerActivityFold(pi, {
+    activity: () => settings.activity,
+    ctx: () => foldCtx,
+    live: activityLive,
+    clicks: () => currentTui?.mode !== "regular",
+    caps,
+  });
   registerToolRenderers(pi, caps);
-  registerQuestionTool(pi);
+  registerQuestionTool(pi, caps);
   registerSkillAliases(pi);
 
   const view = () => store.view;
 
+  /** The TUI the components were last given, for the exit (exit.ts). */
+  let currentTui: TUI | undefined;
+
   /** The header. In regular mode it freezes once work starts, since it may have scrolled away. */
   const header = (tui: TUI, theme: Theme) => {
+    currentTui = tui;
     let cache: { key: string; lines: string[] } | undefined;
     let frozen: { view: FlowView | undefined } | undefined;
     const offFlow = pi.events.on(FLOW_CHANGED, () => {
@@ -177,17 +204,21 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
 
   /** The compact header (once work starts) and the flow rail, above the editor. */
   const widget = (tui: TUI, theme: Theme) => {
+    currentTui = tui;
     let cache: { key: string; lines: string[] } | undefined;
     const offFlow = pi.events.on(FLOW_CHANGED, () => {
       cache = undefined;
       tui.requestRender();
     });
-    return {
+    // Live: nothing once the TUI is exiting (exit.ts).
+    return live({
       render(width: number): string[] {
         const key = `${width}|${workStarted}`;
         if (cache?.key !== key) {
           const k = ink(theme, caps);
-          const lines = workStarted ? [compactHeader(view(), width, k)] : [];
+          // The project's line once work starts; none outside a project.
+          const head = workStarted ? compactHeader(view(), width, k) : undefined;
+          const lines = head === undefined ? [] : [head];
           lines.push(...renderRail(view(), width, k));
           cache = { key, lines };
         }
@@ -199,10 +230,22 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       dispose() {
         offFlow();
       },
-    };
+    });
   };
 
+  let unwatchExit: (() => void) | undefined;
+  // After Pi stopped the TUI on a quit, before it prints how to resume (exit.ts).
+  pi.on("session_shutdown", async () => {
+    if (isExiting() && settings.exit === "clear") eraseDocument(currentTui);
+  });
   pi.on("session_start", async (_event, ctx) => {
+    foldCtx = ctx;
+    // A restart, a resume or another session: every group starts closed.
+    fold.reset();
+    activityLive.assistant = undefined;
+    activityLive.results.clear();
+    activityLive.progressing?.clear();
+    activityLive.running = false;
     workStarted = false;
     store.load(ctx.cwd);
     if (ctx.mode !== "tui") return;
@@ -210,6 +253,9 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     pendingNoModels = noModel;
     ctx.ui.setHeader(header);
     ctx.ui.setWidget(FLOW_WIDGET, widget);
+    // At exit, nothing live stays on screen (exit.ts).
+    unwatchExit?.();
+    unwatchExit = watchExit({ mode: settings.exit, tui: () => currentTui });
     ctx.ui.setFooter((tui, theme, footerData) => {
       let running = emptyTotals();
       const offFlow = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
@@ -243,7 +289,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           statuses: [...footerData.getExtensionStatuses().values()].filter(Boolean),
         };
       };
-      return {
+      return live({
         render(width: number): string[] {
           return renderFooter(view(), width, ink(theme, caps), info());
         },
@@ -253,7 +299,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           offBranch();
           offSub();
         },
-      };
+      });
     });
   });
 
@@ -263,16 +309,68 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   pi.on("agent_start", async () => {
+    activityLive.running = true;
     if (workStarted) return;
     workStarted = true;
     store.republish();
   });
 
+  pi.on("agent_end", async () => {
+    activityLive.running = false;
+    // A tool that failed last, when the run stopped, is shown rather than folded.
+    fold.refresh();
+  });
+
+  pi.on("session_tree", async () => {
+    fold.refresh();
+  });
+
+  // What is streaming now, which the session stores only when each message ends (activity.ts).
+  pi.on("message_start", async (event) => {
+    if (event.message.role === "assistant")
+      activityLive.assistant = event.message as LiveState["assistant"];
+  });
+  pi.on("message_update", async (event) => {
+    if (event.message.role === "assistant")
+      activityLive.assistant = event.message as LiveState["assistant"];
+  });
+  pi.on("message_end", async (event) => {
+    if (event.message.role === "assistant") activityLive.assistant = undefined;
+  });
+
+  // The working indicator's line says what is running now: every tool when activity is folded
+  // (with its elapsed time), the chip tools as before when it is not.
+  const running = new Map<string, { desc: string; startedAt: number }>();
+  let ticker: ReturnType<typeof setInterval> | undefined;
+  const folded = () => settings.activity === "summary";
+  const showRunning = (ctx: ExtensionContext) => {
+    if (ctx.mode !== "tui") return;
+    const now = [...running.values()].at(-1);
+    if (!now) {
+      ctx.ui.setWorkingMessage();
+      return;
+    }
+    const took = Date.now() - now.startedAt;
+    ctx.ui.setWorkingMessage(
+      folded() && took >= 1000 ? `${now.desc} · ${elapsed(took)}` : now.desc,
+    );
+  };
+
   pi.on("tool_execution_start", async (event, ctx) => {
-    if (!isTapeloopTool(event.toolName)) return;
+    const chip = isTapeloopTool(event.toolName);
+    if (!chip && !folded()) return;
+    running.set(event.toolCallId, {
+      desc: chip ? `${event.toolName} starting` : describeTool(event.toolName, event.args),
+      startedAt: Date.now(),
+    });
+    if (folded() && !ticker && ctx.mode === "tui") {
+      ticker = setInterval(() => showRunning(ctx), 1000);
+      ticker.unref?.();
+    }
+    showRunning(ctx);
+    if (!chip) return;
     store.setRunning({ tool: event.toolName, startedAt: Date.now() });
     if (ctx.mode === "tui") {
-      ctx.ui.setWorkingMessage(`${event.toolName} starting`);
       ctx.ui.setWorkingIndicator({
         frames: (caps.glyphs === "ascii" ? ["-", "\\", "|", "/"] : ["▖", "▘", "▝", "▗"]).map((f) =>
           ctx.ui.theme.fg("warning", f),
@@ -288,6 +386,11 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     )?.details;
     const tool = details?.tool?.startsWith("tt_") ? details.tool : event.toolName;
     if (!isTapeloopTool(tool)) return;
+    // Streams a chip tool's progress: its row stays on screen until it finishes (activity.ts).
+    if (!activityLive.progressing?.has(event.toolCallId)) {
+      activityLive.progressing ??= new Set();
+      activityLive.progressing.add(event.toolCallId);
+    }
     const before = store.running;
     store.setRunning({
       tool,
@@ -298,18 +401,37 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     if (ctx.mode === "tui" && details?.progress) {
       const p = parseProgress(details.progress);
       const step = p?.step ? `step ${p.step}${p.total ? ` of ${p.total}` : ""} · ` : "";
-      ctx.ui.setWorkingMessage(`${tool} · ${step}${p?.what ?? ""}`);
+      const entry = running.get(event.toolCallId);
+      const desc = `${tool} · ${step}${p?.what ?? ""}`;
+      if (entry) entry.desc = desc;
+      else running.set(event.toolCallId, { desc, startedAt: Date.now() });
+      showRunning(ctx);
     }
   });
 
   pi.on("tool_execution_end", async (event, ctx) => {
+    const r = event.result as
+      | { content?: { type: string; text?: string }[]; details?: unknown }
+      | undefined;
+    activityLive.results.set(event.toolCallId, {
+      isError: event.isError,
+      text: (r?.content ?? [])
+        .filter((c) => c.type === "text")
+        .map((c) => c.text ?? "")
+        .join("\n"),
+      details: r?.details,
+      durationMs: (event as { durationMs?: number }).durationMs,
+    });
+    running.delete(event.toolCallId);
+    if (running.size === 0 && ticker) {
+      clearInterval(ticker);
+      ticker = undefined;
+    }
     if (isTapeloopTool(event.toolName) || store.running) {
       store.setRunning(undefined);
-      if (ctx.mode === "tui") {
-        ctx.ui.setWorkingMessage();
-        ctx.ui.setWorkingIndicator();
-      }
+      if (ctx.mode === "tui") ctx.ui.setWorkingIndicator();
     }
+    showRunning(ctx);
     // A tool may have changed project files: re-read status soon, announcing only real changes.
     if (refreshTimer) clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => model.refresh(ctx.cwd), 250);
@@ -328,15 +450,17 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       else await toStderr(text);
       return;
     }
+    const state: DashState = { selected: 0, detail: false, scroll: 0 };
+    // Wide enough for the content plus the panel's padding, when the terminal is (panel.ts).
+    const minWidth = dashboardNeed(view(), state, ink(ctx.ui.theme, caps)) + 4;
     await ctx.ui.custom<void>(
       (tui, theme, keys, done) => {
-        const state: DashState = { selected: 0, detail: false, scroll: 0 };
         const off = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
         let last: { bodyLength: number } = { bodyLength: 0 };
         const rows = () => Math.max(8, Math.floor((tui.terminal.rows ?? 30) * 0.9));
-        return {
+        return live({
           render(width: number): string[] {
-            const frame = renderDashboard(view(), width, rows(), state, ink(theme, caps));
+            const frame = dashboardPanel(view(), width, rows(), state, ink(theme, caps));
             last = frame;
             return frame.lines;
           },
@@ -365,9 +489,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           },
           invalidate() {},
           dispose: off,
-        };
+        });
       },
-      { overlay: true, overlayOptions: { anchor: "center", width: "94%", maxHeight: "92%" } },
+      {
+        overlay: true,
+        overlayOptions: { anchor: "center", width: "94%", minWidth, maxHeight: "92%" },
+      },
     );
   };
 
@@ -382,6 +509,38 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       handler: async (ctx) => openDashboard(ctx),
     });
   }
+
+  // Every folded group at once, for terminals that pass no clicks (ADR 0006, Amendments, 2026-11-26).
+  const activityCommand = async (
+    ctx: ExtensionCommandContext,
+    action: "open" | "close",
+    args = "",
+  ) => {
+    if (!ctx.hasUI || ctx.mode !== "tui") return;
+    if (settings.activity === "full") {
+      ctx.ui.notify('ui.activity is "full": every block is already drawn.', "info");
+      return;
+    }
+    const items = args.trim() === OPEN_ALL_ARGUMENT;
+    const n = action === "open" ? fold.openAll(items) : fold.closeAll();
+    const groups = `${n} activity group${n === 1 ? "" : "s"}`;
+    ctx.ui.notify(
+      n === 0
+        ? `No activity to ${action}.`
+        : action === "open"
+          ? `Opened ${groups}${items ? " and every item in them" : ""}.`
+          : `Closed ${groups}.`,
+      "info",
+    );
+  };
+  pi.registerCommand(OPEN_COMMAND, {
+    description: `Open every group of the agent's activity to its items; "/${OPEN_COMMAND} ${OPEN_ALL_ARGUMENT}" opens every item's output too`,
+    handler: async (args, ctx) => activityCommand(ctx, "open", args),
+  });
+  pi.registerCommand(CLOSE_COMMAND, {
+    description: "Close every group and item of the agent's activity",
+    handler: async (_args, ctx) => activityCommand(ctx, "close"),
+  });
 
   pi.registerCommand("pins", {
     description: "Plan the project's pins: label them in a table that writes back to info.yaml",
@@ -411,13 +570,14 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       const said = await ctx.ui.custom<string | undefined>(
         (tui, theme, _keys, done) => {
           const cursor: PinCursor = { group: 0, index: 0 };
-          return {
+          return live({
             render(width: number): string[] {
-              return renderPins(
+              const rows = tui.terminal.rows ?? 30;
+              return pinsPanel(
                 plan,
                 cursor,
                 width,
-                Math.max(10, (tui.terminal.rows ?? 30) - 4),
+                Math.max(10, Math.min(rows - 4, Math.floor(rows * 0.9))),
                 ink(theme, caps),
               );
             },
@@ -436,9 +596,17 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
               tui.requestRender();
             },
             invalidate() {},
-          };
+          });
         },
-        { overlay: true, overlayOptions: { anchor: "center", width: "90%", maxHeight: "90%" } },
+        {
+          overlay: true,
+          overlayOptions: {
+            anchor: "center",
+            width: "90%",
+            minWidth: pinsNeed(plan) + 4,
+            maxHeight: "90%",
+          },
+        },
       );
       if (said) ctx.ui.notify(said, "info");
       return;

@@ -1,19 +1,26 @@
 // The pin planner (/pins): the project's pins as an editable table, written back to info.yaml
 // through the project model's comment-preserving edits (ProjectModel.editInfo). Which pins exist is
 // registry data (the template's `pinout`); analog pins count up to the project's analog_pins.
+// i (or F1, also while typing a label) opens the pins information view in the planner's panel
+// (info-view.ts): the same facts as the new-project form's Pins step, with the sentences about the
+// place itself written for /pins (data/pin-help.json, place "pins").
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { matchesKey } from "@earendil-works/pi-tui";
+import { Key, matchesKey } from "@earendil-works/pi-tui";
 import {
   formatInfoProblem,
+  type InfoDoc,
   MAX_ANALOG_PINS,
   parseInfoYaml,
+  pinHelp,
   pinNames,
   pinProblems,
   type Template,
 } from "@tapeloop/shared";
-import { card, clip, fit } from "./box.ts";
+import { boxNeed, card, clip, fit } from "./box.ts";
+import { type InfoState, infoInput, infoView } from "./info-view.ts";
 import { finish, type Ink } from "./ink.ts";
+import { panel } from "./panel.ts";
 
 export const GROUP_NAMES: Record<string, string> = {
   ui: "Inputs",
@@ -45,6 +52,8 @@ export interface PinPlan {
   labels: Record<string, string>;
   /** The connected pin counts, for validation. */
   connected: Record<string, number>;
+  /** The information view: what the pins are, for this template (data/pin-help.json). */
+  info?: InfoDoc;
 }
 
 export function readPinPlan(root: string, template: Template): PinPlan {
@@ -54,7 +63,7 @@ export function readPinPlan(root: string, template: Template): PinPlan {
   const original: Record<string, string> = {};
   for (const g of groups) for (const p of g.pins) original[p] = String(pinout[p] ?? "");
   const connected = Object.fromEntries(groups.map((g) => [g.id, g.pins.length]));
-  return { groups, original, labels: { ...original }, connected };
+  return { groups, original, labels: { ...original }, connected, info: pinHelp(template, "pins") };
 }
 
 /** The changed labels, ready for editInfo. */
@@ -76,9 +85,57 @@ export interface PinCursor {
   editing?: string;
   message?: { text: string; level: "info" | "warning" | "error" };
   confirmDiscard?: boolean;
+  /** The information view, while open. */
+  info?: InfoState;
 }
 
 const COL_W = 24;
+const PINS_TITLE = "Pin planner · info.yaml";
+const PINS_KEYS = "arrows move · enter edit · del clear · s save · i info · esc close";
+
+/**
+ * The content width the planner needs to show its title, key hint and every pin in one column
+ * without cutting. Wider, the groups sit side by side.
+ */
+export function pinsNeed(plan: PinPlan): number {
+  const rows = [
+    PINS_KEYS,
+    ...plan.groups.map((g) => `${g.name} ${g.id}`),
+    ...plan.groups.flatMap((g) => g.pins.map((p) => ` ${p.padEnd(7)}${plan.labels[p] || "·"}`)),
+  ];
+  return boxNeed(PINS_TITLE, "", rows);
+}
+
+/** The planner in its panel: `width` columns, at most `height` rows, padding included. */
+export function pinsPanel(
+  plan: PinPlan,
+  cursor: PinCursor,
+  width: number,
+  height: number,
+  ink: Ink,
+): string[] {
+  const opts = { width, need: pinsNeed(plan), maxRows: height, fill: ink.fill };
+  const planner = panel(opts, (inner) => renderPins(plan, cursor, inner, height - 2, ink));
+  if (!cursor.info || !plan.info) return planner;
+  // The view in the planner's place, in exactly as many rows: the panel keeps its size.
+  const doc = plan.info;
+  const state = cursor.info;
+  return panel({ ...opts, maxRows: planner.length }, (inner) =>
+    finish(infoView(doc, state, inner, planner.length - 2, ink), ink),
+  );
+}
+
+/** pinInput's keys as the information view reads them. */
+const VIEW_KEYS = {
+  matches: (data: string, action: string) =>
+    action === "tui.select.cancel"
+      ? matchesKey(data, "escape")
+      : action === "tui.select.up"
+        ? matchesKey(data, "up")
+        : action === "tui.select.down"
+          ? matchesKey(data, "down")
+          : false,
+};
 
 /** The planner card. Columns side by side when they fit, else one column around the cursor. */
 export function renderPins(
@@ -145,14 +202,14 @@ export function renderPins(
   }
   const keys =
     cursor.editing !== undefined
-      ? "enter keep · esc undo"
+      ? "enter keep · esc undo · F1 info"
       : cursor.confirmDiscard
         ? "s save · esc discard and close"
-        : "arrows move · enter edit · del clear · s save · esc close";
+        : PINS_KEYS;
   body.push(ink.fg("dim", keys));
   const room = Math.max(4, height - 2);
   const shown = body.length > room ? body.slice(0, room) : body;
-  return finish(card(ink, w, "Pin planner · info.yaml", "", shown), ink);
+  return finish(card(ink, w, PINS_TITLE, "", shown), ink);
 }
 
 /** Handles a key; returns "save", "close" or nothing. */
@@ -164,6 +221,15 @@ export function pinInput(
   const group = plan.groups[cursor.group];
   if (!group) return "close";
   const pin = group.pins[cursor.index] as string;
+  if (cursor.info) {
+    if (infoInput(cursor.info, data, VIEW_KEYS) === "close") delete cursor.info;
+    return undefined;
+  }
+  // F1 opens the information view at any time; i only when not typing a label, where it is a letter.
+  if (plan.info && (matchesKey(data, Key.f1) || (data === "i" && cursor.editing === undefined))) {
+    cursor.info = { scroll: 0 };
+    return undefined;
+  }
   if (cursor.editing !== undefined) {
     if (matchesKey(data, "escape")) {
       delete cursor.editing;

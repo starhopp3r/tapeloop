@@ -7,7 +7,7 @@
 //
 //   package.json            generated: name, version, bin, the exact Pi pin, bundleDependencies
 //   README.md LICENSE NOTICE CHANGELOG.md
-//   data/                   versions.json and templates.json (packages/shared finds them by walking up)
+//   data/                   versions.json, templates.json and pin-help.json (packages/shared finds them by walking up)
 //   dist/                   the launcher's compiled JavaScript (no maps, no declarations)
 //   node_modules/@tapeloop/shared   compiled JavaScript, bundled
 //   node_modules/@tapeloop/pack     the Pi package (extensions, skills, agents, prompts, themes), bundled
@@ -166,7 +166,7 @@ export function stage(out: string): { dir: string; version: string } {
   });
 
   // Pins and registry, found by packages/shared's dataDir() walking up from its dist/.
-  for (const name of ["versions.json", "templates.json"])
+  for (const name of ["versions.json", "templates.json", "pin-help.json"])
     copy(join(ROOT, "data", name), join(out, "data", name));
   for (const name of ["README.md", "LICENSE", "NOTICE", "CHANGELOG.md"])
     copy(join(ROOT, name), join(out, name));

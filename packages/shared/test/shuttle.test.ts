@@ -1,5 +1,5 @@
 // The shuttle status read from https://tinytapeout.com/chips/: the three tables, what counts as
-// open on a given day, and the sentences tt_status, the chooser and the skills show.
+// open on a given day, and the sentences tt_status, the template cards and the skills show.
 import { describe, expect, it } from "vitest";
 import {
   describeShuttle,

@@ -953,7 +953,7 @@ async function runTests(
   );
   if (res.cancelled && container) {
     // docker run forwards SIGTERM; this removes a container whose client was killed first.
-    await defaultRunner("docker", ["rm", "-f", container], { timeoutMs: 30_000 });
+    await defaultRunner("docker", ["rm", "-f", container], { cwd: ctx.root, timeoutMs: 30_000 });
   }
   const main = steps.at(-1);
   const problems: CitedMessage[] = [];
@@ -1269,6 +1269,7 @@ export async function stopProjectContainers(
   run: Runner,
 ): Promise<string[]> {
   const ps = await run("docker", ["ps", "-q", "--filter", `ancestor=${image}`], {
+    cwd: root,
     timeoutMs: 20_000,
   });
   const stopped: string[] = [];
@@ -1277,11 +1278,12 @@ export async function stopProjectContainers(
     .map((s) => s.trim())
     .filter(Boolean)) {
     const wd = await run("docker", ["inspect", "-f", "{{.Config.WorkingDir}}", id], {
+      cwd: root,
       timeoutMs: 20_000,
     });
     const dir = wd.stdout.trim();
     if (dir === root || dir.startsWith(`${root}/`)) {
-      await run("docker", ["stop", id], { timeoutMs: 60_000 });
+      await run("docker", ["stop", id], { cwd: root, timeoutMs: 60_000 });
       stopped.push(id);
     }
   }

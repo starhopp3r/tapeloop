@@ -1,0 +1,89 @@
+content needs 49 columns
+
+width 59, side padding 2
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+░░Choose a Tiny Tapeout template                         ░░
+░░                                                       ░░
+░░╭─ 1  IHP, digital Verilog ─╮                          ░░
+░░│ a card                   │                           ░░
+░░╰──────────────────────────╯                           ░░
+░░芯片 a wide-character row                              ░░
+░░bold then a reset, its own background, then plain      ░░
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+
+width 53, side padding 2
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+░░Choose a Tiny Tapeout template                   ░░
+░░                                                 ░░
+░░╭─ 1  IHP, digital Verilog ─╮                    ░░
+░░│ a card                   │                     ░░
+░░╰──────────────────────────╯                     ░░
+░░芯片 a wide-character row                        ░░
+░░bold then a reset, its own background, then plain░░
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+
+width 52, side padding 1
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+░Choose a Tiny Tapeout template                    ░
+░                                                  ░
+░╭─ 1  IHP, digital Verilog ─╮                     ░
+░│ a card                   │                      ░
+░╰──────────────────────────╯                      ░
+░芯片 a wide-character row                         ░
+░bold then a reset, its own background, then plain ░
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+
+width 51, side padding 1
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+░Choose a Tiny Tapeout template                   ░
+░                                                 ░
+░╭─ 1  IHP, digital Verilog ─╮                    ░
+░│ a card                   │                     ░
+░╰──────────────────────────╯                     ░
+░芯片 a wide-character row                        ░
+░bold then a reset, its own background, then plain░
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+
+width 49, side padding 1
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+░Choose a Tiny Tapeout template                 ░
+░                                               ░
+░╭─ 1  IHP, digital Verilog ─╮                  ░
+░│ a card                   │                   ░
+░╰──────────────────────────╯                   ░
+░芯片 a wide-character row                      ░
+░bold then a reset, its own background, then pl…░
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+
+width 24, side padding 1
+░░░░░░░░░░░░░░░░░░░░░░░░
+░Choose a Tiny Tapeout…░
+░                      ░
+░╭─ 1  IHP, digital Ve…░
+░│ a card             …░
+░╰────────────────────…░
+░芯片 a wide-character…░
+░bold then a reset, it…░
+░░░░░░░░░░░░░░░░░░░░░░░░
+
+width 12, side padding 1
+░░░░░░░░░░░░
+░Choose a …░
+░          ░
+░╭─ 1  IHP…░
+░│ a card …░
+░╰────────…░
+░芯片 a wi…░
+░bold then…░
+░░░░░░░░░░░░
+
+width 3, side padding 1
+░░░
+░…░
+░ ░
+░…░
+░…░
+░…░
+░…░
+░…░
+░░░

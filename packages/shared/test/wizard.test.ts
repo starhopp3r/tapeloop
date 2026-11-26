@@ -90,6 +90,44 @@ describe("runWizard", () => {
     expect(s.asked[4]).toContain("1x1 (template default)");
   });
 
+  it("suggests a top module with the GitHub username found so far, saying where it came from", async () => {
+    const answers = (top: string) =>
+      scripted([
+        { template: "sky" },
+        { input: "Smol GPU" },
+        { input: "Octo Cat" },
+        { input: "A GPU" },
+        { select: "1x1" },
+        { input: top },
+        { input: "ui[0]=a" },
+        { input: join(tmp.path, "gpu-a") },
+        { select: LOCAL_CHOICE },
+        { confirm: true },
+      ]);
+    const found = answers("");
+    const user = { login: "Star-Hopp3r", source: "git-config" as const };
+    const req = await runWizard(found.ui, templates, none, tmp.path, undefined, {
+      githubUser: () => user,
+    });
+    expect(req?.fields.topModule).toBe("tt_um_star_hopp3r_smol_gpu");
+    expect(found.asked[5]).toBe(
+      "input: Top module name. Built from your GitHub username (git config) and the project title.",
+    );
+    // None found (yet): the title alone, and how to make it unique.
+    const missing = answers("");
+    const plain = await runWizard(missing.ui, templates, none, tmp.path, undefined, {
+      githubUser: () => undefined,
+    });
+    expect(plain?.fields.topModule).toBe("tt_um_smol_gpu");
+    expect(missing.asked[5]).toContain("adding your GitHub username keeps the name unique");
+    // What the user types is taken as typed.
+    const typed = answers("tt_um_mine");
+    const own = await runWizard(typed.ui, templates, none, tmp.path, undefined, {
+      githubUser: () => user,
+    });
+    expect(own?.fields.topModule).toBe("tt_um_mine");
+  });
+
   it("offers only the chosen template's tile sizes", async () => {
     const s = scripted([
       { template: "sky-analog" },

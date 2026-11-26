@@ -205,7 +205,7 @@ Plan which pins a design uses: the ui inputs, uo outputs, uio bidirectional pins
 
 - Started by: the model, or the user with `/skill:pin-planning`
 - Origin: written for TapeLoop
-- Source: `packages/tapeloop-pack/skills/pin-planning/SKILL.md` (with `PINOUTS.md`)
+- Source: `packages/tapeloop-pack/skills/pin-planning/SKILL.md` (with `PINOUTS.md`, `PINS.md`)
 
 ## pr
 

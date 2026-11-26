@@ -1,5 +1,5 @@
 // Compact rows for every tt_ tool, local and CI: one line while collapsed ("▸ tt_test  12 passed ·
-// 0 failed · 4.1 s"), the summary table when expanded (Pi's expand key), and for long runs a
+// 0 failed · 4.1 s"), the summary table when expanded (Pi's expand key, or in an open activity group), and for long runs a
 // progress line under the header while they stream.
 //
 // The row is drawn by the result slot. Pi draws the call slot first, so until the first partial
@@ -11,7 +11,14 @@ import type {
   Theme,
   ToolRenderers,
 } from "@earendil-works/pi-coding-agent";
-import { Container, Text, visibleWidth } from "@earendil-works/pi-tui";
+import {
+  type Component,
+  Container,
+  stripTerminalSequences,
+  truncateToWidth,
+  visibleWidth,
+  wrapTextWithAnsi,
+} from "@earendil-works/pi-tui";
 import type {
   DocsSummary,
   DrcSummary,
@@ -119,6 +126,11 @@ function testLine(s: TestSummary, ink: Ink): string {
 }
 
 /** The one-line outcome after the tool's name. */
+/** "1 error", "2 errors". */
+function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
 export function outcomeText(name: string, details: ChipDetails & CiDetails, ink: Ink): string {
   const s = details.summary as Record<string, unknown> | undefined;
   const g = ink.caps.glyphs === "ascii";
@@ -173,21 +185,21 @@ export function outcomeText(name: string, details: ChipDetails & CiDetails, ink:
   if (name === "tt_lint") {
     const l = s as unknown as LintSummary;
     return (
-      ink.fg(l.errors > 0 ? "error" : "text", `${l.errors} errors`) +
-      ink.fg("dim", ` · ${l.warnings} warnings`)
+      ink.fg(l.errors > 0 ? "error" : "text", count(l.errors, "error")) +
+      ink.fg("dim", ` · ${count(l.warnings, "warning")}`)
     );
   }
   if (name === "tt_docs_check") {
     const d = s as unknown as DocsSummary;
     return d.passed
       ? ink.fg("success", "docs check passed")
-      : ink.fg("error", `${d.errors.length} problems`);
+      : ink.fg("error", count(d.errors.length, "problem"));
   }
   if (name === "tt_analog_drc") {
     const d = s as unknown as DrcSummary;
     return ink.fg(
       d.passed ? "text" : "error",
-      d.count === undefined ? "no DRC count" : `${d.count} DRC errors`,
+      d.count === undefined ? "no DRC count" : count(d.count, "DRC error"),
     );
   }
   if (name === "tt_analog_lvs") {
@@ -328,6 +340,147 @@ export function summaryTable(name: string, details: ChipDetails & CiDetails, ink
   return out;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Wrapping: a line too wide for the terminal continues under its own indent, broken between fields
+// before it is broken inside one.
+
+/** Where a line may break between fields: after " · ", ", ", "; " or a gap of two or more spaces. */
+const FIELD_BREAK = / · |, |; | {2,}/g;
+/** An escape sequence at the start of a string: CSI (colours) or OSC (links), as Ink writes them. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching escape sequences is the point.
+const ESCAPE = /^(?:\x1b\[[0-9;:?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\))/;
+
+/**
+ * Inserts a newline before each plain-text position in `cuts` and drops the spaces that end a line
+ * there, keeping escape sequences whole.
+ */
+function cutAt(line: string, plain: string, cuts: readonly number[]): string {
+  const drop = new Set<number>();
+  for (const c of cuts) for (let k = c - 1; k >= 0 && plain[k] === " "; k--) drop.add(k);
+  let out = "";
+  let at = 0;
+  let next = 0;
+  for (let i = 0; i < line.length; ) {
+    const esc = ESCAPE.exec(line.slice(i, i + 256));
+    if (esc) {
+      out += esc[0];
+      i += esc[0].length;
+      continue;
+    }
+    if (next < cuts.length && at === cuts[next]) {
+      out += "\n";
+      next++;
+    }
+    if (!drop.has(at)) out += line[i];
+    i++;
+    at++;
+  }
+  return out;
+}
+
+/** Drops the first `n` visible characters of a line (its leading spaces), keeping its escapes. */
+function dropLead(line: string, n: number): string {
+  let out = "";
+  let dropped = 0;
+  for (let i = 0; i < line.length; ) {
+    const esc = ESCAPE.exec(line.slice(i, i + 256));
+    if (esc) {
+      out += esc[0];
+      i += esc[0].length;
+    } else if (dropped < n) {
+      dropped++;
+      i++;
+    } else {
+      out += line.slice(i);
+      break;
+    }
+  }
+  return out;
+}
+
+/**
+ * Where each line of `text` ends, for lines of at most `room` columns. A line ends between fields
+ * when the field after the break then fits whole on the next line; otherwise (the next field is
+ * split whichever way) it is filled to the last word that fits; a word wider than a line (a long
+ * path) is cut where the line is full.
+ */
+function lineBreaks(text: string, room: number): number[] {
+  const fields = [...text.matchAll(FIELD_BREAK)]
+    .map((m) => (m.index ?? 0) + m[0].length)
+    .filter((b) => b > 0 && b < text.length);
+  const width = (from: number, to: number) => visibleWidth(text.slice(from, to).trimEnd());
+  const cuts: number[] = [];
+  let pos = 0;
+  while (width(pos, text.length) > room) {
+    // The furthest end that fits.
+    let limit = pos + 1;
+    while (limit < text.length && width(pos, limit + 1) <= room) limit++;
+    const field = fields.filter((b) => b > pos && b <= limit && width(pos, b) <= room).at(-1);
+    let cut: number | undefined;
+    if (field !== undefined) {
+      const after = fields.find((b) => b > field) ?? text.length;
+      if (width(field, after) <= room) cut = field;
+    }
+    if (cut === undefined) {
+      for (let i = limit; i > pos; i--) {
+        if (text[i - 1] === " " && text[i] !== " ") {
+          cut = i;
+          break;
+        }
+      }
+    }
+    // A text that ends in spaces past the limit fits once they are dropped.
+    if (cut === undefined && text.slice(limit).trim() === "") break;
+    cut ??= limit;
+    cuts.push(cut);
+    pos = cut;
+  }
+  return cuts;
+}
+
+/**
+ * One line of a chip row, fitted to `width`: when too wide, it is wrapped so every continuation
+ * line keeps the line's own indent, breaking between fields (FIELD_BREAK) where that keeps the next
+ * field whole, then between words, and inside a word (a long path) only when nothing else fits.
+ * Never wider than `width`; colours carry over to the continuation lines.
+ */
+export function wrapIndented(line: string, width: number): string[] {
+  if (width <= 0) return [""];
+  if (visibleWidth(line) <= width) return [line];
+  const plain = stripTerminalSequences(line);
+  const lead = plain.length - plain.replace(/^ +/, "").length;
+  // A very deep indent in a very narrow terminal gives way, so some text still fits.
+  const indent = Math.min(lead, Math.max(0, width - 12));
+  const room = width - indent;
+  const text = plain.slice(lead);
+  const pad = " ".repeat(indent);
+  // Every piece fits; wrapping at `room` only carries the colours over to the next line.
+  return wrapTextWithAnsi(cutAt(dropLead(line, lead), text, lineBreaks(text, room)), room).map(
+    (l) => {
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: matching escape sequences is the point.
+      const out = `${pad}${l.replace(/ +((?:\x1b\[[0-9;:]*m)*)$/, "$1")}`;
+      return visibleWidth(out) > width ? truncateToWidth(out, width, "") : out;
+    },
+  );
+}
+
+/** A chip row's lines, each wrapped under its own indent at the width it is drawn at. */
+export class IndentedLines implements Component {
+  private readonly lines: readonly string[];
+  private cache: { width: number; out: string[] } | undefined;
+  constructor(lines: readonly string[]) {
+    this.lines = lines;
+  }
+  render(width: number): string[] {
+    if (this.cache?.width !== width)
+      this.cache = { width, out: this.lines.flatMap((l) => wrapIndented(l, width)) };
+    return this.cache.out;
+  }
+  invalidate(): void {
+    this.cache = undefined;
+  }
+}
+
 const RUNNING_TOOLS = new Set(["tt_harden", "tt_lint", "tt_test", "tt_gl_test", "tt_ci_watch"]);
 
 function nameOf(toolName: string, details: { tool?: string } | undefined): string {
@@ -354,11 +507,9 @@ export function chipRenderers(toolName: string, caps: UiCaps): ToolRenderers {
             ? a.testbench
             : "";
       const pad = " ".repeat(context.outputPad);
-      return new Text(
+      return new IndentedLines([
         `${pad}${header(theme, true, toolName)}${arg ? k.fg("dim", `  ${arg}`) : ""}${k.fg("dim", "  starting")}`,
-        0,
-        0,
-      );
+      ]);
     },
     renderResult(result: AgentToolResult<unknown>, options, theme: Theme, context: RenderContext) {
       const k = makeInk(theme, caps);
@@ -419,7 +570,7 @@ export function chipRenderers(toolName: string, caps: UiCaps): ToolRenderers {
           lines.push(...first.filter(Boolean).map((l) => `    ${k.fg("dim", l)}`));
         }
       }
-      return new Text(lines.map((l) => `${pad}${l}`).join("\n"), 0, 0);
+      return new IndentedLines(lines.map((l) => `${pad}${l}`));
     },
   };
 }

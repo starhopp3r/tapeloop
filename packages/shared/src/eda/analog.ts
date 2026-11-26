@@ -509,9 +509,10 @@ async function toolStep(
       { cwd: opts.cwd, ...(opts.onLine ? { onLine: opts.onLine } : {}) },
     );
     if (res.cancelled)
-      await defaultRunner("docker", ["rm", "-f", container], { timeoutMs: 30_000 }).catch(
-        () => undefined,
-      );
+      await defaultRunner("docker", ["rm", "-f", container], {
+        cwd: ctx.root,
+        timeoutMs: 30_000,
+      }).catch(() => undefined);
     return res;
   }
   return step(ctx, steps, name, label, argv, {

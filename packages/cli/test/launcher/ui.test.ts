@@ -157,7 +157,9 @@ describe("TapeLoop's UI in a real terminal", () => {
     expect(text).toMatch(/▾ tt_harden {2}running · 00:\d\d/);
     expect(text).toContain("step 35/74  detailed routing");
     expect(text).toMatch(/━+┄+ {2}47%/);
-    expect(text).toContain("TapeLoop  Adder · tt_um_octocat_adder · sky130A · 1x1");
+    // The compact header starts with the project's title (ADR 0006, Amendments, 2026-11-24).
+    expect(text).toContain(" Adder · tt_um_octocat_adder · sky130A · 1x1");
+    expect(text).not.toContain("TapeLoop  Adder");
   });
 
   it("opens the dashboard with /dash", async () => {

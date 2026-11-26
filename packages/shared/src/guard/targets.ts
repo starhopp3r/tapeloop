@@ -11,6 +11,7 @@ import { existsSync, realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { globRegex } from "../project/glob.js";
+import { absolutePath } from "../project/location.js";
 import type { GuardAction, ProtectedRule, TemplateEntry } from "../templates.js";
 import type { Word } from "./shell.js";
 
@@ -137,7 +138,7 @@ export function placeOf(
   location = false,
 ): Place {
   if (DEVICES.test(path)) return { kind: "device" };
-  const abs = resolveReal(resolve(path));
+  const abs = resolveReal(absolutePath(path));
   const root = real(ctx.projectRoot);
   // Deleting the project, or a directory that holds it or TapeLoop's tools, is never "inside".
   if (op === "delete" && !location) {

@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { formatLoaded, loadedResources } from "./loaded.ts";
 import { registerNewProject } from "./new-project.ts";
+import { registerOpenProject } from "./open-project.ts";
 import { projectModel } from "./project.ts";
 import { registerTtStatus } from "./tt-status.ts";
 
@@ -21,6 +23,7 @@ export default function core(pi: ExtensionAPI) {
   const version = readPackVersion();
   const model = projectModel(pi.events);
   registerNewProject(pi);
+  registerOpenProject(pi);
   registerTtStatus(pi, model);
 
   // Announce the project's state when a session starts, and again after each agent run, whose
@@ -30,11 +33,21 @@ export default function core(pi: ExtensionAPI) {
   });
 
   pi.registerCommand("tapeloop", {
-    description: "Show the loaded TapeLoop pack version",
-    handler: async (_args, ctx) => {
-      const message = `TapeLoop pack ${version}`;
+    description:
+      "Show the TapeLoop pack version, its loaded extensions and skill count (skills: list the skills)",
+    getArgumentCompletions: (prefix) =>
+      "skills".startsWith(prefix.trim())
+        ? [{ value: "skills", label: "skills", description: "List the loaded skills" }]
+        : null,
+    handler: async (args, ctx) => {
+      const arg = args.trim();
+      const loaded = loadedResources(pi.getCommands(), pi.getAllTools(), PACK_ROOT);
+      const message =
+        arg === "" || arg === "skills"
+          ? formatLoaded(version, loaded, arg === "skills")
+          : `Usage: /tapeloop [skills] (unknown argument "${arg}")`;
       if (ctx.hasUI) {
-        ctx.ui.notify(message, "info");
+        ctx.ui.notify(message, arg === "" || arg === "skills" ? "info" : "warning");
         return;
       }
       // Print and JSON modes: Pi keeps stdout for its own output and sends extension writes to

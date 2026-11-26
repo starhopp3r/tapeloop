@@ -9,10 +9,63 @@ export const CI_FIX = fileURLToPath(new URL("./fixtures/ci/", import.meta.url));
 export const SCRATCH = "starhopp3r/tapeloop-scratch-2026-11-24";
 export const SHA_PASS = "4528a85551123b501b6b12248b18e9f094226ec4";
 export const SHA_INIT = "09f94da5b2ea3ab7783b2dfd8faec8c480cdaed0";
-/** The repository the github integration test reads (fixtures in fixtures/ci/e2e/). */
-export const E2E_REPO = "starhopp3r/tapeloop-e2e-fallback-2026-11-25";
-export const SHA_E2E = "ca2d2ab91f1752960cc3470835c93026ea232187";
-export const E2E_FIX = fileURLToPath(new URL("./fixtures/ci/e2e/", import.meta.url));
+/** The CI fixture repository the github integration test reads, recorded in fixtures/ci/fixture/. */
+export const FIXTURE_DIR = fileURLToPath(new URL("./fixtures/ci/fixture/", import.meta.url));
+export interface CiFixtureRecord {
+  repository: string;
+  commit: string;
+  /** When the files were recorded, and when GitHub deletes the runs' logs and artifacts. */
+  recorded: string;
+  expires: string;
+  runs: {
+    /** gds before Pages was enabled: every job passed but the viewer (Pages not enabled). */
+    gdsViewerFailed: number;
+    /** gds started by hand after Pages was enabled: every job passed. */
+    gdsPassed: number;
+    /** docs: failed on the template's placeholder sections in docs/info.md. */
+    docs: number;
+    test: number;
+  };
+}
+export const CI_FIXTURE = JSON.parse(
+  readFileSync(join(FIXTURE_DIR, "fixture.json"), "utf8"),
+) as CiFixtureRecord;
+export const FIXTURE_REPO = CI_FIXTURE.repository;
+export const FIXTURE_SHA = CI_FIXTURE.commit;
+const RECREATE = `It is required by the github integration tests and by the release workflow (which runs them). To recreate it, follow packages/shared/test/fixtures/ci/fixture/README.md, "Recreating the repository".`;
+
+/**
+ * Fails with a message that names the repository and how to recreate it when it is missing, or
+ * when it has lost the recorded runs (a repository restored on GitHub comes back without them).
+ */
+export async function requireFixture(run: Runner, cwd: string): Promise<void> {
+  const repo = await run("gh", ["api", `repos/${FIXTURE_REPO}`, "--jq", ".full_name"], { cwd });
+  if (repo.code !== 0) {
+    if (/404|Not Found/i.test(repo.stderr + repo.stdout))
+      throw new Error(
+        `The CI fixture repository ${FIXTURE_REPO} does not exist (GitHub answers 404). ${RECREATE}`,
+      );
+    throw new Error(
+      `Could not read the CI fixture repository ${FIXTURE_REPO}: ${repo.stderr.trim()}`,
+    );
+  }
+  const list = await run(
+    "gh",
+    [
+      "api",
+      `repos/${FIXTURE_REPO}/actions/runs?head_sha=${FIXTURE_SHA}&per_page=100`,
+      "--jq",
+      ".workflow_runs[].id",
+    ],
+    { cwd },
+  );
+  const found = list.stdout.split("\n").filter(Boolean).map(Number);
+  const lost = Object.values(CI_FIXTURE.runs).filter((id) => !found.includes(id));
+  if (lost.length > 0)
+    throw new Error(
+      `The CI fixture repository ${FIXTURE_REPO} exists but has lost the recorded runs ${lost.join(", ")} for ${FIXTURE_SHA.slice(0, 7)} (a repository restored on GitHub comes back without its Actions runs). ${RECREATE}`,
+    );
+}
 
 export function ciFixture(path: string): string {
   return readFileSync(join(CI_FIX, path), "utf8");

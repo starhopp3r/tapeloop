@@ -7,6 +7,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { Text } from "@earendil-works/pi-tui";
 import { childEnv, detectProject, loadTemplates, RUNS_DIR } from "@tapeloop/shared";
 import { Type } from "typebox";
+import { selectDialog } from "../ui/dialogs.ts";
 import { loadRoles, type Role } from "./roles.ts";
 import {
   buildArgs,
@@ -463,7 +464,7 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
         return;
       }
       const keep = "Keep them all running";
-      const choice = await ctx.ui.select("Cancel which sub-agent? (Esc cancels them all)", [
+      const choice = await selectDialog(ctx, "Cancel which sub-agent? (Esc cancels them all)", [
         ...lines,
         keep,
       ]);

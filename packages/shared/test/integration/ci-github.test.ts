@@ -1,10 +1,11 @@
-// Integration test (github): reads the public repository starhopp3r/tapeloop-e2e-fallback-2026-11-25
-// (made by the 2026-11-25 end-to-end test; its one commit carries only the owner's noreply address)
-// for real through gh, the way the ci extension does. Run with TAPELOOP_INTEGRATION=github (or all).
-// Needs gh, logged in. It clones the repository into a temporary directory and never writes to
-// GitHub: the runner refuses every gh command other than GET `api`, `run view` and `run download`,
-// and every git push. Logs and artifacts expire on GitHub after 90 days (2027-02-23 for these runs);
-// the parts that need them then skip, saying so and pointing at the follow-up to refresh the runs.
+// Integration test (github): reads the CI fixture repository (fixtures/ci/fixture/fixture.json;
+// public, one commit carrying only the owner's noreply address) for real through gh, the way the
+// ci extension does. Run with TAPELOOP_INTEGRATION=github (or all). Needs gh, logged in. It clones
+// the repository into a temporary directory and never writes to GitHub: the runner refuses every
+// gh command other than GET `api`, `run view` and `run download`, and every git push. A missing
+// repository, or one without its recorded runs, fails at once with how to recreate it. Logs and
+// artifacts expire on GitHub after 90 days (fixture.json's `expires`); the parts that need them
+// then skip, saying so and pointing at the follow-up to refresh the runs.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -33,7 +34,7 @@ import {
   viewerDeployed,
   wantedArtifacts,
 } from "../../src/index.ts";
-import { E2E_REPO, SHA_E2E } from "../ci-helpers.ts";
+import { CI_FIXTURE, FIXTURE_REPO, FIXTURE_SHA, requireFixture } from "../ci-helpers.ts";
 import { git, isolateGit, tempDir } from "../helpers.ts";
 
 const enabled = integrationEnabled("github");
@@ -52,19 +53,21 @@ const readOnly: Runner = async (command, args, options) => {
   return defaultRunner(command, args, options);
 };
 
+const RUNS = CI_FIXTURE.runs;
 /** GitHub deletes these runs' logs and artifacts 90 days after the runs (artifacts API, expires_at). */
-const EXPIRES = "2027-02-23";
-const GONE_NOTE = `GitHub has deleted ${E2E_REPO}'s run logs or artifacts, which expire 90 days after the runs (${EXPIRES}). Start fresh runs there and refresh the fixtures (CLAUDE.md, Open questions: "CI runs expire").`;
+const EXPIRES = CI_FIXTURE.expires;
+const GONE_NOTE = `GitHub has deleted ${FIXTURE_REPO}'s run logs or artifacts, which expire 90 days after the runs (${EXPIRES}). Start fresh runs there and refresh the fixtures (CLAUDE.md, Open questions: "CI runs expire").`;
 const gone = (err: unknown) =>
   /expired|not found|log not found|gone|410/i.test(String(err)) ||
   new Date().toISOString().slice(0, 10) >= EXPIRES;
+
 /** Skips the test, saying why both in the report and on the console. */
 function skipGone(t: { skip: (note?: string) => never }): never {
   console.warn(`Skipped: ${GONE_NOTE}`);
   return t.skip(GONE_NOTE);
 }
 
-describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout: 180_000 }, () => {
+describe.skipIf(!enabled)("CI against the real CI fixture repository", { timeout: 180_000 }, () => {
   let tmp: ReturnType<typeof tempDir>;
   let restore: () => void;
   let dir: string;
@@ -75,8 +78,9 @@ describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout
   beforeAll(async () => {
     tmp = tempDir("tapeloop-ci-github-");
     restore = isolateGit(tmp.path);
-    dir = join(tmp.path, "e2e");
-    git(tmp.path, "clone", "-q", `https://github.com/${E2E_REPO}.git`, dir);
+    await requireFixture(readOnly, tmp.path);
+    dir = join(tmp.path, "fixture");
+    git(tmp.path, "clone", "-q", `https://github.com/${FIXTURE_REPO}.git`, dir);
     ctx = await openCi(dir, sky, readOnly);
     // A clone over the network: vitest's 10 s default for hooks is not enough on a busy machine.
   }, 180_000);
@@ -87,18 +91,18 @@ describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout
   });
 
   it("finds the repository from the clone's remote and detects the sky template", () => {
-    expect(ctx.gh.repo).toBe(E2E_REPO);
+    expect(ctx.gh.repo).toBe(FIXTURE_REPO);
     expect(detectProject(dir, templates).template?.id).toBe("sky");
   });
 
-  it("reads ca2d2ab: the newest gds run passed every job, docs failed, test passed", async () => {
-    const snap = await fetchSnapshot(ctx.gh, sky, SHA_E2E);
+  it("reads the commit: the newest gds run passed every job, docs failed, test passed", async () => {
+    const snap = await fetchSnapshot(ctx.gh, sky, FIXTURE_SHA);
     const gds = snap.runs.find((r) => r.path === ".github/workflows/gds.yaml") as GhRun;
-    expect(gds.id).toBeGreaterThanOrEqual(45555112074);
+    expect(gds.id).toBeGreaterThanOrEqual(RUNS.gdsPassed);
     const byJob = Object.fromEntries(
       snap.jobs.map((j) => [`${j.workflow}#${j.job.name}`, j.outcome]),
     );
-    if (gds.id === 45555112074) {
+    if (gds.id === RUNS.gdsPassed) {
       expect(byJob).toMatchObject({
         ".github/workflows/gds.yaml#gds": "passed",
         ".github/workflows/gds.yaml#precheck": "passed",
@@ -115,8 +119,8 @@ describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout
   // The duplicate-artifact and deploy-race failures cannot happen at the pinned refs any more
   // (ADR 0005, Amendments, 2026-11-25); their real logs are kept in fixtures/ci/scratch/.
   it("classifies the viewer failure and the pass from the real logs", async (t) => {
-    const cases: [number, number, string][] = [[45554351832, 1, "pages-not-enabled"]];
-    const runs = await listRuns(ctx.gh, SHA_E2E);
+    const cases: [number, number, string][] = [[RUNS.gdsViewerFailed, 1, "pages-not-enabled"]];
+    const runs = await listRuns(ctx.gh, FIXTURE_SHA);
     for (const [runId, attempt, cause] of cases) {
       const run = runs.find((r) => r.id === runId) as GhRun;
       const jobs = await listJobs(ctx.gh, runId, attempt);
@@ -137,7 +141,7 @@ describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout
       }
       expect(classifyViewerFailure(log).cause).toBe(cause);
     }
-    const passRun = runs.find((r) => r.id === 45555112074) as GhRun;
+    const passRun = runs.find((r) => r.id === RUNS.gdsPassed) as GhRun;
     const passViewer = (await listJobs(ctx.gh, passRun.id, 1)).find((j) => j.name === "viewer");
     expect(outcomeOf(passViewer as NonNullable<typeof passViewer>)).toBe("passed");
     const full = await ctx.gh.cmd(
@@ -169,13 +173,13 @@ describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout
 
   it("reads the repository's setup without changing it", async () => {
     const { facts, checks } = await checkSetup(ctx.gh);
-    expect(facts.repo).toBe(E2E_REPO);
+    expect(facts.repo).toBe(FIXTURE_REPO);
     expect(checks.map((c) => c.id)).toEqual(["access", "actions", "pages"]);
   });
 
-  it("plans evidence for ca2d2ab against the clone", async () => {
+  it("plans evidence for the commit against the clone", async () => {
     const identity = detectProject(dir, templates);
-    const reading = await readCommit(ctx, SHA_E2E);
+    const reading = await readCommit(ctx, FIXTURE_SHA);
     const { decisions, note } = planEvidence(identity, reading);
     expect(note).toBeUndefined();
     expect(decisions.map((d) => d.outcome.stage).sort()).toEqual(
@@ -184,8 +188,12 @@ describe.skipIf(!enabled)("CI against the real end-to-end repository", { timeout
   });
 
   it("downloads the layout render into .tapeloop/ci/", async (t) => {
-    const snap = await fetchSnapshot(ctx.gh, sky, SHA_E2E);
-    const got = await downloadArtifacts(ctx, SHA_E2E, wantedArtifacts(snap, { kinds: ["render"] }));
+    const snap = await fetchSnapshot(ctx.gh, sky, FIXTURE_SHA);
+    const got = await downloadArtifacts(
+      ctx,
+      FIXTURE_SHA,
+      wantedArtifacts(snap, { kinds: ["render"] }),
+    );
     if (got[0]?.skipped?.startsWith("expired")) skipGone(t);
     expect(got[0]?.files.some((f) => f.endsWith("gds_render.png"))).toBe(true);
     const png = readFileSync(join(dir, got[0]?.files[0] as string));

@@ -1,0 +1,357 @@
+docs	Build docs	﻿2026-11-26T12:54:43.7985586Z ##[group]Run TinyTapeout/tt-gds-action/docs@ttsky26d
+docs	Build docs	2026-11-26T12:54:43.7985896Z with:
+docs	Build docs	2026-11-26T12:54:43.7986136Z   tools-repo: TinyTapeout/tt-support-tools
+docs	Build docs	2026-11-26T12:54:43.7986550Z   tools-ref: main
+docs	Build docs	2026-11-26T12:54:43.7986778Z   pdk: sky130A
+docs	Build docs	2026-11-26T12:54:43.7987001Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:43.8037526Z ##[start-action display=Set up environment variables;id=__TinyTapeout_tt-gds-action.__run]
+docs	Build docs	2026-11-26T12:54:43.8080892Z ##[group]Run PDK="sky130A"
+docs	Build docs	2026-11-26T12:54:43.8081210Z ^[[36;1mPDK="sky130A"^[[0m
+docs	Build docs	2026-11-26T12:54:43.8081556Z ^[[36;1mcat << __EOF >> $GITHUB_ENV^[[0m
+docs	Build docs	2026-11-26T12:54:43.8081805Z ^[[36;1mPDK=$PDK^[[0m
+docs	Build docs	2026-11-26T12:54:43.8082461Z ^[[36;1mTT_ARGS=--pdk $PDK^[[0m
+docs	Build docs	2026-11-26T12:54:43.8082715Z ^[[36;1m__EOF^[[0m
+docs	Build docs	2026-11-26T12:54:44.1788761Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+docs	Build docs	2026-11-26T12:54:44.1789160Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:44.1887389Z ##[end-action id=__TinyTapeout_tt-gds-action.__run;outcome=success;conclusion=success;duration_ms=384]
+docs	Build docs	2026-11-26T12:54:44.1890210Z ##[start-action display=Checkout tt-support-tools repo;id=__TinyTapeout_tt-gds-action.__actions_checkout]
+docs	Build docs	2026-11-26T12:54:44.1945137Z ##[group]Run actions/checkout@v6
+docs	Build docs	2026-11-26T12:54:44.1945400Z with:
+docs	Build docs	2026-11-26T12:54:44.1945642Z   repository: TinyTapeout/tt-support-tools
+docs	Build docs	2026-11-26T12:54:44.1945931Z   path: tt
+docs	Build docs	2026-11-26T12:54:44.1946138Z   ref: main
+docs	Build docs	2026-11-26T12:54:44.1947896Z   token: ***
+docs	Build docs	2026-11-26T12:54:44.1948107Z   ssh-strict: true
+docs	Build docs	2026-11-26T12:54:44.1948331Z   ssh-user: git
+docs	Build docs	2026-11-26T12:54:44.1948578Z   persist-credentials: true
+docs	Build docs	2026-11-26T12:54:44.1948813Z   clean: true
+docs	Build docs	2026-11-26T12:54:44.1949037Z   sparse-checkout-cone-mode: true
+docs	Build docs	2026-11-26T12:54:44.1949298Z   fetch-depth: 1
+docs	Build docs	2026-11-26T12:54:44.1949529Z   fetch-tags: false
+docs	Build docs	2026-11-26T12:54:44.1949781Z   show-progress: true
+docs	Build docs	2026-11-26T12:54:44.1949998Z   lfs: false
+docs	Build docs	2026-11-26T12:54:44.1950206Z   submodules: false
+docs	Build docs	2026-11-26T12:54:44.1950430Z   set-safe-directory: true
+docs	Build docs	2026-11-26T12:54:44.1950693Z   allow-unsafe-pr-checkout: false
+docs	Build docs	2026-11-26T12:54:44.1950950Z env:
+docs	Build docs	2026-11-26T12:54:44.1951144Z   PDK: sky130A
+docs	Build docs	2026-11-26T12:54:44.1951351Z   TT_ARGS: --pdk sky130A
+docs	Build docs	2026-11-26T12:54:44.1951604Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:44.2580912Z Syncing repository: TinyTapeout/tt-support-tools
+docs	Build docs	2026-11-26T12:54:44.2590241Z ##[group]Getting Git version info
+docs	Build docs	2026-11-26T12:54:44.2591160Z Working directory is '/home/runner/work/tapeloop-ci-fixture/tapeloop-ci-fixture/tt'
+docs	Build docs	2026-11-26T12:54:44.2613099Z [command]/usr/bin/git version
+docs	Build docs	2026-11-26T12:54:44.2642183Z git version 2.56.1
+docs	Build docs	2026-11-26T12:54:44.2656340Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:44.2665249Z Temporarily overriding HOME='/home/runner/work/_temp/37a8196f-6413-4e81-aa18-aae3c4cfc30d' before making global git config changes
+docs	Build docs	2026-11-26T12:54:44.2666283Z Adding repository directory to the temporary git global config as a safe directory
+docs	Build docs	2026-11-26T12:54:44.2668592Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/tapeloop-ci-fixture/tapeloop-ci-fixture/tt
+docs	Build docs	2026-11-26T12:54:44.2697894Z ##[group]Determining repository object format
+docs	Build docs	2026-11-26T12:54:44.5844194Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:44.5845039Z ##[group]Initializing the repository
+docs	Build docs	2026-11-26T12:54:44.5847901Z [command]/usr/bin/git init /home/runner/work/tapeloop-ci-fixture/tapeloop-ci-fixture/tt
+docs	Build docs	2026-11-26T12:54:44.5878385Z hint: Using 'master' as the name for the initial branch. This default branch name
+docs	Build docs	2026-11-26T12:54:44.5879430Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+docs	Build docs	2026-11-26T12:54:44.5880402Z hint: to use in all of your new repositories, which will suppress this warning,
+docs	Build docs	2026-11-26T12:54:44.5883040Z hint: call:
+docs	Build docs	2026-11-26T12:54:44.5883511Z hint:
+docs	Build docs	2026-11-26T12:54:44.5883993Z hint: 	git config --global init.defaultBranch <name>
+docs	Build docs	2026-11-26T12:54:44.5884581Z hint:
+docs	Build docs	2026-11-26T12:54:44.5885135Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+docs	Build docs	2026-11-26T12:54:44.5885863Z hint: 'development'. The just-created branch can be renamed via this command:
+docs	Build docs	2026-11-26T12:54:44.5887413Z hint:
+docs	Build docs	2026-11-26T12:54:44.5887799Z hint: 	git branch -m <name>
+docs	Build docs	2026-11-26T12:54:44.5888339Z hint:
+docs	Build docs	2026-11-26T12:54:44.5888873Z hint: Disable this message with "git config set advice.defaultBranchName false"
+docs	Build docs	2026-11-26T12:54:44.5889959Z Initialized empty Git repository in /home/runner/work/tapeloop-ci-fixture/tapeloop-ci-fixture/tt/.git/
+docs	Build docs	2026-11-26T12:54:44.5891484Z [command]/usr/bin/git remote add origin https://github.com/TinyTapeout/tt-support-tools
+docs	Build docs	2026-11-26T12:54:44.5912852Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:44.5913520Z ##[group]Disabling automatic garbage collection
+docs	Build docs	2026-11-26T12:54:44.5916172Z [command]/usr/bin/git config --local gc.auto 0
+docs	Build docs	2026-11-26T12:54:44.5938104Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:44.5938867Z ##[group]Setting up auth
+docs	Build docs	2026-11-26T12:54:44.5939279Z Removing SSH command configuration
+docs	Build docs	2026-11-26T12:54:44.5943543Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+docs	Build docs	2026-11-26T12:54:44.5968398Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+docs	Build docs	2026-11-26T12:54:44.6123831Z Removing HTTP extra header
+docs	Build docs	2026-11-26T12:54:44.6124525Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+docs	Build docs	2026-11-26T12:54:44.6150200Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+docs	Build docs	2026-11-26T12:54:44.6308599Z Removing includeIf entries pointing to credentials config files
+docs	Build docs	2026-11-26T12:54:44.6312162Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+docs	Build docs	2026-11-26T12:54:44.6335793Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+docs	Build docs	2026-11-26T12:54:44.6487881Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-e81cb4cd-3f37-4c5c-b718-34f3cf571843.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+docs	Build docs	2026-11-26T12:54:44.6525998Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/tapeloop-ci-fixture/tapeloop-ci-fixture/tt/.git.path /home/runner/work/_temp/git-credentials-e81cb4cd-3f37-4c5c-b718-34f3cf571843.config
+docs	Build docs	2026-11-26T12:54:44.6547041Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/tapeloop-ci-fixture/tapeloop-ci-fixture/tt/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-e81cb4cd-3f37-4c5c-b718-34f3cf571843.config
+docs	Build docs	2026-11-26T12:54:44.6569393Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/tt/.git.path /github/runner_temp/git-credentials-e81cb4cd-3f37-4c5c-b718-34f3cf571843.config
+docs	Build docs	2026-11-26T12:54:44.6591344Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/tt/.git/worktrees/*.path /github/runner_temp/git-credentials-e81cb4cd-3f37-4c5c-b718-34f3cf571843.config
+docs	Build docs	2026-11-26T12:54:44.6611161Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:44.6611596Z ##[group]Fetching the repository
+docs	Build docs	2026-11-26T12:54:44.6617058Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+docs	Build docs	2026-11-26T12:54:45.6024912Z From https://github.com/TinyTapeout/tt-support-tools
+docs	Build docs	2026-11-26T12:54:45.6025358Z  * [new branch]      main       -> origin/main
+docs	Build docs	2026-11-26T12:54:45.6029393Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:45.6029901Z ##[group]Determining the checkout info
+docs	Build docs	2026-11-26T12:54:45.6035129Z [command]/usr/bin/git branch --list --remote origin/main
+docs	Build docs	2026-11-26T12:54:45.6059576Z   origin/main
+docs	Build docs	2026-11-26T12:54:45.6062245Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:45.6067078Z [command]/usr/bin/git sparse-checkout disable
+docs	Build docs	2026-11-26T12:54:45.6098220Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+docs	Build docs	2026-11-26T12:54:45.6121141Z ##[group]Checking out the ref
+docs	Build docs	2026-11-26T12:54:45.6124142Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+docs	Build docs	2026-11-26T12:54:45.6441069Z Switched to a new branch 'main'
+docs	Build docs	2026-11-26T12:54:45.6441725Z branch 'main' set up to track 'origin/main'.
+docs	Build docs	2026-11-26T12:54:45.6446159Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:45.6478972Z [command]/usr/bin/git log -1 --format=%H
+docs	Build docs	2026-11-26T12:54:45.6500552Z 21568ef7dc774bfadfd3ff6793f36f8437d088b2
+docs	Build docs	2026-11-26T12:54:45.6588459Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_checkout;outcome=success;conclusion=success;duration_ms=1469]
+docs	Build docs	2026-11-26T12:54:45.6591062Z ##[start-action display=Check for VHDL project, and install GHDL if needed;id=__TinyTapeout_tt-gds-action.__run_2]
+docs	Build docs	2026-11-26T12:54:45.6606754Z ##[group]Run if yq -r '.project.source_files[]' info.yaml | grep -E '\.vhdl$|\.vhd$'; then
+docs	Build docs	2026-11-26T12:54:45.6607251Z ^[[36;1mif yq -r '.project.source_files[]' info.yaml | grep -E '\.vhdl$|\.vhd$'; then^[[0m
+docs	Build docs	2026-11-26T12:54:45.6607626Z ^[[36;1m  echo "VHDL files found, installing GHDL."^[[0m
+docs	Build docs	2026-11-26T12:54:45.6607925Z ^[[36;1m  sudo apt-get update -y^[[0m
+docs	Build docs	2026-11-26T12:54:45.6608199Z ^[[36;1m  sudo apt-get install -y ghdl-llvm^[[0m
+docs	Build docs	2026-11-26T12:54:45.6608475Z ^[[36;1mfi^[[0m
+docs	Build docs	2026-11-26T12:54:45.6634448Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+docs	Build docs	2026-11-26T12:54:45.6634770Z env:
+docs	Build docs	2026-11-26T12:54:45.6635020Z   PDK: sky130A
+docs	Build docs	2026-11-26T12:54:45.6635249Z   TT_ARGS: --pdk sky130A
+docs	Build docs	2026-11-26T12:54:45.6635498Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:46.6025512Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_2;outcome=success;conclusion=success;duration_ms=943]
+docs	Build docs	2026-11-26T12:54:46.6028459Z ##[start-action display=Setup python;id=__TinyTapeout_tt-gds-action.__actions_setup-python]
+docs	Build docs	2026-11-26T12:54:46.6079108Z ##[group]Run actions/setup-python@v6
+docs	Build docs	2026-11-26T12:54:46.6079411Z with:
+docs	Build docs	2026-11-26T12:54:46.6079626Z   python-version: 3.11
+docs	Build docs	2026-11-26T12:54:46.6079849Z   cache: pip
+docs	Build docs	2026-11-26T12:54:46.6080076Z   check-latest: false
+docs	Build docs	2026-11-26T12:54:46.6081734Z   token: ***
+docs	Build docs	2026-11-26T12:54:46.6082285Z   update-environment: true
+docs	Build docs	2026-11-26T12:54:46.6082568Z   allow-prereleases: false
+docs	Build docs	2026-11-26T12:54:46.6082800Z   freethreaded: false
+docs	Build docs	2026-11-26T12:54:46.6083024Z env:
+docs	Build docs	2026-11-26T12:54:46.6083242Z   PDK: sky130A
+docs	Build docs	2026-11-26T12:54:46.6083459Z   TT_ARGS: --pdk sky130A
+docs	Build docs	2026-11-26T12:54:46.6083700Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:46.7124085Z ##[group]Installed versions
+docs	Build docs	2026-11-26T12:54:46.9370140Z Successfully set up CPython (3.11.18)
+docs	Build docs	2026-11-26T12:54:46.9371030Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:47.0166019Z [command]/opt/hostedtoolcache/Python/3.11.18/x64/bin/pip cache dir
+docs	Build docs	2026-11-26T12:54:50.2134596Z /home/runner/.cache/pip
+docs	Build docs	2026-11-26T12:54:50.5096240Z pip cache is not found
+docs	Build docs	2026-11-26T12:54:50.5170491Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_setup-python;outcome=success;conclusion=success;duration_ms=3914]
+docs	Build docs	2026-11-26T12:54:50.5173360Z ##[start-action display=Run pip install -r tt/requirements.txt;id=__TinyTapeout_tt-gds-action.__run_3]
+docs	Build docs	2026-11-26T12:54:50.5188932Z ##[group]Run pip install -r tt/requirements.txt
+docs	Build docs	2026-11-26T12:54:50.5189281Z ^[[36;1mpip install -r tt/requirements.txt^[[0m
+docs	Build docs	2026-11-26T12:54:50.5219907Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+docs	Build docs	2026-11-26T12:54:50.5220370Z env:
+docs	Build docs	2026-11-26T12:54:50.5220594Z   PDK: sky130A
+docs	Build docs	2026-11-26T12:54:50.5220815Z   TT_ARGS: --pdk sky130A
+docs	Build docs	2026-11-26T12:54:50.5221255Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:54:50.5221653Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+docs	Build docs	2026-11-26T12:54:50.5222167Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:54:50.5222545Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:54:50.5222882Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:54:50.5223278Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+docs	Build docs	2026-11-26T12:54:50.5223568Z ##[endgroup]
+docs	Build docs	2026-11-26T12:54:52.0559682Z Collecting cairocffi==1.7.1 (from -r tt/requirements.txt (line 7))
+docs	Build docs	2026-11-26T12:54:52.1187315Z   Downloading cairocffi-1.7.1-py3-none-any.whl.metadata (3.3 kB)
+docs	Build docs	2026-11-26T12:54:52.1392230Z Collecting cairosvg==2.8.2 (from -r tt/requirements.txt (line 9))
+docs	Build docs	2026-11-26T12:54:52.1542111Z   Downloading cairosvg-2.8.2-py3-none-any.whl.metadata (2.7 kB)
+docs	Build docs	2026-11-26T12:54:52.1730573Z Collecting certifi==2025.8.3 (from -r tt/requirements.txt (line 11))
+docs	Build docs	2026-11-26T12:54:52.1836595Z   Downloading certifi-2025.8.3-py3-none-any.whl.metadata (2.4 kB)
+docs	Build docs	2026-11-26T12:54:52.2756490Z Collecting cffi==1.17.1 (from -r tt/requirements.txt (line 13))
+docs	Build docs	2026-11-26T12:54:52.2860207Z   Downloading cffi-1.17.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (1.5 kB)
+docs	Build docs	2026-11-26T12:54:52.2998459Z Collecting cfgv==3.4.0 (from -r tt/requirements.txt (line 15))
+docs	Build docs	2026-11-26T12:54:52.3094220Z   Downloading cfgv-3.4.0-py2.py3-none-any.whl.metadata (8.5 kB)
+docs	Build docs	2026-11-26T12:54:52.3920721Z Collecting charset-normalizer==3.4.2 (from -r tt/requirements.txt (line 17))
+docs	Build docs	2026-11-26T12:54:52.4030685Z   Downloading charset_normalizer-3.4.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (35 kB)
+docs	Build docs	2026-11-26T12:54:52.4272782Z Collecting chevron==0.14.0 (from -r tt/requirements.txt (line 19))
+docs	Build docs	2026-11-26T12:54:52.4368505Z   Downloading chevron-0.14.0-py3-none-any.whl.metadata (4.9 kB)
+docs	Build docs	2026-11-26T12:54:52.4526702Z Collecting click==8.2.1 (from -r tt/requirements.txt (line 21))
+docs	Build docs	2026-11-26T12:54:52.4629557Z   Downloading click-8.2.1-py3-none-any.whl.metadata (2.5 kB)
+docs	Build docs	2026-11-26T12:54:52.4770087Z Collecting configupdater==3.2 (from -r tt/requirements.txt (line 23))
+docs	Build docs	2026-11-26T12:54:52.4877724Z   Downloading ConfigUpdater-3.2-py2.py3-none-any.whl.metadata (10 kB)
+docs	Build docs	2026-11-26T12:54:52.5295551Z Collecting contourpy==1.3.3 (from -r tt/requirements.txt (line 25))
+docs	Build docs	2026-11-26T12:54:52.5394751Z   Downloading contourpy-1.3.3-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (5.5 kB)
+docs	Build docs	2026-11-26T12:54:52.5542190Z Collecting cssselect2==0.8.0 (from -r tt/requirements.txt (line 27))
+docs	Build docs	2026-11-26T12:54:52.5689285Z   Downloading cssselect2-0.8.0-py3-none-any.whl.metadata (2.9 kB)
+docs	Build docs	2026-11-26T12:54:52.5814816Z Collecting cycler==0.12.1 (from -r tt/requirements.txt (line 29))
+docs	Build docs	2026-11-26T12:54:52.5909173Z   Downloading cycler-0.12.1-py3-none-any.whl.metadata (3.8 kB)
+docs	Build docs	2026-11-26T12:54:52.6052587Z Collecting defusedxml==0.7.1 (from -r tt/requirements.txt (line 31))
+docs	Build docs	2026-11-26T12:54:52.6146428Z   Downloading defusedxml-0.7.1-py2.py3-none-any.whl.metadata (32 kB)
+docs	Build docs	2026-11-26T12:54:52.6290903Z Collecting distlib==0.4.0 (from -r tt/requirements.txt (line 33))
+docs	Build docs	2026-11-26T12:54:52.6393752Z   Downloading distlib-0.4.0-py2.py3-none-any.whl.metadata (5.2 kB)
+docs	Build docs	2026-11-26T12:54:52.6585348Z Collecting filelock==3.18.0 (from -r tt/requirements.txt (line 35))
+docs	Build docs	2026-11-26T12:54:52.6692557Z   Downloading filelock-3.18.0-py3-none-any.whl.metadata (2.9 kB)
+docs	Build docs	2026-11-26T12:54:52.7728365Z Collecting fonttools==4.60.1 (from -r tt/requirements.txt (line 37))
+docs	Build docs	2026-11-26T12:54:52.7840986Z   Downloading fonttools-4.60.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (112 kB)
+docs	Build docs	2026-11-26T12:54:52.8378596Z Collecting gdstk==0.9.60 (from -r tt/requirements.txt (line 39))
+docs	Build docs	2026-11-26T12:54:52.8480155Z   Downloading gdstk-0.9.60-cp311-cp311-manylinux_2_28_x86_64.whl.metadata (8.8 kB)
+docs	Build docs	2026-11-26T12:54:52.8638640Z Collecting gitdb==4.0.12 (from -r tt/requirements.txt (line 41))
+docs	Build docs	2026-11-26T12:54:52.8734432Z   Downloading gitdb-4.0.12-py3-none-any.whl.metadata (1.2 kB)
+docs	Build docs	2026-11-26T12:54:52.8911129Z Collecting gitpython==3.1.45 (from -r tt/requirements.txt (line 43))
+docs	Build docs	2026-11-26T12:54:52.9011647Z   Downloading gitpython-3.1.45-py3-none-any.whl.metadata (13 kB)
+docs	Build docs	2026-11-26T12:54:52.9234290Z Collecting identify==2.6.12 (from -r tt/requirements.txt (line 45))
+docs	Build docs	2026-11-26T12:54:52.9332507Z   Downloading identify-2.6.12-py2.py3-none-any.whl.metadata (4.4 kB)
+docs	Build docs	2026-11-26T12:54:52.9543114Z Collecting idna==3.10 (from -r tt/requirements.txt (line 47))
+docs	Build docs	2026-11-26T12:54:52.9636624Z   Downloading idna-3.10-py3-none-any.whl.metadata (10 kB)
+docs	Build docs	2026-11-26T12:54:52.9800144Z Collecting importlib-resources==6.5.2 (from -r tt/requirements.txt (line 49))
+docs	Build docs	2026-11-26T12:54:52.9894803Z   Downloading importlib_resources-6.5.2-py3-none-any.whl.metadata (3.9 kB)
+docs	Build docs	2026-11-26T12:54:53.0024746Z Collecting iniconfig==2.1.0 (from -r tt/requirements.txt (line 51))
+docs	Build docs	2026-11-26T12:54:53.0115992Z   Downloading iniconfig-2.1.0-py3-none-any.whl.metadata (2.7 kB)
+docs	Build docs	2026-11-26T12:54:53.0558696Z Collecting kiwisolver==1.4.9 (from -r tt/requirements.txt (line 53))
+docs	Build docs	2026-11-26T12:54:53.0668664Z   Downloading kiwisolver-1.4.9-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.3 kB)
+docs	Build docs	2026-11-26T12:54:53.1012889Z Collecting klayout==0.29.12 (from -r tt/requirements.txt (line 55))
+docs	Build docs	2026-11-26T12:54:53.1143563Z   Downloading klayout-0.29.12-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (915 bytes)
+docs	Build docs	2026-11-26T12:54:53.1953304Z Collecting matplotlib==3.10.6 (from -r tt/requirements.txt (line 57))
+docs	Build docs	2026-11-26T12:54:53.2059315Z   Downloading matplotlib-3.10.6-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (11 kB)
+docs	Build docs	2026-11-26T12:54:53.2227279Z Collecting mistune==3.1.3 (from -r tt/requirements.txt (line 59))
+docs	Build docs	2026-11-26T12:54:53.2338059Z   Downloading mistune-3.1.3-py3-none-any.whl.metadata (1.8 kB)
+docs	Build docs	2026-11-26T12:54:53.2483178Z Collecting mpremote==1.27.0 (from -r tt/requirements.txt (line 61))
+docs	Build docs	2026-11-26T12:54:53.2583331Z   Downloading mpremote-1.27.0-py3-none-any.whl.metadata (4.3 kB)
+docs	Build docs	2026-11-26T12:54:53.2723769Z Collecting nodeenv==1.9.1 (from -r tt/requirements.txt (line 63))
+docs	Build docs	2026-11-26T12:54:53.2829216Z   Downloading nodeenv-1.9.1-py2.py3-none-any.whl.metadata (21 kB)
+docs	Build docs	2026-11-26T12:54:53.4213265Z Collecting numpy==1.26.4 (from -r tt/requirements.txt (line 65))
+docs	Build docs	2026-11-26T12:54:53.4335545Z   Downloading numpy-1.26.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (61 kB)
+docs	Build docs	2026-11-26T12:54:53.4546849Z Collecting packaging==25.0 (from -r tt/requirements.txt (line 71))
+docs	Build docs	2026-11-26T12:54:53.4646585Z   Downloading packaging-25.0-py3-none-any.whl.metadata (3.3 kB)
+docs	Build docs	2026-11-26T12:54:53.5651742Z Collecting pillow==11.3.0 (from -r tt/requirements.txt (line 75))
+docs	Build docs	2026-11-26T12:54:53.5761324Z   Downloading pillow-11.3.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.0 kB)
+docs	Build docs	2026-11-26T12:54:53.5949972Z Collecting platformdirs==4.3.8 (from -r tt/requirements.txt (line 79))
+docs	Build docs	2026-11-26T12:54:53.6090712Z   Downloading platformdirs-4.3.8-py3-none-any.whl.metadata (12 kB)
+docs	Build docs	2026-11-26T12:54:53.6229298Z Collecting pluggy==1.6.0 (from -r tt/requirements.txt (line 84))
+docs	Build docs	2026-11-26T12:54:53.6323742Z   Downloading pluggy-1.6.0-py3-none-any.whl.metadata (4.8 kB)
+docs	Build docs	2026-11-26T12:54:53.6553454Z Collecting pre-commit==4.2.0 (from -r tt/requirements.txt (line 86))
+docs	Build docs	2026-11-26T12:54:53.6653874Z   Downloading pre_commit-4.2.0-py2.py3-none-any.whl.metadata (1.3 kB)
+docs	Build docs	2026-11-26T12:54:53.6779428Z Collecting pycparser==2.22 (from -r tt/requirements.txt (line 88))
+docs	Build docs	2026-11-26T12:54:53.6881697Z   Downloading pycparser-2.22-py3-none-any.whl.metadata (943 bytes)
+docs	Build docs	2026-11-26T12:54:53.7046894Z Collecting pygments==2.19.2 (from -r tt/requirements.txt (line 90))
+docs	Build docs	2026-11-26T12:54:53.7142916Z   Downloading pygments-2.19.2-py3-none-any.whl.metadata (2.5 kB)
+docs	Build docs	2026-11-26T12:54:53.7334297Z Collecting pyparsing==3.2.5 (from -r tt/requirements.txt (line 92))
+docs	Build docs	2026-11-26T12:54:53.7433244Z   Downloading pyparsing-3.2.5-py3-none-any.whl.metadata (5.0 kB)
+docs	Build docs	2026-11-26T12:54:53.7561227Z Collecting pyserial==3.5 (from -r tt/requirements.txt (line 94))
+docs	Build docs	2026-11-26T12:54:53.7655854Z   Downloading pyserial-3.5-py2.py3-none-any.whl.metadata (1.6 kB)
+docs	Build docs	2026-11-26T12:54:53.7865565Z Collecting pytest==8.4.2 (from -r tt/requirements.txt (line 96))
+docs	Build docs	2026-11-26T12:54:53.7958097Z   Downloading pytest-8.4.2-py3-none-any.whl.metadata (7.7 kB)
+docs	Build docs	2026-11-26T12:54:53.8095857Z Collecting python-dateutil==2.9.0.post0 (from -r tt/requirements.txt (line 98))
+docs	Build docs	2026-11-26T12:54:53.8192941Z   Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata (8.4 kB)
+docs	Build docs	2026-11-26T12:54:53.8319931Z Collecting python-frontmatter==1.1.0 (from -r tt/requirements.txt (line 100))
+docs	Build docs	2026-11-26T12:54:53.8422349Z   Downloading python_frontmatter-1.1.0-py3-none-any.whl.metadata (4.1 kB)
+docs	Build docs	2026-11-26T12:54:53.8930885Z Collecting pyyaml==6.0.2 (from -r tt/requirements.txt (line 102))
+docs	Build docs	2026-11-26T12:54:53.9026301Z   Downloading PyYAML-6.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (2.1 kB)
+docs	Build docs	2026-11-26T12:54:53.9203162Z Collecting requests==2.32.4 (from -r tt/requirements.txt (line 107))
+docs	Build docs	2026-11-26T12:54:53.9294528Z   Downloading requests-2.32.4-py3-none-any.whl.metadata (4.9 kB)
+docs	Build docs	2026-11-26T12:54:53.9430380Z Collecting six==1.17.0 (from -r tt/requirements.txt (line 109))
+docs	Build docs	2026-11-26T12:54:53.9526230Z   Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+docs	Build docs	2026-11-26T12:54:53.9657783Z Collecting smmap==5.0.2 (from -r tt/requirements.txt (line 111))
+docs	Build docs	2026-11-26T12:54:53.9767617Z   Downloading smmap-5.0.2-py3-none-any.whl.metadata (4.3 kB)
+docs	Build docs	2026-11-26T12:54:53.9891207Z Collecting tinycss2==1.4.0 (from -r tt/requirements.txt (line 113))
+docs	Build docs	2026-11-26T12:54:53.9991220Z   Downloading tinycss2-1.4.0-py3-none-any.whl.metadata (3.0 kB)
+docs	Build docs	2026-11-26T12:54:54.0166750Z Collecting urllib3==2.5.0 (from -r tt/requirements.txt (line 117))
+docs	Build docs	2026-11-26T12:54:54.0262277Z   Downloading urllib3-2.5.0-py3-none-any.whl.metadata (6.5 kB)
+docs	Build docs	2026-11-26T12:54:54.0531660Z Collecting virtualenv==20.33.1 (from -r tt/requirements.txt (line 119))
+docs	Build docs	2026-11-26T12:54:54.0637945Z   Downloading virtualenv-20.33.1-py3-none-any.whl.metadata (4.5 kB)
+docs	Build docs	2026-11-26T12:54:54.0942396Z Collecting wasmtime==35.0.0 (from -r tt/requirements.txt (line 121))
+docs	Build docs	2026-11-26T12:54:54.1048472Z   Downloading wasmtime-35.0.0-py3-none-manylinux1_x86_64.whl.metadata (7.6 kB)
+docs	Build docs	2026-11-26T12:54:54.1177335Z Collecting webencodings==0.5.1 (from -r tt/requirements.txt (line 123))
+docs	Build docs	2026-11-26T12:54:54.1267810Z   Downloading webencodings-0.5.1-py2.py3-none-any.whl.metadata (2.1 kB)
+docs	Build docs	2026-11-26T12:54:54.1418686Z Collecting yowasp-runtime==1.78 (from -r tt/requirements.txt (line 127))
+docs	Build docs	2026-11-26T12:54:54.1519845Z   Downloading yowasp_runtime-1.78-py3-none-any.whl.metadata (2.4 kB)
+docs	Build docs	2026-11-26T12:54:54.1706060Z Collecting yowasp-yosys==0.55.0.0.post944 (from -r tt/requirements.txt (line 129))
+docs	Build docs	2026-11-26T12:54:54.1807800Z   Downloading yowasp_yosys-0.55.0.0.post944-py3-none-any.whl.metadata (2.6 kB)
+docs	Build docs	2026-11-26T12:54:54.2222942Z Downloading cairocffi-1.7.1-py3-none-any.whl (75 kB)
+docs	Build docs	2026-11-26T12:54:54.2334135Z Downloading cairosvg-2.8.2-py3-none-any.whl (45 kB)
+docs	Build docs	2026-11-26T12:54:54.2462967Z Downloading certifi-2025.8.3-py3-none-any.whl (161 kB)
+docs	Build docs	2026-11-26T12:54:54.2588715Z Downloading cffi-1.17.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (467 kB)
+docs	Build docs	2026-11-26T12:54:54.2774352Z Downloading cfgv-3.4.0-py2.py3-none-any.whl (7.2 kB)
+docs	Build docs	2026-11-26T12:54:54.2881046Z Downloading charset_normalizer-3.4.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (147 kB)
+docs	Build docs	2026-11-26T12:54:54.2986755Z Downloading chevron-0.14.0-py3-none-any.whl (11 kB)
+docs	Build docs	2026-11-26T12:54:54.3092772Z Downloading click-8.2.1-py3-none-any.whl (102 kB)
+docs	Build docs	2026-11-26T12:54:54.3202259Z Downloading ConfigUpdater-3.2-py2.py3-none-any.whl (34 kB)
+docs	Build docs	2026-11-26T12:54:54.3313139Z Downloading contourpy-1.3.3-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (355 kB)
+docs	Build docs	2026-11-26T12:54:54.3852060Z Downloading cssselect2-0.8.0-py3-none-any.whl (15 kB)
+docs	Build docs	2026-11-26T12:54:54.3960523Z Downloading cycler-0.12.1-py3-none-any.whl (8.3 kB)
+docs	Build docs	2026-11-26T12:54:54.4074449Z Downloading defusedxml-0.7.1-py2.py3-none-any.whl (25 kB)
+docs	Build docs	2026-11-26T12:54:54.4205333Z Downloading distlib-0.4.0-py2.py3-none-any.whl (469 kB)
+docs	Build docs	2026-11-26T12:54:54.4340723Z Downloading filelock-3.18.0-py3-none-any.whl (16 kB)
+docs	Build docs	2026-11-26T12:54:54.4454164Z Downloading fonttools-4.60.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.0 MB)
+docs	Build docs	2026-11-26T12:54:54.6280333Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.0/5.0 MB 291.9 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:54.6434443Z Downloading gdstk-0.9.60-cp311-cp311-manylinux_2_28_x86_64.whl (534 kB)
+docs	Build docs	2026-11-26T12:54:54.6488475Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 534.7/534.7 kB 107.7 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:54.6580479Z Downloading gitdb-4.0.12-py3-none-any.whl (62 kB)
+docs	Build docs	2026-11-26T12:54:54.6687257Z Downloading smmap-5.0.2-py3-none-any.whl (24 kB)
+docs	Build docs	2026-11-26T12:54:54.6817834Z Downloading gitpython-3.1.45-py3-none-any.whl (208 kB)
+docs	Build docs	2026-11-26T12:54:54.6924389Z Downloading identify-2.6.12-py2.py3-none-any.whl (99 kB)
+docs	Build docs	2026-11-26T12:54:54.7032119Z Downloading idna-3.10-py3-none-any.whl (70 kB)
+docs	Build docs	2026-11-26T12:54:54.7134015Z Downloading importlib_resources-6.5.2-py3-none-any.whl (37 kB)
+docs	Build docs	2026-11-26T12:54:54.7246428Z Downloading iniconfig-2.1.0-py3-none-any.whl (6.0 kB)
+docs	Build docs	2026-11-26T12:54:54.7412182Z Downloading kiwisolver-1.4.9-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (1.4 MB)
+docs	Build docs	2026-11-26T12:54:54.7531510Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.4/1.4 MB 117.8 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:54.7636634Z Downloading klayout-0.29.12-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (23.8 MB)
+docs	Build docs	2026-11-26T12:54:54.8705906Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 23.8/23.8 MB 226.7 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:54.8818085Z Downloading matplotlib-3.10.6-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (8.7 MB)
+docs	Build docs	2026-11-26T12:54:54.9200565Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.7/8.7 MB 232.3 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:54.9309118Z Downloading mistune-3.1.3-py3-none-any.whl (53 kB)
+docs	Build docs	2026-11-26T12:54:54.9433061Z Downloading mpremote-1.27.0-py3-none-any.whl (36 kB)
+docs	Build docs	2026-11-26T12:54:54.9542208Z Downloading nodeenv-1.9.1-py2.py3-none-any.whl (22 kB)
+docs	Build docs	2026-11-26T12:54:54.9645299Z Downloading numpy-1.26.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (18.3 MB)
+docs	Build docs	2026-11-26T12:54:55.0192015Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 18.3/18.3 MB 340.4 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:55.0283597Z Downloading packaging-25.0-py3-none-any.whl (66 kB)
+docs	Build docs	2026-11-26T12:54:55.0434939Z Downloading pillow-11.3.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (6.6 MB)
+docs	Build docs	2026-11-26T12:54:55.0793651Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.6/6.6 MB 188.6 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:55.0886371Z Downloading platformdirs-4.3.8-py3-none-any.whl (18 kB)
+docs	Build docs	2026-11-26T12:54:55.0988752Z Downloading pluggy-1.6.0-py3-none-any.whl (20 kB)
+docs	Build docs	2026-11-26T12:54:55.1108882Z Downloading pre_commit-4.2.0-py2.py3-none-any.whl (220 kB)
+docs	Build docs	2026-11-26T12:54:55.1225940Z Downloading pycparser-2.22-py3-none-any.whl (117 kB)
+docs	Build docs	2026-11-26T12:54:55.1328974Z Downloading pygments-2.19.2-py3-none-any.whl (1.2 MB)
+docs	Build docs	2026-11-26T12:54:55.1386815Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 246.3 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:55.1477264Z Downloading pyparsing-3.2.5-py3-none-any.whl (113 kB)
+docs	Build docs	2026-11-26T12:54:55.1582255Z Downloading pyserial-3.5-py2.py3-none-any.whl (90 kB)
+docs	Build docs	2026-11-26T12:54:55.1690249Z Downloading pytest-8.4.2-py3-none-any.whl (365 kB)
+docs	Build docs	2026-11-26T12:54:55.1804849Z Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+docs	Build docs	2026-11-26T12:54:55.1921106Z Downloading python_frontmatter-1.1.0-py3-none-any.whl (9.8 kB)
+docs	Build docs	2026-11-26T12:54:55.2025730Z Downloading PyYAML-6.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (762 kB)
+docs	Build docs	2026-11-26T12:54:55.2065897Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 763.0/763.0 kB 217.7 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:55.2158993Z Downloading requests-2.32.4-py3-none-any.whl (64 kB)
+docs	Build docs	2026-11-26T12:54:55.2263459Z Downloading urllib3-2.5.0-py3-none-any.whl (129 kB)
+docs	Build docs	2026-11-26T12:54:55.2369196Z Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+docs	Build docs	2026-11-26T12:54:55.2473057Z Downloading tinycss2-1.4.0-py3-none-any.whl (26 kB)
+docs	Build docs	2026-11-26T12:54:55.2620784Z Downloading virtualenv-20.33.1-py3-none-any.whl (6.1 MB)
+docs	Build docs	2026-11-26T12:54:55.2943621Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.1/6.1 MB 191.4 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:55.3077880Z Downloading wasmtime-35.0.0-py3-none-manylinux1_x86_64.whl (9.2 MB)
+docs	Build docs	2026-11-26T12:54:55.3654802Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.2/9.2 MB 164.8 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:55.3740452Z Downloading webencodings-0.5.1-py2.py3-none-any.whl (11 kB)
+docs	Build docs	2026-11-26T12:54:55.3855994Z Downloading yowasp_runtime-1.78-py3-none-any.whl (5.2 kB)
+docs	Build docs	2026-11-26T12:54:55.3972189Z Downloading yowasp_yosys-0.55.0.0.post944-py3-none-any.whl (9.5 MB)
+docs	Build docs	2026-11-26T12:54:55.4507352Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.5/9.5 MB 180.8 MB/s  0:00:00
+docs	Build docs	2026-11-26T12:54:55.9727134Z Installing collected packages: webencodings, pyserial, klayout, distlib, chevron, urllib3, tinycss2, smmap, six, pyyaml, pyparsing, pygments, pycparser, pluggy, platformdirs, pillow, packaging, numpy, nodeenv, mistune, kiwisolver, iniconfig, importlib-resources, idna, identify, fonttools, filelock, defusedxml, cycler, configupdater, click, charset-normalizer, cfgv, certifi, wasmtime, virtualenv, requests, python-frontmatter, python-dateutil, pytest, mpremote, gitdb, gdstk, cssselect2, contourpy, cffi, yowasp-runtime, pre-commit, matplotlib, gitpython, cairocffi, yowasp-yosys, cairosvg
+docs	Build docs	2026-11-26T12:55:00.9667505Z 
+docs	Build docs	2026-11-26T12:55:00.9687535Z Successfully installed cairocffi-1.7.1 cairosvg-2.8.2 certifi-2025.8.3 cffi-1.17.1 cfgv-3.4.0 charset-normalizer-3.4.2 chevron-0.14.0 click-8.2.1 configupdater-3.2 contourpy-1.3.3 cssselect2-0.8.0 cycler-0.12.1 defusedxml-0.7.1 distlib-0.4.0 filelock-3.18.0 fonttools-4.60.1 gdstk-0.9.60 gitdb-4.0.12 gitpython-3.1.45 identify-2.6.12 idna-3.10 importlib-resources-6.5.2 iniconfig-2.1.0 kiwisolver-1.4.9 klayout-0.29.12 matplotlib-3.10.6 mistune-3.1.3 mpremote-1.27.0 nodeenv-1.9.1 numpy-1.26.4 packaging-25.0 pillow-11.3.0 platformdirs-4.3.8 pluggy-1.6.0 pre-commit-4.2.0 pycparser-2.22 pygments-2.19.2 pyparsing-3.2.5 pyserial-3.5 pytest-8.4.2 python-dateutil-2.9.0.post0 python-frontmatter-1.1.0 pyyaml-6.0.2 requests-2.32.4 six-1.17.0 smmap-5.0.2 tinycss2-1.4.0 urllib3-2.5.0 virtualenv-20.33.1 wasmtime-35.0.0 webencodings-0.5.1 yowasp-runtime-1.78 yowasp-yosys-0.55.0.0.post944
+docs	Build docs	2026-11-26T12:55:01.0861783Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_3;outcome=success;conclusion=success;duration_ms=10568]
+docs	Build docs	2026-11-26T12:55:01.0864884Z ##[start-action display=Check info.yaml and docs/info.md;id=__TinyTapeout_tt-gds-action.__run_4]
+docs	Build docs	2026-11-26T12:55:01.0880536Z ##[group]Run ./tt/tt_tool.py --check-docs $TT_ARGS | tee -a ${GITHUB_STEP_SUMMARY}
+docs	Build docs	2026-11-26T12:55:01.0881020Z ^[[36;1m./tt/tt_tool.py --check-docs $TT_ARGS | tee -a ${GITHUB_STEP_SUMMARY}^[[0m
+docs	Build docs	2026-11-26T12:55:01.0907790Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+docs	Build docs	2026-11-26T12:55:01.0908190Z env:
+docs	Build docs	2026-11-26T12:55:01.0908398Z   PDK: sky130A
+docs	Build docs	2026-11-26T12:55:01.0908629Z   TT_ARGS: --pdk sky130A
+docs	Build docs	2026-11-26T12:55:01.0908921Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:55:01.0909318Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+docs	Build docs	2026-11-26T12:55:01.0909702Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:55:01.0910033Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:55:01.0910361Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+docs	Build docs	2026-11-26T12:55:01.0910713Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+docs	Build docs	2026-11-26T12:55:01.0911012Z ##[endgroup]
+docs	Build docs	2026-11-26T12:55:02.3414030Z ## Errors in docs/info.md
+docs	Build docs	2026-11-26T12:55:02.3414678Z - Missing 'How it works' section in docs/info.md
+docs	Build docs	2026-11-26T12:55:02.3415212Z - Missing 'How to test' section in docs/info.md
+docs	Build docs	2026-11-26T12:55:02.3415383Z 
+docs	Build docs	2026-11-26T12:55:02.3896521Z ##[error]Process completed with exit code 1.
+docs	Build docs	2026-11-26T12:55:02.3910944Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_4;outcome=failure;conclusion=failure;duration_ms=1304]
+docs	Build docs	2026-11-26T12:55:02.3914841Z ##[start-action display=Install Pandoc;id=__TinyTapeout_tt-gds-action.__run_5]
+docs	Build docs	2026-11-26T12:55:02.3918211Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_5;outcome=skipped;conclusion=skipped;duration_ms=0]
+docs	Build docs	2026-11-26T12:55:02.3919953Z ##[start-action display=Install Typst;id=__TinyTapeout_tt-gds-action.__typst-community_setup-typst]
+docs	Build docs	2026-11-26T12:55:02.3921694Z ##[end-action id=__TinyTapeout_tt-gds-action.__typst-community_setup-typst;outcome=skipped;conclusion=skipped;duration_ms=0]
+docs	Build docs	2026-11-26T12:55:02.3923865Z ##[start-action display=Create PDF;id=__TinyTapeout_tt-gds-action.__run_6]
+docs	Build docs	2026-11-26T12:55:02.3925517Z ##[end-action id=__TinyTapeout_tt-gds-action.__run_6;outcome=skipped;conclusion=skipped;duration_ms=0]
+docs	Build docs	2026-11-26T12:55:02.3927153Z ##[start-action display=Archive PDF;id=__TinyTapeout_tt-gds-action.__actions_upload-artifact]
+docs	Build docs	2026-11-26T12:55:02.3928694Z ##[end-action id=__TinyTapeout_tt-gds-action.__actions_upload-artifact;outcome=skipped;conclusion=skipped;duration_ms=0]

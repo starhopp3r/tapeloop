@@ -7,7 +7,12 @@ export interface RunResult {
 }
 
 export interface RunOptions {
-  cwd?: string;
+  /**
+   * Where the program runs. Required: after /new-project opens a project the process's own
+   * directory is still where TapeLoop started, so a program must be told where to run (the
+   * session's project, or another absolute directory).
+   */
+  cwd: string;
   /** Replaces the environment (git and gh prompts stay off). */
   env?: Record<string, string | undefined>;
   /** Kills the program after this many milliseconds; the result's code is then 124. */
@@ -15,13 +20,13 @@ export interface RunOptions {
 }
 
 /** Runs a program without a shell. Tests replace it to fake git and gh. */
-export type Runner = (command: string, args: string[], options?: RunOptions) => Promise<RunResult>;
+export type Runner = (command: string, args: string[], options: RunOptions) => Promise<RunResult>;
 
 /**
  * The default runner. Git and gh never prompt: a missing credential fails the command instead of
  * waiting on a terminal the user cannot see.
  */
-export const defaultRunner: Runner = (command, args, options = {}) =>
+export const defaultRunner: Runner = (command, args, options) =>
   new Promise((resolve) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
@@ -62,3 +67,16 @@ export const defaultRunner: Runner = (command, args, options = {}) =>
       resolve({ code: code ?? (signal ? 128 : 1), stdout, stderr });
     });
   });
+
+/** A runner bound to one directory: a call runs there unless it names another `cwd`. */
+export type BoundRunner = (
+  command: string,
+  args: string[],
+  options?: Partial<RunOptions>,
+) => Promise<RunResult>;
+
+/** `run` bound to `cwd`, for code that runs many programs in one directory (the doctor). */
+export function runIn(run: Runner, cwd: string): BoundRunner {
+  return (command, args, options = {}) =>
+    run(command, args, { ...options, cwd: options.cwd ?? cwd });
+}

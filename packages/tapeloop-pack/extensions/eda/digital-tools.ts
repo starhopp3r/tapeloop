@@ -298,7 +298,7 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
       };
       const local =
         params.viewer === "klayout"
-          ? (await defaultRunner("klayout", ["-v"], { timeoutMs: 10_000 })).code !== 127
+          ? (await defaultRunner("klayout", ["-v"], { cwd: root, timeoutMs: 10_000 })).code !== 127
           : false;
       if (local) {
         const techDir = join(env.pdkRoot, env.pdk, "libs.tech", "klayout", "tech");

@@ -30,7 +30,7 @@ interface Fake {
 /** A runner answering like gh and git would; records each call with its timeout. */
 function fakeRunner(fake: Fake) {
   const calls: { cmd: string; timeoutMs: number | undefined }[] = [];
-  const run: Runner = async (command, args, options = {}) => {
+  const run: Runner = async (command, args, options) => {
     const cmd = `${command} ${args.join(" ")}`;
     calls.push({ cmd, timeoutMs: options.timeoutMs });
     const ok = (stdout: string | undefined): RunResult =>
@@ -60,7 +60,7 @@ const lookup = (fake: Fake) => {
   const api = { count: 0 };
   const ghApiLogin = async () => {
     api.count++;
-    const r = await run("gh", ["api", "user", "--jq", ".login"]);
+    const r = await run("gh", ["api", "user", "--jq", ".login"], { cwd: "/work" });
     return r.code === 0 ? r.stdout.trim() : undefined;
   };
   return { result: findGithubUser({ cwd: "/work", run, ghApiLogin }), calls, api };
@@ -161,8 +161,8 @@ describe("findGithubUser", () => {
 describe("the network request", () => {
   it("is made at most once per process, with a short timeout", async () => {
     const { run, calls } = fakeRunner({ ghApi: "octocat" });
-    expect(await sessionGhApiLogin(run)).toBe("octocat");
-    expect(await sessionGhApiLogin(run)).toBe("octocat");
+    expect(await sessionGhApiLogin(run, "/work")).toBe("octocat");
+    expect(await sessionGhApiLogin(run, "/work")).toBe("octocat");
     expect(await findGithubUser({ cwd: "/a", run })).toEqual({ login: "octocat", source: "gh" });
     expect(await findGithubUser({ cwd: "/b", run })).toEqual({ login: "octocat", source: "gh" });
     const api = calls.filter((c) => c.cmd.startsWith("gh api"));
@@ -172,8 +172,8 @@ describe("the network request", () => {
 
   it("is not asked again after it failed", async () => {
     const { run, calls } = fakeRunner({ slow: ["gh api"] });
-    expect(await sessionGhApiLogin(run)).toBeUndefined();
-    expect(await sessionGhApiLogin(run)).toBeUndefined();
+    expect(await sessionGhApiLogin(run, "/work")).toBeUndefined();
+    expect(await sessionGhApiLogin(run, "/work")).toBeUndefined();
     expect(calls.filter((c) => c.cmd.startsWith("gh api"))).toHaveLength(1);
   });
 });

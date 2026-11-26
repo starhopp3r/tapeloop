@@ -191,7 +191,14 @@ export {
   pinoutProblems,
   pinProblems,
 } from "./project/pinout.js";
-export { defaultRunner, type Runner, type RunOptions, type RunResult } from "./project/run.js";
+export {
+  type BoundRunner,
+  defaultRunner,
+  type Runner,
+  type RunOptions,
+  type RunResult,
+  runIn,
+} from "./project/run.js";
 export {
   type Blocker,
   type Disagreement as StageDisagreement,

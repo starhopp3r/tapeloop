@@ -13,6 +13,7 @@ import {
   formatPinFindings,
   loadTemplates,
   type Runner,
+  runIn,
   runStep,
   type StepRunner,
 } from "@tapeloop/shared";
@@ -56,7 +57,7 @@ export async function handleDoctor(
   if (args.split(/\s+/).includes("--check-pins")) {
     const findings = await checkPins(loadTemplates(), {
       fetchText: deps.fetchText ?? fetchText,
-      run,
+      run: runIn(run, ctx.cwd),
     });
     const warn = findings.some((f) => f.status === "warn");
     await say(ctx, formatPinFindings(findings).join("\n"), warn ? "warning" : "info");

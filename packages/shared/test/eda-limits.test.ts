@@ -5,6 +5,7 @@ import {
   analogBuildFailureNote,
   analogDockerfile,
   analogImage,
+  type BoundRunner,
   chooseAnalogRunners,
   declaredTestbenches,
   judgeRow,
@@ -12,7 +13,6 @@ import {
   nothingDeclaredMessage,
   overallVerdict,
   parseSimLimits,
-  type Runner,
   type RunResult,
   sectionInput,
   spiceNumber,
@@ -168,12 +168,12 @@ describe("the analog tool image", () => {
     );
   });
 
-  function runner(answers: Record<string, Partial<RunResult>>): Runner {
+  function runner(answers: Record<string, Partial<RunResult>>): BoundRunner {
     return (async (command: string, args: string[]) => {
       const key = [command, ...args].join(" ");
       const hit = Object.entries(answers).find(([k]) => key.startsWith(k));
       return { code: 0, stdout: "", stderr: "", ...(hit ? hit[1] : { code: 127 }) };
-    }) as Runner;
+    }) as BoundRunner;
   }
 
   it("chooses local binaries where installed and the built image for the rest", async () => {

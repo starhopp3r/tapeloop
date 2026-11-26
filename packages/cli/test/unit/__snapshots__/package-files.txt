@@ -16,6 +16,7 @@ dist/identity.js
 dist/launch.js
 dist/paths.js
 dist/settings.js
+dist/startup.js
 node_modules/@tapeloop/pack/agents/designer.md
 node_modules/@tapeloop/pack/agents/implementer.md
 node_modules/@tapeloop/pack/agents/researcher.md

@@ -449,7 +449,7 @@
 |                                                                                |
 |  Directory                                                                     |
 |  Where to create it: ~ is your home directory; a relative path is taken from   |
-|  where TapeLoop started.                                                       |
+|  the folder TapeLoop is working in.                                            |
 |                                                                                |
 |  > adder                                                                       |
 |                                                                                |

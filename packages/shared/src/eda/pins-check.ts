@@ -20,7 +20,7 @@
  * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
  */
 import type { AnalogPin, SimulationPin } from "../pins.js";
-import type { Runner } from "../project/run.js";
+import type { BoundRunner, Runner } from "../project/run.js";
 import { CHIPS_URL, describeShuttle, type ShuttleStatus, shuttleStatusFrom } from "../shuttle.js";
 import type { Template } from "../templates.js";
 
@@ -166,7 +166,8 @@ export function parseGdsWorkflow(yml: string): { ref?: string; pdk?: string } {
 
 export interface PinsCheckDeps {
   fetchText: FetchText;
-  run: Runner;
+  /** Bound to a directory: what it runs (git ls-remote of a URL) does not depend on one. */
+  run: BoundRunner;
   /** The analog image's pins, checked when an analog template is among the templates. */
   analog?: AnalogPin;
   /** The simulation image's pins, for the comparison with CI's gate-level Icarus Verilog. */

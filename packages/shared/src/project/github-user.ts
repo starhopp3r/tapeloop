@@ -137,10 +137,7 @@ function memo(): Memo {
 }
 
 /** `gh api user`, asked at most once per process. */
-export function sessionGhApiLogin(
-  run: Runner = defaultRunner,
-  cwd: string = process.cwd(),
-): Promise<string | undefined> {
+export function sessionGhApiLogin(run: Runner, cwd: string): Promise<string | undefined> {
   const m = memo();
   m.api ??= output(run, "gh", ["api", "user", "--jq", ".login"], cwd, NETWORK_TIMEOUT_MS);
   return m.api;

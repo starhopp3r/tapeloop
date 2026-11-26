@@ -5,7 +5,7 @@
 // names the project and switches to it: Pi tears the old runtime down, saves nothing new (a
 // conversation is already on disk), and builds the new one in the project, with its own tools,
 // context files, settings and extensions (TapeLoop's, loaded again there). The process, and the
-// shell that started it, keep their own directory; the launcher's closing note says so.
+// shell that started it, keep their own directory.
 //
 // Trust: Pi asks "Trust project folder?" only for a directory with trust-requiring project
 // resources (trust-manager.js, hasTrustRequiringProjectResources). A new project has none, but an
@@ -43,12 +43,9 @@ export function customSessionDir(sessionDir: string): string | undefined {
 // Shared by every instance of this extension in the process: each session switch loads it again.
 const CREATED = Symbol.for("tapeloop.createdProjects");
 const OPENED = Symbol.for("tapeloop.openedSessionFile");
-/** The working directory of the session running now, read by the launcher's closing note. */
-export const SESSION_CWD = Symbol.for("tapeloop.sessionCwd");
 type Globals = {
   [CREATED]?: Set<string>;
   [OPENED]?: string;
-  [SESSION_CWD]?: string;
 };
 const g = globalThis as Globals;
 
@@ -185,14 +182,11 @@ export async function openProject(
 }
 
 /**
- * The project_trust answer, the session's directory for the closing note, and the empty session
- * file removed at quit when nothing was said in it (so Pi does not offer to resume an empty one).
+ * The project_trust answer, and the empty session file removed at quit when nothing was said in it
+ * (so Pi does not offer to resume an empty one).
  */
 export function registerOpenProject(pi: ExtensionAPI): void {
   pi.on("project_trust", async (event) => trustAnswer(event.cwd));
-  pi.on("session_start", async (_event, ctx) => {
-    g[SESSION_CWD] = ctx.cwd;
-  });
   pi.on("session_shutdown", async (_event, ctx) => {
     const file = ctx.sessionManager.getSessionFile();
     // The session TapeLoop opened, still without a conversation: only its header and Pi's setup

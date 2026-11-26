@@ -35,6 +35,16 @@ async function toSummary(s: PtySession, dir: string, extra = ""): Promise<void> 
   await settle(300);
 }
 
+/** The lines printed after the alternate screen is left, escape sequences removed. */
+function printedAtExit(raw: string): string[] {
+  return raw
+    .slice(raw.lastIndexOf("\x1b[?1049l"))
+    .replace(/\x1b\][^\x07]*\x07|\x1b\[[0-9;?<>=]*[A-Za-z]|\x1b[=>]/g, "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
 function sessionFiles(sb: Sandbox): string[] {
   const root = join(sb.home, ".tapeloop", "agent", "sessions");
   if (!existsSync(root)) return [];
@@ -110,24 +120,11 @@ describe("opening the new project", () => {
     } finally {
       await s.quit();
     }
-    // The shell is still where it was: the closing note says so, with the cd, after Pi's.
-    const end = await afterExit(s.raw, COLS, ROWS);
-    const endText = end.text.join("\n");
-    // Rows joined without a break, for a line the terminal wrapped.
-    const flat = end.text.join("");
-    expect(endText).toContain("To resume this session:");
-    expect(endText).toContain(`Your shell is still in`);
-    expect(flat).toContain("To work in the project:");
-    expect(flat.replace(/\s/g, "")).toContain(`cd${dir}`);
-    expect(endText.indexOf("To resume this session:")).toBeLessThan(endText.indexOf("Your shell"));
-    // Three lines written after the alternate screen is left (long paths wrap on screen).
-    const printed = s.raw
-      .slice(s.raw.lastIndexOf("\x1b[?1049l"))
-      .replace(/\x1b\][^\x07]*\x07|\x1b\[[0-9;?<>=]*[A-Za-z]/g, "")
-      .split(/\r?\n/)
-      .filter((l) => l.trim());
-    expect(printed).toHaveLength(3);
-    expect(printed[2]).toMatch(/^Your shell is still in .+\. To work in the project: cd .+$/);
+    // Exit is Pi's two-line note on resuming the conversation, and nothing else.
+    expect(printedAtExit(s.raw)).toEqual([
+      "To resume this session:",
+      expect.stringMatching(/^tapeloop --session \S+$/),
+    ]);
   });
 
   it("asks first when the session has a conversation, and staying keeps it", async () => {
@@ -257,12 +254,8 @@ describe("opening the new project", () => {
     } finally {
       await s.quit();
     }
-    const end = await afterExit(s.raw, COLS, ROWS);
-    const endText = end.text.join("\n");
-    // Rows joined without a break, for a line the terminal wrapped.
-    const flat = end.text.join("");
-    expect(flat).toContain("To work in the project:");
-    expect(flat.replace(/\s/g, "")).toContain(`cd${dir}`);
+    // Nothing was said in the project, so there is nothing to resume: exit prints nothing.
+    expect(printedAtExit(s.raw)).toEqual([]);
   });
 
   it("tapeloop new --no-open creates the project, prints where and exits", async () => {
@@ -302,8 +295,6 @@ describe("opening the new project", () => {
     expect(code).toBe(0);
     const end = await afterExit(s.raw, COLS, ROWS);
     const endText = end.text.join("\n");
-    // Rows joined without a break, for a line the terminal wrapped.
-    const flat = end.text.join("");
     expect(endText).toContain(`Created ${dir} from sky`);
     expect(endText).toContain(`Next: cd ${dir} && tapeloop`);
     expect(endText).not.toContain("Opened");

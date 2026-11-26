@@ -24,7 +24,7 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 - [ ] Solid links run between finished stages, dotted links ahead.
 - [ ] At 60 columns the rail wraps into two tracks without overlapping.
 - [ ] The footer shows the current stage, the last harden (or "no harden yet"), CI, then the model and context.
-- [ ] Type a message: the one-line compact header (TapeLoop, the project, its template and tiles) appears above the rail and stays when the chat scrolls.
+- [ ] Type a message: the one-line compact header (the project's title, its top module, PDK and tiles, from the left margin; none outside a project) appears above the rail and stays when the chat scrolls.
 - [ ] While a tool runs, only the working indicator and the tool's own row change by themselves.
 
 ## Dashboard

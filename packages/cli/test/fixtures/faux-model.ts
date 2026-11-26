@@ -6,6 +6,9 @@
 // TAPELOOP_TEST_CRASH: registers /test-crash, which throws outside any handler (an uncaught
 // exception), as an extension bug would.
 // TAPELOOP_TEST_PROMPT_LOG: each user prompt that starts a run is appended as one JSON line.
+// TAPELOOP_TEST_STEPS: a JSON list of tool calls, [{ "tool": "bash", "args": { … } }, …], one
+// reply each, after the two above; in a sub-agent (TAPELOOP_SUBAGENT set) TAPELOOP_TEST_SUBAGENT_STEPS
+// instead, so a sub-agent does not repeat its parent's script.
 // TAPELOOP_TEST_CANCEL_SWITCH: cancels every session switch (session_before_switch), as another
 // extension may.
 import { appendFileSync } from "node:fs";
@@ -25,6 +28,15 @@ export default function fauxModel(pi: ExtensionAPI) {
   if (tool) {
     const args = JSON.parse(process.env.TAPELOOP_TEST_TOOL_ARGS || "{}");
     steps.push(() => fauxAssistantMessage(fauxToolCall(tool, args), { stopReason: "toolUse" }));
+  }
+  const script = process.env.TAPELOOP_SUBAGENT
+    ? process.env.TAPELOOP_TEST_SUBAGENT_STEPS
+    : process.env.TAPELOOP_TEST_STEPS;
+  type Args = Parameters<typeof fauxToolCall>[1];
+  for (const step of JSON.parse(script || "[]") as { tool: string; args?: Args }[]) {
+    steps.push(() =>
+      fauxAssistantMessage(fauxToolCall(step.tool, step.args ?? {}), { stopReason: "toolUse" }),
+    );
   }
   for (let i = 0; i < 20; i++) steps.push(() => fauxAssistantMessage("pong from faux model"));
   faux.setResponses(steps);

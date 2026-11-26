@@ -21,11 +21,6 @@ export function panelPadX(width: number, need = 1): number {
   return width >= 2 * PANEL_NARROW_PAD_X + 1 ? PANEL_NARROW_PAD_X : 0;
 }
 
-/** The content width of a panel: its width less the side padding. */
-export function panelInner(width: number, need = 1): number {
-  return Math.max(0, width - 2 * panelPadX(width, need));
-}
-
 /** True when an SGR sequence's parameters end the background colour (0, 49 or none). */
 function endsBackground(params: string): boolean {
   if (params === "") return true;

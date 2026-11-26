@@ -7,7 +7,8 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { loadTemplates, type NewArgs, ProjectForm, parseNewArgs } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../shared/test/helpers.ts";
-import { ROUND } from "../extensions/ui/box.ts";
+import { ROUND, SQUARE } from "../extensions/ui/box.ts";
+import type { UiCaps } from "../extensions/ui/caps.ts";
 import { BLOCK_GAP } from "../extensions/ui/panel.ts";
 import {
   ANSWERS_TITLE,
@@ -42,6 +43,7 @@ function open(
   theme: (typeof THEME_NAMES)[number] = "tapeloop-dark",
   rows = 40,
   where = { cwd, home: join(tmp.path, "home") },
+  caps: UiCaps = { color: "truecolor", glyphs: "unicode" },
 ) {
   const form = new ProjectForm(templates, preset, where);
   const result: { done: boolean; value: unknown } = { done: false, value: undefined };
@@ -54,7 +56,7 @@ function open(
       result.value = v;
     },
     () => {},
-    { rows: () => rows, caps: { color: "truecolor", glyphs: "unicode" }, frame: ROUND },
+    { rows: () => rows, caps, frame: caps.corners === "square" ? SQUARE : ROUND },
   );
   const type = (text: string) => {
     for (const ch of text) c.handleInput(ch);
@@ -264,6 +266,21 @@ describe("the form's panel", () => {
     f.type("Add");
     f.c.handleInput("\x1b");
     expect(f.text().join("\n")).toContain("Discard what you entered?");
+  });
+
+  it("draws every box with square corners when ui.corners is square", () => {
+    const f = open(undefined, "tapeloop-dark", 40, undefined, {
+      color: "truecolor",
+      glyphs: "unicode",
+      corners: "square",
+    });
+    f.c.handleInput("\r");
+    f.type("Adder");
+    f.c.handleInput("\r");
+    const t = f.text().join("\n");
+    expect(t).toContain("Project configuration");
+    expect(t).toContain("┌");
+    expect(t).not.toMatch(/[╭╮╰╯]/);
   });
 
   it("ends with the summary in the same panel and Create returns the request", () => {

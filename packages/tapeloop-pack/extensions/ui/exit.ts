@@ -90,7 +90,7 @@ export function eraseDocument(
   tui: (TUI & { mode?: string }) | undefined,
   write: (s: string) => void = (s) => writeSync(1, s),
 ): boolean {
-  if (!tui || tui.mode !== "regular") return false;
+  if (tui?.mode !== "regular") return false;
   const rows = tui.terminal.rows ?? 0;
   const lines = tui.render(Math.max(1, tui.terminal.columns ?? 80)).length;
   if (lines === 0 || lines + 1 >= rows) return false;

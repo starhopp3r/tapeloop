@@ -5,7 +5,7 @@
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { shuttleBadge, shuttleOpen, type Template } from "@tapeloop/shared";
 import { box, boxNeed, type Frame, frameChars, MIN_BOX_WIDTH } from "./box.ts";
-import { detectCaps } from "./caps.ts";
+import { detectCaps, type UiCaps } from "./caps.ts";
 import type { PanelTheme } from "./panel.ts";
 import { readUiSettings } from "./settings.ts";
 
@@ -20,9 +20,14 @@ function pad(text: string, width: number): string {
   return cut + " ".repeat(Math.max(0, width - visibleWidth(cut)));
 }
 
+/** The terminal's capabilities with the `ui.corners` setting, for boxes drawn outside the ui extension. */
+export function settingsCaps(settingsFile?: string): UiCaps {
+  return { ...detectCaps(), corners: readUiSettings(settingsFile).corners };
+}
+
 /** The cards' frame: the terminal's glyph set and the `ui.corners` setting. */
-export function chooserFrame(): Frame {
-  return frameChars({ ...detectCaps(), corners: readUiSettings().corners });
+export function cardFrame(): Frame {
+  return frameChars(settingsCaps());
 }
 
 /** A card's two fact lines. Whether the shuttle is open never makes a template unchoosable. */
@@ -36,7 +41,7 @@ function cardFacts(t: Template) {
 }
 
 /** The content width the cards need to show their title and fact lines without cutting. */
-export function chooserNeed(templates: readonly Template[]): number {
+export function cardNeed(templates: readonly Template[]): number {
   return Math.max(
     ...templates.map((t, i) => {
       const { facts, shuttleLine } = cardFacts(t);
@@ -56,7 +61,7 @@ export function renderCard(
   selected: boolean,
   width: number,
   theme: CardTheme,
-  frame: Frame = chooserFrame(),
+  frame: Frame = cardFrame(),
 ): string[] {
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);

@@ -1,6 +1,6 @@
 // Width-safe text helpers and the one definition of a box border in TapeLoop's UI (ADR 0006,
 // Amendments, 2026-11-25). Every box goes through box(): the project card, the no-project card,
-// the dashboard, the pin planner and the template chooser's cards. Dialogs and overlays sit in the
+// the dashboard, the pin planner and the template cards of the new-project form. Dialogs and overlays sit in the
 // panel from panel.ts.
 //
 // A corner always touches a line on both open sides:

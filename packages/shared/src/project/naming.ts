@@ -42,7 +42,7 @@ function words(text: string): string[] {
 /**
  * One part of a suggested top module name as an identifier: lower case, accents dropped (é → e),
  * every run of other characters that is not an ASCII letter or digit one underscore, none at the
- * ends. "Star-Hopp3r" → "star_hopp3r", "Smol GPU" → "smol_gpu".
+ * ends. "Octo-Cat" → "octo_cat", "Tiny Adder" → "tiny_adder".
  */
 export function identifierPart(text: string): string {
   return words(text).join("_");
@@ -56,7 +56,7 @@ export const TOP_MODULE_MAX_LENGTH: number | undefined = undefined;
 
 /**
  * The suggested top module name: tt_um_, the GitHub username, then the project title, each as an
- * identifierPart. "Star-Hopp3r" and "Smol GPU" → "tt_um_star_hopp3r_smol_gpu"; without a username
+ * identifierPart. "Octo-Cat" and "Tiny Adder" → "tt_um_octo_cat_tiny_adder"; without a username
  * "tt_um_smol_gpu". Over `maxLength`, the title's part is shortened first, then the username's.
  */
 export function suggestTopModule(

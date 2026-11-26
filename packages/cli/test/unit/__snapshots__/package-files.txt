@@ -68,7 +68,7 @@ node_modules/@tapeloop/pack/extensions/ui/rail.ts
 node_modules/@tapeloop/pack/extensions/ui/renderers.ts
 node_modules/@tapeloop/pack/extensions/ui/settings.ts
 node_modules/@tapeloop/pack/extensions/ui/skill-aliases.json
-node_modules/@tapeloop/pack/extensions/ui/template-chooser.ts
+node_modules/@tapeloop/pack/extensions/ui/template-card.ts
 node_modules/@tapeloop/pack/extensions/ui/themes.ts
 node_modules/@tapeloop/pack/extensions/ui/wordmark.ts
 node_modules/@tapeloop/pack/package.json

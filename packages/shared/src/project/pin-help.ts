@@ -143,14 +143,6 @@ export function pinHelpSections(
     .filter((s) => s.blocks.length > 0);
 }
 
-/** Where a source is, for this template: a page's address, or the file at the pinned commit. */
-export function sourceUrl(source: HelpSource, template: Template): string {
-  if (source.kind === "page") return source.url as string;
-  if (source.kind === "template")
-    return `${template.repository}/blob/${template.pin.commit}/${source.path}`;
-  return source.path as string;
-}
-
 function fill(text: string, template: Template): string {
   const ua = template.pinout.ua ?? 0;
   return text

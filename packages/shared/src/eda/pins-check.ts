@@ -20,7 +20,7 @@
  * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
  */
 import type { AnalogPin, SimulationPin } from "../pins.js";
-import type { BoundRunner, Runner } from "../project/run.js";
+import type { BoundRunner } from "../project/run.js";
 import { CHIPS_URL, describeShuttle, type ShuttleStatus, shuttleStatusFrom } from "../shuttle.js";
 import type { Template } from "../templates.js";
 

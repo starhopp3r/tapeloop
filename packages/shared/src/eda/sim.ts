@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import type { SimulationPin } from "../pins.js";
-import type { BoundRunner, Runner } from "../project/run.js";
+import type { BoundRunner } from "../project/run.js";
 import type { ToolDirs } from "./toolenv.js";
 
 export interface SimImage {

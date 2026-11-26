@@ -29,7 +29,6 @@ import {
   parseTagCommits,
   pdkInstalled,
   pdkRootFor,
-  type Runner,
   type RunResult,
   rawGithubUrl,
   runStamp,

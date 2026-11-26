@@ -1,10 +1,19 @@
 // biome-ignore-all lint/suspicious/noControlCharactersInRegex: these tests match terminal escape sequences.
 // A template's card, as the new-project form shows it for the highlighted template.
+
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { loadTemplates } from "@tapeloop/shared";
 import { describe, expect, it } from "vitest";
 import { ROUND, SQUARE } from "../extensions/ui/box.ts";
-import { type CardTheme, chooserNeed, renderCard } from "../extensions/ui/template-chooser.ts";
+import {
+  type CardTheme,
+  cardNeed,
+  renderCard,
+  settingsCaps,
+} from "../extensions/ui/template-card.ts";
 import { boxProblems } from "./box-geometry.ts";
 
 /** A theme that marks accent with a zero-width ANSI colour, so tests can see what is highlighted. */
@@ -61,11 +70,26 @@ describe("renderCard", () => {
   });
 
   it("needs the width of its widest title or fact line", () => {
-    const need = chooserNeed(templates);
+    const need = cardNeed(templates);
     for (const [i, t] of templates.entries()) {
       const text = stripTerminalSequences(renderCard(t, i, false, need, theme, ROUND).join("\n"));
       expect(text).toContain(`PDK ${t.pin.pdk}`);
       expect(text).not.toMatch(/…/);
+    }
+  });
+});
+
+describe("settingsCaps", () => {
+  it("carries ui.corners to the form and its cover, round when unset", () => {
+    const dir = mkdtempSync(join(tmpdir(), "tapeloop-corners-"));
+    try {
+      const file = join(dir, "tapeloop.json");
+      writeFileSync(file, JSON.stringify({ ui: { corners: "square" } }));
+      expect(settingsCaps(file).corners).toBe("square");
+      writeFileSync(file, "{}");
+      expect(settingsCaps(file).corners).toBe("round");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

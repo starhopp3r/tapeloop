@@ -4,7 +4,7 @@
  * The page has three tables: "Open for Submission" (run, launched, closes, …), "Future Chips" (run,
  * submission deadline as an estimate such as "March 2027", …) and "Past Chips" (run, launched,
  * closed, …). Each template's status is recorded in data/versions.json with the date it was
- * checked (`shuttleStatus`), shown in the template chooser, by tt_status and at readiness, and
+ * checked (`shuttleStatus`), shown on the template cards of the new-project form, by tt_status and at readiness, and
  * compared with the page by `tapeloop doctor --check-pins`. TapeLoop never blocks creating a project
  * on it.
  */

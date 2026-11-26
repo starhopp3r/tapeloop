@@ -134,12 +134,19 @@ describe("an opened project is where the agent works", () => {
       await settle(300);
       s.write("\x1b");
 
-      // tt_test and tt_harden check the project's tools first; the sandbox has none: decline the
-      // setup each offers, so each stops at its checks.
+      // tt_test and tt_harden check the project's tools first; the sandbox has none. Each offers
+      // the setup it can (declined here), or, where nothing can be offered (a runner without what
+      // the fix needs), stops at its checks; either way it ends there and the run goes on.
       for (const tool of ["tt_test", "tt_harden"]) {
-        await onScreen(s, new RegExp(`TapeLoop needs to set up tools for ${tool}`), 60_000);
-        await settle(300);
-        s.write("\x1b");
+        const shown = await onScreen(
+          s,
+          new RegExp(`TapeLoop needs to set up tools for ${tool}|pong from faux model`),
+          60_000,
+        );
+        if (shown.includes(`TapeLoop needs to set up tools for ${tool}`)) {
+          await settle(300);
+          s.write("\x1b");
+        }
       }
 
       await onScreen(s, /pong from faux model/, 120_000);

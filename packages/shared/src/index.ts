@@ -162,6 +162,26 @@ export {
   topModuleProblems,
 } from "./project/naming.js";
 export {
+  type HelpBlock,
+  type HelpCite,
+  type HelpSection,
+  type HelpSource,
+  type HelpWhen,
+  type InfoBlock,
+  type InfoDoc,
+  loadPinHelp,
+  missingQuotes,
+  type PinHelpData,
+  pageText,
+  pinHelp,
+  pinHelpProblems,
+  pinHelpSections,
+  sourceUrl,
+  squash,
+  textSha256,
+  wordsBeforeLimits,
+} from "./project/pin-help.js";
+export {
   formatPinList,
   type PinLabels,
   parsePinList,

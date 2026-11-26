@@ -31,6 +31,7 @@ import {
   textFieldProblems,
   topModuleProblems,
 } from "./naming.js";
+import { type InfoDoc, pinHelp } from "./pin-help.js";
 import { formatPinList, parsePinList, pinNames, pinoutProblems } from "./pinout.js";
 import { describeRequest, GITHUB_CHOICE, LOCAL_CHOICE, tileOption } from "./wizard.js";
 
@@ -62,6 +63,11 @@ export interface Step {
   kind: "text" | "choice";
   /** For a choice step. */
   choices?: Choice[];
+  /**
+   * What the step's information view explains (i or F1 in the TUI form): any step can have one.
+   * Today only the pins step does.
+   */
+  info?: InfoDoc;
 }
 
 /** A question the directory step raises before it is accepted, answered in the same panel. */
@@ -194,6 +200,7 @@ export class ProjectForm {
           label: "Pins",
           hint: `At least one, as pin=label pairs separated by commas: ${pinExample}.`,
           kind: "text",
+          ...(t ? { info: pinHelp(t) } : {}),
         };
       case "dir":
         return {

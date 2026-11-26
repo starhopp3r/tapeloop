@@ -23,7 +23,7 @@ import type { ProjectForm, ProjectRequest } from "@tapeloop/shared";
 import { card, type Frame } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
 import { finish, ink, type ThemeLike } from "./ink.ts";
-import { panel } from "./panel.ts";
+import { BLOCK_GAP, layout, panel } from "./panel.ts";
 import { type CardTheme, chooserNeed, renderCard } from "./template-chooser.ts";
 
 /**
@@ -132,66 +132,70 @@ export function projectFormComponent(
     return `enter next${back} · esc cancel`;
   }
 
-  /** The body: the input or the choices, then the error, the open question or the discard ask. */
-  function body(w: number, rows: number, theme: CardTheme): string[] {
+  /**
+   * The step's body as blocks, which layout() puts one gap apart: the input or the choices, then
+   * the template's card, the error, the open question or the discard ask. `rows` is the room.
+   */
+  function body(w: number, rows: number, theme: CardTheme): string[][] {
     const step = form.step();
-    const out: string[] = [];
-    if (step.kind === "text") {
-      out.push(...input.render(w));
-    } else if (step.id === "template") {
-      const choices = step.choices ?? [];
-      choices.forEach((c, i) => {
-        out.push(
-          i === choice ? k.fg("accent", `› ${i + 1}  ${c.label}`) : `  ${i + 1}  ${c.label}`,
-        );
-      });
-      const t = form.templates[choice];
-      const room = rows - out.length - 1;
-      if (t) {
-        // The highlighted template's card, whole or not at all.
-        const shown = renderCard(t, choice, true, w, theme, options.frame);
-        if (shown.length <= room) out.push("", ...shown);
-      }
-    } else {
-      const choices = step.choices ?? [];
-      const visible = Math.max(1, rows - (choices.length > rows ? 1 : 0) - 2);
-      const start = Math.max(
-        0,
-        Math.min(choice - Math.floor(visible / 2), choices.length - visible),
+    const after: string[] = [];
+    if (discard) after.push(...discardNote(w));
+    else if (form.asks[0]) {
+      after.push(k.bold(k.fg("accent", form.asks[0].title)));
+      for (const l of wrapTextWithAnsi(form.asks[0].message, w)) after.push(k.fg("text", l));
+    } else if (form.error) {
+      for (const l of wrapTextWithAnsi(form.error, w)) after.push(k.fg("warning", l));
+    }
+    if (step.kind === "text") return [input.render(w), after];
+    const choices = step.choices ?? [];
+    if (step.id === "template") {
+      const list = choices.map((c, i) =>
+        i === choice ? k.fg("accent", `› ${i + 1}  ${c.label}`) : `  ${i + 1}  ${c.label}`,
       );
-      for (let i = start; i < Math.min(choices.length, start + visible); i++) {
-        const c = choices[i] as { label: string };
-        out.push(i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`);
-      }
-      if (choices.length > visible) out.push(k.fg("muted", `  (${choice + 1}/${choices.length})`));
+      const t = form.templates[choice];
+      // The highlighted template's card, whole or not at all, when nothing else follows.
+      const card =
+        t && after.length === 0 ? renderCard(t, choice, true, w, theme, options.frame) : [];
+      const fits = list.length + BLOCK_GAP + card.length <= rows;
+      return [list, fits ? card : after];
     }
-    const note = (title: string, message: string, color: "warning" | "accent") => {
-      out.push("", k.bold(k.fg(color, title)));
-      for (const l of wrapTextWithAnsi(message, w)) out.push(k.fg("text", l));
-    };
-    if (discard) out.push("", ...discardNote(w));
-    else if (form.asks[0]) note(form.asks[0].title, form.asks[0].message, "accent");
-    else if (form.error) {
-      out.push("");
-      for (const l of wrapTextWithAnsi(form.error, w)) out.push(k.fg("warning", l));
+    const room = Math.max(1, rows - (after.length > 0 ? after.length + BLOCK_GAP : 0));
+    const visible = choices.length > room ? Math.max(1, room - 1) : choices.length;
+    const start = Math.max(0, Math.min(choice - Math.floor(visible / 2), choices.length - visible));
+    const list: string[] = [];
+    for (let i = start; i < Math.min(choices.length, start + visible); i++) {
+      const c = choices[i] as { label: string };
+      list.push(i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`);
     }
-    return out;
+    if (choices.length > visible) list.push(k.fg("muted", `  (${choice + 1}/${choices.length})`));
+    return [list, after];
   }
 
+  /**
+   * The rows of the panel's content. Every step has the same blocks, one gap apart (layout()):
+   * the header, a box (the answers so far, or the summary), the label with its hint, the body; the
+   * keys at the bottom. The box keeps one height for every step of its kind, sized for the longest
+   * hint (two rows), so the label never moves while answering; spare rows go above the keys.
+   */
   function content(w: number, rows: number): string[] {
     const { step, total } = form.progress();
     const header = k.bold(k.fg("accent", `New project · step ${step} of ${total}`));
-    // Rows between the header block and the keys: the same for every step.
-    const middle = rows - 4;
     const s = form.step();
-    let mid: string[];
+    const hint = wrapTextWithAnsi(k.fg("muted", s.hint), w).slice(0, 2);
+    const fieldBlock = [k.bold(k.fg("text", s.label)), ...hint];
+    const keys = [k.fg("dim", truncateToWidth(keysLine(), w, "…"))];
+    // Rows every step spends outside its box and body: header, the gaps, the box's borders, the
+    // label, two hint rows, and the keys with their gap.
+    const around = 1 + BLOCK_GAP + 2 + BLOCK_GAP + 1 + 2 + BLOCK_GAP + BLOCK_GAP + 1;
+    let box: string[];
+    let bodyBlocks: string[][];
     if (s.id === "create") {
-      // The summary box, then Create and Cancel, then room for the discard question.
+      // The summary box keeps room below Create and Cancel for the discard question.
       const choices = (s.choices ?? []).map((c, i) =>
         i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
       );
-      const reserve = 4;
-      const boxRows = Math.max(1, middle - 2 - 1 - choices.length - reserve);
+      const reserve = BLOCK_GAP + 3;
+      const boxRows = Math.max(1, rows - around - BLOCK_GAP - choices.length - reserve);
       const summary = form
         .summary()
         .flatMap((l) => wrapTextWithAnsi(k.fg("text", l), Math.max(1, w - 4)));
@@ -202,18 +206,10 @@ export function projectFormComponent(
               ...summary.slice(0, boxRows - 1),
               k.fg("muted", `… ${summary.length - boxRows + 1} more lines`),
             ];
-      mid = [
-        ...card(k, w, "Summary", "", pad(shown, boxRows)),
-        "",
-        ...choices,
-        ...pad(discard ? ["", ...discardNote(w)] : [], reserve),
-      ];
+      box = card(k, w, "Summary", "", pad(shown, boxRows));
+      bodyBlocks = [choices, discard ? discardNote(w) : []];
     } else {
-      // At full height: answers box, blank, label, hint (2), blank, body.
-      const fixed = 2 + 1 + 1 + 2 + 1;
-      const space = middle - fixed;
-      const bodyRows = Math.max(3, Math.min(BODY_ROWS, space - 1));
-      const answerRows = Math.max(1, space - bodyRows);
+      const answerRows = Math.max(1, Math.min(ANSWER_ROWS, rows - around - BODY_ROWS));
       const answers = form
         .shown()
         .map((a) => `${k.fg("muted", a.label.padEnd(18))}${k.fg("dim", a.value)}`);
@@ -226,26 +222,14 @@ export function projectFormComponent(
                 k.fg("dim", `… ${answers.length - answerRows + 1} earlier`),
                 ...answers.slice(-(answerRows - 1)),
               ];
-      const hint = wrapTextWithAnsi(k.fg("muted", s.hint), w).slice(0, 2);
-      mid = [
-        ...card(k, w, "So far", "", pad(shownAnswers, answerRows)),
-        "",
-        k.bold(k.fg("text", s.label)),
-        ...pad(hint, 2),
-        "",
-        ...pad(body(w, bodyRows, theme).slice(0, bodyRows), bodyRows),
-      ];
+      box = card(k, w, "So far", "", pad(shownAnswers, answerRows));
+      const room =
+        rows -
+        (1 + BLOCK_GAP + box.length + BLOCK_GAP + fieldBlock.length + BLOCK_GAP) -
+        (BLOCK_GAP + 1);
+      bodyBlocks = body(w, room, theme);
     }
-    return finish(
-      [
-        header,
-        "",
-        ...pad(mid, middle).slice(0, middle),
-        "",
-        k.fg("dim", truncateToWidth(keysLine(), w, "…")),
-      ],
-      k,
-    );
+    return finish(layout([[header], box, fieldBlock, ...bodyBlocks], { rows, footer: keys }), k);
   }
 
   /** The question shown when cancelling would lose what was entered. */

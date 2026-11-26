@@ -6,6 +6,8 @@
 // TAPELOOP_TEST_CRASH: registers /test-crash, which throws outside any handler (an uncaught
 // exception), as an extension bug would.
 // TAPELOOP_TEST_PROMPT_LOG: each user prompt that starts a run is appended as one JSON line.
+// TAPELOOP_TEST_CANCEL_SWITCH: cancels every session switch (session_before_switch), as another
+// extension may.
 import { appendFileSync } from "node:fs";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -37,6 +39,10 @@ export default function fauxModel(pi: ExtensionAPI) {
         }, 0);
       },
     });
+  }
+
+  if (process.env.TAPELOOP_TEST_CANCEL_SWITCH) {
+    pi.on("session_before_switch", async () => ({ cancel: true }));
   }
 
   pi.on("before_agent_start", async (event) => {

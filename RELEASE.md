@@ -51,7 +51,8 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
 
    ```sh
    node scripts/release.ts prepare 0.1.0     # sets the version everywhere, dates the changelog section
-   git diff                                  # review: three package.json files, package-lock.json, CHANGELOG.md
+   git diff                                  # review: CHANGELOG.md, plus the three package.json files and
+                                             # package-lock.json when the version changed (0.1.0 was already set)
    npm run check && npm test
    git commit -am "Release 0.1.0"
    node scripts/release.ts check 0.1.0       # must say "Ready to release 0.1.0."

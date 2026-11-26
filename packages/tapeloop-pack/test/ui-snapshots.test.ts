@@ -96,7 +96,10 @@ type Render = (view: FlowView, width: number, k: Ink, t: string, s: UiState) => 
 
 const COMPONENTS: Record<string, Render> = {
   banner: (v, w, k, _t, s) => renderBanner(s === "outside" ? undefined : v, w, k, {}),
-  header: (v, w, k, _t, s) => [compactHeader(s === "outside" ? undefined : v, w, k)],
+  header: (v, w, k, _t, s) => {
+    const line = compactHeader(s === "outside" ? undefined : v, w, k);
+    return line === undefined ? [] : [line];
+  },
   rail: (v, w, k) => renderRail(v, w, k),
   footer: (v, w, k) => renderFooter(v, w, k, PI),
   dashboard: (v, w, k, _t, s) =>

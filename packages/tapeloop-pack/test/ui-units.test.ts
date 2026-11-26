@@ -276,14 +276,29 @@ describe("the banner", () => {
     }
   });
 
-  it("starts the compact header with TapeLoop in the wordmark's colour, then the project", () => {
+  it("starts the compact header with the project's title at the margin, and has none outside", () => {
     const k = dark();
-    const line = compactHeader(viewOf("sky", "fresh"), 100, k);
-    expect(line).toMatch(/^ (?:\x1b\[1m)?\x1b\[38;2;236;238;243mTapeLoop/);
-    expect(stripTerminalSequences(line)).toBe(
-      " TapeLoop  Adder · tt_um_octocat_adder · sky130A · 1x1",
-    );
-    expect(stripTerminalSequences(compactHeader(undefined, 100, k))).toBe(" TapeLoop");
+    const line = compactHeader(viewOf("sky", "fresh"), 100, k) as string;
+    expect(stripTerminalSequences(line)).toBe(" Adder · tt_um_octocat_adder · sky130A · 1x1");
+    expect(line).not.toContain("TapeLoop");
+    // The title and top module in the text colour, the PDK and tiles dim, as before.
+    expect(line).toContain(k.fg("text", "Adder · tt_um_octocat_adder"));
+    expect(line).toContain(k.fg("dim", " · sky130A · 1x1"));
+    expect(compactHeader(undefined, 100, k)).toBeUndefined();
+  });
+
+  it("shortens the top module first when narrow, and never wraps", () => {
+    const k = dark();
+    const at = (w: number) =>
+      stripTerminalSequences(compactHeader(viewOf("sky", "fresh"), w, k) as string);
+    expect(at(50)).toBe(" Adder · tt_um_octocat_adder · sky130A · 1x1");
+    expect(at(40)).toBe(" Adder · tt_um_octocat_… · sky130A · 1x1");
+    expect(at(40)).toHaveLength(40);
+    expect(at(30)).toBe(" Adder · tt_u… · sky130A · 1x1");
+    for (const w of [100, 60, 50, 40, 30, 20, 12]) {
+      expect(visibleWidth(at(w)), `${w}`).toBeLessThanOrEqual(w);
+      expect(at(w)).not.toContain("\n");
+    }
   });
 });
 

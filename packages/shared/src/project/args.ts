@@ -1,7 +1,7 @@
-import { resolve } from "node:path";
 import { shuttleBadge } from "../shuttle.js";
 import type { Template } from "../templates.js";
-import type { ProjectRequest } from "./create.js";
+import { type ProjectRequest, targetProblems } from "./create.js";
+import { resolveLocation } from "./location.js";
 import { suggestDirName } from "./naming.js";
 import { parsePinList } from "./pinout.js";
 
@@ -20,6 +20,10 @@ export interface NewArgs {
   visibility?: "private" | "public";
   /** Create the GitHub repository from the template (template mode) instead of empty. */
   githubTemplate?: boolean;
+  /** Create directories above [dir] that do not exist yet, without asking. */
+  parents?: boolean;
+  /** Create the project inside an existing git repository, without asking. */
+  insideRepo?: boolean;
   /** Internal: shut the session down when the wizard ends (used by `tapeloop new`). */
   exitWhenDone: boolean;
   help: boolean;
@@ -63,9 +67,17 @@ Options:
                         template's checks on the bare template, which fail gds and docs, and
                         carries your account's primary email unless GitHub's email privacy
                         setting is on.
+  --parents             Create directories above [dir] that do not exist yet (asked in a
+                        terminal; refused without this flag otherwise)
+  --inside-repo         Create the project inside an existing git repository (asked in a
+                        terminal; refused without this flag otherwise)
   -h, --help            Show this help
 
-[dir] defaults to a name derived from the title.${list}`;
+[dir] is where the project is created; it defaults to a name derived from the title. A leading
+~ or ~/ means your home directory, even when quoted; a relative path is taken from the current
+directory. Other shell syntax ($HOME, \${...}, backticks, a ~ later in the path) is refused, never
+used as a directory name. The project is created only in a new or empty directory, never in your
+home directory itself, the file system root or ~/.tapeloop.${list}`;
 }
 
 const VALUE_FLAGS: Record<string, keyof NewArgs> = {
@@ -98,6 +110,10 @@ export function parseNewArgs(argv: readonly string[]): { args: NewArgs; errors: 
       args.githubTemplate = true;
     } else if (arg === "--public" || arg === "--private") {
       args.visibility = arg === "--public" ? "public" : "private";
+    } else if (arg === "--parents") {
+      args.parents = true;
+    } else if (arg === "--inside-repo") {
+      args.insideRepo = true;
     } else if (arg === "--exit-when-done") {
       args.exitWhenDone = true;
     } else if (arg === "-h" || arg === "--help") {
@@ -131,11 +147,17 @@ export function missingFlags(args: NewArgs): string[] {
   return missing;
 }
 
-/** Builds a request from complete flags. Validation of the values is left to createProject. */
+/**
+ * Builds a request from complete flags, for runs that ask nothing. The directory is resolved and
+ * checked here (location.ts), so a refusal comes before any network step; what a terminal would
+ * ask about is refused unless its flag (--parents, --inside-repo) is given. Validation of the
+ * other values is left to createProject.
+ */
 export function requestFromArgs(
   args: NewArgs,
   templates: readonly Template[],
   cwd: string,
+  home?: string,
 ): { request?: ProjectRequest; errors: string[] } {
   const missing = missingFlags(args);
   if (missing.length > 0) return { errors: [`Missing ${missing.join(", ")}.`] };
@@ -150,6 +172,17 @@ export function requestFromArgs(
   const pins = parsePinList(args.pins as string);
   if (pins.problems.length > 0) return { errors: pins.problems };
   const title = args.title as string;
+  const where = resolveLocation(args.dir ?? suggestDirName(title), {
+    cwd,
+    ...(home === undefined ? {} : { home }),
+  });
+  if (!where.ok) return { errors: [where.problem] };
+  const allow = {
+    ...(args.parents ? { parents: true } : {}),
+    ...(args.insideRepo ? { insideRepo: true } : {}),
+  };
+  const located = targetProblems(where.path, allow, home);
+  if (located.length > 0) return { errors: located };
   const request: ProjectRequest = {
     template,
     fields: {
@@ -160,7 +193,9 @@ export function requestFromArgs(
       topModule: args.topModule as string,
       pins: pins.pins,
     },
-    targetDir: resolve(cwd, args.dir ?? suggestDirName(title)),
+    targetDir: where.path,
+    ...(args.dir === undefined ? {} : { typedDir: args.dir }),
+    ...(Object.keys(allow).length > 0 ? { allow } : {}),
   };
   if (args.github !== undefined) {
     request.github = {

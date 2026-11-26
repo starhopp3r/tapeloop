@@ -1,14 +1,5 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  renameSync,
-  rmdirSync,
-  rmSync,
-  statSync,
-} from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, renameSync, rmdirSync, rmSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { noGitLoginHint } from "../ci/git.js";
 import type { Template } from "../templates.js";
 import { RTL_BASELINE_INPUTS } from "./checks.js";

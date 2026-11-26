@@ -58,7 +58,8 @@ async function ask(
   }
 }
 
-function tileOption(t: Template, size: string): string {
+/** A tile size as a choice: the template default marked. */
+export function tileOption(t: Template, size: string): string {
   return size === t.tiles.default ? `${size} (template default)` : size;
 }
 

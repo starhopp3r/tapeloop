@@ -11,6 +11,7 @@ import {
   describeTool,
   elapsed,
   foldHint,
+  itemRow,
   type LiveState,
   type Role,
   roles,
@@ -238,7 +239,7 @@ describe("the groups", () => {
     ]);
   });
 
-  it("never folds a question, a guard's message, or a tool still streaming chip progress", () => {
+  it("never folds a question or a guard's message; a running chip tool is a live item", () => {
     const entries = [
       assistant(call("a", "read"), call("q", "question"), call("b", "bash")),
       result("a", "read"),
@@ -248,13 +249,19 @@ describe("the groups", () => {
       result("c", "read"),
     ];
     const live: LiveState = { results: new Map(), running: true };
-    expect(kinds(roles(entries, live))).toEqual({
+    const r = roles(entries, live);
+    expect(kinds(r)).toEqual({
       a: { kind: "host", counts: { read: 1 }, first: true },
       q: "shown",
       b: "shown",
-      c: { kind: "host", counts: { read: 1 }, first: false },
-      h: "shown",
+      c: { kind: "host", counts: { read: 1, tool: 1 }, first: false },
+      h: "hidden",
     });
+    const group = r.get("c");
+    expect(group?.kind === "host" && group.items.map((i) => [i.id, i.live])).toEqual([
+      ["c", false],
+      ["h", true],
+    ]);
   });
 
   it("shows the tool that failed last in a run that stopped, and every call of a stopped message", () => {
@@ -323,5 +330,147 @@ describe("the live line", () => {
     expect(elapsed(12_300)).toBe("12s");
     expect(elapsed(65_000)).toBe("1:05");
     expect(elapsed(3_723_000)).toBe("1:02:03");
+  });
+});
+
+describe("an open group's rows", () => {
+  const style = {
+    ...tagged,
+    text: (t: string) => t,
+    marker: (open: boolean) => (open ? "▾" : "▸"),
+  };
+  const plainStyle = { ...plain, text: (t: string) => t, marker: style.marker };
+  const ok = (text = "ok", extra: object = {}) => ({ isError: false, text, ...extra });
+  const row = (item: object, width = 100, open = false) =>
+    itemRow({ live: false, ...item } as never, width, plainStyle, {
+      indent: 3,
+      open,
+      chip: (name) => (name === "tt_status" ? "1 of 9 passed" : "failed"),
+    });
+
+  it("says in one line what each item was and how it ended", () => {
+    expect(
+      row({
+        id: "a",
+        name: "read",
+        args: { path: "src/project.v", offset: 10, limit: 31 },
+        result: ok(),
+      }),
+    ).toBe("   ▸ read  src/project.v:10-40");
+    expect(
+      row({ id: "a", name: "read", args: { path: "/p/skills/tdd/SKILL.md" }, result: ok() }),
+    ).toBe("   ▸ skill  tdd");
+    expect(
+      row({
+        id: "b",
+        name: "bash",
+        args: { command: "make -C test" },
+        result: { isError: true, text: "boom\n\nCommand exited with code 2", durationMs: 4100 },
+      }),
+    ).toBe("   ▸ $  make -C test · exit 2 · 4.1 s");
+    expect(
+      row({
+        id: "c",
+        name: "edit",
+        args: { path: "src/project.v" },
+        result: ok("ok", { details: { patch: "--- a\n+++ a\n@@ -1,2 +1,3 @@\n-x\n+y\n+z" } }),
+      }),
+    ).toBe("   ▸ edit  src/project.v · +2 -1");
+    expect(
+      row({
+        id: "d",
+        name: "write",
+        args: { path: "out.txt", content: "a\nb\nc\n" },
+        result: ok(),
+      }),
+    ).toBe("   ▸ write  out.txt · +3");
+    expect(row({ id: "e", name: "tt_status", args: {}, result: ok("", { durationMs: 300 }) })).toBe(
+      "   ▸ tt_status  1 of 9 passed",
+    );
+    expect(row({ id: "f", name: "grep", args: { pattern: "module" }, result: ok() })).toBe(
+      "   ▸ grep  module",
+    );
+    expect(row({ id: "g", name: "tt_harden", args: {}, live: true }, 100, true)).toBe(
+      "   ▾ tt_harden · running",
+    );
+  });
+
+  it("marks a failure in the warning colour", () => {
+    const failedRow = itemRow(
+      {
+        id: "x",
+        name: "subagent",
+        args: { task: "review" },
+        result: { isError: true, text: "no" },
+        live: false,
+      },
+      100,
+      style,
+      { indent: 3, open: false },
+    );
+    expect(failedRow).toBe("   <w>▸</w> subagent  <d>review</d><w> · failed</w>");
+  });
+
+  it("is one line at every width: the main part shortens, the ending stays", () => {
+    const long = {
+      id: "b",
+      name: "bash",
+      args: { command: "echo one two three four five six seven eight nine ten eleven twelve" },
+      result: { isError: true, text: "Command exited with code 1", durationMs: 2500 },
+    };
+    for (const width of [100, 60, 50, 30, 12]) {
+      const line = row(long, width);
+      expect(visibleWidth(line), `${width}`).toBeLessThanOrEqual(width);
+      expect(line).not.toContain("\n");
+    }
+    expect(row(long, 50)).toBe("   ▸ $  echo one two three four… · exit 1 · 2.5 s");
+  });
+
+  it("matches the snapshot at 60 and 50 columns in both themes", async () => {
+    const items = [
+      {
+        id: "a",
+        name: "read",
+        args: { path: "src/project.v", offset: 10, limit: 31 },
+        result: ok(),
+      },
+      {
+        id: "b",
+        name: "bash",
+        args: { command: "cd test && make -B TOPLEVEL=tb MODULE=test GATES=no SIM=icarus" },
+        result: { isError: true, text: "Command exited with code 2", durationMs: 12_400 },
+      },
+      { id: "c", name: "write", args: { path: "docs/info.md", content: "x\ny\n" }, result: ok() },
+      { id: "d", name: "tt_harden", args: {}, result: ok("", { durationMs: 252_000 }) },
+      { id: "e", name: "tt_harden", args: {}, live: true },
+    ];
+    const out: string[] = [];
+    for (const name of THEME_NAMES) {
+      const theme = loadTheme(name);
+      const st = {
+        dim: (t: string) => theme.fg("dim", t),
+        warning: (t: string) => theme.fg("warning", t),
+        text: (t: string) => theme.fg("text", t),
+        marker: (open: boolean) => (open ? "▾" : "▸"),
+      };
+      for (const width of [60, 50]) {
+        out.push(`=== ${name}, ${width} columns`);
+        out.push(
+          `|${stripTerminalSequences(summaryLine({ read: 1, command: 1, edit: 1, tool: 2, failed: 1 }, width, st, { open: true })).padEnd(width)}|`,
+        );
+        for (const it of items) {
+          const line = itemRow({ live: false, ...it } as never, width, st, {
+            indent: 3,
+            open: it.id === "e",
+            chip: () => theme.fg("success", "● 47.3% util · +3.21 ns slack · DRC 0"),
+          });
+          expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+          out.push(`|${stripTerminalSequences(line).padEnd(width)}|`);
+        }
+      }
+    }
+    await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
+      join(import.meta.dirname, "__snapshots__/ui/activity-rows.txt"),
+    );
   });
 });

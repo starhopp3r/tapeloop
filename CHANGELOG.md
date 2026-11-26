@@ -6,7 +6,7 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## 0.1.0 - 2026-11-26
 
-The first release: `tapeloop`, a chip design agent for Tiny Tapeout in your terminal, built on Pi (`@earendil-works/pi-coding-agent` 1.6.0, pinned exactly). It takes a design from an idea to readiness for a shuttle. It never submits one: you do that on tinytapeout.com.
+The first release: `tapeloop`, a chip design agent for Tiny Tapeout in your terminal, built on Pi (`@earendil-works/pi-coding-agent` 1.6.1, pinned exactly). It takes a design from an idea to readiness for a shuttle. It never submits one: you do that on tinytapeout.com.
 
 **Projects**
 
@@ -50,4 +50,5 @@ The first release: `tapeloop`, a chip design agent for Tiny Tapeout in your term
 - When Colima is restarted, Docker's context may be left on `default`; `/doctor` offers `docker context use colima`.
 - If you started an earlier development build from your home directory, TapeLoop's old tool directory `~/.tapeloop/tools` is moved to `~/.tapeloop/toolchain` on the next start, when it holds only TapeLoop's files and nothing is using it.
 - Clicks on the activity view need Pi's fullscreen mode (the default) and a terminal that reports mouse clicks. The screen has been checked by hand in Ghostty; Terminal.app and iTerm2 have not been checked yet.
+- The ihp template is pinned at its 2026-11-25 commit, which gives five settings in `src/config.json` LibreLane's current names. The guard protects those settings under both the old and the new names, so a project made from the template's earlier commit stays protected.
 - `docs/unverified.md` lists the paths that have not yet run with the real tool, chiefly xschem and the analog steps that need a drawn layout.

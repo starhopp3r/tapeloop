@@ -100,3 +100,7 @@ Batch B's `implement-spec` and `triage` can ask the same kind of confirmation se
 
 TapeLoop's tool directory moved from `~/.tapeloop/tools` to `~/.tapeloop/toolchain` (ADR 0004, Amendments, 2026-11-26), so that is now the managed directory where writes and deletes outside the project are allowed. `~/.tapeloop/tools` is no longer one: after the move it does not exist, and while it is left in place for a reason doctor reports, the agent's writes there ask.
 
+### 2026-11-27: protected keys an earlier template commit used
+
+The ihp template's commit `1b6c4c79` (2026-11-25) renamed five of the keys below "DO NOT CHANGE ANYTHING BELOW THIS POINT" in `src/config.json` to LibreLane's current names (`FP_IO_HLENGTH` to `IO_PIN_H_LENGTH`, `FP_IO_VLENGTH` to `IO_PIN_V_LENGTH`, and `FP_PDN_VPITCH`, `FP_PDN_VWIDTH` and `FP_PDN_MULTILAYER` to the same names without `FP_`), and TapeLoop re-pinned to it on 2026-11-27. The `config-json` rule's `keys` still match the template's current file exactly, as `templates.test.ts` checks. A new registry field, `formerKeys`, lists the names an earlier pin used for the same settings. Projects created from `4b1204ab` still have those names, and the guard asks for a change to either list. A name may not be in both, and none of the former names may appear in the template's current file.
+

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildReport,
+  type CiFixtureState,
   compareVersions,
   portedFilesChanged,
   type UpstreamInput,
@@ -189,6 +190,53 @@ describe("upstream report", () => {
     expect(unread.moved).toBe(true);
     expect(unread.markdown).toContain(
       "Could not read https://tinytapeout.com/specs/gpio/ for the pin information: HTTP 503",
+    );
+  });
+});
+
+describe("the CI fixture repository", () => {
+  const fixture = (extra: Partial<CiFixtureState> = {}): CiFixtureState => ({
+    repository: "owner/tapeloop-ci-fixture",
+    commit: "eecd5d8e7d149c258a58bf18c30d0e816cea14b5",
+    runs: [1, 2, 3],
+    exists: true,
+    found: [1, 2, 3, 4],
+    expires: "2027-02-24",
+    ...extra,
+  });
+
+  it("says nothing has moved while it has its runs and they are far from expiring", () => {
+    const r = buildReport(input({ ciFixture: fixture() }));
+    expect(r.moved).toBe(false);
+    expect(r.markdown).toContain(
+      "has its 3 recorded runs; their logs and artifacts expire on 2027-02-24",
+    );
+  });
+
+  it("reports a missing repository, naming it and how to recreate it", () => {
+    const r = buildReport(input({ ciFixture: fixture({ exists: false, found: [] }) }));
+    expect(r.moved).toBe(true);
+    expect(r.items[0]).toMatch(/`owner\/tapeloop-ci-fixture` is gone/);
+    expect(r.items[0]).toMatch(/Recreating the repository/);
+  });
+
+  it("reports a repository that has lost its runs, as a restored one does", () => {
+    const r = buildReport(input({ ciFixture: fixture({ found: [] }) }));
+    expect(r.items[0]).toMatch(/no longer has the recorded runs 1, 2, 3 for `eecd5d8`/);
+  });
+
+  it("asks for fresh runs within 30 days of the expiry, and after it", () => {
+    const soon = buildReport(input({ date: "2027-02-01", ciFixture: fixture() }));
+    expect(soon.items[0]).toMatch(/deletes .* on 2027-02-24 \(in 23 days\)/);
+    const late = buildReport(input({ date: "2027-03-01", ciFixture: fixture() }));
+    expect(late.items[0]).toMatch(/deleted .* on 2027-02-24\. Start fresh runs/);
+  });
+
+  it("lists a failed read under what could not be checked", () => {
+    const r = buildReport(input({ ciFixture: fixture({ exists: new Error("HTTP 502") }) }));
+    expect(r.moved).toBe(true);
+    expect(r.markdown).toMatch(
+      /## Could not check[\s\S]*CI fixture repository `owner\/tapeloop-ci-fixture`: HTTP 502/,
     );
   });
 });

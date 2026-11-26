@@ -192,6 +192,7 @@ node_modules/@tapeloop/shared/dist/project/fingerprint.js
 node_modules/@tapeloop/shared/dist/project/glob.js
 node_modules/@tapeloop/shared/dist/project/info-yaml.js
 node_modules/@tapeloop/shared/dist/project/info.js
+node_modules/@tapeloop/shared/dist/project/location.js
 node_modules/@tapeloop/shared/dist/project/manifest.js
 node_modules/@tapeloop/shared/dist/project/markdown.js
 node_modules/@tapeloop/shared/dist/project/naming.js

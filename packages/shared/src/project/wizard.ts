@@ -1,12 +1,15 @@
-import { basename, resolve } from "node:path";
+import { basename } from "node:path";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
+import { type GithubTarget, type ProjectRequest, TEMPLATE_MODE_WARNINGS } from "./create.js";
 import {
-  type GithubTarget,
-  type ProjectRequest,
-  TEMPLATE_MODE_WARNINGS,
-  targetProblems,
-} from "./create.js";
+  checkLocation,
+  type LocationCheck,
+  parentsQuestion,
+  repoQuestion,
+  resolveLocation,
+  shownLocation,
+} from "./location.js";
 import {
   githubRepoProblems,
   suggestDirName,
@@ -71,8 +74,11 @@ export function describeRequest(req: ProjectRequest): string {
     `Tiles: ${req.fields.tiles}`,
     `Top module: ${req.fields.topModule}`,
     `Pins: ${formatPinList(req.fields.pins)}`,
-    `Directory: ${req.targetDir}`,
+    `Directory: ${shownLocation(req.typedDir, req.targetDir)}`,
   ];
+  const where = checkLocation(req.targetDir);
+  if (where.parents.length > 0) lines.push(`Also creates: ${where.parents.join(", ")}`);
+  if (where.repo) lines.push(`Inside the git repository: ${where.repo}`);
   if (req.github?.mode === "template") {
     lines.push(
       `GitHub: creates ${req.github.visibility} repository ${req.github.repo} from ${t.githubRepo} (template mode), or an empty one if the template has changed since the pin. Nothing of yours is pushed until you confirm.`,
@@ -97,6 +103,7 @@ export async function runWizard(
   templates: readonly Template[],
   preset: NewArgs,
   cwd: string,
+  home?: string,
 ): Promise<ProjectRequest | undefined> {
   let template = templates.find((t) => t.id === preset.template);
   if (preset.template !== undefined && !template) {
@@ -156,13 +163,49 @@ export async function runWizard(
   );
   if (pinText === undefined) return undefined;
 
+  // The directory: resolved and checked (location.ts), then the two questions it may raise.
   const dirFallback = suggestDirName(title);
-  const dir = await ask(ui, "Project directory", (v) => targetProblems(resolve(cwd, v)), {
-    preset: preset.dir,
-    fallback: dirFallback,
-  });
-  if (dir === undefined) return undefined;
-  const targetDir = resolve(cwd, dir);
+  const ctx = { cwd, ...(home === undefined ? {} : { home }) };
+  let presetDir = preset.dir;
+  let targetDir: string;
+  let typedDir: string;
+  const allow: NonNullable<ProjectRequest["allow"]> = {};
+  for (;;) {
+    let check: LocationCheck | undefined;
+    const dir = await ask(
+      ui,
+      "Project directory (~ is your home directory; a relative path is taken from where TapeLoop started)",
+      (v) => {
+        const r = resolveLocation(v, ctx);
+        if (!r.ok) return [r.problem];
+        check = checkLocation(r.path, ctx);
+        return check.problems;
+      },
+      { preset: presetDir, fallback: dirFallback },
+    );
+    presetDir = undefined;
+    if (dir === undefined || !check) return undefined;
+    const found: LocationCheck = check;
+    if (found.parents.length > 0 && !preset.parents) {
+      const ok = await ui.confirm(
+        "Create these directories?",
+        `${parentsQuestion(found.parents)} The project goes in ${found.path}.`,
+      );
+      if (!ok) continue;
+    }
+    if (found.repo && !preset.insideRepo) {
+      const ok = await ui.confirm(
+        "Create the project inside a git repository?",
+        repoQuestion(found.path, found.repo),
+      );
+      if (!ok) continue;
+    }
+    if (found.parents.length > 0) allow.parents = true;
+    if (found.repo) allow.insideRepo = true;
+    targetDir = found.path;
+    typedDir = dir;
+    break;
+  }
 
   let github: GithubTarget | undefined;
   let repo = preset.github;
@@ -196,6 +239,8 @@ export async function runWizard(
     template,
     fields: { title, author, description, tiles, topModule, pins },
     targetDir,
+    typedDir,
+    ...(Object.keys(allow).length > 0 ? { allow } : {}),
   };
   if (github) request.github = github;
   const ok = await ui.confirm("Create this project?", describeRequest(request));

@@ -129,7 +129,7 @@ describe("/new-project push confirmation", { timeout: 30_000 }, () => {
     await handleNewProject(FLAGS, r.ctx, { templates: [template], run: gh.run });
     expect(git(gh.bare, "rev-list", "--count", "generated")).toBe("1");
     expect(r.notes.map((x) => x.message).join("\n")).toMatch(
-      /not pushed; push it with: cd adder && git push -u origin HEAD/,
+      /not pushed; push it with: cd \S+\/adder && git push -u origin HEAD/,
     );
   });
 
@@ -143,9 +143,11 @@ describe("/new-project push confirmation", { timeout: 30_000 }, () => {
     expect(git(gh.bare, "rev-list", "--count", "generated")).toBe("1");
     const all = r.notes.map((x) => x.message);
     expect(all.indexOf(warning?.message as string)).toBeLessThan(
-      all.findIndex((m) => m.startsWith("Created adder")),
+      all.findIndex((m) => m.startsWith(`Created ${join(work, "adder")}`)),
     );
-    expect(all.join("\n")).toMatch(/not pushed; push it with: cd adder && git push -u origin HEAD/);
+    expect(all.join("\n")).toMatch(
+      /not pushed; push it with: cd \S+\/adder && git push -u origin HEAD/,
+    );
     expect(r.notes.filter((x) => x.level === "error")).toEqual([]);
     expect(git(join(work, "adder"), "status", "--porcelain")).toBe("");
   });

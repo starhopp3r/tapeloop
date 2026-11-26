@@ -52,6 +52,10 @@ TapeLoop enforces these rules in `packages/shared/src/project/naming.ts`:
 
 No source gives a length limit: tt-support-tools at `7d2d2ef5261eb1df16d0bc342834d48a8a276881` checks no length in `project_info.py`, `project.py` or `precheck/precheck.py`, whose cell name check limits only the characters (checked 2026-11-26). https://tinytapeout.com/hdl/important/ states no prefix rule itself; it only shows examples.
 
+## The Pins step's information
+
+`data/pin-help.json` holds the plain-words text the new-project form's Pins step and `/pins` show (ADR 0006, Amendments, 2026-11-26), written from https://tinytapeout.com/specs/gpio/, https://tinytapeout.com/specs/analog/, https://tinytapeout.com/hdl/important/ and each template's `info.yaml` and `src/project.v` at its pinned commit, all read on 2026-11-26. Each block quotes the text it rests on. The gpio page's pad limits are for SKY130 (the page names the `sky130_ef_io_gpiov2_pad` macro); tinytapeout.com gives no pad limits for the IHP or GF templates, so their view says so and links https://tinytapeout.com/specs/. `skills/pin-planning/PINS.md` is generated from the same file.
+
 ## ihp: IHP, digital Verilog
 
 https://github.com/TinyTapeout/ttihp-verilog-template at `4b1204ab387b5ab94db1d57067051d8d89a2f83c`.

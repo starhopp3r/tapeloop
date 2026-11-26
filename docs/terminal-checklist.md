@@ -1,6 +1,6 @@
 # Checking the UI in real terminals
 
-TapeLoop's UI has been viewed only in xterm.js, through replays of real sessions (ADR 0006). This checklist is for checking it by hand in the terminals people use. Run it after UI changes and Pi bumps, and record the result in the table at the end.
+TapeLoop's UI is tested in xterm.js, through replays of real sessions and the PTY tests (ADR 0006), and has been checked by hand in Ghostty (see Results). This checklist is for checking it by hand in the terminals people use. Run it after UI changes and Pi bumps, and record the result in the table at the end.
 
 ## Set up
 
@@ -53,4 +53,4 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 |---|---|---|---|---|
 | Terminal.app | | | | not yet confirmed |
 | iTerm2 | | | | not yet confirmed |
-| Ghostty | | | | not yet confirmed |
+| Ghostty | 1.4.0 | the owner | 2026-11-26 | every check above confirmed, including clicks on the activity view (it passes them) |

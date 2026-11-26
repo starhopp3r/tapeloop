@@ -1,0 +1,28 @@
+=== tapeloop-dark, 60 columns
+| - 1 command, 1 edit, 1 read, 2 tools, 1 failed             |
+|   ▸ read  src/project.v:10-40                              |
+|   ▸ $  cd test && make -B TOPLEVEL=tb MO… · exit 2 · 12.4 s|
+|   ▸ write  docs/info.md · +2                               |
+|   ▸ tt_harden  ● 47.3% util · +3.21 ns slack · DRC 0 · 4:12|
+|   ▾ tt_harden · running                                    |
+=== tapeloop-dark, 50 columns
+| - 1 command, 1 edit, 1 read, 2 tools, 1 failed   |
+|   ▸ read  src/project.v:10-40                    |
+|   ▸ $  cd test && make -B TOPL… · exit 2 · 12.4 s|
+|   ▸ write  docs/info.md · +2                     |
+|   ▸ tt_harden  ● 47.3% util · +3.21 ns sl… · 4:12|
+|   ▾ tt_harden · running                          |
+=== tapeloop-light, 60 columns
+| - 1 command, 1 edit, 1 read, 2 tools, 1 failed             |
+|   ▸ read  src/project.v:10-40                              |
+|   ▸ $  cd test && make -B TOPLEVEL=tb MO… · exit 2 · 12.4 s|
+|   ▸ write  docs/info.md · +2                               |
+|   ▸ tt_harden  ● 47.3% util · +3.21 ns slack · DRC 0 · 4:12|
+|   ▾ tt_harden · running                                    |
+=== tapeloop-light, 50 columns
+| - 1 command, 1 edit, 1 read, 2 tools, 1 failed   |
+|   ▸ read  src/project.v:10-40                    |
+|   ▸ $  cd test && make -B TOPL… · exit 2 · 12.4 s|
+|   ▸ write  docs/info.md · +2                     |
+|   ▸ tt_harden  ● 47.3% util · +3.21 ns sl… · 4:12|
+|   ▾ tt_harden · running                          |

@@ -27,6 +27,7 @@ import {
   describeTool,
   elapsed,
   type LiveState,
+  OPEN_ALL_ARGUMENT,
   OPEN_COMMAND,
   registerActivityFold,
 } from "./activity.ts";
@@ -147,6 +148,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     ctx: () => foldCtx,
     live: activityLive,
     clicks: () => currentTui?.mode !== "regular",
+    caps,
   });
   registerToolRenderers(pi, caps);
   registerQuestionTool(pi, caps);
@@ -418,6 +420,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
         .map((c) => c.text ?? "")
         .join("\n"),
       details: r?.details,
+      durationMs: (event as { durationMs?: number }).durationMs,
     });
     running.delete(event.toolCallId);
     if (running.size === 0 && ticker) {
@@ -508,27 +511,34 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   }
 
   // Every folded group at once, for terminals that pass no clicks (ADR 0006, Amendments, 2026-11-26).
-  const activityCommand = async (ctx: ExtensionCommandContext, action: "open" | "close") => {
+  const activityCommand = async (
+    ctx: ExtensionCommandContext,
+    action: "open" | "close",
+    args = "",
+  ) => {
     if (!ctx.hasUI || ctx.mode !== "tui") return;
     if (settings.activity === "full") {
       ctx.ui.notify('ui.activity is "full": every block is already drawn.', "info");
       return;
     }
-    const n = action === "open" ? fold.openAll() : fold.closeAll();
+    const items = args.trim() === OPEN_ALL_ARGUMENT;
+    const n = action === "open" ? fold.openAll(items) : fold.closeAll();
     const groups = `${n} activity group${n === 1 ? "" : "s"}`;
     ctx.ui.notify(
       n === 0
         ? `No activity to ${action}.`
-        : `${action === "open" ? "Opened" : "Closed"} ${groups}.`,
+        : action === "open"
+          ? `Opened ${groups}${items ? " and every item in them" : ""}.`
+          : `Closed ${groups}.`,
       "info",
     );
   };
   pi.registerCommand(OPEN_COMMAND, {
-    description: "Open every folded group of the agent's activity (clicking a line opens one)",
-    handler: async (_args, ctx) => activityCommand(ctx, "open"),
+    description: `Open every group of the agent's activity to its items; "/${OPEN_COMMAND} ${OPEN_ALL_ARGUMENT}" opens every item's output too`,
+    handler: async (args, ctx) => activityCommand(ctx, "open", args),
   });
   pi.registerCommand(CLOSE_COMMAND, {
-    description: "Close every open group of the agent's activity",
+    description: "Close every group and item of the agent's activity",
     handler: async (_args, ctx) => activityCommand(ctx, "close"),
   });
 

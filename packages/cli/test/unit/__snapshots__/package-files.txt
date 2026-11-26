@@ -2,6 +2,7 @@ CHANGELOG.md
 LICENSE
 NOTICE
 README.md
+data/pin-help.json
 data/templates.json
 data/versions.json
 dist/args.js
@@ -53,6 +54,7 @@ node_modules/@tapeloop/pack/extensions/ui/exit.ts
 node_modules/@tapeloop/pack/extensions/ui/flow.ts
 node_modules/@tapeloop/pack/extensions/ui/footer.ts
 node_modules/@tapeloop/pack/extensions/ui/index.ts
+node_modules/@tapeloop/pack/extensions/ui/info-view.ts
 node_modules/@tapeloop/pack/extensions/ui/ink.ts
 node_modules/@tapeloop/pack/extensions/ui/palette.ts
 node_modules/@tapeloop/pack/extensions/ui/panel.ts
@@ -100,6 +102,7 @@ node_modules/@tapeloop/pack/skills/module-design/SKILL.md
 node_modules/@tapeloop/pack/skills/pdk-port/PORTING.md
 node_modules/@tapeloop/pack/skills/pdk-port/SKILL.md
 node_modules/@tapeloop/pack/skills/pin-planning/PINOUTS.md
+node_modules/@tapeloop/pack/skills/pin-planning/PINS.md
 node_modules/@tapeloop/pack/skills/pin-planning/SKILL.md
 node_modules/@tapeloop/pack/skills/pr/SKILL.md
 node_modules/@tapeloop/pack/skills/precheck/CHECKS.md
@@ -203,6 +206,7 @@ node_modules/@tapeloop/shared/dist/project/location.js
 node_modules/@tapeloop/shared/dist/project/manifest.js
 node_modules/@tapeloop/shared/dist/project/markdown.js
 node_modules/@tapeloop/shared/dist/project/naming.js
+node_modules/@tapeloop/shared/dist/project/pin-help.js
 node_modules/@tapeloop/shared/dist/project/pinout.js
 node_modules/@tapeloop/shared/dist/project/run.js
 node_modules/@tapeloop/shared/dist/project/state.js

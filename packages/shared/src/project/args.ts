@@ -2,7 +2,7 @@ import { shuttleBadge } from "../shuttle.js";
 import type { Template } from "../templates.js";
 import { type ProjectRequest, targetProblems } from "./create.js";
 import { resolveLocation } from "./location.js";
-import { suggestDirName } from "./naming.js";
+import { suggestDirName, suggestTopModule } from "./naming.js";
 import { parsePinList } from "./pinout.js";
 
 /** Options of `tapeloop new` and the in-session `/new-project` command. */
@@ -145,6 +145,16 @@ export function missingFlags(args: NewArgs): string[] {
   if (args.topModule === undefined) missing.push("--top-module");
   if (args.pins === undefined) missing.push("--pins");
   return missing;
+}
+
+/**
+ * For an error that names a missing --top-module, where nothing can ask for it: the name the
+ * form would suggest, as a sentence to append, or "" when it cannot be built (no title).
+ */
+export function topModuleSuggestion(args: NewArgs, username?: string): string {
+  if (args.topModule !== undefined || args.title === undefined || args.title.trim() === "")
+    return "";
+  return ` Suggested: --top-module ${suggestTopModule(args.title, username)}`;
 }
 
 /**

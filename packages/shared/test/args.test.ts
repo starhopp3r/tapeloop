@@ -10,6 +10,7 @@ import {
   parseNewArgs,
   requestFromArgs,
   splitArgs,
+  topModuleSuggestion,
 } from "../src/index.ts";
 
 describe("parseNewArgs", () => {
@@ -176,6 +177,22 @@ describe("newUsage", () => {
     );
     expect(text).toMatch(
       /^ {2}ihp +IHP.*PDK ihp-sg13cmos5l, tiles 1x1 .*; shuttle ttihp27a not open yet \(March 2027\) \(checked 2026-11-25\)$/m,
+    );
+  });
+});
+
+describe("topModuleSuggestion", () => {
+  it("names the suggested --top-module when it is missing and the title is known", () => {
+    const args = (argv: string[]) => parseNewArgs(argv).args;
+    expect(topModuleSuggestion(args(["--title", "Smol GPU"]), "Star-Hopp3r")).toBe(
+      " Suggested: --top-module tt_um_star_hopp3r_smol_gpu",
+    );
+    expect(topModuleSuggestion(args(["--title", "Smol GPU"]))).toBe(
+      " Suggested: --top-module tt_um_smol_gpu",
+    );
+    expect(topModuleSuggestion(args([]), "octocat")).toBe("");
+    expect(topModuleSuggestion(args(["--title", "T", "--top-module", "tt_um_x"]), "octocat")).toBe(
+      "",
     );
   });
 });

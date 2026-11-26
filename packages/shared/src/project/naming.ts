@@ -33,16 +33,50 @@ export function topModuleProblems(name: string, placeholder?: string): string[] 
 function words(text: string): string[] {
   return text
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((w) => w !== "");
 }
 
-/** A suggested top module name from the project title, e.g. "My Adder!" -> "tt_um_my_adder". */
-export function suggestTopModule(title: string, username?: string): string {
-  const parts = [...(username ? words(username) : []), ...words(title)];
-  return `${TOP_MODULE_PREFIX}${parts.length > 0 ? parts.join("_") : "project"}`;
+/**
+ * One part of a suggested top module name as an identifier: lower case, accents dropped (é → e),
+ * every run of other characters that is not an ASCII letter or digit one underscore, none at the
+ * ends. "Star-Hopp3r" → "star_hopp3r", "Smol GPU" → "smol_gpu".
+ */
+export function identifierPart(text: string): string {
+  return words(text).join("_");
+}
+
+/**
+ * The longest top module name TapeLoop suggests. No source gives a limit (docs/templates.md, "Top
+ * module naming"), so there is none; suggestTopModule takes one for when a source does.
+ */
+export const TOP_MODULE_MAX_LENGTH: number | undefined = undefined;
+
+/**
+ * The suggested top module name: tt_um_, the GitHub username, then the project title, each as an
+ * identifierPart. "Star-Hopp3r" and "Smol GPU" → "tt_um_star_hopp3r_smol_gpu"; without a username
+ * "tt_um_smol_gpu". Over `maxLength`, the title's part is shortened first, then the username's.
+ */
+export function suggestTopModule(
+  title: string,
+  username?: string,
+  maxLength: number | undefined = TOP_MODULE_MAX_LENGTH,
+): string {
+  let user = username ? identifierPart(username) : "";
+  let project = identifierPart(title);
+  if (!user && !project) project = "project";
+  const join = () => TOP_MODULE_PREFIX + [user, project].filter((p) => p !== "").join("_");
+  if (maxLength !== undefined) {
+    const cut = (part: string, room: number) => part.slice(0, Math.max(0, room)).replace(/_+$/, "");
+    if (join().length > maxLength) {
+      const room = maxLength - TOP_MODULE_PREFIX.length - (user ? user.length + 1 : 0);
+      project = cut(project, room);
+    }
+    if (join().length > maxLength) user = cut(user, maxLength - TOP_MODULE_PREFIX.length);
+  }
+  return join();
 }
 
 /** A suggested directory or repository name from the project title, e.g. "My Adder" -> "my-adder". */

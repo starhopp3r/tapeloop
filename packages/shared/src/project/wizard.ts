@@ -2,6 +2,7 @@ import { basename } from "node:path";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
 import { type GithubTarget, type ProjectRequest, TEMPLATE_MODE_WARNINGS } from "./create.js";
+import { type GithubUser, topModuleHint } from "./github-user.js";
 import {
   checkLocation,
   type LocationCheck,
@@ -95,6 +96,14 @@ export function describeRequest(req: ProjectRequest): string {
   return lines.join("\n");
 }
 
+export interface WizardOptions {
+  /**
+   * The GitHub username lookup's answer so far (github-user.ts), read when the top module is
+   * asked: the wizard never waits for it.
+   */
+  githubUser?: () => GithubUser | undefined;
+}
+
 /**
  * Walks the user through choosing a template and naming the project. Values already given as
  * flags are used without asking, unless they are invalid. Returns undefined when the user cancels.
@@ -105,6 +114,7 @@ export async function runWizard(
   preset: NewArgs,
   cwd: string,
   home?: string,
+  options: WizardOptions = {},
 ): Promise<ProjectRequest | undefined> {
   let template = templates.find((t) => t.id === preset.template);
   if (preset.template !== undefined && !template) {
@@ -142,11 +152,12 @@ export async function runWizard(
     if (tiles === undefined) return undefined;
   }
 
+  const user = options.githubUser?.();
   const topModule = await ask(
     ui,
-    "Top module name (starts with tt_um_; include your GitHub username to keep it unique)",
+    `Top module name. ${topModuleHint(user)}`,
     (v) => topModuleProblems(v, template.placeholderTopModule),
-    { preset: preset.topModule, fallback: suggestTopModule(title) },
+    { preset: preset.topModule, fallback: suggestTopModule(title, user?.login) },
   );
   if (topModule === undefined) return undefined;
 

@@ -22,7 +22,14 @@ import {
   sumTotals,
 } from "../agents/usage.ts";
 import { projectModel } from "../core/project.ts";
-import { describeTool, elapsed, type LiveState, registerActivityFold } from "./activity.ts";
+import {
+  CLOSE_COMMAND,
+  describeTool,
+  elapsed,
+  type LiveState,
+  OPEN_COMMAND,
+  registerActivityFold,
+} from "./activity.ts";
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
@@ -139,6 +146,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     activity: () => settings.activity,
     ctx: () => foldCtx,
     live: activityLive,
+    clicks: () => currentTui?.mode !== "regular",
   });
   registerToolRenderers(pi, caps);
   registerQuestionTool(pi, caps);
@@ -230,6 +238,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
   pi.on("session_start", async (_event, ctx) => {
     foldCtx = ctx;
+    // A restart, a resume or another session: every group starts closed.
+    fold.reset();
     activityLive.assistant = undefined;
     activityLive.results.clear();
     activityLive.progressing?.clear();
@@ -496,6 +506,31 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       handler: async (ctx) => openDashboard(ctx),
     });
   }
+
+  // Every folded group at once, for terminals that pass no clicks (ADR 0006, Amendments, 2026-11-26).
+  const activityCommand = async (ctx: ExtensionCommandContext, action: "open" | "close") => {
+    if (!ctx.hasUI || ctx.mode !== "tui") return;
+    if (settings.activity === "full") {
+      ctx.ui.notify('ui.activity is "full": every block is already drawn.', "info");
+      return;
+    }
+    const n = action === "open" ? fold.openAll() : fold.closeAll();
+    const groups = `${n} activity group${n === 1 ? "" : "s"}`;
+    ctx.ui.notify(
+      n === 0
+        ? `No activity to ${action}.`
+        : `${action === "open" ? "Opened" : "Closed"} ${groups}.`,
+      "info",
+    );
+  };
+  pi.registerCommand(OPEN_COMMAND, {
+    description: "Open every folded group of the agent's activity (clicking a line opens one)",
+    handler: async (_args, ctx) => activityCommand(ctx, "open"),
+  });
+  pi.registerCommand(CLOSE_COMMAND, {
+    description: "Close every open group of the agent's activity",
+    handler: async (_args, ctx) => activityCommand(ctx, "close"),
+  });
 
   pi.registerCommand("pins", {
     description: "Plan the project's pins: label them in a table that writes back to info.yaml",

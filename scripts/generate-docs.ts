@@ -298,7 +298,7 @@ async function commandsPage(regs: Registrations, skills: Skill[]): Promise<strin
     lines.push("");
   }
   lines.push(
-    'The agent\'s activity (shell commands, reads, edits, skill loads and other tool calls) is folded into one dim line of counts per run, such as `+ 1 command, 1 edit, 1 read, 4 tools`. Clicking a line opens that group alone (`-` while open) and clicking again closes it; clicks reach TapeLoop in Pi\'s fullscreen mode (its default), not with `--tui-mode regular`. `/open-activity` opens every group and `/close-activity` closes them, and `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json` always draws every block (ADR 0006, Amendments, 2026-11-26).\n',
+    'The agent\'s activity (shell commands, reads, edits, skill loads and other tool calls) is folded into one dim line of counts per run, such as `+ 1 command, 1 edit, 1 read, 4 tools`. Clicking a line opens that group (`-` while open) to one row per step, saying what it was and how it ended; clicking a row opens that step\'s full output under it, and each group and step opens and closes on its own. Clicks reach TapeLoop in Pi\'s fullscreen mode (its default), not with `--tui-mode regular`. `/open-activity` opens every group to its rows, `/open-activity all` every step\'s output too, and `/close-activity` closes everything, and `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json` always draws every block (ADR 0006, Amendments, 2026-11-26).\n',
   );
   lines.push("## Skill commands\n");
   lines.push(

@@ -1,5 +1,5 @@
 // Compact rows for every tt_ tool, local and CI: one line while collapsed ("▸ tt_test  12 passed ·
-// 0 failed · 4.1 s"), the summary table when expanded (Pi's expand key), and for long runs a
+// 0 failed · 4.1 s"), the summary table when expanded (Pi's expand key, or in an open activity group), and for long runs a
 // progress line under the header while they stream.
 //
 // The row is drawn by the result slot. Pi draws the call slot first, so until the first partial

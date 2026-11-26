@@ -4,7 +4,10 @@
 //
 //   + 1 command, 1 edit, 1 read, 4 tools, 1 failed
 //
-// and the expand key (Pi's app.tools.expand) draws every block as Pi does. Folding only changes
+// and clicking the line opens that group alone ("-" while open): its blocks, drawn as Pi draws them
+// expanded, directly under the line; clicking again closes it. Each group's state is TapeLoop's,
+// held for the session; Pi's expand key (app.tools.expand) does not reach the groups. Without a
+// mouse, /open-activity and /close-activity open and close every group. Folding only changes
 // what is drawn: the session holds everything, and the groups are worked out from its history (the
 // branch) plus what is streaming now, so a resumed session, another branch and a resize show the
 // same lines.
@@ -12,10 +15,12 @@
 // How it is drawn, with Pi's tool renderer API (docs/extensions.md, registerToolRenderer and
 // Custom Rendering): every tool row gets renderers whose renderShell is read on each update. While
 // folded it is "self": the first row of a group draws the line, the others draw nothing, and a
-// "self" row with nothing to draw takes no rows at all (tool-execution.js, render). Opened, the
-// row's own renderers in Pi's default shell, exactly as before. A row starts in the default shell,
-// because Pi chooses its container from the first read (in the constructor). The pi-upgrade-gate
-// suite checks these.
+// "self" row with nothing to draw takes no rows at all (tool-execution.js, render). In an open
+// group the other rows are drawn in their own shell by their own renderers, told `expanded` (Pi's
+// own value is the global expand state), and the first row draws the line above its own block: a
+// Box with Pi's padding and background, as Pi's default shell draws it. A row starts in its own
+// shell, because Pi chooses its container from the first read (in the constructor). The
+// pi-upgrade-gate suite checks these.
 //
 // Never folded: the agent's text and thinking (drawn by Pi's assistant message, which no extension
 // renders), questions (the question tool), guard messages (a blocked call's result, and the
@@ -25,9 +30,18 @@
 import type {
   ExtensionAPI,
   ExtensionContext,
+  Theme,
   ToolRenderers,
 } from "@earendil-works/pi-coding-agent";
-import { type Component, visibleWidth } from "@earendil-works/pi-tui";
+import {
+  Box,
+  type Component,
+  Container,
+  Spacer,
+  type TuiMouseEvent,
+  type TuiMouseEventResult,
+  visibleWidth,
+} from "@earendil-works/pi-tui";
 import { QUESTION_TOOL } from "./question.ts";
 
 export type Category = "command" | "edit" | "thought" | "read" | "skill" | "tool";
@@ -101,28 +115,30 @@ export function summaryLine(
   counts: Counts,
   width: number,
   style: LineStyle,
-  options: { indent?: number; hint?: string } = {},
+  options: { indent?: number; hint?: string; open?: boolean } = {},
 ): string {
   const { text, failed } = countsText(counts);
+  // "+" closed, "-" open.
+  const sign = options.open ? "-" : "+";
   const indent = " ".repeat(Math.max(0, options.indent ?? 1));
   const hint = options.hint ? ` · ${options.hint}` : "";
   const room = Math.max(1, width - indent.length);
-  const plain = `+ ${text}${failed}${hint}`;
+  const plain = `${sign} ${text}${failed}${hint}`;
   if (visibleWidth(plain) <= room) {
-    return `${indent}${style.dim(`+ ${text}`)}${failed ? style.warning(failed) : ""}${hint ? style.dim(hint) : ""}`;
+    return `${indent}${style.dim(`${sign} ${text}`)}${failed ? style.warning(failed) : ""}${hint ? style.dim(hint) : ""}`;
   }
   // Too long: the hint goes first, then whole counts from the end, marked "…"; a failure is kept
   // when it can be. The counts are ASCII, so their width is their length.
   const keep = failed && failed.length + 6 < room ? failed : "";
   const parts = text.split(", ");
   for (let n = parts.length; n >= 1; n--) {
-    const shown = `+ ${parts.slice(0, n).join(", ")}${n < parts.length ? ", …" : ""}`;
+    const shown = `${sign} ${parts.slice(0, n).join(", ")}${n < parts.length ? ", …" : ""}`;
     if (shown.length + keep.length <= room)
       return `${indent}${style.dim(shown)}${keep ? style.warning(keep) : ""}`;
   }
   // Not even one count fits: cut it.
   const space = Math.max(1, room - keep.length);
-  const head = `+ ${text}`;
+  const head = `${sign} ${text}`;
   const cut = head.length <= space ? head : `${head.slice(0, space - 1).trimEnd()}…`;
   return `${indent}${style.dim(cut)}${keep ? style.warning(keep) : ""}`;
 }
@@ -167,11 +183,17 @@ export interface LiveState {
   running: boolean;
   /** Tool calls that streamed a chip tool's progress (details.tool "tt_…"), by id. */
   progressing?: Set<string>;
+  /**
+   * Tools that cannot be drawn open on their own (no renderers of their own, so Pi's fallback
+   * follows the global expand state): never folded.
+   */
+  unfoldable?: Set<string>;
 }
 
 export type Role =
-  | { kind: "host"; counts: Counts; first: boolean }
-  | { kind: "hidden" }
+  /** The group's first row, which draws its line; members are every row of the group, in order. */
+  | { kind: "host"; counts: Counts; first: boolean; members: string[] }
+  | { kind: "hidden"; host: string }
   | { kind: "shown" };
 
 type Item =
@@ -247,7 +269,13 @@ function items(entries: readonly EntryLike[], live: LiveState): Item[] {
         (/^tt_[a-z_]+$/.test(call.name) ||
           call.name === "subagent" ||
           (liveState.progressing?.has(call.id) ?? false));
-      if (stopped || live || call.name === QUESTION_TOOL || result?.text.includes(GUARD)) {
+      if (
+        stopped ||
+        live ||
+        call.name === QUESTION_TOOL ||
+        liveState.unfoldable?.has(call.name) ||
+        result?.text.includes(GUARD)
+      ) {
         out.push({ kind: "shown", id: call.id });
         continue;
       }
@@ -278,11 +306,11 @@ function items(entries: readonly EntryLike[], live: LiveState): Item[] {
 /** Each tool row's role: the first of a group draws its line, the others nothing. */
 export function roles(entries: readonly EntryLike[], live: LiveState): Map<string, Role> {
   const out = new Map<string, Role>();
-  let group: { host: string; counts: Counts } | undefined;
+  let group: { host: string; counts: Counts; members: string[] } | undefined;
   let first = true;
   const close = () => {
     if (group) {
-      out.set(group.host, { kind: "host", counts: group.counts, first });
+      out.set(group.host, { kind: "host", counts: group.counts, first, members: group.members });
       first = false;
     }
     group = undefined;
@@ -297,8 +325,11 @@ export function roles(entries: readonly EntryLike[], live: LiveState): Map<strin
       out.set(it.id, { kind: "shown" });
       continue;
     }
-    if (!group) group = { host: it.id, counts: {} };
-    else out.set(it.id, { kind: "hidden" });
+    if (!group) group = { host: it.id, counts: {}, members: [it.id] };
+    else {
+      group.members.push(it.id);
+      out.set(it.id, { kind: "hidden", host: group.host });
+    }
     group.counts[it.category] = (group.counts[it.category] ?? 0) + 1;
     if (failed(it.name, it.result)) group.counts.failed = (group.counts.failed ?? 0) + 1;
   }
@@ -312,152 +343,333 @@ export function roles(entries: readonly EntryLike[], live: LiveState): Map<strin
 export interface FoldDeps {
   /** "summary" folds; "full" leaves every row as Pi draws it. */
   activity(): "summary" | "full";
-  /** The session's context, for the branch and the expand state; undefined outside the TUI. */
+  /** The session's context, for the branch; undefined outside the TUI. */
   ctx(): ExtensionContext | undefined;
   live: LiveState;
+  /**
+   * Whether a click reaches the chat: Pi's fullscreen mode routes mouse events to components;
+   * regular mode leaves the mouse to the terminal (docs/tui.md, Handle mouse input).
+   */
+  clicks(): boolean;
 }
 
-/** A component that draws a row's part of the fold at render time, so the line stays current. */
+export interface Fold {
+  /** Redraws every row: at the end of a run, when a tool that failed last becomes the shown error. */
+  refresh(): void;
+  /** Opens every group in the conversation now, and returns how many there are. */
+  openAll(): number;
+  /** Closes every group, and returns how many were open. */
+  closeAll(): number;
+  /** Every group closed: a new, resumed or switched session. */
+  reset(): void;
+}
+
+/** The commands that open and close every group, for terminals that pass no clicks. */
+export const OPEN_COMMAND = "open-activity";
+export const CLOSE_COMMAND = "close-activity";
+
+/** The first line's hint: what opens or closes it. */
+export function foldHint(open: boolean, clicks: boolean): string {
+  if (clicks) return open ? "click to collapse" : "click to expand";
+  return open ? `/${CLOSE_COMMAND} to collapse` : `/${OPEN_COMMAND} to expand`;
+}
+
+interface FoldLineState {
+  role(id: string): Role | undefined;
+  isOpen(id: string): boolean;
+  toggle(id: string): void;
+  hint(open: boolean): string;
+}
+
+/** A group's line, drawn at render time so it stays current; a click toggles that group alone. */
 class FoldLine implements Component {
-  private readonly role: () => Role | undefined;
+  private readonly id: string;
+  private readonly fold: FoldLineState;
   private readonly style: LineStyle;
   private readonly indent: number;
-  private readonly hint: string;
-  constructor(role: () => Role | undefined, style: LineStyle, indent: number, hint: string) {
-    this.role = role;
+  constructor(id: string, fold: FoldLineState, style: LineStyle, indent: number) {
+    this.id = id;
+    this.fold = fold;
     this.style = style;
     this.indent = indent;
-    this.hint = hint;
   }
   render(width: number): string[] {
-    const r = this.role();
+    const r = this.fold.role(this.id);
     if (r?.kind !== "host") return [];
+    const open = this.fold.isOpen(this.id);
     return [
       summaryLine(r.counts, width, this.style, {
         indent: this.indent,
-        ...(r.first && this.hint ? { hint: this.hint } : {}),
+        open,
+        ...(r.first ? { hint: this.fold.hint(open) } : {}),
       }),
     ];
+  }
+  handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+    if (event.type !== "click" || event.button !== "left") return undefined;
+    if (this.fold.role(this.id)?.kind !== "host") return undefined;
+    this.fold.toggle(this.id);
+    // Handled here, so Pi's own click on a tool row (which flips that row's expand state) is not run.
+    return { handled: true };
   }
   invalidate(): void {}
 }
 
 const EMPTY: Component = { render: () => [], invalidate() {} };
 
+/** How a row is drawn now. */
+type Mode = "own" | "closed" | "openHost" | "openMember";
+
+/** Pi's background for a tool row's box, by its state (tool-execution.js, updateDisplay). */
+function rowBackground(theme: Theme, context: { isPartial: boolean; isError: boolean }) {
+  const token = context.isPartial
+    ? "toolPendingBg"
+    : context.isError
+      ? "toolErrorBg"
+      : "toolSuccessBg";
+  return (text: string) => theme.bg(token, text);
+}
+
 /**
  * Registers the fold around every tool's renderers (register it before other tool renderers, so
- * theirs are the ones it opens to). `refresh()` redraws the folded rows: at the end of a run, when
- * a tool that failed last becomes the shown error.
+ * theirs are the ones an open group draws).
  */
-export function registerActivityFold(pi: ExtensionAPI, deps: FoldDeps): { refresh(): void } {
-  /** Each folded row's way to ask Pi to update it, by tool call id. */
+export function registerActivityFold(pi: ExtensionAPI, deps: FoldDeps): Fold {
+  /** Each row's way to ask Pi to update it, by tool call id. */
   const updates = new Map<string, () => void>();
+  /** The rows of every open group (TapeLoop's state, for this session only). */
+  const open = new Set<string>();
   // Roles are worked out once per change of the history or the live state.
   let cache: { key: string; roles: Map<string, Role> } | undefined;
-  const roleOf = (id: string): Role | undefined => {
-    try {
-      return roleOfUnsafe(id);
-    } catch {
-      return undefined;
-    }
-  };
-  const roleOfUnsafe = (id: string): Role | undefined => {
+  const currentRoles = (): Map<string, Role> => {
     const ctx = deps.ctx();
-    if (!ctx) return undefined;
+    if (!ctx) return new Map();
     const entries = ctx.sessionManager.getBranch() as unknown as EntryLike[];
     const live = deps.live;
-    const key = `${entries.length}:${live.running}:${live.results.size}:${live.progressing?.size ?? 0}:${JSON.stringify(
+    const key = `${entries.length}:${live.running}:${live.results.size}:${live.progressing?.size ?? 0}:${live.unfoldable?.size ?? 0}:${JSON.stringify(
       live.assistant?.content.map((c) =>
         c.type === "toolCall" ? (c as ToolCallPart).id : c.type,
       ) ?? [],
     )}`;
     if (cache?.key !== key) cache = { key, roles: roles(entries, live) };
-    return cache.roles.get(id);
+    return cache.roles;
   };
   // Pi reads the renderers outside its own error handling: nothing here may throw.
+  const roleOf = (id: string): Role | undefined => {
+    try {
+      return currentRoles().get(id);
+    } catch {
+      return undefined;
+    }
+  };
+  const membersOf = (id: string): string[] => {
+    const r = roleOf(id);
+    if (r?.kind === "host") return r.members;
+    if (r?.kind === "hidden") {
+      const h = roleOf(r.host);
+      if (h?.kind === "host") return h.members;
+    }
+    return [id];
+  };
+  // A group that grows while open stays open: any of its rows marks it.
+  const isOpen = (id: string) => membersOf(id).some((m) => open.has(m));
+  const redraw = (ids: Iterable<string>) => {
+    for (const id of ids) updates.get(id)?.();
+  };
+  const toggle = (id: string) => {
+    const members = membersOf(id);
+    const was = isOpen(id);
+    for (const m of members) {
+      if (was) open.delete(m);
+      else open.add(m);
+    }
+    // After the mouse event, not inside it: redrawing rebuilds the row that is handling it.
+    queueMicrotask(() => redraw(members));
+  };
   const folding = (): boolean => {
     try {
       const ctx = deps.ctx();
-      return (
-        deps.activity() === "summary" &&
-        ctx?.mode === "tui" &&
-        ctx.hasUI &&
-        !ctx.ui.getToolsExpanded()
-      );
+      return deps.activity() === "summary" && ctx?.mode === "tui" && ctx.hasUI;
     } catch {
       return false;
     }
   };
+  const hint = (o: boolean) => {
+    try {
+      return foldHint(o, deps.clicks());
+    } catch {
+      return foldHint(o, true);
+    }
+  };
+  const lineState: FoldLineState = { role: roleOf, isOpen, toggle, hint };
+  const modeOf = (id: string | undefined): Mode => {
+    if (!folding()) return "own";
+    // Not learnt yet (the row's first update): drawn as nothing until its role is known.
+    if (id === undefined) return "closed";
+    const r = roleOf(id);
+    if (r?.kind === "shown") return "own";
+    if (!r || !isOpen(id)) return "closed";
+    return r.kind === "host" ? "openHost" : "openMember";
+  };
+  /** A tool that cannot be drawn open on its own is never folded (see LiveState.unfoldable). */
+  const unfoldable = (toolName: string) => {
+    deps.live.unfoldable ??= new Set();
+    if (deps.live.unfoldable.has(toolName)) return;
+    deps.live.unfoldable.add(toolName);
+    queueMicrotask(() => redraw([...updates.keys()]));
+  };
 
   pi.registerToolRenderer((toolName, next) => {
     const base = next();
-    // Questions are never folded; without renderers at all, Pi's own drawing stays.
-    if (toolName === QUESTION_TOOL || !base) return base;
+    // Questions are never folded.
+    if (toolName === QUESTION_TOOL) return base;
+    const ownCall = base?.renderCall;
+    const ownResult = base?.renderResult;
+    if (!base || !ownCall || !ownResult) {
+      unfoldable(toolName);
+      return base;
+    }
+    const ownShell = base.renderShell ?? "default";
     let shellReads = 0;
     let rowId: string | undefined;
-    const folded = () => folding() && (rowId === undefined || roleOf(rowId)?.kind !== "shown");
-    const call: NonNullable<ToolRenderers["renderCall"]> = (_args, theme, context) => {
+    // The own renderers' last components: Pi hands back whatever was drawn last, which may be the
+    // fold's line, so they get their own.
+    let lastCall: Component | undefined;
+    let lastResult: Component | undefined;
+    let box: Box | undefined;
+    const learn = (context: { toolCallId: string; invalidate(): void }, drawn: Mode) => {
       rowId = context.toolCallId;
       updates.set(rowId, context.invalidate);
-      if (roleOf(rowId)?.kind === "shown")
-        // Learnt only now: draw it in Pi's shell on the next update.
-        queueMicrotask(() => context.invalidate());
-      // Clicking the line opens everything, as the expand key does.
-      if (context.expanded && deps.ctx()?.ui.getToolsExpanded() === false)
-        queueMicrotask(() => deps.ctx()?.ui.setToolsExpanded(true));
-      const id = rowId;
-      return new FoldLine(
-        () => roleOf(id),
+      // Its role is known only now: draw it as it should be on the next update.
+      if (modeOf(rowId) !== drawn) queueMicrotask(() => context.invalidate());
+    };
+    type Call = NonNullable<ToolRenderers["renderCall"]>;
+    type Result = NonNullable<ToolRenderers["renderResult"]>;
+    const callOwn = (expanded: boolean, ...[args, theme, context]: Parameters<Call>) => {
+      const c = ownCall(args, theme, {
+        ...context,
+        lastComponent: lastCall,
+        ...(expanded ? { expanded: true } : {}),
+      });
+      lastCall = c;
+      return c;
+    };
+    const resultOwn = (
+      expanded: boolean,
+      ...[result, options, theme, context]: Parameters<Result>
+    ) => {
+      const c = ownResult(result, expanded ? { ...options, expanded: true } : options, theme, {
+        ...context,
+        lastComponent: lastResult,
+        ...(expanded ? { expanded: true } : {}),
+      });
+      lastResult = c;
+      return c;
+    };
+    const line = (theme: Theme, context: { outputPad: number }) =>
+      new FoldLine(
+        rowId as string,
+        lineState,
         { dim: (t) => theme.fg("dim", t), warning: (t) => theme.fg("warning", t) },
         context.outputPad,
-        context.keyHint("app.tools.expand", "to expand"),
       );
+    const calls: Record<Mode, Call> = {
+      own: (args, theme, context) => {
+        learn(context, "own");
+        return callOwn(false, args, theme, context);
+      },
+      closed: (_args, theme, context) => {
+        learn(context, "closed");
+        return line(theme, context);
+      },
+      openMember: (args, theme, context) => {
+        learn(context, "openMember");
+        return callOwn(true, args, theme, context);
+      },
+      // The line, a blank row as between rows, then the row's block as its own shell draws it.
+      openHost: (args, theme, context) => {
+        learn(context, "openHost");
+        const block = callOwn(true, args, theme, context);
+        const out = new Container();
+        out.addChild(line(theme, context));
+        out.addChild(new Spacer(1));
+        if (ownShell === "self") {
+          box = undefined;
+          out.addChild(block);
+        } else {
+          // Pi's default shell: Box(outputPad, 1) with the row's background, call then result.
+          box = new Box(context.outputPad, 1, rowBackground(theme, context));
+          box.addChild(block);
+          out.addChild(box);
+        }
+        return out;
+      },
     };
-    const result: NonNullable<ToolRenderers["renderResult"]> = () => EMPTY;
-    if (base.renderShell === "self") return foldSelf(base);
+    const results: Record<Mode, Result> = {
+      own: (...a) => resultOwn(false, ...a),
+      closed: () => EMPTY,
+      openMember: (...a) => resultOwn(true, ...a),
+      openHost: (...a) => {
+        const c = resultOwn(true, ...a);
+        if (ownShell === "self") return c;
+        box?.addChild(c);
+        return EMPTY;
+      },
+    };
+    const mode = (): Mode => {
+      try {
+        return modeOf(rowId);
+      } catch {
+        return "own";
+      }
+    };
     return {
       // Read by Pi on every update of the row; the first read is its constructor's, which picks the
       // container, so it is the row's own shell.
       get renderShell() {
         shellReads++;
-        if (shellReads === 1) return base.renderShell ?? "default";
-        return folded() ? "self" : (base.renderShell ?? "default");
+        if (shellReads === 1) return ownShell;
+        const m = mode();
+        return m === "own" || m === "openMember" ? ownShell : "self";
       },
       // A consumer that never reads renderShell (the HTML export) gets the row's own renderers.
       get renderCall() {
-        return shellReads > 0 && folded() ? call : base.renderCall;
+        return shellReads > 0 ? calls[mode()] : ownCall;
       },
       get renderResult() {
-        return shellReads > 0 && folded() ? result : base.renderResult;
+        return shellReads > 0 ? results[mode()] : ownResult;
       },
     } as ToolRenderers;
-
-    /** A tool that draws its own shell: it keeps it; only what it draws changes. */
-    function foldSelf(own: ToolRenderers): ToolRenderers {
-      let reads = 0;
-      let id: string | undefined;
-      const isFolded = () => folding() && (id === undefined || roleOf(id)?.kind !== "shown");
-      return {
-        renderShell: "self",
-        get renderCall() {
-          reads++;
-          if (reads === 1 || !isFolded()) return own.renderCall;
-          return ((args, theme, context) => {
-            id = context.toolCallId;
-            return call(args, theme, context);
-          }) as ToolRenderers["renderCall"];
-        },
-        get renderResult() {
-          return reads > 1 && isFolded() ? result : own.renderResult;
-        },
-      } as ToolRenderers;
-    }
   });
 
+  const all = () => [...updates.keys()];
   return {
     refresh() {
       cache = undefined;
-      for (const update of updates.values()) update();
+      redraw(all());
+    },
+    openAll() {
+      let n = 0;
+      for (const r of currentRoles().values()) {
+        if (r.kind !== "host") continue;
+        n++;
+        for (const m of r.members) open.add(m);
+      }
+      redraw(all());
+      return n;
+    },
+    closeAll() {
+      let n = 0;
+      for (const r of currentRoles().values())
+        if (r.kind === "host" && r.members.some((m) => open.has(m))) n++;
+      open.clear();
+      redraw(all());
+      return n;
+    },
+    reset() {
+      open.clear();
+      updates.clear();
+      cache = undefined;
     },
   };
 }

@@ -1,5 +1,6 @@
 // The agent's activity, folded (ADR 0006, Amendments, 2026-11-26): what each tool counts as, the
-// line, the groups worked out from the session's history, and what is never folded. The drawing in
+// line and its hint, the groups worked out from the session's history (with their rows, which open
+// and close together), and what is never folded. The drawing in
 // a real terminal is tested in packages/cli/test/launcher/activity.test.ts.
 import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
@@ -9,6 +10,7 @@ import {
   countsText,
   describeTool,
   elapsed,
+  foldHint,
   type LiveState,
   type Role,
   roles,
@@ -46,19 +48,37 @@ describe("the line", () => {
     expect(summaryLine({ command: 1, tool: 4, failed: 1 }, 100, tagged)).toBe(
       " <d>+ 1 command, 4 tools</d><w>, 1 failed</w>",
     );
-    expect(summaryLine({ read: 1 }, 100, tagged, { hint: "ctrl+o to expand" })).toBe(
-      " <d>+ 1 read</d><d> · ctrl+o to expand</d>",
+    expect(summaryLine({ read: 1 }, 100, tagged, { hint: "click to expand" })).toBe(
+      " <d>+ 1 read</d><d> · click to expand</d>",
     );
+  });
+
+  it('starts with "-" while its group is open', () => {
+    expect(summaryLine({ read: 1, tool: 2 }, 100, plain, { open: true })).toBe(
+      " - 1 read, 2 tools",
+    );
+    expect(summaryLine({ read: 1 }, 100, plain, { open: false })).toBe(" + 1 read");
+    const counts = { command: 12, edit: 7, read: 33, skill: 2, tool: 14, failed: 3 };
+    expect(summaryLine(counts, 40, plain, { open: true })).toBe(
+      " - 12 commands, 7 edits, …, 3 failed",
+    );
+  });
+
+  it("hints a click, or the command where clicks do not reach the chat", () => {
+    expect(foldHint(false, true)).toBe("click to expand");
+    expect(foldHint(true, true)).toBe("click to collapse");
+    expect(foldHint(false, false)).toBe("/open-activity to expand");
+    expect(foldHint(true, false)).toBe("/close-activity to collapse");
   });
 
   it("is always one row: the hint goes first, then whole counts from the end; a failure stays", () => {
     const counts = { command: 12, edit: 7, read: 33, skill: 2, tool: 14, failed: 3 };
     for (const width of [100, 60, 40, 24]) {
-      const line = summaryLine(counts, width, plain, { hint: "ctrl+o to expand" });
+      const line = summaryLine(counts, width, plain, { hint: "click to expand" });
       expect(visibleWidth(line), `${width}`).toBeLessThanOrEqual(width);
       expect(line).not.toContain("\n");
     }
-    expect(summaryLine(counts, 60, plain, { hint: "ctrl+o to expand" })).toBe(
+    expect(summaryLine(counts, 60, plain, { hint: "click to expand" })).toBe(
       " + 12 commands, 7 edits, 33 reads, 2 skills, …, 3 failed",
     );
     expect(summaryLine(counts, 40, plain)).toBe(" + 12 commands, 7 edits, …, 3 failed");
@@ -70,12 +90,13 @@ describe("the line", () => {
   it("matches the snapshot at 100 and 60 columns in both themes, with one too long", async () => {
     const out: string[] = [];
     const cases = [
-      { counts: { command: 1, edit: 1, read: 1, tool: 4 }, hint: "ctrl+o to expand" },
+      { counts: { command: 1, edit: 1, read: 1, tool: 4 }, hint: "click to expand" },
       { counts: { read: 2 } },
       { counts: { tool: 4, failed: 1 } },
+      { counts: { read: 1, tool: 2 }, hint: "click to collapse", open: true },
       {
         counts: { command: 12, edit: 7, read: 33, skill: 2, tool: 14, failed: 3 },
-        hint: "ctrl+o to expand",
+        hint: "click to expand",
       },
     ];
     for (const name of THEME_NAMES) {
@@ -87,7 +108,10 @@ describe("the line", () => {
       for (const width of [100, 60]) {
         out.push(`=== ${name}, ${width} columns`);
         for (const c of cases) {
-          const line = summaryLine(c.counts, width, style, c.hint ? { hint: c.hint } : {});
+          const line = summaryLine(c.counts, width, style, {
+            ...(c.hint ? { hint: c.hint } : {}),
+            ...("open" in c ? { open: c.open } : {}),
+          });
           expect(visibleWidth(line)).toBeLessThanOrEqual(width);
           // The failure, when there is one, is in the warning colour.
           if (c.counts.failed)
@@ -137,7 +161,12 @@ const result = (
 });
 const idle: LiveState = { results: new Map(), running: false };
 const kinds = (m: Map<string, Role>) =>
-  Object.fromEntries([...m].map(([id, r]) => [id, r.kind === "host" ? r : r.kind]));
+  Object.fromEntries(
+    [...m].map(([id, r]) => [
+      id,
+      r.kind === "host" ? { kind: r.kind, counts: r.counts, first: r.first } : r.kind,
+    ]),
+  );
 
 describe("the groups", () => {
   it("folds a run between the agent's text into its first row, the others drawing nothing", () => {
@@ -163,6 +192,25 @@ describe("the groups", () => {
       c: "hidden",
       d: "hidden",
       e: "hidden",
+    });
+    // The group's rows, which open and close together, each knowing its first.
+    const r = roles(entries, idle);
+    expect(r.get("a")).toMatchObject({ members: ["a", "b", "c", "d", "e"] });
+    expect(r.get("d")).toEqual({ kind: "hidden", host: "a" });
+  });
+
+  it("never folds a tool that cannot be drawn open on its own", () => {
+    const entries = [
+      assistant(call("a", "read"), call("x", "third_party"), call("b", "read")),
+      result("a", "read"),
+      result("x", "third_party"),
+      result("b", "read"),
+    ];
+    const live: LiveState = { ...idle, unfoldable: new Set(["third_party"]) };
+    expect(kinds(roles(entries, live))).toEqual({
+      a: { kind: "host", counts: { read: 1 }, first: true },
+      x: "shown",
+      b: { kind: "host", counts: { read: 1 }, first: false },
     });
   });
 

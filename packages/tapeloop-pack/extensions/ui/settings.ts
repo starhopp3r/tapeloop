@@ -26,8 +26,8 @@ export interface UiSettings {
   /**
    * How the agent's activity (shell commands, reads, edits, skill loads and other tool calls) is
    * drawn in the TUI: "summary" (the default) folds each run between the agent's text into one
-   * dim line of counts, which the expand key opens; "full" draws every block, as Pi does
-   * (ADR 0006, Amendments, 2026-11-26).
+   * dim line of counts, which a click (or /open-activity) opens; "full" draws every block, as Pi
+   * does (ADR 0006, Amendments, 2026-11-26).
    */
   activity: "summary" | "full";
 }

@@ -40,9 +40,9 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 
 ## Dialogs and overlays
 
-- [ ] `/new-project`'s template chooser, `/dash`, `/pins`, a question from the agent and a guard confirmation (ask the agent to `git push`) each sit on a panel in a slightly raised background, with two blank columns at each side and one blank row above and below the content; nothing from the screen behind shows inside the panel.
+- [ ] `/new-project`'s form, `/dash`, `/pins`, a question from the agent and a guard confirmation (ask the agent to `git push`) each sit on a panel in a slightly raised background, with two blank columns at each side and one blank row above and below the content; nothing from the screen behind shows inside the panel.
 - [ ] At 50 columns the side padding is one column and no line wraps.
-- [ ] The template chooser has one blank row between every pair of cards.
+- [ ] `/new-project` opens one panel that stays put from the template to the summary: typing, an empty title (its error appears under the field), shift+tab back a step and esc (asks once when something was typed) never close it or make it jump.
 
 ## Results
 

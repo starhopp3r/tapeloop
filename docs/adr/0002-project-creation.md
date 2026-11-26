@@ -102,3 +102,7 @@ Decision:
 - **Shown.** The "Create this project?" summary gives the absolute path, and both forms when they differ (`Directory: ~/Desktop/test → /Users/name/Desktop/test`), with the directories it would also create and the enclosing repository. The success message gives the absolute path again and the exact command to work there (`cd <path> && tapeloop`, quoted for the shell when needed); inside a session that continues, it says the session stays in the directory it was started in.
 - **Tests:** `packages/shared/test/location.test.ts` (each rule, refusal and ask, `$HOME`, `~` in the middle, `..`, the refusals without a terminal) and `packages/cli/test/unit/new-location.test.ts`, which drives `tapeloop new`, `/new-project` in the TUI and in print mode, and the wizard's question with the original `~/Desktop/test`, a quoted `~/chip`, relative paths and each refusal and ask, then checks that no route created a directory whose name holds `~`, `$` or a backtick.
 
+### 2026-11-26: the TUI asks in one form
+
+In the TUI, the wizard's questions are now one form in one panel, from the template to the summary (ADR 0006, Amendments, 2026-11-26): `ProjectForm` (`packages/shared/src/project/form.ts`) holds the same steps and validation as `runWizard`, which RPC mode keeps. This supersedes "In TUI mode the template chooser is a `ctx.ui.custom()` overlay of cards" under Decision; the chooser overlay is removed.
+

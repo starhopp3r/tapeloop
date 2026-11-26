@@ -32,7 +32,7 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
 ## Your first project in five minutes
 
-1. **Create a project.** In a terminal, `tapeloop new` opens a template chooser and asks for a title, author, description, tile size, top module name and at least one pin label. Or give them as flags:
+1. **Create a project.** In a terminal, `tapeloop new` opens a form, one panel from the template to the summary, that asks for a title, author, description, tile size, top module name and at least one pin label (shift+tab goes back a step). Or give them as flags:
 
    ```sh
    tapeloop new my-counter --template sky --title "8-bit counter" --author "Ada" \

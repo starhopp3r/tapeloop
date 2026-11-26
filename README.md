@@ -54,7 +54,7 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
 5. **See where you stand.** Ask "is it ready?", or press F2 for the dashboard. Each stage shows its latest local and CI result with evidence; a stage whose inputs changed goes stale.
 
-6. **Leave.** `/quit`, Ctrl+D, or Ctrl+C twice. The terminal goes back to how it was before TapeLoop started, with one note on how to come back (`tapeloop --session <id>`) when there is a conversation to resume. To keep the conversation in the terminal instead, set `"ui": { "exit": "keep" }` in `~/.tapeloop/tapeloop.json`; the input box, footer, rail and any open panel are removed either way. A program cannot change the directory of the shell that started it, so when TapeLoop opened a project elsewhere, your shell is still where you started; the closing note adds one line with the `cd` for the project.
+6. **Leave.** `/quit`, Ctrl+D, or Ctrl+C twice. The terminal goes back to how it was before TapeLoop started, with one note on how to come back (`tapeloop --session <id>`) when there is a conversation to resume. To keep the conversation in the terminal instead, set `"ui": { "exit": "keep" }` in `~/.tapeloop/tapeloop.json`; the input box, footer, rail and any open panel are removed either way.
 
 From there, `/ship` pushes to GitHub after you confirm and watches the template's Actions, and `/shuttle-submission` gives the checklist and the link once everything passes. `/ask-tapeloop` suggests what to do next at any point.
 

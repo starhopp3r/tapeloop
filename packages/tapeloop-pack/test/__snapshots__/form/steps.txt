@@ -2,7 +2,7 @@
 |                                                                                |
 |  New project · step 1 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                              │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -38,7 +38,7 @@
 |                                                                                |
 |  New project · step 1 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                              │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -74,7 +74,7 @@
 |                                                                                |
 |  New project · step 2 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -110,7 +110,7 @@
 |                                                                                |
 |  New project · step 2 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -146,7 +146,7 @@
 |                                                                                |
 |  New project · step 3 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │                                                                          │  |
@@ -182,7 +182,7 @@
 |                                                                                |
 |  New project · step 3 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │                                                                          │  |
@@ -218,7 +218,7 @@
 |                                                                                |
 |  New project · step 4 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -254,7 +254,7 @@
 |                                                                                |
 |  New project · step 4 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -290,7 +290,7 @@
 |                                                                                |
 |  New project · step 5 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -326,7 +326,7 @@
 |                                                                                |
 |  New project · step 6 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -362,7 +362,7 @@
 |                                                                                |
 |  New project · step 7 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -398,7 +398,7 @@
 |                                                                                |
 |  New project · step 7 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -434,7 +434,7 @@
 |                                                                                |
 |  New project · step 8 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -470,7 +470,7 @@
 |                                                                                |
 |  New project · step 9 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -506,7 +506,7 @@
 |                                                                                |
 |  New project · step 9 of 10                                                    |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -542,7 +542,7 @@
 |                                                                                |
 |  New project · step 10 of 12                                                   |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
@@ -578,7 +578,7 @@
 |                                                                                |
 |  New project · step 11 of 12                                                   |
 |                                                                                |
-|  ╭─ So far ─────────────────────────────────────────────────────────────────╮  |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |

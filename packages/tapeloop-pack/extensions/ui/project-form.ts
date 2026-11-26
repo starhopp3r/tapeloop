@@ -6,7 +6,7 @@
 //
 //   New project · step 3 of 10
 //
-//   ╭─ So far ─────────────────────────────╮
+//   ╭─ Project configuration ──────────────╮
 //   │ Template          SkyWater 130, …    │   the answers given, dimmed
 //   │ Project title     Adder              │
 //   ╰──────────────────────────────────────╯
@@ -27,10 +27,12 @@ import { BLOCK_GAP, layout, panel } from "./panel.ts";
 import { type CardTheme, chooserNeed, renderCard } from "./template-chooser.ts";
 
 /**
- * Rows of answers the "So far" box holds at full height: at most ten answers come before a step
+ * Rows of answers the "Project configuration" box holds at full height: at most ten answers come before a step
  * (the summary, the eleventh step after them, shows its own box).
  */
 export const ANSWER_ROWS = 10;
+/** The title of the box that lists the answers given. */
+export const ANSWERS_TITLE = "Project configuration";
 /** Rows under a field's hint for its input or choices, an error or a question: a template card fits. */
 export const BODY_ROWS = 12;
 /**
@@ -222,7 +224,7 @@ export function projectFormComponent(
                 k.fg("dim", `… ${answers.length - answerRows + 1} earlier`),
                 ...answers.slice(-(answerRows - 1)),
               ];
-      box = card(k, w, "So far", "", pad(shownAnswers, answerRows));
+      box = card(k, w, ANSWERS_TITLE, "", pad(shownAnswers, answerRows));
       const room =
         rows -
         (1 + BLOCK_GAP + box.length + BLOCK_GAP + fieldBlock.length + BLOCK_GAP) -

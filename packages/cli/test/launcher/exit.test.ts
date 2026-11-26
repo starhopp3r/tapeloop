@@ -56,7 +56,12 @@ describe("leaving TapeLoop", () => {
   });
 
   function start(
-    opts: { exit?: "clear" | "keep"; regular?: boolean; env?: Record<string, string> } = {},
+    opts: {
+      exit?: "clear" | "keep";
+      regular?: boolean;
+      env?: Record<string, string>;
+      rows?: number;
+    } = {},
   ) {
     if (opts.exit) {
       mkdirSync(join(sb.home, ".tapeloop"), { recursive: true });
@@ -69,7 +74,7 @@ describe("leaving TapeLoop", () => {
     return new PtySession({ ...sb, cwd: project }, args, opts.env ?? {}, {
       raw: true,
       cols: COLS,
-      rows: ROWS,
+      rows: opts.rows ?? ROWS,
     });
   }
 
@@ -83,9 +88,9 @@ describe("leaving TapeLoop", () => {
     }
   }
 
-  async function finish(s: PtySession): Promise<AfterExit> {
+  async function finish(s: PtySession, rows = ROWS): Promise<AfterExit> {
     await s.waitForExit();
-    return afterExit(s.raw, COLS, ROWS);
+    return afterExit(s.raw, COLS, rows);
   }
 
   /** The note on how to resume, and nothing else of TapeLoop's. */
@@ -204,10 +209,23 @@ describe("leaving TapeLoop", () => {
   }, 60_000);
 
   it("the regular renderer clears a session that is still on screen", async () => {
-    const s = start({ regular: true });
+    const s = start({ regular: true, rows: 50 });
     await ready(s);
     s.write("/quit\r");
-    expectClean(await finish(s), true);
+    expectClean(await finish(s, 50), true);
+  }, 60_000);
+
+  it("the regular renderer leaves a session that has scrolled away whole, without the live parts", async () => {
+    const s = start({ regular: true, rows: 20 });
+    await ready(s);
+    s.write("/quit\r");
+    const screen = await finish(s, 20);
+    expect(screen.text.join("\n")).toContain("pong from faux model");
+    expect(liveLines(screen).filter((l) => /^(flow rail|input box|footer|panel)/.test(l))).toEqual(
+      [],
+    );
+    expect(screen.text.slice(-2)[0]).toContain("To resume this session:");
+    expectUsable(screen);
   }, 60_000);
 
   it('the regular renderer with "keep" leaves the conversation, without the live parts', async () => {

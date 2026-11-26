@@ -4,8 +4,9 @@ name: Upstream
 # `doctor --check-pins` (templates, shuttle tags and status, LibreLane and PDK versions, precheck's
 # Magic, CI's Icarus Verilog), looks for Pi releases, mattpocock/skills commits and the templates'
 # cocotb, checks the tinytapeout.com pages the Pins step's information is written from
-# (data/pin-help.json), and opens or updates one issue labelled `upstream` (closing it when nothing
-# has moved).
+# (data/pin-help.json) and the CI fixture repository the github integration test reads (that it
+# exists, keeps its runs, and how long until their logs expire), and opens or updates one issue
+# labelled `upstream` (closing it when nothing has moved).
 # It never merges, re-pins or pushes. The first run (2026-11-25) took 21 s: one billed minute a
 # run, about 5 minutes a month.
 

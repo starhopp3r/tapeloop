@@ -178,7 +178,6 @@ export {
   pinHelp,
   pinHelpProblems,
   pinHelpSections,
-  sourceUrl,
   squash,
   textSha256,
   wordsBeforeLimits,

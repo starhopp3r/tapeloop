@@ -45,7 +45,7 @@
 |     apeloop/runs/2026-11-26T15-42-07-123Z-tt_hard|
 |     en                                           |
 === tt_lint, 60 columns
-| ▾ tt_lint  1 errors · 2 warnings · 4.1 s                   |
+| ▾ tt_lint  1 error · 2 warnings · 4.1 s                    |
 |     passed  false                                          |
 |     errors  1                                              |
 |     warnings  2                                            |
@@ -54,7 +54,7 @@
 |     /home/octocat/projects/tt_um_octocat_adder/.tapeloop/ru|
 |     ns/2026-11-26T15-42-07-123Z-tt_lint                    |
 === tt_lint, 50 columns
-| ▾ tt_lint  1 errors · 2 warnings · 4.1 s         |
+| ▾ tt_lint  1 error · 2 warnings · 4.1 s          |
 |     passed  false                                |
 |     errors  1                                    |
 |     warnings  2                                  |

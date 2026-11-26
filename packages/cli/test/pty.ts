@@ -69,12 +69,12 @@ export class PtySession {
     this.write("\r");
   }
 
-  /** Waits for the process to exit by itself and returns its exit code. */
   /** Sends a signal to the launcher, as closing the terminal (SIGHUP) or `kill` would. */
   kill(signal: NodeJS.Signals): void {
     this.pty.kill(signal);
   }
 
+  /** Waits for the process to exit by itself and returns its exit code. */
   async waitForExit(timeoutMs = 20_000): Promise<number> {
     const timeout = new Promise<"timeout">((r) => setTimeout(() => r("timeout"), timeoutMs));
     const result = await Promise.race([this.exited, timeout]);

@@ -116,8 +116,7 @@ export async function afterExit(raw: string, cols: number, rows: number): Promis
   await new Promise<void>((r) => t.write("Z", r));
   const cell = t.buffer.active.getLine(t.buffer.active.viewportY + y)?.getCell(x);
   const plainText = Boolean(
-    cell &&
-      cell.isFgDefault() &&
+    cell?.isFgDefault() &&
       cell.isBgDefault() &&
       !cell.isBold() &&
       !cell.isDim() &&

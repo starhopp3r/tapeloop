@@ -466,7 +466,7 @@ describe("groups open to their items, and each item opens on its own", () => {
         // Each group's rows run straight from its line to the blank row after it.
         for (const line of summaries(screen)) {
           const i = screen.indexOf(line);
-          const n = screen.slice(i + 1).findIndex((r) => r === "");
+          const n = screen.slice(i + 1).indexOf("");
           expect(screen.slice(i + 1, i + 1 + n).every((r) => /^ {3}▸ /.test(r))).toBe(true);
         }
         const command = rowsDrawn.find((r) => r.includes("$")) as string;

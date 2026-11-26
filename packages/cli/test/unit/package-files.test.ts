@@ -100,7 +100,7 @@ describe("published package contents", () => {
     for (const f of files) {
       const text = readFileSync(join(staged, f), "utf8");
       const m =
-        /starhopp3r|@gmail\.com|users\.noreply\.github\.com|\/Users\/[a-z]|\/home\/[a-z]+\//i.exec(
+        /star[-_ ]?hopp3r|@gmail\.com|users\.noreply\.github\.com|\/Users\/[a-z]|\/home\/[a-z]+\//i.exec(
           text,
         );
       if (m) hits.push(`${f}: ${m[0]}`);

@@ -17,7 +17,6 @@ import {
   pinHelp,
   pinHelpProblems,
   pinHelpSections,
-  sourceUrl,
   wordsBeforeLimits,
 } from "../src/index.ts";
 
@@ -134,9 +133,6 @@ describe("pinHelp", () => {
     );
     // TapeLoop's own files are cited in the data, not listed.
     expect(sources.join("\n")).not.toContain("packages/");
-    expect(sourceUrl(data.sources["project.v"] as never, sky)).toBe(
-      `${sky.repository}/blob/${sky.pin.commit}/src/project.v`,
-    );
   });
 
   it("keeps the text before the limits under 200 words on every template, in every place", () => {

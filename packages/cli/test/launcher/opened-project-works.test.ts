@@ -255,8 +255,6 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
       const end = Date.now() + 40 * 60_000;
       for (;;) {
         const t = await screenText(s);
-        if (process.env.TAPELOOP_TEST_SCREEN_FILE)
-          writeFileSync(process.env.TAPELOOP_TEST_SCREEN_FILE, t);
         if (/pong from faux model/.test(t)) break;
         if (/TapeLoop needs to set up tools/.test(t) && /› Yes/.test(t)) {
           // The commands it would run ("$ …"), up to the dialog's choices.

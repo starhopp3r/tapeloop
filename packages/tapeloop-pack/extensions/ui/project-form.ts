@@ -29,7 +29,7 @@ import { detectCaps, type UiCaps } from "./caps.ts";
 import { type InfoState, infoInput, infoKeyHint, infoView, opensInfo } from "./info-view.ts";
 import { finish, ink, type ThemeLike } from "./ink.ts";
 import { BLOCK_GAP, layout, panel } from "./panel.ts";
-import { type CardTheme, chooserNeed, renderCard } from "./template-chooser.ts";
+import { type CardTheme, cardNeed, renderCard } from "./template-card.ts";
 
 /**
  * Rows of answers the "Project configuration" box holds at full height: at most ten answers come before a step
@@ -53,7 +53,7 @@ export function formHeight(terminalRows: number): number {
 
 /** Columns the form's content needs uncut: the widest template card. */
 export function formNeed(form: ProjectForm): number {
-  return chooserNeed(form.templates);
+  return cardNeed(form.templates);
 }
 
 type Keys = Pick<KeybindingsManager, "matches">;
@@ -417,14 +417,11 @@ export function creationCover(
   const caps = options.caps ?? detectCaps();
   const k = ink(theme, caps);
   let lines: string[] = [];
-  let title = "New project · creating";
+  const title = "New project · creating";
   return {
     /** The progress shown under the heading; the last line is the newest. */
     setLines(next: string[]): void {
       lines = next;
-    },
-    setTitle(next: string): void {
-      title = next;
     },
     render(width: number): string[] {
       const rows = options.rows();

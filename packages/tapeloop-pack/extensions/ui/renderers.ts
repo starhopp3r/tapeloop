@@ -126,6 +126,11 @@ function testLine(s: TestSummary, ink: Ink): string {
 }
 
 /** The one-line outcome after the tool's name. */
+/** "1 error", "2 errors". */
+function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
 export function outcomeText(name: string, details: ChipDetails & CiDetails, ink: Ink): string {
   const s = details.summary as Record<string, unknown> | undefined;
   const g = ink.caps.glyphs === "ascii";
@@ -180,21 +185,21 @@ export function outcomeText(name: string, details: ChipDetails & CiDetails, ink:
   if (name === "tt_lint") {
     const l = s as unknown as LintSummary;
     return (
-      ink.fg(l.errors > 0 ? "error" : "text", `${l.errors} errors`) +
-      ink.fg("dim", ` · ${l.warnings} warnings`)
+      ink.fg(l.errors > 0 ? "error" : "text", count(l.errors, "error")) +
+      ink.fg("dim", ` · ${count(l.warnings, "warning")}`)
     );
   }
   if (name === "tt_docs_check") {
     const d = s as unknown as DocsSummary;
     return d.passed
       ? ink.fg("success", "docs check passed")
-      : ink.fg("error", `${d.errors.length} problems`);
+      : ink.fg("error", count(d.errors.length, "problem"));
   }
   if (name === "tt_analog_drc") {
     const d = s as unknown as DrcSummary;
     return ink.fg(
       d.passed ? "text" : "error",
-      d.count === undefined ? "no DRC count" : `${d.count} DRC errors`,
+      d.count === undefined ? "no DRC count" : count(d.count, "DRC error"),
     );
   }
   if (name === "tt_analog_lvs") {

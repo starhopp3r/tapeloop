@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AnalogPin } from "../pins.js";
-import type { BoundRunner, Runner } from "../project/run.js";
+import type { BoundRunner } from "../project/run.js";
 import { containerRun } from "./sim.js";
 import type { ToolDirs } from "./toolenv.js";
 

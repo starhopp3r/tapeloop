@@ -33,7 +33,7 @@ import {
 import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
 import { live } from "../ui/exit.ts";
 import { creationCover, formOverlayOptions, projectFormComponent } from "../ui/project-form.ts";
-import { chooserFrame } from "../ui/template-chooser.ts";
+import { cardFrame, settingsCaps } from "../ui/template-card.ts";
 import { hasConversation, openProject, resumeCommand } from "./open-project.ts";
 
 const STATUS_KEY = "tapeloop-new";
@@ -102,7 +102,8 @@ async function formRequest(
           () => tui.requestRender(),
           {
             rows: () => tui.terminal.rows ?? 30,
-            frame: chooserFrame(),
+            frame: cardFrame(),
+            caps: settingsCaps(),
             githubUser: user,
           },
         ),
@@ -127,7 +128,9 @@ function showCover(
   form: ProjectForm,
   theme: Parameters<Parameters<ExtensionCommandContext["ui"]["custom"]>[0]>[1],
 ): Cover {
-  const cover = live(creationCover(form, theme, { rows: () => tui.terminal.rows ?? 30 }));
+  const cover = live(
+    creationCover(form, theme, { rows: () => tui.terminal.rows ?? 30, caps: settingsCaps() }),
+  );
   const handle = tui.showOverlay(cover, {
     anchor: "top-left",
     width: "100%",

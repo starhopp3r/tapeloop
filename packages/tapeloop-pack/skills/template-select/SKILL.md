@@ -25,7 +25,7 @@ Ask only what the request leaves open, in one `question` call:
 
 ## 3. Match templates to open shuttles
 
-Each template targets one shuttle: `tt_status` outside a project lists it with its recorded status, and the card in `/new-project`'s chooser shows the user the same. The record can be out of date; compare it with the open runs you fetched, and say which you used:
+Each template targets one shuttle: `tt_status` outside a project lists it with its recorded status, and the template's card on `/new-project`'s Template step shows the user the same. The record can be out of date; compare it with the open runs you fetched, and say which you used:
 
 - A template whose shuttle is open can be submitted before that run closes. Say how many days are left: designing, testing and the GitHub Actions all take time before the deadline.
 - A template whose shuttle is listed only under "Future Chips" cannot be submitted yet. Say so plainly, with the page's estimate and its words that dates may change. The user may still create the project: TapeLoop never refuses a template for it, and the work carries over when the shuttle opens.

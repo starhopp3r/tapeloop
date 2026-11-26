@@ -13,7 +13,7 @@ export interface TapeloopSettings {
   startupListing: boolean;
   /**
    * `ui.exit`: what stays in the terminal when the TUI exits (ADR 0006, Amendments, 2026-11-26).
-   * "clear" (the default) leaves the shell's screen as it was, plus a short line on how to resume;
+   * "clear" (the default) leaves the shell's screen as it was, plus Pi's two-line note on how to resume;
    * "keep" leaves the conversation without the input box, footer, rail or any open panel.
    */
   exit: "clear" | "keep";

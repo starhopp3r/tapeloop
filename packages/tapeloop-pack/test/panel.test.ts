@@ -7,14 +7,7 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, it } from "vitest";
 import type { UiCaps } from "../extensions/ui/caps.ts";
 import { inputComponent, selectComponent } from "../extensions/ui/dialogs.ts";
-import {
-  PANEL_PAD_X,
-  panel,
-  panelFill,
-  panelInner,
-  panelPadX,
-  themeFill,
-} from "../extensions/ui/panel.ts";
+import { PANEL_PAD_X, panel, panelFill, panelPadX, themeFill } from "../extensions/ui/panel.ts";
 import { questionComponent } from "../extensions/ui/question.ts";
 import { loadTheme, THEME_NAMES } from "../extensions/ui/themes.ts";
 import { bgCells, panelProblems } from "./panel-geometry.ts";
@@ -119,8 +112,8 @@ describe("panel()", () => {
       return [];
     });
     expect(seen).toBe(50 - 2 * PANEL_PAD_X);
-    expect(panelInner(50, 10)).toBe(46);
-    expect(panelInner(50, 47)).toBe(48);
+    expect(panelPadX(50, 10)).toBe(PANEL_PAD_X);
+    expect(panelPadX(50, 47)).toBe(1);
   });
 
   it("keeps its bottom padding when cut to a height", () => {

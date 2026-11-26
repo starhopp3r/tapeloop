@@ -2,7 +2,7 @@
 
 # The pins, per template
 
-What the new-project form's Pins step and `/pins` show (i or F1), one section per template. Every fact here comes from the Tiny Tapeout page or template file named under its "Where this came from", on the date given; the electrical limits are those of the template's own PDK.
+The facts the new-project form's Pins step and `/pins` show (i or F1), one section per template, without the sentences about those places. Every fact here comes from the Tiny Tapeout page or template file named under its "Where this came from", on the date given; the electrical limits are those of the template's own PDK.
 
 ## IHP, digital Verilog (`ihp`)
 
@@ -14,7 +14,7 @@ The names do not change the chip: your Verilog decides what each pin does; match
 
 ### Your pins
 
-Every project on this template has these pins (form name, then Verilog port):
+Every project on this template has these pins (pin name, then Verilog port):
 
 - ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].
 - uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].
@@ -25,14 +25,6 @@ Every project on this template has these pins (form name, then Verilog port):
 Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an output, driven by uio_out; 0 makes it an input, read on uio_in.
 
 Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.
-
-### How much to enter
-
-One name is enough to go on. Add or change names later with /pins; the spec step goes through them with you.
-
-### Example
-
-Example: `ui[0]=button, uo[0]=led, uio[0]=data`
 
 ### Limits
 
@@ -55,7 +47,7 @@ The names do not change the chip: your Verilog decides what each pin does; match
 
 ### Your pins
 
-Every project on this template has these pins (form name, then Verilog port):
+Every project on this template has these pins (pin name, then Verilog port):
 
 - ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].
 - uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].
@@ -66,14 +58,6 @@ Every project on this template has these pins (form name, then Verilog port):
 Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an output, driven by uio_out; 0 makes it an input, read on uio_in.
 
 Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.
-
-### How much to enter
-
-One name is enough to go on. Add or change names later with /pins; the spec step goes through them with you.
-
-### Example
-
-Example: `ui[0]=button, uo[0]=led, uio[0]=data`
 
 ### Limits of the SKY130 pins
 
@@ -98,7 +82,7 @@ The names do not change the chip: your circuit decides what each pin does; match
 
 ### Your pins
 
-Every project on this template has these pins (form name, then Verilog port):
+Every project on this template has these pins (pin name, then Verilog port):
 
 - ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].
 - uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].
@@ -110,14 +94,6 @@ Every project on this template has these pins (form name, then Verilog port):
 Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an output, driven by uio_out; 0 makes it an input, read on uio_in.
 
 Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.
-
-### How much to enter
-
-One name is enough to go on. Add or change names later with /pins; the spec step goes through them with you.
-
-### Example
-
-Example: `ui[0]=enable, uo[0]=ready, ua[0]=vin`
 
 ### Limits of the SKY130 pins
 
@@ -144,7 +120,7 @@ The names do not change the chip: your Verilog decides what each pin does; match
 
 ### Your pins
 
-Every project on this template has these pins (form name, then Verilog port):
+Every project on this template has these pins (pin name, then Verilog port):
 
 - ui[0] to ui[7]: 8 inputs. Verilog: ui_in[7:0].
 - uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].
@@ -155,14 +131,6 @@ Every project on this template has these pins (form name, then Verilog port):
 Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an output, driven by uio_out; 0 makes it an input, read on uio_in.
 
 Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.
-
-### How much to enter
-
-One name is enough to go on. Add or change names later with /pins; the spec step goes through them with you.
-
-### Example
-
-Example: `ui[0]=button, uo[0]=led, uio[0]=data`
 
 ### Limits
 

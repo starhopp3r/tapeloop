@@ -1,6 +1,10 @@
 {
-  "$comment": "The information view of the new-project form's Pins step and of /pins (ADR 0006, Amendments, 2026-11-26). Read only through packages/shared/src/project/pin-help.ts. Every block names its sources; a quote is text the source holds (checked by the tests for template files and by scripts/upstream-report.ts for pages). `when` picks blocks by the template's PDK or kind. Placeholders: {pdk}, {uaCount}, {uaLast}.",
-  "title": "Pins: what this step asks",
+  "$comment": "The information view of the new-project form's Pins step and of /pins (ADR 0006, Amendments, 2026-11-26). Read only through packages/shared/src/project/pin-help.ts. Every block names its sources; a quote is text the source holds (checked by the tests for template files and by scripts/upstream-report.ts for pages). `when` picks sections and blocks by the template's PDK or kind, and by the place showing the view: `form` (the new-project form's Pins step), `pins` (/pins) or `reference` (the pin-planning skill's PINS.md); the facts are shared, only sentences about the place itself differ. Placeholders: {pdk}, {uaCount}, {uaLast}.",
+  "titles": {
+    "form": "Pins: what this step asks",
+    "pins": "Pins: what the names are for",
+    "reference": "The pins"
+  },
   "sources": {
     "gpio": {
       "kind": "page",
@@ -112,7 +116,7 @@
       "blocks": [
         {
           "kind": "text",
-          "text": "Every project on this template has these pins (form name, then Verilog port):",
+          "text": "Every project on this template has these pins (pin name, then Verilog port):",
           "sources": [
             {
               "source": "gpio",
@@ -279,6 +283,35 @@
             }
           ]
         }
+      ],
+      "when": {
+        "place": ["form"]
+      }
+    },
+    {
+      "heading": "Changing names",
+      "when": {
+        "place": ["pins"]
+      },
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Add or change names here at any time: enter edits a pin's name, and s saves the names to info.yaml. The spec step goes through them with you.",
+          "sources": [
+            {
+              "source": "tapeloop-pins",
+              "quote": "enter edit · del clear · s save"
+            },
+            {
+              "source": "tapeloop-pins",
+              "quote": "written back to info.yaml"
+            },
+            {
+              "source": "tapeloop-to-spec",
+              "quote": "each pinout label matches the Pinout table's label"
+            }
+          ]
+        }
       ]
     },
     {
@@ -310,7 +343,10 @@
             }
           ]
         }
-      ]
+      ],
+      "when": {
+        "place": ["form"]
+      }
     },
     {
       "heading": "Limits of the SKY130 pins",

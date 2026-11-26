@@ -16,7 +16,11 @@ describe("readSettings", () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it("defaults to telemetry off when the file is missing", () => {
-    expect(readSettings(dir, warn)).toEqual({ telemetry: false, startupListing: false });
+    expect(readSettings(dir, warn)).toEqual({
+      telemetry: false,
+      startupListing: false,
+      exit: "clear",
+    });
     expect(warnings).toEqual([]);
   });
 
@@ -25,6 +29,13 @@ describe("readSettings", () => {
     expect(readSettings(dir, warn).telemetry).toBe(true);
     writeFileSync(settingsFile(dir), '{ "telemetry": "yes" }');
     expect(readSettings(dir, warn).telemetry).toBe(false);
+  });
+
+  it('reads ui.exit: "keep" only when set to it, "clear" otherwise', () => {
+    writeFileSync(settingsFile(dir), '{ "ui": { "exit": "keep" } }');
+    expect(readSettings(dir, warn).exit).toBe("keep");
+    writeFileSync(settingsFile(dir), '{ "ui": { "exit": "nope" } }');
+    expect(readSettings(dir, warn).exit).toBe("clear");
   });
 
   it("turns the startup listing on only for ui.startupListing set to true", () => {
@@ -48,13 +59,13 @@ describe("readSettings", () => {
 describe("launch environment", () => {
   it("turns telemetry and Pi's version check off by default, overriding the user's value", () => {
     const env: Record<string, string | undefined> = { PI_TELEMETRY: "1" };
-    applyLaunchEnv(env, { telemetry: false, startupListing: false });
+    applyLaunchEnv(env, { telemetry: false, startupListing: false, exit: "clear" });
     expect(env).toEqual({ PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
   });
 
   it("turns telemetry on only when opted in", () => {
     const env: Record<string, string | undefined> = {};
-    applyLaunchEnv(env, { telemetry: true, startupListing: false });
+    applyLaunchEnv(env, { telemetry: true, startupListing: false, exit: "clear" });
     expect(env.PI_TELEMETRY).toBe("1");
   });
 

@@ -103,6 +103,8 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 | `/new-project` | core | Create a Tiny Tapeout project from a template |
 | `/tapeloop` | core | Show the TapeLoop pack version, its loaded extensions and skill count (skills: list the skills) |
 | `/dash` | ui | Open the TapeLoop dashboard: utilisation, timing, DRC, tests, CI and each stage's evidence |
+| `/open-activity` | ui | Open every folded group of the agent's activity (clicking a line opens one) |
+| `/close-activity` | ui | Close every open group of the agent's activity |
 | `/pins` | ui | Plan the project's pins: label them in a table that writes back to info.yaml |
 | `/doctor` | eda | Check the chip tool environment for this project and offer fixes (--check-pins: compare pins with upstream) |
 | `/ship` | ci | Push the current branch for the template's GitHub Actions (asks first), then watch the runs and report by stage |
@@ -115,7 +117,7 @@ Keyboard shortcuts (the default key; `ui.dashboardKey` in `~/.tapeloop/tapeloop.
 |---|---|---|
 | f2 | ui | Open the TapeLoop dashboard |
 
-The agent's activity (shell commands, reads, edits, skill loads and other tool calls) is folded into one dim line of counts per run, such as `+ 1 command, 1 edit, 1 read, 4 tools`. Pi's expand key (`ctrl+o` by default, `app.tools.expand`) draws every block and folds them again; `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json` always draws them (ADR 0006, Amendments, 2026-11-26).
+The agent's activity (shell commands, reads, edits, skill loads and other tool calls) is folded into one dim line of counts per run, such as `+ 1 command, 1 edit, 1 read, 4 tools`. Clicking a line opens that group alone (`-` while open) and clicking again closes it; clicks reach TapeLoop in Pi's fullscreen mode (its default), not with `--tui-mode regular`. `/open-activity` opens every group and `/close-activity` closes them, and `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json` always draws every block (ADR 0006, Amendments, 2026-11-26).
 
 ## Skill commands
 

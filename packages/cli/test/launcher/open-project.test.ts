@@ -24,6 +24,19 @@ async function screenRows(s: PtySession): Promise<string[]> {
   return (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
 }
 const joined = (rows: string[]) => rows.join(" ").replace(/\s+/g, " ");
+/**
+ * The screen once it shows `text`. waitForText reads the raw stream, which can hold a frame's text
+ * before pi-tui ends that frame; the screen is the last complete frame.
+ */
+async function screenWith(s: PtySession, text: string, timeoutMs = 20_000): Promise<string> {
+  await s.waitForText(text, timeoutMs);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const shown = joined(await screenRows(s));
+    if (shown.includes(text) || Date.now() > deadline) return shown;
+    await settle(100);
+  }
+}
 
 /** Fills the form from flags, answers "Where it lives" and stops at the summary. */
 async function toSummary(s: PtySession, dir: string, extra = ""): Promise<void> {
@@ -147,8 +160,7 @@ describe("opening the new project", () => {
       await s.waitForText("pong from faux model");
       await toSummary(s, dir);
       s.write("\r");
-      await s.waitForText("Open the new project?");
-      const asked = joined(await screenRows(s));
+      const asked = await screenWith(s, "Open the new project?");
       expect(asked).toContain(
         "This conversation is saved; to come back to it later, run tapeloop --session",
       );

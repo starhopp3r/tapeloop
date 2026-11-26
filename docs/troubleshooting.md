@@ -16,7 +16,7 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **After creating a project, TapeLoop opened it: where did my conversation go?** It is saved, in the directory it was held in. When the session had a conversation, TapeLoop asked first and showed the command to come back to it (`tapeloop --session <id>`, run in that directory); `/resume` lists it too. Choose "Stay here" to keep working where you were, or create with `--no-open`.
 
-**After quitting, the shell is still in the old directory.** A program cannot change the directory of the shell that started it, so when TapeLoop opened a project elsewhere, the closing note ends with "Your shell is still in …. To work in the project: cd …". Run that `cd`.
+**After quitting, the shell is still in the old directory.** A program cannot change the directory of the shell that started it, so when TapeLoop opened a project elsewhere your shell is still where you started. The project's path is in the note TapeLoop showed when it opened it ("Opened …"); `cd` there, or resume the session from anywhere with the `tapeloop --session <id>` Pi prints at exit.
 
 **"The project is ready in …, and nothing in it changed, but TapeLoop could not open it here".** The project was created and is intact; something stopped TapeLoop from switching to it (another extension cancelled the switch, or the session file for it could not be written). Run the command shown under it, `cd /full/path && tapeloop`. If Pi itself fails while loading the project, TapeLoop exits and prints the same: the project is intact, then the command.
 

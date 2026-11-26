@@ -7,11 +7,11 @@ import { describe, expect, it } from "vitest";
 import {
   ASCII_FRAME,
   box,
+  boxNeed,
   type Frame,
   frameChars,
   MIN_BOX_WIDTH,
   ROUND,
-  rule,
   SQUARE,
 } from "../extensions/ui/box.ts";
 import { boxProblems, cells } from "./box-geometry.ts";
@@ -155,16 +155,36 @@ describe("the checker itself", () => {
   });
 });
 
+describe("boxNeed()", () => {
+  it("is the narrowest width that shows the title, the first hint and every row uncut", () => {
+    for (const [title, hint, rows] of [
+      ["Dashboard", ["esc close · more keys", "esc"], ["a row", "a longer row here"]],
+      ["芯片 Chip", "esc close", ["x"]],
+      ["Pins", "", ["one", "a row much longer than the title and hint together"]],
+    ] as const) {
+      const need = boxNeed(title, hint, rows);
+      const first = typeof hint === "string" ? hint : hint?.[0];
+      const at = box({ frame: ROUND, width: need, title, hint, rows, border: (s) => s });
+      const text = at.join("\n");
+      expect(text).toContain(title);
+      if (first) expect(text).toContain(first);
+      for (const r of rows) expect(text).toContain(r);
+      const below = box({ frame: ROUND, width: need - 1, title, hint, rows, border: (s) => s });
+      const cut = below.join("\n");
+      expect(
+        !cut.includes(title) ||
+          (first !== undefined && !cut.includes(first)) ||
+          rows.some((r) => !cut.includes(r)),
+      ).toBe(true);
+    }
+  });
+});
+
 describe("frameChars()", () => {
   it("is round by default, square when asked, and ASCII with the ASCII glyph set", () => {
     expect(frameChars({ glyphs: "unicode" })).toBe(ROUND);
     expect(frameChars({ glyphs: "unicode", corners: "square" })).toBe(SQUARE);
     expect(frameChars({ glyphs: "ascii", corners: "square" })).toBe(ASCII_FRAME);
     expect(ASCII_FRAME).toEqual({ tl: "+", tr: "+", bl: "+", br: "+", h: "-", v: "|" });
-  });
-
-  it("draws rules in the frame's line", () => {
-    expect(rule(ROUND, 5, (s) => s)).toBe("─────");
-    expect(rule(ASCII_FRAME, 3, (s) => s)).toBe("---");
   });
 });

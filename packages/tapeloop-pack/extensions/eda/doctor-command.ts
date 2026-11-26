@@ -17,6 +17,7 @@ import {
   type StepRunner,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
+import { confirmDialog } from "../ui/dialogs.ts";
 
 export interface DoctorCommandDeps {
   model: ProjectModel;
@@ -101,7 +102,8 @@ export async function handleDoctor(
       continue;
     }
     const preview = c.fix.preview ? `${c.fix.preview.join("\n")}\n\n` : "";
-    const ok = await ctx.ui.confirm(
+    const ok = await confirmDialog(
+      ctx,
       `Fix ${c.name}? ${c.fix.summary}`,
       `${preview}TapeLoop will run:\n\n${commands}`,
     );

@@ -25,7 +25,7 @@ import { projectModel } from "../core/project.ts";
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
-import { type DashState, renderDashboard } from "./dashboard.ts";
+import { type DashState, dashboardNeed, dashboardPanel } from "./dashboard.ts";
 import { FLOW_CHANGED, FlowStore, type FlowView } from "./flow.ts";
 import { type PiFooterInfo, renderFooter } from "./footer.ts";
 import { ink } from "./ink.ts";
@@ -34,8 +34,9 @@ import {
   type PinCursor,
   pinEdits,
   pinInput,
+  pinsNeed,
+  pinsPanel,
   readPinPlan,
-  renderPins,
   saveMessage,
 } from "./pins.ts";
 import { registerQuestionTool } from "./question.ts";
@@ -329,15 +330,17 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       else await toStderr(text);
       return;
     }
+    const state: DashState = { selected: 0, detail: false, scroll: 0 };
+    // Wide enough for the content plus the panel's padding, when the terminal is (panel.ts).
+    const minWidth = dashboardNeed(view(), state, ink(ctx.ui.theme, caps)) + 4;
     await ctx.ui.custom<void>(
       (tui, theme, keys, done) => {
-        const state: DashState = { selected: 0, detail: false, scroll: 0 };
         const off = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
         let last: { bodyLength: number } = { bodyLength: 0 };
         const rows = () => Math.max(8, Math.floor((tui.terminal.rows ?? 30) * 0.9));
         return {
           render(width: number): string[] {
-            const frame = renderDashboard(view(), width, rows(), state, ink(theme, caps));
+            const frame = dashboardPanel(view(), width, rows(), state, ink(theme, caps));
             last = frame;
             return frame.lines;
           },
@@ -368,7 +371,10 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           dispose: off,
         };
       },
-      { overlay: true, overlayOptions: { anchor: "center", width: "94%", maxHeight: "92%" } },
+      {
+        overlay: true,
+        overlayOptions: { anchor: "center", width: "94%", minWidth, maxHeight: "92%" },
+      },
     );
   };
 
@@ -414,11 +420,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           const cursor: PinCursor = { group: 0, index: 0 };
           return {
             render(width: number): string[] {
-              return renderPins(
+              const rows = tui.terminal.rows ?? 30;
+              return pinsPanel(
                 plan,
                 cursor,
                 width,
-                Math.max(10, (tui.terminal.rows ?? 30) - 4),
+                Math.max(10, Math.min(rows - 4, Math.floor(rows * 0.9))),
                 ink(theme, caps),
               );
             },
@@ -439,7 +446,15 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
             invalidate() {},
           };
         },
-        { overlay: true, overlayOptions: { anchor: "center", width: "90%", maxHeight: "90%" } },
+        {
+          overlay: true,
+          overlayOptions: {
+            anchor: "center",
+            width: "90%",
+            minWidth: pinsNeed(plan) + 4,
+            maxHeight: "90%",
+          },
+        },
       );
       if (said) ctx.ui.notify(said, "info");
       return;

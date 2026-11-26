@@ -50,6 +50,7 @@ import {
   type ProjectModel,
   projectModel,
 } from "../core/project.ts";
+import { confirmDialog, selectDialog } from "../ui/dialogs.ts";
 import { flowView } from "../ui/flow.ts";
 import { correctClaims, findClaims } from "./claims.ts";
 import { FIXED_SECTION, fixedPrompt, PROJECT_SECTION, projectPrompt } from "./prompt.ts";
@@ -368,10 +369,14 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     // One kind of action that may be allowed for the rest of the run: three choices.
     const scoped = ids.length === 1 && !visibility ? RUN_SCOPED_GATES[ids[0] as string] : undefined;
     if (scoped !== undefined && (ctx.mode === "tui" || ctx.mode === "rpc")) {
-      const choice = await ctx.ui.select(`${DIALOG_TITLE}\n\n${body}`, ["Allow", scoped, "Block"]);
+      const choice = await selectDialog(ctx, `${DIALOG_TITLE}\n\n${body}`, [
+        "Allow",
+        scoped,
+        "Block",
+      ]);
       if (choice === scoped) runAllowed.add(ids[0] as string);
       if (choice === "Allow" || choice === scoped) return undefined;
-    } else if (await ctx.ui.confirm(DIALOG_TITLE, body)) {
+    } else if (await confirmDialog(ctx, DIALOG_TITLE, body)) {
       return undefined;
     }
     return {

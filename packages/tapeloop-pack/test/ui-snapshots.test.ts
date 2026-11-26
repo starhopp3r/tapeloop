@@ -14,14 +14,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { compactHeader, renderBanner } from "../extensions/ui/banner.ts";
 import type { ColorDepth, UiCaps } from "../extensions/ui/caps.ts";
-import { renderDashboard } from "../extensions/ui/dashboard.ts";
+import { dashboardNeed, dashboardPanel, renderDashboard } from "../extensions/ui/dashboard.ts";
 import { type FlowView, flowView } from "../extensions/ui/flow.ts";
 import { type PiFooterInfo, renderFooter } from "../extensions/ui/footer.ts";
 import { type Ink, ink } from "../extensions/ui/ink.ts";
-import { readPinPlan, renderPins } from "../extensions/ui/pins.ts";
+import { pinsNeed, pinsPanel, readPinPlan, renderPins } from "../extensions/ui/pins.ts";
 import { renderRail } from "../extensions/ui/rail.ts";
 import { loadTheme, THEME_NAMES, type ThemeName } from "../extensions/ui/themes.ts";
 import { boxProblems } from "./box-geometry.ts";
+import { panelProblems } from "./panel-geometry.ts";
 import { buildState, TEMPLATE_IDS, UI_STATES, type UiState } from "./ui-states.ts";
 
 const WIDTHS = [50, 60, 80, 100] as const;
@@ -211,6 +212,66 @@ describe.each(Object.keys(COMPONENTS))("%s", (component) => {
         }
       }
     }
+  });
+});
+
+// The dashboard and pin planner overlays sit in the shared panel (ADR 0006, Amendments, 2026-11-26).
+describe("the overlays' panel", () => {
+  it("keeps two columns and one row of padding, filled, wherever the content fits beside them", {
+    timeout: 60_000,
+  }, () => {
+    for (const t of TEMPLATE_IDS) {
+      for (const s of UI_STATES) {
+        const view = views.get(key(t, s)) as FlowView;
+        // Outside a project there are no pins to plan.
+        const plan =
+          s === "outside"
+            ? undefined
+            : readPinPlan(
+                dirs.get(key(t, s)) as string,
+                loadTemplates().find((x) => x.id === t) as never,
+              );
+        for (const themeName of THEME_NAMES) {
+          const k = inkFor(themeName, "truecolor");
+          const state = { ...focusStage(view, s), scroll: 0 };
+          for (let w = 12; w <= 140; w += 2) {
+            const dash = dashboardPanel(view, w, 30, state, k).lines;
+            const dashPad = w >= dashboardNeed(view, state, k) + 4 ? 2 : 1;
+            const checks: [string, string[], number][] = [["dashboard", dash, dashPad]];
+            if (plan)
+              checks.push([
+                "pins",
+                pinsPanel(plan, { group: 0, index: 0 }, w, 30, k),
+                w >= pinsNeed(plan) + 4 ? 2 : 1,
+              ]);
+            for (const [name, lines, padX] of checks) {
+              const problems = [
+                ...panelProblems(lines, { width: w, padX, filled: true }),
+                ...boxProblems(lines),
+              ];
+              if (lines.length > 30) problems.push(`${lines.length} rows, more than 30`);
+              if (problems.length > 0)
+                throw new Error(
+                  `${name} ${t}/${s} at ${w} (${themeName}):\n${problems.slice(0, 5).join("\n")}`,
+                );
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("draws the panel as plain spaces with colour off", () => {
+    const view = views.get(key("sky", "ready")) as FlowView;
+    const lines = dashboardPanel(
+      view,
+      100,
+      30,
+      { selected: 0, detail: false, scroll: 0 },
+      inkFor("tapeloop-dark", "none"),
+    ).lines;
+    expect(lines.join("")).not.toMatch(/\x1b/);
+    expect(panelProblems(lines, { width: 100, padX: 2 })).toEqual([]);
   });
 });
 

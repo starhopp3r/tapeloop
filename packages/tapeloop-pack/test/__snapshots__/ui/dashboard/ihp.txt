@@ -14,7 +14,7 @@
 |╭─ Dashboard ────────────────────────────────────────────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 50 columns · dark/truecolor=024a60d46933 dark/256=f573dff59970 light/truecolor=b726f1a36d19 light/256=46f1f65c34e7
+=== fresh · 50 columns · dark/truecolor=75341dccc046 dark/256=b25593c9aecd light/truecolor=f84fd7cf9a21 light/256=628dfe3696a3
 |╭─ Dashboard · Adder ──────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet           │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask … │
@@ -23,7 +23,11 @@
 |│ Tests    rtl not run · gl not run              │
 |│                                                │
 |│ CI       test ○  harden ○  gl ○  docs ○  chec… │
-|│ Ready    no · blocked by rtl (not started), r… │
+|│ Ready    no · blocked by rtl (not started),    │
+|│          rtl-test (not started), harden (not   │
+|│          started), gl-test (not started), docs │
+|│          (not started), precheck (not          │
+|│          started), viewer (not started)        │
 |│ Runs     none yet                              │
 |│                                                │
 |│ Stages                                         │
@@ -37,7 +41,7 @@
 |│   ○ check   Tiny Tapeout precheck     not sta… │
 |│   □ viewer  GDS viewer page           not sta… │
 |╰────────────────────────────────────────────────╯
-=== fresh · 60 columns · dark/truecolor=5f95f1ef3c06 dark/256=8ee118f1e043 light/truecolor=0b7b90476ba4 light/256=0a0eab17be93
+=== fresh · 60 columns · dark/truecolor=9cd3ddbe58b3 dark/256=18480f5bc2d5 light/truecolor=e3474c619ba9 light/256=0eb95002291c
 |╭─ Dashboard · Adder ────────────────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                     │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent   │
@@ -46,7 +50,10 @@
 |│ Tests    rtl not run · gl not run                        │
 |│                                                          │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewe… │
-|│ Ready    no · blocked by rtl (not started), rtl-test (n… │
+|│ Ready    no · blocked by rtl (not started), rtl-test     │
+|│          (not started), harden (not started), gl-test    │
+|│          (not started), docs (not started), precheck     │
+|│          (not started), viewer (not started)             │
 |│ Runs     none yet                                        │
 |│                                                          │
 |│ Stages                                                   │
@@ -60,7 +67,7 @@
 |│   ○ check   Tiny Tapeout precheck     not started        │
 |│   □ viewer  GDS viewer page           not started  setup │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=0ce9d40c1ebd dark/256=e5cec2ccfdc0 light/truecolor=59fe52d71628 light/256=ca946fdf29dc
+=== fresh · 80 columns · dark/truecolor=549ce2baa42b dark/256=31437880ee6c light/truecolor=bcccda2998f5 light/256=d38cd49717d4
 |╭─ Dashboard · Adder ──────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                         │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                       │
@@ -69,7 +76,9 @@
 |│ Tests    rtl not run · gl not run                                            │
 |│                                                                              │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                   │
-|│ Ready    no · blocked by rtl (not started), rtl-test (not started), harden … │
+|│ Ready    no · blocked by rtl (not started), rtl-test (not started), harden   │
+|│          (not started), gl-test (not started), docs (not started), precheck  │
+|│          (not started), viewer (not started)                                 │
 |│ Runs     none yet                                                            │
 |│                                                                              │
 |│ Stages                                                                       │
@@ -83,7 +92,7 @@
 |│   ○ check   Tiny Tapeout precheck     not started                            │
 |│   □ viewer  GDS viewer page           not started  setup                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=4a2dd5adf833 dark/256=6773e659c6ba light/truecolor=70ac610af395 light/256=f863b80d7aea
+=== fresh · 100 columns · dark/truecolor=e379fe76cb60 dark/256=86afe286ce25 light/truecolor=eaa3d8bb6318 light/256=a6c01dc0f441
 |╭─ Dashboard · Adder ──────────────────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                                             │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                                           │
@@ -92,7 +101,8 @@
 |│ Tests    rtl not run · gl not run                                                                │
 |│                                                                                                  │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                                       │
-|│ Ready    no · blocked by rtl (not started), rtl-test (not started), harden (not started), gl-te… │
+|│ Ready    no · blocked by rtl (not started), rtl-test (not started), harden (not started),        │
+|│          gl-test (not started), docs (not started), precheck (not started), viewer (not started) │
 |│ Runs     none yet                                                                                │
 |│                                                                                                  │
 |│ Stages                                                                                           │
@@ -106,7 +116,7 @@
 |│   ○ check   Tiny Tapeout precheck     not started                                                │
 |│   □ viewer  GDS viewer page           not started  setup                                         │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== progress · 50 columns · dark/truecolor=f9f736addf97 dark/256=55bfd49064e4 light/truecolor=cbfad64f9f3d light/256=3771256877f6
+=== progress · 50 columns · dark/truecolor=5bb51205db50 dark/256=d862c9254729 light/truecolor=bb77ff1fc302 light/256=c58feb1622a6
 |╭─ Dashboard · Adder ──────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet           │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask … │
@@ -115,7 +125,10 @@
 |│ Tests    rtl 4/4 · gl not run                  │
 |│                                                │
 |│ CI       test ○  harden ○  gl ○  docs ○  chec… │
-|│ Ready    no · blocked by harden (in progress)… │
+|│ Ready    no · blocked by harden (in progress), │
+|│          gl-test (not started), docs (not      │
+|│          started), precheck (not started),     │
+|│          viewer (not started)                  │
 |│ Runs     09:01 test         ●  .tapeloop/runs… │
 |│                                                │
 |│ Stages                                         │
@@ -129,7 +142,7 @@
 |│   ○ check   Tiny Tapeout precheck     not sta… │
 |│   □ viewer  GDS viewer page           not sta… │
 |╰────────────────────────────────────────────────╯
-=== progress · 60 columns · dark/truecolor=04113913b5b6 dark/256=8fca850419bc light/truecolor=307ce72b4cd2 light/256=2751cb381d09
+=== progress · 60 columns · dark/truecolor=abbba70d5ffe dark/256=d90a0072f47b light/truecolor=a2ac2133c0cc light/256=4a8719c7fc8e
 |╭─ Dashboard · Adder ────────────────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                     │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent   │
@@ -138,7 +151,9 @@
 |│ Tests    rtl 4/4 · gl not run                            │
 |│                                                          │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewe… │
-|│ Ready    no · blocked by harden (in progress), gl-test … │
+|│ Ready    no · blocked by harden (in progress), gl-test   │
+|│          (not started), docs (not started), precheck     │
+|│          (not started), viewer (not started)             │
 |│ Runs     09:01 test         ●  .tapeloop/runs/20261124T… │
 |│                                                          │
 |│ Stages                                                   │
@@ -152,7 +167,7 @@
 |│   ○ check   Tiny Tapeout precheck     not started        │
 |│   □ viewer  GDS viewer page           not started  setup │
 |╰──────────────────────────────────────────────────────────╯
-=== progress · 80 columns · dark/truecolor=946f71418a3f dark/256=0d8a8a78e196 light/truecolor=b1a1b2c9a553 light/256=2545323a1346
+=== progress · 80 columns · dark/truecolor=6f4e1047cbc4 dark/256=c52cf9138dd7 light/truecolor=493eb3365685 light/256=03ce6fb75d5f
 |╭─ Dashboard · Adder ──────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                         │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                       │
@@ -161,7 +176,8 @@
 |│ Tests    rtl 4/4 · gl not run                                                │
 |│                                                                              │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                   │
-|│ Ready    no · blocked by harden (in progress), gl-test (not started), docs … │
+|│ Ready    no · blocked by harden (in progress), gl-test (not started), docs   │
+|│          (not started), precheck (not started), viewer (not started)         │
 |│ Runs     09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test… │
 |│                                                                              │
 |│ Stages                                                                       │
@@ -175,7 +191,7 @@
 |│   ○ check   Tiny Tapeout precheck     not started                            │
 |│   □ viewer  GDS viewer page           not started  setup                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== progress · 100 columns · dark/truecolor=bf81ab656351 dark/256=d981ed1f4c3c light/truecolor=811bbe53bf65 light/256=cb708da2205d
+=== progress · 100 columns · dark/truecolor=8c9c5ad2760a dark/256=2c6626ffc706 light/truecolor=88cd26fefeaf light/256=44f7c9b4a1ba
 |╭─ Dashboard · Adder ──────────────────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                                             │
 |│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                                           │
@@ -184,7 +200,8 @@
 |│ Tests    rtl 4/4 · gl not run                                                                    │
 |│                                                                                                  │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                                       │
-|│ Ready    no · blocked by harden (in progress), gl-test (not started), docs (not started), prech… │
+|│ Ready    no · blocked by harden (in progress), gl-test (not started), docs (not started),        │
+|│          precheck (not started), viewer (not started)                                            │
 |│ Runs     09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test.log                  │
 |│                                                                                                  │
 |│ Stages                                                                                           │
@@ -198,7 +215,7 @@
 |│   ○ check   Tiny Tapeout precheck     not started                                                │
 |│   □ viewer  GDS viewer page           not started  setup                                         │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== failed · 50 columns · dark/truecolor=960763eb5708 dark/256=40d416863a58 light/truecolor=c18a44220777 light/256=f998513c23b9
+=== failed · 50 columns · dark/truecolor=bc42b6fe2ae0 dark/256=1ce927d94c8a light/truecolor=dbcf8890c6a5 light/256=840b9e2e38cf
 |╭─ Dashboard · Adder ───────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1      │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing               │
@@ -207,7 +224,10 @@
 |│ Tests    rtl 4/4 · gl not run                  │
 |│                                                │
 |│ CI       test ○  harden ○  gl ○  docs ○  chec… │
-|│ Ready    no · blocked by harden (failed), gl-… │
+|│ Ready    no · blocked by harden (failed),      │
+|│          gl-test (not started), docs (not      │
+|│          started), precheck (not started),     │
+|│          viewer (not started)                  │
 |│ Runs     09:03 harden       ✗  .tapeloop/runs… │
 |│          09:01 test         ●  .tapeloop/runs… │
 |│                                                │
@@ -218,7 +238,7 @@
 |│          .tapeloop/runs/20261124T090300Z-hard… │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== failed · 60 columns · dark/truecolor=d24a99671a16 dark/256=948ae52e6053 light/truecolor=273bc7477c5e light/256=80bfecd7f89a
+=== failed · 60 columns · dark/truecolor=ea8e367a77ac dark/256=a5073ac97fc9 light/truecolor=e716b0cc4e4d light/256=2719fc931ffd
 |╭─ Dashboard · Adder ─────────────────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1                │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing                         │
@@ -227,7 +247,9 @@
 |│ Tests    rtl 4/4 · gl not run                            │
 |│                                                          │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewe… │
-|│ Ready    no · blocked by harden (failed), gl-test (not … │
+|│ Ready    no · blocked by harden (failed), gl-test (not   │
+|│          started), docs (not started), precheck (not     │
+|│          started), viewer (not started)                  │
 |│ Runs     09:03 harden       ✗  .tapeloop/runs/20261124T… │
 |│          09:01 test         ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -238,7 +260,7 @@
 |│          .tapeloop/runs/20261124T090300Z-harden/01-hard… │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== failed · 80 columns · dark/truecolor=f2f5159a1bf8 dark/256=6d121b9c29c6 light/truecolor=ea963407ef0d light/256=97bd1787b73c
+=== failed · 80 columns · dark/truecolor=487e829330dd dark/256=8514809c817b light/truecolor=1ffd5dd46a43 light/256=ff7b7a4d7f9c
 |╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1                                    │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing                                             │
@@ -247,7 +269,8 @@
 |│ Tests    rtl 4/4 · gl not run                                                │
 |│                                                                              │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                   │
-|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not … │
+|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not   │
+|│          started), precheck (not started), viewer (not started)              │
 |│ Runs     09:03 harden       ✗  .tapeloop/runs/20261124T090300Z-harden/01-ha… │
 |│          09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test… │
 |│                                                                              │
@@ -258,7 +281,7 @@
 |│          .tapeloop/runs/20261124T090300Z-harden/01-harden.log                │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== failed · 100 columns · dark/truecolor=500baf83b894 dark/256=24b0e30e05e6 light/truecolor=fef8215d9a03 light/256=dab60996f8b0
+=== failed · 100 columns · dark/truecolor=b26d5adc42a9 dark/256=b05e81075fff light/truecolor=e0addc53984d light/256=2adaa1145eb4
 |╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■■■■■■■■■■■■   util 104.6% of 1x1                                                        │
 |│ ■■■■■■■■■■■■■■■■■■■■   no timing                                                                 │
@@ -267,7 +290,8 @@
 |│ Tests    rtl 4/4 · gl not run                                                                    │
 |│                                                                                                  │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                                       │
-|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not started), precheck (… │
+|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not started), precheck    │
+|│          (not started), viewer (not started)                                                     │
 |│ Runs     09:03 harden       ✗  .tapeloop/runs/20261124T090300Z-harden/01-harden.log              │
 |│          09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test.log                  │
 |│                                                                                                  │
@@ -278,7 +302,7 @@
 |│          .tapeloop/runs/20261124T090300Z-harden/01-harden.log                                    │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== stale · 50 columns · dark/truecolor=7f2f91aba94c dark/256=89c60d0035f0 light/truecolor=fbdc3e98dbd1 light/256=0aa98849ee94
+=== stale · 50 columns · dark/truecolor=1e412e97ffd4 dark/256=05fdfc7873da light/truecolor=4d9ea284d192 light/256=36b7bac15218
 |╭─ Dashboard · Adder ───────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1       │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold … │
@@ -287,7 +311,11 @@
 |│ Tests    rtl 4/4 · gl not run                  │
 |│                                                │
 |│ CI       test ○  harden ○  gl ○  docs ○  chec… │
-|│ Ready    no · blocked by rtl-test (stale), ha… │
+|│ Ready    no · blocked by rtl-test (stale),     │
+|│          harden (stale), gl-test (not          │
+|│          started), docs (not started),         │
+|│          precheck (not started), viewer (not   │
+|│          started)                              │
 |│ Runs     09:03 harden       ●  .tapeloop/runs… │
 |│          09:01 test         ●  .tapeloop/runs… │
 |│                                                │
@@ -299,7 +327,7 @@
 |│          src/project.v changed                 │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== stale · 60 columns · dark/truecolor=664c038a25f8 dark/256=32244b9071b2 light/truecolor=a51ea521e514 light/256=64e01fad51f5
+=== stale · 60 columns · dark/truecolor=562824da8870 dark/256=16bfcfbcddd6 light/truecolor=fddd4022ccdc light/256=81b54302092e
 |╭─ Dashboard · Adder ─────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                 │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns    │
@@ -308,7 +336,10 @@
 |│ Tests    rtl 4/4 · gl not run                            │
 |│                                                          │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewe… │
-|│ Ready    no · blocked by rtl-test (stale), harden (stal… │
+|│ Ready    no · blocked by rtl-test (stale), harden        │
+|│          (stale), gl-test (not started), docs (not       │
+|│          started), precheck (not started), viewer (not   │
+|│          started)                                        │
 |│ Runs     09:03 harden       ●  .tapeloop/runs/20261124T… │
 |│          09:01 test         ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -320,7 +351,7 @@
 |│          src/project.v changed                           │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== stale · 80 columns · dark/truecolor=cbef83c22a6e dark/256=9b4f70790b01 light/truecolor=859babfd4dbf light/256=8e7a5ecd739a
+=== stale · 80 columns · dark/truecolor=cc576237dee7 dark/256=86b293ef9092 light/truecolor=1282da1d1137 light/256=dbe1b55ad8ba
 |╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                     │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                        │
@@ -329,7 +360,9 @@
 |│ Tests    rtl 4/4 · gl not run                                                │
 |│                                                                              │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                   │
-|│ Ready    no · blocked by rtl-test (stale), harden (stale), gl-test (not sta… │
+|│ Ready    no · blocked by rtl-test (stale), harden (stale), gl-test (not      │
+|│          started), docs (not started), precheck (not started), viewer (not   │
+|│          started)                                                            │
 |│ Runs     09:03 harden       ●  .tapeloop/runs/20261124T090300Z-harden/01-ha… │
 |│          09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test… │
 |│                                                                              │
@@ -341,7 +374,7 @@
 |│          src/project.v changed                                               │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== stale · 100 columns · dark/truecolor=38b2abb148f6 dark/256=30a74d1fd6a2 light/truecolor=2fc94ee4e67e light/256=f70c0fd4d8b8
+=== stale · 100 columns · dark/truecolor=1265e0ea8095 dark/256=5b34f762d3a3 light/truecolor=eb38eaeb6163 light/256=e7479c2edae0
 |╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                                         │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                                            │
@@ -350,7 +383,8 @@
 |│ Tests    rtl 4/4 · gl not run                                                                    │
 |│                                                                                                  │
 |│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                                       │
-|│ Ready    no · blocked by rtl-test (stale), harden (stale), gl-test (not started), docs (not sta… │
+|│ Ready    no · blocked by rtl-test (stale), harden (stale), gl-test (not started), docs (not      │
+|│          started), precheck (not started), viewer (not started)                                  │
 |│ Runs     09:03 harden       ●  .tapeloop/runs/20261124T090300Z-harden/01-harden.log              │
 |│          09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test.log                  │
 |│                                                                                                  │
@@ -362,7 +396,7 @@
 |│          src/project.v changed                                                                   │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 50 columns · dark/truecolor=29c2650f33be dark/256=68229d2eeacc light/truecolor=b330f795779d light/256=de45ede159a3
+=== disagreement · 50 columns · dark/truecolor=838c4f13bd08 dark/256=810601c271c3 light/truecolor=d110ca8c9c89 light/256=606b321de6c3
 |╭─ Dashboard · Adder ───────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1       │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold … │
@@ -371,7 +405,10 @@
 |│ Tests    rtl 4/4 · gl not run                  │
 |│                                                │
 |│ CI       test ○  harden ✗  gl ○  docs ○  chec… │
-|│ Ready    no · blocked by harden (failed), gl-… │
+|│ Ready    no · blocked by harden (failed),      │
+|│          gl-test (not started), docs (not      │
+|│          started), precheck (not started),     │
+|│          viewer (not started)                  │
 |│ Runs     09:03 harden       ●  .tapeloop/runs… │
 |│          09:01 test         ●  .tapeloop/runs… │
 |│                                                │
@@ -386,7 +423,7 @@
 |│          gds failed in CI: the GDS action ran… │
 |│          https://github.com/octocat/tt-demo/a… │
 |╰────────────────────────────────────────────────╯
-=== disagreement · 60 columns · dark/truecolor=55ab121ad75b dark/256=8af84afabb9b light/truecolor=466a40b428a9 light/256=448c16874513
+=== disagreement · 60 columns · dark/truecolor=87a04eeeaea2 dark/256=58a026034f0c light/truecolor=d5022192ab7b light/256=5cb283effc30
 |╭─ Dashboard · Adder ─────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                 │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns    │
@@ -395,7 +432,9 @@
 |│ Tests    rtl 4/4 · gl not run                            │
 |│                                                          │
 |│ CI       test ○  harden ✗  gl ○  docs ○  check ○  viewe… │
-|│ Ready    no · blocked by harden (failed), gl-test (not … │
+|│ Ready    no · blocked by harden (failed), gl-test (not   │
+|│          started), docs (not started), precheck (not     │
+|│          started), viewer (not started)                  │
 |│ Runs     09:03 harden       ●  .tapeloop/runs/20261124T… │
 |│          09:01 test         ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -410,7 +449,7 @@
 |│          gds failed in CI: the GDS action ran out of ro… │
 |│          https://github.com/octocat/tt-demo/actions/run… │
 |╰──────────────────────────────────────────────────────────╯
-=== disagreement · 80 columns · dark/truecolor=f7abd91e9add dark/256=7d1bc82635f0 light/truecolor=60b82e13ccff light/256=5694f104a0e0
+=== disagreement · 80 columns · dark/truecolor=c410a455c2dd dark/256=802ad2e524d3 light/truecolor=cc04ca071808 light/256=d6a3524c272c
 |╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                     │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                        │
@@ -419,7 +458,8 @@
 |│ Tests    rtl 4/4 · gl not run                                                │
 |│                                                                              │
 |│ CI       test ○  harden ✗  gl ○  docs ○  check ○  viewer ○                   │
-|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not … │
+|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not   │
+|│          started), precheck (not started), viewer (not started)              │
 |│ Runs     09:03 harden       ●  .tapeloop/runs/20261124T090300Z-harden/01-ha… │
 |│          09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test… │
 |│                                                                              │
@@ -433,7 +473,7 @@
 |│          gds failed in CI: the GDS action ran out of routing resources       │
 |│          https://github.com/octocat/tt-demo/actions/runs/9102/job/102        │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 100 columns · dark/truecolor=88064c0365ee dark/256=e3feffd21d14 light/truecolor=fb321f6a547c light/256=449acfa205df
+=== disagreement · 100 columns · dark/truecolor=3bef43797c29 dark/256=f1c3e6db0240 light/truecolor=5f7d9b66511f light/256=db936901e81b
 |╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                                         │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                                            │
@@ -442,7 +482,8 @@
 |│ Tests    rtl 4/4 · gl not run                                                                    │
 |│                                                                                                  │
 |│ CI       test ○  harden ✗  gl ○  docs ○  check ○  viewer ○                                       │
-|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not started), precheck (… │
+|│ Ready    no · blocked by harden (failed), gl-test (not started), docs (not started), precheck    │
+|│          (not started), viewer (not started)                                                     │
 |│ Runs     09:03 harden       ●  .tapeloop/runs/20261124T090300Z-harden/01-harden.log              │
 |│          09:01 test         ●  .tapeloop/runs/20261124T090100Z-test/01-test.log                  │
 |│                                                                                                  │

@@ -14,14 +14,21 @@
 |╭─ Dashboard ────────────────────────────────────────────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 50 columns · dark/truecolor=5b0ffbfaf9f0 dark/256=28fd13750296 light/truecolor=9cf6d8e49e9f light/256=802bd886c009
+=== fresh · 50 columns · dark/truecolor=0fd2e0fb0419 dark/256=01e8574b0b6a light/truecolor=72b66bab8c91 light/256=bbbeee408a62
 |╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout not run · post-layout not… │
 |│                                                │
 |│ CI       drc ○  export ○  docs ○  check ○  vi… │
-|│ Ready    no · blocked by schematic (not start… │
+|│ Ready    no · blocked by schematic (not        │
+|│          started), simulation (not started),   │
+|│          layout (not started), drc (not        │
+|│          started), lvs (not started),          │
+|│          post-layout-sim (not started), export │
+|│          (not started), docs (not started),    │
+|│          precheck (not started), viewer (not   │
+|│          started)                              │
 |│ Runs     none yet                              │
 |│                                                │
 |│ Stages                                         │
@@ -47,22 +54,20 @@
 |│     use conb cells.                            │
 |│  ☐ The path from each used ua pin into your    │
 |│     circuit stays within the sky130A limits:   │
-|│     resistance < 500 ohm, capacitance < 5 pF,  │
-|│     current < 4 mA.                            │
-|│  ☐ Your design tolerates the supply drop:      │
-|│     about 20 mA from the supply gives 0.1 V    │
-|│     through the power network.                 │
-|│  ☐ The version of Magic you used matches the   │
-|│     PDK ("Make sure the version of Magic       │
 |╰────────────────────────────────────────────────╯
-=== fresh · 60 columns · dark/truecolor=cca491f3b322 dark/256=0f816de2486f light/truecolor=80ad382f33c3 light/256=18b52c81d2b0
-|╭─ Dashboard · Bandgap reference ──────── 38/41 esc close ─╮
+=== fresh · 60 columns · dark/truecolor=4d9a8ad61ca1 dark/256=075090cd1e09 light/truecolor=ff136e196485 light/256=7f455bb07fde
+|╭─ Dashboard · Bandgap reference ──────── 38/46 esc close ─╮
 |│ DRC      not run (tt_analog_drc)                         │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout not run · post-layout not run        │
 |│                                                          │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
-|│ Ready    no · blocked by schematic (not started), simul… │
+|│ Ready    no · blocked by schematic (not started),        │
+|│          simulation (not started), layout (not started), │
+|│          drc (not started), lvs (not started),           │
+|│          post-layout-sim (not started), export (not      │
+|│          started), docs (not started), precheck (not     │
+|│          started), viewer (not started)                  │
 |│ Runs     none yet                                        │
 |│                                                          │
 |│ Stages                                                   │
@@ -90,20 +95,18 @@
 |│     ohm, capacitance < 5 pF, current < 4 mA.             │
 |│  ☐ Your design tolerates the supply drop: about 20 mA    │
 |│     from the supply gives 0.1 V through the power        │
-|│     network.                                             │
-|│  ☐ The version of Magic you used matches the PDK ("Make  │
-|│     sure the version of Magic matches the PDK.").        │
-|│  ☐ Every ua pin you paid for is wired to your circuit,   │
-|│     and no other ua pin touches metal (precheck's Analog │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=16b05f8e42c7 dark/256=51d7650a305f light/truecolor=71a26d1c53d2 light/256=40d08f0fbd9c
-|╭─ Dashboard · Bandgap reference ──────── ↑↓ stage · enter detail · esc close ─╮
+=== fresh · 80 columns · dark/truecolor=eb22903b9dc9 dark/256=295665965741 light/truecolor=b2c03645a7aa light/256=4ac8c593f5f7
+|╭─ Dashboard · Bandgap reference ── 38/40 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                             │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout not run · post-layout not run                            │
 |│                                                                              │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
-|│ Ready    no · blocked by schematic (not started), simulation (not started),… │
+|│ Ready    no · blocked by schematic (not started), simulation (not started),  │
+|│          layout (not started), drc (not started), lvs (not started),         │
+|│          post-layout-sim (not started), export (not started), docs (not      │
+|│          started), precheck (not started), viewer (not started)              │
 |│ Runs     none yet                                                            │
 |│                                                                              │
 |│ Stages                                                                       │
@@ -133,17 +136,17 @@
 |│     Magic matches the PDK.").                                                │
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
 |│     touches metal (precheck's Analog pin check verifies this in CI).         │
-|│  ☐ You simulated with the correct PDK for the shuttle, after layout          │
-|│     extraction (post-layout simulation).                                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=b4d84a6e5e0f dark/256=fa6d994d9a19 light/truecolor=c13967e40a87 light/256=6725dfd17727
+=== fresh · 100 columns · dark/truecolor=4c52b0ad48f7 dark/256=e8a8a4234ebb light/truecolor=999144de42a1 light/256=5c944ecb076d
 |╭─ Dashboard · Bandgap reference ──────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                                                 │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout not run · post-layout not run                                                │
 |│                                                                                                  │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
-|│ Ready    no · blocked by schematic (not started), simulation (not started), layout (not started… │
+|│ Ready    no · blocked by schematic (not started), simulation (not started), layout (not          │
+|│          started), drc (not started), lvs (not started), post-layout-sim (not started), export   │
+|│          (not started), docs (not started), precheck (not started), viewer (not started)         │
 |│ Runs     none yet                                                                                │
 |│                                                                                                  │
 |│ Stages                                                                                           │
@@ -175,14 +178,18 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |│     simulation).                                                                                 │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== progress · 50 columns · dark/truecolor=6903495e9611 dark/256=3c1e69176f12 light/truecolor=f2d778511351 light/256=2e0b89372ac6
+=== progress · 50 columns · dark/truecolor=dfddd7bd4d84 dark/256=94037b2a9f3e light/truecolor=00349b79505c light/256=497ce888806f
 |╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
 |│                                                │
 |│ CI       drc ○  export ○  docs ○  check ○  vi… │
-|│ Ready    no · blocked by drc (in progress), l… │
+|│ Ready    no · blocked by drc (in progress),    │
+|│          lvs (not started), post-layout-sim    │
+|│          (not started), export (not started),  │
+|│          docs (not started), precheck (not     │
+|│          started), viewer (not started)        │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
 |│ Stages                                         │
@@ -211,19 +218,18 @@
 |│     resistance < 500 ohm, capacitance < 5 pF,  │
 |│     current < 4 mA.                            │
 |│  ☐ Your design tolerates the supply drop:      │
-|│     about 20 mA from the supply gives 0.1 V    │
-|│     through the power network.                 │
-|│  ☐ The version of Magic you used matches the   │
-|│     PDK ("Make sure the version of Magic       │
 |╰────────────────────────────────────────────────╯
-=== progress · 60 columns · dark/truecolor=809432105123 dark/256=d7a6182522d3 light/truecolor=9e75c9def1e7 light/256=f9bb4352df24
-|╭─ Dashboard · Bandgap reference ──────── 38/41 esc close ─╮
+=== progress · 60 columns · dark/truecolor=71abcf2235f0 dark/256=03e4f1ab14c5 light/truecolor=b4fcdffd8122 light/256=34168d183908
+|╭─ Dashboard · Bandgap reference ──────── 38/44 esc close ─╮
 |│ DRC      not run (tt_analog_drc)                         │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
 |│                                                          │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
-|│ Ready    no · blocked by drc (in progress), lvs (not st… │
+|│ Ready    no · blocked by drc (in progress), lvs (not     │
+|│          started), post-layout-sim (not started), export │
+|│          (not started), docs (not started), precheck     │
+|│          (not started), viewer (not started)             │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
 |│ Stages                                                   │
@@ -253,18 +259,17 @@
 |│     from the supply gives 0.1 V through the power        │
 |│     network.                                             │
 |│  ☐ The version of Magic you used matches the PDK ("Make  │
-|│     sure the version of Magic matches the PDK.").        │
-|│  ☐ Every ua pin you paid for is wired to your circuit,   │
-|│     and no other ua pin touches metal (precheck's Analog │
 |╰──────────────────────────────────────────────────────────╯
-=== progress · 80 columns · dark/truecolor=2c8f95254ec9 dark/256=de392107be8d light/truecolor=efacbcf02807 light/256=9f4ff5bab645
-|╭─ Dashboard · Bandgap reference ──────── ↑↓ stage · enter detail · esc close ─╮
+=== progress · 80 columns · dark/truecolor=30635abee784 dark/256=e4c3c0337c89 light/truecolor=5fb093d3f96a light/256=3d480b20f2a1
+|╭─ Dashboard · Bandgap reference ── 38/39 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                             │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
 |│                                                                              │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
-|│ Ready    no · blocked by drc (in progress), lvs (not started), post-layout-… │
+|│ Ready    no · blocked by drc (in progress), lvs (not started),               │
+|│          post-layout-sim (not started), export (not started), docs (not      │
+|│          started), precheck (not started), viewer (not started)              │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
 |│ Stages                                                                       │
@@ -295,16 +300,16 @@
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
 |│     touches metal (precheck's Analog pin check verifies this in CI).         │
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout          │
-|│     extraction (post-layout simulation).                                     │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== progress · 100 columns · dark/truecolor=3f3950f68b55 dark/256=c00e186e6870 light/truecolor=410569f5097a light/256=453f1f430b9f
+=== progress · 100 columns · dark/truecolor=6118813fb2e4 dark/256=1c293b2871d8 light/truecolor=b2e74cc7450b light/256=fc85eed528e0
 |╭─ Dashboard · Bandgap reference ──────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                                                 │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
 |│                                                                                                  │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
-|│ Ready    no · blocked by drc (in progress), lvs (not started), post-layout-sim (not started), e… │
+|│ Ready    no · blocked by drc (in progress), lvs (not started), post-layout-sim (not started),    │
+|│          export (not started), docs (not started), precheck (not started), viewer (not started)  │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │
 |│ Stages                                                                                           │
@@ -336,14 +341,18 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |│     simulation).                                                                                 │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== failed · 50 columns · dark/truecolor=d3fe9fb158d3 dark/256=fffa62f15252 light/truecolor=95629b4bd240 light/256=271c82953a9b
+=== failed · 50 columns · dark/truecolor=1cab502ab8de dark/256=d0c3daa7aceb light/truecolor=8d03c2e29a9c light/256=a399187fe0da
 |╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      3 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
 |│                                                │
 |│ CI       drc ○  export ○  docs ○  check ○  vi… │
-|│ Ready    no · blocked by drc (failed), lvs (n… │
+|│ Ready    no · blocked by drc (failed), lvs     │
+|│          (not started), post-layout-sim (not   │
+|│          started), export (not started), docs  │
+|│          (not started), precheck (not          │
+|│          started), viewer (not started)        │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs… │
 |│          09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
@@ -354,14 +363,17 @@
 |│          .tapeloop/runs/20261124T090300Z-anal… │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== failed · 60 columns · dark/truecolor=3ffc3c2adf78 dark/256=9b0ebf335f92 light/truecolor=5cfd832069f8 light/256=4eceeec8dfde
+=== failed · 60 columns · dark/truecolor=b807e224de0e dark/256=5cd790d62f40 light/truecolor=65a8e7d8751c light/256=36b574e7e16e
 |╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      3 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
 |│                                                          │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
-|│ Ready    no · blocked by drc (failed), lvs (not started… │
+|│ Ready    no · blocked by drc (failed), lvs (not          │
+|│          started), post-layout-sim (not started), export │
+|│          (not started), docs (not started), precheck     │
+|│          (not started), viewer (not started)             │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -372,14 +384,16 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-… │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== failed · 80 columns · dark/truecolor=34ffbab77813 dark/256=3a78702353aa light/truecolor=19bac7f8fcc5 light/256=beaeaf8d9203
+=== failed · 80 columns · dark/truecolor=826be67d0755 dark/256=24b09d09468a light/truecolor=4a9528b4fe54 light/256=cba2559422df
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      3 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
 |│                                                                              │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
-|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (… │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim    │
+|│          (not started), export (not started), docs (not started), precheck   │
+|│          (not started), viewer (not started)                                 │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
@@ -390,14 +404,15 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log        │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== failed · 100 columns · dark/truecolor=95e6a477b4e4 dark/256=9b7097710faf light/truecolor=d2c5b3c7fad4 light/256=84167a0ab2b1
+=== failed · 100 columns · dark/truecolor=0f971d040ed1 dark/256=2b1140359a70 light/truecolor=c210cde58a85 light/256=0d7749b4978f
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      3 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
 |│                                                                                                  │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
-|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export… │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export  │
+|│          (not started), docs (not started), precheck (not started), viewer (not started)         │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │
@@ -408,14 +423,18 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log                            │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== stale · 50 columns · dark/truecolor=7bf72f11337c dark/256=d88b69b2bd0b light/truecolor=630e30cfcd6f light/256=ca27eae4b0ba
+=== stale · 50 columns · dark/truecolor=5845323fbef6 dark/256=12a51a39423b light/truecolor=00e9af3516e6 light/256=3bff9919c324
 |╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      0 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
 |│                                                │
 |│ CI       drc ○  export ○  docs ○  check ○  vi… │
-|│ Ready    no · blocked by drc (stale), lvs (no… │
+|│ Ready    no · blocked by drc (stale), lvs (not │
+|│          started), post-layout-sim (not        │
+|│          started), export (not started), docs  │
+|│          (not started), precheck (not          │
+|│          started), viewer (not started)        │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs… │
 |│          09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
@@ -427,14 +446,17 @@
 |│          mag/tt_um_octocat_bandgap.mag changed │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== stale · 60 columns · dark/truecolor=6fde35edaece dark/256=a59ed636b731 light/truecolor=3ab5eb24eef1 light/256=e548ea3127fc
+=== stale · 60 columns · dark/truecolor=9fb9abd84b7e dark/256=a7f08e794a49 light/truecolor=db31585f63ba light/256=0f0088ded0b1
 |╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
 |│                                                          │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
-|│ Ready    no · blocked by drc (stale), lvs (not started)… │
+|│ Ready    no · blocked by drc (stale), lvs (not started), │
+|│          post-layout-sim (not started), export (not      │
+|│          started), docs (not started), precheck (not     │
+|│          started), viewer (not started)                  │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -446,14 +468,16 @@
 |│          mag/tt_um_octocat_bandgap.mag changed           │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== stale · 80 columns · dark/truecolor=ea03d89485b9 dark/256=0249008959a5 light/truecolor=df07015d2073 light/256=2e9f6c9cab15
+=== stale · 80 columns · dark/truecolor=07db1716dbed dark/256=d0b065e84b6a light/truecolor=5477c800de10 light/256=2c078ab97c18
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
 |│                                                                              │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
-|│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim (n… │
+|│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim     │
+|│          (not started), export (not started), docs (not started), precheck   │
+|│          (not started), viewer (not started)                                 │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
@@ -465,14 +489,15 @@
 |│          mag/tt_um_octocat_bandgap.mag changed                               │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== stale · 100 columns · dark/truecolor=2832768c3b0d dark/256=85a957b270f7 light/truecolor=98e48d287492 light/256=712dd6b1d7d8
+=== stale · 100 columns · dark/truecolor=cbe1ed66d61e dark/256=1729535762e0 light/truecolor=03ef58c12d90 light/256=d58defacb4fe
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
 |│                                                                                                  │
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
-|│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim (not started), export … │
+|│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim (not started), export   │
+|│          (not started), docs (not started), precheck (not started), viewer (not started)         │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │
@@ -484,14 +509,18 @@
 |│          mag/tt_um_octocat_bandgap.mag changed                                                   │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 50 columns · dark/truecolor=40fce923d9e4 dark/256=507b5a20bef5 light/truecolor=14556148277e light/256=475f9b5d7ba1
+=== disagreement · 50 columns · dark/truecolor=4757579966bb dark/256=edbccfd997e5 light/truecolor=6ebd45bdb380 light/256=2efefadc0a4a
 |╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      0 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
 |│ Sim      pre-layout 0 errors · post-layout no… │
 |│                                                │
 |│ CI       drc ✗  export ○  docs ○  check ○  vi… │
-|│ Ready    no · blocked by drc (failed), lvs (n… │
+|│ Ready    no · blocked by drc (failed), lvs     │
+|│          (not started), post-layout-sim (not   │
+|│          started), export (not started), docs  │
+|│          (not started), precheck (not          │
+|│          started), viewer (not started)        │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs… │
 |│          09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
@@ -506,14 +535,17 @@
 |│          precheck failed in CI: Magic DRC (3 … │
 |│          https://github.com/octocat/tt-demo/a… │
 |╰────────────────────────────────────────────────╯
-=== disagreement · 60 columns · dark/truecolor=b04d8b0d9fdf dark/256=1ba615af31d3 light/truecolor=016c5524794d light/256=1fc4ded4af0f
+=== disagreement · 60 columns · dark/truecolor=8207f4b17265 dark/256=8a1ec4f3f23f light/truecolor=937f572476f0 light/256=438a5bab48bf
 |╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
 |│                                                          │
 |│ CI       drc ✗  export ○  docs ○  check ○  viewer ○      │
-|│ Ready    no · blocked by drc (failed), lvs (not started… │
+|│ Ready    no · blocked by drc (failed), lvs (not          │
+|│          started), post-layout-sim (not started), export │
+|│          (not started), docs (not started), precheck     │
+|│          (not started), viewer (not started)             │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -528,14 +560,16 @@
 |│          precheck failed in CI: Magic DRC (3 errors)     │
 |│          https://github.com/octocat/tt-demo/actions/run… │
 |╰──────────────────────────────────────────────────────────╯
-=== disagreement · 80 columns · dark/truecolor=ccb782d357e7 dark/256=b8b996447399 light/truecolor=66ecffd118d9 light/256=1df61ed768b8
+=== disagreement · 80 columns · dark/truecolor=57e0dd5eec89 dark/256=e7c3e4b1f8a5 light/truecolor=6e373c2a4d81 light/256=5b358885c28e
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
 |│                                                                              │
 |│ CI       drc ✗  export ○  docs ○  check ○  viewer ○                          │
-|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (… │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim    │
+|│          (not started), export (not started), docs (not started), precheck   │
+|│          (not started), viewer (not started)                                 │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
@@ -549,14 +583,15 @@
 |│          precheck failed in CI: Magic DRC (3 errors)                         │
 |│          https://github.com/octocat/tt-demo/actions/runs/9105/job/105        │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 100 columns · dark/truecolor=abd50e1337f4 dark/256=5c7d7da40a7b light/truecolor=d98d57d38332 light/256=085eec05696b
+=== disagreement · 100 columns · dark/truecolor=5a63573c24f6 dark/256=d1951cc5d4e9 light/truecolor=c709b104a019 light/256=378472dccd16
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout 0 errors · post-layout not run                                               │
 |│                                                                                                  │
 |│ CI       drc ✗  export ○  docs ○  check ○  viewer ○                                              │
-|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export… │
+|│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export  │
+|│          (not started), docs (not started), precheck (not started), viewer (not started)         │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │

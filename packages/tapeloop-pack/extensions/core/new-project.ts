@@ -21,7 +21,8 @@ import {
   type Template,
   type WizardUI,
 } from "@tapeloop/shared";
-import { createTemplateChooser } from "../ui/template-chooser.ts";
+import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
+import { chooserNeed, createTemplateChooser } from "../ui/template-chooser.ts";
 
 const STATUS_KEY = "tapeloop-new";
 
@@ -37,10 +38,25 @@ export function wizardUI(ctx: ExtensionCommandContext): WizardUI {
       if (ctx.mode === "tui") {
         return ctx.ui.custom<Template | undefined>(
           (tui, theme, keybindings, done) =>
-            createTemplateChooser(templates, theme, keybindings, done, () => tui.requestRender()),
+            createTemplateChooser(
+              templates,
+              theme,
+              keybindings,
+              done,
+              () => tui.requestRender(),
+              undefined,
+              // The overlay's maxHeight, so the chooser keeps its panel's bottom padding.
+              () => Math.floor((tui.terminal.rows ?? 30) * 0.9),
+            ),
           {
             overlay: true,
-            overlayOptions: { anchor: "center", width: "80%", minWidth: 40, maxHeight: "90%" },
+            overlayOptions: {
+              anchor: "center",
+              width: "80%",
+              // Wide enough for the cards plus the panel's padding, when the terminal is.
+              minWidth: chooserNeed(templates) + 4,
+              maxHeight: "90%",
+            },
             blocked: { kind: "question", message: "Choose a Tiny Tapeout template" },
           },
         );
@@ -49,9 +65,9 @@ export function wizardUI(ctx: ExtensionCommandContext): WizardUI {
       const picked = await ctx.ui.select("Choose a Tiny Tapeout template", options);
       return picked === undefined ? undefined : templates[options.indexOf(picked)];
     },
-    input: (title, placeholder) => ctx.ui.input(title, placeholder),
-    select: (title, options) => ctx.ui.select(title, options),
-    confirm: (title, message) => ctx.ui.confirm(title, message),
+    input: (title, placeholder) => inputDialog(ctx, title, placeholder),
+    select: (title, options) => selectDialog(ctx, title, options),
+    confirm: (title, message) => confirmDialog(ctx, title, message),
     notify: (message, level) => ctx.ui.notify(message, level),
   };
 }
@@ -143,7 +159,8 @@ export async function handleNewProject(
         authors.length > 0
           ? `\nAuthor email on the commit, which the public repository will show: ${authors.join(", ")}.`
           : "";
-      const push = await ctx.ui.confirm(
+      const push = await confirmDialog(
+        ctx,
         "Push the first commit?",
         `${what} This runs ${PUSH_COMMAND} in ${created.dir}.${authorLine}`,
       );

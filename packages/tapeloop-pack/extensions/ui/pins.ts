@@ -12,8 +12,9 @@ import {
   pinProblems,
   type Template,
 } from "@tapeloop/shared";
-import { card, clip, fit } from "./box.ts";
+import { boxNeed, card, clip, fit } from "./box.ts";
 import { finish, type Ink } from "./ink.ts";
+import { panel } from "./panel.ts";
 
 export const GROUP_NAMES: Record<string, string> = {
   ui: "Inputs",
@@ -79,6 +80,34 @@ export interface PinCursor {
 }
 
 const COL_W = 24;
+const PINS_TITLE = "Pin planner · info.yaml";
+const PINS_KEYS = "arrows move · enter edit · del clear · s save · esc close";
+
+/**
+ * The content width the planner needs to show its title, key hint and every pin in one column
+ * without cutting. Wider, the groups sit side by side.
+ */
+export function pinsNeed(plan: PinPlan): number {
+  const rows = [
+    PINS_KEYS,
+    ...plan.groups.map((g) => `${g.name} ${g.id}`),
+    ...plan.groups.flatMap((g) => g.pins.map((p) => ` ${p.padEnd(7)}${plan.labels[p] || "·"}`)),
+  ];
+  return boxNeed(PINS_TITLE, "", rows);
+}
+
+/** The planner in its panel: `width` columns, at most `height` rows, padding included. */
+export function pinsPanel(
+  plan: PinPlan,
+  cursor: PinCursor,
+  width: number,
+  height: number,
+  ink: Ink,
+): string[] {
+  return panel({ width, need: pinsNeed(plan), maxRows: height, fill: ink.fill }, (inner) =>
+    renderPins(plan, cursor, inner, height - 2, ink),
+  );
+}
 
 /** The planner card. Columns side by side when they fit, else one column around the cursor. */
 export function renderPins(
@@ -148,11 +177,11 @@ export function renderPins(
       ? "enter keep · esc undo"
       : cursor.confirmDiscard
         ? "s save · esc discard and close"
-        : "arrows move · enter edit · del clear · s save · esc close";
+        : PINS_KEYS;
   body.push(ink.fg("dim", keys));
   const room = Math.max(4, height - 2);
   const shown = body.length > room ? body.slice(0, room) : body;
-  return finish(card(ink, w, "Pin planner · info.yaml", "", shown), ink);
+  return finish(card(ink, w, PINS_TITLE, "", shown), ink);
 }
 
 /** Handles a key; returns "save", "close" or nothing. */

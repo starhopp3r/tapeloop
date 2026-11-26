@@ -4,6 +4,9 @@
 //   docs/reference/tools.md     every tool the extensions register, with its parameters
 //   docs/reference/skills.md    every skill's frontmatter, its short command and its origin
 //   docs/licences.md            the licence of every production dependency (package-lock.json)
+//   packages/tapeloop-pack/skills/pin-planning/PINS.md
+//                               the Pins step's information view for every template
+//                               (data/pin-help.json), which the pin-planning skill reads
 //
 // The extensions are loaded with a fake Pi API that records registrations, in a throwaway HOME so
 // no user setting (the dashboard key, for one) leaks in. Shell usage texts come from the built
@@ -446,6 +449,46 @@ function licencesPage(): { page: string; nonPermissive: string[] } {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The pins information, for the pin-planning skill
+
+interface InfoBlockLike {
+  kind: "heading" | "text" | "bullet" | "example" | "source";
+  text: string;
+}
+
+async function pinsInfoPage(): Promise<string> {
+  const shared = (await import(
+    pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
+  )) as {
+    loadTemplates: () => { id: string; label: string }[];
+    pinHelp: (t: unknown) => { title: string; blocks: InfoBlockLike[] };
+  };
+  const lines = [
+    HEADER("data/pin-help.json"),
+    "# The pins, per template",
+    "",
+    "What the new-project form's Pins step and `/pins` show (i or F1), one section per template. Every fact here comes from the Tiny Tapeout page or template file named under its \"Where this came from\", on the date given; the electrical limits are those of the template's own PDK.",
+    "",
+  ];
+  for (const t of shared.loadTemplates()) {
+    lines.push(`## ${t.label} (\`${t.id}\`)`, "");
+    for (const b of shared.pinHelp(t).blocks) {
+      if (b.kind === "heading") lines.push(`### ${b.text}`, "");
+      else if (b.kind === "bullet" || b.kind === "source") lines.push(`- ${b.text}`);
+      else if (b.kind === "example") lines.push(`Example: \`${b.text}\``, "");
+      else lines.push(b.text, "");
+    }
+    lines.push("");
+  }
+  // Single blank lines only: bullets end their list with one.
+  return `${lines
+    .join("\n")
+    .replace(/(^- .*\n)(?!- )(?=\S)/gm, "$1\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trimEnd()}\n`;
+}
+
+// ---------------------------------------------------------------------------------------------
 
 const check = process.argv.includes("--check");
 const regs = await loadRegistrations();
@@ -456,6 +499,7 @@ const pages: Record<string, string> = {
   "docs/reference/tools.md": toolsPage(regs),
   "docs/reference/skills.md": skillsPage(skills, regs),
   "docs/licences.md": licences.page,
+  "packages/tapeloop-pack/skills/pin-planning/PINS.md": await pinsInfoPage(),
 };
 
 let stale = 0;

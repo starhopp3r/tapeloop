@@ -340,7 +340,7 @@
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  Top module                                                                    |
-|  Starts with tt_um_; include your GitHub username to keep it unique.           |
+|  Starts with tt_um_; adding your GitHub username keeps the name unique.        |
 |                                                                                |
 |  > tt_um_adder                                                                 |
 |                                                                                |

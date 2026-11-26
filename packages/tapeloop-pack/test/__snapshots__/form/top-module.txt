@@ -1,0 +1,144 @@
+=== username found, 100 columns
+|                                                                                                    |
+|  New project · step 6 of 10                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          IHP, digital Verilog                                                       │  |
+|  │ Project title     Smol GPU                                                                   │  |
+|  │ Author            Octo Cat                                                                   │  |
+|  │ Description       A GPU                                                                      │  |
+|  │ Tile size         1x1                                                                        │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Top module                                                                                        |
+|  Built from your GitHub username (gh login) and the project title.                                 |
+|                                                                                                    |
+|  > tt_um_star_hopp3r_smol_gpu                                                                      |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  enter next · shift+tab back · esc cancel                                                          |
+|                                                                                                    |
+=== username found, 60 columns
+|                                                            |
+| New project · step 6 of 10                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          IHP, digital Verilog                 │ |
+| │ Project title     Smol GPU                             │ |
+| │ Author            Octo Cat                             │ |
+| │ Description       A GPU                                │ |
+| │ Tile size         1x1                                  │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Top module                                                 |
+| Built from your GitHub username (gh login) and the project |
+| title.                                                     |
+|                                                            |
+| > tt_um_star_hopp3r_smol_gpu                               |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| enter next · shift+tab back · esc cancel                   |
+|                                                            |
+=== no username, 100 columns
+|                                                                                                    |
+|  New project · step 6 of 10                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          IHP, digital Verilog                                                       │  |
+|  │ Project title     Smol GPU                                                                   │  |
+|  │ Author            Octo Cat                                                                   │  |
+|  │ Description       A GPU                                                                      │  |
+|  │ Tile size         1x1                                                                        │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Top module                                                                                        |
+|  Starts with tt_um_; adding your GitHub username keeps the name unique.                            |
+|                                                                                                    |
+|  > tt_um_smol_gpu                                                                                  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  enter next · shift+tab back · esc cancel                                                          |
+|                                                                                                    |
+=== no username, 60 columns
+|                                                            |
+| New project · step 6 of 10                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          IHP, digital Verilog                 │ |
+| │ Project title     Smol GPU                             │ |
+| │ Author            Octo Cat                             │ |
+| │ Description       A GPU                                │ |
+| │ Tile size         1x1                                  │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Top module                                                 |
+| Starts with tt_um_; adding your GitHub username keeps the  |
+| name unique.                                               |
+|                                                            |
+| > tt_um_smol_gpu                                           |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| enter next · shift+tab back · esc cancel                   |
+|                                                            |

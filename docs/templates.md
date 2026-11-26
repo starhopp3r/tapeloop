@@ -47,10 +47,10 @@ These facts hold for all four templates and explain the registry fields.
 TapeLoop enforces these rules in `packages/shared/src/project/naming.ts`:
 
 1. The name starts with `tt_um_`. Sources: https://tinytapeout.com/specs/analog/ ("The top level module name must start with 'tt_um_', and it must be unique on the shuttle"), the comment in every template's `info.yaml` ("Your top module name must start with "tt_um_". Make it unique by including your github username:"), and tt-support-tools `project_info.py` ("Top module must start with 'tt_um_' (e.g. tt_um_my_project)").
-2. It is unique on the shuttle. TapeLoop cannot check this, so it rejects the template's own name (`tt_um_example` in all four `info.yaml` files) and suggests including a GitHub username. https://tinytapeout.com/hdl/important/ recommends this with the example `tt_um_mattvenn_top`.
+2. It is unique on the shuttle. TapeLoop cannot check this, so it rejects the template's own name (`tt_um_example` in all four `info.yaml` files) and suggests including a GitHub username. https://tinytapeout.com/hdl/important/ recommends this with the example `tt_um_mattvenn_top`. When it can find the user's GitHub username, the name it suggests is `tt_um_<username>_<title>` (ADR 0002, Amendments, 2026-11-26).
 3. It has only letters, digits and underscores, with at least one character after the prefix. tt-support-tools' `project.py` finds the top module with `(?:^|[\s])module[\s]{1,}([\w]+)` and names `<top_module>.gds`, `.lef`, `.v` and the LibreLane `DESIGN_NAME` after it.
 
-No source gives a length limit. https://tinytapeout.com/hdl/important/ states no prefix rule itself; it only shows examples.
+No source gives a length limit: tt-support-tools at `7d2d2ef5261eb1df16d0bc342834d48a8a276881` checks no length in `project_info.py`, `project.py` or `precheck/precheck.py`, whose cell name check limits only the characters (checked 2026-11-26). https://tinytapeout.com/hdl/important/ states no prefix rule itself; it only shows examples.
 
 ## ihp: IHP, digital Verilog
 

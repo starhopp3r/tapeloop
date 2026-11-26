@@ -559,6 +559,73 @@ describe("pi-upgrade-gate", () => {
     });
   });
 
+  // Folding the agent's activity (ADR 0006, Amendments, 2026-11-26) gives every tool row renderers
+  // whose renderShell, renderCall and renderResult are getters, and relies on when Pi reads them.
+  describe("what folding the agent's activity relies on", () => {
+    const dist = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "dist", f), "utf8");
+    const body = (src: string, start: string) => {
+      const i = src.indexOf(start);
+      expect(i, start).toBeGreaterThan(-1);
+      return src.slice(i, src.indexOf("\n    }\n", i));
+    };
+
+    it("a tool row reads its shell first in the constructor, then on every update", () => {
+      const row = dist("modes/interactive/components/tool-execution.js");
+      const ctor = body(row, "    constructor(toolName");
+      // The constructor picks its container from the first read, then updates once.
+      expect(ctor).toContain(
+        'this.addChild(this.getRenderShell() === "self" ? this.selfRenderContainer : this.contentBox);',
+      );
+      expect(ctor.indexOf("getRenderShell()")).toBeLessThan(ctor.indexOf("this.updateDisplay();"));
+      // Every update reads the shell and both renderers again.
+      const update = body(row, "    updateDisplay()");
+      expect(update).toContain(
+        'this.getRenderShell() === "self" ? this.selfRenderContainer : this.contentBox',
+      );
+      expect(update).toContain("const callRenderer = this.getCallRenderer();");
+      expect(update).toContain("const resultRenderer = this.getResultRenderer();");
+      expect(body(row, "    getRenderShell()")).toContain("this.toolDefinition?.renderShell");
+      expect(body(row, "    getCallRenderer()")).toContain("this.toolDefinition?.renderCall");
+      // A "self" row with nothing to draw takes no rows, and one line above what it draws.
+      const render = body(row, "    render(width)");
+      expect(render).toContain(
+        "if (contentLines.length === 0 && this.imageComponents.length === 0) {",
+      );
+      expect(render).toContain('lines.push("");');
+    });
+
+    it("each row gets its own renderers, and the expand key updates every row after the state", () => {
+      const tui = dist("modes/interactive/interactive-mode.js");
+      const creations =
+        tui.match(/new ToolExecutionComponent\([^;]*?this\.getRegisteredToolDefinition\(/gs) ?? [];
+      expect(creations.length).toBe((tui.match(/new ToolExecutionComponent\(/g) ?? []).length);
+      expect(body(tui, "    getRegisteredToolDefinition(toolName)")).toContain(
+        "this.session.extensionRunner.resolveToolRenderers(toolName",
+      );
+      const expand = body(tui, "    setToolsExpanded(expanded)");
+      expect(expand.indexOf("this.toolOutputExpanded = expanded;")).toBeLessThan(
+        expand.indexOf("child.setExpanded(expanded);"),
+      );
+      expect(body(tui, "    toggleToolOutputExpansion()")).toContain(
+        "this.setToolsExpanded(!this.toolOutputExpanded);",
+      );
+    });
+
+    it("the HTML export never reads renderShell, so it gets every row's own renderers", () => {
+      expect(dist("core/export-html/tool-renderer.js")).not.toContain("renderShell");
+      expect(dist("core/export-html/index.js")).not.toContain("renderShell");
+    });
+
+    it("thinking is drawn by the assistant message, which the expand key does not reach", () => {
+      const msg = dist("modes/interactive/components/assistant-message.js");
+      expect(msg).not.toContain("setExpanded(");
+      expect(msg).toContain(
+        "// A hidden run with an empty label renders nothing, including no spacing.",
+      );
+    });
+  });
+
   describe("control: the checks can see Pi's own self-update", () => {
     it("Pi's own bin asks pi.dev for the latest version on `update`", async () => {
       const sb = makeSandbox();

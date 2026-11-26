@@ -37,6 +37,7 @@ import {
   writeRunRecord,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
+import { confirmDialog } from "../ui/dialogs.ts";
 
 /** The line near the end of a run's main log that says the container runtime went away. */
 function logTail(root: string, log: string): { line: number; text: string } | undefined {
@@ -193,7 +194,8 @@ async function preflight(
           : []),
       ].join("\n");
     }
-    const ok = await ctx.ui.confirm(
+    const ok = await confirmDialog(
+      ctx,
       `TapeLoop needs to set up tools for ${spec.name}`,
       `${report}\n\nIt will run these commands (downloads go to ~/.tapeloop/tools or Docker's image store):\n\n${fixLines(fixes, identity.root).join("\n")}`,
     );

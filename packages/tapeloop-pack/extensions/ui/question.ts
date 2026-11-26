@@ -1,6 +1,6 @@
 // The question tool: the model asks the user one or more multiple-choice questions. Based on Pi's
-// examples/extensions/question.ts and questionnaire.ts. In the TUI it is a custom component (a tab
-// per question when there are several); in RPC mode it uses plain select and input dialogs; in
+// examples/extensions/question.ts and questionnaire.ts. In the TUI it is a custom component in the
+// shared panel (panel.ts), with a tab per question when there are several; in RPC mode it uses plain select and input dialogs; in
 // print and JSON modes there is nobody to ask, so it says so.
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
@@ -13,8 +13,8 @@ import {
   wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { type Frame, frameChars, ROUND, rule } from "./box.ts";
-import type { UiCaps } from "./caps.ts";
+import { detectCaps, type UiCaps } from "./caps.ts";
+import { type PanelTheme, panel, themeFill } from "./panel.ts";
 
 export const QUESTION_TOOL = "question";
 export const OTHER_LABEL = "Type something else";
@@ -135,7 +135,7 @@ export async function askWithDialogs(
   return { questions, answers, cancelled: false };
 }
 
-interface ThemeLike {
+interface ThemeLike extends PanelTheme {
   fg(color: "accent" | "text" | "muted" | "dim" | "success" | "warning", text: string): string;
   bg(color: "selectedBg", text: string): string;
   bold(text: string): string;
@@ -148,13 +148,13 @@ export function questionComponent(
   tui: { requestRender(): void },
   done: (d: QuestionDetails) => void,
   makeEditor: (t: EditorTheme) => Editor,
-  frame: Frame = ROUND,
+  color: UiCaps["color"] = detectCaps().color,
 ) {
   const multi = questions.length > 1;
   let tab = 0;
   let option = 0;
   let typing = false;
-  let cache: string[] | undefined;
+  let cache: { width: number; lines: string[] } | undefined;
   const answers = new Map<string, Answer>();
   const editor = makeEditor({
     borderColor: (s) => theme.fg("accent", s),
@@ -190,6 +190,66 @@ export function questionComponent(
     typing = false;
     editor.setText("");
     advance();
+  };
+  const tabBar = () => {
+    const tabs = questions.map((q, i) => {
+      const done = answers.has(q.id);
+      const t = ` ${done ? "■" : "□"} ${q.label} `;
+      return i === tab
+        ? theme.bg("selectedBg", theme.fg("text", t))
+        : theme.fg(done ? "success" : "muted", t);
+    });
+    const ready = answers.size === questions.length;
+    const submit = " ✓ Submit ";
+    tabs.push(
+      tab === questions.length
+        ? theme.bg("selectedBg", theme.fg("text", submit))
+        : theme.fg(ready ? "success" : "dim", submit),
+    );
+    return tabs.join(" ");
+  };
+  /** The panel's content at width w: tabs, the question and its options, or the answers; the hint. */
+  const content = (w: number, tabs: string, help: string): string[] => {
+    const lines: string[] = [];
+    const add = (prefix: string, text: string) => {
+      const pw = visibleWidth(prefix);
+      wrapTextWithAnsi(text, Math.max(1, w - pw)).forEach((l, i) => {
+        lines.push(`${i === 0 ? prefix : " ".repeat(pw)}${l}`);
+      });
+    };
+    if (multi) {
+      add("", tabs);
+      lines.push("");
+    }
+    const q = questions[tab];
+    if (q) {
+      add("", theme.bold(theme.fg("text", q.prompt)));
+      lines.push("");
+      optionsOf(q).forEach((o, i) => {
+        const here = i === option;
+        add(
+          here ? theme.fg("accent", "› ") : "  ",
+          theme.fg(here ? "accent" : "text", `${i + 1}. ${o.label}`),
+        );
+        if ("description" in o && o.description) add("     ", theme.fg("muted", o.description));
+      });
+      if (typing) {
+        lines.push("");
+        lines.push(...editor.render(w));
+      }
+    } else {
+      add("", theme.bold(theme.fg("accent", "Your answers")));
+      for (const x of questions) {
+        const a = answers.get(x.id);
+        add(
+          "  ",
+          `${theme.fg("muted", `${x.label}: `)}${a ? theme.fg("text", a.label) : theme.fg("warning", "not answered")}`,
+        );
+      }
+    }
+    lines.push("");
+    add("", theme.fg("dim", help));
+    return lines;
   };
   return {
     handleInput(data: string): void {
@@ -239,69 +299,25 @@ export function questionComponent(
       refresh();
     },
     render(width: number): string[] {
-      if (cache) return cache;
-      const w = Math.max(1, width);
-      const lines: string[] = [];
-      const add = (prefix: string, text: string) => {
-        const pw = visibleWidth(prefix);
-        wrapTextWithAnsi(text, Math.max(1, w - pw)).forEach((l, i) => {
-          lines.push(`${i === 0 ? prefix : " ".repeat(pw)}${l}`);
-        });
-      };
-      lines.push(rule(frame, w, (r) => theme.fg("dim", r)));
-      if (multi) {
-        const tabs = questions.map((q, i) => {
-          const done = answers.has(q.id);
-          const t = ` ${done ? "■" : "□"} ${q.label} `;
-          return i === tab
-            ? theme.bg("selectedBg", theme.fg("text", t))
-            : theme.fg(done ? "success" : "muted", t);
-        });
-        const ready = answers.size === questions.length;
-        const submit = " ✓ Submit ";
-        tabs.push(
-          tab === questions.length
-            ? theme.bg("selectedBg", theme.fg("text", submit))
-            : theme.fg(ready ? "success" : "dim", submit),
-        );
-        add(" ", tabs.join(" "));
-        lines.push("");
-      }
-      const q = questions[tab];
-      if (q) {
-        add(" ", theme.bold(theme.fg("text", q.prompt)));
-        lines.push("");
-        optionsOf(q).forEach((o, i) => {
-          const here = i === option;
-          add(
-            here ? theme.fg("accent", " › ") : "   ",
-            theme.fg(here ? "accent" : "text", `${i + 1}. ${o.label}`),
-          );
-          if ("description" in o && o.description) add("      ", theme.fg("muted", o.description));
-        });
-        if (typing) {
-          lines.push("");
-          for (const l of editor.render(Math.max(1, w - 2))) lines.push(` ${l}`);
-        }
-      } else {
-        add(" ", theme.bold(theme.fg("accent", "Your answers")));
-        for (const x of questions) {
-          const a = answers.get(x.id);
-          add(
-            "   ",
-            `${theme.fg("muted", `${x.label}: `)}${a ? theme.fg("text", a.label) : theme.fg("warning", "not answered")}`,
-          );
-        }
-      }
-      lines.push("");
+      if (cache?.width === width) return cache.lines;
+      const tabs = multi ? tabBar() : "";
       const help = typing
         ? "enter submit · esc back"
         : multi
           ? "tab/←→ question · ↑↓ choose · enter pick · esc cancel"
           : "↑↓ choose · enter pick · esc cancel";
-      add(" ", theme.fg("dim", help));
-      lines.push(rule(frame, w, (r) => theme.fg("dim", r)));
-      cache = lines;
+      const q = questions[tab];
+      // What must show uncut: the tab bar, each option's label and the key hint. Prompts and
+      // descriptions wrap.
+      const need = Math.max(
+        visibleWidth(tabs),
+        visibleWidth(help),
+        ...(q ? optionsOf(q).map((o, i) => 2 + visibleWidth(`${i + 1}. ${o.label}`)) : []),
+      );
+      const lines = panel({ width, need, fill: themeFill(theme, color) }, (w) =>
+        content(Math.max(1, w), tabs, help),
+      );
+      cache = { width, lines };
       return lines;
     },
     invalidate(): void {
@@ -311,7 +327,7 @@ export function questionComponent(
 }
 
 export function registerQuestionTool(pi: ExtensionAPI, caps?: UiCaps): void {
-  const frame = caps ? frameChars(caps) : ROUND;
+  const color = caps?.color ?? detectCaps().color;
   pi.registerTool({
     name: QUESTION_TOOL,
     label: "Question",
@@ -329,7 +345,7 @@ export function registerQuestionTool(pi: ExtensionAPI, caps?: UiCaps): void {
       if (ctx.mode === "tui") {
         details = await ctx.ui.custom<QuestionDetails>(
           (tui, theme, _kb, done) =>
-            questionComponent(questions, theme, tui, done, (t) => new Editor(tui, t), frame),
+            questionComponent(questions, theme, tui, done, (t) => new Editor(tui, t), color),
           { blocked: { kind: "question", message: questions[0]?.prompt ?? "Question" } },
         );
       } else if (ctx.hasUI) {

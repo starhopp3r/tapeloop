@@ -1,14 +1,14 @@
 // Width-safe text helpers and the one definition of a box border in TapeLoop's UI (ADR 0006,
 // Amendments, 2026-11-25). Every box goes through box(): the project card, the no-project card,
-// the dashboard, the pin planner and the template chooser's cards. Horizontal rules (the question
-// tool) go through rule().
+// the dashboard, the pin planner and the template chooser's cards. Dialogs and overlays sit in the
+// panel from panel.ts.
 //
 // A corner always touches a line on both open sides:
 //   ╭─ Title ───────────── hint ─╮
 //   │ row                        │
 //   ╰────────────────────────────╯
 // and every row is exactly `width` display columns wide.
-import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Corners, UiCaps } from "./caps.ts";
 import type { Ink } from "./ink.ts";
 
@@ -121,9 +121,25 @@ export function box(o: BoxOptions): string[] {
   ];
 }
 
-/** A horizontal rule `width` columns wide, in the frame's line character. */
-export function rule(frame: Frame, width: number, border: (s: string) => string): string {
-  return width > 0 ? border(frame.h.repeat(width)) : "";
+/** Display columns of a line without its trailing spaces (and the colour codes around them). */
+export function naturalWidth(line: string): number {
+  return visibleWidth(stripTerminalSequences(line).trimEnd());
+}
+
+/**
+ * The narrowest box() width that shows the title, the first (longest) hint and every row without
+ * cutting any of them.
+ */
+export function boxNeed(
+  title: string,
+  hint: string | readonly string[] | undefined,
+  rows: readonly string[],
+): number {
+  const t = visibleWidth(oneLine(title));
+  const h = visibleWidth(oneLine((typeof hint === "string" ? hint : hint?.[0]) ?? ""));
+  // The top border: "╭─ " + title + " ─╮" (6), with a hint " " + hint + " ─" more (3).
+  const top = t === 0 ? MIN_BOX_WIDTH : h > 0 ? t + h + 9 : t + 6;
+  return Math.max(top, ...rows.map((r) => naturalWidth(r) + 4));
 }
 
 /** TapeLoop's card: box() in the theme's dim border with an accent title, from an Ink. */

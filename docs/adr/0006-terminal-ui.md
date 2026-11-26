@@ -108,3 +108,31 @@ Decision:
 - **`ui.corners`** in `~/.tapeloop/tapeloop.json`: `"round"` (default, `╭╮╰╯`) or `"square"` (`┌┐└┘`). The ASCII glyph set keeps `+`, `-` and `|`. The chooser, which is opened from the core extension, reads the setting and the terminal's glyph set itself; before, it always drew Unicode.
 - **Tests.** `test/box-geometry.ts` checks every box in a rendering: no corner beside a space, both borders reaching both corners, straight sides, equal widths. It runs on the helper's snapshot (`__snapshots__/box/boxes.txt`: round and square, from 8 columns, with a long title, a title with wide characters and a hint), on every component in every UI state from 12 to 140 columns with both corner styles, and on the chooser from 24 to 140 columns with each card selected.
 - The mock (`docs/design/ui-reference.html`) draws the same border and has a Corners control; the terminal checklist lists the square corners and a corner check.
+
+### 2026-11-26: one panel for every dialog and overlay
+
+Decided by the project owner (third UI-polish change).
+
+The template chooser's heading, cards and key hints started in the overlay's first column and ended in its last, so the content touched the overlay's edge and the screen behind showed right beside it. Overlays had no background of their own. The cards had no gap between them.
+
+Facts, from Pi 1.6.0 (`dist/core/extensions/types.d.ts`, `dist/modes/interactive/interactive-mode.js`, `components/extension-selector.js`, `extension-input.js`, `theme/theme-tokens.d.ts`; pi-tui `dist/tui.js`):
+
+1. Pi's `ctx.ui.select`, `confirm` and `input` take only `signal` and `timeout`. They draw a full-width rule, the title and options indented one column, and a rule, with no background. Their layout is fixed in Pi's code.
+2. Pi's theme tokens are colours only (foreground and background); no token sets padding or spacing.
+3. `ctx.ui.custom` is Pi's supported way for an extension to show its own component, in place of the editor or as an overlay, with `blocked` to report a question or permission wait as Pi's dialogs do.
+4. pi-tui composites an overlay at its width, clamped to the terminal (`minWidth` included), and cuts it at `maxHeight`.
+
+Decision:
+
+- **One panel.** `panel()` in `extensions/ui/panel.ts` is the only frame for dialogs and overlays: the template chooser, the dashboard, the pin planner, the question tool, and TapeLoop's select, confirm and input dialogs. It owns the padding and the background.
+- **Padding.** Two blank columns at each side and one blank row above and below the content, part of the panel and filled with its background, the theme's `customMessageBg` (`raised` in TapeLoop's themes), opened again after any reset inside a row. With colour off the panel is plain spaces.
+- **Narrow terminals.** Each dialog declares the width its content needs uncut (`boxNeed`, `chooserNeed`, `dashboardNeed`, `pinsNeed`, and the option and hint widths of the question tool and dialogs). Where the panel is narrower than that plus four columns, the side padding is one column; only then is content cut. Overlays ask for that width (`minWidth`), so they grow up to the terminal's width before the padding narrows. Every row is exactly the panel's width, so no line wraps; cut to a height, a panel keeps its bottom padding.
+- **Even spacing.** `stack()` puts one blank row (`STACK_GAP`) between every pair of stacked boxes; the chooser's cards use it, and a blank row now separates the last card from the key hint. When the panel is too short for every card, the chooser shows the cards around the selected one and its hint says which (`2-4 of 4`). Its hint falls back to shorter forms instead of being cut. No other dialog stacks boxes.
+- **Pi's dialogs.** By facts 1 and 2 their padding cannot be set. By fact 3, TapeLoop now draws its own select, confirm and input (`extensions/ui/dialogs.ts`) in the TUI, in the editor's place where Pi's sit, with the same keys and results; RPC, print and JSON modes, and any call with a timeout, still get Pi's dialogs unchanged. Every TapeLoop dialog goes through it: the guard, `/ship` and CI setup and recovery, doctor, the chip tools' setup confirmation, project creation and `/agents`. Dialogs Pi itself opens are unchanged and keep Pi's look: `/settings`, `/model`, `/login`, `/resume`, `/tree`'s "Summarize branch?", session import, MCP setup and the missing-session-directory prompt.
+- **The question tool** drops its two horizontal rules: the panel's background marks its edges. `rule()` is removed from `box.ts`.
+- **The dashboard's Ready row** wraps its list of blockers under its label instead of cutting it, so it sets no width; otherwise it would have forced one-column padding at every width.
+- **Tests.** `test/panel-geometry.ts` fails when content sits in the padding, a row is not the panel's width, or a cell of the panel lacks its background. It runs on the panel's snapshot (`__snapshots__/panel/panels.txt`), on the chooser, question tool and dialogs from 12 or 24 to 140 columns in both themes, and on the dashboard and pin planner in every UI state; two columns are required wherever the content fits beside them. The chooser's card gaps are checked at every width.
+- The mock (`docs/design/ui-reference.html`) draws the same panel and adds the template chooser, a confirmation and 50 columns; the terminal checklist has a section for dialogs and overlays.
+
+Consequences: TapeLoop's dialogs no longer look like Pi's own, which keep their rules; a Pi bump that changes `ctx.ui.custom` or the `tui.select.*` key names affects them, and the launcher tests that drive the chooser and the project wizard cover them.
+

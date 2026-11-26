@@ -125,10 +125,13 @@ describe("tapeloop new in a terminal opens the card overlay", () => {
       "1  IHP, digital Verilog",
       "2  SkyWater 130, digital Verilog",
       "3  SkyWater 130, analog and mixed signal",
-      "4  GlobalFoundries 180, digital Verilog",
     ]) {
       await pty.waitForText(label);
     }
+    // The terminal is too short for every card: the chooser shows those around the selected one.
+    await pty.waitForText("1-3 of 4");
+    pty.write("4");
+    await pty.waitForText("4  GlobalFoundries 180, digital Verilog");
     await pty.waitForText("PDK gf180mcuD · digital · shuttle ttgf26c");
 
     pty.write("3");

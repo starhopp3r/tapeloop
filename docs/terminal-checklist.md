@@ -38,6 +38,12 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 - [ ] Every glyph renders with no boxes or question marks: `▀ █ ╗ ║ ╚ ═ ╝ ╔ ● ◉ ○ ◆ ◇ ■ □ ◌ ◐ ✗ ◎ ━ ┄ ╭ ╮ ╰ ╯`, and with `"ui": { "corners": "square" }` in `~/.tapeloop/tapeloop.json`, `┌ ┐ └ ┘`.
 - [ ] Every box's corners touch its lines (no gap between a corner and the line beside or below it), and its right side is one straight line: the project card, `/dash`, `/pins` and `/new-project`'s template cards.
 
+## Dialogs and overlays
+
+- [ ] `/new-project`'s template chooser, `/dash`, `/pins`, a question from the agent and a guard confirmation (ask the agent to `git push`) each sit on a panel in a slightly raised background, with two blank columns at each side and one blank row above and below the content; nothing from the screen behind shows inside the panel.
+- [ ] At 50 columns the side padding is one column and no line wraps.
+- [ ] The template chooser has one blank row between every pair of cards.
+
 ## Results
 
 | Terminal | Version | Checked by | Date | Result |

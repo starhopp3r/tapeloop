@@ -39,6 +39,7 @@ import {
   viewerFindings,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
+import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
 
 export interface CiDeps {
   model: ProjectModel;
@@ -170,12 +171,14 @@ export async function offerMakePublic(
 ): Promise<string> {
   if (!ctx.hasUI)
     return `Not changed: making ${p.ci.gh.repo} public needs your explicit confirmation in an interactive session. The command is: ${cmdText(fix)}`;
-  const ok = await ctx.ui.confirm(
+  const ok = await confirmDialog(
+    ctx,
     `Make ${p.ci.gh.repo} public?`,
     `${PUBLIC_CONSEQUENCES}\n\n${PAGES_ARE_PUBLIC}\n\nTapeLoop will run:\n\n$ ${cmdText(fix)}`,
   );
   if (!ok) return `Left ${p.ci.gh.repo} private.`;
-  const typed = await ctx.ui.input(
+  const typed = await inputDialog(
+    ctx,
     `Type ${p.ci.gh.repo} to confirm making it public`,
     p.ci.gh.repo,
   );
@@ -196,7 +199,7 @@ export async function offerWaysOut(ctx: ExtensionContext, p: CiProject): Promise
   if (!ctx.hasUI) return lines.join("\n");
   const pub = "Make the repository public (asks again before changing it)";
   const upgrade = "I will upgrade the plan myself";
-  const choice = await ctx.ui.select(lines.join("\n"), [pub, upgrade, "Leave it for now"]);
+  const choice = await selectDialog(ctx, lines.join("\n"), [pub, upgrade, "Leave it for now"]);
   if (choice === pub) return offerMakePublic(ctx, p, ways.makePublic);
   if (choice === upgrade)
     return `After upgrading, run /ci-setup again to enable Pages. Plans: ${ways.upgrade.url}`;
@@ -206,7 +209,8 @@ export async function offerWaysOut(ctx: ExtensionContext, p: CiProject): Promise
 /** Asks before one settings fix and runs it. A plan refusal for Pages turns into the ways out. */
 async function offerFix(ctx: ExtensionContext, p: CiProject, check: SetupCheck): Promise<string> {
   const fix = check.fix as SetupFix;
-  const ok = await ctx.ui.confirm(
+  const ok = await confirmDialog(
+    ctx,
     `${fix.summary}?`,
     `${check.name}: ${check.detail}\n\nTapeLoop will run:\n\n$ ${cmdText(fix)}\n\nOr by hand: ${check.manual ?? ""}`,
   );
@@ -285,15 +289,17 @@ export async function offerRecovery(
   let plan = plans[0];
   if (plans.length > 1) {
     const labels = plans.map((pl) => ACTION_LABEL[pl.action]);
-    const picked = await ctx.ui.select(`${advice.explanation}\n\nHow should TapeLoop recover?`, [
-      ...labels,
-      "Do nothing",
-    ]);
+    const picked = await selectDialog(
+      ctx,
+      `${advice.explanation}\n\nHow should TapeLoop recover?`,
+      [...labels, "Do nothing"],
+    );
     plan = plans[labels.indexOf(picked ?? "")];
     if (!plan) return "No recovery started.";
   }
   if (!plan) return "No recovery started.";
-  const ok = await ctx.ui.confirm(
+  const ok = await confirmDialog(
+    ctx,
     `${plan.summary}?`,
     `${advice.explanation}\n\n${plan.note}\n\nTapeLoop will run:\n\n${plan.commands.map((c) => `$ ${c}`).join("\n")}`,
   );

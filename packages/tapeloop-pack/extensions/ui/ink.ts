@@ -3,6 +3,7 @@
 // Pi itself ignores NO_COLOR, so only TapeLoop's own drawing goes plain.
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import type { UiCaps } from "./caps.ts";
+import { type Fill, type PanelTheme, themeFill } from "./panel.ts";
 
 export type InkColor =
   | "accent"
@@ -16,7 +17,7 @@ export type InkColor =
   | "borderMuted";
 
 /** The part of Pi's Theme the components use. */
-export interface ThemeLike {
+export interface ThemeLike extends PanelTheme {
   fg(color: InkColor, text: string): string;
   bold(text: string): string;
   italic(text: string): string;
@@ -29,6 +30,8 @@ export interface Ink {
   italic(text: string): string;
   appearance: "dark" | "light";
   caps: UiCaps;
+  /** Paints a panel row in the panel background (panel.ts); plain with colour off. */
+  fill: Fill;
 }
 
 export function ink(theme: ThemeLike, caps: UiCaps): Ink {
@@ -39,6 +42,7 @@ export function ink(theme: ThemeLike, caps: UiCaps): Ink {
     italic: (t) => (plain ? t : theme.italic(t)),
     appearance: theme.appearance ?? "dark",
     caps,
+    fill: themeFill(theme, caps.color),
   };
 }
 

@@ -10,7 +10,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,9 +44,10 @@ export interface Sandbox {
 
 /**
  * Where a test's sandbox goes when it must not be inside a temporary directory, which the guard
- * lets the agent write to (/tmp, /var/tmp, $TMPDIR): git-ignored, under the repository.
+ * lets the agent write to (/tmp, /var/tmp, $TMPDIR), nor inside a git repository, which the form
+ * asks about: the user's cache directory.
  */
-export const OUTSIDE_TEMP = join(REPO_ROOT, "node_modules", ".cache", "tapeloop-tests");
+export const OUTSIDE_TEMP = join(homedir(), ".cache", "tapeloop-tests");
 
 /**
  * A throwaway HOME with a fake ~/.pi, so a real ~/.pi or ~/.tapeloop is never touched. In the

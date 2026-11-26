@@ -92,7 +92,9 @@ describe("an opened project is where the agent works", () => {
   }, async () => {
     // The old directory must be one the guard asks about. The guard always lets the agent write to
     // /tmp and /var/tmp, where the system's temporary directory is on Linux; there the sandbox goes
-    // outside them. ($TMPDIR, macOS's, is not passed to the launcher, so it is not allowed there.)
+    // to ~/.cache/tapeloop-tests. ($TMPDIR, macOS's, is not passed to the launcher, so it is not
+    // allowed there.) A ~/.agents/skills in the real home makes Pi ask about trust there, as on any
+    // directory below it; CI's runners have none.
     const temp = realpathSync(tmpdir());
     sb = sandboxWithModel(/^\/(private\/)?(var\/)?tmp(\/|$)/.test(temp) ? OUTSIDE_TEMP : undefined);
     const old = realpathSync(sb.cwd);

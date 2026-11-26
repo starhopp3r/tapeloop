@@ -56,7 +56,7 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
 5. **See where you stand.** Ask "is it ready?", or press F2 for the dashboard. Each stage shows its latest local and CI result with evidence; a stage whose inputs changed goes stale.
 
-6. **Leave.** `/quit`, Ctrl+D, or Ctrl+C twice. The terminal goes back to how it was before TapeLoop started, with one note on how to come back (`tapeloop --session <id>`) when there is a conversation to resume. To keep the conversation in the terminal instead, set `"ui": { "exit": "keep" }` in `~/.tapeloop/tapeloop.json`; the input box, footer, rail and any open panel are removed either way.
+6. **Leave.** `/quit`, Ctrl+D, or Ctrl+C twice. The terminal goes back to how it was before TapeLoop started, with one note on how to come back (`tapeloop --session <id>`, run in the project's directory) when there is a conversation to resume. If TapeLoop opened a new project for you, your shell is still where you started: `cd` into the project first. To keep the conversation in the terminal instead, set `"ui": { "exit": "keep" }` in `~/.tapeloop/tapeloop.json`; the input box, footer, rail and any open panel are removed either way.
 
 From there, `/ship` pushes to GitHub after you confirm and watches the template's Actions, and `/shuttle-submission` gives the checklist and the link once everything passes. `/ask-tapeloop` suggests what to do next at any point.
 
@@ -113,7 +113,7 @@ Off by default. Pi can report installs and add attribution headers to some provi
 npm ci              # lifecycle scripts stay off (.npmrc), as Pi's README recommends
 npm run check       # typecheck, Biome lint and format, the skills check, the generated docs check
 npm test            # build, then every test suite
-npm run docs        # regenerate docs/reference/ and docs/licences.md
+npm run docs        # regenerate docs/reference/, docs/licences.md and skills/pin-planning/PINS.md
 npm run pack:release  # build the publishable tarball into .release/
 ```
 

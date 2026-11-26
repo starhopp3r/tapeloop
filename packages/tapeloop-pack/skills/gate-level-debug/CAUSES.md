@@ -10,7 +10,7 @@ From the template's `test/Makefile` and the PDK's cell models (read 2026-11-25):
 - `FUNCTIONAL` picks each cell's functional model: flip-flops are primitives with no timing checks; on sky130 each flip-flop's output changes one time unit (`UNIT_DELAY`, 1 ns in the cell file's timescale) after its clock edge. GF's cell file does not use `UNIT_DELAY`.
 - `USE_POWER_PINS` gives every cell power ports, which `test/tb.v` connects under `GL_TEST`. A sky130 cell's power-good primitive outputs X unless its supply is 1 and its ground 0.
 - The sky130 primitives have no `initial` blocks: a flip-flop is X until a clock edge loads it or a reset reaches it.
-- In CI the gl_test job runs the same `make` with the harden's own PDK version and Tiny Tapeout's Icarus Verilog 13.0 build (tt-gds-action `gl_test/action.yml`); TapeLoop's simulation container uses Ubuntu's Icarus Verilog `12.0-2build2`. A difference seen only in CI may come from that.
+- In CI the gl_test job runs the same `make` with the harden's own PDK version and Tiny Tapeout's Icarus Verilog 13.0 build (tt-gds-action `gl_test/action.yml`); TapeLoop's simulation container builds the same Icarus Verilog for gate-level runs (`/opt/tt-iverilog`), while a locally installed Icarus Verilog may be another version. A difference seen only in CI may come from the PDK version or, with a local simulator, from that.
 
 ## The causes
 

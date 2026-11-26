@@ -595,7 +595,7 @@ describe("pi-upgrade-gate", () => {
       expect(render).toContain('lines.push("");');
     });
 
-    it("each row gets its own renderers, and the expand key updates every row after the state", () => {
+    it("each row gets its own renderers, and the expand key only sets each row's own state", () => {
       const tui = dist("modes/interactive/interactive-mode.js");
       const creations =
         tui.match(/new ToolExecutionComponent\([^;]*?this\.getRegisteredToolDefinition\(/gs) ?? [];
@@ -603,12 +603,86 @@ describe("pi-upgrade-gate", () => {
       expect(body(tui, "    getRegisteredToolDefinition(toolName)")).toContain(
         "this.session.extensionRunner.resolveToolRenderers(toolName",
       );
-      const expand = body(tui, "    setToolsExpanded(expanded)");
-      expect(expand.indexOf("this.toolOutputExpanded = expanded;")).toBeLessThan(
-        expand.indexOf("child.setExpanded(expanded);"),
-      );
       expect(body(tui, "    toggleToolOutputExpansion()")).toContain(
         "this.setToolsExpanded(!this.toolOutputExpanded);",
+      );
+      expect(body(tui, "    setToolsExpanded(expanded)")).toContain("child.setExpanded(expanded);");
+      // A row's expand state is its own field, which reaches the renderers only as `expanded` in
+      // their options and context; the fold tells an open group's renderers `expanded` itself.
+      const row = dist("modes/interactive/components/tool-execution.js");
+      const set = body(row, "    setExpanded(expanded)");
+      expect(set).toContain("this.expanded = expanded;");
+      expect(set).toContain("this.updateDisplay();");
+      expect(body(row, "    getRenderContext(lastComponent)")).toContain(
+        "expanded: this.expanded,",
+      );
+      expect(body(row, "    updateDisplay()")).toContain(
+        "{ expanded: this.expanded, isPartial: this.isPartial }",
+      );
+    });
+
+    it("an open group's first row draws its block as Pi's default shell does", () => {
+      const row = dist("modes/interactive/components/tool-execution.js");
+      const ctor = body(row, "    constructor(toolName");
+      // A blank row, then a Box with padding 1 and the row's background (rowBackground in
+      // extensions/ui/activity.ts), its x padding the row's outputPad; call, then result.
+      expect(ctor).toContain("this.addChild(new Spacer(1));");
+      expect(ctor).toContain(
+        'this.contentBox = new Box(1, 1, (text) => theme.bg("toolPendingBg", text));',
+      );
+      const update = body(row, "    updateDisplay()");
+      expect(update.replace(/\s+/g, " ")).toContain(
+        'const bgFn = this.isPartial ? (text) => theme.bg("toolPendingBg", text) : this.result?.isError ? (text) => theme.bg("toolErrorBg", text) : (text) => theme.bg("toolSuccessBg", text);',
+      );
+      expect(update).toContain("renderContainer.setPaddingX(this.outputPad);");
+      expect(update.indexOf("callRenderer(this.args")).toBeLessThan(
+        update.indexOf("resultRenderer({ content"),
+      );
+      // The context carries what that needs.
+      const context = body(row, "    getRenderContext(lastComponent)");
+      for (const field of [
+        "isPartial: this.isPartial,",
+        "isError: this.result?.isError ?? false,",
+        "outputPad: this.outputPad,",
+        "lastComponent,",
+      ])
+        expect(context).toContain(field);
+      // A tool without renderers is drawn by Pi's fallback, which follows the row's own state:
+      // the fold never folds one.
+      expect(body(row, "    createResultFallback()")).toContain(
+        "const displayLines = this.expanded ? lines : lines.slice(0, FALLBACK_PREVIEW_LINES);",
+      );
+    });
+
+    it("a click reaches the line's component first, only in fullscreen mode", () => {
+      const row = dist("modes/interactive/components/tool-execution.js");
+      // A "self" row hands mouse events to its own container, one row down (its blank line).
+      const mouse = body(row, "    handleMouse(event)");
+      expect(mouse).toContain("return this.selfRenderContainer.handleMouse({");
+      expect(mouse).toContain("y: event.y - 1,");
+      // Each component is wrapped in a region that asks the component first, and only otherwise
+      // flips that row's expand state.
+      expect(body(row, "    createResultRegion(component)")).toContain(
+        "this.setExpanded(!this.expanded);",
+      );
+      const tuiDist = (f: string) =>
+        readFileSync(
+          join(REPO_ROOT, "node_modules", "@earendil-works", "pi-tui", "dist", f),
+          "utf8",
+        );
+      expect(tuiDist("components/mouse-region.js")).toContain(
+        "return childResult ?? this.onMouse(event);",
+      );
+      // A container routes an event to the child drawn on that line.
+      expect(tuiDist("tui.js")).toContain(
+        "return dispatchMouseEvent(layout.children[index], { ...event, y: event.y - childY, height: childHeight });",
+      );
+      // Only the fullscreen renderer turns on mouse reports; regular mode leaves them to the
+      // terminal, so the line's hint names the command there.
+      expect(tuiDist("tui-alt-screen.js")).toContain("\\x1b[?1006h");
+      expect(tuiDist("tui.js")).not.toContain("\\x1b[?1006h");
+      expect(readFileSync(join(REPO_ROOT, "node_modules", PI, "docs", "tui.md"), "utf8")).toContain(
+        "Regular mode leaves mouse input to the terminal because the terminal owns scrollback.",
       );
     });
 

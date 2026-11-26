@@ -117,8 +117,11 @@ describe("opening the new project", () => {
       expect(readFileSync(join(dir, "from-agent.txt"), "utf8")).toBe("from the agent\n");
       expect(existsSync(join(sb.cwd, "from-agent.txt"))).toBe(false);
       // The agent's activity is folded into one line; opened, tt_status read the new project.
-      expect(joined(await screenRows(s))).toMatch(/\+ 1 command, 1 tool/);
-      s.write("\x0f");
+      const folded = await screenRows(s);
+      expect(joined(folded)).toMatch(/\+ 1 command, 1 tool/);
+      // A click on the line opens the group (SGR mouse report, press and release; rows 1-based).
+      const row = folded.findIndex((r) => /^ \+ 1 command, 1 tool/.test(r)) + 1;
+      s.write(`\x1b[<0;2;${row}M\x1b[<0;2;${row}m`);
       await settle(800);
       expect(joined(await screenRows(s))).toMatch(/tt_status[\s\S]*Adder|Adder[\s\S]*tt_status/);
     } finally {

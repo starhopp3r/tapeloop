@@ -494,6 +494,71 @@ describe("pi-upgrade-gate", () => {
     });
   });
 
+  // Opening a created project in the same TUI (ADR 0002 and ADR 0006, Amendments, 2026-11-26)
+  // rests on ctx.switchSession() taking the working directory from the session file's header, and
+  // on how the TUI behaves around the switch.
+  describe("what opening a new project relies on", () => {
+    const dist = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "dist", f), "utf8");
+    const docs = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "docs", f), "utf8");
+    const method = (src: string, name: string) => {
+      const start = src.indexOf(`    ${name}(`);
+      const end = src.indexOf("\n    }\n", start);
+      expect(start, name).toBeGreaterThan(-1);
+      return src.slice(start, end);
+    };
+
+    it("documents that a resumed session runs in its own working directory, and switchSession", () => {
+      expect(docs("sessions.md")).toContain(
+        "Each session records the working directory it was created in and never changes it.",
+      );
+      expect(docs("sessions.md")).toMatch(
+        /`--resume`, `\/resume`, `--session`, `\/import` \| The session's working directory/,
+      );
+      const ext = docs("extensions.md");
+      expect(ext).toContain("### ctx.switchSession(sessionPath, options?)");
+      expect(ext).toContain(
+        "`project_trust` runs before trusted project resources load and can run again when session replacement enters a new working directory.",
+      );
+      expect(ext).toContain("Only user/global extensions and CLI `-e` extensions participate");
+    });
+
+    it("switches to the header's cwd, and asks about trust only for trust-requiring resources", () => {
+      const runtime = dist("core/agent-session-runtime.js");
+      const sw = method(runtime, "async switchSession");
+      expect(sw).toContain("SessionManager.open(sessionPath, undefined, options?.cwdOverride)");
+      expect(sw).toContain("cwd: sessionManager.getCwd()");
+      const sm = dist("core/session-manager.js");
+      expect(method(sm, "static open")).toContain("getSessionHeaderCwd(header)");
+      // The file is written once a conversation exists, so one is on disk before any switch.
+      expect(method(sm, "_persist")).toContain("if (!this._hasConversation())");
+      const trust = dist("core/project-trust.js");
+      expect(trust).toContain("if (!hasTrustRequiringProjectResources(options.cwd))");
+      expect(trust.indexOf("emitProjectTrustEvent")).toBeLessThan(
+        trust.indexOf("selectProjectTrustOption(options.cwd"),
+      );
+    });
+
+    it("the TUI's switch: status line, overlays it removes, fatal errors and the resume note", () => {
+      const tui = dist("modes/interactive/interactive-mode.js");
+      const resume = method(tui, "async handleResumeSession");
+      expect(resume).toContain('this.showStatus("Resumed session")');
+      expect(resume).toContain(
+        'return this.handleFatalRuntimeError("Failed to resume session", error)',
+      );
+      // An info notify replaces the last status line in place, so TapeLoop's note takes its place.
+      expect(method(tui, "showExtensionNotify")).toContain("this.showStatus(message)");
+      expect(method(tui, "showStatus")).toContain("last === this.lastStatusText");
+      // A session switch removes ctx.ui.custom overlays only; one shown on the TUI itself stays.
+      expect(method(tui, "resetExtensionUI")).toContain("this.extensionOverlays.values()");
+      expect(method(tui, "async handleFatalRuntimeError")).toContain("process.exit(1)");
+      // No resume note for a session file that is gone (TapeLoop removes an empty opened one).
+      const note = tui.slice(tui.indexOf("export function formatResumeCommand"));
+      expect(note.slice(0, 400)).toContain("!fs.existsSync(sessionFile)");
+    });
+  });
+
   describe("control: the checks can see Pi's own self-update", () => {
     it("Pi's own bin asks pi.dev for the latest version on `update`", async () => {
       const sb = makeSandbox();

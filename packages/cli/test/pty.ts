@@ -85,6 +85,11 @@ export class PtySession {
     return result;
   }
 
+  /** Resolves with the exit code once the process has exited. */
+  exitCode(): Promise<number> {
+    return this.exited;
+  }
+
   async quit(): Promise<void> {
     this.write("/quit\r");
     const timeout = new Promise<"timeout">((r) => setTimeout(() => r("timeout"), 5_000));

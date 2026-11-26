@@ -298,3 +298,21 @@ Document, do not block:
 - Colima's context reset (F2): when Colima is restarted, `docker context use colima` may be needed; `/doctor` offers it.
 - The guard is a safety net, not a boundary (`docs/security.md`); with this model, the evidence-file rules were never reached because the model refused first.
 - The not-verified list above, chiefly the UI in real terminals and the analog paths that need a drawn layout or xschem.
+
+## E. The terminal UI after `ui-polish` (2026-11-26)
+
+One live run of the new UI, before the branch was merged, with the logged-in provider (`openai-codex`, `gpt-6.2-sol`) driven in a real pseudo-terminal at 100 × 40 by `tools/live-driver/tui.mjs` (Pi's fullscreen mode, clicks sent as SGR mouse reports). Fresh directory `~/tapeloop-live/ui-2026-11-26`; transcript and raw output in `~/tapeloop-live/transcripts/2026-11-26-ui-live/`. **Cost $0.54** (parent $0.44, reviewer sub-agent $0.11); 617 s.
+
+| Step | Result |
+|---|---|
+| Start outside a project | pass: banner and the no-project card; no Pi listing, no compact header |
+| `/new-project`, the form | pass: one panel, steps 1 to 10; template card; top module suggested as `tt_um_starhopp3r_led_counter` "from your GitHub username (gh login)"; `i` on the Pins step opened the information view in the panel and esc returned to the field; summary and Create |
+| Opened in place | pass: every frame between Create and the new project's screen was the creation cover (no old screen, no Pi header, no trust question); "Opened …: a new project from sky" |
+| `/grill-with-docs` (light) | pass, $0.10: one bundle of defaults and two real trade-offs (board clock 1 kHz, keep the partial second) in one question call; draft `docs/spec.md`; the compact header appeared once work started |
+| `/implement` with a harden | pass, $0.44: asked to finish the spec first (answered "build now"), asked before changing `info.yaml`, setup dialog for the `tt/` clone only, RTL tests (3) and lint (0), harden after the question, gate-level test failed (3 tests: outputs sampled before they settled), the agent moved the sample point in the test without changing the RTL and it passed, reviewer sub-agent (no hardware finding), guard commit dialog listing 3 files, commit `4e64ae0` |
+| Activity | pass: a running `tt_lint` and `tt_harden` drawn open inside their group with their progress, row `· running`; a click on `+ 9 reads, 3 skills, 8 tools, 2 failed` opened one row per step (the two failures were the gate-level runs, `0 passed · 3 failed`); a click on a row opened that read's output under it, indented, its wrapped path keeping the indent |
+| `/quit` | pass: the terminal left in the normal buffer with only Pi's two-line resume note, mouse and bracketed paste off, cursor shown, plain attributes, title restored |
+
+The recorded results match what the agent said: `state.json` has rtl-test, harden and gl-test passed; the harden run's summary gives 6.933 % utilisation, 115 cells, +12.921 ns setup and +0.11 ns hold slack, DRC 0, LVS 0, antenna 0; the gate-level evidence is "3 tests"; `4e64ae0` changes `info.yaml`, `src/project.v` and `test/test.py`.
+
+Seen, not a TapeLoop defect: Pi's own block for a skill command (`[skill] implement (ctrl+o to expand)`) still names ctrl+o, and that key still expands Pi's skill blocks; it opens nothing in TapeLoop's activity groups.

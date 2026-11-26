@@ -6,14 +6,24 @@
 // TAPELOOP_TEST_CRASH: registers /test-crash, which throws outside any handler (an uncaught
 // exception), as an extension bug would.
 // TAPELOOP_TEST_PROMPT_LOG: each user prompt that starts a run is appended as one JSON line.
-// TAPELOOP_TEST_STEPS: a JSON list of tool calls, [{ "tool": "bash", "args": { … } }, …], one
-// reply each, after the two above; in a sub-agent (TAPELOOP_SUBAGENT set) TAPELOOP_TEST_SUBAGENT_STEPS
-// instead, so a sub-agent does not repeat its parent's script.
+// TAPELOOP_TEST_STEPS: a JSON list of replies, after the two above, each one tool call
+// ({ "tool": "bash", "args": { … } }) or one message of blocks ({ "blocks": [{ "text": "…" },
+// { "thinking": "…" }, { "tool": "read", "args": { … } }, …] }); in a sub-agent (TAPELOOP_SUBAGENT
+// set) TAPELOOP_TEST_SUBAGENT_STEPS instead, so a sub-agent does not repeat its parent's script.
+// TAPELOOP_TEST_SLOW_TOOL: registers tt_fake_harden, which streams a harden's progress (step 1 to
+// 3 of 3, one a second) and then passes, or fails when called with { "fail": true }.
 // TAPELOOP_TEST_CANCEL_SWITCH: cancels every session switch (session_before_switch), as another
 // extension may.
 import { appendFileSync } from "node:fs";
-import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxText,
+  fauxThinking,
+  fauxToolCall,
+} from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
 
 export default function fauxModel(pi: ExtensionAPI) {
   const faux = fauxProvider({ provider: "tapeloop-test-faux", models: [{ id: "echo" }] });
@@ -33,10 +43,18 @@ export default function fauxModel(pi: ExtensionAPI) {
     ? process.env.TAPELOOP_TEST_SUBAGENT_STEPS
     : process.env.TAPELOOP_TEST_STEPS;
   type Args = Parameters<typeof fauxToolCall>[1];
-  for (const step of JSON.parse(script || "[]") as { tool: string; args?: Args }[]) {
-    steps.push(() =>
-      fauxAssistantMessage(fauxToolCall(step.tool, step.args ?? {}), { stopReason: "toolUse" }),
+  type Block = { text?: string; thinking?: string; tool?: string; args?: Args };
+  for (const step of JSON.parse(script || "[]") as (Block & { blocks?: Block[] })[]) {
+    const blocks = step.blocks ?? [step];
+    const content = blocks.map((b) =>
+      b.tool !== undefined
+        ? fauxToolCall(b.tool, b.args ?? {})
+        : b.thinking !== undefined
+          ? fauxThinking(b.thinking)
+          : fauxText(b.text ?? ""),
     );
+    const usesTools = blocks.some((b) => b.tool !== undefined);
+    steps.push(() => fauxAssistantMessage(content, usesTools ? { stopReason: "toolUse" } : {}));
   }
   for (let i = 0; i < 20; i++) steps.push(() => fauxAssistantMessage("pong from faux model"));
   faux.setResponses(steps);
@@ -49,6 +67,35 @@ export default function fauxModel(pi: ExtensionAPI) {
         setTimeout(() => {
           throw new Error("test crash from the faux extension");
         }, 0);
+      },
+    });
+  }
+
+  if (process.env.TAPELOOP_TEST_SLOW_TOOL) {
+    pi.registerTool({
+      name: "tt_fake_harden",
+      label: "tt_fake_harden",
+      description: "Test only: streams a harden's progress, then passes or fails.",
+      parameters: Type.Object({ fail: Type.Optional(Type.Boolean()) }),
+      async execute(_id, params, _signal, onUpdate) {
+        for (let step = 1; step <= 3; step++) {
+          onUpdate?.({
+            content: [{ type: "text", text: "" }],
+            details: {
+              tool: "tt_harden",
+              status: "running",
+              progress: `Harden: step ${step} of 3, ${["Yosys synthesis", "OpenROAD global placement", "Magic DRC"][step - 1]}`,
+            },
+          });
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+        const fail = params.fail === true;
+        return {
+          content: [
+            { type: "text", text: fail ? "tt_harden: failed in Magic DRC" : "tt_harden: passed" },
+          ],
+          details: { tool: "tt_harden", status: fail ? "failed" : "passed" },
+        };
       },
     });
   }

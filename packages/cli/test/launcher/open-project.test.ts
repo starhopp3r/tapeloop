@@ -116,7 +116,11 @@ describe("opening the new project", () => {
       await settle(500);
       expect(readFileSync(join(dir, "from-agent.txt"), "utf8")).toBe("from the agent\n");
       expect(existsSync(join(sb.cwd, "from-agent.txt"))).toBe(false);
-      expect(s.text()).toMatch(/tt_status[\s\S]*Adder|Adder[\s\S]*tt_status/);
+      // The agent's activity is folded into one line; opened, tt_status read the new project.
+      expect(joined(await screenRows(s))).toMatch(/\+ 1 command, 1 tool/);
+      s.write("\x0f");
+      await settle(800);
+      expect(joined(await screenRows(s))).toMatch(/tt_status[\s\S]*Adder|Adder[\s\S]*tt_status/);
     } finally {
       await s.quit();
     }

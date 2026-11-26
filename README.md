@@ -32,7 +32,7 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
 ## Your first project in five minutes
 
-1. **Create a project.** In a terminal, `tapeloop new` opens a form, one panel from the template to the summary, that asks for a title, author, description, tile size, top module name and at least one pin label (shift+tab goes back a step). The top module name is suggested as `tt_um_<GitHub username>_<title>` when TapeLoop finds your username (from gh, git's `github.user`, the repository's GitHub remote or a noreply email), and you can edit it. Or give them as flags:
+1. **Create a project.** In a terminal, `tapeloop new` opens a form, one panel from the template to the summary, that asks for a title, author, description, tile size, top module name and at least one pin label (shift+tab goes back a step; on the Pins step, F1, or i while the field is empty, explains the pins in plain words, with Tiny Tapeout's own figures for the template). The top module name is suggested as `tt_um_<GitHub username>_<title>` when TapeLoop finds your username (from gh, git's `github.user`, the repository's GitHub remote or a noreply email), and you can edit it. Or give them as flags:
 
    ```sh
    tapeloop new my-counter --template sky --title "8-bit counter" --author "Ada" \
@@ -120,7 +120,7 @@ Run the launcher from a checkout with `node packages/cli/dist/bin.js` after `npm
 | `packages/cli` | The `tapeloop` executable: launcher, `new`, `doctor` |
 | `packages/tapeloop-pack` | The Pi package: `extensions/` (`core`, `ui`, `eda`, `ci`, `guard`, `agents`), `skills/`, `agents/`, `themes/` |
 | `packages/shared` | Plain TypeScript with no Pi imports: pins and registry, project creation and model, chip tool flows, CI, the guard's rules |
-| `data/` | `versions.json` (every pin) and `templates.json` (the registry) |
+| `data/` | `versions.json` (every pin), `templates.json` (the registry) and `pin-help.json` (the Pins step's information, with its sources) |
 | `scripts/` | Packaging, install checks, generated docs, the upstream report and release helpers (never packaged) |
 | `tools/live-driver` | The live-run driver used for end-to-end tests with a real model (never packaged) |
 

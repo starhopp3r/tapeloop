@@ -44,6 +44,7 @@ export {
   parseNewArgs,
   requestFromArgs,
   splitArgs,
+  topModuleSuggestion,
 } from "./project/args.js";
 export {
   type CheckResult,
@@ -94,6 +95,21 @@ export {
   sectionInput,
 } from "./project/fingerprint.js";
 export * from "./project/form.js";
+export {
+  findGithubUser,
+  type GithubUser,
+  type GithubUserSource,
+  githubUserWithin,
+  isGithubLogin,
+  type LookupDeps,
+  noreplyLogin,
+  remoteOwner,
+  resetGithubUserMemo,
+  SOURCE_TEXT,
+  sessionGhApiLogin,
+  sessionGithubUser,
+  topModuleHint,
+} from "./project/github-user.js";
 export { globRegex, globSet } from "./project/glob.js";
 export {
   editInfoYaml,
@@ -137,8 +153,10 @@ export {
 export { type MarkdownSection, markdownSections, sectionHasText } from "./project/markdown.js";
 export {
   githubRepoProblems,
+  identifierPart,
   suggestDirName,
   suggestTopModule,
+  TOP_MODULE_MAX_LENGTH,
   TOP_MODULE_PREFIX,
   textFieldProblems,
   topModuleProblems,
@@ -198,6 +216,7 @@ export {
   LOCAL_CHOICE,
   runWizard,
   tileOption,
+  type WizardOptions,
   type WizardUI,
 } from "./project/wizard.js";
 export * from "./shuttle.js";

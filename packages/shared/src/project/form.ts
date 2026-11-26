@@ -14,6 +14,7 @@ import { basename } from "node:path";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
 import type { GithubTarget, ProjectRequest } from "./create.js";
+import { type GithubUser, topModuleHint } from "./github-user.js";
 import {
   checkLocation,
   type LocationCheck,
@@ -85,6 +86,13 @@ export class ProjectForm {
   error: string | undefined;
   /** Questions the directory raised that are still open, first one shown. */
   asks: FormAsk[] = [];
+  /** The GitHub username the top module suggestion includes, once the lookup answered. */
+  private user: GithubUser | undefined;
+  /**
+   * True while the top module answer is the suggestion the user accepted without editing it: it
+   * then follows the title. A name the user typed, or one from a flag, is never replaced.
+   */
+  private topFollows = false;
 
   readonly templates: readonly Template[];
   private readonly preset: NewArgs;
@@ -177,7 +185,7 @@ export class ProjectForm {
         return {
           id,
           label: "Top module",
-          hint: "Starts with tt_um_; include your GitHub username to keep it unique.",
+          hint: topModuleHint(this.user),
           kind: "text",
         };
       case "pins":
@@ -243,7 +251,7 @@ export class ProjectForm {
       case "tiles":
         return this.template()?.tiles.default ?? "";
       case "topModule":
-        return title ? suggestTopModule(title) : "";
+        return title ? this.suggestedTopModule() : "";
       case "dir":
         return title ? suggestDirName(title) : "";
       case "where":
@@ -257,6 +265,24 @@ export class ProjectForm {
       default:
         return "";
     }
+  }
+
+  /** The suggested top module name for the current title and username. */
+  suggestedTopModule(): string {
+    return suggestTopModule(this.answers.get("title") ?? "", this.user?.login);
+  }
+
+  /** The username the lookup found, if any. */
+  githubUser(): GithubUser | undefined {
+    return this.user;
+  }
+
+  /**
+   * The lookup's answer, whenever it comes. It changes the suggestion for a top module not yet
+   * answered; an answer already given is left as it is until the title changes.
+   */
+  setGithubUser(user: GithubUser | undefined): void {
+    this.user = user;
   }
 
   /** Why `value` is refused at a step; empty when it is accepted. */
@@ -359,7 +385,10 @@ export class ProjectForm {
 
   private accept(id: StepId, value: string): void {
     const changed = this.answers.get(id) !== value;
+    if (id === "topModule") this.topFollows = value === this.suggestedTopModule();
     this.answers.set(id, value);
+    if (id === "title" && changed && this.topFollows && this.answers.has("topModule"))
+      this.answers.set("topModule", this.suggestedTopModule());
     this.invalid.delete(id);
     this.typed.delete(id);
     this.fromUser.add(id);
@@ -404,7 +433,11 @@ export class ProjectForm {
    * the user returns to it.
    */
   back(typed?: string): boolean {
-    if (typed !== undefined && this.step().kind === "text") this.typed.set(this.current(), typed);
+    // Text left as the step started is not an edit: the step keeps following its suggestion.
+    if (typed !== undefined && this.step().kind === "text") {
+      if (typed.trim() === this.initial().trim()) this.typed.delete(this.current());
+      else this.typed.set(this.current(), typed);
+    }
     this.asks = [];
     this.error = undefined;
     if (this.index === 0) return false;

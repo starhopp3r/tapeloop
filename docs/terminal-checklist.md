@@ -43,6 +43,7 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 - [ ] `/new-project`'s form, `/dash`, `/pins`, a question from the agent and a guard confirmation (ask the agent to `git push`) each sit on a panel in a slightly raised background, with two blank columns at each side and one blank row above and below the content; nothing from the screen behind shows inside the panel.
 - [ ] At 50 columns the side padding is one column and no line wraps.
 - [ ] `/new-project` opens one panel that stays put from the template to the summary: typing, an empty title (its error appears under the field), shift+tab back a step and esc (asks once when something was typed) never close it or make it jump.
+- [ ] `/new-project` from a folder that is not a project: after Create, the form's panel shows the progress in place, then the screen is the new project's (banner, card with its name, rail, hints), with no flash of the old screen or of Pi's own header in between. `/quit` leaves the shell's screen with a line naming the `cd` for the project.
 - [ ] On the form's Pins step, i with the field empty and F1 at any time (fn+F1 on a Mac laptop keyboard with default settings) open the information view in the same panel; it scrolls with the arrow keys and says so; esc, i or F1 return with what was typed. `/pins` opens the same view with i.
 
 ## Results

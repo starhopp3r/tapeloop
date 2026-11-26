@@ -16,8 +16,9 @@ Starts Pi's terminal UI with the TapeLoop pack loaded. Any argument Pi accepts w
 Usage: tapeloop new [dir] [options]
 
 Creates a Tiny Tapeout project from a template. Prompts for anything missing when run in a
-terminal; otherwise --template, --title, --author, --description, --top-module and --pins are
-required.
+terminal, then opens the new project there (--no-open to stay); otherwise --template, --title,
+--author, --description, --top-module and --pins are required, and it creates the project,
+prints where and exits.
 
 Options:
   --template <id>       Template: ihp, sky, sky-analog, gf
@@ -41,6 +42,8 @@ Options:
                         terminal; refused without this flag otherwise)
   --inside-repo         Create the project inside an existing git repository (asked in a
                         terminal; refused without this flag otherwise)
+  --no-open             In a terminal, create the project without opening it (by default
+                        TapeLoop opens the new project once it is created)
   -h, --help            Show this help
 
 [dir] is where the project is created; it defaults to a name derived from the title. A leading

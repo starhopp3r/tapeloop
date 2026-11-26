@@ -14,7 +14,13 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **The suggested top module has the wrong GitHub username, or none.** The form suggests `tt_um_<username>_<title>` from the first of: the account gh is logged in to, `github.user` in git's configuration, the owner of the current repository's GitHub remote, and a GitHub noreply address in git's `user.email`; the field's hint names the one it used. Edit the name in the field, or pass `--top-module`. To have another username suggested, log gh in to that account, or, without gh, run `git config --global github.user <username>`. When nothing answers within a few seconds the form suggests `tt_um_<title>` and says that adding your username keeps the name unique.
 
-**The session is still in the old directory after `/new-project`.** It stays where it was started. The success message ends with the command to open the new project: `cd /full/path && tapeloop`.
+**After creating a project, TapeLoop opened it: where did my conversation go?** It is saved, in the directory it was held in. When the session had a conversation, TapeLoop asked first and showed the command to come back to it (`tapeloop --session <id>`, run in that directory); `/resume` lists it too. Choose "Stay here" to keep working where you were, or create with `--no-open`.
+
+**After quitting, the shell is still in the old directory.** A program cannot change the directory of the shell that started it, so when TapeLoop opened a project elsewhere, the closing note ends with "Your shell is still in …. To work in the project: cd …". Run that `cd`.
+
+**"The project is ready in …, and nothing in it changed, but TapeLoop could not open it here".** The project was created and is intact; something stopped TapeLoop from switching to it (another extension cancelled the switch, or the session file for it could not be written). Run the command shown under it, `cd /full/path && tapeloop`. If Pi itself fails while loading the project, TapeLoop exits and prints the same: the project is intact, then the command.
+
+**The session is still in the old directory after `/new-project`.** Only when you chose "Stay here", passed `--no-open`, or used RPC, print or JSON mode, which cannot switch the session under their caller. The success message ends with the command to open the new project: `cd /full/path && tapeloop`.
 
 **`tapeloop new` says "git is not installed".** Every project is a git repository. Install git from https://git-scm.com/downloads or your package manager. `tapeloop doctor` checks git anywhere, inside a project or not.
 

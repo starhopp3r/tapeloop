@@ -25,6 +25,7 @@ import {
   type WizardUI,
 } from "@tapeloop/shared";
 import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
+import { live } from "../ui/exit.ts";
 import { formNeed, projectFormComponent } from "../ui/project-form.ts";
 import { chooserFrame } from "../ui/template-chooser.ts";
 
@@ -73,10 +74,12 @@ async function formRequest(
   const form = new ProjectForm(templates, args, { cwd: ctx.cwd });
   return ctx.ui.custom<ProjectRequest | undefined>(
     (tui, theme, keybindings, done) =>
-      projectFormComponent(form, theme, keybindings, done, () => tui.requestRender(), {
-        rows: () => tui.terminal.rows ?? 30,
-        frame: chooserFrame(),
-      }),
+      live(
+        projectFormComponent(form, theme, keybindings, done, () => tui.requestRender(), {
+          rows: () => tui.terminal.rows ?? 30,
+          frame: chooserFrame(),
+        }),
+      ),
     {
       overlay: true,
       overlayOptions: {

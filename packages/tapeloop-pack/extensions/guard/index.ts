@@ -368,15 +368,19 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     ].join("\n");
     // One kind of action that may be allowed for the rest of the run: three choices.
     const scoped = ids.length === 1 && !visibility ? RUN_SCOPED_GATES[ids[0] as string] : undefined;
+    // The turn's abort signal closes the dialog when the run is aborted (Esc, or TapeLoop exiting
+    // on a signal), which then blocks the action; without it a pending dialog held the exit.
+    const opts = ctx.signal ? { signal: ctx.signal } : undefined;
     if (scoped !== undefined && (ctx.mode === "tui" || ctx.mode === "rpc")) {
-      const choice = await selectDialog(ctx, `${DIALOG_TITLE}\n\n${body}`, [
-        "Allow",
-        scoped,
-        "Block",
-      ]);
+      const choice = await selectDialog(
+        ctx,
+        `${DIALOG_TITLE}\n\n${body}`,
+        ["Allow", scoped, "Block"],
+        opts,
+      );
       if (choice === scoped) runAllowed.add(ids[0] as string);
       if (choice === "Allow" || choice === scoped) return undefined;
-    } else if (await confirmDialog(ctx, DIALOG_TITLE, body)) {
+    } else if (await confirmDialog(ctx, DIALOG_TITLE, body, opts)) {
       return undefined;
     }
     return {

@@ -14,6 +14,7 @@ import {
 } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { detectCaps, type UiCaps } from "./caps.ts";
+import { live } from "./exit.ts";
 import { type PanelTheme, panel, themeFill } from "./panel.ts";
 
 export const QUESTION_TOOL = "question";
@@ -339,13 +340,22 @@ export function registerQuestionTool(pi: ExtensionAPI, caps?: UiCaps): void {
     ],
     parameters: QuestionParams,
     executionMode: "sequential",
-    async execute(_id, params, _signal, _onUpdate, ctx) {
+    async execute(_id, params, signal, _onUpdate, ctx) {
       const questions = normalize(params as Params);
       let details: QuestionDetails;
       if (ctx.mode === "tui") {
         details = await ctx.ui.custom<QuestionDetails>(
-          (tui, theme, _kb, done) =>
-            questionComponent(questions, theme, tui, done, (t) => new Editor(tui, t), color),
+          (tui, theme, _kb, done) => {
+            // An aborted run (Esc, or TapeLoop exiting on a signal) cancels the question.
+            const onAbort = () => done({ questions, answers: [], cancelled: true });
+            signal?.addEventListener("abort", onAbort, { once: true });
+            const c = live(
+              questionComponent(questions, theme, tui, done, (t) => new Editor(tui, t), color),
+            );
+            return Object.assign(c, {
+              dispose: () => signal?.removeEventListener("abort", onAbort),
+            });
+          },
           { blocked: { kind: "question", message: questions[0]?.prompt ?? "Question" } },
         );
       } else if (ctx.hasUI) {

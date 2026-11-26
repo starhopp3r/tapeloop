@@ -10,6 +10,7 @@
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { Input, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { detectCaps, type UiCaps } from "./caps.ts";
+import { live } from "./exit.ts";
 import { finish, type Ink, ink, type ThemeLike } from "./ink.ts";
 import { layout, panel } from "./panel.ts";
 
@@ -243,7 +244,8 @@ function show<T>(
       };
       const onAbort = () => once(undefined);
       opts?.signal?.addEventListener("abort", onAbort, { once: true });
-      const c = factory(tui, theme, keys, once);
+      // Nothing once the TUI is exiting (exit.ts), so no dialog is left on screen.
+      const c = live(factory(tui, theme, keys, once));
       const handleInput = c.handleInput.bind(c);
       return Object.assign(c, {
         handleInput(data: string) {

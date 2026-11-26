@@ -198,6 +198,8 @@ async function preflight(
       ctx,
       `TapeLoop needs to set up tools for ${spec.name}`,
       `${report}\n\nIt will run these commands (downloads go to ~/.tapeloop/toolchain or Docker's image store):\n\n${fixLines(fixes, identity.root).join("\n")}`,
+      // Closed, and declined, when the run is aborted.
+      signal ? { signal } : undefined,
     );
     if (!ok)
       return `${spec.name} did not run: the user declined the setup commands.\n${fixLines(fixes, identity.root).join("\n")}`;

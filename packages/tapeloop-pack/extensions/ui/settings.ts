@@ -18,9 +18,18 @@ export interface UiSettings {
    * badly. The ASCII glyph set always uses "+".
    */
   corners: Corners;
+  /**
+   * What stays in the terminal after exit: "clear" (the default) or "keep" (the conversation,
+   * without the input box, footer, rail or any open panel). The launcher reads it too.
+   */
+  exit: "clear" | "keep";
 }
 
-export const DEFAULT_UI_SETTINGS: UiSettings = { dashboardKey: "f2", corners: "round" };
+export const DEFAULT_UI_SETTINGS: UiSettings = {
+  dashboardKey: "f2",
+  corners: "round",
+  exit: "clear",
+};
 
 /** A key in Pi's syntax: optional modifiers, then one key name. */
 const KEY =
@@ -50,5 +59,6 @@ export function readUiSettings(path: string = settingsPath()): UiSettings {
         ? ui.dashboardKey
         : DEFAULT_UI_SETTINGS.dashboardKey,
     corners: ui.corners === "square" ? "square" : DEFAULT_UI_SETTINGS.corners,
+    exit: ui.exit === "keep" ? "keep" : "clear",
   };
 }

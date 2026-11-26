@@ -226,7 +226,7 @@ describe("createProject, when the template moved upstream", { timeout: 30_000 },
     // Nothing pushed yet: the repository is empty.
     expect(git(gh.bare, "for-each-ref")).toBe("");
     expect(createdSummary(created, work).join("\n")).toMatch(
-      /adder \(empty\)\. The project's first commit is not pushed; push it with: cd adder && git push -u origin HEAD/,
+      /adder \(empty\)\. The project's first commit is not pushed; push it with: cd \S+\/adder && git push -u origin HEAD/,
     );
 
     await pushProject(created.dir);
@@ -287,7 +287,7 @@ describe("createProject, GitHub", { timeout: 30_000 }, () => {
     expect(git(gh.bare, "rev-list", "--count", "HEAD")).toBe("1");
     expect(entries(work)).toEqual(["adder"]);
     expect(createdSummary(created, work).join("\n")).toMatch(
-      /adder\. The project's first commit is not pushed; push it with: cd adder && git push -u origin HEAD/,
+      /adder\. The project's first commit is not pushed; push it with: cd \S+\/adder && git push -u origin HEAD/,
     );
 
     await pushProject(created.dir);

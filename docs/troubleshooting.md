@@ -4,6 +4,16 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 ## Installing and starting
 
+**`/new-project ~/…` created a directory named `~`.** Fixed: inside the TUI no shell expands `~`, and TapeLoop used to take the path as typed, so `/new-project ~/Desktop/test` made `~/Desktop/test` under the directory TapeLoop was started in. Now a leading `~` or `~/` always means your home directory, also on the command line in quotes (`tapeloop new "~/chip"`), and the "Create this project?" summary shows both, as in `~/Desktop/test → /Users/you/Desktop/test`. If an older version made such a folder, check what is in it before you remove it.
+
+**"…contains $HOME, which only a shell expands" or "…has a ~ after the start".** TapeLoop expands only a leading `~`; it refuses other shell syntax (`$HOME`, `${…}`, `$(…)`, backticks, a `~` later in the path, `~otheruser`) instead of creating a directory with that name. Type the path as the message suggests, for example `~/chip` or the full path.
+
+**"…would be created" or "…is inside the git repository …" without a terminal.** In the TUI TapeLoop asks before it creates missing parent directories or a project inside another git repository. Where it cannot ask (`tapeloop new` with every flag, print and JSON modes) it refuses: create the parents yourself (`mkdir -p …`) or pass `--parents`; choose a directory outside the repository or pass `--inside-repo`.
+
+**"…is your home directory", "…the root of the file system" or "…inside ~/.tapeloop".** A project needs a directory of its own. Give a new one, such as `~/chip`.
+
+**The session is still in the old directory after `/new-project`.** It stays where it was started. The success message ends with the command to open the new project: `cd /full/path && tapeloop`.
+
 **`tapeloop new` says "git is not installed".** Every project is a git repository. Install git from https://git-scm.com/downloads or your package manager. `tapeloop doctor` checks git anywhere, inside a project or not.
 
 **"Git could not commit (set user.name and user.email with git config)".** The project was created and its files are staged, but git has no identity on this machine. Run `git config --global user.name "…"` and `git config --global user.email "…"`, then commit. If you will push to a public repository, consider GitHub's noreply address for the email.

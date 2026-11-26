@@ -119,6 +119,7 @@ export {
   setList,
   setProjectFields,
 } from "./project/info-yaml.js";
+export * from "./project/location.js";
 export {
   ensureIgnoredDir,
   ensureTapeloopDir,

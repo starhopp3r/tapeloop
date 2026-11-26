@@ -195,6 +195,7 @@ node_modules/@tapeloop/shared/dist/project/design.js
 node_modules/@tapeloop/shared/dist/project/detect.js
 node_modules/@tapeloop/shared/dist/project/fingerprint.js
 node_modules/@tapeloop/shared/dist/project/form.js
+node_modules/@tapeloop/shared/dist/project/github-user.js
 node_modules/@tapeloop/shared/dist/project/glob.js
 node_modules/@tapeloop/shared/dist/project/info-yaml.js
 node_modules/@tapeloop/shared/dist/project/info.js

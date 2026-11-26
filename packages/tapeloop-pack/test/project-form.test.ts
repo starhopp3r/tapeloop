@@ -390,3 +390,118 @@ describe("the form's spacing", () => {
     }
   });
 });
+
+describe("the top module step's suggestion", () => {
+  const user = { login: "Star-Hopp3r", source: "gh" as const };
+
+  /** The form with a lookup the test answers, walked to the top module step. */
+  function withLookup(width = 80) {
+    let answer: (u: { login: string; source: "gh" } | undefined) => void = () => {};
+    const lookup = new Promise<{ login: string; source: "gh" } | undefined>((r) => {
+      answer = r;
+    });
+    const form = new ProjectForm(templates, parseNewArgs([]).args, {
+      cwd,
+      home: join(tmp.path, "home"),
+    });
+    let renders = 0;
+    const c = projectFormComponent(
+      form,
+      loadTheme("tapeloop-dark"),
+      keys,
+      () => {},
+      () => renders++,
+      {
+        rows: () => 40,
+        caps: { color: "truecolor", glyphs: "unicode" },
+        frame: ROUND,
+        githubUser: lookup,
+      },
+    );
+    const type = (text: string) => {
+      for (const ch of text) c.handleInput(ch);
+    };
+    const text = () => c.render(width).map((l) => stripTerminalSequences(l));
+    const toTop = () => {
+      c.handleInput("\r");
+      for (const v of ["Smol GPU", "Octo Cat", "A GPU"]) {
+        type(v);
+        c.handleInput("\r");
+      }
+      c.handleInput("\r");
+      expect(form.current()).toBe("topModule");
+    };
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+    return { c, form, type, text, toTop, answer, settle, renders: () => renders };
+  }
+
+  it("opens without waiting for the lookup, then fills the username in when it answers", async () => {
+    const f = withLookup();
+    f.toTop();
+    expect(f.text().join("\n")).toContain("> tt_um_smol_gpu");
+    expect(f.text().join("\n")).toContain("adding your GitHub username keeps the name unique");
+    const before = f.renders();
+    f.answer(user);
+    await f.settle();
+    expect(f.renders()).toBeGreaterThan(before);
+    const t = f.text().join("\n");
+    expect(t).toContain("> tt_um_star_hopp3r_smol_gpu");
+    expect(t).toContain("Built from your GitHub username (gh login) and the project title.");
+    f.c.handleInput("\r");
+    expect(f.form.request()).toBeUndefined();
+    expect(f.form.shown().find((a) => a.label === "Top module")?.value).toBe(
+      "tt_um_star_hopp3r_smol_gpu",
+    );
+  });
+
+  it("never overwrites what the user typed when the username comes", async () => {
+    const f = withLookup();
+    f.toTop();
+    f.type("_x");
+    f.answer(user);
+    await f.settle();
+    expect(f.text().join("\n")).toContain("> tt_um_smol_gpu_x");
+  });
+
+  it("goes on without a username when the lookup finds none", async () => {
+    const f = withLookup();
+    f.answer(undefined);
+    await f.settle();
+    f.toTop();
+    expect(f.text().join("\n")).toContain("> tt_um_smol_gpu");
+  });
+
+  it("matches the snapshot with a username found and with none, at 100 and 60 columns", async () => {
+    const out: string[] = [];
+    for (const found of [true, false]) {
+      for (const width of [100, 60]) {
+        const f = withLookup(width);
+        f.answer(found ? user : undefined);
+        await f.settle();
+        f.toTop();
+        out.push(
+          `=== ${found ? "username found" : "no username"}, ${width} columns`,
+          ...f.text().map((l) => `|${l}|`),
+        );
+      }
+    }
+    await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
+      join(import.meta.dirname, "__snapshots__/form/top-module.txt"),
+    );
+  });
+});
+
+describe("editing a step's starting text", () => {
+  it("puts the cursor at its end, so typing appends to a suggestion", () => {
+    const f = open();
+    f.c.handleInput("\r");
+    for (const v of ["Smol GPU", "Octo Cat", "A GPU"]) {
+      f.type(v);
+      f.c.handleInput("\r");
+    }
+    f.c.handleInput("\r");
+    f.type("_v2");
+    f.c.handleInput("\r");
+    expect(f.form.shown().find((a) => a.label === "Top module")?.value).toBe("tt_um_smol_gpu_v2");
+  });
+});

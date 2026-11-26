@@ -6,6 +6,8 @@ import {
   commitAuthors,
   createdSummary,
   createProject,
+  type GithubUser,
+  githubUserWithin,
   loadTemplates,
   missingFlags,
   type NewArgs,
@@ -19,9 +21,11 @@ import {
   type Runner,
   requestFromArgs,
   runWizard,
+  sessionGithubUser,
   shuttleBadge,
   splitArgs,
   type Template,
+  topModuleSuggestion,
   type WizardUI,
 } from "@tapeloop/shared";
 import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
@@ -60,7 +64,12 @@ function writeStderr(lines: string[]): Promise<void> {
 export interface NewProjectDeps {
   templates?: Template[];
   run?: Runner;
+  /** The GitHub username lookup for the suggested top module (github-user.ts); tests replace it. */
+  githubUser?: (cwd: string) => Promise<GithubUser | undefined>;
 }
+
+/** How long print and JSON modes wait for the GitHub username before going without. */
+export const USER_WAIT_MS = 3000;
 
 /**
  * The TUI's form: one overlay panel for every step, open until the user creates or cancels
@@ -70,6 +79,7 @@ async function formRequest(
   ctx: ExtensionCommandContext,
   templates: Template[],
   args: NewArgs,
+  user: Promise<GithubUser | undefined>,
 ): Promise<ProjectRequest | undefined> {
   const form = new ProjectForm(templates, args, { cwd: ctx.cwd });
   return ctx.ui.custom<ProjectRequest | undefined>(
@@ -78,6 +88,7 @@ async function formRequest(
         projectFormComponent(form, theme, keybindings, done, () => tui.requestRender(), {
           rows: () => tui.terminal.rows ?? 30,
           frame: chooserFrame(),
+          githubUser: user,
         }),
       ),
     {
@@ -128,16 +139,28 @@ export async function handleNewProject(
     return finish();
   }
 
+  // The GitHub username for the suggested top module, looked up once per session; nothing
+  // waits for it except an error that names the missing top module.
+  const lookup = () => (deps.githubUser ?? sessionGithubUser)(ctx.cwd).catch(() => undefined);
   let request: Awaited<ReturnType<typeof runWizard>>;
   if (ctx.mode === "tui") {
-    request = await formRequest(ctx, templates, args);
+    const user = args.topModule === undefined ? lookup() : Promise.resolve(undefined);
+    request = await formRequest(ctx, templates, args, user);
   } else if (ctx.hasUI) {
-    request = await runWizard(wizardUI(ctx), templates, args, ctx.cwd);
+    let found: GithubUser | undefined;
+    if (args.topModule === undefined) void lookup().then((u) => (found = u));
+    request = await runWizard(wizardUI(ctx), templates, args, ctx.cwd, undefined, {
+      githubUser: () => found,
+    });
   } else {
     const missing = missingFlags(args);
     if (missing.length > 0) {
+      const user =
+        args.topModule === undefined && args.title !== undefined
+          ? await githubUserWithin(lookup(), USER_WAIT_MS)
+          : undefined;
       report(
-        `/new-project cannot ask questions in ${ctx.mode} mode. Missing ${missing.join(", ")}.`,
+        `/new-project cannot ask questions in ${ctx.mode} mode. Missing ${missing.join(", ")}.${topModuleSuggestion(args, user?.login)}`,
         "error",
       );
       return finish();

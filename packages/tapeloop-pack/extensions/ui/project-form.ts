@@ -19,7 +19,7 @@
 //   enter next · shift+tab back · esc cancel
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { Input, Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import type { ProjectForm, ProjectRequest } from "@tapeloop/shared";
+import type { GithubUser, ProjectForm, ProjectRequest } from "@tapeloop/shared";
 import { card, type Frame } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
 import { finish, ink, type ThemeLike } from "./ink.ts";
@@ -61,6 +61,11 @@ export interface FormOptions {
   rows: () => number;
   caps?: UiCaps;
   frame?: Frame;
+  /**
+   * The GitHub username lookup. The form opens without waiting for it; when it answers, the top
+   * module suggestion includes the username, unless the user has already edited the field.
+   */
+  githubUser?: Promise<GithubUser | undefined>;
 }
 
 /** The component ctx.ui.custom shows as the overlay. */
@@ -74,17 +79,28 @@ export function projectFormComponent(
 ) {
   const caps = options.caps ?? detectCaps();
   const k = ink(theme, caps);
-  const input = new Input();
+  let input = new Input();
   let choice = 0;
   let discard = false;
   let focused = false;
   let cache: { key: string; lines: string[] } | undefined;
 
+  /**
+   * Puts `value` in a fresh input with the cursor at its end, so editing a suggestion appends to
+   * it. Input.setValue keeps the previous cursor column; a paste is its public way to place text
+   * and move the cursor after it.
+   */
+  const setText = (value: string) => {
+    input = new Input();
+    input.focused = focused;
+    if (value !== "") input.handleInput(`\x1b[200~${value}\x1b[201~`);
+  };
+
   /** Loads the current step's starting value into the input or the choice list. */
   const load = () => {
     const step = form.step();
     form.entered();
-    if (step.kind === "text") input.setValue(form.draft());
+    if (step.kind === "text") setText(form.draft());
     else
       choice = Math.max(
         0,
@@ -98,6 +114,22 @@ export function projectFormComponent(
     requestRender();
   };
 
+  let closed = false;
+  const close: FormDone = (request) => {
+    closed = true;
+    done(request);
+  };
+  void options.githubUser
+    ?.then((user) => {
+      if (closed || !user) return;
+      // On the top module step, text still showing the old suggestion is not an edit: replace it.
+      const showing = form.current() === "topModule" ? form.draft() : undefined;
+      form.setGithubUser(user);
+      if (showing !== undefined && input.getValue() === showing) setText(form.draft());
+      changed();
+    })
+    .catch(() => {});
+
   /** Something would be lost: an answer given in this form, or text typed into this step. */
   const wouldLose = () =>
     form.hasUserValues() ||
@@ -107,13 +139,13 @@ export function projectFormComponent(
     if (wouldLose()) {
       discard = true;
       changed();
-    } else done(undefined);
+    } else close(undefined);
   };
 
   const after = (r: ReturnType<ProjectForm["submit"]>) => {
     if (r === "create") {
       const request = form.request();
-      if (request) done(request);
+      if (request) close(request);
       return;
     }
     if (r === "cancel") {
@@ -264,7 +296,7 @@ export function projectFormComponent(
     },
     handleInput(data: string): void {
       if (discard) {
-        if (keys.matches(data, "tui.select.confirm")) done(undefined);
+        if (keys.matches(data, "tui.select.confirm")) close(undefined);
         else if (keys.matches(data, "tui.select.cancel")) {
           discard = false;
           changed();

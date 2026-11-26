@@ -1,6 +1,6 @@
 # 0002. Create projects from pinned templates in a scratch directory
 
-- Status: Accepted, amended 2026-11-24 (see Amendments)
+- Status: Accepted, amended 2026-11-24, 2026-11-25 and 2026-11-26 (see Amendments)
 - Date: 2026-11-24
 
 ## Context
@@ -87,3 +87,18 @@ Decided by the project owner after the end-to-end test (`docs/e2e-report.md`, F1
 - **Author email in push confirmations.** When the repository is public, `/new-project`'s "Push the first commit?" and `/ship`'s "Push to …?" add one line naming the distinct author emails of the commits about to be pushed (`commitAuthors`, `PushPlan.authors`). Private repositories get no line.
 - The GitHub listing "generated from" a template is lost in empty mode; no source requires it (Amendments, 2026-11-24).
 - Tests: `packages/shared/test/create.test.ts` (default empty, template mode's warnings), `args.test.ts` (`--github-template`), `packages/tapeloop-pack/test/new-project.test.ts` (summary, author line), `ci.test.ts` (the plan's authors, `/ship`'s line).
+
+### 2026-11-26: where the project goes, from what the user typed
+
+A defect fix, made at the owner's request. Typing `/new-project ~/Desktop/test` in the TUI created a directory literally named `~`, with `Desktop/test` under it, in the directory TapeLoop was started from: a shell expands `~` before a program sees it, and inside the TUI nothing did. `createProject` also ran `mkdir -p` on the parent without asking, so the stray `~` and `Desktop` appeared silently. The same happened with `tapeloop new "~/chip"`, where quoting kept the shell from expanding it.
+
+Decision:
+
+- **One resolver.** `packages/shared/src/project/location.ts` turns every user-given location into a path: `resolveLocation` (what the text means) and `checkLocation` (whether a project can go there). The places a user gives one are `tapeloop new [dir]` with every flag (`requestFromArgs`), `tapeloop new` in a terminal and `/new-project [dir]` (both run the wizard, whose "Project directory" question checks each answer), and `/new-project` in print and JSON modes (`requestFromArgs`). No other TapeLoop command or dialog takes a path: `/pins`' labels, `/ci-setup`'s typed repository name and the question tool's answers are text, and the chip tools' file arguments come from the model and are taken inside the project.
+- **Resolving.** A leading `~` or `~/` is the home directory, quoted or not; a relative path is taken from the directory TapeLoop was started in; the result is one normalised absolute path (no `..`, no doubled or trailing slashes). Nothing else is expanded. `$NAME`, `${…}`, `$(…)`, a lone `$`, backticks, `~user` and a `~` anywhere but the start are refused with what to type instead (for `$HOME/x`, the path with the home directory written out), so no directory is ever created with such a name.
+- **Refused before anything is created:** a target that exists and is not an empty directory (or is a file, or is under one); the home directory, the file system root, or anything inside `~/.tapeloop` (symbolic links followed); a parent TapeLoop cannot write to; a control character anywhere, or a directory name it would create that starts or ends with a space.
+- **Asked first:** a target inside an existing git repository, naming its top directory, and parent directories that do not exist yet, listing them. Declining asks for another directory. The answers travel with the request (`ProjectRequest.allow`), and `createProject` refuses either case without them, so nothing is created unasked; it makes the agreed parents only after confirmation and removes them again, when still empty, if creation fails.
+- **Without a terminal** the same rules apply, and what would be asked is refused with the reason and how to proceed: create the parents first or pass `--parents`; choose a directory outside the repository or pass `--inside-repo`. The two flags are new; in the TUI they answer the question up front.
+- **Shown.** The "Create this project?" summary gives the absolute path, and both forms when they differ (`Directory: ~/Desktop/test → /Users/name/Desktop/test`), with the directories it would also create and the enclosing repository. The success message gives the absolute path again and the exact command to work there (`cd <path> && tapeloop`, quoted for the shell when needed); inside a session that continues, it says the session stays in the directory it was started in.
+- **Tests:** `packages/shared/test/location.test.ts` (each rule, refusal and ask, `$HOME`, `~` in the middle, `..`, the refusals without a terminal) and `packages/cli/test/unit/new-location.test.ts`, which drives `tapeloop new`, `/new-project` in the TUI and in print mode, and the wizard's question with the original `~/Desktop/test`, a quoted `~/chip`, relative paths and each refusal and ask, then checks that no route created a directory whose name holds `~`, `$` or a backtick.
+

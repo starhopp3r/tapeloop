@@ -37,9 +37,17 @@ Options:
                         template's checks on the bare template, which fail gds and docs, and
                         carries your account's primary email unless GitHub's email privacy
                         setting is on.
+  --parents             Create directories above [dir] that do not exist yet (asked in a
+                        terminal; refused without this flag otherwise)
+  --inside-repo         Create the project inside an existing git repository (asked in a
+                        terminal; refused without this flag otherwise)
   -h, --help            Show this help
 
-[dir] defaults to a name derived from the title.
+[dir] is where the project is created; it defaults to a name derived from the title. A leading
+~ or ~/ means your home directory, even when quoted; a relative path is taken from the current
+directory. Other shell syntax ($HOME, ${...}, backticks, a ~ later in the path) is refused, never
+used as a directory name. The project is created only in a new or empty directory, never in your
+home directory itself, the file system root or ~/.tapeloop.
 
 Templates (tile sizes from each template's info.yaml; shuttle status as recorded):
   ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; shuttle ttihp27a not open yet (March 2027) (checked 2026-11-25)

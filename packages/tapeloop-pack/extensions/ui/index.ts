@@ -26,6 +26,7 @@ import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
 import { type DashState, dashboardNeed, dashboardPanel } from "./dashboard.ts";
+import { eraseDocument, isExiting, live, watchExit } from "./exit.ts";
 import { FLOW_CHANGED, FlowStore, type FlowView } from "./flow.ts";
 import { type PiFooterInfo, renderFooter } from "./footer.ts";
 import { ink } from "./ink.ts";
@@ -135,8 +136,12 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
 
   const view = () => store.view;
 
+  /** The TUI the components were last given, for the exit (exit.ts). */
+  let currentTui: TUI | undefined;
+
   /** The header. In regular mode it freezes once work starts, since it may have scrolled away. */
   const header = (tui: TUI, theme: Theme) => {
+    currentTui = tui;
     let cache: { key: string; lines: string[] } | undefined;
     let frozen: { view: FlowView | undefined } | undefined;
     const offFlow = pi.events.on(FLOW_CHANGED, () => {
@@ -179,12 +184,14 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
 
   /** The compact header (once work starts) and the flow rail, above the editor. */
   const widget = (tui: TUI, theme: Theme) => {
+    currentTui = tui;
     let cache: { key: string; lines: string[] } | undefined;
     const offFlow = pi.events.on(FLOW_CHANGED, () => {
       cache = undefined;
       tui.requestRender();
     });
-    return {
+    // Live: nothing once the TUI is exiting (exit.ts).
+    return live({
       render(width: number): string[] {
         const key = `${width}|${workStarted}`;
         if (cache?.key !== key) {
@@ -201,9 +208,14 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       dispose() {
         offFlow();
       },
-    };
+    });
   };
 
+  let unwatchExit: (() => void) | undefined;
+  // After Pi stopped the TUI on a quit, before it prints how to resume (exit.ts).
+  pi.on("session_shutdown", async () => {
+    if (isExiting() && settings.exit === "clear") eraseDocument(currentTui);
+  });
   pi.on("session_start", async (_event, ctx) => {
     workStarted = false;
     store.load(ctx.cwd);
@@ -212,6 +224,9 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     pendingNoModels = noModel;
     ctx.ui.setHeader(header);
     ctx.ui.setWidget(FLOW_WIDGET, widget);
+    // At exit, nothing live stays on screen (exit.ts).
+    unwatchExit?.();
+    unwatchExit = watchExit({ mode: settings.exit, tui: () => currentTui });
     ctx.ui.setFooter((tui, theme, footerData) => {
       let running = emptyTotals();
       const offFlow = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
@@ -245,7 +260,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           statuses: [...footerData.getExtensionStatuses().values()].filter(Boolean),
         };
       };
-      return {
+      return live({
         render(width: number): string[] {
           return renderFooter(view(), width, ink(theme, caps), info());
         },
@@ -255,7 +270,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           offBranch();
           offSub();
         },
-      };
+      });
     });
   });
 
@@ -338,7 +353,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
         const off = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
         let last: { bodyLength: number } = { bodyLength: 0 };
         const rows = () => Math.max(8, Math.floor((tui.terminal.rows ?? 30) * 0.9));
-        return {
+        return live({
           render(width: number): string[] {
             const frame = dashboardPanel(view(), width, rows(), state, ink(theme, caps));
             last = frame;
@@ -369,7 +384,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
           },
           invalidate() {},
           dispose: off,
-        };
+        });
       },
       {
         overlay: true,
@@ -418,7 +433,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       const said = await ctx.ui.custom<string | undefined>(
         (tui, theme, _keys, done) => {
           const cursor: PinCursor = { group: 0, index: 0 };
-          return {
+          return live({
             render(width: number): string[] {
               const rows = tui.terminal.rows ?? 30;
               return pinsPanel(
@@ -444,7 +459,7 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
               tui.requestRender();
             },
             invalidate() {},
-          };
+          });
         },
         {
           overlay: true,

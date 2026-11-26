@@ -15,8 +15,9 @@ export const COMMAND_ACTIONS: Record<string, string> = {
     "commit --amend, rebase, reset to another commit or --hard, filter-branch, branch -D, tag -d, writes inside .git/",
   "git-clean": "git clean -f",
   "gh-write": "gh commands that change GitHub or gh's setup, including gh api with a write method",
-  "delete-outside": "deleting or moving files outside the project and ~/.tapeloop/tools",
-  "write-outside": "writing files outside the project, ~/.tapeloop/tools and temporary directories",
+  "delete-outside": "deleting or moving files outside the project and ~/.tapeloop/toolchain",
+  "write-outside":
+    "writing files outside the project, ~/.tapeloop/toolchain and temporary directories",
   sudo: "sudo and doas",
   "package-install":
     "installing or removing software outside the project (brew, apt, pip outside a venv, npm -g)",

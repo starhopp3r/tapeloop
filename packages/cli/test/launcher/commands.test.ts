@@ -1,4 +1,5 @@
-import { readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeSandbox, runLauncher, type Sandbox } from "../helpers.ts";
 
@@ -15,6 +16,61 @@ describe("TapeLoop's own subcommands", () => {
     expect(r.stdout).toMatch(/^ok {3}Node: /m);
     expect(r.stdout).toMatch(/^ok {3}Pi: (\S+) installed, \1 pinned$/m);
     expect(r.stdout).toContain(`TapeLoop directory: ${sb.home}/.tapeloop`);
+  });
+
+  it("moves the old ~/.tapeloop/tools to ~/.tapeloop/toolchain before anything else, and says so", async () => {
+    const own = makeSandbox();
+    try {
+      const old = join(own.home, ".tapeloop", "tools");
+      mkdirSync(join(old, "venvs", "tt-support-tools"), { recursive: true });
+      mkdirSync(join(old, "pdk", "librelane-3.0.14"), { recursive: true });
+      // No other TapeLoop session is running (the developer's own would postpone the move).
+      const r = await runLauncher(own, ["doctor"], { TAPELOOP_TEST_PS: "" });
+      expect(r.stderr).toContain(
+        "TapeLoop moved its tool directory from ~/.tapeloop/tools to ~/.tapeloop/toolchain.",
+      );
+      expect(existsSync(old)).toBe(false);
+      expect(existsSync(join(own.home, ".tapeloop", "toolchain", "pdk", "librelane-3.0.14"))).toBe(
+        true,
+      );
+      expect(r.stdout).toContain(`Tool directory: ${own.home}/.tapeloop/toolchain`);
+      // Once moved, nothing more is said.
+      expect((await runLauncher(own, ["doctor"], { TAPELOOP_TEST_PS: "" })).stderr).not.toContain(
+        "tool directory",
+      );
+    } finally {
+      own.cleanup();
+    }
+  });
+
+  it("waits while another TapeLoop session is open", async () => {
+    const own = makeSandbox();
+    try {
+      mkdirSync(join(own.home, ".tapeloop", "tools", "venvs"), { recursive: true });
+      const r = await runLauncher(own, ["doctor"], { TAPELOOP_TEST_PS: "tapeloop \n/bin/zsh" });
+      expect(r.stderr).toContain("another TapeLoop session is running");
+      expect(existsSync(join(own.home, ".tapeloop", "tools", "venvs"))).toBe(true);
+    } finally {
+      own.cleanup();
+    }
+  });
+
+  it("leaves an old ~/.tapeloop/tools holding anything else where it is, and doctor says how to move it", async () => {
+    const own = makeSandbox();
+    try {
+      const old = join(own.home, ".tapeloop", "tools");
+      mkdirSync(join(old, "venvs"), { recursive: true });
+      writeFileSync(join(old, "my-tool.ts"), "export default {}\n");
+      const r = await runLauncher(own, ["doctor"], { TAPELOOP_TEST_PS: "" });
+      expect(r.stderr).toContain("TapeLoop left its tool directory at ~/.tapeloop/tools:");
+      expect(r.stderr).toContain("my-tool.ts");
+      expect(existsSync(join(old, "my-tool.ts"))).toBe(true);
+      expect(existsSync(join(own.home, ".tapeloop", "toolchain"))).toBe(false);
+      expect(r.stdout).toMatch(/Tool directory: .*is still there.*my-tool\.ts/);
+      expect(r.stdout).toContain(`mv ${old} ${own.home}/.tapeloop/toolchain`);
+    } finally {
+      own.cleanup();
+    }
   });
 
   it("new --help lists the registry's templates", async () => {

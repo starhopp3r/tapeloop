@@ -33,7 +33,7 @@ const template = (id: string) => templates.find((t) => t.id === id) as (typeof t
 
 const HOME = join(tmp.path, "home");
 const PROJECT = join(HOME, "work", "adder");
-const TOOLS = join(HOME, ".tapeloop", "tools");
+const TOOLS = join(HOME, ".tapeloop", "toolchain");
 const SCRATCH = join(tmp.path, "scratch");
 for (const d of [PROJECT, TOOLS, SCRATCH, join(PROJECT, "src"), join(PROJECT, ".tapeloop")]) {
   mkdirSync(d, { recursive: true });

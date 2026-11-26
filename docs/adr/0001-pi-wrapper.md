@@ -169,3 +169,10 @@ The project owner chose Candidate A on 2026-11-23, after reviewing this spike.
 Factual corrections only. The decision above is unchanged.
 
 - 2026-11-23: Licence obligations, option A, says "npm installs Pi with its own `LICENSE`". That is wrong for 1.6.0. The installed `@earendil-works/pi-coding-agent@1.6.0` package has no `LICENSE` file. It declares the licence only as `"license": "MIT"` in its `package.json`. TapeLoop's `NOTICE` carries Pi's copyright line, "Copyright (c) 2025 Mario Zechner".
+
+## Amendments
+
+### 2026-11-26: ~/.tapeloop is also a project config directory
+
+A consequence of fact 3 the spike missed: Pi's project config directory is `<cwd>/.tapeloop`, so when TapeLoop starts in the home directory it is ~/.tapeloop, the directory that holds Pi's agent directory and TapeLoop's own files. Pi's startup migrations read it, and TapeLoop's tool directory, then `~/.tapeloop/tools`, was taken for legacy custom tools: Pi printed a warning with links to its own repository and waited for a key. The tool directory is now `~/.tapeloop/toolchain`, and nothing TapeLoop keeps in `~/.tapeloop` may use a name Pi reads in a project config directory; the pi-upgrade-gate suite checks those names against Pi's source on every bump (ADR 0004, Amendments, 2026-11-26).
+

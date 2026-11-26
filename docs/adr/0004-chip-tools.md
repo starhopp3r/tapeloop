@@ -46,7 +46,7 @@ Facts this rests on, all checked on 2026-11-24 on macOS (arm64) with Docker in C
 ### The managed environment
 
 ```
-~/.tapeloop/tools/
+~/.tapeloop/toolchain/         (~/.tapeloop/tools until 2026-11-26; see Amendments)
   venvs/librelane-<version>/   tt-support-tools' requirements and LibreLane at the pin
   venvs/tt-support-tools/      the same without LibreLane (templates that pin none)
   venvs/cocotb-<hash>/         one per distinct test/requirements.txt
@@ -241,3 +241,26 @@ Decided and built:
 - **Measured** (arm64, Colima): a clean build of the image took 227 s; the image is 825 MB against 692 MB before (`docker images`). The image's tag is the recipe's hash, so existing users are offered the build once, with its command, and their cocotb environment for the new image after it.
 - **Confirmed live**: the ihp counter's gate-level test passed 4 of 4 locally after the rebuild, through TapeLoop's own setup dialogs (`e2e-f5-ihp-gl13`).
 - A local Icarus Verilog, when installed, is still used for both, whatever its version; doctor says which runs.
+
+### 2026-11-26: the tool directory is ~/.tapeloop/toolchain
+
+A defect fix, made at the owner's request. Started from the home directory, `tapeloop` printed "Warning: Project tools/ directory contains custom tools. Custom tools have been merged into extensions.", links to Pi's migration guide and documentation, and "Press any key to continue..." before its screen, and waited for a key.
+
+Facts, from Pi 1.6.0 (`dist/migrations.js`, `dist/config.js`, `dist/core/trust-manager.js` and the resource loaders), reproduced with the launcher in a sandbox home:
+
+1. On every start Pi runs `runMigrations(cwd)`. `migrateExtensionSystem` looks at the agent directory (`~/.tapeloop/agent` under TapeLoop) and the project config directory, `join(cwd, CONFIG_DIR_NAME)`, which is `<cwd>/.tapeloop` under TapeLoop's branding (ADR 0001, fact 3). In each it renames `commands/` to `prompts/`, and warns about `hooks/` and about a `tools/` holding anything but `fd`, `rg` and hidden files. `showDeprecationWarnings` prints the warnings with the two links and waits for a key. No option turns the check off.
+2. Started in the home directory, the project config directory is ~/.tapeloop itself, so TapeLoop's managed `tools/` (venvs, pdk, sim, analog) was read as old custom tools.
+3. Pi also reads `<cwd>/.tapeloop/` for `settings.json`, `mcp.json`, `extensions`, `skills`, `prompts`, `themes`, `SYSTEM.md`, `APPEND_SYSTEM.md` (the first eight also make it ask whether to trust the folder) and `npm` and `git` for project-local packages. Its agent directory holds `auth.json`, `settings.json`, `models.json`, `mcp.json`, `keybindings.json`, `trust.json`, `sessions`, `bin`, `tools`, `tmp` and the resource directories; TapeLoop puts nothing there itself.
+4. In the old directory, only text files name its absolute path: the Python environments' `bin/` scripts (shebangs and `activate*`) and, for environments made with `python -m venv`, `pyvenv.cfg`. Compiled `.pyc` files name it only for tracebacks. The PDK roots' links into `ciel/` are relative. TapeLoop's images are tagged by a hash of their Dockerfile, not by the build directory, and containers mount the home directory at the same path.
+
+Decision:
+
+- **The managed directory is `~/.tapeloop/toolchain`** (`TOOL_DIR_NAME` in `toolenv.ts`). Nothing TapeLoop keeps in `~/.tapeloop` (`agent`, `pi-identity`, `tapeloop.json`, `toolchain`, the tests' `tmp`) or in a project's `.tapeloop` is a name of fact 3 or fact 1 (`PI_PROJECT_CONFIG_NAMES` in `move-tools.ts`).
+- **Existing installs are moved, never copied.** Before Pi starts, for `tapeloop`, `tapeloop new` and `tapeloop doctor`, the launcher renames `~/.tapeloop/tools` to `~/.tapeloop/toolchain` (`moveLegacyToolDir`), one rename inside ~/.tapeloop, so the directory moves whole or not at all. It does so only when the old directory holds nothing but `venvs`, `pdk`, `sim` and `analog` (and hidden files), the new one does not exist, and no running process's command line names the old path (`ps`); a symbolic link is moved as a link. Otherwise, or if the rename fails, both stay as they are and TapeLoop says why on stderr; `tapeloop doctor`'s "Tool directory" check fails with the reason and the `mv` command.
+- **Moved environments are repaired by doctor.** The `venv-paths` check finds environments whose scripts name another directory than their own and offers one command per environment, shown first: `perl -pi` replacing the recorded path with the real one in exactly the files that name it, both paths passed as arguments. Every tool that runs in a managed environment waits for it (`TOOL_CHECKS`). If an environment still fails, removing it lets doctor rebuild it.
+- **Projects** keep working: a `.tapeloop/pdk` link pointing into the old directory no longer matches and is recreated on the next analog run or doctor (`linkPdk`). Docker images are reused as they are.
+- **The guard** allows writes in `~/.tapeloop/toolchain` instead (ADR 0007, Amendments).
+- **Tests.** The pi-upgrade-gate suite reads Pi's source for the names of facts 1 and 3 and fails when TapeLoop's list misses one or TapeLoop uses one; it starts the TUI from the home directory, an empty directory and a project, each with everything TapeLoop keeps, and from a home directory with the old `tools/`, and checks that no migration warning, "Press any key", trust prompt or mention of Pi or its repository appears; a control shows Pi's warning still appears for a real custom-tools folder.
+
+Starting in the home directory remains supported (for example to run `/new-project ~/chip`). What it means: Pi treats ~/.tapeloop as the project config directory, so a project-scope setting (`/settings` with project scope, `tapeloop install -l`) is written to `~/.tapeloop/settings.json` or `~/.tapeloop/npm/`, beside TapeLoop's files but under names TapeLoop does not use. TapeLoop writes no project files there: the home directory is never a project (`tapeloop new` refuses a non-empty directory, and the guard treats home as too broad to stand in for one).
+

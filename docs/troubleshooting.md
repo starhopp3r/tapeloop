@@ -12,6 +12,8 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **`tapeloop update` refuses.** By design: TapeLoop pins its Pi version and ships Pi updates in its own releases, and Pi's self-update would replace TapeLoop with Pi. Update TapeLoop with the package manager you installed it with (`npm install -g tapeloop`). `tapeloop update --extensions`, `update <source>` and `update --models` still reach Pi.
 
+**Started from your home directory, a "tools/ directory contains custom tools" warning and "Press any key to continue".** Fixed: TapeLoop's tool directory used to be `~/.tapeloop/tools`, and started in the home directory the program TapeLoop is built on reads `<here>/.tapeloop/tools` as a folder of old custom tools. It is now `~/.tapeloop/toolchain`. On the first start after updating, TapeLoop moves the old directory there in one step (nothing is copied or downloaded again) and says so. It leaves the directory where it is, and says why, when it holds files TapeLoop did not put there, when `~/.tapeloop/toolchain` already exists, or while a running process (a harden in another terminal) uses it; `tapeloop doctor` then gives the `mv` command. After the move, run `tapeloop doctor` in a project: Python environments record the path they were made in, so their scripts (`pip`, `cocotb-config`, `ciel`) fail until doctor's fix rewrites that path, which it shows first. Projects' `.tapeloop/pdk` links are recreated on the next analog run or doctor. Docker images are unaffected.
+
 **Strange colours or box characters in your terminal.** `NO_COLOR=1` turns TapeLoop's colours off and `TAPELOOP_ASCII=1` draws everything in ASCII. The UI has been checked in a terminal emulator at 60 columns but not yet confirmed in Terminal.app, iTerm2 or Ghostty ([terminal-checklist.md](terminal-checklist.md)); please report what you see.
 
 ## Docker
@@ -26,7 +28,7 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **Docker stopped, or you pressed Esc, in the middle of a harden.** The run is recorded as void, not as a design failure: the stage keeps its previous result, readiness does not change, and `tt_status` says "last local run cancelled, not evidence" or "stopped because the container runtime went away, not evidence". Start Docker and run it again. (Before the D4 fix such a run failed the stage and showed a false local/CI disagreement.)
 
-**Disk space.** The PDK, the Python environments and caches live in `~/.tapeloop/tools`; images live in Docker's storage. `tapeloop doctor` lists TapeLoop's images with their sizes and prints the command to remove them.
+**Disk space.** The PDK, the Python environments and caches live in `~/.tapeloop/toolchain`; images live in Docker's storage. `tapeloop doctor` lists TapeLoop's images with their sizes and prints the command to remove them.
 
 ## Python
 

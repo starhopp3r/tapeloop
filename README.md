@@ -18,7 +18,7 @@ Status: 0.1.0, the first release. The digital flow has run end to end on all thr
 | Analog | Docker for Magic, netgen and ngspice (or those tools installed), and xschem and KLayout installed by you: they need a window, so TapeLoop never runs them in a container |
 | GitHub repositories and CI | The GitHub CLI, `gh`, logged in with `gh auth login` |
 
-TapeLoop never installs Docker, Python, git or gh. `tapeloop doctor` checks everything, says where to get what is missing, and offers to set up the rest (the tool environment, the PDK, the containers) after showing the exact commands. Downloads go to `~/.tapeloop/tools` and Docker's own storage, never into your project. The first harden or test on a new machine downloads a PDK and builds or pulls images: several gigabytes, after you agree.
+TapeLoop never installs Docker, Python, git or gh. `tapeloop doctor` checks everything, says where to get what is missing, and offers to set up the rest (the tool environment, the PDK, the containers) after showing the exact commands. Downloads go to `~/.tapeloop/toolchain` and Docker's own storage, never into your project. The first harden or test on a new machine downloads a PDK and builds or pulls images: several gigabytes, after you agree.
 
 ## Install
 

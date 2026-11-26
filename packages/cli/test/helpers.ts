@@ -58,7 +58,9 @@ export function makeSandbox(): Sandbox {
     piDir,
     fetchLog: join(root, "fetch.log"),
     testLog: join(root, "test.log"),
-    cleanup: () => rmSync(root, { recursive: true, force: true }),
+    // Retried: a gh started by the GitHub username lookup may still be writing its state file
+    // under HOME (~/.local/state/gh) as the launcher exits.
+    cleanup: () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }),
   };
 }
 

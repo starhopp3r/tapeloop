@@ -51,6 +51,7 @@ Leaving out ihp-analog is deliberate for now.
 - Every feature of TapeLoop's own code has tests. This is about TapeLoop, not users' designs.
 - Anything that needs Docker, a PDK, the network or GitHub is an integration test, skipped by default. `TAPELOOP_INTEGRATION` holds a comma-separated list of `docker`, `pdk`, `network` and `github`, or the word `all`. When it is unset, no integration tests run.
 - UI code checks ctx.mode before using TUI-only APIs, so print, JSON and RPC modes keep working.
+- TapeLoop's own code never uses the process's working directory: after `/new-project` opens a project the session runs there while the process stays where it started. Use the session's directory (`ctx.cwd`, the project root); every program run through the Runner needs a `cwd`, `resolve()` always gets a base (or `absolutePath()`), and only the launcher's startup (`packages/cli/src/startup.ts`) reads `process.cwd()`. `scripts/test/no-process-cwd.test.ts` enforces it (ADR 0002, Amendments, 2026-11-26).
 - Pi has no permission system and runs with the user's permissions. Outside the project directory, nothing TapeLoop runs is destructive. This covers TapeLoop's tools and the agent's own shell commands.
   - Destructive means deleting or overwriting files TapeLoop did not create, rewriting git history, or force pushing.
   - The places allowed for writing outside the project are the TapeLoop-managed tool directory (`~/.tapeloop/toolchain`) and the temporary directories (`$TMPDIR`, `/tmp` and `/var/tmp`).

@@ -196,3 +196,11 @@ describe("topModuleSuggestion", () => {
     );
   });
 });
+
+describe("--no-open", () => {
+  it("asks the TUI to create the project without opening it", () => {
+    expect(parseNewArgs(["--no-open"]).args.noOpen).toBe(true);
+    expect(parseNewArgs([]).args.noOpen).toBeUndefined();
+    expect(newUsage(["sky"])).toContain("--no-open");
+  });
+});

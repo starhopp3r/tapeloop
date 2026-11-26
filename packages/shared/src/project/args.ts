@@ -24,6 +24,8 @@ export interface NewArgs {
   parents?: boolean;
   /** Create the project inside an existing git repository, without asking. */
   insideRepo?: boolean;
+  /** In the TUI, create the project but stay where TapeLoop is instead of opening it. */
+  noOpen?: boolean;
   /** Internal: shut the session down when the wizard ends (used by `tapeloop new`). */
   exitWhenDone: boolean;
   help: boolean;
@@ -46,8 +48,9 @@ export function newUsage(
   return `Usage: tapeloop new [dir] [options]
 
 Creates a Tiny Tapeout project from a template. Prompts for anything missing when run in a
-terminal; otherwise --template, --title, --author, --description, --top-module and --pins are
-required.
+terminal, then opens the new project there (--no-open to stay); otherwise --template, --title,
+--author, --description, --top-module and --pins are required, and it creates the project,
+prints where and exits.
 
 Options:
   --template <id>       Template: ${templateIds.join(", ")}
@@ -71,6 +74,8 @@ Options:
                         terminal; refused without this flag otherwise)
   --inside-repo         Create the project inside an existing git repository (asked in a
                         terminal; refused without this flag otherwise)
+  --no-open             In a terminal, create the project without opening it (by default
+                        TapeLoop opens the new project once it is created)
   -h, --help            Show this help
 
 [dir] is where the project is created; it defaults to a name derived from the title. A leading
@@ -114,6 +119,8 @@ export function parseNewArgs(argv: readonly string[]): { args: NewArgs; errors: 
       args.parents = true;
     } else if (arg === "--inside-repo") {
       args.insideRepo = true;
+    } else if (arg === "--no-open") {
+      args.noOpen = true;
     } else if (arg === "--exit-when-done") {
       args.exitWhenDone = true;
     } else if (arg === "-h" || arg === "--help") {

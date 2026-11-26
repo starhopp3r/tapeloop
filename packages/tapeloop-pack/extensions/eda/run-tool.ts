@@ -197,7 +197,7 @@ async function preflight(
     const ok = await confirmDialog(
       ctx,
       `TapeLoop needs to set up tools for ${spec.name}`,
-      `${report}\n\nIt will run these commands (downloads go to ~/.tapeloop/tools or Docker's image store):\n\n${fixLines(fixes, identity.root).join("\n")}`,
+      `${report}\n\nIt will run these commands (downloads go to ~/.tapeloop/toolchain or Docker's image store):\n\n${fixLines(fixes, identity.root).join("\n")}`,
     );
     if (!ok)
       return `${spec.name} did not run: the user declined the setup commands.\n${fixLines(fixes, identity.root).join("\n")}`;

@@ -5,6 +5,14 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, relative } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  PI_PROJECT_CONFIG_NAMES,
+  TAPELOOP_HOME_ENTRIES,
+  TAPELOOP_PROJECT_ENTRIES,
+  TOOL_DIR_ENTRIES,
+} from "../../../shared/src/eda/move-tools.ts";
+import { isolateGit } from "../../../shared/test/helpers.ts";
+import { buildState } from "../../../tapeloop-pack/test/ui-states.ts";
+import {
   FAUX_ARGS,
   listFiles,
   makeSandbox,
@@ -322,6 +330,146 @@ describe("pi-upgrade-gate", () => {
       const text = await startup("[Skill warnings]");
       expect(text).toContain("broken-skill");
       expect(text).not.toMatch(LISTING);
+    });
+  });
+
+  // Pi's startup migrations read `<cwd>/.tapeloop`, which is ~/.tapeloop itself in the home
+  // directory: a legacy name there stops startup with a warning naming Pi's repository and waits
+  // for a key (ADR 0004, Amendments, 2026-11-26).
+  describe("startup shows no Pi migration warning or prompt, wherever TapeLoop starts", () => {
+    const dist = join(REPO_ROOT, "node_modules", PI, "dist");
+    const read = (f: string) => readFileSync(join(dist, f), "utf8");
+
+    it("TapeLoop's list of the names Pi reads in a project's config directory is complete", () => {
+      // Legacy names the startup migrations act on (commands/ is renamed, hooks/ and tools/ warn).
+      const legacy = [...read("migrations.js").matchAll(/join\(baseDir, "([^"]+)"\)/g)].map(
+        (m) => m[1] as string,
+      );
+      expect(legacy).toEqual(expect.arrayContaining(["commands", "hooks", "tools"]));
+      // Project resources whose presence asks the user to trust the folder.
+      const trust = /TRUST_REQUIRING_PROJECT_CONFIG_RESOURCES = \[([^\]]*)\]/.exec(
+        read("core/trust-manager.js"),
+      )?.[1];
+      const trusted = [...(trust ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1] as string);
+      expect(trusted.length).toBeGreaterThan(0);
+      // Everything else read as <cwd>/<config dir>/<name>.
+      const files = [
+        "core/settings-manager.js",
+        "core/resource-loader.js",
+        "core/skills.js",
+        "core/prompt-templates.js",
+        "core/package-manager.js",
+        "core/extensions/loader.js",
+      ];
+      const joined = files.flatMap((f) =>
+        [...read(f).matchAll(/CONFIG_DIR_NAME, "([^"]+)"/g)].map((m) => m[1] as string),
+      );
+      expect(joined.length).toBeGreaterThan(0);
+      for (const name of new Set([...legacy, ...trusted, ...joined]))
+        expect(PI_PROJECT_CONFIG_NAMES, name).toContain(name);
+      // And nothing TapeLoop keeps in ~/.tapeloop or a project's .tapeloop is one of them.
+      for (const e of [...TAPELOOP_HOME_ENTRIES, ...TAPELOOP_PROJECT_ENTRIES])
+        expect(PI_PROJECT_CONFIG_NAMES, e).not.toContain(e);
+    });
+
+    /** A home directory holding everything TapeLoop keeps in ~/.tapeloop. */
+    function tapeloopHome(sb: Sandbox): void {
+      const t = join(sb.home, ".tapeloop");
+      for (const e of TOOL_DIR_ENTRIES)
+        mkdirSync(join(t, "toolchain", e, "something"), { recursive: true });
+      mkdirSync(join(t, "tmp", "it-harden-1"), { recursive: true });
+      writeFileSync(join(t, "tapeloop.json"), "{}\n");
+    }
+
+    async function startsCleanly(sb: Sandbox, cwd: string): Promise<void> {
+      // No other TapeLoop session is running (the developer's own would postpone a move).
+      const tui = new PtySession({ ...sb, cwd }, [], { TAPELOOP_TEST_PS: "" });
+      try {
+        await tui.waitForText("Chip design harness for Tiny Tapeout");
+        // The startup listing is hidden (ADR 0006, Amendments): /tapeloop shows the TUI took input.
+        await tui.command("/tapeloop");
+        await tui.waitForText("TapeLoop pack ");
+        const text = tui.text();
+        expect(text).not.toContain("Press any key");
+        expect(text).not.toMatch(/Warning: (Global|Project) /);
+        expect(text).not.toContain("Migrated");
+        expect(text).not.toContain("Trust project folder");
+        expect(text).not.toMatch(/\bPi\b|earendil|pi\.dev|github\.com\/earendil-works/);
+      } finally {
+        await tui.quit();
+      }
+    }
+
+    it("from the home directory", async () => {
+      const sb = makeSandbox();
+      try {
+        tapeloopHome(sb);
+        await startsCleanly(sb, sb.home);
+      } finally {
+        sb.cleanup();
+      }
+    });
+
+    it("from an empty directory", async () => {
+      const sb = makeSandbox();
+      try {
+        tapeloopHome(sb);
+        await startsCleanly(sb, sb.cwd);
+      } finally {
+        sb.cleanup();
+      }
+    });
+
+    it("from a project with everything TapeLoop keeps in its .tapeloop", async () => {
+      const sb = makeSandbox();
+      const restore = isolateGit(sb.root);
+      try {
+        tapeloopHome(sb);
+        const project = buildState("sky", "progress", join(sb.root, "chip"));
+        for (const e of TAPELOOP_PROJECT_ENTRIES) {
+          const p = join(project, ".tapeloop", e);
+          if (existsSync(p)) continue;
+          if (e.includes(".")) writeFileSync(p, "");
+          else mkdirSync(p, { recursive: true });
+        }
+        expect(readdirSync(join(project, ".tapeloop")).sort()).toEqual(
+          expect.arrayContaining([...TAPELOOP_PROJECT_ENTRIES].sort()),
+        );
+        await startsCleanly(sb, project);
+      } finally {
+        restore();
+        sb.cleanup();
+      }
+    });
+
+    it("from the home directory with the old ~/.tapeloop/tools: moved first, so no warning", async () => {
+      const sb = makeSandbox();
+      try {
+        for (const e of TOOL_DIR_ENTRIES)
+          mkdirSync(join(sb.home, ".tapeloop", "tools", e, "x"), { recursive: true });
+        await startsCleanly(sb, sb.home);
+        expect(existsSync(join(sb.home, ".tapeloop", "tools"))).toBe(false);
+        expect(existsSync(join(sb.home, ".tapeloop", "toolchain", "pdk", "x"))).toBe(true);
+      } finally {
+        sb.cleanup();
+      }
+    });
+
+    it("control: a legacy tools/ folder of custom tools in the home directory still shows Pi's warning", async () => {
+      const sb = makeSandbox();
+      try {
+        mkdirSync(join(sb.home, ".tapeloop", "tools"), { recursive: true });
+        writeFileSync(join(sb.home, ".tapeloop", "tools", "my-tool.ts"), "export {}\n");
+        const tui = new PtySession({ ...sb, cwd: sb.home });
+        try {
+          await tui.waitForText("Press any key");
+          expect(tui.text()).toContain("Warning: Project tools/ directory contains custom tools.");
+        } finally {
+          await tui.quit();
+        }
+      } finally {
+        sb.cleanup();
+      }
     });
   });
 

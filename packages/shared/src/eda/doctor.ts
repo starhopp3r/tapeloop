@@ -26,6 +26,7 @@ import {
   chooseAnalogRunners,
   writeAnalogDockerfile,
 } from "./analog-container.js";
+import { movedVenvs, planLegacyMove, repairVenvCommand } from "./move-tools.js";
 import { shellQuote } from "./process.js";
 import {
   chooseSimulator,
@@ -414,7 +415,7 @@ export function tapeloopImages(pins: Pins): string[] {
 
 /**
  * Which of TapeLoop's images are in Docker's storage and how big they are. Docker keeps them, not
- * ~/.tapeloop/tools; this says what they cost and how to remove them.
+ * ~/.tapeloop/toolchain; this says what they cost and how to remove them.
  */
 async function imagesReport(ctx: Ctx): Promise<DoctorCheck> {
   const present: { ref: string; size: number }[] = [];
@@ -502,8 +503,16 @@ export async function doctorChecks(
   const venvRel = relative(ctx.deps.home, te.venv);
   const venvShown = venvRel.startsWith("..") ? te.venv : `~/${venvRel}`;
 
+  // The old tool directory is still there (ADR 0004, Amendments, 2026-11-26): every other check
+  // would look in the new, empty one and offer to download the PDK and environments again.
+  if (legacyToolDirCheck(ctx)) return ctx.checks;
+
   // Docker: the digital flow's LibreLane runs in a container (guide, step 1 and step 6).
   const dockerOk = digital ? await dockerCheck(ctx) : false;
+
+  // Python environments moved with the tool directory (ADR 0004, Amendments, 2026-11-26) still
+  // name the old path in their scripts: repair them in place, nothing downloaded.
+  venvPathsCheck(ctx);
 
   // tt-support-tools in the project's tt/ directory (guide, step 2).
   const ttTool = join(root, "tt", "tt_tool.py");
@@ -1230,33 +1239,147 @@ export function formatDoctor(checks: readonly DoctorCheck[], root?: string): str
 }
 
 /**
+ * Fails while ~/.tapeloop/tools is still there, so nothing is downloaded again into the new
+ * directory. Offers the move itself when it is safe now (the launcher moves it at the next start in
+ * any case); otherwise says why it was left. Returns true when it failed.
+ */
+function legacyToolDirCheck(ctx: Ctx): boolean {
+  // Beside the managed directory: ~/.tapeloop/tools next to ~/.tapeloop/toolchain.
+  const plan = planLegacyMove({ home: dirname(dirname(ctx.deps.dirs.tools)) });
+  if (plan.status === "none") return false;
+  const why =
+    plan.status === "kept"
+      ? plan.reason
+      : plan.clearTarget
+        ? `${plan.to} holds only copies of its image recipes; TapeLoop moves it the next time it starts`
+        : "it can be moved now";
+  add(ctx, {
+    id: "tool-dir",
+    name: "Tool directory",
+    status: "fail",
+    detail: `the PDKs and Python environments are still in ${plan.from}, not ${plan.to}: ${why}. Tools wait until it is moved, so nothing is downloaded again.`,
+    ...(plan.status === "ready" && !plan.clearTarget
+      ? {
+          fix: {
+            summary: `Move ${plan.from} to ${plan.to} (one rename; nothing is copied)`,
+            commands: [{ argv: ["mv", plan.from, plan.to], cwd: ctx.deps.home }],
+          },
+        }
+      : {}),
+  });
+  return true;
+}
+
+/** Managed Python environments whose scripts name another directory than their own. */
+function venvPathsCheck(ctx: Ctx): void {
+  const moved = movedVenvs(ctx.deps.dirs);
+  const shown = (p: string) => {
+    const rel = relative(ctx.deps.home, p);
+    return rel.startsWith("..") ? p : `~/${rel}`;
+  };
+  if (moved.length === 0) {
+    add(ctx, {
+      id: "venv-paths",
+      name: "Python environments' paths",
+      status: "ok",
+      detail: "every managed environment's scripts name its own directory",
+    });
+    return;
+  }
+  add(ctx, {
+    id: "venv-paths",
+    name: "Python environments' paths",
+    status: "fail",
+    detail: `${moved.length} environment${moved.length === 1 ? "" : "s"} still name${moved.length === 1 ? "s" : ""} the directory ${moved.length === 1 ? "it was" : "they were"} created in, so ${moved.length === 1 ? "its" : "their"} scripts (pip, cocotb-config, ciel) fail: ${moved.map((m) => `${shown(m.venv)} names ${shown(m.recorded)}`).join("; ")}`,
+    notes: [
+      "The fix replaces the old path with the new one in each environment's bin/ scripts and pyvenv.cfg. If an environment still fails afterwards, remove it and run doctor again to rebuild it.",
+    ],
+    fix: {
+      summary: `Point ${moved.length === 1 ? "the environment" : `the ${moved.length} environments`} at ${moved.length === 1 ? "its" : "their"} new location`,
+      commands: moved.map((m) => ({ argv: repairVenvCommand(m), cwd: m.venv })),
+    },
+  });
+}
+
+/**
  * The checks each tool needs before it runs. A tool never downloads on its own: a failed check with
  * a fix means the user sees the fix's commands (PDK, Docker image, Python packages) and agrees
  * first. `render` is only a warning in the doctor report, but tt_render needs it.
  */
 export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
   tt_harden: [
+    "tool-dir",
     "docker",
     "tt-support-tools",
     "git",
     "python",
     "venv",
+    "venv-paths",
     "cairo",
     "librelane",
     "pdk",
     "image",
   ],
-  tt_lint: ["docker", "tt-support-tools", "python", "venv", "cairo", "librelane", "pdk", "image"],
-  tt_render: ["tt-support-tools", "python", "venv", "cairo", "render"],
-  tt_view: ["tt-support-tools", "python", "venv", "cairo"],
-  tt_test: ["simulator", "cocotb"],
-  tt_gl_test: ["tt-support-tools", "python", "venv", "cairo", "pdk", "simulator", "cocotb"],
-  tt_docs_check: ["tt-support-tools", "python", "venv", "cairo"],
-  tt_analog_check: ["tt-support-tools"],
+  tt_lint: [
+    "tool-dir",
+    "docker",
+    "tt-support-tools",
+    "python",
+    "venv",
+    "venv-paths",
+    "cairo",
+    "librelane",
+    "pdk",
+    "image",
+  ],
+  tt_render: ["tool-dir", "tt-support-tools", "python", "venv", "venv-paths", "cairo", "render"],
+  tt_view: ["tool-dir", "tt-support-tools", "python", "venv", "venv-paths", "cairo"],
+  tt_test: ["tool-dir", "simulator", "cocotb", "venv-paths"],
+  tt_gl_test: [
+    "tool-dir",
+    "tt-support-tools",
+    "python",
+    "venv",
+    "venv-paths",
+    "cairo",
+    "pdk",
+    "simulator",
+    "cocotb",
+  ],
+  tt_docs_check: ["tool-dir", "tt-support-tools", "python", "venv", "venv-paths", "cairo"],
+  tt_analog_check: ["tool-dir", "tt-support-tools"],
   // The PDK comes through tt-support-tools' environment (ciel), so a fresh project needs tt/ first.
-  tt_analog_drc: ["tt-support-tools", "magic", "analog-image", "python", "venv", "pdk"],
-  tt_analog_lvs: ["tt-support-tools", "magic", "netgen", "analog-image", "python", "venv", "pdk"],
-  tt_analog_sim: ["tt-support-tools", "ngspice", "analog-image", "python", "venv", "pdk"],
+  tt_analog_drc: [
+    "tool-dir",
+    "tt-support-tools",
+    "magic",
+    "analog-image",
+    "python",
+    "venv",
+    "venv-paths",
+    "pdk",
+  ],
+  tt_analog_lvs: [
+    "tool-dir",
+    "tt-support-tools",
+    "magic",
+    "netgen",
+    "analog-image",
+    "python",
+    "venv",
+    "venv-paths",
+    "pdk",
+  ],
+  tt_analog_sim: [
+    "tool-dir",
+    "tt-support-tools",
+    "ngspice",
+    "analog-image",
+    "python",
+    "venv",
+    "venv-paths",
+    "pdk",
+  ],
 };
 
 /** The checks standing in a tool's way: failed ones, and for tt_render the render tools' warning. */

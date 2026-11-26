@@ -174,22 +174,26 @@ describe("run directories", () => {
 describe("tool environment", () => {
   const dirs = toolDirs("/home/u");
 
-  it("keeps everything under ~/.tapeloop/tools, one environment per LibreLane version", () => {
-    expect(dirs.tools).toBe("/home/u/.tapeloop/tools");
-    expect(venvFor(dirs, tpl("sky").pin)).toBe("/home/u/.tapeloop/tools/venvs/librelane-3.0.14");
+  it("keeps everything under ~/.tapeloop/toolchain, one environment per LibreLane version", () => {
+    expect(dirs.tools).toBe("/home/u/.tapeloop/toolchain");
+    expect(venvFor(dirs, tpl("sky").pin)).toBe(
+      "/home/u/.tapeloop/toolchain/venvs/librelane-3.0.14",
+    );
     expect(venvFor(dirs, tpl("gf").pin)).toBe(venvFor(dirs, tpl("sky").pin));
     expect(venvFor(dirs, tpl("ihp").pin)).toBe(
-      "/home/u/.tapeloop/tools/venvs/librelane-3.1.0.dev4",
+      "/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4",
     );
     expect(venvFor(dirs, tpl("sky-analog").pin)).toBe(
-      "/home/u/.tapeloop/tools/venvs/tt-support-tools",
+      "/home/u/.tapeloop/toolchain/venvs/tt-support-tools",
     );
   });
 
   it("gives digital and analog sky130 separate PDK roots, because ciel enables one version per root", () => {
-    expect(pdkRootFor(dirs, tpl("sky").pin)).toBe("/home/u/.tapeloop/tools/pdk/librelane-3.0.14");
+    expect(pdkRootFor(dirs, tpl("sky").pin)).toBe(
+      "/home/u/.tapeloop/toolchain/pdk/librelane-3.0.14",
+    );
     expect(pdkRootFor(dirs, tpl("sky-analog").pin)).toBe(
-      "/home/u/.tapeloop/tools/pdk/precheck-0536d02d875c",
+      "/home/u/.tapeloop/toolchain/pdk/precheck-0536d02d875c",
     );
   });
 
@@ -200,14 +204,14 @@ describe("tool environment", () => {
       platform: "linux",
     });
     expect(te.vars).toEqual({
-      PDK_ROOT: "/home/u/.tapeloop/tools/pdk/librelane-3.1.0.dev4",
+      PDK_ROOT: "/home/u/.tapeloop/toolchain/pdk/librelane-3.1.0.dev4",
       PDK: "ihp-sg13cmos5l",
       LIBRELANE_TAG: "3.1.0.dev4",
-      VIRTUAL_ENV: "/home/u/.tapeloop/tools/venvs/librelane-3.1.0.dev4",
+      VIRTUAL_ENV: "/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4",
     });
-    expect(te.env.PATH).toBe("/home/u/.tapeloop/tools/venvs/librelane-3.1.0.dev4/bin:/usr/bin");
+    expect(te.env.PATH).toBe("/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4/bin:/usr/bin");
     expect(te.env.PI_PACKAGE_DIR).toBeUndefined();
-    expect(te.python).toBe("/home/u/.tapeloop/tools/venvs/librelane-3.1.0.dev4/bin/python");
+    expect(te.python).toBe("/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4/bin/python");
   });
 
   it("counts a PDK as installed only when enabled at the expected version", () => {
@@ -353,7 +357,7 @@ describe("doctor", () => {
       exists,
     });
     const venv = checks.find((c) => c.id === "venv");
-    const v = join(home, ".tapeloop", "tools", "venvs", "librelane-3.0.14");
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
     expect(venv?.fix?.commands.map((c) => c.argv)).toEqual([
       ["uv", "venv", "--python", "3.12", "--seed", v],
       [
@@ -380,7 +384,7 @@ describe("doctor", () => {
   });
 
   it("when the environment is ready, checks LibreLane's version and offers the PDK and image downloads", async () => {
-    const v = join(home, ".tapeloop", "tools", "venvs", "librelane-3.0.14");
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
     const py = join(v, "bin", "python");
     const run = fakeRunner({
       "docker info": { stdout: "29\n" },
@@ -403,7 +407,7 @@ describe("doctor", () => {
     });
     const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
     expect(byId.librelane?.status).toBe("ok");
-    const pdkRoot = join(home, ".tapeloop", "tools", "pdk", "librelane-3.0.14");
+    const pdkRoot = join(home, ".tapeloop", "toolchain", "pdk", "librelane-3.0.14");
     expect(byId.pdk?.fix?.commands.at(-1)?.argv).toEqual([
       join(v, "bin", "ciel"),
       "enable",
@@ -485,7 +489,7 @@ describe("doctor", () => {
       "-t",
       expect.stringMatching(/^tapeloop-analog:[0-9a-f]{12}$/),
     ]);
-    expect(argv[5]).toMatch(/\.tapeloop\/tools\/analog\/[0-9a-f]{12}$/);
+    expect(argv[5]).toMatch(/\.tapeloop\/toolchain\/analog\/[0-9a-f]{12}$/);
     expect(readFileSync(join(argv[5] as string, "Dockerfile"), "utf8")).toContain(
       "--branch 8.3.568",
     );
@@ -643,7 +647,7 @@ describe("doctor: Python, simulation and images", () => {
   });
 
   it("rejects a managed environment made with another Python and offers to remake it", async () => {
-    const v = join(home, ".tapeloop", "tools", "venvs", "librelane-3.0.14");
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
     const py = join(v, "bin", "python");
     const run = fakeRunner({
       [`${py} -c import sys; print`]: { stdout: "3.13\n" },
@@ -660,12 +664,55 @@ describe("doctor: Python, simulation and images", () => {
     const c = checks.find((x) => x.id === "python");
     expect(c?.status).toBe("fail");
     expect(c?.detail).toMatch(
-      /^~\/\.tapeloop\/tools\/venvs\/librelane-3\.0\.14 uses Python 3\.13\. TapeLoop needs Python 3\.11 or 3\.12/,
+      /^~\/\.tapeloop\/toolchain\/venvs\/librelane-3\.0\.14 uses Python 3\.13\. TapeLoop needs Python 3\.11 or 3\.12/,
     );
     expect(c?.fix?.commands.map((x) => x.argv.join(" "))).toEqual([
       `rm -rf ${v}`,
       `python3.12 -m venv ${v}`,
     ]);
+  });
+
+  it("finds environments moved with the tool directory, offers the repair, and holds tools until then", async () => {
+    const moved = join(home, ".tapeloop", "toolchain", "venvs", "cocotb-moved");
+    const was = join(home, ".tapeloop", "tools", "venvs", "cocotb-moved");
+    mkdirSync(join(moved, "bin"), { recursive: true });
+    writeFileSync(join(moved, "bin", "cocotb-config"), `#!${was}/bin/python3\nimport sys\n`);
+    writeFileSync(join(moved, "pyvenv.cfg"), `command = /usr/bin/python3 -m venv ${was}\n`);
+    try {
+      const checks = await doctorChecks(root, tpl("sky"), {
+        run: fakeRunner({}),
+        home,
+        platform: "linux",
+        env: {},
+        exists: () => false,
+      });
+      const c = checks.find((x) => x.id === "venv-paths");
+      expect(c?.status).toBe("fail");
+      expect(c?.detail).toContain(
+        "~/.tapeloop/toolchain/venvs/cocotb-moved names ~/.tapeloop/tools/venvs/cocotb-moved",
+      );
+      expect(c?.fix?.commands[0]?.argv.slice(0, 2)).toEqual(["perl", "-pi"]);
+      expect(c?.fix?.commands[0]?.argv.slice(4)).toEqual([
+        was,
+        moved,
+        "bin/cocotb-config",
+        "pyvenv.cfg",
+      ]);
+      expect(c?.fix?.commands[0]?.cwd).toBe(moved);
+      for (const tool of ["tt_test", "tt_gl_test", "tt_harden", "tt_analog_sim"])
+        expect(blockingChecks(checks, tool).map((x) => x.id)).toContain("venv-paths");
+      execFileSync("perl", c?.fix?.commands[0]?.argv.slice(1) as string[], { cwd: moved });
+      const again = await doctorChecks(root, tpl("sky"), {
+        run: fakeRunner({}),
+        home,
+        platform: "linux",
+        env: {},
+        exists: () => false,
+      });
+      expect(again.find((x) => x.id === "venv-paths")?.status).toBe("ok");
+    } finally {
+      execFileSync("rm", ["-rf", moved]);
+    }
   });
 
   it("runs tests in the simulation container when Icarus Verilog is missing, and reports TapeLoop's images", async () => {

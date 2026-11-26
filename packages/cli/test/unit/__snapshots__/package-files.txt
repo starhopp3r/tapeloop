@@ -165,6 +165,7 @@ node_modules/@tapeloop/shared/dist/eda/digital.js
 node_modules/@tapeloop/shared/dist/eda/doctor.js
 node_modules/@tapeloop/shared/dist/eda/flow.js
 node_modules/@tapeloop/shared/dist/eda/limits.js
+node_modules/@tapeloop/shared/dist/eda/move-tools.js
 node_modules/@tapeloop/shared/dist/eda/parsers/layout.js
 node_modules/@tapeloop/shared/dist/eda/parsers/librelane.js
 node_modules/@tapeloop/shared/dist/eda/parsers/results.js

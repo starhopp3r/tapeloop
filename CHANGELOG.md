@@ -4,6 +4,8 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+- Fixed: started from the home directory, TapeLoop stopped before its screen with a warning about a `tools/` directory of old custom tools and waited for a key. TapeLoop's tool directory is now `~/.tapeloop/toolchain`; an existing `~/.tapeloop/tools` is moved there on the next start when it holds only TapeLoop's files and nothing is using it, and `tapeloop doctor` repairs Python environments that recorded the old path.
+
 ## 0.1.0
 
 The first release.

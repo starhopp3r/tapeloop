@@ -76,7 +76,7 @@ export const EVIDENCE_MESSAGE = "tapeloop-evidence";
 export interface GuardDeps {
   templates?: readonly Template[];
   home?: string;
-  /** Directories outside the project where writing is allowed: ~/.tapeloop/tools. */
+  /** Directories outside the project where writing is allowed: ~/.tapeloop/toolchain. */
   managedDirs?: string[];
   scratchDirs?: string[];
   model?: ProjectModel;

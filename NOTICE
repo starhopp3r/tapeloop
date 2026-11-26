@@ -53,7 +53,7 @@ Tiny Tapeout templates (test fixtures)
   - https://github.com/TinyTapeout/ttsky-analog-template    -> fixtures/templates/sky-analog
   - https://github.com/TinyTapeout/ttgf-verilog-template    -> fixtures/templates/gf
   Tiny Tapeout's templates, tt-support-tools, tt-gds-action, LibreLane and the PDKs are fetched at
-  run time, into the user's project or ~/.tapeloop/tools, and nothing of theirs is in the published
+  run time, into the user's project or ~/.tapeloop/toolchain, and nothing of theirs is in the published
   TapeLoop package (packages/cli/test/unit/package-files.test.ts checks its file list).
 
 Tool reports from Tiny Tapeout template designs (test fixtures)

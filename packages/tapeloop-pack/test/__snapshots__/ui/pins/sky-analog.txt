@@ -91,7 +91,7 @@
 |│  uio[7] ·                                                                    │
 |│ Analog ua                                                                    │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=6a3f3bd05e7b dark/256=9f5ecdd0a7a3 light/truecolor=b971e1753716 light/256=aa9d4b3a190e
+=== fresh · 100 columns · dark/truecolor=b586bf696b64 dark/256=299e76edf4ae light/truecolor=6d5da6467fb5 light/256=9c4c5766c579
 |╭─ Pin planner · info.yaml ────────────────────────────────────────────────────────────────────────╮
 |│ Inputs ui               Outputs uo              Bidirectional uio       Analog ua                │
 |│  ui[0]  a0               uo[0]  ·                uio[0] ·                ua[0]  ·                │
@@ -104,5 +104,5 @@
 |│  ui[7]  ·                uo[7]  ·                uio[7] ·                                        │
 |│                                                                                                  │
 |│ info.yaml is up to date                                                                          │
-|│ enter keep · esc undo                                                                            │
+|│ enter keep · esc undo · F1 info                                                                  │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

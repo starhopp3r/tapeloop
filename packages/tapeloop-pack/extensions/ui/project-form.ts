@@ -17,11 +17,16 @@
 //   > Octo Cat▌                                the input or the choices; an error or a
 //                                              question under it, in the same panel
 //   enter next · shift+tab back · esc cancel
+//
+// A step with information (Step.info, today the pins step) opens it with i while its field is
+// empty, or F1 at any time: the view replaces the step's contents in the same panel (info-view.ts)
+// and esc, i or F1 returns to the step with its text as it was.
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { Input, Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import type { GithubUser, ProjectForm, ProjectRequest } from "@tapeloop/shared";
 import { card, type Frame } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
+import { type InfoState, infoInput, infoKeyHint, infoView, opensInfo } from "./info-view.ts";
 import { finish, ink, type ThemeLike } from "./ink.ts";
 import { BLOCK_GAP, layout, panel } from "./panel.ts";
 import { type CardTheme, chooserNeed, renderCard } from "./template-chooser.ts";
@@ -82,6 +87,8 @@ export function projectFormComponent(
   let input = new Input();
   let choice = 0;
   let discard = false;
+  /** The step's information view, while open. */
+  let info: InfoState | undefined;
   let focused = false;
   let cache: { key: string; lines: string[] } | undefined;
 
@@ -161,9 +168,11 @@ export function projectFormComponent(
     if (form.asks.length > 0) return "enter yes · esc no, change it";
     const back = form.index > 0 ? " · shift+tab back" : "";
     const step = form.step();
-    if (step.id === "create") return `↑↓ choose · enter confirm${back} · esc cancel`;
-    if (step.kind === "choice") return `↑↓ choose · enter next${back} · esc cancel`;
-    return `enter next${back} · esc cancel`;
+    const text = step.kind === "text";
+    const more = step.info ? ` · ${infoKeyHint(text, input.getValue() === "")}` : "";
+    if (step.id === "create") return `↑↓ choose · enter confirm${back}${more} · esc cancel`;
+    if (step.kind === "choice") return `↑↓ choose · enter next${back}${more} · esc cancel`;
+    return `enter next${back}${more} · esc cancel`;
   }
 
   /**
@@ -215,6 +224,7 @@ export function projectFormComponent(
     const { step, total } = form.progress();
     const header = k.bold(k.fg("accent", `New project · step ${step} of ${total}`));
     const s = form.step();
+    if (info && s.info) return finish(infoView(s.info, info, w, rows, k, [header]), k);
     const hint = wrapTextWithAnsi(k.fg("muted", s.hint), w).slice(0, 2);
     const fieldBlock = [k.bold(k.fg("text", s.label)), ...hint];
     const keys = [k.fg("dim", truncateToWidth(keysLine(), w, "…"))];
@@ -286,7 +296,7 @@ export function projectFormComponent(
     form,
     render(width: number): string[] {
       const height = formHeight(options.rows());
-      const key = `${width}x${height}:${input.getValue()}:${form.index}:${choice}:${discard}:${form.error}:${form.asks.length}:${focused}`;
+      const key = `${width}x${height}:${input.getValue()}:${form.index}:${choice}:${discard}:${form.error}:${form.asks.length}:${focused}:${info ? info.scroll : "-"}`;
       if (cache?.key === key) return cache.lines;
       const lines = panel({ width, need: formNeed(form), maxRows: height, fill: k.fill }, (inner) =>
         content(inner, height - 2),
@@ -309,6 +319,17 @@ export function projectFormComponent(
           form.answerAsk(false);
           changed();
         }
+        return;
+      }
+      const current = form.step();
+      if (info) {
+        if (infoInput(info, data, keys, formHeight(options.rows())) === "close") info = undefined;
+        changed();
+        return;
+      }
+      if (current.info && opensInfo(data, current.kind === "text", input.getValue() === "")) {
+        info = { scroll: 0 };
+        changed();
         return;
       }
       if (keys.matches(data, "tui.select.cancel")) {

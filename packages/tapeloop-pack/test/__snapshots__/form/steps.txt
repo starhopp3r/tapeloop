@@ -392,7 +392,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  enter next · shift+tab back · esc cancel                                      |
+|  enter next · shift+tab back · i info · esc cancel                             |
 |                                                                                |
 === frame 11
 |                                                                                |
@@ -428,7 +428,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  enter next · shift+tab back · esc cancel                                      |
+|  enter next · shift+tab back · F1 info · esc cancel                            |
 |                                                                                |
 === frame 12
 |                                                                                |

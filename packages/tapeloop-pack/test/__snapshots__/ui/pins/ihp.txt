@@ -60,7 +60,7 @@
 |│  uio[7] ·                                                │
 |│                                                          │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=df83be679f76 dark/256=5416c0d874c4 light/truecolor=97c5dbfad7d5 light/256=a745b516e1cd
+=== fresh · 80 columns · dark/truecolor=9a693cead39e dark/256=347c6575c0ea light/truecolor=40f6ef98bf0a light/256=0910634f120b
 |╭─ Pin planner · info.yaml ────────────────────────────────────────────────────╮
 |│ Inputs ui                Outputs uo               Bidirectional uio          │
 |│  ui[0]  a0                uo[0]  ·                 uio[0] ·                  │
@@ -73,9 +73,9 @@
 |│  ui[7]  ·                 uo[7]  ·                 uio[7] ·                  │
 |│                                                                              │
 |│ info.yaml is up to date                                                      │
-|│ enter keep · esc undo                                                        │
+|│ enter keep · esc undo · F1 info                                              │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=5b55d6520fb7 dark/256=eb755499edc9 light/truecolor=08d28cbb3180 light/256=a8571aa9cea4
+=== fresh · 100 columns · dark/truecolor=5a01804f81e4 dark/256=ad82edac79ee light/truecolor=65e5fbd82330 light/256=2b118bbe5f62
 |╭─ Pin planner · info.yaml ────────────────────────────────────────────────────────────────────────╮
 |│ Inputs ui                       Outputs uo                      Bidirectional uio                │
 |│  ui[0]  a0                       uo[0]  ·                        uio[0] ·                        │
@@ -88,5 +88,5 @@
 |│  ui[7]  ·                        uo[7]  ·                        uio[7] ·                        │
 |│                                                                                                  │
 |│ info.yaml is up to date                                                                          │
-|│ enter keep · esc undo                                                                            │
+|│ enter keep · esc undo · F1 info                                                                  │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -3,7 +3,7 @@
  *
  * - inside the project: allowed, unless a protected rule covers the path (the template's rules in
  *   data/templates.json, plus TapeLoop's evidence files) or it is git's own data in `.git/`;
- * - in TapeLoop's tool directory (~/.tapeloop/tools), a temporary directory or a device such as
+ * - in TapeLoop's tool directory (~/.tapeloop/toolchain), a temporary directory or a device such as
  *   /dev/null: allowed;
  * - anywhere else, or somewhere the guard cannot work out: confirmation.
  */
@@ -74,7 +74,7 @@ export interface GuardContext {
   /** The project root, or the working directory outside a project. */
   projectRoot: string;
   home: string;
-  /** TapeLoop-managed directories where writing is allowed: ~/.tapeloop/tools. */
+  /** TapeLoop-managed directories where writing is allowed: ~/.tapeloop/toolchain. */
   managedDirs: string[];
   /** Temporary directories where writing is allowed. */
   scratchDirs: string[];

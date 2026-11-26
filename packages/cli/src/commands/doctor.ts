@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { dirname } from "node:path";
 import { createInterface } from "node:readline/promises";
 import {
   checkPins,
@@ -13,7 +14,9 @@ import {
   hostChecks,
   loadPins,
   loadTemplates,
+  planLegacyMove,
   type Runner,
+  toolDirs,
 } from "@tapeloop/shared";
 import { cliRoot, piRoot, readPackageJson, tapeloopDir } from "../paths.js";
 
@@ -40,7 +43,7 @@ export interface Check {
   detail: string;
 }
 
-export function doctorChecks(nodeVersion: string = process.version): Check[] {
+export function doctorChecks(nodeVersion: string = process.version, home?: string): Check[] {
   const cli = readPackageJson(cliRoot());
   const minNode = cli.engines?.node?.replace(/^>=\s*/, "") ?? "0.0.0";
   const pins = loadPins();
@@ -57,7 +60,30 @@ export function doctorChecks(nodeVersion: string = process.version): Check[] {
       detail: `${installedPi} installed, ${pins.pi.version} pinned`,
     },
     { name: "TapeLoop directory", ok: true, detail: tapeloopDir() },
+    toolDirCheck(home),
   ];
+}
+
+/**
+ * The managed tool directory, and whether the old ~/.tapeloop/tools is still there (ADR 0004,
+ * Amendments, 2026-11-26). TapeLoop moves it at startup when it is clearly its own; when it could
+ * not, this says why and gives the command to move it by hand.
+ */
+export function toolDirCheck(home: string = dirname(tapeloopDir())): Check {
+  const plan = planLegacyMove({ home });
+  const to = toolDirs(home).tools;
+  if (plan.status === "none") return { name: "Tool directory", ok: true, detail: to };
+  if (plan.status === "ready")
+    return {
+      name: "Tool directory",
+      ok: true,
+      detail: `${plan.from} moves to ${to} the next time TapeLoop starts`,
+    };
+  return {
+    name: "Tool directory",
+    ok: false,
+    detail: `${plan.from} is still there: ${plan.reason}. Pi reads a .tapeloop/tools/ folder as old custom tools and warns when TapeLoop starts in your home directory. If it holds only TapeLoop's files, move it once nothing uses it: mv ${plan.from} ${to}`,
+  };
 }
 
 export interface DoctorIO {
@@ -70,6 +96,8 @@ export interface DoctorIO {
   runFix?: (cmd: FixCommand, root: string) => Promise<number>;
   run?: Runner;
   fetchText?: (url: string) => Promise<string>;
+  /** The home directory whose ~/.tapeloop doctor checks; default the user's. */
+  home?: string;
 }
 
 export const DOCTOR_USAGE = `Usage: tapeloop doctor [--check-pins]
@@ -138,7 +166,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
     );
     return moved === 0 ? 0 : 1;
   }
-  const core = doctorChecks();
+  const core = doctorChecks(process.version, io.home);
   for (const c of core) out(`${c.ok ? "ok  " : "FAIL"} ${c.name}: ${c.detail}`);
   const host = await hostChecks(run);
   for (const line of formatDoctor(host)) out(line);
@@ -155,7 +183,8 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   }
   const template = identity.template;
   out(`Project ${identity.root}: template ${template.id}, ${template.pin.pdk}`);
-  let checks: DoctorCheck[] = await edaChecks(identity.root, template, { run });
+  const deps = { run, ...(io.home ? { home: io.home } : {}) };
+  let checks: DoctorCheck[] = await edaChecks(identity.root, template, deps);
   for (const line of formatDoctor(checks, identity.root)) out(line);
   if (io.interactive) {
     const ask = io.ask ?? askYesNo;
@@ -184,7 +213,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
         }
       }
       if (!ok) break;
-      checks = await edaChecks(identity.root, template, { run });
+      checks = await edaChecks(identity.root, template, deps);
       out(
         `${c.name}: ${checks.find((x) => x.id === c.id)?.status === "ok" ? "fixed" : "still not right"}`,
       );

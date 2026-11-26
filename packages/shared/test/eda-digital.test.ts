@@ -433,7 +433,7 @@ describe("tt_test and tt_gl_test", () => {
     const r = await rtlTest(p.ctx(exec));
     expect(calls[0]).toMatchObject({ command: "make", args: ["-B"], cwd: join(p.root, "test") });
     // cocotb comes from TapeLoop's environment for this test/requirements.txt.
-    expect(calls[0]?.env.PATH).toMatch(/\.tapeloop\/tools\/venvs\/cocotb-[0-9a-f]{12}\/bin:/);
+    expect(calls[0]?.env.PATH).toMatch(/\.tapeloop\/toolchain\/venvs\/cocotb-[0-9a-f]{12}\/bin:/);
     expect(r.passed).toBe(true);
     expect(r.summary).toMatchObject({ stage: "rtl-test", tests: 1, failures: 0 });
     expect(r.headline).toBe("rtl-test passed: 1 test");

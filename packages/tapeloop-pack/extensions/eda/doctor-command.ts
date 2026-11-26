@@ -23,6 +23,8 @@ export interface DoctorCommandDeps {
   run?: Runner;
   exec?: StepRunner;
   fetchText?: (url: string) => Promise<string>;
+  /** The home directory whose ~/.tapeloop the checks read; default the user's. Replaced in tests. */
+  home?: string;
 }
 
 async function say(
@@ -68,7 +70,10 @@ export async function handleDoctor(
     );
     return;
   }
-  let checks = await doctorChecks(identity.root, identity.template, { run });
+  let checks = await doctorChecks(identity.root, identity.template, {
+    run,
+    ...(deps.home ? { home: deps.home } : {}),
+  });
   const failed = checks.filter((c) => c.status === "fail");
   await say(
     ctx,
@@ -136,7 +141,10 @@ export async function handleDoctor(
       failure ? "error" : "info",
     );
     if (failure) break;
-    checks = await doctorChecks(identity.root, identity.template, { run });
+    checks = await doctorChecks(identity.root, identity.template, {
+      run,
+      ...(deps.home ? { home: deps.home } : {}),
+    });
   }
 }
 

@@ -1,0 +1,104 @@
+=== sky, 80 columns, scrolled to the end
+|                                                                                |
+|  Pins: what the names are for                                                  |
+|                                                                                |
+|    takes it in (sink).                                                         |
+|  • Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz.                    |
+|                                                                                |
+|  Where this came from                                                          |
+|  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                       |
+|  https://tinytapeout.com/hdl/important/, checked 2026-11-26                    |
+|  The template's info.yaml and src/project.v:                                   |
+|  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked     |
+|  2026-11-26                                                                    |
+|                                                                                |
+|  lines 31–39 of 39 · ↑ more                                                    |
+|  ↑↓ scroll · esc, i or F1 back                                                 |
+|                                                                                |
+=== sky, 80 columns, scrolled 18 lines
+|                                                                                |
+|  Pins: what the names are for                                                  |
+|                                                                                |
+|                                                                                |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named    |
+|  here.                                                                         |
+|                                                                                |
+|  Changing names                                                                |
+|  Add or change names here at any time: enter edits a pin's name, and s saves   |
+|  the names to info.yaml. The spec step goes through them with you.             |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  lines 19–27 of 39 · ↑ more · ↓ more                                           |
+|  ↑↓ scroll · esc, i or F1 back                                                 |
+|                                                                                |
+=== sky-analog, 80 columns, scrolled to the end
+|                                                                                |
+|  Pins: what the names are for                                                  |
+|                                                                                |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1     |
+|  makes the pin an output, driven by uio_out; 0 makes it an input, read on      |
+|  uio_in.                                                                       |
+|                                                                                |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named    |
+|  here.                                                                         |
+|                                                                                |
+|  Changing names                                                                |
+|  Add or change names here at any time: enter edits a pin's name, and s saves   |
+|  the names to info.yaml. The spec step goes through them with you.             |
+|                                                                                |
+|  Limits of the SKY130 pins                                                     |
+|  • The demo board powers the pins at 3.3 V.                                    |
+|  • The inputs are not 5 V tolerant: they are not made to take 5 V signals.     |
+|  • Each output drives at most 4 mA, whether it supplies current (source) or    |
+|    takes it in (sink).                                                         |
+|  • Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz.                    |
+|  • Each analog pin's path to its pad adds under 500 ohms and under 5 pF        |
+|    (picofarads), and carries at most 4 mA.                                     |
+|                                                                                |
+|  Where this came from                                                          |
+|  https://tinytapeout.com/specs/analog/, checked 2026-11-26                     |
+|  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                       |
+|  https://tinytapeout.com/hdl/important/, checked 2026-11-26                    |
+|  The template's info.yaml and src/project.v:                                   |
+|  https://github.com/TinyTapeout/ttsky-analog-template at 301590b, checked      |
+|  2026-11-26                                                                    |
+|                                                                                |
+|  lines 19–45 of 45 · ↑ more                                                    |
+|  ↑↓ scroll · esc, i or F1 back                                                 |
+|                                                                                |
+=== sky-analog, 80 columns, scrolled 18 lines
+|                                                                                |
+|  Pins: what the names are for                                                  |
+|                                                                                |
+|  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1     |
+|  makes the pin an output, driven by uio_out; 0 makes it an input, read on      |
+|  uio_in.                                                                       |
+|                                                                                |
+|  Clock (clk) and reset (rst_n, low to reset) have their own pins, not named    |
+|  here.                                                                         |
+|                                                                                |
+|  Changing names                                                                |
+|  Add or change names here at any time: enter edits a pin's name, and s saves   |
+|  the names to info.yaml. The spec step goes through them with you.             |
+|                                                                                |
+|  Limits of the SKY130 pins                                                     |
+|  • The demo board powers the pins at 3.3 V.                                    |
+|  • The inputs are not 5 V tolerant: they are not made to take 5 V signals.     |
+|  • Each output drives at most 4 mA, whether it supplies current (source) or    |
+|    takes it in (sink).                                                         |
+|  • Rated speeds: inputs up to 66 MHz, outputs up to 33 MHz.                    |
+|  • Each analog pin's path to its pad adds under 500 ohms and under 5 pF        |
+|    (picofarads), and carries at most 4 mA.                                     |
+|                                                                                |
+|  Where this came from                                                          |
+|  https://tinytapeout.com/specs/analog/, checked 2026-11-26                     |
+|  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                       |
+|  https://tinytapeout.com/hdl/important/, checked 2026-11-26                    |
+|  The template's info.yaml and src/project.v:                                   |
+|  https://github.com/TinyTapeout/ttsky-analog-template at 301590b, checked      |
+|  2026-11-26                                                                    |
+|                                                                                |
+|  lines 19–45 of 45 · ↑ more                                                    |
+|  ↑↓ scroll · esc, i or F1 back                                                 |
+|                                                                                |

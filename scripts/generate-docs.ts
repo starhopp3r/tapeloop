@@ -461,18 +461,18 @@ async function pinsInfoPage(): Promise<string> {
     pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
   )) as {
     loadTemplates: () => { id: string; label: string }[];
-    pinHelp: (t: unknown) => { title: string; blocks: InfoBlockLike[] };
+    pinHelp: (t: unknown, place: string) => { title: string; blocks: InfoBlockLike[] };
   };
   const lines = [
     HEADER("data/pin-help.json"),
     "# The pins, per template",
     "",
-    "What the new-project form's Pins step and `/pins` show (i or F1), one section per template. Every fact here comes from the Tiny Tapeout page or template file named under its \"Where this came from\", on the date given; the electrical limits are those of the template's own PDK.",
+    "The facts the new-project form's Pins step and `/pins` show (i or F1), one section per template, without the sentences about those places. Every fact here comes from the Tiny Tapeout page or template file named under its \"Where this came from\", on the date given; the electrical limits are those of the template's own PDK.",
     "",
   ];
   for (const t of shared.loadTemplates()) {
     lines.push(`## ${t.label} (\`${t.id}\`)`, "");
-    for (const b of shared.pinHelp(t).blocks) {
+    for (const b of shared.pinHelp(t, "reference").blocks) {
       if (b.kind === "heading") lines.push(`### ${b.text}`, "");
       else if (b.kind === "bullet" || b.kind === "source") lines.push(`- ${b.text}`);
       else if (b.kind === "example") lines.push(`Example: \`${b.text}\``, "");

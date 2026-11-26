@@ -693,7 +693,10 @@ describe("the pin planner", () => {
     const view = pinsPanel(plan, cursor, 80, 30, k);
     expect(view).toHaveLength(planner.length);
     for (const l of view) expect(visibleWidth(l)).toBe(80);
-    expect(shown().join("\n")).toContain("Pins: what this step asks");
+    const viewText = shown().join("\n");
+    expect(viewText).toContain("Pins: what the names are for");
+    expect(viewText).not.toContain("this step");
+    expect(viewText).not.toContain("How much to enter");
     expect(pinInput(plan, cursor, "\x1b")).toBeUndefined(); // closes the view, not the planner
     expect(cursor.info).toBeUndefined();
     // While typing a label, i is a letter and F1 opens the view; the label survives.
@@ -706,6 +709,35 @@ describe("the pin planner", () => {
     pinInput(plan, cursor, "\x1bOP");
     expect(cursor.info).toBeUndefined();
     expect(cursor.editing).toBe("a0in");
+  });
+
+  it("says in its information view that names change here and save to info.yaml", async () => {
+    const out: string[] = [];
+    for (const [id, t] of [
+      ["sky", sky],
+      ["sky-analog", analog],
+    ] as const) {
+      const dir = buildState(id, "fresh", fresh());
+      const plan = readPinPlan(dir, t);
+      const cursor: PinCursor = { group: 0, index: 0 };
+      pinInput(plan, cursor, "i");
+      for (let i = 0; i < 60; i++) pinInput(plan, cursor, "\x1b[B");
+      const end = pinsPanel(plan, cursor, 80, 34, dark()).map((l) => stripTerminalSequences(l));
+      // The planner's panel is short, so check the whole text the view scrolls through.
+      const joined = (plan.info?.blocks ?? []).map((b) => b.text).join(" ");
+      expect(plan.info?.title).toBe("Pins: what the names are for");
+      expect(joined).toContain("Add or change names here at any time");
+      expect(joined).toContain("s saves the names to info.yaml");
+      expect(joined).not.toContain("One name is enough");
+      out.push(`=== ${id}, 80 columns, scrolled to the end`, ...end.map((l) => `|${l}|`));
+      cursor.info = { scroll: 0 };
+      for (let i = 0; i < 18; i++) pinInput(plan, cursor, "\x1b[B");
+      const middle = pinsPanel(plan, cursor, 80, 34, dark()).map((l) => stripTerminalSequences(l));
+      out.push(`=== ${id}, 80 columns, scrolled 18 lines`, ...middle.map((l) => `|${l}|`));
+    }
+    await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
+      join(import.meta.dirname, "__snapshots__/ui/pins-info.txt"),
+    );
   });
 
   it("saves through the project model, keeping info.yaml's comments", () => {

@@ -200,7 +200,7 @@ export class ProjectForm {
           label: "Pins",
           hint: `At least one, as pin=label pairs separated by commas: ${pinExample}.`,
           kind: "text",
-          ...(t ? { info: pinHelp(t) } : {}),
+          ...(t ? { info: pinHelp(t, "form") } : {}),
         };
       case "dir":
         return {

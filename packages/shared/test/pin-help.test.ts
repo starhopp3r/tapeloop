@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  HELP_PLACES,
+  type HelpPlace,
   loadPinHelp,
   loadTemplates,
   missingQuotes,
@@ -22,8 +24,9 @@ import {
 const data = loadPinHelp();
 const templates = loadTemplates();
 const FIXTURES = join(import.meta.dirname, "fixtures", "templates");
-const text = (id: string) =>
-  pinHelp(templates.find((t) => t.id === id) as (typeof templates)[number])
+const byId = (id: string) => templates.find((t) => t.id === id) as (typeof templates)[number];
+const text = (id: string, place: HelpPlace = "form") =>
+  pinHelp(byId(id), place)
     .blocks.map((b) => b.text)
     .join("\n");
 
@@ -92,14 +95,15 @@ describe("the pin information data", () => {
 });
 
 describe("pinHelp", () => {
-  it("never shows SKY130's figures on another PDK's template", () => {
-    for (const t of templates) {
-      const shown = text(t.id);
-      for (const figure of SKY130_FIGURES) {
-        if (t.pin.pdk === "sky130A") continue;
-        expect(shown, `${t.id}: ${figure}`).not.toMatch(figure);
+  it("never shows SKY130's figures on another PDK's template, in any place", () => {
+    for (const t of templates)
+      for (const place of HELP_PLACES) {
+        const shown = text(t.id, place);
+        for (const figure of SKY130_FIGURES) {
+          if (t.pin.pdk === "sky130A") continue;
+          expect(shown, `${t.id} ${place}: ${figure}`).not.toMatch(figure);
+        }
       }
-    }
     // The SKY130 templates show them, the analog one its analog path too.
     for (const f of SKY130_FIGURES.slice(0, 5)) expect(text("sky")).toMatch(f);
     expect(text("sky")).not.toMatch(/500 ?ohm/);
@@ -135,20 +139,69 @@ describe("pinHelp", () => {
     );
   });
 
-  it("keeps the text before the limits under 200 words on every template", () => {
-    for (const t of templates) expect(wordsBeforeLimits(pinHelp(t)), t.id).toBeLessThan(200);
+  it("keeps the text before the limits under 200 words on every template, in every place", () => {
+    for (const t of templates)
+      for (const place of HELP_PLACES)
+        expect(wordsBeforeLimits(pinHelp(t, place)), `${t.id} ${place}`).toBeLessThan(200);
+  });
+
+  it("shares the facts between places and differs only in the sentences about the place", () => {
+    for (const t of templates) {
+      const form = pinHelp(t, "form");
+      const pins = pinHelp(t, "pins");
+      const reference = pinHelp(t, "reference");
+      // What is not about a place is the same everywhere, in the same order.
+      const placeBound = new Set(
+        data.sections.flatMap((s) =>
+          s.when?.place ? [s.heading, ...s.blocks.map((b) => b.text)] : [],
+        ),
+      );
+      const shared = (d: typeof form) =>
+        d.blocks.map((b) => b.text).filter((x) => !placeBound.has(x));
+      expect(shared(pins), t.id).toEqual(shared(form));
+      expect(shared(reference), t.id).toEqual(shared(form));
+      // The form talks about the form; /pins about itself.
+      const f = text(t.id, "form");
+      const p = text(t.id, "pins");
+      expect(form.title).toBe("Pins: what this step asks");
+      expect(pins.title).toBe("Pins: what the names are for");
+      expect(f).toContain("How much to enter");
+      expect(f).toContain("One name is enough to go on.");
+      expect(f).not.toContain("Changing names");
+      expect(p).toContain(
+        "Add or change names here at any time: enter edits a pin's name, and s saves the names to info.yaml.",
+      );
+      for (const formOnly of [
+        "How much to enter",
+        "One name is enough",
+        "this step",
+        "form",
+        "Example",
+      ])
+        expect(p, `${t.id}: ${formOnly}`).not.toContain(formOnly);
+      // The skill's reference has neither place's sentences.
+      const r = text(t.id, "reference");
+      expect(r).not.toContain("One name is enough");
+      expect(r).not.toContain("here at any time");
+    }
   });
 
   it("keeps the requested order", () => {
-    const headings = pinHelpSections(templates[0] as (typeof templates)[number]).map(
-      (s) => s.section.heading,
-    );
-    expect(headings).toEqual([
+    const headings = (place: HelpPlace) =>
+      pinHelpSections(byId("ihp"), place).map((s) => s.section.heading);
+    expect(headings("form")).toEqual([
       "What you are doing",
       "Your pins",
       "Inputs, outputs and both",
       "How much to enter",
       "Example",
+      "Limits",
+    ]);
+    expect(headings("pins")).toEqual([
+      "What you are doing",
+      "Your pins",
+      "Inputs, outputs and both",
+      "Changing names",
       "Limits",
     ]);
   });

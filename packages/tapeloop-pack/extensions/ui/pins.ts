@@ -1,8 +1,9 @@
 // The pin planner (/pins): the project's pins as an editable table, written back to info.yaml
 // through the project model's comment-preserving edits (ProjectModel.editInfo). Which pins exist is
 // registry data (the template's `pinout`); analog pins count up to the project's analog_pins.
-// i (or F1, also while typing a label) opens the same information view as the new-project form's
-// pins step, in the planner's panel (info-view.ts, data/pin-help.json).
+// i (or F1, also while typing a label) opens the pins information view in the planner's panel
+// (info-view.ts): the same facts as the new-project form's Pins step, with the sentences about the
+// place itself written for /pins (data/pin-help.json, place "pins").
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Key, matchesKey } from "@earendil-works/pi-tui";
@@ -62,7 +63,7 @@ export function readPinPlan(root: string, template: Template): PinPlan {
   const original: Record<string, string> = {};
   for (const g of groups) for (const p of g.pins) original[p] = String(pinout[p] ?? "");
   const connected = Object.fromEntries(groups.map((g) => [g.id, g.pins.length]));
-  return { groups, original, labels: { ...original }, connected, info: pinHelp(template) };
+  return { groups, original, labels: { ...original }, connected, info: pinHelp(template, "pins") };
 }
 
 /** The changed labels, ready for editInfo. */

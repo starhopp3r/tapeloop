@@ -162,8 +162,10 @@ export {
   topModuleProblems,
 } from "./project/naming.js";
 export {
+  HELP_PLACES,
   type HelpBlock,
   type HelpCite,
+  type HelpPlace,
   type HelpSection,
   type HelpSource,
   type HelpWhen,

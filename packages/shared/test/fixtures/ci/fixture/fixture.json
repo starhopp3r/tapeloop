@@ -1,0 +1,12 @@
+{
+  "repository": "starhopp3r/tapeloop-ci-fixture",
+  "commit": "eecd5d8e7d149c258a58bf18c30d0e816cea14b5",
+  "recorded": "2026-11-26",
+  "expires": "2027-02-24",
+  "runs": {
+    "gdsViewerFailed": 45824042724,
+    "gdsPassed": 45825297223,
+    "docs": 45824042756,
+    "test": 45824042806
+  }
+}

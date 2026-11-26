@@ -270,11 +270,11 @@ On `sky-fallback`, whose first push (item 12) left the viewer failing because Pa
 
 | Repository | Holds | Safe to delete? |
 |---|---|---|
-| `starhopp3r/tapeloop-scratch-2026-11-24` | the 2026-11-24 CI session's runs; its template-mode "Initial commit" carries the account's primary email | **Yes.** Nothing reads it any more: the github integration test moved to `tapeloop-e2e-fallback-2026-11-25` (it passed there against real GitHub, 7 tests), and its recordings stay as files in `packages/shared/test/fixtures/ci/scratch/` |
+| `starhopp3r/tapeloop-scratch-2026-11-24` | the 2026-11-24 CI session's runs; its template-mode "Initial commit" carries the account's primary email | **Yes.** Nothing reads it any more: the github integration test moved to `tapeloop-e2e-fallback-2026-11-25`, and on 2026-11-26 to `tapeloop-ci-fixture` (it passed there against real GitHub, 7 tests), and its recordings stay as files in `packages/shared/test/fixtures/ci/scratch/` |
 | `starhopp3r/tapeloop-e2e-sky-2026-11-25` | sky's end-to-end run; its template-mode "Initial commit" carries the account's primary email (F1) | **Yes.** No test reads it; this report holds its run ids and results |
 | `starhopp3r/tapeloop-e2e-ihp-2026-11-25`, `…-gf-2026-11-25` | ihp's and gf's runs; noreply commits only | Yes, when the owner likes; no test reads them |
 | `starhopp3r/tapeloop-e2e-default-2026-11-25` | the default-mode re-test (one noreply commit) | Yes, when the owner likes; no test reads it |
-| `starhopp3r/tapeloop-e2e-fallback-2026-11-25` | **the github integration test's repository** (one noreply commit; fixtures in `fixtures/ci/e2e/`) | **No**, not while the integration test reads it; its run logs and artifacts expire on 2027-02-23 (CLAUDE.md, Open questions) |
+| `starhopp3r/tapeloop-e2e-fallback-2026-11-25` | one noreply commit (its recordings were `fixtures/ci/e2e/`, replaced on 2026-11-26) | Was the integration test's repository until 2026-11-26, when it was deleted and came back from GitHub's restore without its runs. The test now reads `starhopp3r/tapeloop-ci-fixture` (`fixtures/ci/fixture/`); this one is safe to delete |
 
 ## Still not verified with real tools or a real terminal
 

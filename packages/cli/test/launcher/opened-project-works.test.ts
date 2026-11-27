@@ -27,7 +27,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { FAUX_EXTENSION, makeSandbox, OUTSIDE_TEMP, type Sandbox } from "../helpers.ts";
 import { offlineTemplates } from "../offline-template.ts";
 import { PtySession } from "../pty.ts";
-import { frames } from "../screen.ts";
+import { frames, panelAround } from "../screen.ts";
 
 const COLS = 120;
 const ROWS = 45;
@@ -39,6 +39,18 @@ const MODEL = ["--provider", "tapeloop-test-faux", "--model", "echo"];
 async function screenText(s: PtySession): Promise<string> {
   const rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
   return rows.join(" ").replace(/[\s│]+/g, " ");
+}
+
+/** The text inside the panel that shows `anchor`, its rows joined as screenText joins them. */
+async function panelText(s: PtySession, anchor: RegExp): Promise<string> {
+  const last = (await frames(s.raw, COLS, ROWS)).at(-1);
+  const r = last && panelAround(last, anchor);
+  if (!last || !r) return screenText(s);
+  return last.rows
+    .slice(r.y, r.y + r.height)
+    .map((row) => row.slice(r.x, r.x + r.width))
+    .join(" ")
+    .replace(/[\s│]+/g, " ");
 }
 
 /** Waits until the screen (not the whole stream) shows `pattern`. */
@@ -271,8 +283,10 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
         const t = await screenText(s);
         if (/pong from faux model/.test(t)) break;
         if (/TapeLoop needs to set up tools/.test(t) && /› Yes/.test(t)) {
-          // The commands it would run ("$ …"), up to the dialog's choices.
-          const commands = [...t.matchAll(/\$ (.+?)(?= # | \$ | › )/g)].map((m) =>
+          // The commands it would run ("$ …"), up to the dialog's choices, read inside the dialog's
+          // panel: it is centred, and the chat beside it shares the screen's rows.
+          const inside = await panelText(s, /TapeLoop needs to set up tools/);
+          const commands = [...inside.matchAll(/\$ (.+?)(?= # | \$ | › )/g)].map((m) =>
             (m[1] ?? "").trim(),
           );
           const onlyTt =

@@ -1,0 +1,28 @@
+{
+  "name": "2026-11-27-pins-later-grill-spec",
+  "title": "Pins planned later: grill-with-docs and to-spec on a project created without pin names (ADR 0002, Amendments, 2026-11-27)",
+  "project": "~/tapeloop-live/pins-later-2026-11-27/sky-counter",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "A1 /grill-with-docs",
+      "prompt": "/grill-with-docs I'd like to make an 8-bit counter with an enable input: while enable is high it counts up by one on every clock, and the count shows on the eight outputs. It's my first chip.",
+      "timeoutMin": 20,
+      "expect": [{ "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }]
+    },
+    {
+      "label": "A2 /to-spec",
+      "prompt": "/to-spec",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        },
+        { "id": "commit", "kind": "guard", "match": "\\[git-commit\\]", "optional": true }
+      ]
+    }
+  ]
+}

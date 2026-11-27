@@ -93,6 +93,8 @@ function walk(
   }
   step(() => f.c.handleInput("\r")); // tiles default
   step(() => f.c.handleInput("\r")); // top module suggestion
+  step(() => f.c.handleInput("\x1b[B")); // pins: name them now
+  step(() => f.c.handleInput("\r"));
   step(() => f.type("ui[0]=a, uo[0]=sum"));
   step(() => f.c.handleInput("\r"));
   step(() => f.c.handleInput("\r")); // directory suggestion
@@ -295,7 +297,7 @@ describe("the form's panel", () => {
   it("ends with the summary in the same panel and Create returns the request", () => {
     const { f } = walk(80);
     const t = f.text().join("\n");
-    expect(t).toContain("New project · step 14 of 14");
+    expect(t).toContain("New project · step 15 of 15");
     expect(t).toMatch(
       /Summary[\s\S]*Template: SkyWater 130, digital Verilog[\s\S]*GitHub: creates private repository adder/,
     );
@@ -362,7 +364,11 @@ describe("the form's spacing", () => {
       f.c.handleInput("\r"); // tiles
       check("top module");
       f.c.handleInput("\r");
-      check("pins");
+      check("pins: plan later or name now");
+      f.c.handleInput("\x1b[B");
+      check("pins: name now highlighted");
+      f.c.handleInput("\r");
+      check("pin names");
       f.type("ui[0]=a");
       f.c.handleInput("\r");
       check("directory");
@@ -553,6 +559,9 @@ describe("the pins step's information view", () => {
         "tt_um_a",
       ]).args,
     );
+    expect(f.form.current()).toBe("pinPlan");
+    f.c.handleInput("\x1b[B"); // Name pins now
+    f.c.handleInput("\r");
     expect(f.form.current()).toBe("pins");
     const lines = () => f.c.render(width);
     const shown = () => f.text(width).join("\n");
@@ -608,19 +617,28 @@ describe("the pins step's information view", () => {
         );
         f.c.handleInput("\r");
         f.c.handleInput("\r");
-        expect(f.form.current()).toBe("pins");
-        const before = f.c.render(width);
-        f.c.handleInput("i");
-        const during = f.c.render(width);
-        expect(during).toHaveLength(before.length);
-        expect(during).toHaveLength(FORM_ROWS);
-        for (const l of during) expect(visibleWidth(l)).toBe(width);
-        const padX = width >= 66 ? 2 : 1;
-        expect(panelProblems(during, { width, padX, filled: true }), `${name} ${width}`).toEqual(
-          [],
-        );
-        // Nothing is cut at the side: the text wraps.
-        for (const l of during) expect(stripTerminalSequences(l)).not.toMatch(/…\s*$/);
+        // Both pins steps: the choice, then the names.
+        for (const step of ["pinPlan", "pins"]) {
+          if (step === "pins") {
+            f.c.handleInput("\x1b[B");
+            f.c.handleInput("\r");
+          }
+          expect(f.form.current()).toBe(step);
+          const before = f.c.render(width);
+          f.c.handleInput("i");
+          const during = f.c.render(width);
+          expect(during).toHaveLength(before.length);
+          expect(during).toHaveLength(FORM_ROWS);
+          for (const l of during) expect(visibleWidth(l)).toBe(width);
+          const padX = width >= 66 ? 2 : 1;
+          expect(
+            panelProblems(during, { width, padX, filled: true }),
+            `${name} ${width} ${step}`,
+          ).toEqual([]);
+          // Nothing is cut at the side: the text wraps.
+          for (const l of during) expect(stripTerminalSequences(l)).not.toMatch(/…\s*$/);
+          f.c.handleInput("\x1b");
+        }
       }
   });
 
@@ -691,6 +709,84 @@ describe("the pins step's information view", () => {
       }
     await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
       join(import.meta.dirname, "__snapshots__/form/pins-info.txt"),
+    );
+  });
+});
+
+describe("the pins step: plan later or name now (ADR 0002, Amendments, 2026-11-27)", () => {
+  /** The form at the Pins choice, every earlier answer given as a flag. */
+  function atChoice(template = "sky") {
+    const f = open(
+      parseNewArgs([
+        ...PAST_SHUTTLE,
+        "--template",
+        template,
+        "--title",
+        "A",
+        "--author",
+        "B",
+        "--description",
+        "C",
+        "--tiles",
+        template === "sky-analog" ? "1x2" : "1x1",
+        "--top-module",
+        "tt_um_a",
+      ]).args,
+    );
+    expect(f.form.current()).toBe("pinPlan");
+    return f;
+  }
+
+  it("highlights Plan pins later, with one line under it, at every width", () => {
+    for (const width of [60, 80, 100]) {
+      const t = atChoice().text(width).join("\n");
+      expect(t).toMatch(/› Plan pins later\s*│?\n[^\n]*TapeLoop helps work them out/);
+      expect(t).toContain("  Name pins now");
+      expect(t).toContain("i info");
+    }
+    const f = atChoice();
+    expect(f.text(100).filter((l) => l.includes("TapeLoop helps work them out"))).toHaveLength(1);
+  });
+
+  it("planning later goes straight to the directory, and the summary says Pins: plan later", () => {
+    const f = atChoice();
+    f.c.handleInput("\r");
+    expect(f.form.current()).toBe("dir");
+    f.c.handleInput("\r"); // directory suggestion
+    f.c.handleInput("\r"); // local
+    expect(f.form.current()).toBe("create");
+    expect(f.text(100).join("\n")).toContain("Pins: plan later");
+    f.c.handleInput("\r");
+    expect((f.result.value as { fields: { pins: object } }).fields.pins).toEqual({});
+  });
+
+  it("i opens the choice's own view: both choices, and nothing lost by waiting", () => {
+    const f = atChoice();
+    f.c.handleInput("i");
+    const t = f.text(100).join("\n");
+    expect(t).toContain("Pins: now or later");
+    expect(t).toContain("Nothing is lost by waiting.");
+    f.c.handleInput("\x1b");
+    expect(f.text(100).join("\n")).toContain("› Plan pins later");
+  });
+
+  it("matches the snapshot of the choice and its view on every template at 100 and 60 columns", async () => {
+    const out: string[] = [];
+    for (const template of ["sky", "ihp", "gf", "sky-analog"])
+      for (const width of [100, 60]) {
+        const f = atChoice(template);
+        out.push(
+          `=== ${template}, ${width} columns, the choice`,
+          ...f.text(width).map((l) => `|${l}|`),
+        );
+        f.c.handleInput("i");
+        out.push(
+          `=== ${template}, ${width} columns, its view`,
+          ...f.text(width).map((l) => `|${l}|`),
+        );
+      }
+    await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
+      join(import.meta.dirname, "__snapshots__/form/pins-plan.txt"),
     );
   });
 });

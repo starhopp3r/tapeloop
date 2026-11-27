@@ -150,10 +150,14 @@ describe("pinHelp", () => {
       const form = pinHelp(t, "form");
       const pins = pinHelp(t, "pins");
       const reference = pinHelp(t, "reference");
-      // What is not about a place is the same everywhere, in the same order.
+      // What is not about a place is the same everywhere, in the same order. A section every full
+      // place shows names them all only so the brief Pins choice shows it too.
+      const full = ["form", "pins", "reference"] as const;
       const placeBound = new Set(
         data.sections.flatMap((s) =>
-          s.when?.place ? [s.heading, ...s.blocks.map((b) => b.text)] : [],
+          s.when?.place && !full.every((p) => s.when?.place?.includes(p))
+            ? [s.heading, ...s.blocks.map((b) => b.text)]
+            : [],
         ),
       );
       const shared = (d: typeof form) =>
@@ -183,6 +187,27 @@ describe("pinHelp", () => {
       const r = text(t.id, "reference");
       expect(r).not.toContain("One name is enough");
       expect(r).not.toContain("here at any time");
+      // Only the form's Pins choice explains the choice.
+      for (const place of ["form", "pins", "reference"] as const)
+        expect(text(t.id, place), `${t.id} ${place}`).not.toContain("Now or later");
+    }
+  });
+
+  it("explains the Pins choice briefly: both choices, and that nothing is lost by planning later", () => {
+    for (const t of templates) {
+      const plan = pinHelp(t, "plan");
+      expect(plan.title).toBe("Pins: now or later");
+      const shown = text(t.id, "plan");
+      expect(shown).toContain(
+        "Plan pins later, the default: TapeLoop helps work them out when the spec is written, or you set them in /pins at any time.",
+      );
+      expect(shown).toContain("Nothing is lost by waiting.");
+      expect(shown).toContain("Name pins now: the next step asks for at least one");
+      // Brief: what the names are and the choice, not every pin or the electrical limits.
+      expect(shown).toContain("The names go into info.yaml and the datasheet.");
+      expect(shown).not.toContain("Your pins");
+      expect(plan.blocks.some((b) => b.limits)).toBe(false);
+      expect(wordsBeforeLimits(plan), t.id).toBeLessThan(150);
     }
   });
 
@@ -204,14 +229,18 @@ describe("pinHelp", () => {
       "Changing names",
       "Limits",
     ]);
+    expect(headings("plan")).toEqual(["What you are doing", "Now or later"]);
   });
 
-  it("is the pins step's information in the form; the shuttle and tile steps have the shuttle's", () => {
+  it("is the pins steps' information in the form; the shuttle and tile steps have the shuttle's", () => {
     const form = new ProjectForm(templates, parseNewArgs(["--template", "sky"]).args, {
       cwd: "/tmp",
     });
-    for (const id of form.steps())
-      expect(Boolean(form.step(id).info), id).toBe(["pins", "shuttle", "tile"].includes(id));
+    for (const id of [...form.steps(), "pins" as const])
+      expect(Boolean(form.step(id).info), id).toBe(
+        ["pinPlan", "pins", "shuttle", "tile"].includes(id),
+      );
+    expect(form.step("pinPlan").info?.title).toBe("Pins: now or later");
     expect(form.step("pins").info?.title).toBe("Pins: what this step asks");
     expect(form.step("shuttle").info?.title).toBe("Shuttle: what this step asks");
   });

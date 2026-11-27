@@ -29,7 +29,14 @@ import {
   topModuleProblems,
 } from "./naming.js";
 import { shuttleHelpLink } from "./pin-help.js";
-import { formatPinList, type PinLabels, parsePinList, pinNames, pinoutProblems } from "./pinout.js";
+import {
+  formatPinList,
+  PIN_PLAN_CHOICES,
+  type PinLabels,
+  parsePinList,
+  pinNames,
+  pinoutProblems,
+} from "./pinout.js";
 import { releaseWhen, shortStatus, TILE_CHOICES, TILE_SHOWN } from "./shuttle-choice.js";
 
 /** The prompts the wizard needs. The Pi pack adapts ctx.ui to this; tests script it. */
@@ -119,7 +126,7 @@ export function describeRequest(req: ProjectRequest): string {
     `Description: ${req.fields.description}`,
     `Tiles: ${req.fields.tiles}`,
     `Top module: ${req.fields.topModule}`,
-    `Pins: ${formatPinList(req.fields.pins)}`,
+    `Pins: ${Object.keys(req.fields.pins).length === 0 ? "plan later" : formatPinList(req.fields.pins)}`,
     `Directory: ${shownLocation(req.typedDir, req.targetDir)}`,
   ];
   const where = checkLocation(req.targetDir);
@@ -245,19 +252,30 @@ export async function runWizard(
   );
   if (topModule === undefined) return undefined;
 
+  // Pins: planned later (the default; nothing is written) or named now (ADR 0002, Amendments,
+  // 2026-11-27). --pins names them without asking.
   const pinExample = `${pinNames(template.pinout)[0]}=start`;
   let pins: PinLabels = {};
-  const pinText = await ask(
-    ui,
-    `Pins for the datasheet, at least one, as pin=label pairs separated by commas (for example ${pinExample}, uo[0]=done)`,
-    (v) => {
-      const parsed = parsePinList(v);
-      pins = parsed.pins;
-      return [...parsed.problems, ...pinoutProblems(parsed.pins, template.pinout)];
-    },
-    { preset: preset.pins, placeholder: `${pinExample}, uo[0]=done` },
-  );
-  if (pinText === undefined) return undefined;
+  let namePins = preset.pins !== undefined;
+  if (!namePins) {
+    const options = PIN_PLAN_CHOICES.map((c) => ("note" in c ? `${c.label}. ${c.note}` : c.label));
+    const picked = await ui.select("Pins: plan them later, or name them now?", options);
+    if (picked === undefined) return undefined;
+    namePins = PIN_PLAN_CHOICES[options.indexOf(picked)]?.value === "now";
+  }
+  if (namePins) {
+    const pinText = await ask(
+      ui,
+      `Pins for the datasheet, at least one, as pin=label pairs separated by commas (for example ${pinExample}, uo[0]=done)`,
+      (v) => {
+        const parsed = parsePinList(v);
+        pins = parsed.pins;
+        return [...parsed.problems, ...pinoutProblems(parsed.pins, template.pinout)];
+      },
+      { preset: preset.pins, placeholder: `${pinExample}, uo[0]=done` },
+    );
+    if (pinText === undefined) return undefined;
+  }
 
   // The directory: resolved and checked (location.ts), then the two questions it may raise.
   const dirFallback = suggestDirName(title);

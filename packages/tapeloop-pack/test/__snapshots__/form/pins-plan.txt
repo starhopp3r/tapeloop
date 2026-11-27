@@ -1,0 +1,576 @@
+=== sky, 100 columns, the choice
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                                              │  |
+|  │ Shuttle           Decide later                                                               │  |
+|  │ Your tile         no tile yet                                                                │  |
+|  │ Project title     A                                                                          │  |
+|  │ Author            B                                                                          │  |
+|  │ Description       C                                                                          │  |
+|  │ Tile size         1x1                                                                        │  |
+|  │ Top module        tt_um_a                                                                    │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Pins                                                                                              |
+|  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
+|                                                                                                    |
+|  › Plan pins later                                                                                 |
+|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
+|    Name pins now                                                                                   |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|                                                                                                    |
+=== sky, 100 columns, its view
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  Pins: now or later                                                                                |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your Verilog decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Now or later                                                                                      |
+|  Plan pins later, the default: TapeLoop helps work them out when the spec is written, or you set   |
+|  them in /pins at any time. Nothing is written to info.yaml until then.                            |
+|                                                                                                    |
+|  Nothing is lost by waiting. Until a pin is named, Tiny Tapeout's info check fails, so TapeLoop    |
+|  shows the info stage as in progress and says what to do.                                          |
+|                                                                                                    |
+|  Name pins now: the next step asks for at least one, as pin=label pairs. Change them later in      |
+|  /pins.                                                                                            |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  The template's info.yaml and src/project.v:                                                       |
+|  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-11-27              |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  esc, i or F1 back                                                                                 |
+|                                                                                                    |
+=== sky, 60 columns, the choice
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          SkyWater 130, digital Verilog        │ |
+| │ Shuttle           Decide later                         │ |
+| │ Your tile         no tile yet                          │ |
+| │ Project title     A                                    │ |
+| │ Author            B                                    │ |
+| │ Description       C                                    │ |
+| │ Tile size         1x1                                  │ |
+| │ Top module        tt_um_a                              │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Pins                                                       |
+| Name the pins your design uses now, or plan them later;    |
+| nothing is lost by waiting.                                |
+|                                                            |
+| › Plan pins later                                          |
+|     TapeLoop helps work them out when the spec is written, |
+|     or set them in /pins at any time.                      |
+|   Name pins now                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+|                                                            |
+=== sky, 60 columns, its view
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| Pins: now or later                                         |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your Verilog decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Now or later                                               |
+| Plan pins later, the default: TapeLoop helps work them out |
+| when the spec is written, or you set them in /pins at any  |
+| time. Nothing is written to info.yaml until then.          |
+|                                                            |
+| Nothing is lost by waiting. Until a pin is named, Tiny     |
+| Tapeout's info check fails, so TapeLoop shows the info     |
+| stage as in progress and says what to do.                  |
+|                                                            |
+| Name pins now: the next step asks for at least one, as     |
+| pin=label pairs. Change them later in /pins.               |
+|                                                            |
+| Where this came from                                       |
+| The template's info.yaml and src/project.v:                |
+| https://github.com/TinyTapeout/ttsky-verilog-template at   |
+| a42e666, checked 2026-11-27                                |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| esc, i or F1 back                                          |
+|                                                            |
+=== ihp, 100 columns, the choice
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          IHP, digital Verilog                                                       │  |
+|  │ Shuttle           Decide later                                                               │  |
+|  │ Your tile         no tile yet                                                                │  |
+|  │ Project title     A                                                                          │  |
+|  │ Author            B                                                                          │  |
+|  │ Description       C                                                                          │  |
+|  │ Tile size         1x1                                                                        │  |
+|  │ Top module        tt_um_a                                                                    │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Pins                                                                                              |
+|  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
+|                                                                                                    |
+|  › Plan pins later                                                                                 |
+|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
+|    Name pins now                                                                                   |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|                                                                                                    |
+=== ihp, 100 columns, its view
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  Pins: now or later                                                                                |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your Verilog decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Now or later                                                                                      |
+|  Plan pins later, the default: TapeLoop helps work them out when the spec is written, or you set   |
+|  them in /pins at any time. Nothing is written to info.yaml until then.                            |
+|                                                                                                    |
+|  Nothing is lost by waiting. Until a pin is named, Tiny Tapeout's info check fails, so TapeLoop    |
+|  shows the info stage as in progress and says what to do.                                          |
+|                                                                                                    |
+|  Name pins now: the next step asks for at least one, as pin=label pairs. Change them later in      |
+|  /pins.                                                                                            |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  The template's info.yaml and src/project.v:                                                       |
+|  https://github.com/TinyTapeout/ttihp-verilog-template at 1b6c4c7, checked 2026-11-27              |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  esc, i or F1 back                                                                                 |
+|                                                                                                    |
+=== ihp, 60 columns, the choice
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          IHP, digital Verilog                 │ |
+| │ Shuttle           Decide later                         │ |
+| │ Your tile         no tile yet                          │ |
+| │ Project title     A                                    │ |
+| │ Author            B                                    │ |
+| │ Description       C                                    │ |
+| │ Tile size         1x1                                  │ |
+| │ Top module        tt_um_a                              │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Pins                                                       |
+| Name the pins your design uses now, or plan them later;    |
+| nothing is lost by waiting.                                |
+|                                                            |
+| › Plan pins later                                          |
+|     TapeLoop helps work them out when the spec is written, |
+|     or set them in /pins at any time.                      |
+|   Name pins now                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+|                                                            |
+=== ihp, 60 columns, its view
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| Pins: now or later                                         |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your Verilog decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Now or later                                               |
+| Plan pins later, the default: TapeLoop helps work them out |
+| when the spec is written, or you set them in /pins at any  |
+| time. Nothing is written to info.yaml until then.          |
+|                                                            |
+| Nothing is lost by waiting. Until a pin is named, Tiny     |
+| Tapeout's info check fails, so TapeLoop shows the info     |
+| stage as in progress and says what to do.                  |
+|                                                            |
+| Name pins now: the next step asks for at least one, as     |
+| pin=label pairs. Change them later in /pins.               |
+|                                                            |
+| Where this came from                                       |
+| The template's info.yaml and src/project.v:                |
+| https://github.com/TinyTapeout/ttihp-verilog-template at   |
+| 1b6c4c7, checked 2026-11-27                                |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| esc, i or F1 back                                          |
+|                                                            |
+=== gf, 100 columns, the choice
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          GlobalFoundries 180, digital Verilog                                       │  |
+|  │ Shuttle           Decide later                                                               │  |
+|  │ Your tile         no tile yet                                                                │  |
+|  │ Project title     A                                                                          │  |
+|  │ Author            B                                                                          │  |
+|  │ Description       C                                                                          │  |
+|  │ Tile size         1x1                                                                        │  |
+|  │ Top module        tt_um_a                                                                    │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Pins                                                                                              |
+|  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
+|                                                                                                    |
+|  › Plan pins later                                                                                 |
+|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
+|    Name pins now                                                                                   |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|                                                                                                    |
+=== gf, 100 columns, its view
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  Pins: now or later                                                                                |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your Verilog decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Now or later                                                                                      |
+|  Plan pins later, the default: TapeLoop helps work them out when the spec is written, or you set   |
+|  them in /pins at any time. Nothing is written to info.yaml until then.                            |
+|                                                                                                    |
+|  Nothing is lost by waiting. Until a pin is named, Tiny Tapeout's info check fails, so TapeLoop    |
+|  shows the info stage as in progress and says what to do.                                          |
+|                                                                                                    |
+|  Name pins now: the next step asks for at least one, as pin=label pairs. Change them later in      |
+|  /pins.                                                                                            |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttgf-verilog-template  |
+|  at e0d770f, checked 2026-11-27                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  esc, i or F1 back                                                                                 |
+|                                                                                                    |
+=== gf, 60 columns, the choice
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          GlobalFoundries 180, digital Verilog │ |
+| │ Shuttle           Decide later                         │ |
+| │ Your tile         no tile yet                          │ |
+| │ Project title     A                                    │ |
+| │ Author            B                                    │ |
+| │ Description       C                                    │ |
+| │ Tile size         1x1                                  │ |
+| │ Top module        tt_um_a                              │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Pins                                                       |
+| Name the pins your design uses now, or plan them later;    |
+| nothing is lost by waiting.                                |
+|                                                            |
+| › Plan pins later                                          |
+|     TapeLoop helps work them out when the spec is written, |
+|     or set them in /pins at any time.                      |
+|   Name pins now                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+|                                                            |
+=== gf, 60 columns, its view
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| Pins: now or later                                         |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your Verilog decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Now or later                                               |
+| Plan pins later, the default: TapeLoop helps work them out |
+| when the spec is written, or you set them in /pins at any  |
+| time. Nothing is written to info.yaml until then.          |
+|                                                            |
+| Nothing is lost by waiting. Until a pin is named, Tiny     |
+| Tapeout's info check fails, so TapeLoop shows the info     |
+| stage as in progress and says what to do.                  |
+|                                                            |
+| Name pins now: the next step asks for at least one, as     |
+| pin=label pairs. Change them later in /pins.               |
+|                                                            |
+| Where this came from                                       |
+| The template's info.yaml and src/project.v:                |
+| https://github.com/TinyTapeout/ttgf-verilog-template at    |
+| e0d770f, checked 2026-11-27                                |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| esc, i or F1 back                                          |
+|                                                            |
+=== sky-analog, 100 columns, the choice
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, analog and mixed signal                                      │  |
+|  │ Shuttle           Decide later                                                               │  |
+|  │ Your tile         no tile yet                                                                │  |
+|  │ Project title     A                                                                          │  |
+|  │ Author            B                                                                          │  |
+|  │ Description       C                                                                          │  |
+|  │ Tile size         1x2                                                                        │  |
+|  │ Top module        tt_um_a                                                                    │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Pins                                                                                              |
+|  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
+|                                                                                                    |
+|  › Plan pins later                                                                                 |
+|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
+|    Name pins now                                                                                   |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|                                                                                                    |
+=== sky-analog, 100 columns, its view
+|                                                                                                    |
+|  New project · step 9 of 12                                                                        |
+|                                                                                                    |
+|  Pins: now or later                                                                                |
+|                                                                                                    |
+|  What you are doing                                                                                |
+|  Name each pin you use for what your design does with it, such as button or led. The names go      |
+|  into info.yaml and the datasheet.                                                                 |
+|                                                                                                    |
+|  The names do not change the chip: your circuit decides what each pin does; match the names to     |
+|  it.                                                                                               |
+|                                                                                                    |
+|  Now or later                                                                                      |
+|  Plan pins later, the default: TapeLoop helps work them out when the spec is written, or you set   |
+|  them in /pins at any time. Nothing is written to info.yaml until then.                            |
+|                                                                                                    |
+|  Nothing is lost by waiting. Until a pin is named, Tiny Tapeout's info check fails, so TapeLoop    |
+|  shows the info stage as in progress and says what to do.                                          |
+|                                                                                                    |
+|  Name pins now: the next step asks for at least one, as pin=label pairs. Change them later in      |
+|  /pins.                                                                                            |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  https://tinytapeout.com/specs/analog/, checked 2026-11-26                                         |
+|  The template's info.yaml: https://github.com/TinyTapeout/ttsky-analog-template at 301590b,        |
+|  checked 2026-11-27                                                                                |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  esc, i or F1 back                                                                                 |
+|                                                                                                    |
+=== sky-analog, 60 columns, the choice
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          SkyWater 130, analog and mixed sign… │ |
+| │ Shuttle           Decide later                         │ |
+| │ Your tile         no tile yet                          │ |
+| │ Project title     A                                    │ |
+| │ Author            B                                    │ |
+| │ Description       C                                    │ |
+| │ Tile size         1x2                                  │ |
+| │ Top module        tt_um_a                              │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Pins                                                       |
+| Name the pins your design uses now, or plan them later;    |
+| nothing is lost by waiting.                                |
+|                                                            |
+| › Plan pins later                                          |
+|     TapeLoop helps work them out when the spec is written, |
+|     or set them in /pins at any time.                      |
+|   Name pins now                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+|                                                            |
+=== sky-analog, 60 columns, its view
+|                                                            |
+| New project · step 9 of 12                                 |
+|                                                            |
+| Pins: now or later                                         |
+|                                                            |
+| What you are doing                                         |
+| Name each pin you use for what your design does with it,   |
+| such as button or led. The names go into info.yaml and the |
+| datasheet.                                                 |
+|                                                            |
+| The names do not change the chip: your circuit decides     |
+| what each pin does; match the names to it.                 |
+|                                                            |
+| Now or later                                               |
+| Plan pins later, the default: TapeLoop helps work them out |
+| when the spec is written, or you set them in /pins at any  |
+| time. Nothing is written to info.yaml until then.          |
+|                                                            |
+| Nothing is lost by waiting. Until a pin is named, Tiny     |
+| Tapeout's info check fails, so TapeLoop shows the info     |
+| stage as in progress and says what to do.                  |
+|                                                            |
+| Name pins now: the next step asks for at least one, as     |
+| pin=label pairs. Change them later in /pins.               |
+|                                                            |
+| Where this came from                                       |
+| https://tinytapeout.com/specs/analog/, checked 2026-11-26  |
+| The template's info.yaml:                                  |
+| https://github.com/TinyTapeout/ttsky-analog-template at    |
+| 301590b, checked 2026-11-27                                |
+|                                                            |
+|                                                            |
+|                                                            |
+| esc, i or F1 back                                          |
+|                                                            |

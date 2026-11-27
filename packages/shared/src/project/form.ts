@@ -4,11 +4,13 @@
  * (wizard.ts), which RPC mode still uses. Pure state, no drawing: the TUI component in the pack's
  * ui extension renders it and feeds it keys.
  *
- * Steps: template, shuttle, tile, title, author, description, tiles, top module, pins,
- * directory, where the project lives, (for GitHub) repository name and visibility, then the summary
- * with Create and Cancel. The shuttle and tile steps record the user's intention (ADR 0002,
- * Amendments, 2026-11-27): the shuttle they aim for among those open for the template's PDK, or
- * "Decide later", and whether they already hold a tile. Values given as flags are filled in, and the form starts at the first step without a
+ * Steps: template, shuttle, tile, title, author, description, tiles, top module, pins (plan them
+ * later, the default, or name them now, which adds the pin names step), directory, where the
+ * project lives, (for GitHub) repository name and visibility, then the summary with Create and
+ * Cancel. The shuttle and tile steps record the user's intention (ADR 0002, Amendments,
+ * 2026-11-27): the shuttle they aim for among those open for the template's PDK, or "Decide
+ * later", and whether they already hold a tile. The pins choice is ADR 0002's later amendment of
+ * the same day. Values given as flags are filled in, and the form starts at the first step without a
  * valid value. Going back keeps every later answer; one that no longer fits (a tile size the new
  * template does not offer) is cleared and asked again.
  */
@@ -37,7 +39,13 @@ import {
   topModuleProblems,
 } from "./naming.js";
 import { type InfoDoc, pinHelp, shuttleHelp, shuttleHelpLink } from "./pin-help.js";
-import { formatPinList, parsePinList, pinNames, pinoutProblems } from "./pinout.js";
+import {
+  formatPinList,
+  PIN_PLAN_CHOICES,
+  parsePinList,
+  pinNames,
+  pinoutProblems,
+} from "./pinout.js";
 import {
   shuttleChoicesFor,
   shuttleDetail,
@@ -57,6 +65,7 @@ export type StepId =
   | "description"
   | "tiles"
   | "topModule"
+  | "pinPlan"
   | "pins"
   | "dir"
   | "where"
@@ -67,6 +76,8 @@ export type StepId =
 export interface Choice {
   value: string;
   label: string;
+  /** One line shown under the choice. */
+  note?: string;
 }
 
 export interface Step {
@@ -80,7 +91,7 @@ export interface Step {
   choices?: Choice[];
   /**
    * What the step's information view explains (i or F1 in the TUI form): any step can have one.
-   * The shuttle, tile and pins steps do.
+   * The shuttle, tile and both pins steps do.
    */
   info?: InfoDoc;
 }
@@ -126,9 +137,13 @@ export class ProjectForm {
     this.fillFromFlags();
   }
 
-  /** The steps for the answers so far: the GitHub ones only when the project goes to GitHub. */
+  /**
+   * The steps for the answers so far: the pin names only when the user names them now, the GitHub
+   * ones only when the project goes to GitHub.
+   */
   steps(): StepId[] {
     const github = this.answers.get("where") === "github";
+    const namePins = this.answers.get("pinPlan") === "now";
     return [
       "template",
       "shuttle",
@@ -138,7 +153,8 @@ export class ProjectForm {
       "description",
       "tiles",
       "topModule",
-      "pins",
+      "pinPlan",
+      ...(namePins ? (["pins"] as const) : []),
       "dir",
       "where",
       ...(github ? (["repo", "visibility"] as const) : []),
@@ -229,6 +245,15 @@ export class ProjectForm {
           hint: topModuleHint(this.user),
           kind: "text",
         };
+      case "pinPlan":
+        return {
+          id,
+          label: "Pins",
+          hint: "Name the pins your design uses now, or plan them later; nothing is lost by waiting.",
+          kind: "choice",
+          choices: PIN_PLAN_CHOICES.map((c) => ({ ...c })),
+          ...(t ? { info: pinHelp(t, "plan") } : {}),
+        };
       case "pins":
         return {
           id,
@@ -294,6 +319,8 @@ export class ProjectForm {
         return this.shuttleChoices()[0]?.value ?? "later";
       case "tile":
         return "none";
+      case "pinPlan":
+        return "later";
       case "tiles":
         return this.template()?.tiles.default ?? "";
       case "topModule":
@@ -380,6 +407,10 @@ export class ProjectForm {
           : [];
       case "topModule":
         return topModuleProblems(value, t?.placeholderTopModule);
+      case "pinPlan":
+        return PIN_PLAN_CHOICES.some((c) => c.value === value)
+          ? []
+          : [`Unknown pins answer "${value}": use later or now.`];
       case "pins": {
         const parsed = parsePinList(value);
         return [...parsed.problems, ...(t ? pinoutProblems(parsed.pins, t.pinout) : [])];
@@ -534,6 +565,8 @@ export class ProjectForm {
       .flatMap((id) => {
         const v = this.answers.get(id);
         if (v === undefined) return [];
+        // "Name pins now" shows as the names themselves, on the next row.
+        if (id === "pinPlan" && v === "now") return [];
         return [{ label: this.step(id).label, value: this.display(id, v) }];
       });
   }
@@ -553,6 +586,8 @@ export class ProjectForm {
         const r = resolveLocation(value, this.where);
         return r.ok ? shownLocation(value, r.path) : value;
       }
+      case "pinPlan":
+        return value === "later" ? "plan later" : "name now";
       case "pins":
         return formatPinList(parsePinList(value).pins);
       default:
@@ -581,7 +616,8 @@ export class ProjectForm {
         description: get("description") as string,
         tiles: get("tiles") as string,
         topModule: get("topModule") as string,
-        pins: parsePinList(get("pins") as string).pins,
+        // Planned later: no label at all, so info.yaml's pinout stays as the template ships it.
+        pins: get("pinPlan") === "now" ? parsePinList(get("pins") as string).pins : {},
       },
       targetDir: r.path,
       typedDir: get("dir") as string,
@@ -617,6 +653,7 @@ export class ProjectForm {
       ["description", p.description],
       ["tiles", p.tiles],
       ["topModule", p.topModule],
+      ["pinPlan", p.pins === undefined ? undefined : "now"],
       ["pins", p.pins],
       ["dir", p.dir],
       ["where", p.github === undefined ? undefined : "github"],

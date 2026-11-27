@@ -19,6 +19,7 @@ Harden the design the user has now: LibreLane takes the RTL to a layout (GDS) fo
 3. **Tests first.** rtl-test must be passed on the current inputs. If it is not run or stale, run `tt_test`; if it fails, stop: the failing test comes first (`skill:diagnosing-bugs`), and say that no harden ran.
 4. **Lint** with `tt_lint` when `src/` changed since the last lint. Account for every warning as [RESULTS.md](RESULTS.md) says before going on.
 5. Read `info.yaml` (`tiles`, `clock_hz`), `src/config.json` (`CLOCK_PERIOD`, `PL_TARGET_DENSITY_PCT`) and the spec's Timing and Tile budget: the harden is judged against the agreed tile budget and timing target, so state both before it starts.
+6. **Silicon art.** When `tt_status` shows art, it is part of what is hardened (`macros/`, its `MACROS` entry in `src/config.json`): leave those files and lines to `/chip-art`, and after the harden run `tt_gl_test` and say the precheck runs in CI. The art blocks no cells; a placement or routing failure near it goes to the person, who moves it with `/chip-art`.
 
 ## 2. Harden and read the result
 

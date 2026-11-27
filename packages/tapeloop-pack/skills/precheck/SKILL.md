@@ -24,6 +24,8 @@ When the local stages pass and the commit is not pushed yet, say what precheck w
 - **Covered locally**: on digital projects the harden's Magic DRC and LVS; on analog projects `tt_analog_drc` (Magic DRC with the same `drc(full)` style) and `tt_analog_check` (the pins against the template, the power stripes, metal 5, the top cell's name).
 - **CI only**: the KLayout decks (FEOL, BEOL, off-grid, zero area, the nwell rules), the boundary and layer checks, cell-name characters, and the analog pin rule.
 
+With silicon art (`tt_status` shows it), `tt_art` with action "check" runs precheck's own Magic and KLayout rules on the art alone when its tools image is installed; it says so when it is not. CI's precheck still checks the whole layout.
+
 The user pushes with `/ship`, which watches the run. This skill does not push.
 
 ## 3. Reading the result

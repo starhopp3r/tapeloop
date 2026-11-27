@@ -22,6 +22,7 @@ A digital Tiny Tapeout design gets the tile size in `info.yaml`, and the die is 
 - **The synthesis share is a floor.** A harden adds buffers, the clock tree and tap cells, and the core is smaller than the die by its margins, so a harden's utilisation is higher. One measurement in TapeLoop's own runs (a 64-byte register file on sky): 116.5 % of a 1x1 die after synthesis became 147 % in the harden, and 57.5 % of a 1x2 die became 70.7 %.
 - **Over 100 %** in placement fails the harden: global placement stops with `GPL-0301` ("Utilization … exceeds 100%").
 - **Over the target density** (the template's 60 %) the harden can still finish: global placement warns with `GPL-0302` ("Target density … is too low for the available free area") and raises the density itself (to 0.71 in the 1x2 run above); routing then has less room. Account for it as a warning.
+- **Silicon art takes no cell area**: it is a cover macro on the top metal, so cells are placed under it and the numbers above are the design's alone (`tt_art` says where the art is).
 - `topCells` says where the area goes: many flip-flops point at storage (the memory spec page's rule of thumb is "about 320 DFFs (40 bytes of memory) in a single tile"); wide multiplexers or adders point at logic.
 
 [FACTS.md](FACTS.md) has the sources.

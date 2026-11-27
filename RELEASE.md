@@ -82,7 +82,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
    gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    ```
 
-   Read the "Pack and verify the install" job's `npm publish --dry-run` output: name `tapeloop`, version 0.1.0, 223 files.
+   Read the "Pack and verify the install" job's `npm publish --dry-run` output: name `tapeloop`, version 0.1.0, 227 files.
 
 8. **Publish.** This is the deliberate step. In the browser: Actions → Release → Run workflow, version `0.1.0`, uncheck "Dry run", type `0.1.0` in "To publish: type the version again". Or:
 

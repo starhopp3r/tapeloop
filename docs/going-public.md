@@ -35,7 +35,7 @@ Checked with `git grep` over the tree and `git log -S` over the history of every
 
 ## What is in the package tarball
 
-None of the above. `npm run pack:release` builds `tapeloop-0.1.0.tgz` (223 files since 2026-11-26: the launcher's compiled JavaScript, TapeLoop's two bundled workspaces, `data/`, README, LICENSE, NOTICE and CHANGELOG; the exact list is `packages/cli/test/unit/__snapshots__/package-files.txt`). Two things were fixed for it in this pass:
+None of the above. `npm run pack:release` builds `tapeloop-0.1.0.tgz` (227 files since 2026-11-27: the launcher's compiled JavaScript, TapeLoop's two bundled workspaces, `data/`, README, LICENSE, NOTICE and CHANGELOG; the exact list is `packages/cli/test/unit/__snapshots__/package-files.txt`). Two things were fixed for it in this pass:
 
 - NOTICE named the CI fixtures' repositories by account; it now names them by purpose.
 - The generated `package.json` had `repository`, `homepage` and `bugs` URLs naming the account; they are left out while the repository is private.

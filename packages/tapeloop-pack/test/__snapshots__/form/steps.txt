@@ -61,7 +61,7 @@
 |                                                                                |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────╮  |
 |  │ PDK sky130A · digital · shuttle ttsky26d                                 │  |
-|  │ Shuttle closes in 3 days (30 November) · as of 27 November               │  |
+|  │ Shuttle closes in 3 days, 30 November · as of 27 November                │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |

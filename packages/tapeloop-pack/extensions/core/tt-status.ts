@@ -50,7 +50,7 @@ export function templateOffer(templates: readonly Template[], now: Date = liveNo
       const live = info.templates[t.id];
       if (!live) return [];
       const newer = live.newer.length
-        ? `; newer in the series: ${newerWords(live.newer, now)}`
+        ? `; ${live.newer.every((s) => s.state === "open") ? "also open" : "next"} on ${t.pin.pdk}: ${newerWords(live.newer, now)}`
         : "";
       const moved = live.head?.value.moved
         ? `; the template repository has moved past the tested commit ${t.pin.commit.slice(0, 7)} (new projects still use the tested commit)`

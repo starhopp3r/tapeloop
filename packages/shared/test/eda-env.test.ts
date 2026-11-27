@@ -893,7 +893,7 @@ runs:
       `ok   sky: tt-gds-action's tag ttsky26d still points to ${sky.pin.shuttleCommit.slice(0, 12)}.`,
     );
     expect(sameText).toContain(
-      "ok   sky: ttsky26d closes in 5 days (30 November) (Tiny Tapeout, 2026-11-25).",
+      "ok   sky: ttsky26d closes in 5 days, 30 November (Tiny Tapeout, 2026-11-25).",
     );
     expect(sameText).toContain(
       "ok   sky: TinyTapeout/ttsky-verilog-template HEAD is still the pinned",

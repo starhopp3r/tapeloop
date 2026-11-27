@@ -88,10 +88,22 @@ export interface AnalogPin {
   verified: string;
 }
 
+/**
+ * The layout renderer /view-chip uses (ADR 0012): KLayout's own Python module (`klayout` on PyPI),
+ * installed with pip into a TapeLoop-managed environment, `venvs/klayout-<version>`, as
+ * tt-support-tools' requirements are. 0.30.8 is the KLayout CI's precheck runs.
+ */
+export interface ViewerPin {
+  /** The exact `klayout` release on PyPI. */
+  klayout: string;
+  verified: string;
+}
+
 export interface Pins {
   pi: PiPin;
   simulation: SimulationPin;
   analog: AnalogPin;
+  viewer: ViewerPin;
   mattpocockSkills: { repository: string; commit: string; verified: string } | null;
   templates: Record<string, TemplatePin>;
 }
@@ -194,6 +206,13 @@ export function parsePins(json: unknown): Pins {
     verified: requireString(an, "verified", "pins.analog", DATE),
   };
 
+  const vw = json.viewer;
+  if (!isRecord(vw)) throw new Error("pins.viewer must be an object");
+  const viewer: ViewerPin = {
+    klayout: requireString(vw, "klayout", "pins.viewer", /^\d+\.\d+\.\d+$/),
+    verified: requireString(vw, "verified", "pins.viewer", DATE),
+  };
+
   if (!isRecord(json.templates)) throw new Error("pins.templates must be an object");
   const templates: Record<string, TemplatePin> = {};
   for (const [id, raw] of Object.entries(json.templates)) {
@@ -216,7 +235,7 @@ export function parsePins(json: unknown): Pins {
       verified: requireString(raw, "verified", where, DATE),
     };
   }
-  return { pi: piPin, simulation, analog, mattpocockSkills: skills, templates };
+  return { pi: piPin, simulation, analog, viewer, mattpocockSkills: skills, templates };
 }
 
 const SHUTTLE_STATES: readonly ShuttleState[] = ["open", "future", "closed", "unlisted"];

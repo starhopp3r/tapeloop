@@ -33,11 +33,21 @@ const valid = {
     ngspice: "42+ds-3build1",
     verified: "2026-01-01",
   },
+  viewer: { klayout: "0.30.8", verified: "2026-01-01" },
   mattpocockSkills: null,
   templates: {},
 };
 
 describe("parsePins", () => {
+  it("requires the viewer's KLayout as an exact release", () => {
+    expect(parsePins(valid).viewer.klayout).toBe("0.30.8");
+    const { viewer: _, ...noViewer } = valid;
+    expect(() => parsePins(noViewer)).toThrow(/pins\.viewer must be an object/);
+    expect(() =>
+      parsePins({ ...valid, viewer: { klayout: "0.30", verified: "2026-01-01" } }),
+    ).toThrow(/pins\.viewer\.klayout/);
+  });
+
   it("accepts the repository's data/versions.json", () => {
     const json = JSON.parse(
       readFileSync(new URL("../../../data/versions.json", import.meta.url), "utf8"),

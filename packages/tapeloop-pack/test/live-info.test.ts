@@ -17,7 +17,9 @@ import {
   liveInfo,
   liveSources,
   loadTemplates,
+  ProjectForm,
   parseChipsSource,
+  parseNewArgs,
   parseShuttleApi,
   projectStatus,
   refsUrl,
@@ -26,8 +28,6 @@ import {
   setLiveSources,
 } from "@tapeloop/shared";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { parseNewArgs } from "../../shared/src/project/args.ts";
-import { ProjectForm } from "../../shared/src/project/form.ts";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { LIVE_TEST_NOW } from "../../shared/test/live-clock.setup.ts";
 import {

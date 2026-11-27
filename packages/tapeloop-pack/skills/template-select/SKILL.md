@@ -13,7 +13,7 @@ A Tiny Tapeout project starts from one template, and the template fixes the PDK 
 
 ## 1. Where things stand
 
-1. Call `tt_status`. Outside a project it says so, and lists the templates TapeLoop offers, each with its PDK, its shuttle and the shuttle's status as recorded, with the date it was checked. Inside one, the template and PDK are already chosen: say which, and that changing them is `/pdk-port` (digital designs only).
+1. Call `tt_status`. Outside a project it says so, and lists the templates TapeLoop offers, each with its PDK, its shuttle, whether that shuttle is open, its closing date and the days left, and any newer shuttle in the series, as TapeLoop read them from Tiny Tapeout and with the date they were read. Inside one, the template and PDK are already chosen: say which, and that changing them is `/pdk-port` (digital designs only).
 2. Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says, if a project exists.
 
 ## 2. What the user needs to decide
@@ -21,15 +21,15 @@ A Tiny Tapeout project starts from one template, and the template fixes the PDK 
 Ask only what the request leaves open, in one `question` call:
 
 - **Digital or analog.** Analog (a circuit drawn as transistors, resistors and capacitors, with `ua` analog pins) has one template in TapeLoop, `sky-analog`. Everything else is digital: `sky`, `ihp` or `gf`.
-- **Which shuttle.** A shuttle is one manufacturing run; it has a closing date. Read the open shuttles now, never from memory: fetch https://tinytapeout.com/chips/ with `curl -sL` and read its "Open for Submission" table (run, closes) and "Future Chips". The dates change.
+- **Which shuttle.** A shuttle is one manufacturing run; it has a closing date. Take the shuttles and their dates from `tt_status` (TapeLoop reads them from Tiny Tapeout when it starts), never from memory or another page. The dates change.
 
 ## 3. Match templates to open shuttles
 
-Each template targets one shuttle: `tt_status` outside a project lists it with its recorded status, and the template's card on `/new-project`'s Template step shows the user the same. The record can be out of date; compare it with the open runs you fetched, and say which you used:
+Each template targets one shuttle: `tt_status` outside a project lists it with its status, and the template's card on `/new-project`'s Template step shows the user the same. When `tt_status` says the values were not read today (offline, "as recorded" or "not read since"), say the date they are from:
 
 - A template whose shuttle is open can be submitted before that run closes. Say how many days are left: designing, testing and the GitHub Actions all take time before the deadline.
-- A template whose shuttle is listed only under "Future Chips" cannot be submitted yet. Say so plainly, with the page's estimate and its words that dates may change. The user may still create the project: TapeLoop never refuses a template for it, and the work carries over when the shuttle opens.
-- A run that is open but reserved (the page marks it) is not for the user unless the page says otherwise.
+- A template whose shuttle is not open yet cannot be submitted yet. Say so plainly, with Tiny Tapeout's estimate and that the dates may change. The user may still create the project: TapeLoop never refuses a template for it, and the work carries over when the shuttle opens.
+- A run that is open but reserved, or has no tiles left, is not for the user now; `tt_status` says so, and names a newer shuttle in the series when one is open.
 
 ## 4. What differs
 
@@ -44,4 +44,4 @@ Recommend one template, with one line on why: the kind of design, then a shuttle
 - **No project yet**: the user creates it with `/new-project` (in a session) or `tapeloop new` (in a terminal); both ask for the template, title, top module and pins. TapeLoop records the template, PDK and pinned commit in the new project's `.tapeloop/project.json`. Say what to pick there.
 - **A project exists** (the user was comparing): **light**, record the choice and its reason in the spec's "Decisions and assumptions"; **full**, an ADR, since a template is hard to change later.
 
-Facts about shuttles come from the page as fetched today; say the date you read it.
+Facts about shuttles come from `tt_status`; say the date it gives for them.

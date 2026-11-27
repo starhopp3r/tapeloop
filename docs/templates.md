@@ -339,7 +339,7 @@ Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, 
 | `commit` | `data/versions.json` | Template `main` HEAD when verified |
 | `shuttle` | `data/versions.json` | The tt-gds-action ref in the template's workflows |
 | `shuttleCommit` | `data/versions.json` | The commit that tt-gds-action ref (a tag) pointed to when verified, from `git ls-remote --tags`; `tapeloop doctor --check-pins` warns when the tag moves |
-| `shuttleStatus` | `data/versions.json` | Whether the shuttle is open, from https://tinytapeout.com/chips/ ("Open for Submission" with the closing date, "Future Chips" with the estimated deadline, or "Past Chips"), with the date checked; `--check-pins` re-reads it |
+| `shuttleStatus` | `data/versions.json` | Whether the shuttle is open, from https://tinytapeout.com/chips/ ("Open for Submission" with the closing date, "Future Chips" with the estimated deadline, or "Past Chips"), with the date checked. Since 2026-11-27 only the offline fallback: TapeLoop reads the status live at startup from Tiny Tapeout's shuttle API and this page (ADR 0011), and `--check-pins` reports a difference as information |
 | `pdk` | `data/versions.json` | `pdk:` in `.github/workflows/gds.yaml` |
 | `librelane` | `data/versions.json` | tt-gds-action's `librelane-version` default at the shuttle ref for that PDK; `null` when the workflows install none |
 | `precheckPdk` | `data/versions.json` | `PDK_VERSION` for the template's PDK in tt-gds-action's `precheck/action.yml` at the shuttle ref |

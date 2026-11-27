@@ -257,10 +257,11 @@ describe("where the layout came from", () => {
 
   it("on the analog template, is stale when a Magic file changed after the export", () => {
     const exported = new Date("2026-11-26T10:00:00Z");
-    expect(
-      exportProvenance(exported, [{ rel: "mag/a.mag", modified: new Date("2026-11-26T09:00:00Z") }])
-        .stale,
-    ).toBeUndefined();
+    const fresh = exportProvenance(exported, [
+      { rel: "mag/a.mag", modified: new Date("2026-11-26T09:00:00Z") },
+    ]);
+    expect(fresh.stale).toBeUndefined();
+    expect(fresh.current).toBe("No Magic file changed after this export.");
     const p = exportProvenance(exported, [
       { rel: "mag/a.mag", modified: new Date("2026-11-26T11:00:00Z") },
       { rel: "mag/b.mag", modified: new Date("2026-11-26T12:00:00Z") },

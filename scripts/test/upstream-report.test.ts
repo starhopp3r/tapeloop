@@ -237,6 +237,66 @@ describe("upstream report", () => {
   });
 });
 
+describe("the shuttles (ADR 0011, Amendments, 2026-11-27)", () => {
+  it("lists shuttles the API has that the chips page does not, and an API shape change, as information only", () => {
+    const r = buildReport(
+      input({
+        pins: [
+          {
+            template: null,
+            status: "info",
+            topic: "shuttle",
+            message:
+              "The shuttle API lists ttgf26e with a deadline still ahead (2026-12-07, 12 tiles available, 140 held), but tinytapeout.com/chips does not show it as open. TapeLoop does not offer it.",
+          },
+          {
+            template: null,
+            status: "info",
+            topic: "shuttle",
+            message:
+              "Tiny Tapeout's shuttle API changed shape: new fields tiles_held. TapeLoop reads slug, deadline, tiles_total, tiles_used and tiles_reserved.",
+          },
+        ],
+      }),
+    );
+    expect(r.moved).toBe(false);
+    expect(r.items.map((i) => i.section)).toEqual(["info", "info"]);
+    const info = r.markdown.split("## Information only")[1] ?? "";
+    expect(info).toContain("ttgf26e");
+    expect(info).toContain("changed shape: new fields tiles_held");
+  });
+
+  it("asks for the shuttle information to be reviewed when a quote or a pinned link is gone, never for a changed chips page alone", () => {
+    const chips = { url: "https://tinytapeout.com/chips/", checked: "2026-11-27", recorded: "" };
+    const quiet = buildReport(
+      input({
+        shuttleHelp: [{ ...chips, current: "c".repeat(64), missing: [], missingLinks: [] }],
+      }),
+    );
+    expect(quiet.moved).toBe(false);
+    expect(quiet.markdown).toContain(
+      "**Shuttle information**: https://tinytapeout.com/chips/ still holds every quote and link since 2026-11-27",
+    );
+    const gone = buildReport(
+      input({
+        shuttleHelp: [
+          {
+            ...chips,
+            current: "d".repeat(64),
+            missing: ["Tiles and PCBs for open shuttles can be prepurchased at"],
+            missingLinks: ["shuttlePage"],
+          },
+        ],
+      }),
+    );
+    expect(gone.moved).toBe(true);
+    expect(gone.items[0]?.what).toBe(
+      '**Shuttle information**: https://tinytapeout.com/chips/ no longer holds what TapeLoop rests on (checked 2026-11-27). These quotes are gone: "Tiles and PCBs for open shuttles can be prepurchased at". These pinned links are gone from it: shuttlePage.',
+    );
+    expect(gone.items[0]?.how).toContain("data/shuttle-help.json");
+  });
+});
+
 describe("the CI fixture repository", () => {
   const fixture = (extra: Partial<CiFixtureState> = {}): CiFixtureState => ({
     repository: "owner/tapeloop-ci-fixture",

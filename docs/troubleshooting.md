@@ -128,6 +128,24 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **Why it looks different from CI's picture.** CI's `gds_render.png` (and `tt_render`) is gdstk's drawing in gdstk's own colours, without labels, with IHP and GF standard cells drawn in a shuffled layer order. `/view-chip` uses the PDK's own layer colours. The geometry is the same; `i` in the panel explains it.
 
+## Silicon art (/chip-art)
+
+**"Power lines pass through the art here; the picture is cleared around them".** Not an error. The tile's power stripes run through the art layer, and TapeLoop never moves or cuts them (a cut stripe fails precheck), so the picture is left out in a narrow corridor around each one. `p` fits the art into the largest gap between stripes instead.
+
+**"Too much metal" or "too little metal".** The status line says what share of the art's area is metal and how to change it: the cut-off (← →), swapping black and white (`n`) or dithering (`d`).
+
+**The art is placed in the pin band, or outside the free space.** The top 5 µm of a digital tile hold the signal pins the router must reach, and nothing may come within a rule spacing of the die's edge. Move the art down or make it smaller. On analog, the free space also leaves out your own met4.
+
+**"The real check has not run".** You declined the check image, or Docker is not running. The art is legal by construction and the instant check ran; the harden and CI's precheck are the judges. To build the image later, run `tapeloop doctor`, or remove `"checkImage": "declined"` from `art` in `~/.tapeloop/tapeloop.json` and open `/chip-art` again. The image is built from tt-support-tools' own `precheck/default.nix`, about 1.5 GB once built and about 3 GB of Docker's space while building; `tapeloop doctor` shows it and the command that removes it.
+
+**"Add these lines by hand".** TapeLoop edits `src/config.json`, `src/project.v` and `test/Makefile` only where it can find the place with certainty. When it cannot (a top module it cannot find, a Makefile without the template's gate-level line), the review shows the lines to add and where; removal then tells you to take them out.
+
+**The gate-level test fails with "Unknown module type: …_art".** The line `VERILOG_SOURCES += $(PWD)/<cell>_blackbox.v` is missing from `test/Makefile`'s gate-level branch. Add it below `gate_level_netlist.v`, as the review showed.
+
+**Analog: "the art is not yet in the exported files".** The art cell is placed in your top `.mag`, but `gds/` and `lef/` were exported before. Run the two export commands `/chip-art` offered (or the analog-flow skill's), from `mag/`.
+
+**The picture does not open.** TapeLoop reads PNG, JPEG and BMP with Pillow, installed in `~/.tapeloop/toolchain/venvs/pillow-<version>` after showing the command; a picture larger than 4096 pixels on a side is reduced first.
+
 ## GitHub and CI
 
 **`gh` is not installed or not logged in.** Only GitHub repositories and the CI tools need it. Install it from https://cli.github.com and run `gh auth login`.

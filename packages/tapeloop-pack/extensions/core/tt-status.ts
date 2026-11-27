@@ -2,6 +2,7 @@
 // and the stage table as short text (one line per stage), and a compact copy in `details`.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
+  artStateOf,
   formatProjectStatus,
   liveInfo,
   liveNow,
@@ -63,9 +64,12 @@ export function templateOffer(templates: readonly Template[], now: Date = liveNo
  * never recorded in the project's state.json, so it must not report them as the project's evidence.
  */
 export function statusText(status: ProjectStatus): string {
-  const text = status.identity.isTinyTapeout
+  const art = artStateOf(status);
+  const base = status.identity.isTinyTapeout
     ? formatProjectStatus(status)
     : `${formatProjectStatus(status)}\n${templateOffer(loadTemplates())}`;
+  // Silicon art (ADR 0013): whether there is any, and whether it has been hardened since.
+  const text = art?.has ? `${base}\nArt: ${art.line}.` : base;
   const store = stateStore();
   if (store.persistent) return text;
   const mine = store.unrecorded?.(status.identity.root) ?? [];

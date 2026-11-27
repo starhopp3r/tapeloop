@@ -117,6 +117,7 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 | `/open-activity` | ui | Open every group of the agent's activity to its items; "/open-activity all" opens every item's output too |
 | `/close-activity` | ui | Close every group and item of the agent's activity |
 | `/view-chip` | ui | Show the project's GDS layout in a panel, drawn by KLayout with the PDK's colours (print, JSON and RPC: write the whole chip to a PNG) |
+| `/chip-art` | ui | Put a picture on your chip as silicon art: convert it to legal squares, place it in the free space, and write it into the design (print, JSON and RPC: the art's state) |
 | `/pins` | ui | Plan the project's pins: label them in a table that writes back to info.yaml |
 | `/doctor` | eda | Check the chip tool environment for this project and offer fixes (--check-pins: compare pins with upstream) |
 | `/ship` | ci | Push the current branch for the template's GitHub Actions (asks first), then watch the runs and report by stage |

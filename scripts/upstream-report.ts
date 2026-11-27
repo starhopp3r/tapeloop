@@ -566,6 +566,8 @@ async function gather(): Promise<UpstreamInput> {
       analog: unknown;
       simulation: unknown;
       viewer: unknown;
+      precheck: unknown;
+      art: unknown;
     };
     defaultRunner: unknown;
     runIn: (run: unknown, cwd: string) => unknown;
@@ -589,6 +591,8 @@ async function gather(): Promise<UpstreamInput> {
     analog: pins.analog,
     simulation: pins.simulation,
     viewer: pins.viewer,
+    precheck: pins.precheck,
+    art: pins.art,
   });
 
   const piMeta = await attempt(

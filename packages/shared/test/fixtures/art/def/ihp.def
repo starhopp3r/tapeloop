@@ -1,0 +1,208 @@
+# Excerpt of runs/wokwi/final/def/<top>.def from a real harden (ADR 0013, chip-art stage 1): the header, DIEAREA, PINS and the stripes on Metal4 from SPECIALNETS. See README.md.
+VERSION 5.8 ;
+DIVIDERCHAR "/" ;
+BUSBITCHARS "[]" ;
+DESIGN tt_um_starhopp3r_ihp_counter ;
+UNITS DISTANCE MICRONS 1000 ;
+DIEAREA ( 0 0 ) ( 202080 154980 ) ;
+PINS 45 ;
+    - VGND + NET VGND + SPECIAL + DIRECTION INOUT + USE GROUND
+      + PORT
+        + LAYER Metal4 ( -1050 -73930 ) ( 1050 73930 )
+        + LAYER Metal4 ( -51050 -73930 ) ( -48950 73930 )
+        + LAYER Metal4 ( -101050 -73930 ) ( -98950 73930 )
+        + LAYER Metal4 ( -151050 -73930 ) ( -148950 73930 )
+        + FIXED ( 166980 77490 ) N ;
+    - VPWR + NET VPWR + SPECIAL + DIRECTION INOUT + USE POWER
+      + PORT
+        + LAYER Metal4 ( -1050 -73930 ) ( 1050 73930 )
+        + LAYER Metal4 ( -51050 -73930 ) ( -48950 73930 )
+        + LAYER Metal4 ( -101050 -73930 ) ( -98950 73930 )
+        + LAYER Metal4 ( -151050 -73930 ) ( -148950 73930 )
+        + FIXED ( 162880 77490 ) N ;
+    - clk + NET clk + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 187200 154480 ) N ;
+    - ena + NET ena + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 191040 154480 ) N ;
+    - rst_n + NET rst_n + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 183360 154480 ) N ;
+    - ui_in[0] + NET ui_in[0] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 179520 154480 ) N ;
+    - ui_in[1] + NET ui_in[1] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 175680 154480 ) N ;
+    - ui_in[2] + NET ui_in[2] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 171840 154480 ) N ;
+    - ui_in[3] + NET ui_in[3] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 168000 154480 ) N ;
+    - ui_in[4] + NET ui_in[4] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 164160 154480 ) N ;
+    - ui_in[5] + NET ui_in[5] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 160320 154480 ) N ;
+    - ui_in[6] + NET ui_in[6] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 156480 154480 ) N ;
+    - ui_in[7] + NET ui_in[7] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 152640 154480 ) N ;
+    - uio_in[0] + NET uio_in[0] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 148800 154480 ) N ;
+    - uio_in[1] + NET uio_in[1] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 144960 154480 ) N ;
+    - uio_in[2] + NET uio_in[2] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 141120 154480 ) N ;
+    - uio_in[3] + NET uio_in[3] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 137280 154480 ) N ;
+    - uio_in[4] + NET uio_in[4] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 133440 154480 ) N ;
+    - uio_in[5] + NET uio_in[5] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 129600 154480 ) N ;
+    - uio_in[6] + NET uio_in[6] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 125760 154480 ) N ;
+    - uio_in[7] + NET uio_in[7] + DIRECTION INPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 121920 154480 ) N ;
+    - uio_oe[0] + NET net + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 56640 154480 ) N ;
+    - uio_oe[1] + NET net3 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 52800 154480 ) N ;
+    - uio_oe[2] + NET net4 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 48960 154480 ) N ;
+    - uio_oe[3] + NET net5 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 45120 154480 ) N ;
+    - uio_oe[4] + NET net6 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 41280 154480 ) N ;
+    - uio_oe[5] + NET net7 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 37440 154480 ) N ;
+    - uio_oe[6] + NET net8 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 33600 154480 ) N ;
+    - uio_oe[7] + NET net9 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 29760 154480 ) N ;
+    - uio_out[0] + NET net10 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 87360 154480 ) N ;
+    - uio_out[1] + NET net11 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 83520 154480 ) N ;
+    - uio_out[2] + NET net12 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 79680 154480 ) N ;
+    - uio_out[3] + NET net13 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 75840 154480 ) N ;
+    - uio_out[4] + NET net14 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 72000 154480 ) N ;
+    - uio_out[5] + NET net15 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 68160 154480 ) N ;
+    - uio_out[6] + NET net16 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 64320 154480 ) N ;
+    - uio_out[7] + NET net17 + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 60480 154480 ) N ;
+    - uo_out[0] + NET uo_out[0] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 118080 154480 ) N ;
+    - uo_out[1] + NET uo_out[1] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 114240 154480 ) N ;
+    - uo_out[2] + NET uo_out[2] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 110400 154480 ) N ;
+    - uo_out[3] + NET uo_out[3] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 106560 154480 ) N ;
+    - uo_out[4] + NET uo_out[4] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 102720 154480 ) N ;
+    - uo_out[5] + NET uo_out[5] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 98880 154480 ) N ;
+    - uo_out[6] + NET uo_out[6] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 95040 154480 ) N ;
+    - uo_out[7] + NET uo_out[7] + DIRECTION OUTPUT + USE SIGNAL
+      + PORT
+        + LAYER Metal4 ( -150 -500 ) ( 150 500 )
+        + PLACED ( 91200 154480 ) N ;
+END PINS
+SPECIALNETS 2 ;
+    - VGND ( PIN VGND ) ( * VSS ) + USE GROUND
+      + ROUTED Metal4 2100 + SHAPE STRIPE ( 166980 3560 ) ( 166980 151420 )
+      NEW Metal4 2100 + SHAPE STRIPE ( 116980 3560 ) ( 116980 151420 )
+      NEW Metal4 2100 + SHAPE STRIPE ( 66980 3560 ) ( 66980 151420 )
+      NEW Metal4 2100 + SHAPE STRIPE ( 16980 3560 ) ( 16980 151420 ) ;
+    - VPWR ( PIN VPWR ) ( * VDD ) + USE POWER
+      + ROUTED Metal4 2100 + SHAPE STRIPE ( 162880 3560 ) ( 162880 151420 )
+      NEW Metal4 2100 + SHAPE STRIPE ( 112880 3560 ) ( 112880 151420 )
+      NEW Metal4 2100 + SHAPE STRIPE ( 62880 3560 ) ( 62880 151420 )
+      NEW Metal4 2100 + SHAPE STRIPE ( 12880 3560 ) ( 12880 151420 ) ;
+END SPECIALNETS
+END DESIGN

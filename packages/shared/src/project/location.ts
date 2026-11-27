@@ -102,6 +102,54 @@ export function resolveLocation(typed: string, ctx: LocationContext): Resolved {
   return { ok: true, typed, path: isAbsolute(path) ? absolutePath(path) : resolve(ctx.cwd, path) };
 }
 
+/**
+ * A file the person named by typing its path or dropping it onto the terminal (/chip-art's
+ * picture, ADR 0013). Terminals paste a dropped file's path quoted ('…' or "…"), with spaces and
+ * other characters escaped by backslashes, or as a file:// URL; each is turned back into the path.
+ * Then the same rules as a project directory: a leading ~ or ~/ is the home directory, a relative
+ * path is taken from the session's directory, and shell expansions are refused.
+ */
+export function resolveDroppedFile(typed: string, ctx: LocationContext): Resolved {
+  const home = absolutePath(ctx.home ?? homedir());
+  const no = (problem: string): Resolved => ({ ok: false, typed, problem });
+  let s = typed.trim();
+  if (s === "") return no("Type the picture's path, or drop the file onto the terminal.");
+  if (CONTROL.test(s))
+    return no(
+      `The path contains a control character (${shownControl(s)}). Type it again without it.`,
+    );
+  let quoted = false;
+  if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) {
+    s = s.slice(1, -1).replace(/'\\''/g, "'");
+    quoted = true;
+  } else if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+    s = s.slice(1, -1).replace(/\\(["\\$`])/g, "$1");
+    quoted = true;
+  } else if (/^file:\/\//.test(s)) {
+    try {
+      s = decodeURIComponent(new URL(s).pathname);
+    } catch {
+      return no(`"${typed}" is not a file URL TapeLoop can read.`);
+    }
+    quoted = true;
+  }
+  if (!quoted) {
+    const syntax = shellSyntax(s.replace(/\\./g, ""));
+    if (syntax)
+      return no(
+        `The path contains ${syntax}, which only a shell expands. Type the full path instead.`,
+      );
+    s = s.replace(/\\(.)/g, "$1");
+  }
+  let path = s;
+  if (s === "~" || s.startsWith("~/")) path = home + s.slice(1);
+  else if (s.startsWith("~"))
+    return no(
+      "TapeLoop expands only ~ and ~/ (your home directory), not another user's. Type the full path instead.",
+    );
+  return { ok: true, typed, path: isAbsolute(path) ? absolutePath(path) : resolve(ctx.cwd, path) };
+}
+
 /** What creating a project at a path would do, and what stands in its way. */
 export interface LocationCheck {
   path: string;

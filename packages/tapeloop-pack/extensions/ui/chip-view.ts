@@ -39,6 +39,7 @@ import {
 import {
   areaCell,
   type CellSize,
+  type ChipExtra,
   type ChipGeometry,
   type ChipViewState,
   cellPixel,
@@ -159,6 +160,23 @@ export function cacheDir(root: string): string {
 
 const sameView = (a: View, b: View) => a.scale === b.scale && a.cx === b.cx && a.cy === b.cy;
 
+/**
+ * What another panel built on this one adds (/chip-art, ADR 0013). Without hooks the panel is
+ * /view-chip exactly.
+ */
+export interface ChipHooks {
+  /** Title, rows, keys, drawing-area text and information view, read on every frame. */
+  extra?: () => ChipExtra | undefined;
+  /** Part of what decides a picture's pixels besides the view (the art's state). */
+  key?: () => string;
+  /** Run, under the renderer's lock, before a picture is rendered (sets the art's overlay). */
+  prepare?: () => Promise<void>;
+  /** Keys first: true when handled; "close" to close the panel. */
+  onKey?: (data: string, mode: ChipViewState["mode"]) => boolean | "close";
+  /** False in a terminal without pictures: nothing is rendered or sent unless asked. */
+  pictures?: boolean;
+}
+
 /** The quiet time after the last change of size before the sharp picture is rendered. */
 export const SETTLE_MS = 250;
 /** How long to wait for the terminal's cell size after asking again. */
@@ -177,8 +195,10 @@ export function chipViewComponent(
   ink: () => Ink,
   done: () => void,
   first: Size,
+  hooks: ChipHooks = {},
 ) {
   hookExit();
+  const pictures = hooks.pictures !== false;
   const die = session.opened.die;
   const cell: CellSize = cellSizeFrom(session.support);
   const probe = { provenance: session.provenance, cell };
@@ -228,13 +248,21 @@ export function chipViewComponent(
       size(),
       state.geometry.imageColumns,
       state.geometry.imageRows,
+      hooks.key?.() ?? "",
     ]);
+  /** The renderer is used by one request pair at a time (an overlay and its render). */
+  let lock: Promise<unknown> = Promise.resolve();
+  const exclusive = <T>(fn: () => Promise<T>): Promise<T> => {
+    const run = lock.then(fn, fn);
+    lock = run.catch(() => undefined);
+    return run;
+  };
   const hiddenIndices = () =>
     session.opened.layers
       .filter((l) => state.hidden.has(`${l.layer}/${l.datatype}`))
       .map((l) => l.index);
   const key = (box: ReturnType<typeof regionOf>, px: ReturnType<typeof size>): PictureKey => ({
-    gds: session.gdsHash,
+    gds: hooks.key ? `${session.gdsHash}:${hooks.key()}` : session.gdsHash,
     lyp: session.lypHash,
     klayout: session.renderer,
     box,
@@ -242,9 +270,10 @@ export function chipViewComponent(
     hidden: [...state.hidden],
   });
 
-  const send = (file: string, columns: number, rows: number): number => {
+  const send = (file: string | Buffer, columns: number, rows: number): number => {
     const id = newImageId();
-    tui.terminal.write(transmitPng(readFileSync(file).toString("base64"), id, columns, rows));
+    const data = typeof file === "string" ? readFileSync(file) : file;
+    tui.terminal.write(transmitPng(data.toString("base64"), id, columns, rows));
     transmitted.add(id);
     mine.add(id);
     return id;
@@ -261,7 +290,7 @@ export function chipViewComponent(
   };
 
   const pump = async () => {
-    if (busy || closed || settling) return;
+    if (busy || closed || settling || !pictures) return;
     const target = wantKey();
     if (target === shownKey) {
       state.rendering = false;
@@ -279,7 +308,10 @@ export function chipViewComponent(
       const out = picturePath(dir, key(box, px));
       if (existsSync(out)) touch(out);
       else {
-        await session.server.render({ box, ...px, hidden: hiddenIndices(), out });
+        await exclusive(async () => {
+          await hooks.prepare?.();
+          await session.server.render({ box, ...px, hidden: hiddenIndices(), out });
+        });
         pruneCache(dir);
       }
       if (closed) return;
@@ -350,14 +382,14 @@ export function chipViewComponent(
     const px = size();
     state.view = fitted ? fitView(die, px) : clampCentre(die, state.view);
     settling = false;
-    state.rendering = wantKey() !== shownKey;
+    state.rendering = pictures && wantKey() !== shownKey;
     tui.requestRender();
     void pump();
   };
 
   const settleSoon = () => {
     settling = true;
-    state.rendering = true;
+    state.rendering = pictures;
     if (settleTimer) clearTimeout(settleTimer);
     settleTimer = setTimeout(() => void settle(), SETTLE_MS);
     settleTimer.unref?.();
@@ -448,8 +480,53 @@ export function chipViewComponent(
 
   let started = false;
 
+  /** A quick frame (/chip-art while a key is held): shown now, replaced by the sharp picture. */
+  const showFrame = (png: Buffer) => {
+    if (closed || settling || !pictures) return;
+    const g = state.geometry;
+    const old = state.shown?.id;
+    const id = send(png, g.imageColumns, g.imageRows);
+    state.shown = {
+      id,
+      view: state.view,
+      columns: g.imageColumns,
+      rows: g.imageRows,
+      size: size(),
+    };
+    tui.requestRender();
+    dropLater(old);
+  };
+
   return {
     state,
+    exclusive,
+    showFrame,
+    /** The picture's region and pixel size as they are now. */
+    region() {
+      const px = size();
+      return { box: regionOf(die, px, state.view), px, view: state.view };
+    },
+    /** Something the picture depends on changed (the art): render it again. */
+    refresh() {
+      void pump();
+      tui.requestRender();
+    },
+    /** Renders the current view to a file, whatever the terminal (s in a terminal without pictures). */
+    async renderTo(out: string) {
+      const px = size();
+      const box = regionOf(die, px, state.view);
+      await exclusive(async () => {
+        await hooks.prepare?.();
+        await session.server.render({ box, ...px, hidden: hiddenIndices(), out });
+      });
+      return { px };
+    },
+    go(next: View, keepFit = false) {
+      go(next, keepFit);
+    },
+    get size() {
+      return size();
+    },
     get fitted() {
       return fitted;
     },
@@ -457,8 +534,12 @@ export function chipViewComponent(
       return settling;
     },
     render(box: Size): string[] {
+      const extra = hooks.extra?.();
+      if (extra) state.extra = extra;
+      else delete state.extra;
       if (box.width !== lastBox.width || box.height !== lastBox.height || !started)
         relayout(box, started);
+      else if (noteCount(state) !== state.geometry.notes) relayout(box, false);
       if (!started) {
         started = true;
         state.view = fitView(die, size());
@@ -471,6 +552,15 @@ export function chipViewComponent(
         close();
         done();
       };
+      const mine = hooks.onKey?.(data, state.mode);
+      if (mine === "close") {
+        close1();
+        return;
+      }
+      if (mine) {
+        tui.requestRender();
+        return;
+      }
       if (state.mode === "layers") {
         if (matchesKey(data, "escape") || data === "l") state.mode = "picture";
         else if (matchesKey(data, "up") || data === "k")

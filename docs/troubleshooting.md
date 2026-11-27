@@ -106,6 +106,20 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **xschem, KLayout or a local Magic behave differently from the docs.** Some of these paths have not run with the real tool yet ([unverified.md](unverified.md)). Check the result by hand the first time and report what you see.
 
+## Looking at the layout (/view-chip)
+
+**"This terminal cannot display images".** `/view-chip` asks the terminal whether it implements Kitty's graphics protocol with Unicode placeholders, and this one did not answer. Terminal.app does not; inside tmux or screen the question never reaches the terminal. Run TapeLoop directly in a terminal that does (Ghostty is confirmed; see `docs/terminal-checklist.md`), or pick one of the two alternatives it offers: the whole chip saved to `.tapeloop/views/<top>.png` and opened in your image viewer, or the layout opened in KLayout (needs KLayout installed).
+
+**"There is no layout yet".** Digital templates: harden first; the layout is `runs/wokwi/final/gds/<top>.gds`. Analog: export `gds/<top>.gds` from Magic (the analog-flow skill's steps).
+
+**"Stale: the design changed since this harden".** The picture is the last harden's layout, and something it was built from changed since (the reason names it). Harden again to see the current design. On the analog template, a Magic file changed after `gds/` was exported: export again.
+
+**"Cell size estimated".** The terminal did not report its cell size in pixels, so the picture was rendered for an estimate. It is never stretched, but it may be scaled slightly by the terminal; the scale bar stays right for the picture as drawn.
+
+**The setup fails, or the machine is offline.** `/view-chip` installs KLayout's Python module (pinned in `data/versions.json`, `viewer.klayout`) into `~/.tapeloop/toolchain/venvs/klayout-<version>` after showing the commands; the log is `.tapeloop/views/setup.log`. When that fails, it uses a LibreLane image Docker already has (never pulling one). An environment whose Python cannot start ("No module named 'encodings'", seen when it was made through uv's `~/.local/bin/python3.12` link) is removed and made again in the same dialog.
+
+**Why it looks different from CI's picture.** CI's `gds_render.png` (and `tt_render`) is gdstk's drawing in gdstk's own colours, without labels, with IHP and GF standard cells drawn in a shuffled layer order. `/view-chip` uses the PDK's own layer colours. The geometry is the same; `i` in the panel explains it.
+
 ## GitHub and CI
 
 **`gh` is not installed or not logged in.** Only GitHub repositories and the CI tools need it. Install it from https://cli.github.com and run `gh auth login`.

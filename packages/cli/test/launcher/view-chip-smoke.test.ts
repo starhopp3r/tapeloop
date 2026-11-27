@@ -1,7 +1,10 @@
 // biome-ignore-all lint/suspicious/noControlCharactersInRegex: these patterns match terminal escape sequences.
-// Prototype smoke run of /view-chip in a pseudo-terminal that answers Kitty's graphics query, on a
-// real hardened project named by VIEW_CHIP_SMOKE_PROJECT. Not part of the suite: it runs only when
-// that variable is set. Writes the transmitted pictures to VIEW_CHIP_SMOKE_OUT.
+// A live run of /view-chip with the real renderer, in a pseudo-terminal that answers Kitty's graphics
+// query, on a real project named by VIEW_CHIP_SMOKE_PROJECT (a harden, or an analog export). Runs
+// only when that variable is set (ADR 0012). VIEW_CHIP_SMOKE_VENV links an existing renderer
+// environment (otherwise the setup dialog is accepted and it is made in the sandbox);
+// VIEW_CHIP_SMOKE_BROKEN makes a broken one first; VIEW_CHIP_SMOKE_MODE picks fullscreen or regular;
+// VIEW_CHIP_SMOKE_OUT receives the pictures sent and the screens.
 
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
@@ -17,7 +20,7 @@ const PROJECT = process.env.VIEW_CHIP_SMOKE_PROJECT;
 const OUT = process.env.VIEW_CHIP_SMOKE_OUT ?? "";
 const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-describe.skipIf(!PROJECT)("view-chip prototype smoke", () => {
+describe.skipIf(!PROJECT)("/view-chip live run with the real renderer", () => {
   let sb: Sandbox;
   beforeEach(() => {
     sb = makeSandbox();

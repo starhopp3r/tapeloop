@@ -69,8 +69,8 @@ export function makeSandbox(base: string = tmpdir()): Sandbox {
     piDir,
     fetchLog: join(root, "fetch.log"),
     testLog: join(root, "test.log"),
-    // Retried: a gh started by the GitHub username lookup may still be writing its state file
-    // under HOME (~/.local/state/gh) as the launcher exits.
+    // Retried, should anything a stopped launcher started still be writing under HOME
+    // (sandboxEnv turns off what gh itself writes there).
     cleanup: () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }),
   };
 }
@@ -87,6 +87,11 @@ export function sandboxEnv(
     NODE_OPTIONS: `--import=${FETCH_RECORDER}`,
     TAPELOOP_TEST_FETCH_LOG: sb.fetchLog,
     TAPELOOP_TEST_LOG: sb.testLog,
+    // A gh started by the GitHub username lookup can outlive the launcher a test stops. Without
+    // these it writes its telemetry device id and update-check state under HOME
+    // (~/.local/state/gh), which raced the sandbox's removal on CI (ENOTEMPTY, 2026-11-27).
+    GH_TELEMETRY: "0",
+    GH_NO_UPDATE_NOTIFIER: "1",
     ...extra,
   };
 }

@@ -16,7 +16,7 @@ The owner asked for `/chip-art`: put a picture on the chip as silicon art, see i
 ### What works
 
 4. **A cover macro.** LEF `CLASS COVER` with an obstruction (`OBS`) on the art layer over the art: rows stay whole, cells can sit under the art, the router keeps its own metal of that layer out, and no halo is reserved. Passed harden, gate-level test and every precheck check on SKY, IHP and GF (stage 1, `sky-art`, `ihp-art`, `gf-art`).
-5. **Power stripes.** They are not moved for art. An obstruction across a stripe makes the power generator cut it, and precheck then fails "Port VGND is too far from top edge of module" (`precheck/pin_check.py:391-398`). So the picture is cleared in a corridor around each stripe (its width, the rule spacing and 0.2 µm), with one obstruction on each side: passed on all three digital templates.
+5. **Power stripes.** They are not moved for art. An obstruction across a stripe makes the power generator cut it, and precheck then fails "Port VGND is too far from top edge of module" (`precheck/pin_check.py:391-398`). So the picture is cleared in a corridor around each stripe, with one obstruction on each side: passed on all three digital templates. The corridor's width is fact 14.
 6. **The switches.** `ERROR_ON_DISCONNECTED_PINS: false` is not needed (the checker reports "0 are critical"). Without `IGNORE_DISCONNECTED_MODULES` the harden passes but logs at ERROR level "Macro/instance … has no power pins"; with the art module alone in the list the line goes, and no check on the user's logic is affected.
 7. **The gate-level test** passes with `test/<cell>_blackbox.v` and one line in `test/Makefile`'s gate-level branch, as bleeptrack/crossstitching01 does. CI's gate-level job runs the project's own Makefile (`gl_test/action.yml` at `df73a1e7`), so the same line fixes CI.
 8. **Analog.** The art as its own cell, `mag/<top>_art.mag`, used once in the top cell: Magic DRC clean, the extracted netlist identical to the one without art, export and all 19 precheck checks passed. Not proven: LVS on a layout with devices (the test cell had none).
@@ -28,6 +28,7 @@ The owner asked for `/chip-art`: put a picture on the chip as silicon art, see i
 11. **Rotation.** A placed macro takes only the eight Manhattan orientations, and an art cell placed at another angle fails precheck's offgrid check (234 `m4_OFFGRID` vertices at 10°). Any other angle comes from rotating the picture before it becomes squares.
 12. **The checks.** Precheck's DRC on the art alone is Magic's `magic_drc.tcl` plus the PDK's KLayout deck (sky130A `sky130A_mr.drc` beol and offgrid with `zeroarea.rb.drc`; ihp-sg13cmos5l `ihp-sg13cmos5l.drc`; gf180mcuD `gf180mcu.drc` `all,-density,-antenna`), 2–4 s each. The KLayout Python module cannot run a DRC deck; the application is needed. gf180mcu's deck needs KLayout 0.30.8 (tt-support-tools' `precheck/default.nix`), newer than any LibreLane image TapeLoop pins, and it calls `pmap` to log memory (`gf180mcu.drc:53`).
 13. **CI runs only Magic and KLayout from Nix.** `precheck/action.yml` installs Python with setup-python and runs `precheck.py` inside `nix-shell`. The open question "Precheck locally" was blocked on a Python module inside the Nix image, which CI never uses.
+14. **How wide a corridor must be.** OpenROAD's power generator bloats a stripe and each obstruction by the layer's spacing for their widths and cuts the stripe where the two bloated shapes meet (`openroad/pdn/src/shape.cpp`, `Shape::generateObstruction`, read at `789ca298`). In stage 2 a gf180mcuD harden with the art across the stripes and 0.50 µm between obstruction and stripe had two stripes cut 0.56 µm (twice Metal4's 0.28 µm spacing) beyond the obstruction, and precheck failed "Port VGND is too far from bottom edge of module: 130.35 > 10 um"; sky130A had passed with 0.65 µm against twice 0.3. So the corridor leaves twice the largest spacing the art layer's rules ask for, plus 0.2 µm, on each side of a stripe: 1.0 µm on sky130A, 1.4 µm on ihp-sg13cmos5l, 0.8 µm on gf180mcuD.
 
 ## Options
 
@@ -80,7 +81,28 @@ The owner's answers of 2026-11-27, in order.
 
 ## The pin band
 
-The band below the top edge kept free so the router can reach the signal pins: 10 µm to start (`placement.pinBand` in `data/art.json`). Refined from the stage 2 hardens: (filled in from the end-to-end runs).
+The band below the top edge kept free so the router can reach the signal pins (`placement.pinBand` in `data/art.json`). It started at 10 µm and is now **5 µm**. Every digital template puts its 43 signal pins on the art layer at the top edge, 1 µm long, so the band must at least hold a pin and a spacing (about 1.5 µm). The stage 2 hardens, each with the test picture fitted to the whole free space so its obstruction reaches the band:
+
+| Template | Band | Art's top edge below the die's | Signal pins routed | Harden, precheck |
+|---|---|---|---|---|
+| sky | 10 µm | 10.2 µm | 43 of 43 | pass, 17 of 17 |
+| sky | 5 µm | 5.0 µm | 43 of 43 | pass, 17 of 17 |
+| sky | 2 µm | 2.1 µm | 43 of 43 | pass, 17 of 17 |
+| ihp | 10 µm | 10.1 µm | 43 of 43 | pass, 10 of 10 |
+| ihp | 5 µm | 5.2 µm | 43 of 43 | pass, 10 of 10 |
+| ihp | 2 µm | 2.8 µm | 43 of 43 | pass, 10 of 10 |
+| gf | 5 µm | (GF run) | | |
+
+The router never needed the art layer below a pin: it drops to the layer underneath at the pin. 5 µm keeps room for a design whose wiring near the pins is busier than this counter's; 2 µm passed too, so the band can come down if a person needs the room. Logs: `~/tapeloop-live/chip-art-2026-11-27/precheck-runs/*-band*` and each project's `harden.log`.
+
+## End-to-end runs (stage 2)
+
+Every file written by TapeLoop's own code (`planApply`, as `/chip-art` applies), on the scratch copies of the end-to-end projects, with the 64×48 test picture:
+
+- **sky, ihp, gf (digital):** harden, gate-level test and the full precheck (`precheck.py` with CI's Magic and KLayout) passed on all three; sky and ihp with the art across the power stripes (686 and 1495 squares cleared in the corridors), gf in the largest gap. The harden logs carry no "has no power pins" line.
+- **sky through CI:** (CI run).
+- **sky-analog:** the art cell and the `use` block written; Magic DRC 0 (as without art); the extracted netlist identical to the one without art; the export run with the panel's commands carries the art as met4 obstructions; all 17 precheck checks passed on the exported GDS, arranged as tt-gds-action's `custom_gds` does. Removal restored the top cell and `project.json` byte for byte; the exported files keep the art until the next export, which the panel then offers.
+- The full precheck ran in an image built for these runs only (`FROM` the check image, with Python 3.11 and `precheck/requirements.txt`, 2.96 GB), deleted afterwards.
 
 ## What a local `tt_precheck` would take
 
@@ -92,7 +114,7 @@ The pinned image now holds CI's Magic and KLayout. A local precheck would also n
 - `tt_tool.py --create-tt-submission` before it, as the action runs, and the `precheck` stage made local in the registry, with CI's result still the final word;
 - its own ADR amendment, since today precheck is CI-only by the owner's decision of 2026-11-24.
 
-The stage 2 end-to-end runs used such an image once, built temporarily and deleted afterwards.
+The stage 2 end-to-end runs used such an image (the first item), built temporarily and deleted afterwards.
 
 ## Consequences
 

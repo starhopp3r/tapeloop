@@ -682,7 +682,7 @@ describe("readiness and submit", () => {
       /submit +ready +ready, but no shuttle is open for this template \(ttihp27a\): nothing can be submitted until one opens/,
     );
     expect(formatProjectStatus(s)).toMatch(
-      /^Shuttle: ttihp27a is not open yet: listed under Future Chips/m,
+      /^Shuttle: ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27 \(upstream not read\)$/m,
     );
     expect(s.stages.at(-1)?.reasons[0]).toMatch(
       /^Ready, but no shuttle is open for this template: /,
@@ -779,7 +779,7 @@ describe("formatProjectStatus", () => {
     expect(lines[1]).toMatch(
       /^Identity: \.tapeloop\/project\.json \(created by TapeLoop from [0-9a-f]{12}\)$/,
     );
-    expect(lines[2]).toMatch(/^Shuttle: ttsky26d /);
+    expect(lines[2]).toMatch(/^Shuttle: ttsky26d open, closes 2026-11-30 \(3 days left\)/);
     expect(lines[3]).toBe("Stages:");
     expect(lines).toHaveLength(4 + 13);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(130);

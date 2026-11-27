@@ -42,6 +42,8 @@ export const TAPELOOP_HOME_ENTRIES: readonly string[] = [
   "agent",
   "pi-identity",
   "tapeloop.json",
+  // The startup check's cache of upstream answers (live/live.ts, ADR 0011).
+  "live-info.json",
   TOOL_DIR_NAME,
   "tmp",
 ];

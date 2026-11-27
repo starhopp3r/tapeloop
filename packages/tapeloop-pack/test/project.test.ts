@@ -55,6 +55,8 @@ function fakePi() {
     events,
     registerTool: (tool: Tool) => tools.set(tool.name, tool),
     registerCommand: () => {},
+    registerFlag: () => {},
+    getFlag: () => undefined,
     on: (name: string, handler: (event: unknown, ctx: ExtensionContext) => Promise<void>) => {
       handlers.set(name, [...(handlers.get(name) ?? []), handler]);
     },
@@ -107,7 +109,7 @@ describe("tt_status in the core extension", () => {
       ?.execute("1", {}, undefined, undefined, printCtx(join(dir, "src")));
     const text = r?.content[0]?.text ?? "";
     const lines = text.split("\n");
-    expect(lines[2]).toMatch(/^Shuttle: ttgf26c /);
+    expect(lines[2]).toMatch(/^Shuttle: ttgf26c open, closes 2026-12-07/);
     expect([...lines.slice(0, 2), lines[3]]).toEqual([
       "(untitled) (tt_um_example, 1x1 tiles), gf template (digital), PDK gf180mcuD, shuttle ttgf26c",
       "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
@@ -155,10 +157,10 @@ describe("tt_status in the core extension", () => {
       .get("tt_status")
       ?.execute("1", {}, undefined, undefined, printCtx(work));
     expect(r?.content[0]?.text).toMatch(/^Not a Tiny Tapeout project: /);
-    // Outside a project it lists the templates with their shuttle's recorded status.
+    // Outside a project it lists the templates with their shuttle as last read (here, as recorded).
     expect(r?.content[0]?.text).toMatch(/^Templates TapeLoop offers/m);
     expect(r?.content[0]?.text).toMatch(
-      /^ {2}ihp: .*ttihp27a is not open yet: listed under Future Chips/m,
+      /^ {2}ihp: .*shuttle ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27/m,
     );
     expect(r?.details).toMatchObject({ isTinyTapeout: false, stages: [] });
   });
@@ -220,7 +222,7 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
     const model = projectModel(createEventBus(), { templates: [template] });
     const text = model.summary(join(work, "adder"));
     const all = text.split("\n");
-    expect(all[2]).toMatch(/^Shuttle: ttsky26d /);
+    expect(all[2]).toMatch(/^Shuttle: ttsky26d open, closes 2026-11-30 \(3 days left\)/);
     expect(all.filter((_, i) => i !== 2)).toEqual([
       '"Adder" (tt_um_octo_adder, 1x2 tiles), sky template (digital), PDK sky130A, shuttle ttsky26d',
       `Identity: .tapeloop/project.json (created by TapeLoop from ${template.pin.commit.slice(0, 12)})`,

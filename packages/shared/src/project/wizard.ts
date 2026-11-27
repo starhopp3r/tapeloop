@@ -1,4 +1,6 @@
 import { basename } from "node:path";
+import { liveNow, templateLive } from "../live/live.js";
+import { shuttleWords } from "../live/words.js";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
 import { type GithubTarget, type ProjectRequest, TEMPLATE_MODE_WARNINGS } from "./create.js";
@@ -64,12 +66,20 @@ export function tileOption(t: Template, size: string): string {
   return size === t.tiles.default ? `${size} (template default)` : size;
 }
 
+/** On the summary: a closed shuttle, said before anything is created (ADR 0011). */
+function shuttleNote(t: Template, now: Date = liveNow()): string {
+  const s = templateLive(t, now).shuttle.value;
+  return s.state === "closed"
+    ? ` (${shuttleWords(s, now)}: a project made now cannot be submitted to it)`
+    : "";
+}
+
 /** Summary shown before anything is created. */
 export function describeRequest(req: ProjectRequest): string {
   const t = req.template;
   const lines = [
     `Template: ${t.label} (${t.id}), ${t.githubRepo} at ${t.pin.commit.slice(0, 12)}`,
-    `PDK: ${t.pin.pdk}, shuttle: ${t.pin.shuttle}`,
+    `PDK: ${t.pin.pdk}, shuttle: ${t.pin.shuttle}${shuttleNote(t)}`,
     `Title: ${req.fields.title}`,
     `Author: ${req.fields.author}`,
     `Description: ${req.fields.description}`,

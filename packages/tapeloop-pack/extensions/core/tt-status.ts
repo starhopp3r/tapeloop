@@ -2,10 +2,13 @@
 // and the stage table as short text (one line per stage), and a compact copy in `details`.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
-  describeShuttle,
   formatProjectStatus,
+  liveInfo,
+  liveNow,
   loadTemplates,
+  newerWords,
   type ProjectStatus,
+  shuttleFacts,
   stateStore,
   type Template,
 } from "@tapeloop/shared";
@@ -35,16 +38,27 @@ export function ttStatusDetails(status: ProjectStatus): TtStatusDetails {
 }
 
 /**
- * Outside a project: the templates TapeLoop offers, each with its PDK and its shuttle's recorded
- * status, so the agent can help choose one without the new-project form the user sees.
+ * Outside a project: the templates TapeLoop offers, each with its PDK and its shuttle as last read
+ * from Tiny Tapeout (ADR 0011), so the agent can help choose one without the new-project form the
+ * user sees. Only validated fields: ids, dates, counts, commits.
  */
-export function templateOffer(templates: readonly Template[]): string {
+export function templateOffer(templates: readonly Template[], now: Date = liveNow()): string {
+  const info = liveInfo(templates, now);
   return [
     "Templates TapeLoop offers (/new-project or tapeloop new creates a project from one):",
-    ...templates.map(
-      (t) =>
-        `  ${t.id}: ${t.label}, PDK ${t.pin.pdk}, ${t.kind}; ${describeShuttle(t.pin.shuttle, t.pin.shuttleStatus)}`,
-    ),
+    ...templates.flatMap((t) => {
+      const live = info.templates[t.id];
+      if (!live) return [];
+      const newer = live.newer.length
+        ? `; newer in the series: ${newerWords(live.newer, now)}`
+        : "";
+      const moved = live.head?.value.moved
+        ? `; the template repository has moved past the tested commit ${t.pin.commit.slice(0, 7)} (new projects still use the tested commit)`
+        : "";
+      return [
+        `  ${t.id}: ${t.label}, PDK ${t.pin.pdk}, ${t.kind}; shuttle ${shuttleFacts(t.pin.shuttle, live.shuttle, now)}${newer}${moved}`,
+      ];
+    }),
   ].join("\n");
 }
 

@@ -8,32 +8,47 @@
  * - that action.yml on tt-gds-action's main branch, and again at each template's pinned shuttle
  *   ref, for the LibreLane version the action installs per PDK;
  * - precheck/action.yml at the shuttle ref, for the PDK version precheck installs;
- * - each template repository's HEAD, and its gds.yaml there, for a new commit, shuttle or PDK;
+ * - each template repository's HEAD (live/sources.ts readRepoHead, as the startup check reads it),
+ *   and its gds.yaml there, for a new commit, shuttle or PDK;
  * - for analog templates, tt-support-tools' precheck/default.nix on main (the ref precheck checks
  *   out by default), whose base nixpkgs gives CI's Magic: the analog image's Magic pin follows it;
  * - `git ls-remote --tags` of tt-gds-action, for the commit each pinned shuttle tag points to now
  *   (tags can be moved; the templates' workflows and CI follow the tag);
- * - https://tinytapeout.com/chips/, for whether each template's shuttle is open (`shuttleStatus`);
+ * - Tiny Tapeout's shuttle API and https://tinytapeout.com/chips/, through live/sources.ts (the
+ *   readers the startup check uses), for each template's shuttle now against the recorded
+ *   `shuttleStatus` (the offline fallback; information only) and newer shuttles in its series;
  * - gl_test/action.yml at the shuttle ref, for the Icarus Verilog version CI's gate-level test
  *   installs, compared with the version the simulation image builds for gate-level runs.
  *
  * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
  */
+
+import { type LiveSources, liveShuttleFor, type Read } from "../live/live.js";
+import { readChips, readRepoHead, readShuttleApi } from "../live/sources.js";
+import { shuttleWords } from "../live/words.js";
 import type { AnalogPin, SimulationPin } from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
-import { CHIPS_URL, describeShuttle, type ShuttleStatus, shuttleStatusFrom } from "../shuttle.js";
+import { CHIPS_URL, describeShuttle } from "../shuttle.js";
 import type { Template } from "../templates.js";
 
 export const HARDENING_GUIDE_URL = "https://tinytapeout.com/guides/local-hardening/";
 export const GDS_ACTION_REPO = "TinyTapeout/tt-gds-action";
 
-export type FetchText = (url: string) => Promise<string>;
+export type FetchText = (url: string, options?: { accept?: string }) => Promise<string>;
+
+/**
+ * What a finding is about, for the weekly report's sections (ADR 0011): a template's commit, a
+ * pinned tool or ref, a shuttle (information TapeLoop shows live), or a source that could not be
+ * read.
+ */
+export type PinTopic = "template" | "tool" | "shuttle" | "source";
 
 export interface PinFinding {
   template: string | null;
   /** "info": worth knowing, nothing to act on yet (a newer shuttle ref the template does not use). */
   status: "ok" | "warn" | "info";
   message: string;
+  topic: PinTopic;
 }
 
 function decodeEntities(s: string): string {
@@ -193,11 +208,7 @@ export function parseGlTestIverilog(yml: string): string | undefined {
   return /iverilog_([0-9][0-9A-Za-z.+~]*)-\d+_[a-z0-9]+\.deb/.exec(yml)?.[1];
 }
 
-const sameStatus = (a: ShuttleStatus, b: ShuttleStatus) =>
-  a.state === b.state &&
-  (a.closes ?? "") === (b.closes ?? "") &&
-  (a.deadline ?? "") === (b.deadline ?? "") &&
-  Boolean(a.reserved) === Boolean(b.reserved);
+const sameDay = (a?: string, b?: string) => (a ?? "").slice(0, 10) === (b ?? "").slice(0, 10);
 
 export const PRECHECK_NIX_URL =
   "https://raw.githubusercontent.com/TinyTapeout/tt-support-tools/main/precheck/default.nix";
@@ -225,10 +236,12 @@ export async function checkPins(
   deps: PinsCheckDeps,
 ): Promise<PinFinding[]> {
   const findings: PinFinding[] = [];
-  const warn = (template: string | null, message: string) =>
-    findings.push({ template, status: "warn", message });
-  const ok = (template: string | null, message: string) =>
-    findings.push({ template, status: "ok", message });
+  const topicOf = (message: string, topic: PinTopic): PinTopic =>
+    /^Could not (read|list) /.test(message) ? "source" : topic;
+  const warn = (template: string | null, message: string, topic: PinTopic = "tool") =>
+    findings.push({ template, status: "warn", message, topic: topicOf(message, topic) });
+  const ok = (template: string | null, message: string, topic: PinTopic = "tool") =>
+    findings.push({ template, status: "ok", message, topic });
 
   const guideHtml = await tryFetch(deps.fetchText, HARDENING_GUIDE_URL);
   let guide: GuideFacts | undefined;
@@ -244,8 +257,8 @@ export async function checkPins(
   if (mainYml instanceof Error) warn(null, `Could not read ${actionUrl}: ${mainYml.message}`);
   else mainDefaults = parseActionDefaults(mainYml);
 
-  const info = (template: string | null, message: string) =>
-    findings.push({ template, status: "info", message });
+  const info = (template: string | null, message: string, topic: PinTopic = "shuttle") =>
+    findings.push({ template, status: "info", message, topic });
   // Newer shuttle refs of tt-gds-action in each pinned series (ttsky26d -> ttsky26e).
   const tags = await deps.run(
     "git",
@@ -258,8 +271,19 @@ export async function checkPins(
   const tagCommits = parseTagCommits(tags.stdout);
   const today = deps.today ?? new Date();
   const todayText = today.toISOString().slice(0, 10);
-  const chips = await tryFetch(deps.fetchText, CHIPS_URL);
-  if (chips instanceof Error) warn(null, `Could not read ${CHIPS_URL}: ${chips.message}`);
+  // Tiny Tapeout's shuttles, read as the startup check reads them (live/sources.ts).
+  const live: LiveSources = { heads: {}, npm: {} };
+  const stamp = <T>(data: T): Read<T> => ({ at: today.toISOString(), data });
+  try {
+    live.shuttles = stamp([...(await readShuttleApi(deps.fetchText)).values()]);
+  } catch (e) {
+    warn(null, `Could not read Tiny Tapeout's shuttle API: ${(e as Error).message}`);
+  }
+  try {
+    live.chips = stamp([...(await readChips(deps.fetchText, CHIPS_URL)).values()]);
+  } catch (e) {
+    warn(null, `Could not read ${CHIPS_URL}: ${(e as Error).message}`);
+  }
   const glIverilog = new Map<string, string | Error>();
   const newer = (shuttle: string) => {
     const series = /^([a-z]+)\d/.exec(shuttle)?.[1];
@@ -362,14 +386,29 @@ export async function checkPins(
     } else {
       ok(t.id, `tt-gds-action's tag ${pin.shuttle} still points to ${tagSha.slice(0, 12)}.`);
     }
-    // Is the shuttle open? (tinytapeout.com/chips)
-    if (!(chips instanceof Error)) {
-      const now = shuttleStatusFrom(chips, pin.shuttle, todayText);
-      if (sameStatus(now, pin.shuttleStatus)) ok(t.id, describeShuttle(pin.shuttle, now, today));
-      else
-        warn(
+    // The shuttle now, against the recorded status (the fallback shown offline). Shuttle dates are
+    // information TapeLoop shows live, so a difference is information, never a warning.
+    if (live.shuttles || live.chips) {
+      const now = liveShuttleFor(t, live, today);
+      const recorded = describeShuttle(pin.shuttle, pin.shuttleStatus, today);
+      const words = `${pin.shuttle} ${shuttleWords(now.shuttle.value, today)}`;
+      if (now.shuttle.source === "recorded") {
+        // Neither source answered for it.
+      } else if (
+        now.shuttle.value.state === pin.shuttleStatus.state &&
+        sameDay(now.shuttle.value.closesAt, pin.shuttleStatus.closes)
+      ) {
+        ok(t.id, `${words} (Tiny Tapeout, ${todayText}).`, "shuttle");
+      } else {
+        info(
           t.id,
-          `The shuttle's status changed: ${describeShuttle(pin.shuttle, now, today)}; the pin records ${describeShuttle(pin.shuttle, pin.shuttleStatus, today)}. New shuttleStatus: ${JSON.stringify(now)}`,
+          `${words} (Tiny Tapeout, ${todayText}); the recorded fallback says ${recorded}. Users see the live value; the record is used only offline.`,
+        );
+      }
+      if (now.newer.length > 0)
+        info(
+          t.id,
+          `Tiny Tapeout lists a newer shuttle in the ${pin.shuttle} series: ${now.newer.map((x) => `${x.id} (${shuttleWords(x, today, { short: true })})`).join(", ")}. Users see it live; the template still targets ${pin.shuttle}.`,
         );
     }
     // CI's gate-level Icarus Verilog against the simulation image's.
@@ -407,18 +446,16 @@ export async function checkPins(
         t.id,
         `tt-gds-action has newer shuttle refs than the pinned ${pin.shuttle}: ${later.join(", ")}. The template still uses ${pin.shuttle}; a newer shuttle may be open.`,
       );
-    // The template repository.
-    const head = await deps.run("git", ["ls-remote", t.repository, "HEAD"], { timeoutMs: 30_000 });
-    const sha = /^([0-9a-f]{40})\s+HEAD/m.exec(head.stdout)?.[1];
-    if (!sha) {
-      warn(
-        t.id,
-        `Could not read ${t.repository} HEAD: ${head.stderr.trim() || `exit ${head.code}`}`,
-      );
+    // The template repository, read as the startup check reads it (live/sources.ts).
+    let sha: string;
+    try {
+      sha = await readRepoHead(deps.fetchText, t.githubRepo);
+    } catch (e) {
+      warn(t.id, `Could not read ${t.repository} HEAD: ${(e as Error).message}`, "template");
       continue;
     }
     if (sha === pin.commit) {
-      ok(t.id, `${t.githubRepo} HEAD is still the pinned ${sha.slice(0, 12)}.`);
+      ok(t.id, `${t.githubRepo} HEAD is still the pinned ${sha.slice(0, 12)}.`, "template");
       continue;
     }
     const wf = await tryFetch(
@@ -433,6 +470,7 @@ export async function checkPins(
     warn(
       t.id,
       `${t.githubRepo} has moved: HEAD ${sha.slice(0, 12)}, pin ${pin.commit.slice(0, 12)}${moved.length ? ` (${moved.join(", ")})` : ""}. Compare: https://github.com/${t.githubRepo}/compare/${pin.commit}...${sha}`,
+      "template",
     );
   }
   if (deps.analog && templates.some((t) => t.kind === "analog")) {

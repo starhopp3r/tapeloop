@@ -14,6 +14,7 @@ export default defineConfig({
             "packages/tapeloop-pack/test/**/*.test.ts",
             "scripts/test/**/*.test.ts",
           ],
+          setupFiles: ["packages/shared/test/live-clock.setup.ts"],
         },
       },
       {

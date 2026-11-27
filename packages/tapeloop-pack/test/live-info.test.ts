@@ -292,6 +292,17 @@ describe("the template step and the project card", () => {
       sources: () =>
         sourcesAt("2026-11-27T08:30:00.000Z", { [sky.githubRepo]: "e3c1b2a".padEnd(40, "0") }),
     },
+    {
+      // Not the real state on 27 November (ttsky26d was full): ttsky26d with 112 tiles left, to
+      // show an open shuttle's closing time, local first with UTC beside it.
+      name: "open with tiles (ttsky26d given 112 tiles)",
+      now: "2026-11-27T09:00:00Z",
+      sources: () => {
+        const s = sourcesAt("2026-11-27T08:30:00.000Z", { [sky.githubRepo]: sky.pin.commit });
+        for (const x of s.shuttles?.data ?? []) if (x.id === "ttsky26d") x.tilesLeft = 112;
+        return s;
+      },
+    },
   ];
   const KEY: Record<string, string> = { "\x1b[B": "tui.select.down" };
   const keys = { matches: (d: string, a: string) => KEY[d] === a };

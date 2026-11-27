@@ -677,6 +677,26 @@ describe("doctor: Python, simulation and images", () => {
     ]);
   });
 
+  it("makes environments with a Python's real path, never through a link such as uv's ~/.local/bin", async () => {
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
+    const py = join(v, "bin", "python");
+    const run = fakeRunner({
+      [`${py} -c import sys; print`]: { stdout: "3.13\n" },
+      [`${py} -c import sys, yaml`]: { stdout: "3.13\n" },
+      "python3.12 -c": { stdout: "3.12\n/opt/python/3.12.11/bin/python3.12\n" },
+    });
+    const checks = await doctorChecks(root, tpl("sky"), {
+      run,
+      home,
+      platform: "linux",
+      env: {},
+      exists: (p) => p === py || p.endsWith("tt_tool.py"),
+    });
+    expect(
+      checks.find((x) => x.id === "python")?.fix?.commands.map((x) => x.argv.join(" ")),
+    ).toEqual([`rm -rf ${v}`, `/opt/python/3.12.11/bin/python3.12 -m venv ${v}`]);
+  });
+
   it("finds environments moved with the tool directory, offers the repair, and holds tools until then", async () => {
     const moved = join(home, ".tapeloop", "toolchain", "venvs", "cocotb-moved");
     const was = join(home, ".tapeloop", "tools", "venvs", "cocotb-moved");

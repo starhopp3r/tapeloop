@@ -130,7 +130,7 @@ No parameters.
 
 *Render layout PNG*
 
-Renders the last harden's GDS to a PNG (tt_tool.py --create-png) in the run directory and returns the image when it is small enough. Needs rsvg-convert and pngquant. Records no stage. It streams progress, can be cancelled, writes full logs to .tapeloop/runs/<timestamp>-<tool>/ and returns a short JSON summary whose items cite a log path and line. Read the cited lines with the read tool rather than whole logs.
+Renders the last harden's GDS to a PNG (tt_tool.py --create-png) in the run directory and returns the image when it is small enough. This is the picture CI publishes as gds_render.png: gdstk's drawing in gdstk's own colours, not the PDK's, without text labels, with the standard cells' layers in a shuffled order on IHP and GF, and its colours reduced by pngquant. Use it to see what CI will show, not as a faithful view of the layout; the user's /view-chip draws the layout with KLayout and the PDK's layer colours. Needs rsvg-convert and pngquant. Records no stage. It streams progress, can be cancelled, writes full logs to .tapeloop/runs/<timestamp>-<tool>/ and returns a short JSON summary whose items cite a log path and line. Read the cited lines with the read tool rather than whole logs.
 
 No parameters.
 

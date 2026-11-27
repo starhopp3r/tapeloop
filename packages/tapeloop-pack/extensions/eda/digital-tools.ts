@@ -207,8 +207,9 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
   pi.registerTool({
     name: "tt_render",
     label: "Render layout PNG",
-    description: `Renders the last harden's GDS to a PNG (tt_tool.py --create-png) in the run directory and returns the image when it is small enough. Needs rsvg-convert and pngquant. Records no stage. ${LONG_RUN}`,
-    promptSnippet: "Render the hardened layout to a PNG and look at it",
+    description: `Renders the last harden's GDS to a PNG (tt_tool.py --create-png) in the run directory and returns the image when it is small enough. This is the picture CI publishes as gds_render.png: gdstk's drawing in gdstk's own colours, not the PDK's, without text labels, with the standard cells' layers in a shuffled order on IHP and GF, and its colours reduced by pngquant. Use it to see what CI will show, not as a faithful view of the layout; the user's /view-chip draws the layout with KLayout and the PDK's layer colours. Needs rsvg-convert and pngquant. Records no stage. ${LONG_RUN}`,
+    promptSnippet:
+      "Render the hardened layout to a PNG as CI publishes it (gdstk colours, not the PDK's)",
     parameters: NO_PARAMS,
     async execute(_id, _params, signal, onUpdate, ctx) {
       return runChipTool<RenderSummary>(

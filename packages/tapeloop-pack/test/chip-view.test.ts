@@ -437,6 +437,27 @@ describe("the panel's controller", () => {
     expect(tui.writes.join("")).toContain(`c=${g.imageColumns},r=${g.imageRows}`);
   });
 
+  it("shows exactly the renderer's file: the bytes sent to the terminal are the picture it wrote", async () => {
+    const { tui, server, c } = start();
+    await settle();
+    c.handleInput("+");
+    await settle();
+    const raw = tui.writes.join("");
+    const sent: Buffer[] = [];
+    let cur = "";
+    for (const m of raw.matchAll(/\x1b_G([^;\x1b]*);([^\x1b]*)\x1b\\/g)) {
+      if (!(m[1] ?? "").includes("a=T") && !(m[1] ?? "").startsWith("m=")) continue;
+      cur += m[2] ?? "";
+      if (!(m[1] ?? "").includes("m=1")) {
+        sent.push(Buffer.from(cur, "base64"));
+        cur = "";
+      }
+    }
+    expect(sent.map((b) => b.toString())).toEqual(
+      server.calls.map((r) => `png ${r.width}x${r.height} ${JSON.stringify(r.box)}`),
+    );
+  });
+
   it("zooms by rendering the smaller region, keeps the old picture until the new one is sent, then deletes it", async () => {
     const { tui, server, c, g } = start();
     await settle();

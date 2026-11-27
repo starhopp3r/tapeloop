@@ -334,7 +334,8 @@ async function dockerCheck(ctx: Ctx): Promise<boolean> {
 
 interface PythonFound {
   /** An interpreter TapeLoop accepts. */
-  ok?: { argv0: string; version: string };
+  /** `real`: the interpreter's real path, which environments are made with (never a link). */
+  ok?: { argv0: string; version: string; real?: string };
   /** Every interpreter found, accepted or not. */
   seen: { argv0: string; version: string }[];
 }
@@ -345,13 +346,19 @@ async function findPython(ctx: Ctx): Promise<PythonFound> {
   for (const name of ["python3.12", "python3.11", "python3"]) {
     const r = await ctx.deps.run(
       name,
-      ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+      [
+        "-c",
+        "import os, sys; print('%d.%d' % sys.version_info[:2]); print(os.path.realpath(sys.executable))",
+      ],
       { timeoutMs: 10_000, env: ctx.deps.env },
     );
     const v = firstLine(r.stdout);
     if (r.code !== 0 || !/^\d+\.\d+$/.test(v)) continue;
     seen.push({ argv0: name, version: v });
-    if (versionOk(v)) return { ok: { argv0: name, version: v }, seen };
+    // An environment made through a link (uv's ~/.local/bin/python3.12) records the link's directory
+    // as its home and cannot find its standard library (seen 2026-11-27, ADR 0012): use the real path.
+    const real = r.stdout.trim().split("\n")[1]?.trim();
+    if (versionOk(v)) return { ok: { argv0: name, version: v, ...(real ? { real } : {}) }, seen };
   }
   return { seen };
 }
@@ -605,7 +612,9 @@ export async function doctorChecks(
                   { argv: ["rm", "-rf", te.venv] },
                   uv && !py.ok
                     ? { argv: ["uv", "venv", "--python", "3.12", "--seed", te.venv] }
-                    : { argv: [py.ok?.argv0 ?? "python3.12", "-m", "venv", te.venv] },
+                    : {
+                        argv: [py.ok?.real ?? py.ok?.argv0 ?? "python3.12", "-m", "venv", te.venv],
+                      },
                 ],
               },
             }
@@ -686,7 +695,7 @@ export async function doctorChecks(
     }
     const create: FixCommand = uv
       ? { argv: ["uv", "venv", "--python", "3.12", "--seed", te.venv] }
-      : { argv: [py?.argv0 ?? "python3.12", "-m", "venv", te.venv] };
+      : { argv: [py?.real ?? py?.argv0 ?? "python3.12", "-m", "venv", te.venv] };
     add(ctx, {
       id: "venv",
       name: "Managed Python environment",
@@ -1016,7 +1025,7 @@ export async function doctorChecks(
                   commands: [
                     uv
                       ? { argv: ["uv", "venv", "--python", "3.12", "--seed", tv] }
-                      : { argv: [py?.argv0 ?? "python3.12", "-m", "venv", tv] },
+                      : { argv: [py?.real ?? py?.argv0 ?? "python3.12", "-m", "venv", tv] },
                     { argv: [tvPython, "-m", "pip", "install", "-r", reqPath] },
                   ],
                 },

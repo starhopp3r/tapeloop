@@ -71,16 +71,16 @@ export function centre(die: Box, size: PixelSize, view: View): { x: number; y: n
 }
 
 /**
- * The region the picture shows: exactly `size.width × scale` by `size.height × scale` micrometres
- * around the centre, so a pixel is a square of `scale` micrometres. A picture with an odd pixel count
- * has the centre in the middle of a pixel.
+ * The region the picture shows: exactly `size.width × scale` by `size.height × scale` micrometres,
+ * so a pixel is a square of `scale` micrometres. Its edges lie on the level's pixel grid from the
+ * die's lower-left corner (KLayout snaps a region to whole pixels, so an edge between two would move
+ * by half a pixel); with an odd pixel count the centre is half a pixel right of or above the middle.
  */
 export function regionOf(die: Box, size: PixelSize, view: View): Box {
   const s = scaleAt(die, size, view.level);
-  const c = centre(die, size, view);
-  const hw = (size.width * s) / 2;
-  const hh = (size.height * s) / 2;
-  return { left: c.x - hw, bottom: c.y - hh, right: c.x + hw, top: c.y + hh };
+  const left = die.left + (view.cx - Math.floor(size.width / 2)) * s;
+  const bottom = die.bottom + (view.cy - Math.floor(size.height / 2)) * s;
+  return { left, bottom, right: left + size.width * s, top: bottom + size.height * s };
 }
 
 /** Keeps the centre over the die, on the level's pixel grid. */

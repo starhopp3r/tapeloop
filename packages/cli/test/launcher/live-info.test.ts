@@ -163,7 +163,14 @@ describe("live information at startup", () => {
     });
     try {
       await s.waitForText("it can no longer be submitted.", 15_000);
-      const rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
+      // The text reaches the stream before pi-tui finishes the frame that shows it: read frames
+      // until one has the line.
+      let rows: string[] = [];
+      for (let i = 0; i < 50; i++) {
+        rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
+        if (rows.some((r) => r.includes("it can no longer be submitted."))) break;
+        await new Promise((r) => setTimeout(r, 200));
+      }
       // One line, said once.
       const lines = rows.filter((r) => r.includes("This project's shuttle"));
       expect(lines).toEqual([

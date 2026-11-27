@@ -10,7 +10,7 @@
 |  https://tinytapeout.com/hdl/important/, checked 2026-11-26                    |
 |  The template's info.yaml and src/project.v:                                   |
 |  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked     |
-|  2026-11-26                                                                    |
+|  2026-11-27                                                                    |
 |                                                                                |
 |  lines 31–39 of 39 · ↑ more                                                    |
 |  ↑↓ scroll · esc, i or F1 back                                                 |
@@ -62,7 +62,7 @@
 |  https://tinytapeout.com/hdl/important/, checked 2026-11-26                    |
 |  The template's info.yaml and src/project.v:                                   |
 |  https://github.com/TinyTapeout/ttsky-analog-template at 301590b, checked      |
-|  2026-11-26                                                                    |
+|  2026-11-27                                                                    |
 |                                                                                |
 |  lines 19–45 of 45 · ↑ more                                                    |
 |  ↑↓ scroll · esc, i or F1 back                                                 |
@@ -97,7 +97,7 @@
 |  https://tinytapeout.com/hdl/important/, checked 2026-11-26                    |
 |  The template's info.yaml and src/project.v:                                   |
 |  https://github.com/TinyTapeout/ttsky-analog-template at 301590b, checked      |
-|  2026-11-26                                                                    |
+|  2026-11-27                                                                    |
 |                                                                                |
 |  lines 19–45 of 45 · ↑ more                                                    |
 |  ↑↓ scroll · esc, i or F1 back                                                 |

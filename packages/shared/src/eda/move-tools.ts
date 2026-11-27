@@ -61,7 +61,7 @@ export const TAPELOOP_PROJECT_ENTRIES: readonly string[] = [
 ];
 
 /**
- * Names Pi 1.6.0 reads in a project's config directory, `<cwd>/.tapeloop`, which is ~/.tapeloop
+ * Names Pi 1.6.1 (as 1.6.0) reads in a project's config directory, `<cwd>/.tapeloop`, which is ~/.tapeloop
  * itself when TapeLoop starts in the home directory. Resources and settings
  * (core/settings-manager.js, resource-loader.js, extensions/loader.js, skills.js,
  * prompt-templates.js, package-manager.js, trust-manager.js) and legacy names its startup

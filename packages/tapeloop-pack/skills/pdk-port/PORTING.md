@@ -1,6 +1,6 @@
 # What differs between the digital templates
 
-Read 2026-11-25. tt-support-tools at `7d2d2ef5261eb1df16d0bc342834d48a8a276881` (`tech.py`); the templates at TapeLoop's pinned commits. Read the two projects' own files for the current values: this list says where to look, not what to copy.
+Read 2026-11-25 (ihp's `src/config.json` again on 2026-11-27). tt-support-tools at `7d2d2ef5261eb1df16d0bc342834d48a8a276881` (`tech.py`); the templates at TapeLoop's pinned commits. Read the two projects' own files for the current values: this list says where to look, not what to copy.
 
 | | sky | ihp | gf |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Read 2026-11-25. tt-support-tools at `7d2d2ef5261eb1df16d0bc342834d48a8a276881` 
 | Gate-level netlist (`tech.py`, the guide) | powered (`pnl`) | unpowered (`nl`): "IHP models don't have power pins" | powered (`pnl`) |
 | Top routing layer (`tech.py`) | met4 | Metal4 (TopMetal1 is the chip's power grid) | Metal4 |
 | Timing corner (`tech.py`) | `nom_tt_025C_1v80` | `nom_typ_1p20V_25C` | `nom_tt_025C_3v30` |
-| `src/config.json` | `FP_PDN_VPITCH` 38.87 | `FP_PDN_VPITCH` 50.0, `FP_PDN_VWIDTH` 2.1 | as sky |
+| `src/config.json` | `FP_PDN_VPITCH` 38.87 | `PDN_VPITCH` 50.0, `PDN_VWIDTH` 2.1; five keys under LibreLane's current names (`IO_PIN_H_LENGTH`, `IO_PIN_V_LENGTH`, `PDN_VPITCH`, `PDN_VWIDTH`, `PDN_MULTILAYER`) where sky and gf keep the deprecated `FP_` names | as sky |
 | `test/Makefile` gate-level models, `test/tb.v` power pins | sky130 cells, powered | IHP cells, no power pins | GF cells, powered |
 | LibreLane in CI | 3.0.14 | 3.1.0.dev4 | 3.0.14 |
 | Tile sizes and dimensions | the `tiles` comment in each template's `info.yaml` | | |

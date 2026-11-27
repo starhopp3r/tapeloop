@@ -113,6 +113,24 @@ const pin = {
 };
 
 const pins = parsePins({
+  precheck: {
+    nixImage:
+      "nixos/nix:2.19.1@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    nixpkgs: {
+      base: "0123456789abcdef0123456789abcdef01234567",
+      klayout: "0123456789abcdef0123456789abcdef01234567",
+    },
+    magic: "8.3.1",
+    klayout: "0.30.1",
+    ttSupportTools: {
+      repository: "https://github.com/TinyTapeout/tt-support-tools",
+      commit: "0123456789abcdef0123456789abcdef01234567",
+    },
+    imageSize: "1 GB",
+    buildSpace: "2 GB",
+    verified: "2026-01-01",
+  },
+  art: { pillow: "1.0.0", verified: "2026-01-01" },
   pi: {
     package: "@example/agent",
     version: "1.2.3",

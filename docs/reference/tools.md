@@ -7,6 +7,7 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 | Tool | Extension | Label |
 |---|---|---|
 | [`tt_status`](#tt_status) | core | Tiny Tapeout status |
+| [`tt_art`](#tt_art) | core | Silicon art |
 | [`tt_pins`](#tt_pins) | core | Name pins |
 | [`tt_shuttle_choice`](#tt_shuttle_choice) | core | Record shuttle choice |
 | [`question`](#question) | ui | Question |
@@ -40,6 +41,16 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 Where the Tiny Tapeout project in the working directory stands: its template, PDK and shuttle, then one line per flow stage with its status (not started, in progress, passed, failed, stale) and the evidence or reason. Stale means the stage's inputs changed after its result. The submit stage is never passed: TapeLoop stops at readiness and the user submits on the Tiny Tapeout website. Takes no arguments.
 
 No parameters.
+
+### tt_art
+
+*Silicon art*
+
+The project's silicon art (placed by the person with /chip-art): action "status" says whether there is art, where it is, which files it wrote and whether it has been hardened (or, analog, exported) since; action "check" runs its checks: the instant check from the recorded settings, and the real check (CI precheck's own Magic and KLayout rules on the art alone) when its tools image is installed. It never places, changes or removes art.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `action` | "status" \| "check" | no | "status" (the default) or "check" |
 
 ### tt_pins
 

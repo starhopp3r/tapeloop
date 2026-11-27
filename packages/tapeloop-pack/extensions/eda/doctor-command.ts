@@ -60,6 +60,8 @@ export async function handleDoctor(
       fetchText: deps.fetchText ?? fetchText,
       run: runIn(run, ctx.cwd),
       viewer: loadPins().viewer,
+      precheck: loadPins().precheck,
+      art: loadPins().art,
     });
     const warn = findings.some((f) => f.status === "warn");
     await say(ctx, formatPinFindings(findings).join("\n"), warn ? "warning" : "info");

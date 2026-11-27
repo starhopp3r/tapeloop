@@ -153,7 +153,7 @@ type Renderer = { launch: RenderLaunch; label: string; note?: string } | { missi
  * commands shown; when that cannot be done (the install failed, the machine is offline, or there is
  * no UI to ask in), the pinned LibreLane image if Docker already has it.
  */
-async function prepareRenderer(
+export async function prepareRenderer(
   ctx: ExtensionCommandContext,
   root: string,
   say: Say,

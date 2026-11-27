@@ -4,6 +4,14 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Silicon art** (ADR 0013, 2026-11-27)
+
+- `/chip-art` puts a picture on the chip: drop a PNG, JPEG or BMP onto the terminal, set the cut-off, black or white as metal and dithering, then move, resize and turn the art over the real layout, with the power stripes drawn. The squares are legal by construction on each template's PDK (met4 on sky130A, Metal4 on ihp-sg13cmos5l and gf180mcuD), and the picture is cleared around the power stripes so they are never cut.
+- A real check runs CI precheck's own Magic and KLayout rules on the art once it stops moving, in an optional image built from tt-support-tools' own precheck environment (about 1.5 GB, offered once with its size). Without it, the art is still checked instantly, and the harden and CI judge it.
+- Applying shows one diff and writes the art's GDS, LEF and gate-level blackbox, with marked edits to `src/config.json`, `src/project.v` and `test/Makefile` (or, on analog, the art cell and one `use` block in the top cell, with an offer to export). Nothing is committed; `x` removes exactly what was added. TapeLoop's method differs from Tiny Tapeout's guide in four ways, each needed for a design with logic; the panel's information view says how.
+- `tt_status`, the dashboard and the new `tt_art` tool say whether the art has been hardened since; the agent can read the art and run its check, never place it. The harden, area-fit and precheck skills mention it.
+- `doctor --check-pins` and the weekly report follow the check image's pins and Pillow, which reads the pictures (in `~/.tapeloop/toolchain`, after showing the command).
+
 **Plan pins later** (ADR 0002 and ADR 0003, Amendments, 2026-11-27)
 
 - The new-project form's Pins step is now a choice: "Plan pins later", the default, or "Name pins now", which shows the pin field as before. `tapeloop new`, print, JSON and the RPC wizard no longer need `--pins`; leaving it out plans them later. With `--pins`, nothing changes.

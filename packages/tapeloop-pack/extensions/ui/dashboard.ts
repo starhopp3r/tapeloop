@@ -222,6 +222,15 @@ function readyRow(view: FlowView, ink: Ink, width: number): string[] {
   );
 }
 
+/** Silicon art (ADR 0013): its one line, wrapped under the label. */
+function artRows(view: FlowView, ink: Ink, width: number): string[] {
+  if (!view.art) return [];
+  const text = view.art.line.replace(/^art /, "");
+  return wrapTextWithAnsi(text, Math.max(10, width - 9)).map((l, i) =>
+    row(i === 0 ? "Art" : "", ink.fg(view.art?.done ? "text" : "warning", l), ink),
+  );
+}
+
 function runRows(view: FlowView, ink: Ink, max: number): string[] {
   if (view.runs.length === 0) return [row("Runs", ink.fg("dim", "none yet"), ink)];
   return view.runs.slice(0, max).map((r, i) => {
@@ -454,7 +463,12 @@ export function renderDashboard(
       : digitalPanels(view, inner, ink);
   const sideBy = twoCol && view.kind !== "analog";
   const leftW = sideBy ? Math.max(...panels.map((l) => visibleWidth(l))) + 3 : 0;
-  const side = [ciRow(view, ink), ...readyRow(view, ink, inner - leftW), ...runRows(view, ink, 4)];
+  const side = [
+    ciRow(view, ink),
+    ...readyRow(view, ink, inner - leftW),
+    ...artRows(view, ink, inner - leftW),
+    ...runRows(view, ink, 4),
+  ];
   if (sideBy) {
     const n = Math.max(panels.length, side.length);
     for (let i = 0; i < n; i++)

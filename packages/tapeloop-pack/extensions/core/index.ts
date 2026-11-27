@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { registerArtTool } from "./art-tool.ts";
 import { registerLiveInfo } from "./live-info.ts";
 import { formatLoaded, loadedResources } from "./loaded.ts";
 import { registerNewProject } from "./new-project.ts";
@@ -35,6 +36,7 @@ export default function core(pi: ExtensionAPI) {
   registerNewProject(pi, live);
   registerOpenProject(pi);
   registerTtStatus(pi, model);
+  registerArtTool(pi, model);
   registerPinsTool(pi, model);
   registerShuttle(pi, model);
 

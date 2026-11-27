@@ -772,6 +772,7 @@ describe("doctor: Python, simulation and images", () => {
       expect.stringMatching(/^tapeloop-sim:[0-9a-f]{12} {2}850 MB$/),
       "ghcr.io/librelane/librelane:3.1.0.dev4  not pulled or built",
       expect.stringMatching(/^tapeloop-analog:[0-9a-f]{12} {2}not pulled or built$/),
+      expect.stringMatching(/^tapeloop-precheck:[0-9a-f]{12} {2}not pulled or built$/),
       expect.stringMatching(
         /^Remove them with: docker image rm ghcr\.io\/librelane\/librelane:3\.0\.14 ubuntu:24\.04@sha256:[0-9a-f]{64} tapeloop-sim:[0-9a-f]{12}$/,
       ),

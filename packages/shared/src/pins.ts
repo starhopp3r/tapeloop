@@ -99,11 +99,39 @@ export interface ViewerPin {
   verified: string;
 }
 
+/**
+ * The image /chip-art's real rule check runs in (ADR 0013): CI precheck's own Magic and KLayout,
+ * from the two nixpkgs revisions tt-support-tools' precheck/default.nix pins, and precheck's deck
+ * files from tt-support-tools at a commit. Built on the user's agreement by a throwaway nix
+ * container whose output is imported as `tapeloop-precheck:<hash>`; optional.
+ */
+export interface PrecheckPin {
+  /** The nixos/nix image the closure is built in, by digest. */
+  nixImage: string;
+  /** precheck/default.nix's base nixpkgs (Magic) and its separate KLayout nixpkgs. */
+  nixpkgs: { base: string; klayout: string };
+  magic: string;
+  klayout: string;
+  ttSupportTools: { repository: string; commit: string };
+  /** Measured when pinned: the image on disk, and Docker's temporary space while it builds. */
+  imageSize: string;
+  buildSpace: string;
+  verified: string;
+}
+
+/** The image library /chip-art decodes pictures with (ADR 0013): Pillow on PyPI. */
+export interface ArtPin {
+  pillow: string;
+  verified: string;
+}
+
 export interface Pins {
   pi: PiPin;
   simulation: SimulationPin;
   analog: AnalogPin;
   viewer: ViewerPin;
+  precheck: PrecheckPin;
+  art: ArtPin;
   mattpocockSkills: { repository: string; commit: string; verified: string } | null;
   templates: Record<string, TemplatePin>;
 }
@@ -235,7 +263,44 @@ export function parsePins(json: unknown): Pins {
       verified: requireString(raw, "verified", where, DATE),
     };
   }
-  return { pi: piPin, simulation, analog, viewer, mattpocockSkills: skills, templates };
+  const pc = json.precheck;
+  if (!isRecord(pc)) throw new Error("pins.precheck must be an object");
+  const nixpkgs = pc.nixpkgs;
+  const tts = pc.ttSupportTools;
+  if (!isRecord(nixpkgs)) throw new Error("pins.precheck.nixpkgs must be an object");
+  if (!isRecord(tts)) throw new Error("pins.precheck.ttSupportTools must be an object");
+  const precheck: PrecheckPin = {
+    nixImage: requireString(pc, "nixImage", "pins.precheck", IMAGE),
+    nixpkgs: {
+      base: requireString(nixpkgs, "base", "pins.precheck.nixpkgs", COMMIT),
+      klayout: requireString(nixpkgs, "klayout", "pins.precheck.nixpkgs", COMMIT),
+    },
+    magic: requireString(pc, "magic", "pins.precheck", /^\d+\.\d+\.\d+$/),
+    klayout: requireString(pc, "klayout", "pins.precheck", /^\d+\.\d+\.\d+$/),
+    ttSupportTools: {
+      repository: requireString(tts, "repository", "pins.precheck.ttSupportTools", /^https:\/\//),
+      commit: requireString(tts, "commit", "pins.precheck.ttSupportTools", COMMIT),
+    },
+    imageSize: requireString(pc, "imageSize", "pins.precheck", /^[\d.]+ [GM]B$/),
+    buildSpace: requireString(pc, "buildSpace", "pins.precheck", /^[\d.]+ [GM]B$/),
+    verified: requireString(pc, "verified", "pins.precheck", DATE),
+  };
+  const ar = json.art;
+  if (!isRecord(ar)) throw new Error("pins.art must be an object");
+  const art: ArtPin = {
+    pillow: requireString(ar, "pillow", "pins.art", /^\d+\.\d+\.\d+$/),
+    verified: requireString(ar, "verified", "pins.art", DATE),
+  };
+  return {
+    pi: piPin,
+    simulation,
+    analog,
+    viewer,
+    precheck,
+    art,
+    mattpocockSkills: skills,
+    templates,
+  };
 }
 
 const SHUTTLE_STATES: readonly ShuttleState[] = ["open", "future", "closed", "unlisted"];

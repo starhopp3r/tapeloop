@@ -48,7 +48,13 @@ import {
   SCREEN_MARGIN_Y,
   violations,
 } from "../extensions/ui/panel-host.ts";
-import { pinInput, pinsPanel, pinsSizing, readPinPlan } from "../extensions/ui/pins.ts";
+import {
+  type PinCursor,
+  pinInput,
+  pinsPanel,
+  pinsSizing,
+  readPinPlan,
+} from "../extensions/ui/pins.ts";
 import { creationCover, formSizing, projectFormComponent } from "../extensions/ui/project-form.ts";
 import { QUESTION_SIZING, questionComponent } from "../extensions/ui/question.ts";
 import {
@@ -324,10 +330,10 @@ function pinsCases(): Case[] {
   const template = templates.find((t) => t.id === "sky");
   if (!template) throw new Error("sky");
   const plan = readPinPlan(fresh, template);
-  const cursor = { group: 2, index: 7 };
-  const infoCursor = { group: 0, index: 0 };
+  const cursor: PinCursor = { group: 2, index: 7 };
+  const infoCursor: PinCursor = { group: 0, index: 0 };
   pinInput(plan, infoCursor, "i");
-  const editing = { group: 1, index: 3 };
+  const editing: PinCursor = { group: 1, index: 3 };
   pinInput(plan, editing, "\r");
   for (const ch of "sum") pinInput(plan, editing, ch);
   const p = (c: typeof cursor): HostedPanel => ({

@@ -65,8 +65,12 @@ export function screenRoom(screen: Size): Size {
 export function panelBox(screen: Size, sizing: PanelSizing): Size | undefined {
   const room = screenRoom(screen);
   const want = sizing.want(screen);
-  const width = Math.min(Math.max(1, Math.floor(want.width)), room.width);
-  const height = Math.min(Math.max(1, Math.floor(want.height ?? room.height)), room.height);
+  // What it wants, but never less than its minimum when the room allows that.
+  const width = Math.min(Math.max(sizing.min.width, Math.floor(want.width)), room.width);
+  const height = Math.min(
+    Math.max(sizing.min.height, Math.floor(want.height ?? room.height)),
+    room.height,
+  );
   if (width < sizing.min.width || height < sizing.min.height) return undefined;
   return { width, height };
 }
@@ -285,29 +289,43 @@ export function hostComponent(
   return live(host);
 }
 
-/** The overlay options for a hosted panel: re-read by Pi on every frame. */
+/**
+ * The overlay options for a hosted panel. Pi 1.6.1 calls an overlayOptions function only once, when
+ * the overlay opens (dist/modes/interactive/interactive-mode.js, resolveOptions), although its docs
+ * say it is re-evaluated; pi-tui then keeps the object and reads its fields on every frame
+ * (dist/tui.js, resolveOverlayLayout). So width and maxHeight are getters that read the screen as it
+ * is at that moment: a panel never keeps a size from when it opened (the pi-upgrade-gate suite
+ * checks both facts).
+ */
 export function hostOverlayOptions(sizing: PanelSizing, tui: () => HostTui | undefined) {
-  return () => {
+  const box = () => {
     const t = tui();
     const s: Size = t
       ? { width: t.terminal.columns, height: t.terminal.rows }
       : { width: 80, height: 24 };
-    const box = panelBox(s, sizing);
+    const b = panelBox(s, sizing);
     const room = screenRoom(s);
-    const w = box?.width ?? Math.max(1, Math.min(room.width || s.width, 60));
-    const h = box?.height ?? Math.max(1, room.height || s.height);
     return {
-      anchor: "center" as const,
-      width: w,
-      maxHeight: h,
-      margin: {
-        left: SCREEN_MARGIN_X,
-        right: SCREEN_MARGIN_X,
-        top: SCREEN_MARGIN_Y,
-        bottom: SCREEN_MARGIN_Y,
-      },
+      width: b?.width ?? Math.max(1, Math.min(room.width || s.width, 60)),
+      height: b?.height ?? Math.max(1, room.height || s.height),
     };
   };
+  const options = {
+    anchor: "center" as const,
+    margin: {
+      left: SCREEN_MARGIN_X,
+      right: SCREEN_MARGIN_X,
+      top: SCREEN_MARGIN_Y,
+      bottom: SCREEN_MARGIN_Y,
+    },
+    get width() {
+      return box().width;
+    },
+    get maxHeight() {
+      return box().height;
+    },
+  };
+  return () => options;
 }
 
 /** The part of ctx.ui openPanel uses. */

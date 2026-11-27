@@ -93,7 +93,8 @@ describe("the new-project form in a terminal", () => {
         "New project · step 12 of 13",
         "New project · step 13 of 13",
       ]);
-      expect(first?.width).toBe(Math.min(cols, Math.max(Math.floor(cols * 0.8), 62)));
+      // The host's rule (panel-host.ts): what the form wants, inside a one-cell margin.
+      expect(first?.width).toBe(Math.min(cols - 2, Math.max(Math.floor(cols * 0.8), 62)));
       expect(first?.height).toBe(35);
     }, 90_000);
   }

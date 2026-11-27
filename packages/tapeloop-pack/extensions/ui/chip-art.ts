@@ -568,7 +568,8 @@ export function chipArtComponent(
         };
         writeAppliedArt(root, [rec]);
         applied = rec;
-        clearDraft(root);
+        // The draft stays: it holds the picture's path on this computer, so the art reopens as left.
+        saveDraft();
         const manual =
           r.plan.manual.length > 0
             ? [

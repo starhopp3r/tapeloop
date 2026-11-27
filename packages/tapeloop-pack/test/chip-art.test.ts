@@ -351,7 +351,7 @@ describe("applying and removing in a project", () => {
         root: dir,
         initial: true,
         exportCommands,
-        target: { kind: "analog", top, mag: `mag/${top}.mag`, verilog: undefined },
+        target: { kind: "analog", top, mag: `mag/${top}.mag` },
       },
       k,
     );

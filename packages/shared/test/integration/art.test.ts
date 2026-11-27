@@ -196,7 +196,7 @@ describe.skipIf(!pdkOn)("pictures read with the pinned Pillow", () => {
       throw new Error(
         `Pillow's environment is not ready: ${pil.why} (run /chip-art once, or doctor)`,
       );
-    const make = String.raw`
+    const make = `
 import sys
 from PIL import Image
 d = sys.argv[1]

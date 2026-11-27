@@ -51,7 +51,7 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
         content: [{ type: "text" as const, text: lines.join("\n") }],
         details: { has: Boolean(state?.has) },
       });
-      if (!state || !state.has || !state.art)
+      if (!state?.has || !state.art)
         return text(["This project has no silicon art. The person can add some with /chip-art."]);
       const a = state.art;
       const lines = [

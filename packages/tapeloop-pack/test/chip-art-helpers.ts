@@ -141,7 +141,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     top: "tt_um_example",
     pdk,
     pdkName: "sky130A",
-    verilog: "src/project.v",
+    ...(o.target?.kind === "analog" ? {} : { verilog: "src/project.v" }),
     ...o.target,
   };
   const session: ArtPanelSession = {

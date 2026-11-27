@@ -1,7 +1,7 @@
 // /chip-art's panel (ADR 0013): the steps and every key, quick frames then the sharp picture, the
 // stripes drawn honestly, typed values, the real check's rows, applying, reopening and removing in
 // a project, and a terminal without pictures.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { encodePng, readAppliedArt } from "@tapeloop/shared";
@@ -321,6 +321,62 @@ describe("applying and removing in a project", () => {
       ),
     ).toEqual(before);
     expect(existsSync(join(dir, "macros/tt_um_example_art.gds"))).toBe(false);
+  });
+
+  it("analog: writes the art cell and one use block, offers the export after applying and after removing, and restores the top cell exactly", async () => {
+    const fixture = new URL("../../shared/test/fixtures/analog/project", import.meta.url).pathname;
+    const dir = join(tmp.path, "analog");
+    cpSync(fixture, dir, { recursive: true });
+    mkdirSync(join(dir, ".tapeloop"));
+    writeFileSync(
+      join(dir, ".tapeloop/project.json"),
+      `${JSON.stringify({ schemaVersion: 1, template: "sky-analog", pdk: "sky130A" }, null, 2)}\n`,
+    );
+    const top = "tt_um_tapeloop_analog";
+    const before = readFileSync(join(dir, `mag/${top}.mag`), "utf8");
+    writeFileSync(
+      join(dir, "logo.png"),
+      encodePng({ width: 1, height: 1, data: new Uint8Array([0, 0, 0, 255]) }),
+    );
+    const runs: string[] = [];
+    const exportCommands = {
+      shown: ["cd mag", "magic -dnull -noconsole …"],
+      run: async () => {
+        runs.push("export");
+        return { ok: true, line: "Exported gds/ and lef/ with Magic." };
+      },
+    };
+    const { c } = artPanel(
+      {
+        root: dir,
+        initial: true,
+        exportCommands,
+        target: { kind: "analog", top, mag: `mag/${top}.mag`, verilog: undefined },
+      },
+      k,
+    );
+    c.handleInput("\r");
+    expect(screen(c, 140, 60)).toMatch(/\+use tt_um_example_art {2}art_0/);
+    c.handleInput("\r");
+    expect(c.step).toBe("export");
+    expect(screen(c)).toMatch(/not yet in gds\/ and lef\//);
+    expect(existsSync(join(dir, "mag/tt_um_example_art.mag"))).toBe(true);
+    c.handleInput("\r");
+    await wait();
+    expect(runs).toEqual(["export"]);
+    expect(screen(c)).toMatch(/Exported gds\/ and lef\/ with Magic/);
+    c.handleInput("\r");
+    c.handleInput("x");
+    c.handleInput("\r");
+    expect(c.step).toBe("export");
+    expect(screen(c)).toMatch(
+      /removed from the Magic cells, but gds\/ and lef\/, which CI checks, still hold it/,
+    );
+    expect(readFileSync(join(dir, `mag/${top}.mag`), "utf8")).toBe(before);
+    expect(existsSync(join(dir, "mag/tt_um_example_art.mag"))).toBe(false);
+    c.handleInput("\x1b");
+    expect(screen(c)).toMatch(/the exported files still hold the art/);
+    expect(runs).toEqual(["export"]);
   });
 
   it("writes nothing when the art is not legal", () => {

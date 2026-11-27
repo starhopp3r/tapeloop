@@ -358,8 +358,13 @@ describe("free space from the last harden", () => {
     expect(s.room).toEqual({ x0: 600, y0: 600, x1: 160400, y1: 101520 });
     const gap = largestGap(s);
     expect(gap).toBeDefined();
-    // Between the stripe pairs: 23.18 + 0.6 to 57.15 - 0.6 µm (or another as wide).
-    expect((gap as NmBox).x1 - (gap as NmBox).x0).toBe(57150 - 600 - (23180 + 600));
+    // Between the stripe pairs, each corridor twice the spacing plus the margin, because the power
+    // generator bloats both the stripe and the obstruction by it: 23.18 + 1.0 to 57.15 - 1.0 µm.
+    expect((gap as NmBox).x1 - (gap as NmBox).x0).toBe(57150 - 1000 - (23180 + 1000));
+    // The pins keep one spacing and the margin.
+    const pin = d.pins[0] as NmBox;
+    const want = [pin.x0 - 600, pin.y0 - 600, pin.x1 + 600, pin.y1 + 600];
+    expect(s.keepouts.some((k) => [k.x0, k.y0, k.x1, k.y1].join() === want.join())).toBe(true);
   });
 
   it("fits a picture's proportions in a rectangle, centred on the grid", () => {

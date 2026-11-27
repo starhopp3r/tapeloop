@@ -527,6 +527,9 @@ export function chipArtComponent(
         ? "The real check has not run (its tools are not installed): the instant check passed; the harden and CI are the judges."
         : "The real check has not finished for this art: the instant check passed; the harden and CI are the judges.";
 
+  /** The export offer follows a removal: the exported files still hold the art. */
+  let exportRemoves = false;
+
   const writeReview = () => {
     if (!review) return;
     const r = review;
@@ -545,6 +548,13 @@ export function chipArtComponent(
         writeAppliedArt(root, []);
         applied = undefined;
         clearDraft(root);
+        if (s.target.kind === "analog" && s.exportCommands && r.plan.manual.length === 0) {
+          exportRemoves = true;
+          message = undefined;
+          step = "export";
+          s.changed?.();
+          return;
+        }
         message = {
           lines: [
             "Removed: TapeLoop's files and lines are gone and every edited file is as it was.",
@@ -577,6 +587,7 @@ export function chipArtComponent(
               ]
             : [];
         if (s.target.kind === "analog" && s.exportCommands) {
+          exportRemoves = false;
           message = undefined;
           step = "export";
           s.changed?.();
@@ -609,16 +620,21 @@ export function chipArtComponent(
 
   const runExport = async () => {
     if (!s.exportCommands) return;
-    message = { lines: ["Exporting with Magic…"], level: "info", after: "place" };
+    const after = exportRemoves ? "picture" : "place";
+    message = { lines: ["Exporting with Magic…"], level: "info", after };
     step = "message";
     tui.requestRender();
     const r = await s.exportCommands.run();
     message = {
       lines: r.ok
-        ? [r.line, "Next: run the analog checks and the precheck in CI. Nothing was committed."]
+        ? [
+            ...(exportRemoves ? ["Removed, and exported without the art."] : []),
+            r.line,
+            "Next: run the analog checks and the precheck in CI. Nothing was committed.",
+          ]
         : [r.line, "Run the export by hand:", ...s.exportCommands.shown],
       level: r.ok ? "info" : "error",
-      after: "place",
+      after,
     };
     s.changed?.();
     tui.requestRender();
@@ -863,11 +879,13 @@ export function chipArtComponent(
         else if (matchesKey(data, "escape")) {
           message = {
             lines: [
-              "The art is not yet in the exported files. Run these from your project, then the precheck:",
+              exportRemoves
+                ? "Removed from the Magic cells; the exported files still hold the art. Run these from your project, then the precheck:"
+                : "The art is not yet in the exported files. Run these from your project, then the precheck:",
               ...(s.exportCommands?.shown ?? []),
             ],
             level: "warning",
-            after: "place",
+            after: exportRemoves ? "picture" : "place",
           };
           step = "message";
         }
@@ -1047,7 +1065,9 @@ export function chipArtComponent(
             "",
             ...paragraphs(
               [
-                "The art is in the Magic cells, not yet in gds/ and lef/, which CI checks. TapeLoop can run the analog spec's two export commands:",
+                exportRemoves
+                  ? "The art is removed from the Magic cells, but gds/ and lef/, which CI checks, still hold it. TapeLoop can run the analog spec's two export commands:"
+                  : "The art is in the Magic cells, not yet in gds/ and lef/, which CI checks. TapeLoop can run the analog spec's two export commands:",
               ],
               k,
               w,

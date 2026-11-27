@@ -1,6 +1,6 @@
 // The new-project form's steps (ADR 0006, Amendments, 2026-11-26): the same questions and
 // validation as the dialog wizard, as one form with going back.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -12,8 +12,11 @@ import {
   runWizard,
   type WizardUI,
 } from "../src/index.ts";
+import { emptySources, setLiveSources } from "../src/live/live.ts";
+import { parseChipsSource, parseShuttleApi } from "../src/live/sources.ts";
 import { loadTemplates } from "../src/templates.ts";
 import { tempDir } from "./helpers.ts";
+import { LIVE_TEST_NOW } from "./live-clock.setup.ts";
 
 const templates = loadTemplates();
 let tmp: ReturnType<typeof tempDir>;
@@ -40,6 +43,8 @@ function fill(form: ProjectForm, values: string[]): void {
 
 const LOCAL = [
   "sky",
+  "later",
+  "none",
   "Adder",
   "Octo Cat",
   "Adds numbers",
@@ -51,10 +56,12 @@ const LOCAL = [
 ];
 
 describe("ProjectForm", () => {
-  it("has ten steps for a local project and twelve for GitHub, ending with the summary", () => {
+  it("has twelve steps for a local project and fourteen for GitHub, ending with the summary", () => {
     const f = formWith();
     expect(f.steps()).toEqual([
       "template",
+      "shuttle",
+      "tile",
       "title",
       "author",
       "description",
@@ -65,16 +72,16 @@ describe("ProjectForm", () => {
       "where",
       "create",
     ]);
-    fill(f, LOCAL.slice(0, 8));
+    fill(f, LOCAL.slice(0, 10));
     f.submit("github");
-    expect(f.steps()).toHaveLength(12);
-    expect(f.progress()).toEqual({ step: 10, total: 12 });
+    expect(f.steps()).toHaveLength(14);
+    expect(f.progress()).toEqual({ step: 12, total: 14 });
     expect(f.current()).toBe("repo");
   });
 
   it("refuses an invalid value with the wizard's own reason, staying on the step", () => {
     const f = formWith();
-    fill(f, ["sky"]);
+    fill(f, ["sky", "later", "none"]);
     expect(f.submit("   ")).toBe("error");
     expect(f.current()).toBe("title");
     expect(f.error).toMatch(/Title/);
@@ -89,7 +96,7 @@ describe("ProjectForm", () => {
 
   it("uses the path rules: refusing $HOME and asking before creating parents", () => {
     const f = formWith();
-    fill(f, LOCAL.slice(0, 7));
+    fill(f, LOCAL.slice(0, 9));
     expect(f.submit("$HOME/x")).toBe("error");
     expect(f.error).toMatch(/only a shell expands/);
     expect(f.submit("~/a/b/chip")).toBe("ask");
@@ -104,7 +111,7 @@ describe("ProjectForm", () => {
 
   it("goes back without losing later answers, and asks again only what no longer fits", () => {
     const f = formWith();
-    fill(f, LOCAL.slice(0, 6));
+    fill(f, LOCAL.slice(0, 8));
     expect(f.current()).toBe("pins");
     while (f.current() !== "template") f.back();
     expect(f.initial("title")).toBe("Adder");
@@ -116,7 +123,7 @@ describe("ProjectForm", () => {
     expect(f.initial("author")).toBe("Octo Cat");
     // A size the new template does not offer is cleared and asked again.
     const g = formWith();
-    fill(g, ["ihp", "A", "B", "C", "8x4"]);
+    fill(g, ["ihp", "later", "none", "A", "B", "C", "8x4"]);
     while (g.current() !== "template") g.back();
     g.submit("sky");
     expect(g.initial("tiles")).toBe("1x1");
@@ -130,13 +137,29 @@ describe("ProjectForm", () => {
   });
 
   it("starts at the first step without a valid flag value, and shows a refused one there", () => {
-    const f = formWith(parseNewArgs(["adder", "--template", "sky", "--title", "Adder"]).args);
+    const f = formWith(
+      parseNewArgs([
+        "adder",
+        "--template",
+        "sky",
+        "--shuttle",
+        "later",
+        "--tile",
+        "none",
+        "--title",
+        "Adder",
+      ]).args,
+    );
     expect(f.current()).toBe("author");
     expect(f.hasUserValues()).toBe(false);
     const g = formWith(
       parseNewArgs([
         "--template",
         "sky",
+        "--shuttle",
+        "later",
+        "--tile",
+        "none",
         "--title",
         "Adder",
         "--author",
@@ -160,6 +183,8 @@ describe("ProjectForm", () => {
     expect(f.current()).toBe("create");
     expect(f.shown().map((a) => a.label)).toEqual([
       "Template",
+      "Shuttle",
+      "Your tile",
       "Project title",
       "Author",
       "Description",
@@ -179,7 +204,7 @@ describe("ProjectForm", () => {
   describe("the top module suggestion", () => {
     const user = { login: "Star-Hopp3r", source: "gh" as const };
     const toTopModule = (f: ProjectForm, title = "Smol GPU") =>
-      fill(f, ["sky", title, "Octo Cat", "A GPU", "1x1"]);
+      fill(f, ["sky", "later", "none", title, "Octo Cat", "A GPU", "1x1"]);
 
     it("is tt_um_<title> with a hint to add a username, until a username is found", () => {
       const f = formWith();
@@ -264,9 +289,9 @@ describe("ProjectForm", () => {
 
   it("makes the same request as the dialog wizard from the same answers", async () => {
     const f = formWith();
-    fill(f, [...LOCAL.slice(0, 8), "github", "octocat/adder", "public"]);
+    fill(f, [...LOCAL.slice(0, 10), "github", "octocat/adder", "public"]);
     const answers = [
-      ...LOCAL.slice(1, 4),
+      ...LOCAL.slice(3, 6),
       "tt_um_octo_adder",
       "ui[0]=a, uo[0]=sum",
       "adder",
@@ -276,15 +301,124 @@ describe("ProjectForm", () => {
       chooseTemplate: async (ts) => ts.find((t) => t.id === "sky"),
       input: async () => answers.shift(),
       select: async (title, options) =>
-        title === "Tile size"
-          ? options.find((o) => o.startsWith("1x2"))
-          : title.startsWith("Where")
-            ? options.find((o) => o !== LOCAL_CHOICE)
-            : options.find((o) => o === "public"),
+        title.startsWith("Shuttle you are aiming")
+          ? "Decide later"
+          : title.startsWith("Do you already have a tile")
+            ? "Not yet"
+            : title === "Tile size"
+              ? options.find((o) => o.startsWith("1x2"))
+              : title.startsWith("Where")
+                ? options.find((o) => o !== LOCAL_CHOICE)
+                : options.find((o) => o === "public"),
       confirm: async () => true,
       notify: () => {},
     };
     const fromWizard = await runWizard(ui, templates, none, cwd, home);
     expect(f.request()).toEqual(fromWizard);
+  });
+});
+
+describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => {
+  const FIX = new URL("./fixtures/live/", import.meta.url);
+  const read = (name: string) => readFileSync(new URL(name, FIX), "utf8");
+  const at = new Date(LIVE_TEST_NOW.getTime() - 3_600_000).toISOString();
+  beforeAll(() =>
+    setLiveSources({
+      shuttles: { at, data: [...parseShuttleApi(read("submission-stats.json")).values()] },
+      chips: { at, data: [...parseChipsSource(read("chips.html")).values()] },
+      heads: {},
+      npm: {},
+    }),
+  );
+  afterAll(() => setLiveSources(emptySources()));
+
+  it("offers the shuttles open for the PDK, most useful first, then Decide later, with information", () => {
+    const f = formWith();
+    fill(f, ["gf"]);
+    const step = f.step();
+    expect(step.id).toBe("shuttle");
+    expect(step.choices).toEqual([
+      { value: "ttgf26d", label: "ttgf26d · reserved for ArtScience Museum Singapore" },
+      { value: "ttgf26c", label: "ttgf26c · full" },
+      { value: "later", label: "Decide later" },
+    ]);
+    expect(step.info?.title).toBe("Shuttle: what this step asks");
+    expect(f.initial()).toBe("ttgf26d");
+    expect(f.shuttleDetail("ttgf26d")).toEqual([
+      "ttgf26d: reserved for ArtScience Museum Singapore; unused tiles released Saturday 5 December, 20:00 UTC",
+      "Closes in 10 days, Monday 7 December, 20:00 UTC",
+    ]);
+    // ttgf26e is in the API only: not a choice, and refused.
+    expect(f.submit("ttgf26e")).toBe("error");
+    expect(f.error).toMatch(/not shown as open on tinytapeout.com\/chips for gf180mcuD/);
+  });
+
+  it("asks about a tile, mentions prepurchase, and says what the answer means for the shuttle", () => {
+    const f = formWith();
+    fill(f, ["gf", "ttgf26d"]);
+    const step = f.step();
+    expect(step.id).toBe("tile");
+    expect(step.hint).toContain("Tiles can be prepurchased at app.tinytapeout.com/prepurchase.");
+    expect(step.info?.title).toBe("Shuttle: what this step asks");
+    expect(f.tileNote("none")[1]).toBe(
+      "Unused tiles are released Saturday 5 December, 20:00 UTC; if any are left, you can get one then.",
+    );
+    expect(f.tileNote("workshop")[0]).toBe(
+      "With a workshop tile on ttgf26d, TapeLoop shows no warnings about tiles left on it.",
+    );
+    fill(f, [
+      "workshop",
+      "Adder",
+      "Octo Cat",
+      "Adds",
+      "1x1",
+      "tt_um_octo_adder",
+      "ui[0]=a",
+      "adder",
+      "local",
+    ]);
+    expect(f.display("shuttle", "ttgf26d")).toBe("ttgf26d");
+    expect(f.display("tile", "workshop")).toBe("workshop tile");
+    expect(f.request()?.shuttleChoice).toEqual({ shuttle: "ttgf26d", tile: "workshop" });
+    // The summary names the shuttle and the tile, and nothing about tiles left.
+    const shuttleLine = f.summary().find((l) => l.startsWith("Shuttle:"));
+    expect(shuttleLine).toBe("Shuttle: ttgf26d · workshop tile");
+  });
+
+  it("without a tile, the summary says a reserved shuttle's release calmly and a full one plainly", () => {
+    const f = formWith();
+    fill(f, [
+      "gf",
+      "ttgf26d",
+      "none",
+      "Adder",
+      "Octo Cat",
+      "Adds",
+      "1x1",
+      "tt_um_octo_adder",
+      "ui[0]=a",
+      "adder",
+      "local",
+    ]);
+    expect(f.summary().find((l) => l.startsWith("Shuttle:"))).toBe(
+      "Shuttle: ttgf26d (reserved for ArtScience Museum Singapore; unused tiles released Saturday 5 December, 20:00 UTC)",
+    );
+    const g = formWith();
+    fill(g, [
+      "sky",
+      "ttsky26d",
+      "none",
+      "Adder",
+      "Octo Cat",
+      "Adds",
+      "1x1",
+      "tt_um_octo_adder",
+      "ui[0]=a",
+      "adder2",
+      "local",
+    ]);
+    expect(g.summary().find((l) => l.startsWith("Shuttle:"))).toBe(
+      "Shuttle: ttsky26d (full: all 512 tiles taken; without a tile, a project cannot be added to it)",
+    );
   });
 });

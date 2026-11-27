@@ -4,13 +4,17 @@
  * (wizard.ts), which RPC mode still uses. Pure state, no drawing: the TUI component in the pack's
  * ui extension renders it and feeds it keys.
  *
- * Steps: template, title, author, description, tiles, top module, pins, directory, where the
- * project lives, (for GitHub) repository name and visibility, then the summary with Create and
- * Cancel. Values given as flags are filled in, and the form starts at the first step without a
+ * Steps: template, shuttle, tile, title, author, description, tiles, top module, pins,
+ * directory, where the project lives, (for GitHub) repository name and visibility, then the summary
+ * with Create and Cancel. The shuttle and tile steps record the user's intention (ADR 0002,
+ * Amendments, 2026-11-27): the shuttle they aim for among those open for the template's PDK, or
+ * "Decide later", and whether they already hold a tile. Values given as flags are filled in, and the form starts at the first step without a
  * valid value. Going back keeps every later answer; one that no longer fits (a tile size the new
  * template does not offer) is cleared and asked again.
  */
 import { basename } from "node:path";
+import { liveNow, templateLive } from "../live/live.js";
+import { openShuttleWords } from "../live/words.js";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
 import type { GithubTarget, ProjectRequest } from "./create.js";
@@ -24,6 +28,7 @@ import {
   resolveLocation,
   shownLocation,
 } from "./location.js";
+import type { TileHold } from "./manifest.js";
 import {
   githubRepoProblems,
   suggestDirName,
@@ -31,12 +36,22 @@ import {
   textFieldProblems,
   topModuleProblems,
 } from "./naming.js";
-import { type InfoDoc, pinHelp } from "./pin-help.js";
+import { type InfoDoc, pinHelp, shuttleHelp, shuttleHelpLink } from "./pin-help.js";
 import { formatPinList, parsePinList, pinNames, pinoutProblems } from "./pinout.js";
+import {
+  shuttleChoicesFor,
+  shuttleDetail,
+  shuttleProblems,
+  TILE_CHOICES,
+  TILE_SHOWN,
+  tileNote,
+} from "./shuttle-choice.js";
 import { describeRequest, GITHUB_CHOICE, LOCAL_CHOICE, tileOption } from "./wizard.js";
 
 export type StepId =
   | "template"
+  | "shuttle"
+  | "tile"
   | "title"
   | "author"
   | "description"
@@ -65,7 +80,7 @@ export interface Step {
   choices?: Choice[];
   /**
    * What the step's information view explains (i or F1 in the TUI form): any step can have one.
-   * Today only the pins step does.
+   * The shuttle, tile and pins steps do.
    */
   info?: InfoDoc;
 }
@@ -116,6 +131,8 @@ export class ProjectForm {
     const github = this.answers.get("where") === "github";
     return [
       "template",
+      "shuttle",
+      "tile",
       "title",
       "author",
       "description",
@@ -151,9 +168,27 @@ export class ProjectForm {
         return {
           id,
           label: "Template",
-          hint: "The Tiny Tapeout template and shuttle the project starts from.",
+          hint: "The Tiny Tapeout template the project starts from. Its card lists the shuttles open for its PDK.",
           kind: "choice",
           choices: this.templates.map((x) => ({ value: x.id, label: x.label })),
+        };
+      case "shuttle":
+        return {
+          id,
+          label: "Shuttle",
+          hint: `The shuttle you aim for, among those open on ${t?.pin.pdk ?? "the template's PDK"}; recorded as your intention only.`,
+          kind: "choice",
+          choices: this.shuttleChoices(),
+          ...(t ? { info: shuttleHelp(t, "form") } : {}),
+        };
+      case "tile":
+        return {
+          id,
+          label: "Your tile",
+          hint: `Do you already have a tile, through a workshop or a prepurchase? Tiles can be prepurchased at ${shuttleHelpLink("prepurchase").replace(/^https:\/\//, "")}.`,
+          kind: "choice",
+          choices: TILE_CHOICES.map((c) => ({ ...c })),
+          ...(t ? { info: shuttleHelp(t, "form") } : {}),
         };
       case "title":
         return {
@@ -255,6 +290,10 @@ export class ProjectForm {
     switch (id) {
       case "template":
         return this.templates[0]?.id ?? "";
+      case "shuttle":
+        return this.shuttleChoices()[0]?.value ?? "later";
+      case "tile":
+        return "none";
       case "tiles":
         return this.template()?.tiles.default ?? "";
       case "topModule":
@@ -272,6 +311,31 @@ export class ProjectForm {
       default:
         return "";
     }
+  }
+
+  /** The shuttle step's choices: the open shuttles, most useful first, then "Decide later". */
+  shuttleChoices(): Choice[] {
+    const t = this.template();
+    return t ? shuttleChoicesFor(t) : [{ value: "later", label: "Decide later" }];
+  }
+
+  /**
+   * What the shuttle step shows under its choices for the highlighted one (shuttleDetail).
+   */
+  shuttleDetail(value: string, now: Date = liveNow()): string[] {
+    const t = this.template();
+    return t ? shuttleDetail(t, value, now) : [];
+  }
+
+  /** What the tile step says for an answer, given the shuttle chosen (tileNote). */
+  tileNote(tile: string, now: Date = liveNow()): string[] {
+    const t = this.template();
+    return t ? tileNote(t, this.answers.get("shuttle"), tile, now) : [];
+  }
+
+  /** The open shuttles as the template card says them, for the template step. */
+  openWords(t: Template, now: Date = liveNow()) {
+    return openShuttleWords(t.pin.pdk, templateLive(t, now), now);
   }
 
   /** The suggested top module name for the current title and username. */
@@ -298,6 +362,12 @@ export class ProjectForm {
     switch (id) {
       case "template":
         return this.templates.some((x) => x.id === value) ? [] : [`Unknown template "${value}".`];
+      case "shuttle":
+        return shuttleProblems(t, value);
+      case "tile":
+        return TILE_CHOICES.some((c) => c.value === value)
+          ? []
+          : [`Unknown tile answer "${value}": use ${TILE_CHOICES.map((c) => c.value).join(", ")}.`];
       case "title":
         return textFieldProblems("Title", value);
       case "author":
@@ -473,6 +543,10 @@ export class ProjectForm {
     switch (id) {
       case "template":
         return this.templates.find((t) => t.id === value)?.label ?? value;
+      case "shuttle":
+        return value === "later" ? "Decide later" : value;
+      case "tile":
+        return TILE_SHOWN[value as TileHold] ?? value;
       case "where":
         return value === "github" ? "GitHub repository too" : "local git repository";
       case "dir": {
@@ -512,6 +586,7 @@ export class ProjectForm {
       targetDir: r.path,
       typedDir: get("dir") as string,
       ...(Object.keys(allow).length > 0 ? { allow } : {}),
+      shuttleChoice: { shuttle: get("shuttle") as string, tile: get("tile") as TileHold },
     };
     if (get("where") === "github") {
       const github: GithubTarget = {
@@ -535,6 +610,8 @@ export class ProjectForm {
     const p = this.preset;
     const fill: [StepId, string | undefined][] = [
       ["template", p.template],
+      ["shuttle", p.shuttle],
+      ["tile", p.tile],
       ["title", p.title],
       ["author", p.author],
       ["description", p.description],

@@ -162,6 +162,7 @@ export function detectProject(dir: string, templates: readonly Template[]): Proj
     identity.isTinyTapeout = true;
     identity.source = "project.json";
     identity.manifest = manifest;
+    if (manifest.shuttleChoiceProblem) identity.notes.push(`${manifest.shuttleChoiceProblem}.`);
     const template = templates.find((t) => t.id === manifest.template);
     if (template) {
       identity.template = template;

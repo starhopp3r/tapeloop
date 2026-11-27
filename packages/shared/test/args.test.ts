@@ -176,7 +176,7 @@ describe("newUsage", () => {
       loadTemplates().filter((t) => t.id === "ihp"),
     );
     expect(text).toMatch(
-      /^ {2}ihp +IHP.*PDK ihp-sg13cmos5l, tiles 1x1 .*; shuttle ttihp27a not open yet, expected March 2027 · as of 27 November$/m,
+      /^ {2}ihp +IHP.*PDK ihp-sg13cmos5l, tiles 1x1 .*; no shuttle open on ihp-sg13cmos5l\. Next: ttihp27a, not open yet, expected March 2027 · as of 27 November$/m,
     );
   });
 });

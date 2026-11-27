@@ -24,6 +24,39 @@ worktrees/
 handoffs/
 `;
 
+/** Whether the user already holds a tile: none yet, a workshop's coupon, or a prepurchase. */
+export type TileHold = "none" | "workshop" | "prepurchase";
+export const TILE_HOLDS: readonly TileHold[] = ["none", "workshop", "prepurchase"];
+
+/**
+ * The shuttle the user aims for and whether they hold a tile (ADR 0002 and ADR 0011, Amendments,
+ * 2026-11-27): an intention, recorded in project.json and committed. It changes no template file or
+ * workflow reference; TapeLoop uses it to say only the warnings that apply. "later" is "Decide
+ * later": the template's own shuttle stands in.
+ */
+export interface ShuttleChoice {
+  /** A shuttle id ("ttgf26d"), or "later". */
+  shuttle: string;
+  tile: TileHold;
+  /** When it was chosen (YYYY-MM-DD). */
+  chosen: string;
+}
+
+const CHOICE_SHUTTLE = /^(later|tt[a-z0-9]{1,16})$/;
+
+/** The choice from project.json's value, or why it cannot be used. */
+export function parseShuttleChoice(v: unknown): ShuttleChoice | { error: string } {
+  const bad = (why: string) => ({ error: `${PROJECT_FILE}: shuttleChoice ${why}; it is ignored` });
+  if (!isRecord(v)) return bad("must be an object");
+  if (typeof v.shuttle !== "string" || !CHOICE_SHUTTLE.test(v.shuttle))
+    return bad('needs a shuttle id or "later"');
+  if (typeof v.tile !== "string" || !TILE_HOLDS.includes(v.tile as TileHold))
+    return bad(`needs tile ${TILE_HOLDS.join(", ")}`);
+  const chosen =
+    typeof v.chosen === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.chosen) ? v.chosen : "";
+  return { shuttle: v.shuttle, tile: v.tile as TileHold, chosen };
+}
+
 export interface ProjectManifest {
   schemaVersion: 1;
   /** Registry id (data/templates.json). */
@@ -39,6 +72,10 @@ export interface ProjectManifest {
    * from the user's (the rtl stage is "not started" while src/ is unchanged).
    */
   baseline: { src: string };
+  /** The user's shuttle and tile, when recorded (ShuttleChoice). Absent: as before, the template's shuttle. */
+  shuttleChoice?: ShuttleChoice;
+  /** Why a recorded shuttleChoice was ignored. Never written. */
+  shuttleChoiceProblem?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -64,6 +101,8 @@ export function parseManifest(json: unknown): ProjectManifest {
   const baseline = json.baseline;
   if (!isRecord(from)) throw new Error(`${where}: createdFrom must be an object`);
   if (!isRecord(baseline)) throw new Error(`${where}: baseline must be an object`);
+  const choice =
+    json.shuttleChoice === undefined ? undefined : parseShuttleChoice(json.shuttleChoice);
   return {
     schemaVersion: 1,
     template: s(json, "template", "template"),
@@ -75,6 +114,8 @@ export function parseManifest(json: unknown): ProjectManifest {
     },
     createdAt: s(json, "createdAt", "createdAt"),
     baseline: { src: s(baseline, "src", "baseline.src") },
+    ...(choice && !("error" in choice) ? { shuttleChoice: choice } : {}),
+    ...(choice && "error" in choice ? { shuttleChoiceProblem: choice.error } : {}),
   };
 }
 
@@ -125,5 +166,22 @@ export function ensureIgnoredDir(root: string, name: string): string {
 
 export function writeManifest(root: string, manifest: ProjectManifest): void {
   ensureTapeloopDir(root);
-  writeFileAtomic(join(root, PROJECT_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+  const { shuttleChoiceProblem: _, ...kept } = manifest;
+  writeFileAtomic(join(root, PROJECT_FILE), `${JSON.stringify(kept, null, 2)}\n`);
+}
+
+/**
+ * Records the shuttle choice in an existing project.json, keeping every other key as it is (a
+ * newer TapeLoop's included). Throws when project.json is missing or not usable.
+ */
+export function writeShuttleChoice(root: string, choice: ShuttleChoice): void {
+  const path = join(root, PROJECT_FILE);
+  const raw = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  parseManifest(raw);
+  const checked = parseShuttleChoice(choice);
+  if ("error" in checked) throw new Error(checked.error);
+  writeFileAtomic(
+    path,
+    `${JSON.stringify({ ...(raw as Record<string, unknown>), shuttleChoice: checked }, null, 2)}\n`,
+  );
 }

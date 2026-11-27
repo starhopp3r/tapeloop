@@ -1,6 +1,13 @@
 import { basename } from "node:path";
-import { liveNow, templateLive } from "../live/live.js";
-import { dayMonth, isFull, shuttleWords } from "../live/words.js";
+import { liveNow, projectShuttle, templateLive } from "../live/live.js";
+import {
+  isFull,
+  isReservedNow,
+  releaseAt,
+  reservedFor,
+  shuttleWords,
+  tilesWords,
+} from "../live/words.js";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
 import { type GithubTarget, type ProjectRequest, TEMPLATE_MODE_WARNINGS } from "./create.js";
@@ -13,6 +20,7 @@ import {
   resolveLocation,
   shownLocation,
 } from "./location.js";
+import type { ShuttleChoice, TileHold } from "./manifest.js";
 import {
   githubRepoProblems,
   suggestDirName,
@@ -20,7 +28,9 @@ import {
   textFieldProblems,
   topModuleProblems,
 } from "./naming.js";
+import { shuttleHelpLink } from "./pin-help.js";
 import { formatPinList, type PinLabels, parsePinList, pinNames, pinoutProblems } from "./pinout.js";
+import { releaseWhen, shortStatus, TILE_CHOICES, TILE_SHOWN } from "./shuttle-choice.js";
 
 /** The prompts the wizard needs. The Pi pack adapts ctx.ui to this; tests script it. */
 export interface WizardUI {
@@ -66,14 +76,35 @@ export function tileOption(t: Template, size: string): string {
   return size === t.tiles.default ? `${size} (template default)` : size;
 }
 
-/** On the summary: a closed or full shuttle, said before anything is created (ADR 0011). */
-function shuttleNote(t: Template, now: Date = liveNow()): string {
-  const s = templateLive(t, now).shuttle.value;
+/**
+ * On the summary, the shuttle the project aims for and what matters about it, said before anything
+ * is created (ADR 0011): closed; for someone without a tile, full or reserved (with its release);
+ * with a tile held, only the tile.
+ */
+export function shuttleSummary(
+  t: Template,
+  choice: Omit<ShuttleChoice, "chosen"> | undefined,
+  now: Date = liveNow(),
+): string {
+  const ps = projectShuttle(t, choice ? { ...choice, chosen: "" } : undefined, now);
+  const s = ps.live.value;
+  const name =
+    choice?.shuttle === "later"
+      ? `decide later (the template's ${t.pin.shuttle} stands in)`
+      : ps.id;
+  const tile = choice && choice.tile !== "none" ? ` · ${TILE_SHOWN[choice.tile]}` : "";
   if (s.state === "closed")
-    return ` (${shuttleWords(s, now)}: a project made now cannot be submitted to it)`;
+    return `${name} (${shuttleWords(s, now)}: a project made now cannot be submitted to it)${tile}`;
+  if (s.state !== "open" || ps.tileHeld) return `${name}${tile}`;
   if (isFull(s))
-    return ` (full, closes ${s.closesAt ? dayMonth(s.closesAt, now) : "soon"}: no tiles are left for a new project)`;
-  return "";
+    return `${name} (full: all ${s.tilesTotal} tiles taken; without a tile, a project cannot be added to it)`;
+  if (isReservedNow(s)) {
+    const who = reservedFor(s);
+    const release = releaseAt(s);
+    return `${name} (reserved${who ? ` for ${who}` : ""}${release ? `; unused tiles released ${releaseWhen(release, now)}` : ""})`;
+  }
+  const words = tilesWords(s, now);
+  return words ? `${name} (${words})` : name;
 }
 
 /** Summary shown before anything is created. */
@@ -81,7 +112,8 @@ export function describeRequest(req: ProjectRequest): string {
   const t = req.template;
   const lines = [
     `Template: ${t.label} (${t.id}), ${t.githubRepo} at ${t.pin.commit.slice(0, 12)}`,
-    `PDK: ${t.pin.pdk}, shuttle: ${t.pin.shuttle}${shuttleNote(t)}`,
+    `PDK: ${t.pin.pdk}, the template's workflows name ${t.pin.shuttle}`,
+    `Shuttle: ${shuttleSummary(t, req.shuttleChoice)}`,
     `Title: ${req.fields.title}`,
     `Author: ${req.fields.author}`,
     `Description: ${req.fields.description}`,
@@ -134,6 +166,46 @@ export async function runWizard(
   }
   template ??= await ui.chooseTemplate(templates);
   if (!template) return undefined;
+
+  // The shuttle the user aims for and whether they hold a tile: their intention (ADR 0002,
+  // Amendments, 2026-11-27). Flags answer without asking when valid.
+  let shuttleChoice: Omit<ShuttleChoice, "chosen"> | undefined;
+  {
+    const now = liveNow();
+    const open = templateLive(template, now).open;
+    const options = [...open.map((s) => `${s.id} · ${shortStatus(s)}`), "Decide later"];
+    const ids = [...open.map((s) => s.id), "later"];
+    let shuttle =
+      preset.shuttle !== undefined && ids.includes(preset.shuttle) ? preset.shuttle : undefined;
+    if (preset.shuttle !== undefined && shuttle === undefined)
+      ui.notify(
+        `${preset.shuttle} is not shown as open on tinytapeout.com/chips for ${template.pin.pdk}.`,
+        "error",
+      );
+    if (shuttle === undefined) {
+      const picked = await ui.select(
+        `Shuttle you are aiming for (open on ${template.pin.pdk})`,
+        options,
+      );
+      if (picked === undefined) return undefined;
+      shuttle = ids[options.indexOf(picked)] ?? "later";
+    }
+    const tiles = TILE_CHOICES.map((c) => c.value as string);
+    let tile =
+      preset.tile !== undefined && tiles.includes(preset.tile)
+        ? (preset.tile as TileHold)
+        : undefined;
+    if (tile === undefined) {
+      const labels = TILE_CHOICES.map((c) => c.label);
+      const picked = await ui.select(
+        `Do you already have a tile, through a workshop or a prepurchase? (Tiles can be prepurchased at ${shuttleHelpLink("prepurchase").replace(/^https:\/\//, "")}.)`,
+        labels,
+      );
+      if (picked === undefined) return undefined;
+      tile = TILE_CHOICES[labels.indexOf(picked)]?.value ?? "none";
+    }
+    shuttleChoice = { shuttle, tile };
+  }
 
   const title = await ask(ui, "Project title", (v) => textFieldProblems("Title", v), {
     preset: preset.title,
@@ -265,6 +337,7 @@ export async function runWizard(
     targetDir,
     typedDir,
     ...(Object.keys(allow).length > 0 ? { allow } : {}),
+    shuttleChoice,
   };
   if (github) request.github = github;
   const ok = await ui.confirm("Create this project?", describeRequest(request));

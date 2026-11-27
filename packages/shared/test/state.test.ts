@@ -682,10 +682,10 @@ describe("readiness and submit", () => {
       /submit +ready +ready, but no shuttle is open for this template \(ttihp27a\): nothing can be submitted until one opens/,
     );
     expect(formatProjectStatus(s)).toMatch(
-      /^Shuttle: ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27 \(upstream not read\)$/m,
+      /^Shuttle: the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27 \(upstream not read\)$/m,
     );
     expect(s.stages.at(-1)?.reasons[0]).toMatch(
-      /^Ready, but no shuttle is open for this template: /,
+      /^Ready, but ttihp27a not open yet, expected March 2027: a project cannot be submitted to it now\.$/,
     );
   });
 
@@ -780,11 +780,14 @@ describe("formatProjectStatus", () => {
       /^Identity: \.tapeloop\/project\.json \(created by TapeLoop from [0-9a-f]{12}\)$/,
     );
     expect(lines[2]).toMatch(
-      /^Shuttle: ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
+      /^Shuttle: the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
     );
     expect(lines[3]).toBe("Stages:");
     expect(lines).toHaveLength(4 + 13);
-    for (const line of lines) expect(line.length).toBeLessThanOrEqual(130);
+    // Every line is short except the shuttle's: the model quotes its dates only from there, so it
+    // is never cut (ADR 0011, Amendments, 2026-11-27).
+    for (const line of lines.filter((l) => !/^(Shuttle|Also open on [^:]+):/.test(l)))
+      expect(line.length).toBeLessThanOrEqual(130);
     expect(lines[4]).toBe("  info             passed       TapeLoop's info.yaml check");
     expect(lines[5]).toBe(
       "  spec             not started  advisory; No design specification yet; write docs/spec.md",

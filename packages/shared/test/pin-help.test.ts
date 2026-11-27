@@ -8,7 +8,9 @@ import {
   HELP_PLACES,
   type HelpPlace,
   loadPinHelp,
+  loadShuttleHelp,
   loadTemplates,
+  missingLinkMarkup,
   missingQuotes,
   type PinHelpData,
   ProjectForm,
@@ -17,6 +19,8 @@ import {
   pinHelp,
   pinHelpProblems,
   pinHelpSections,
+  SHUTTLE_HELP_PLACES,
+  shuttleHelp,
   wordsBeforeLimits,
 } from "../src/index.ts";
 
@@ -202,12 +206,14 @@ describe("pinHelp", () => {
     ]);
   });
 
-  it("is the pins step's information in the form, and only that step's", () => {
+  it("is the pins step's information in the form; the shuttle and tile steps have the shuttle's", () => {
     const form = new ProjectForm(templates, parseNewArgs(["--template", "sky"]).args, {
       cwd: "/tmp",
     });
-    for (const id of form.steps()) expect(Boolean(form.step(id).info), id).toBe(id === "pins");
+    for (const id of form.steps())
+      expect(Boolean(form.step(id).info), id).toBe(["pins", "shuttle", "tile"].includes(id));
     expect(form.step("pins").info?.title).toBe("Pins: what this step asks");
+    expect(form.step("shuttle").info?.title).toBe("Shuttle: what this step asks");
   });
 });
 
@@ -219,5 +225,70 @@ describe("pageText", () => {
     const t = pageText(html);
     expect(t).toBe("GPIO Drive < 4 mA & more Drive strength (source/sink) 4 mA");
     expect(missingQuotes(data, "gpio", t)).toContain("General purpose input");
+  });
+});
+
+describe("the shuttle information (data/shuttle-help.json)", () => {
+  const shuttle = loadShuttleHelp();
+
+  it("cites a known source with a quote for every fact, and pins its links with their source", () => {
+    expect(pinHelpProblems(shuttle, SHUTTLE_HELP_PLACES)).toEqual([]);
+    expect(shuttle.links?.prepurchase?.url).toBe("https://app.tinytapeout.com/prepurchase");
+    expect(shuttle.links?.shuttlePage?.url).toBe("https://app.tinytapeout.com/shuttles/{id}");
+  });
+
+  it("quotes every template's workflow and TapeLoop's own files as they are", () => {
+    const root = join(import.meta.dirname, "..", "..", "..");
+    for (const t of templates) {
+      const gds = readFileSync(join(FIXTURES, t.id, ".github", "workflows", "gds.yaml"), "utf8");
+      expect(missingQuotes(shuttle, "gds.yaml", gds, t, SHUTTLE_HELP_PLACES), t.id).toEqual([]);
+    }
+    for (const [id, s] of Object.entries(shuttle.sources).filter(
+      ([, x]) => x.kind === "tapeloop",
+    )) {
+      const content = readFileSync(join(root, s.path as string), "utf8");
+      expect(missingQuotes(shuttle, id, content), id).toEqual([]);
+    }
+  });
+
+  it("quotes the recorded chips page and its link markup, and the API's field names", () => {
+    const chips = readFileSync(join(import.meta.dirname, "fixtures", "live", "chips.html"), "utf8");
+    expect(missingQuotes(shuttle, "chips", pageText(chips))).toEqual([]);
+    expect(missingLinkMarkup(shuttle, "chips", chips)).toEqual([]);
+    const api = readFileSync(
+      join(import.meta.dirname, "fixtures", "live", "submission-stats.json"),
+      "utf8",
+    );
+    expect(missingQuotes(shuttle, "shuttle-api", api)).toEqual([]);
+  });
+
+  it("says plainly the two things Tiny Tapeout does not document, and to ask the workshop assistant", () => {
+    for (const t of templates)
+      for (const place of SHUTTLE_HELP_PLACES) {
+        const text = shuttleHelp(t, place)
+          .blocks.map((b) => b.text)
+          .join("\n");
+        expect(text).toContain(
+          `Whether the shuttle your template's workflows name (tt-gds-action@${t.pin.shuttle} in .github/workflows/gds.yaml) must match the shuttle you submit to.`,
+        );
+        expect(text).toContain("Whether a workshop coupon is tied to one shuttle.");
+        expect(text).toContain("ask your workshop assistant about both");
+        expect(text).toContain(
+          "A tile is taken when it is in a submitted design or already paid for.",
+        );
+        expect(text).toContain("prepurchased at app.tinytapeout.com/prepurchase");
+        expect(wordsBeforeLimits(shuttleHelp(t, place)), `${t.id} ${place}`).toBeLessThan(330);
+      }
+  });
+
+  it("differs between places only in the sentence about the place", () => {
+    const form = shuttleHelp(templates[0] as never, "form").blocks.map((b) => b.text);
+    const cmd = shuttleHelp(templates[0] as never, "shuttle").blocks.map((b) => b.text);
+    expect(form.filter((x) => !cmd.includes(x))).toEqual([
+      "You can change both later with /shuttle.",
+    ]);
+    expect(cmd.filter((x) => !form.includes(x))).toEqual([
+      "You can run /shuttle again at any time.",
+    ]);
   });
 });

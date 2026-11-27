@@ -24,8 +24,14 @@ import {
   writeSync,
 } from "node:fs";
 import { join } from "node:path";
-import { liveNow, templateLive } from "../live/live.js";
-import { canSubmit, newerLine, shuttleFacts, shuttleLine } from "../live/words.js";
+import { liveNow, projectShuttle } from "../live/live.js";
+import {
+  canSubmit,
+  projectShuttleFacts,
+  projectShuttleLine,
+  readinessShuttleWords,
+  tileWords,
+} from "../live/words.js";
 import type { Template, TemplateStage } from "../templates.js";
 import { type CheckResult, runCheck } from "./checks.js";
 import type { ProjectIdentity } from "./detect.js";
@@ -177,19 +183,24 @@ export interface Readiness {
   blockers: Blocker[];
   url: string;
   /**
-   * The template's shuttle as TapeLoop last read it from Tiny Tapeout (ADR 0011), else as
-   * data/versions.json records it. Readiness never waits for it, but says plainly when no shuttle
-   * is open.
+   * The project's shuttle (the user's choice in project.json, else the template's own) as
+   * TapeLoop last read it from Tiny Tapeout (ADR 0011), else as data/versions.json records it.
+   * Readiness never waits for it, but says plainly when the shuttle is closed, and, for someone
+   * without a tile, when it is full or reserved.
    */
   shuttle?: {
     id: string;
     open: boolean;
-    /** For people: "ttsky26d closes in 3 days (30 November, 20:00 UTC)", "as of …" when not fresh. */
+    /** The user chose it (false: the template's own stands in). */
+    chosen: boolean;
+    /** "workshop tile" or "prepurchased tile" when the user holds one. */
+    tile?: string;
+    /** For people: "ttgf26d · workshop tile · closes in 11 days, …", "as of …" when not fresh. */
     text: string;
-    /** For the model: exact dates and where they came from (shuttleFacts). */
+    /** For the model: the choice, the tile, exact dates and where they came from. */
     facts: string;
-    /** Later shuttles on the same PDK, open with tiles left or coming (newerLine). */
-    newer?: string;
+    /** What readiness adds about the shuttle, when anything (readinessShuttleWords). */
+    note?: string;
   };
 }
 
@@ -579,27 +590,31 @@ export function projectStatus(
             message: s.action ? `${message}: ${s.action}` : message,
           };
         });
-      const tl = templateLive(template);
-      const live = tl.shuttle;
       const now = liveNow();
-      const newer = newerLine(template.pin.pdk, tl.newer, now);
+      const ps = projectShuttle(template, identity.manifest?.shuttleChoice, now);
+      const tile = tileWords(ps);
+      const note = readinessShuttleWords(ps, now);
       readiness = {
         ready: blockers.length === 0,
         blockers,
         url: stage.url as string,
         shuttle: {
-          id: template.pin.shuttle,
-          open: canSubmit(live.value),
-          text: shuttleLine(template.pin.shuttle, live, now).replace(/^Shuttle /, ""),
-          facts: shuttleFacts(template.pin.shuttle, live, now),
-          ...(newer ? { newer } : {}),
+          id: ps.id,
+          open: canSubmit(ps.live.value),
+          chosen: ps.chosen,
+          ...(tile ? { tile } : {}),
+          text: projectShuttleLine(ps, now).replace(/^Shuttle /, ""),
+          facts: projectShuttleFacts(ps, now),
+          ...(note ? { note } : {}),
         },
       };
       view.reasons =
         blockers.length === 0
           ? readiness.shuttle && !readiness.shuttle.open
-            ? [`Ready, but no shuttle is open for this template: ${readiness.shuttle.text}.`]
-            : ["Ready. Submit on the website; TapeLoop does not."]
+            ? [`Ready, but ${note ?? `${ps.id} is not open`}.`]
+            : note
+              ? [`Ready. ${note}. Submit on the website; TapeLoop does not.`]
+              : ["Ready. Submit on the website; TapeLoop does not."]
           : [];
       stages.push(view);
       continue;

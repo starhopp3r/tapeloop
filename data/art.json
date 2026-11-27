@@ -3,10 +3,10 @@
   "about": "Silicon art (ADR 0013): the layer art goes on for each PDK, the rules its shapes must meet, and where each value comes from. Read only through packages/shared/src/art/rules.ts. Every value cites a file and line at the version named in `at`: the PDK at its precheck version (data/versions.json, each template's precheckPdk), or tt-support-tools at the commit the precheck image pins (data/versions.json, precheck.ttSupportTools).",
   "placement": {
     "corridorMargin": 0.2,
-    "pinBand": 10,
+    "pinBand": 5,
     "why": {
       "corridorMargin": "Added to the largest spacing rule on each side of a power stripe, so the art never sits at exactly the minimum distance from the stripe (ADR 0013).",
-      "pinBand": "Kept free below the signal pins on the art layer at the top edge of every digital tile (43 pins in each template's DEF), so the router can reach them. 10 µm to start; ADR 0013 records the hardens that settled it.",
+      "pinBand": "Kept free below the signal pins on the art layer at the top edge of every digital tile (43 pins in each template's DEF), so the router can reach them. 5 µm: hardens with the art 5 µm and 2 µm from the top edge routed all 43 pins and passed precheck on sky and ihp, and 5 µm on gf (ADR 0013, The pin band).",
       "checkPdkSize": "Each PDK's size on disk once ciel has unpacked it at the precheck version, measured on 2026-11-27, shown before the real check downloads it."
     }
   },

@@ -28,7 +28,7 @@ The owner asked for `/chip-art`: put a picture on the chip as silicon art, see i
 11. **Rotation.** A placed macro takes only the eight Manhattan orientations, and an art cell placed at another angle fails precheck's offgrid check (234 `m4_OFFGRID` vertices at 10°). Any other angle comes from rotating the picture before it becomes squares.
 12. **The checks.** Precheck's DRC on the art alone is Magic's `magic_drc.tcl` plus the PDK's KLayout deck (sky130A `sky130A_mr.drc` beol and offgrid with `zeroarea.rb.drc`; ihp-sg13cmos5l `ihp-sg13cmos5l.drc`; gf180mcuD `gf180mcu.drc` `all,-density,-antenna`), 2–4 s each. The KLayout Python module cannot run a DRC deck; the application is needed. gf180mcu's deck needs KLayout 0.30.8 (tt-support-tools' `precheck/default.nix`), newer than any LibreLane image TapeLoop pins, and it calls `pmap` to log memory (`gf180mcu.drc:53`).
 13. **CI runs only Magic and KLayout from Nix.** `precheck/action.yml` installs Python with setup-python and runs `precheck.py` inside `nix-shell`. The open question "Precheck locally" was blocked on a Python module inside the Nix image, which CI never uses.
-14. **How wide a corridor must be.** OpenROAD's power generator bloats a stripe and each obstruction by the layer's spacing for their widths and cuts the stripe where the two bloated shapes meet (`openroad/pdn/src/shape.cpp`, `Shape::generateObstruction`, read at `789ca298`). In stage 2 a gf180mcuD harden with the art across the stripes and 0.50 µm between obstruction and stripe had two stripes cut 0.56 µm (twice Metal4's 0.28 µm spacing) beyond the obstruction, and precheck failed "Port VGND is too far from bottom edge of module: 130.35 > 10 um"; sky130A had passed with 0.65 µm against twice 0.3. So the corridor leaves twice the largest spacing the art layer's rules ask for, plus 0.2 µm, on each side of a stripe: 1.0 µm on sky130A, 1.4 µm on ihp-sg13cmos5l, 0.8 µm on gf180mcuD.
+14. **How wide a corridor must be.** OpenROAD's power generator bloats a stripe and each obstruction by the layer's spacing for their widths and cuts the stripe where the two bloated shapes meet (`openroad/pdn/src/shape.cpp`, `Shape::generateObstruction`, read at `789ca298`). In stage 2 a gf180mcuD harden with the art across the stripes and 0.50 µm between obstruction and stripe had two stripes cut 0.56 µm (twice Metal4's 0.28 µm spacing) beyond the obstruction, and precheck failed "Port VGND is too far from bottom edge of module: 130.35 > 10 um"; sky130A had passed with 0.65 µm against twice 0.3. So the corridor leaves twice the largest spacing the art layer's rules ask for, plus 0.2 µm, on each side of a stripe: 1.0 µm on sky130A, 1.4 µm on ihp-sg13cmos5l, 0.8 µm on gf180mcuD. The corridor also runs the die's full height whatever the DEF shows: every template's stripes span the tile, and the DEF of a harden whose stripes art had cut shows them shorter, which in stage 2 let the next art be placed where the stripe belonged and cut it again.
 
 ## Options
 
@@ -81,7 +81,7 @@ The owner's answers of 2026-11-27, in order.
 
 ## The pin band
 
-The band below the top edge kept free so the router can reach the signal pins (`placement.pinBand` in `data/art.json`). It started at 10 µm and is now **5 µm**. Every digital template puts its 43 signal pins on the art layer at the top edge, 1 µm long, so the band must at least hold a pin and a spacing (about 1.5 µm). The stage 2 hardens, each with the test picture fitted to the whole free space so its obstruction reaches the band:
+The band below the top edge kept free so the router can reach the signal pins (`placement.pinBand` in `data/art.json`). It started at 10 µm and is now **5 µm**. Every digital template puts its 43 signal pins on the art layer at the top edge, 1 µm long, so the band must at least hold a pin and a spacing (about 1.5 µm). The stage 2 hardens, each with the test picture fitted to the whole free space so its obstruction reaches the band (the 5 µm rows are the final code, with the corridors of fact 14):
 
 | Template | Band | Art's top edge below the die's | Signal pins routed | Harden, precheck |
 |---|---|---|---|---|
@@ -91,7 +91,7 @@ The band below the top edge kept free so the router can reach the signal pins (`
 | ihp | 10 µm | 10.1 µm | 43 of 43 | pass, 10 of 10 |
 | ihp | 5 µm | 5.2 µm | 43 of 43 | pass, 10 of 10 |
 | ihp | 2 µm | 2.8 µm | 43 of 43 | pass, 10 of 10 |
-| gf | 5 µm | (GF run) | | |
+| gf | 5 µm | 5.1 µm | 43 of 43 | pass, 12 of 12 |
 
 The router never needed the art layer below a pin: it drops to the layer underneath at the pin. 5 µm keeps room for a design whose wiring near the pins is busier than this counter's; 2 µm passed too, so the band can come down if a person needs the room. Logs: `~/tapeloop-live/chip-art-2026-11-27/precheck-runs/*-band*` and each project's `harden.log`.
 
@@ -99,8 +99,9 @@ The router never needed the art layer below a pin: it drops to the layer underne
 
 Every file written by TapeLoop's own code (`planApply`, as `/chip-art` applies), on the scratch copies of the end-to-end projects, with the 64×48 test picture:
 
-- **sky, ihp, gf (digital):** harden, gate-level test and the full precheck (`precheck.py` with CI's Magic and KLayout) passed on all three; sky and ihp with the art across the power stripes (686 and 1495 squares cleared in the corridors), gf in the largest gap. The harden logs carry no "has no power pins" line.
-- **sky through CI:** (CI run).
+- **sky, ihp, gf (digital):** harden, gate-level test and the full precheck (`precheck.py` with CI's Magic and KLayout) passed on all three, first with gf's art in the largest gap and sky's and ihp's across the stripes, then, with the final code, all three across the stripes over the whole free space (829, 2291 and 5950 squares cleared in the corridors; 1.14, 1.49 and 0.82 µm from obstruction to stripe). The harden logs carry no "has no power pins" line.
+- **What the runs found and fixed:** the gf deck needs `pmap` in the check image; on sky130A met4.5a needs solid metal kept under 3 µm (fact 10); gf's stripes were cut with corridors one spacing wide, and the next art read the cut stripes from the DEF as shorter (fact 14). Each failed a harden or precheck before its fix and passed after.
+- **sky through CI:** pushed as the end-to-end tests do (`gh repo create … --public --source .`, one commit with the noreply address) to `starhopp3r/tapeloop-e2e-art-sky-2026-11-28`. Run 46031061974 (art across the stripes, first corridors): gds, precheck and gl_test passed, as did the test and docs workflows; the viewer failed on the Pages deploy, which this repository does not have enabled, as in the 2026-11-25 runs. Run 46033779101 (the final code): (result).
 - **sky-analog:** the art cell and the `use` block written; Magic DRC 0 (as without art); the extracted netlist identical to the one without art; the export run with the panel's commands carries the art as met4 obstructions; all 17 precheck checks passed on the exported GDS, arranged as tt-gds-action's `custom_gds` does. Removal restored the top cell and `project.json` byte for byte; the exported files keep the art until the next export, which the panel then offers.
 - The full precheck ran in an image built for these runs only (`FROM` the check image, with Python 3.11 and `precheck/requirements.txt`, 2.96 GB), deleted afterwards.
 

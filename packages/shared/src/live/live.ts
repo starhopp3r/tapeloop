@@ -1,9 +1,11 @@
 /**
  * Live information (ADR 0011): what TapeLoop only displays is read from upstream when it starts,
- * never pinned. For each template: its shuttle (open, closed or not yet open, the closing date and
- * the days left), whether Tiny Tapeout has a newer shuttle in the same series, and whether the
- * template repository has moved past the commit this TapeLoop was tested with; and whether a newer
- * TapeLoop is published.
+ * never pinned. For each template: its own shuttle and every shuttle the chips page shows as open
+ * for its PDK (open, closed or not yet open, the closing date and the days left, the tiles for the
+ * public and those held for reservations, the chips page's notes), those the API alone lists, and
+ * whether the template repository has moved past the commit this TapeLoop was tested with; and
+ * whether a newer TapeLoop is published. A project's shuttle is the user's recorded choice, else
+ * the template's own (projectShuttle).
  *
  * What TapeLoop's behaviour or tests depend on stays pinned in data/versions.json and is never
  * changed here: projects are still created from the pinned commit.
@@ -15,12 +17,14 @@
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ShuttleStatus } from "../shuttle.js";
+import type { ShuttleChoice } from "../project/manifest.js";
+import type { ShuttleNote, ShuttleStatus } from "../shuttle.js";
 import type { Template } from "../templates.js";
 import {
   type ApiShuttle,
   type ChipsShuttle,
   compareRelease,
+  isNote,
   type LiveFetch,
   type NpmPackage,
   readChips,
@@ -52,7 +56,8 @@ export interface LiveSources {
 
 export const emptySources = (): LiveSources => ({ heads: {}, npm: {} });
 
-export type LiveSource = "live" | "recorded";
+/** "live": read from upstream (now or from the cache); "recorded": data/versions.json; "none": not known. */
+export type LiveSource = "live" | "recorded" | "none";
 
 export interface LiveShuttle {
   id: string;
@@ -61,10 +66,18 @@ export interface LiveShuttle {
   closesAt?: string;
   /** future: Tiny Tapeout's estimate as written ("March 2027"). */
   deadline?: string;
-  /** Tiles not used or reserved, from the API. */
+  /** Tiles a member of the public can still get, from the API. */
   tilesLeft?: number;
-  /** The chips page marks the run reserved. */
+  /** From the API: capacity, taken (in submitted designs or paid for) and held for reservations. */
+  tilesTotal?: number;
+  tilesTaken?: number;
+  tilesHeld?: number;
+  /** A note of the chips page on the run says it is reserved. */
   reserved?: boolean;
+  /** The chips page's notes on the run, as data (ShuttleNote). */
+  notes?: ShuttleNote[];
+  /** False when only the API lists it: the chips page does not show it as open. */
+  listed?: boolean;
 }
 
 export interface Dated<T> {
@@ -78,13 +91,24 @@ export interface Dated<T> {
 }
 
 export interface TemplateLive {
+  /** The template's own shuttle, the one its workflows name (`tt-gds-action@<shuttle>`). */
   shuttle: Dated<LiveShuttle>;
   /**
-   * Later shuttles in the same series, so on the same PDK ("ttsky26e" after "ttsky26d"): those open
-   * with tiles left, or, when the template's own shuttle is closed or full and none is, the next one
-   * Tiny Tapeout lists as coming.
+   * Every shuttle the chips page shows as open for the template's PDK (its series: "ttgf" for
+   * gf180mcuD), the template's own among them, most useful for a newcomer first (byUsefulness):
+   * open with public tiles, then reserved, then none available. Without the chips page, the
+   * template's own shuttle when it is open.
    */
-  newer: LiveShuttle[];
+  open: LiveShuttle[];
+  /** When the open shuttles are dated (the oldest source they rest on). */
+  openAsOf: { asOf: string; source: LiveSource; fresh: boolean };
+  /** The next shuttle Tiny Tapeout lists as coming for the PDK, when none open has public tiles. */
+  next?: LiveShuttle;
+  /**
+   * Open by the API's deadline but not shown as open on the chips page (ttgf26e on 2026-11-27).
+   * Never offered as a place to submit; `check-pins` and the weekly report name them.
+   */
+  unlisted: LiveShuttle[];
   /** The template's HEAD when known; `moved` when it is not the pinned commit. */
   head?: Dated<{ sha: string; moved: boolean }>;
 }
@@ -115,7 +139,34 @@ function fromRecorded(id: string, s: ShuttleStatus): LiveShuttle {
     ...(s.closes ? { closesAt: s.closes } : {}),
     ...(s.deadline ? { deadline: s.deadline } : {}),
     ...(s.reserved ? { reserved: true } : {}),
+    ...(s.notes?.length ? { notes: s.notes } : {}),
   };
+}
+
+const tilesOf = (a: ApiShuttle) => ({
+  ...(a.tilesLeft === undefined ? {} : { tilesLeft: a.tilesLeft }),
+  ...(a.tilesTotal === undefined ? {} : { tilesTotal: a.tilesTotal }),
+  ...(a.tilesTaken === undefined ? {} : { tilesTaken: a.tilesTaken }),
+  ...(a.tilesHeld === undefined ? {} : { tilesHeld: a.tilesHeld }),
+});
+
+/**
+ * How useful an open shuttle is to someone without a tile: 0 public tiles left, 1 not known,
+ * 2 reserved (held tiles or a reserving note, none for the public now), 3 none available.
+ */
+export function usefulness(s: LiveShuttle): number {
+  if (s.tilesLeft !== undefined && s.tilesLeft > 0) return 0;
+  if (s.tilesLeft === undefined) return s.reserved ? 2 : 1;
+  return s.reserved || (s.tilesHeld ?? 0) > 0 ? 2 : 3;
+}
+
+/** Most useful first, then the earliest closing, then by id. */
+export function byUsefulness(a: LiveShuttle, b: LiveShuttle): number {
+  const u = usefulness(a) - usefulness(b);
+  if (u !== 0) return u;
+  const c = (a.closesAt ? closingMs(a.closesAt) : 0) - (b.closesAt ? closingMs(b.closesAt) : 0);
+  if (c !== 0) return c;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /** One shuttle from the sources: the API first (exact deadline, tiles), then the chips page. */
@@ -132,12 +183,20 @@ function shuttleFrom(
       id,
       state: now.getTime() < Date.parse(a.closesAt) ? "open" : "closed",
       closesAt: a.closesAt,
-      ...(a.tilesLeft === undefined ? {} : { tilesLeft: a.tilesLeft }),
+      ...tilesOf(a),
       ...(c?.reserved ? { reserved: true } : {}),
+      ...(c?.notes?.length ? { notes: c.notes } : {}),
+      ...(chips ? { listed: c?.state === "open" } : {}),
     };
   }
   if (c) {
-    const s: LiveShuttle = { id, state: c.state, ...(c.reserved ? { reserved: true } : {}) };
+    const s: LiveShuttle = {
+      id,
+      state: c.state,
+      ...(c.reserved ? { reserved: true } : {}),
+      ...(c.notes?.length ? { notes: c.notes } : {}),
+      listed: c.state === "open",
+    };
     if (c.closes) s.closesAt = c.closes;
     if (c.deadline) s.deadline = c.deadline;
     if (s.state === "open" && s.closesAt && now.getTime() >= closingMs(s.closesAt))
@@ -188,22 +247,37 @@ export function deriveLive(
     }
     const series = shuttleSeries(id);
     const ids = new Set([...(api?.keys() ?? []), ...(chips?.keys() ?? [])]);
-    const later = [...ids]
-      .filter((x) => series && shuttleSeries(x) === series && x.length === id.length && x > id)
+    const inSeries = [...ids]
+      .filter((x) => series && shuttleSeries(x) === series)
       .sort()
       .map((x) => shuttleFrom(x, api, chips, now))
       .filter((s): s is LiveShuttle => !!s);
-    // Open with tiles left; else, when the template's own shuttle is closed or full, the next one
-    // coming. Facts only: nothing says a project from this template may go there (ADR 0011).
-    const open = later.filter((s) => s.state === "open" && (s.tilesLeft ?? 0) > 0);
+    // Shown as open: what the chips page lists as open (and the API does not show as closed).
+    // Without the chips page, the template's own shuttle when it is open.
     const own = shuttle.value;
-    const blocked = own.state === "closed" || (own.state === "open" && own.tilesLeft === 0);
-    const next = later.find((s) => s.state === "future");
-    const newer = open.length > 0 ? open : blocked && next ? [next] : [];
+    const open = chips
+      ? inSeries.filter((s) => s.state === "open" && s.listed !== false)
+      : own.state === "open"
+        ? [own]
+        : [];
+    open.sort(byUsefulness);
+    const unlisted = chips ? inSeries.filter((s) => s.state === "open" && s.listed === false) : [];
+    const coming = chips
+      ? inSeries.filter((s) => s.state === "future").sort((a, b) => (a.id < b.id ? -1 : 1))[0]
+      : own.state === "future"
+        ? own
+        : undefined;
+    const next = open.some((s) => usefulness(s) <= 1) ? undefined : coming;
+    const openAsOf = chips
+      ? { asOf: asOf as string, source: "live" as const, fresh: isFresh(asOf as string, now) }
+      : { asOf: shuttle.asOf, source: shuttle.source, fresh: shuttle.fresh };
     const head = sources.heads[t.githubRepo];
     out.templates[t.id] = {
       shuttle,
-      newer,
+      open,
+      openAsOf,
+      ...(next ? { next } : {}),
+      unlisted,
       ...(head
         ? {
             head: {
@@ -330,7 +404,9 @@ const isShuttleList = (d: unknown): d is ApiShuttle[] =>
       /^tt[a-z0-9]{1,16}$/.test(s.id) &&
       typeof s.closesAt === "string" &&
       ISO.test(s.closesAt) &&
-      (s.tilesLeft === undefined || Number.isInteger(s.tilesLeft)),
+      [s.tilesLeft, s.tilesTotal, s.tilesTaken, s.tilesHeld].every(
+        (n) => n === undefined || (Number.isInteger(n) && n >= 0 && n <= 1_000_000),
+      ),
   );
 
 const isChipsList = (d: unknown): d is ChipsShuttle[] =>
@@ -341,7 +417,10 @@ const isChipsList = (d: unknown): d is ChipsShuttle[] =>
       /^tt[a-z0-9]{1,16}$/.test(s.id) &&
       ["open", "future", "closed"].includes(s.state) &&
       (s.closes === undefined || /^\d{4}-\d{2}-\d{2}$/.test(s.closes)) &&
-      (s.deadline === undefined || /^[A-Za-z0-9][A-Za-z0-9 ,.-]{0,39}$/.test(s.deadline)),
+      (s.deadline === undefined || /^[A-Za-z0-9][A-Za-z0-9 ,.-]{0,39}$/.test(s.deadline)) &&
+      (s.reserved === undefined || typeof s.reserved === "boolean") &&
+      (s.notes === undefined ||
+        (Array.isArray(s.notes) && s.notes.length <= 8 && s.notes.every(isNote))),
   );
 
 const isSha = (d: unknown): d is string => typeof d === "string" && SHA.test(d);
@@ -445,6 +524,66 @@ export function liveInfo(templates: readonly Template[], now: Date = liveNow()):
 /** One template's live information from the given sources. */
 export function liveShuttleFor(t: Template, sources: LiveSources, now: Date): TemplateLive {
   return deriveLive([t], sources, now).templates[t.id] as TemplateLive;
+}
+
+/**
+ * One shuttle by id from the sources, dated. Without a source for it: the template's recorded
+ * status when it is the template's own shuttle, else nothing known (source "none").
+ */
+export function liveShuttleById(
+  id: string,
+  t: Template,
+  sources: LiveSources,
+  now: Date,
+): Dated<LiveShuttle> {
+  if (id === t.pin.shuttle)
+    return deriveLive([t], sources, now).templates[t.id]?.shuttle as Dated<LiveShuttle>;
+  const api = sources.shuttles ? new Map(sources.shuttles.data.map((s) => [s.id, s])) : undefined;
+  const chips = sources.chips ? new Map(sources.chips.data.map((s) => [s.id, s])) : undefined;
+  const asOf = [sources.shuttles?.at, sources.chips?.at].filter((x): x is string => !!x).sort()[0];
+  const found = shuttleFrom(id, api, chips, now);
+  if (found && asOf) return { value: found, asOf, source: "live", fresh: isFresh(asOf, now) };
+  if (api && chips && asOf)
+    return { value: { id, state: "unlisted" }, asOf, source: "live", fresh: isFresh(asOf, now) };
+  return { value: { id, state: "unlisted" }, asOf: "", source: "none", fresh: false };
+}
+
+/** A project's shuttle: the one the user chose, else the template's own (ADR 0011, Amendments). */
+export interface ProjectShuttle {
+  id: string;
+  live: Dated<LiveShuttle>;
+  /** True when the user chose this shuttle; false when the template's own stands in. */
+  chosen: boolean;
+  /** The recorded choice, when there is one ("later" included). */
+  choice?: ShuttleChoice;
+  /** The user says they hold a tile: a workshop coupon or a prepurchase. */
+  tileHeld: boolean;
+}
+
+export function projectShuttleFrom(
+  t: Template,
+  choice: ShuttleChoice | undefined,
+  sources: LiveSources,
+  now: Date,
+): ProjectShuttle {
+  const chosen = choice !== undefined && choice.shuttle !== "later";
+  const id = chosen ? choice.shuttle : t.pin.shuttle;
+  return {
+    id,
+    live: liveShuttleById(id, t, sources, now),
+    chosen,
+    ...(choice ? { choice } : {}),
+    tileHeld: choice !== undefined && choice.tile !== "none",
+  };
+}
+
+/** A project's shuttle now, from the process's sources. */
+export function projectShuttle(
+  t: Template,
+  choice: ShuttleChoice | undefined,
+  now: Date = liveNow(),
+): ProjectShuttle {
+  return projectShuttleFrom(t, choice, current.sources, now);
 }
 
 /** One template's live information now. */

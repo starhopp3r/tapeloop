@@ -34,7 +34,7 @@ import {
   shuttleApiShape,
 } from "../live/sources.js";
 import { shuttleWords, tilesWords } from "../live/words.js";
-import type { AnalogPin, SimulationPin, ViewerPin } from "../pins.js";
+import type { AnalogPin, ArtPin, PrecheckPin, SimulationPin, ViewerPin } from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
 import { CHIPS_URL, describeShuttle } from "../shuttle.js";
 import type { Template } from "../templates.js";
@@ -197,6 +197,10 @@ export interface PinsCheckDeps {
   simulation?: SimulationPin;
   /** /view-chip's KLayout pin, compared with the newest release on PyPI (ADR 0012). */
   viewer?: ViewerPin;
+  /** /chip-art's precheck tools image, compared with tt-support-tools' main (ADR 0013). */
+  precheck?: PrecheckPin;
+  /** /chip-art's picture reader, Pillow, compared with the newest release on PyPI (ADR 0013). */
+  art?: ArtPin;
   /** Today, for the shuttle status's checked date and closing dates. */
   today?: Date;
 }
@@ -222,6 +226,25 @@ const sameDay = (a?: string, b?: string) => (a ?? "").slice(0, 10) === (b ?? "")
 
 export const PRECHECK_NIX_URL =
   "https://raw.githubusercontent.com/TinyTapeout/tt-support-tools/main/precheck/default.nix";
+
+/** The nixpkgs commit precheck/default.nix takes KLayout from (its own import), when separate. */
+export function parsePrecheckKlayoutNixpkgs(nix: string): string | undefined {
+  return /klayoutPkgs\s*=\s*import\s*\(\s*fetchTarball\s*"https:\/\/github\.com\/NixOS\/nixpkgs\/archive\/([0-9a-f]{40})\.tar\.gz"/.exec(
+    nix,
+  )?.[1];
+}
+
+/** GitHub's compare of two tt-support-tools commits: the files that changed under precheck/. */
+export function precheckFilesChanged(json: string): string[] | Error {
+  try {
+    const files = (JSON.parse(json) as { files?: { filename?: unknown }[] }).files ?? [];
+    return files.map((f) => String(f.filename ?? "")).filter((f) => f.startsWith("precheck/"));
+  } catch (e) {
+    return e instanceof Error ? e : new Error(String(e));
+  }
+}
+
+export const PYPI_PILLOW_URL = "https://pypi.org/pypi/pillow/json";
 
 /** The nixpkgs commit precheck/default.nix takes `pkgs` (and so magic-vlsi) from. */
 export function parsePrecheckNixpkgs(nix: string): string | undefined {
@@ -540,6 +563,67 @@ export async function checkPins(
         null,
         `KLayout's Python module ${deps.viewer.klayout}, /view-chip's renderer, is the newest on PyPI.`,
       );
+  }
+  // /chip-art's real check: the image's two nixpkgs pins and precheck's files (ADR 0013).
+  if (deps.precheck) {
+    const p = deps.precheck;
+    const nix = await tryFetch(deps.fetchText, PRECHECK_NIX_URL);
+    if (nix instanceof Error) warn(null, `Could not read ${PRECHECK_NIX_URL}: ${nix.message}`);
+    else {
+      const base = parsePrecheckNixpkgs(nix);
+      const kl = parsePrecheckKlayoutNixpkgs(nix) ?? base;
+      if (base === p.nixpkgs.base && kl === p.nixpkgs.klayout)
+        ok(
+          null,
+          `Precheck's Nix environment still pins nixpkgs ${base?.slice(0, 12)} (Magic) and ${kl?.slice(0, 12)} (KLayout): /chip-art's check image (Magic ${p.magic}, KLayout ${p.klayout}) matches CI.`,
+        );
+      else
+        warn(
+          null,
+          `Precheck's Nix environment now pins nixpkgs ${base ?? "(not found)"} (Magic) and ${kl ?? "(not found)"} (KLayout); /chip-art's check image was built from ${p.nixpkgs.base} and ${p.nixpkgs.klayout}. Read the versions there, re-pin precheck in data/versions.json (its tag changes, so users are offered the new image), and run the art integration test (ADR 0013).`,
+        );
+    }
+    const lsr = await deps.run("git", ["ls-remote", p.ttSupportTools.repository, "HEAD"], {
+      timeoutMs: 30_000,
+    });
+    const head = /^([0-9a-f]{40})\s+HEAD/m.exec(lsr.stdout)?.[1];
+    if (lsr.code !== 0 || !head)
+      warn(null, `Could not list ${p.ttSupportTools.repository}: exit ${lsr.code}`);
+    else if (head === p.ttSupportTools.commit)
+      ok(
+        null,
+        `tt-support-tools main is still ${head.slice(0, 12)}, the commit /chip-art's check takes precheck's decks from.`,
+      );
+    else {
+      const repo = p.ttSupportTools.repository.replace(/^https:\/\/github\.com\//, "");
+      const url = `https://api.github.com/repos/${repo}/compare/${p.ttSupportTools.commit}...${head}`;
+      const cmp = await tryFetch(deps.fetchText, url);
+      const changed = cmp instanceof Error ? cmp : precheckFilesChanged(cmp);
+      const link = `https://github.com/${repo}/compare/${p.ttSupportTools.commit.slice(0, 12)}...${head.slice(0, 12)}`;
+      if (changed instanceof Error) warn(null, `Could not read ${url}: ${changed.message}`);
+      else if (changed.length > 0)
+        warn(
+          null,
+          `tt-support-tools main (${head.slice(0, 12)}) changed precheck's files since the commit /chip-art's check image uses (${p.ttSupportTools.commit.slice(0, 12)}): ${changed.slice(0, 6).join(", ")}${changed.length > 6 ? ", …" : ""}. CI's precheck runs main. Read the changes, re-pin precheck.ttSupportTools, and check data/art.json's cited lines. Compare: ${link}`,
+        );
+      else
+        info(
+          null,
+          `tt-support-tools main moved to ${head.slice(0, 12)} without changing precheck/: /chip-art's check still runs the same decks. Compare: ${link}`,
+          "tool",
+        );
+    }
+  }
+  if (deps.art) {
+    const json = await tryFetch(deps.fetchText, PYPI_PILLOW_URL);
+    const latest = json instanceof Error ? json : pypiLatest(json);
+    if (latest instanceof Error) warn(null, `Could not read ${PYPI_PILLOW_URL}: ${latest.message}`);
+    else if (compareRelease(latest, deps.art.pillow) > 0)
+      warn(
+        null,
+        `Pillow ${latest} is on PyPI; /chip-art reads pictures with ${deps.art.pillow} (art.pillow in data/versions.json). A new version can decode a JPEG to slightly different pixels, so art made again from the same picture may differ: each art records the Pillow it was made with. Before the pin moves, run the art tests.`,
+      );
+    else ok(null, `Pillow ${deps.art.pillow}, /chip-art's picture reader, is the newest on PyPI.`);
   }
   return findings;
 }

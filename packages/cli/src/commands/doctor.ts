@@ -158,6 +158,8 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
       analog: loadPins().analog,
       simulation: loadPins().simulation,
       viewer: loadPins().viewer,
+      precheck: loadPins().precheck,
+      art: loadPins().art,
     });
     for (const line of formatPinFindings(findings)) out(line);
     const moved = findings.filter((f) => f.status === "warn").length;

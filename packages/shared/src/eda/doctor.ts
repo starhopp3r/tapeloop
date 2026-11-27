@@ -13,6 +13,7 @@
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
+import { precheckImage } from "../art/precheck.js";
 import { loadPins, type Pins } from "../pins.js";
 import { type BoundRunner, type Runner, runIn } from "../project/run.js";
 import type { Template } from "../templates.js";
@@ -410,8 +411,8 @@ export function formatBytes(n: number): string {
 }
 
 /**
- * Every image TapeLoop pulls or builds, from the pins: the LibreLane images, the simulation images
- * and the analog tool image.
+ * Every image TapeLoop pulls or builds, from the pins: the LibreLane images, the simulation images,
+ * the analog tool image and /chip-art's optional precheck tools image.
  */
 export function tapeloopImages(pins: Pins): string[] {
   const librelane = [
@@ -422,6 +423,8 @@ export function tapeloopImages(pins: Pins): string[] {
     pins.simulation.image,
     simImage(pins.simulation).tag,
     analogImage(pins.analog).tag,
+    // Optional: /chip-art's real check offers it (ADR 0013).
+    precheckImage(pins.precheck, toolDirs()).tag,
   ];
 }
 

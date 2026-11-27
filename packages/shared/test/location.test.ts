@@ -6,6 +6,7 @@ import {
   checkLocation,
   parseNewArgs,
   requestFromArgs,
+  resolveDroppedFile,
   resolveLocation,
   shellPath,
   shownLocation,
@@ -222,5 +223,31 @@ describe("showing it", () => {
     expect(shellPath("/Users/name/chip")).toBe("/Users/name/chip");
     expect(shellPath("/Users/name/my chip")).toBe("'/Users/name/my chip'");
     expect(shellPath("/a/it's")).toBe("'/a/it'\\''s'");
+  });
+});
+
+describe("a file dropped onto the terminal (/chip-art's picture, ADR 0013)", () => {
+  const ctx = { cwd: "/work/project", home: "/home/u" };
+  const path = (typed: string) => {
+    const r = resolveDroppedFile(typed, ctx);
+    return r.ok ? r.path : `error: ${r.problem}`;
+  };
+
+  it("understands quotes, backslash escapes, file URLs, ~ and relative paths", () => {
+    expect(path("'/Users/u/My Pictures/logo (1).png'")).toBe("/Users/u/My Pictures/logo (1).png");
+    expect(path("/Users/u/My\\ Pictures/logo\\ \\(1\\).png")).toBe(
+      "/Users/u/My Pictures/logo (1).png",
+    );
+    expect(path('"/x/a \\"quoted\\".png"')).toBe('/x/a "quoted".png');
+    expect(path("'/x/it'\\''s.png'")).toBe("/x/it's.png");
+    expect(path("file:///Users/u/My%20Pictures/logo.png")).toBe("/Users/u/My Pictures/logo.png");
+    expect(path("  ~/Pictures/logo.png  ")).toBe("/home/u/Pictures/logo.png");
+    expect(path("art/logo.png")).toBe("/work/project/art/logo.png");
+  });
+
+  it("refuses what only a shell expands, another user's ~, and nothing at all", () => {
+    expect(path("$HOME/logo.png")).toMatch(/^error: .*\$HOME/);
+    expect(path("~other/logo.png")).toMatch(/^error: .*not another user's/);
+    expect(path("   ")).toMatch(/^error: Type the picture's path/);
   });
 });

@@ -54,7 +54,7 @@
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== fresh · 50 columns · dark/truecolor=1bbdea349811 dark/256=8c8034f68cbe light/truecolor=022eaf3195d8 light/256=ae374b77a256
+=== fresh · 50 columns · dark/truecolor=d7183d017e66 dark/256=587737070ffe light/truecolor=5bed83119fdf light/256=97882f2e5e4c
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -63,6 +63,8 @@
 | ╭─ Adder ────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 1 of 9 stages passed · next: RTL design      │
+| │ Shuttle ttsky26d closes in 3 days (30        │
+| │ November) · as of 27 November                │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -73,7 +75,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 60 columns · dark/truecolor=9eaef7231f3f dark/256=d78d2182ca75 light/truecolor=0a516c8bcdd5 light/256=4e1509590f87
+=== fresh · 60 columns · dark/truecolor=7beee2a33837 dark/256=4f8c195c4cde light/truecolor=7531872de039 light/256=24b63ef5ba7a
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -82,6 +84,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 1 of 9 stages passed · next: RTL design                │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as   │
+| │ of 27 November                                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -92,7 +96,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 80 columns · dark/truecolor=522868dd2cd8 dark/256=717fda0951d7 light/truecolor=e32318a55ea0 light/256=0edd6f60119e
+=== fresh · 80 columns · dark/truecolor=e6dc4c632453 dark/256=c1fecd1ad5ab light/truecolor=3fe989f734f4 light/256=16aeec05cd84
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -104,13 +108,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== fresh · 100 columns · dark/truecolor=522868dd2cd8 dark/256=717fda0951d7 light/truecolor=e32318a55ea0 light/256=0edd6f60119e
+=== fresh · 100 columns · dark/truecolor=e6dc4c632453 dark/256=c1fecd1ad5ab light/truecolor=3fe989f734f4 light/256=16aeec05cd84
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -122,13 +128,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 50 columns · dark/truecolor=179c2e726940 dark/256=6a384ea52412 light/truecolor=36c3f4bbbacd light/256=1d5ef44e65ab
+=== progress · 50 columns · dark/truecolor=5d5f0343ae94 dark/256=1dacae30365b light/truecolor=5bef75b767f1 light/256=06a9a043aa25
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -137,6 +145,8 @@
 | ╭─ Adder ────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: Harden to GDS … │
+| │ Shuttle ttsky26d closes in 3 days (30        │
+| │ November) · as of 27 November                │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -147,7 +157,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 60 columns · dark/truecolor=d2278ca292fc dark/256=2f240ddcf537 light/truecolor=c8bf609148bb light/256=c957e604294e
+=== progress · 60 columns · dark/truecolor=36da75a8dcb5 dark/256=00e30ec48de0 light/truecolor=53a6873a89a7 light/256=4612f66e7ca6
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -156,6 +166,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)   │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as   │
+| │ of 27 November                                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -166,7 +178,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 80 columns · dark/truecolor=e49aa3b9fda2 dark/256=ce6f497678c5 light/truecolor=f7ae41433f1b light/256=64db38f17373
+=== progress · 80 columns · dark/truecolor=84880a42ff30 dark/256=0b87b993a795 light/truecolor=48ba126126a3 light/256=8f6fb050d092
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -178,13 +190,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 100 columns · dark/truecolor=e49aa3b9fda2 dark/256=ce6f497678c5 light/truecolor=f7ae41433f1b light/256=64db38f17373
+=== progress · 100 columns · dark/truecolor=84880a42ff30 dark/256=0b87b993a795 light/truecolor=48ba126126a3 light/256=8f6fb050d092
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -196,13 +210,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 50 columns · dark/truecolor=890a6fb577ef dark/256=d88fd1a08c9a light/truecolor=dd994389625c light/256=79c543e25dee
+=== failed · 50 columns · dark/truecolor=76699d08d3c0 dark/256=7d1c1a8bb613 light/truecolor=a339a2c831b7 light/256=933f4752065f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -211,6 +227,8 @@
 | ╭─ Adder ────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
+| │ Shuttle ttsky26d closes in 3 days (30        │
+| │ November) · as of 27 November                │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -221,7 +239,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 60 columns · dark/truecolor=9ea4cdbfb0d1 dark/256=8d67eefe7f4e light/truecolor=1b2e05f67439 light/256=1655a867e30d
+=== failed · 60 columns · dark/truecolor=63c4e8ca2268 dark/256=0b4b6ea6ee58 light/truecolor=045eccbd307a light/256=727624b2cd02
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -230,6 +248,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as   │
+| │ of 27 November                                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -240,7 +260,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 80 columns · dark/truecolor=dc23f3282750 dark/256=65983c9836d1 light/truecolor=d16ec34af6c9 light/256=dd93d36723a5
+=== failed · 80 columns · dark/truecolor=619fc4b9ad93 dark/256=b3fae9a8d3fa light/truecolor=d24f57dd24e0 light/256=f86ce97336e4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -252,13 +272,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 100 columns · dark/truecolor=dc23f3282750 dark/256=65983c9836d1 light/truecolor=d16ec34af6c9 light/256=dd93d36723a5
+=== failed · 100 columns · dark/truecolor=619fc4b9ad93 dark/256=b3fae9a8d3fa light/truecolor=d24f57dd24e0 light/256=f86ce97336e4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -270,13 +292,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 50 columns · dark/truecolor=82139e8ed4f4 dark/256=f6a8d88384df light/truecolor=a75d7aba567e light/256=82eaf0a58f97
+=== stale · 50 columns · dark/truecolor=9eb864232594 dark/256=2367d02d7546 light/truecolor=d6f0b29aa876 light/256=fd8e081749a6
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -285,6 +309,8 @@
 | ╭─ Adder ────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: RTL simulation… │
+| │ Shuttle ttsky26d closes in 3 days (30        │
+| │ November) · as of 27 November                │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -295,7 +321,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 60 columns · dark/truecolor=166a2ac2542c dark/256=45c040c9af0a light/truecolor=57f013c79e05 light/256=8ff301dc19bc
+=== stale · 60 columns · dark/truecolor=7afe3f616fc0 dark/256=8dce011603c4 light/truecolor=01b13fc83e2a light/256=79416bdf759f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -304,6 +330,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)    │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as   │
+| │ of 27 November                                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -314,7 +342,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 80 columns · dark/truecolor=9563fcfb171a dark/256=020a848b08f5 light/truecolor=b09de155afde light/256=58610e0322db
+=== stale · 80 columns · dark/truecolor=72db230bd243 dark/256=b0f6f63014bd light/truecolor=ff7c0c3d4661 light/256=9a09857d79e8
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -326,13 +354,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 100 columns · dark/truecolor=9563fcfb171a dark/256=020a848b08f5 light/truecolor=b09de155afde light/256=58610e0322db
+=== stale · 100 columns · dark/truecolor=72db230bd243 dark/256=b0f6f63014bd light/truecolor=ff7c0c3d4661 light/256=9a09857d79e8
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -344,13 +374,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 50 columns · dark/truecolor=890a6fb577ef dark/256=d88fd1a08c9a light/truecolor=dd994389625c light/256=79c543e25dee
+=== disagreement · 50 columns · dark/truecolor=76699d08d3c0 dark/256=7d1c1a8bb613 light/truecolor=a339a2c831b7 light/256=933f4752065f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -359,6 +391,8 @@
 | ╭─ Adder ────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
+| │ Shuttle ttsky26d closes in 3 days (30        │
+| │ November) · as of 27 November                │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -369,7 +403,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 60 columns · dark/truecolor=9ea4cdbfb0d1 dark/256=8d67eefe7f4e light/truecolor=1b2e05f67439 light/256=1655a867e30d
+=== disagreement · 60 columns · dark/truecolor=63c4e8ca2268 dark/256=0b4b6ea6ee58 light/truecolor=045eccbd307a light/256=727624b2cd02
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -378,6 +412,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as   │
+| │ of 27 November                                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -388,7 +424,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 80 columns · dark/truecolor=dc23f3282750 dark/256=65983c9836d1 light/truecolor=d16ec34af6c9 light/256=dd93d36723a5
+=== disagreement · 80 columns · dark/truecolor=619fc4b9ad93 dark/256=b3fae9a8d3fa light/truecolor=d24f57dd24e0 light/256=f86ce97336e4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -400,13 +436,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 100 columns · dark/truecolor=dc23f3282750 dark/256=65983c9836d1 light/truecolor=d16ec34af6c9 light/256=dd93d36723a5
+=== disagreement · 100 columns · dark/truecolor=619fc4b9ad93 dark/256=b3fae9a8d3fa light/truecolor=d24f57dd24e0 light/256=f86ce97336e4
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -418,13 +456,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 50 columns · dark/truecolor=25d1083b18f8 dark/256=288a432679a7 light/truecolor=5070fe9b0294 light/256=dcbc68f3372e
+=== viewer-failure · 50 columns · dark/truecolor=1a722a693b77 dark/256=139c02be390b light/truecolor=715dc8aedb7f light/256=a6efd5de0e07
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -433,6 +473,8 @@
 | ╭─ Adder ────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 8 of 9 stages passed · next: GDS viewer pag… │
+| │ Shuttle ttsky26d closes in 3 days (30        │
+| │ November) · as of 27 November                │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -443,7 +485,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 60 columns · dark/truecolor=d6c397cbab7a dark/256=0b5b1ca6dcb9 light/truecolor=472dd6073fc4 light/256=872b70a77614
+=== viewer-failure · 60 columns · dark/truecolor=64edb7194da8 dark/256=50eb57fe6786 light/truecolor=04e134c2021c light/256=2a1884e6a2d5
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -452,6 +494,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)  │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as   │
+| │ of 27 November                                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -462,7 +506,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 80 columns · dark/truecolor=fd49fd1c7c3f dark/256=049c196e9111 light/truecolor=cf08deb4860d light/256=f4664c0100fc
+=== viewer-failure · 80 columns · dark/truecolor=bc9196923338 dark/256=56d261778c05 light/truecolor=e3d0d6ca435d light/256=d1255275cb03
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -474,13 +518,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 100 columns · dark/truecolor=fd49fd1c7c3f dark/256=049c196e9111 light/truecolor=cf08deb4860d light/256=f4664c0100fc
+=== viewer-failure · 100 columns · dark/truecolor=bc9196923338 dark/256=56d261778c05 light/truecolor=e3d0d6ca435d light/256=d1255275cb03
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -492,13 +538,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 50 columns · dark/truecolor=371cccb528db dark/256=038adc4b87a2 light/truecolor=7f4c2041148e light/256=15770f5a7bae
+=== ready · 50 columns · dark/truecolor=e42e4f41a273 dark/256=f775af0b954b light/truecolor=a96e9fcb9475 light/256=1ce596af6103
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -507,6 +555,8 @@
 | ╭─ Adder ────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 9 of 9 stages passed · ready to submit       │
+| │ Shuttle ttsky26d closes in 3 days (30        │
+| │ November) · as of 27 November                │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -517,7 +567,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 60 columns · dark/truecolor=0d43de10b294 dark/256=bcf090584fb1 light/truecolor=fbf94b9fdcd0 light/256=f28bce4f80a8
+=== ready · 60 columns · dark/truecolor=4571bc4812a0 dark/256=95e8be0280c5 light/truecolor=2d9f7a7d3973 light/256=0c670a9471cf
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -526,6 +576,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 9 of 9 stages passed · ready to submit                 │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as   │
+| │ of 27 November                                         │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -536,7 +588,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 80 columns · dark/truecolor=39090c315cd4 dark/256=edf32a50df92 light/truecolor=29e276a548a8 light/256=f800e6106d57
+=== ready · 80 columns · dark/truecolor=93e99686162a dark/256=e091c19c6c08 light/truecolor=aea6cf02c21b light/256=d505fe3cf990
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -548,13 +600,15 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 100 columns · dark/truecolor=39090c315cd4 dark/256=edf32a50df92 light/truecolor=29e276a548a8 light/256=f800e6106d57
+=== ready · 100 columns · dark/truecolor=93e99686162a dark/256=e091c19c6c08 light/truecolor=aea6cf02c21b light/256=d505fe3cf990
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -566,6 +620,8 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
+| │ Shuttle ttsky26d closes in 3 days (30 November) · as of 27   │
+| │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec

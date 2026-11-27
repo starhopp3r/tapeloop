@@ -42,6 +42,14 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **Started from your home directory, a "tools/ directory contains custom tools" warning and "Press any key to continue".** Fixed: TapeLoop's tool directory used to be `~/.tapeloop/tools`, and started in the home directory the program TapeLoop is built on reads `<here>/.tapeloop/tools` as a folder of old custom tools. It is now `~/.tapeloop/toolchain`. On the first start after updating, TapeLoop moves the old directory there in one step (nothing is copied or downloaded again) and says so. It leaves the directory where it is, and says why, when it holds files TapeLoop did not put there, when `~/.tapeloop/toolchain` already exists, or while a running process (a harden in another terminal) uses it; `tapeloop doctor` then gives the `mv` command. After the move, run `tapeloop doctor` in a project: Python environments record the path they were made in, so their scripts (`pip`, `cocotb-config`, `ciel`) fail until doctor's fix rewrites that path, which it shows first. Projects' `.tapeloop/pdk` links are recreated on the next analog run or doctor. Docker images are unaffected.
 
+**A shuttle line says "as of 25 November".** TapeLoop reads shuttle dates and status from Tiny Tapeout when it starts, in the background (ADR 0011). "as of" means it could not read them just now (offline, a slow or changed source) and is showing the last values it read, or the ones it shipped with. Nothing is wrong with your setup; the line updates by itself the next time a read succeeds. Days left are always counted from today.
+
+**TapeLoop says a template "has a newer version upstream".** The template repository has moved past the commit this TapeLoop was tested with. New projects still use the tested commit; a new TapeLoop release brings the new one once it has been checked. Existing projects are never changed.
+
+**"The sky template targets ttsky26d, which closed on …".** That template's shuttle has closed, so a project made from it now cannot be submitted to it. You can still create it (the work carries over); the template card names a newer shuttle in the series when one is open.
+
+**Turning off the startup checks.** `tapeloop --no-startup-checks`, or `{ "startupChecks": false }` in `~/.tapeloop/tapeloop.json`. TapeLoop then shows the last values it read, with their date. What it reads and sends is in `docs/security.md`, "What TapeLoop reads from the network at startup".
+
 **Strange colours or box characters in your terminal.** `NO_COLOR=1` turns TapeLoop's colours off and `TAPELOOP_ASCII=1` draws everything in ASCII. If your font draws rounded box corners badly, set `{ "ui": { "corners": "square" } }` in `~/.tapeloop/tapeloop.json`. The UI has been checked by hand in Ghostty, not yet in Terminal.app or iTerm2 ([terminal-checklist.md](terminal-checklist.md)); please report what you see.
 
 ## Docker
@@ -104,7 +112,7 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **GitHub's first commit is red and shows your email.** Only in template mode (`--github-template`): GitHub adds its own "Initial commit" of the bare template, whose gds and docs checks fail, authored with your account's primary email unless "Keep my email addresses private" is on. The default, empty mode has no commit of GitHub's (F1). For a public repository, TapeLoop's push confirmation names the author email the commits carry.
 
-**Readiness says no shuttle is open.** The template's shuttle is not taking submissions yet (for example IHP's, listed under Future Chips). The project can still reach readiness; nothing can be submitted until the shuttle opens. `tapeloop doctor --check-pins` re-reads tinytapeout.com/chips.
+**Readiness says no shuttle is open.** The template's shuttle is not taking submissions yet (for example IHP's, listed under Future Chips). The project can still reach readiness; nothing can be submitted until the shuttle opens. TapeLoop reads the shuttle's status from Tiny Tapeout each time it starts, so readiness follows it without a new release.
 
 **Precheck.** Tiny Tapeout's precheck runs in the template's CI only. The `precheck` skill explains each check from the CI report.
 

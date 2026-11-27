@@ -1,19 +1,36 @@
 name: Upstream
 
-# Weekly: what moved upstream since TapeLoop's pins (scripts/upstream-report.ts). It runs
-# `doctor --check-pins` (templates, shuttle tags and status, LibreLane and PDK versions, precheck's
-# Magic, CI's Icarus Verilog), looks for Pi releases, mattpocock/skills commits and the templates'
-# cocotb, checks the tinytapeout.com pages the Pins step's information is written from
-# (data/pin-help.json) and the CI fixture repository the github integration test reads (that it
-# exists, keeps its runs, and how long until their logs expire), and opens or updates one issue
-# labelled `upstream` (closing it when nothing has moved).
-# It never merges, re-pins or pushes. The first run (2026-11-25) took 21 s: one billed minute a
-# run, about 5 minutes a month.
+# Weekly: what moved upstream since TapeLoop's pins (scripts/upstream-report.ts, ADR 0011). It runs
+# `doctor --check-pins` (templates, shuttle tags, LibreLane and PDK versions, precheck's Magic, CI's
+# Icarus Verilog, and the shuttles users see live), looks for Pi releases, mattpocock/skills
+# commits and the templates' cocotb, checks the tinytapeout.com pages the Pins step's information
+# is written from and the CI fixture repository, and sorts it into "Needs a codebase change" and
+# "Information only".
+#
+# It reaches the owner by email through GitHub's own notifications, with no mail credentials: the
+# issue labelled `upstream` is assigned to the repository owner and mentions them. A message (a new
+# issue, or a comment on the open one) goes out only when something needing a codebase change is
+# new since the last report; otherwise the open issue's body is updated quietly, or the issue is
+# closed when nothing is left. For a new Pi release it first runs the pi-upgrade-gate suite against
+# it in a throwaway worktree (scripts/try-pi-upgrade.ts) and reports pass or fail.
+# It never merges, re-pins or pushes.
+#
+# Minutes: the report alone took 21 s on 2026-11-25 (one billed minute a run, about 5 a month); a
+# week with a new Pi release adds the gate try, about 3 billed minutes (measured on 2026-11-27).
 
 on:
   schedule:
     - cron: "17 6 * * 1" # Mondays, 06:17 UTC
   workflow_dispatch:
+    inputs:
+      issue:
+        description: "Open or update the issue (off: only the step summary, for trying the workflow)"
+        type: boolean
+        default: true
+      pi_version:
+        description: "Run the pi-upgrade-gate suite against this Pi version even if it is not new (for measuring)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -26,7 +43,7 @@ concurrency:
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,6 +53,23 @@ jobs:
       # .npmrc sets ignore-scripts, as Pi's README recommends for installing Pi.
       - run: npm ci
       - run: npm run build
-      - run: node scripts/upstream-report.ts --issue
+      - name: Newest Pi release after the pin
+        id: pi
+        run: |
+          v="${{ inputs.pi_version }}"
+          if [ -z "$v" ]; then v="$(node scripts/upstream-report.ts --newest-pi)"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: The pi-upgrade-gate suite against it
+        if: steps.pi.outputs.version != ''
+        continue-on-error: true
+        run: node scripts/try-pi-upgrade.ts "${{ steps.pi.outputs.version }}" --out pi-gate.json
+      - name: Report
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.issue }}" = "true" ]; then
+            node scripts/upstream-report.ts --issue --pi-gate pi-gate.json
+          else
+            node scripts/upstream-report.ts --pi-gate pi-gate.json
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          REPORT_OWNER: ${{ github.repository_owner }}

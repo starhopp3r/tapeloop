@@ -266,3 +266,7 @@ Decision:
 ### 2026-11-26: checked by hand in Ghostty
 
 The owner ran every item of `docs/terminal-checklist.md` in Ghostty 1.4.0 and confirmed them all, including the clicks on the activity view (Ghostty passes SGR mouse reports to Pi's fullscreen mode). This answers, for Ghostty, the Consequences' "viewed only in xterm.js" and the click question in the folded-activity amendment above. Terminal.app and iTerm2 are not yet confirmed.
+
+### 2026-11-27: live shuttle information on the cards
+
+Under ADR 0011, the template card and the project card show the shuttle as read from Tiny Tapeout at startup ("Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC), no tiles left"), "as of <day>" when not fresh, and change in place when fresh values arrive. The project card gains that line, in the warning colour when the shuttle has closed or a week or less is left; it wraps rather than cut the time or the tiles. The template card adds a newer shuttle and a moved template, and leaves out its summary, then those lines, when rows are short; the shuttle line is never left out, and the form keeps the panel width it had, so fresh values never move it. One-line notices (`ctx.ui.notify`, once per session) say when a project's shuttle closed, when a template's shuttle closed or the template moved at creation, and when a newer TapeLoop is out.

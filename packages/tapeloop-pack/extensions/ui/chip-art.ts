@@ -5,7 +5,7 @@
 // picture KLayout rendered without the art. Once the keys stop, KLayout renders the sharp picture
 // with the art. Both are placed as one image in the same drawing area, so nothing flashes and no
 // fragment of an earlier frame stays. The real check runs when the art stops changing.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { matchesKey } from "@earendil-works/pi-tui";
 import {
@@ -34,12 +34,10 @@ import {
   keptImagePath,
   moved as movedBy,
   type NmBox,
-  type OpenedLayout,
   type Placement,
   planApply,
   planRemove,
   type Raster,
-  type RenderServer,
   type Rgba,
   type Runner,
   resized,
@@ -147,7 +145,7 @@ export function chipArtComponent(
   let reading = false;
   let panning = false;
   let review: { plan: ArtPlan; removal: boolean; text: string[]; scroll: number } | undefined;
-  let message: { lines: string[]; level: "info" | "warning" | "error"; then: ArtStep } | undefined;
+  let message: { lines: string[]; level: "info" | "warning" | "error"; after: ArtStep } | undefined;
   let exactForm: { values: Record<Field, string>; field: Field; error: string } | undefined;
   let check: {
     state: "absent" | "pdk" | "idle" | "running" | "done" | "stale";
@@ -481,7 +479,7 @@ export function chipArtComponent(
     }
     if (!work || !shapes || !status) return;
     if (!status.legal) {
-      message = { lines: [`Nothing is written: ${status.line}`], level: "error", then: "place" };
+      message = { lines: [`Nothing is written: ${status.line}`], level: "error", after: "place" };
       step = "message";
       return;
     }
@@ -489,7 +487,7 @@ export function chipArtComponent(
       message = {
         lines: [`Nothing is written: ${check.result.line}`],
         level: "error",
-        then: "place",
+        after: "place",
       };
       step = "message";
       return;
@@ -536,7 +534,7 @@ export function chipArtComponent(
       message = {
         lines: ["Nothing is written:", ...r.plan.problems],
         level: "error",
-        then: r.removal ? "picture" : "place",
+        after: r.removal ? "picture" : "place",
       };
       step = "message";
       return;
@@ -558,7 +556,7 @@ export function chipArtComponent(
               : "Export the layout again (gds/ and lef/) so the art leaves the exported files too.",
           ],
           level: "info",
-          then: "picture",
+          after: "picture",
         };
       } else if (work) {
         const rec: AppliedArt = {
@@ -593,7 +591,7 @@ export function chipArtComponent(
             "Nothing was committed.",
           ],
           level: "info",
-          then: "place",
+          after: "place",
         };
       }
       step = "message";
@@ -602,7 +600,7 @@ export function chipArtComponent(
       message = {
         lines: [`Writing failed: ${e instanceof Error ? e.message : String(e)}`],
         level: "error",
-        then: "place",
+        after: "place",
       };
       step = "message";
     }
@@ -610,7 +608,7 @@ export function chipArtComponent(
 
   const runExport = async () => {
     if (!s.exportCommands) return;
-    message = { lines: ["Exporting with Magic…"], level: "info", then: "place" };
+    message = { lines: ["Exporting with Magic…"], level: "info", after: "place" };
     step = "message";
     tui.requestRender();
     const r = await s.exportCommands.run();
@@ -619,7 +617,7 @@ export function chipArtComponent(
         ? [r.line, "Next: run the analog checks and the precheck in CI. Nothing was committed."]
         : [r.line, "Run the export by hand:", ...s.exportCommands.shown],
       level: r.ok ? "info" : "error",
-      then: "place",
+      after: "place",
     };
     s.changed?.();
     tui.requestRender();
@@ -632,8 +630,11 @@ export function chipArtComponent(
       input = input.slice(0, -1);
       return true;
     }
-    // Printable text, including a whole pasted or dropped path at once.
+    // Printable text, including a whole pasted or dropped path at once (bracketed paste's markers
+    // removed).
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the paste markers are escape sequences.
     const text = data.replace(/\x1b\[20[01]~/g, "");
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are not text.
     if (text.length > 0 && !/[\x00-\x1f\x7f]/.test(text)) {
       input += text;
       return true;
@@ -647,7 +648,11 @@ export function chipArtComponent(
     switch (step) {
       case "picture": {
         if (matchesKey(data, "f1")) return false;
-        if (matchesKey(data, "escape")) return work ? ((step = "place"), true) : "close";
+        if (matchesKey(data, "escape")) {
+          if (!work) return "close";
+          step = "place";
+          return true;
+        }
         if (matchesKey(data, "enter")) {
           const r = resolveDroppedFile(input, { cwd: root });
           if (!r.ok) inputError = r.problem;
@@ -702,10 +707,12 @@ export function chipArtComponent(
           return true;
         }
         const m = () => model() as ArtModel;
-        const set = (p: Placement & { fit: FitMode }) => {
-          if (!work) return;
-          work.placement = p;
-          changed();
+        const set = (p: Placement & { fit: FitMode }): true => {
+          if (work) {
+            work.placement = p;
+            changed();
+          }
+          return true;
         };
         if (panning) {
           if (matchesKey(data, "escape")) {
@@ -721,37 +728,32 @@ export function chipArtComponent(
           ["down", 0, -1],
         ];
         for (const [k, dx, dy] of arrows) {
-          if (shift(k)) return (set(movedBy(m(), dx * 10, dy * 10)), true);
-          if (matchesKey(data, k as never)) return (set(movedBy(m(), dx, dy)), true);
+          if (shift(k)) return set(movedBy(m(), dx * 10, dy * 10));
+          if (matchesKey(data, k as never)) return set(movedBy(m(), dx, dy));
         }
-        if (data === "]") return (set(resized(m(), 1)), true);
-        if (data === "[") return (set(resized(m(), -1)), true);
-        if (data === "}") return (set(resized(m(), 10)), true);
-        if (data === "{") return (set(resized(m(), -10)), true);
-        if (data === ".") return (set(turned(m(), 1)), true);
-        if (data === ",") return (set(turned(m(), -1)), true);
-        if (data === ">") return (set(turned(m(), 15)), true);
-        if (data === "<") return (set(turned(m(), -15)), true);
+        if (data === "]") return set(resized(m(), 1));
+        if (data === "[") return set(resized(m(), -1));
+        if (data === "}") return set(resized(m(), 10));
+        if (data === "{") return set(resized(m(), -10));
+        if (data === ".") return set(turned(m(), 1));
+        if (data === ",") return set(turned(m(), -1));
+        if (data === ">") return set(turned(m(), 15));
+        if (data === "<") return set(turned(m(), -15));
         if (data === "p") {
           const mode2: FitMode = work.placement.fit === "gap" ? "whole" : "gap";
-          return (
-            set(fitted({ ...m(), placement: { ...work.placement, fit: mode2 } }, mode2)), true
-          );
+          return set(fitted({ ...m(), placement: { ...work.placement, fit: mode2 } }, mode2));
         }
         if (data === "r") {
           work.conversion = defaultConversion(s.pdk);
-          return (
-            set(
-              fitted(
-                {
-                  ...m(),
-                  conversion: work.conversion,
-                  placement: { ...work.placement, angle: 0, fit: "gap" },
-                },
-                "gap",
-              ),
+          return set(
+            fitted(
+              {
+                ...m(),
+                conversion: work.conversion,
+                placement: { ...work.placement, angle: 0, fit: "gap" },
+              },
+              "gap",
             ),
-            true
           );
         }
         if (data === "e") {
@@ -864,14 +866,14 @@ export function chipArtComponent(
               ...(s.exportCommands?.shown ?? []),
             ],
             level: "warning",
-            then: "place",
+            after: "place",
           };
           step = "message";
         }
         return true;
       case "message":
         if (matchesKey(data, "enter") || matchesKey(data, "escape")) {
-          step = message?.then ?? "place";
+          step = message?.after ?? "place";
           if (step === "place" && !work) step = "picture";
           message = undefined;
         }

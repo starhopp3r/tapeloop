@@ -38,8 +38,14 @@ beforeAll(() => {
 });
 afterAll(() => tmp.cleanup());
 
+/**
+ * Most tests answer the shuttle and tile steps with flags, so their keys go from the template
+ * straight to the title as before; walk() and the shuttle tests answer them in the panel.
+ */
+const PAST_SHUTTLE = ["--shuttle", "later", "--tile", "none"];
+
 function open(
-  preset: NewArgs = parseNewArgs([]).args,
+  preset: NewArgs = parseNewArgs(PAST_SHUTTLE).args,
   theme: (typeof THEME_NAMES)[number] = "tapeloop-dark",
   rows = 40,
   where = { cwd, home: join(tmp.path, "home") },
@@ -71,7 +77,7 @@ function walk(
   theme: (typeof THEME_NAMES)[number] = "tapeloop-dark",
   where?: { cwd: string; home: string },
 ) {
-  const f = open(undefined, theme, 40, where);
+  const f = open(parseNewArgs([]).args, theme, 40, where);
   const frames: string[][] = [f.c.render(width)];
   const step = (fn: () => void) => {
     fn();
@@ -79,6 +85,8 @@ function walk(
   };
   step(() => f.c.handleInput("\x1b[B")); // template 2
   step(() => f.c.handleInput("\r"));
+  step(() => f.c.handleInput("\r")); // shuttle: the first choice
+  step(() => f.c.handleInput("\r")); // tile: not yet
   for (const v of ["Adder", "Octo Cat", "Adds numbers"]) {
     step(() => f.type(v));
     step(() => f.c.handleInput("\r"));
@@ -147,7 +155,7 @@ describe("the form's panel", () => {
     f.type("Adder");
     f.c.handleInput("\r");
     const t = f.text().join("\n");
-    expect(t).toContain("New project · step 3 of 10");
+    expect(t).toContain("New project · step 5 of 12");
     expect(t).toMatch(
       /Project configuration[\s\S]*Template\s+IHP, digital Verilog[\s\S]*Project title\s+Adder/,
     );
@@ -216,6 +224,7 @@ describe("the form's panel", () => {
   it("asks the directory's question in the panel", () => {
     const f = open(
       parseNewArgs([
+        ...PAST_SHUTTLE,
         "--template",
         "sky",
         "--title",
@@ -262,7 +271,7 @@ describe("the form's panel", () => {
   });
 
   it("asks once too for text typed into the first answered step", () => {
-    const f = open(parseNewArgs(["--template", "sky"]).args);
+    const f = open(parseNewArgs([...PAST_SHUTTLE, "--template", "sky"]).args);
     f.type("Add");
     f.c.handleInput("\x1b");
     expect(f.text().join("\n")).toContain("Discard what you entered?");
@@ -286,7 +295,7 @@ describe("the form's panel", () => {
   it("ends with the summary in the same panel and Create returns the request", () => {
     const { f } = walk(80);
     const t = f.text().join("\n");
-    expect(t).toContain("New project · step 12 of 12");
+    expect(t).toContain("New project · step 14 of 14");
     expect(t).toMatch(
       /Summary[\s\S]*Template: SkyWater 130, digital Verilog[\s\S]*GitHub: creates private repository adder/,
     );
@@ -417,7 +426,7 @@ describe("the top module step's suggestion", () => {
     const lookup = new Promise<{ login: string; source: "gh" } | undefined>((r) => {
       answer = r;
     });
-    const form = new ProjectForm(templates, parseNewArgs([]).args, {
+    const form = new ProjectForm(templates, parseNewArgs(PAST_SHUTTLE).args, {
       cwd,
       home: join(tmp.path, "home"),
     });
@@ -529,6 +538,7 @@ describe("the pins step's information view", () => {
   function atPins(template = "sky", width = 80) {
     const f = open(
       parseNewArgs([
+        ...PAST_SHUTTLE,
         "--template",
         template,
         "--title",
@@ -583,8 +593,17 @@ describe("the pins step's information view", () => {
     for (const name of THEME_NAMES)
       for (const width of [60, 80, 100]) {
         const f = open(
-          parseNewArgs(["--template", "sky", "--title", "A", "--author", "B", "--description", "C"])
-            .args,
+          parseNewArgs([
+            ...PAST_SHUTTLE,
+            "--template",
+            "sky",
+            "--title",
+            "A",
+            "--author",
+            "B",
+            "--description",
+            "C",
+          ]).args,
           name,
         );
         f.c.handleInput("\r");

@@ -7,7 +7,7 @@ import { customizeProject, fieldProblems, ProjectError, type ProjectFields } fro
 import { workflowFacts } from "./detect.js";
 import { digest, Fingerprinter } from "./fingerprint.js";
 import { checkLocation, parentsQuestion, repoQuestion, shellPath } from "./location.js";
-import { type ProjectManifest, writeManifest } from "./manifest.js";
+import { type ProjectManifest, type ShuttleChoice, writeManifest } from "./manifest.js";
 import { githubRepoProblems } from "./naming.js";
 import { defaultRunner, type Runner } from "./run.js";
 
@@ -52,6 +52,11 @@ export interface ProjectRequest {
    * the pin, otherwise empty (see GithubMode).
    */
   github?: GithubTarget;
+  /**
+   * The shuttle the user aims for and whether they hold a tile, recorded in project.json as their
+   * intention (ADR 0002, Amendments, 2026-11-27). Absent: nothing recorded, as before.
+   */
+  shuttleChoice?: Omit<ShuttleChoice, "chosen">;
 }
 
 /**
@@ -356,7 +361,10 @@ export async function createProject(
 
     log(`Setting up info.yaml and renaming the top module to ${req.fields.topModule}`);
     const custom = customizeProject(work, template, req.fields);
-    writeManifest(work, projectManifest(template, work, (deps.now ?? (() => new Date()))()));
+    writeManifest(
+      work,
+      projectManifest(template, work, (deps.now ?? (() => new Date()))(), req.shuttleChoice),
+    );
 
     await git(run, ["add", "-A"], work);
     const commit = await run("git", ["commit", "-q", "-m", commitMessage(req)], { cwd: work });
@@ -402,7 +410,12 @@ export async function createProject(
  * What .tapeloop/project.json records for a project created from `template` in `dir`, after
  * customisation. It goes into the project's first commit.
  */
-export function projectManifest(template: Template, dir: string, now: Date): ProjectManifest {
+export function projectManifest(
+  template: Template,
+  dir: string,
+  now: Date,
+  choice?: Omit<ShuttleChoice, "chosen">,
+): ProjectManifest {
   // The PDK is read from the project's own build workflow, never assumed (CLAUDE.md).
   const pdks = workflowFacts(dir).pdks;
   if (pdks.length !== 1 || pdks[0] !== template.pin.pdk) {
@@ -421,6 +434,7 @@ export function projectManifest(template: Template, dir: string, now: Date): Pro
     },
     createdAt: now.toISOString(),
     baseline: { src: digest(new Fingerprinter(dir).fingerprint(RTL_BASELINE_INPUTS)) },
+    ...(choice ? { shuttleChoice: { ...choice, chosen: now.toISOString().slice(0, 10) } } : {}),
   };
 }
 

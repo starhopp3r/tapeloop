@@ -34,7 +34,7 @@ import {
   asOfWords,
   daysLeft,
   movedTemplateWords,
-  newerLine,
+  openShuttleWords,
   shuttleFacts,
   shuttleLine,
   shuttleWords,
@@ -93,8 +93,13 @@ describe("the sources", () => {
       id: "ttsky26d",
       closesAt: "2026-11-30T20:00:00.000Z",
       tilesLeft: 0,
+      tilesTotal: 512,
+      tilesTaken: 512,
+      tilesHeld: 0,
     });
-    expect(api.get("ttsky26e")?.tilesLeft).toBe(89);
+    // Public tiles: total, less taken, less held for reservations.
+    expect(api.get("ttsky26e")).toMatchObject({ tilesLeft: 89, tilesTaken: 358, tilesHeld: 65 });
+    expect(api.get("ttgf26d")).toMatchObject({ tilesLeft: 0, tilesTaken: 115, tilesHeld: 45 });
     expect(api.get("ttgf26c")?.closesAt).toBe("2026-12-07T20:00:00.000Z");
     // Shuttles not launched yet are not in the API.
     expect(api.has("ttihp27a")).toBe(false);
@@ -129,7 +134,16 @@ describe("the sources", () => {
       state: "open",
       closes: "2026-12-07",
       reserved: true,
+      notes: [
+        {
+          mark: "†",
+          text: "Currently reserved for ArtScience Museum Singapore. Unused tiles will be made available two days before the deadline.",
+          reservedFor: "ArtScience Museum Singapore",
+          releaseBefore: { amount: 2, unit: "day" },
+        },
+      ],
     });
+    expect(chips.get("ttgf26c")).toEqual({ id: "ttgf26c", state: "open", closes: "2026-12-07" });
     expect(chips.get("ttsky26c")).toMatchObject({ state: "closed", closes: "2026-09-07" });
     // TT10's closing cell says "Cancelled": not a date, so it is left out.
     expect(chips.has("tt10")).toBe(false);
@@ -163,26 +177,41 @@ describe("the sources", () => {
 });
 
 describe("the live view", () => {
-  it("fresh: a full shuttle says so first, then a newer one on the same PDK with tiles", () => {
+  it("fresh: every shuttle open for the PDK, most useful first; full only when every tile is taken", () => {
     const info = deriveLive(templates, sourcesAt(hoursAgo(1)), now);
     const s = info.templates.sky?.shuttle;
     expect(s).toMatchObject({ source: "live", fresh: true });
     expect(shuttleLine("ttsky26d", s as NonNullable<typeof s>, now)).toBe(
-      "Shuttle ttsky26d is full (closes 30 November)",
+      "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November)",
     );
-    expect(warnAtCreation(s?.value as never)).toBe(true);
-    expect(newerLine("sky130A", info.templates.sky?.newer ?? [], now)).toBe(
-      "Also open on sky130A: ttsky26e, 89 tiles left, closes in 3 days, Monday 30 November, 20:00 UTC",
-    );
-    // gf: of the two later open shuttles only ttgf26e has tiles left (ttgf26d is full);
-    // ihp: the future one is the template's own.
-    expect(info.templates.gf?.newer.map((x) => x.id)).toEqual(["ttgf26e"]);
+    // A full shuttle is open: only a closed one is warned about before creating a project.
+    expect(warnAtCreation(s?.value as never)).toBe(false);
+    expect(info.templates.sky?.open.map((x) => x.id)).toEqual(["ttsky26e", "ttsky26d"]);
+    expect(openShuttleWords("sky130A", info.templates.sky as never, now)).toEqual({
+      heading: "Open on sky130A, closing in 3 days, Monday 30 November, 20:00 UTC:",
+      entries: [
+        {
+          id: "ttsky26e",
+          text: "89 tiles available, 65 more held for reservations",
+          page: "app.tinytapeout.com/shuttles/ttsky26e",
+          notes: [],
+          rank: 0,
+        },
+        { id: "ttsky26d", text: "full: all 512 tiles taken", notes: [], rank: 3 },
+      ],
+    });
+    // gf: the reserved shuttle before the full one; ttgf26e is only in the API, never offered.
+    expect(info.templates.gf?.open.map((x) => x.id)).toEqual(["ttgf26d", "ttgf26c"]);
+    expect(info.templates.gf?.unlisted.map((x) => x.id)).toEqual(["ttgf26e"]);
+    // ihp: nothing open; the template's own shuttle is the next one coming.
     expect(info.templates.ihp?.shuttle.value).toEqual({
       id: "ttihp27a",
       state: "future",
       deadline: "March 2027",
+      listed: false,
     });
-    expect(info.templates.ihp?.newer).toEqual([]);
+    expect(info.templates.ihp?.open).toEqual([]);
+    expect(info.templates.ihp?.next?.id).toBe("ttihp27a");
   });
 
   it("cached: the last values, with the day they are from when they are not fresh", () => {
@@ -191,7 +220,7 @@ describe("the live view", () => {
     expect(s).toMatchObject({ source: "live", fresh: false });
     expect(asOfWords(s as NonNullable<typeof s>, now)).toBe("as of 25 November");
     // Days left are counted from today, not from the day the values were read.
-    const e = deriveLive(templates, old, now).templates.sky?.newer[0];
+    const e = deriveLive(templates, old, now).templates.sky?.open[0];
     expect(shuttleWords(e as never, now)).toMatch(/^closes in 3 days/);
   });
 
@@ -208,9 +237,10 @@ describe("the live view", () => {
     const live = deriveLive(templates, sourcesAt("2026-12-01T08:00:00.000Z"), after).templates.sky;
     expect(live?.shuttle.value.state).toBe("closed");
     expect(shuttleWords(live?.shuttle.value as never, after)).toBe("closed on 30 November");
-    // With the template's own shuttle closed and nothing open with tiles, the next one coming.
-    expect(newerLine("sky130A", live?.newer ?? [], after)).toBe(
-      "Next on sky130A: ttsky27a, not open yet, expected May 2027",
+    // With nothing open on the PDK any more, the next one coming.
+    expect(live?.open).toEqual([]);
+    expect(openShuttleWords("sky130A", live as never, after).heading).toBe(
+      "No shuttle is open on sky130A. Next: ttsky27a, not open yet, expected May 2027",
     );
     const recorded = deriveLive(templates, emptySources(), after).templates.sky;
     expect(recorded?.shuttle.value).toMatchObject({ state: "closed", closesAt: "2026-11-30" });
@@ -266,11 +296,13 @@ describe("the live view", () => {
 
   it("gives the model exact dates and where they came from", () => {
     const fresh = deriveLive(templates, sourcesAt(hoursAgo(1)), now).templates.sky?.shuttle;
+    const full =
+      "ttsky26d open, full: every tile taken (taken counts tiles in submitted designs and tiles already paid for); tiles: 0 available to the public, 0 held for reservations, 512 taken, of 512";
     expect(shuttleFacts("ttsky26d", fresh as never, now)).toBe(
-      "ttsky26d open, full (0 tiles left); closes 2026-11-30 20:00 UTC user's local time (UTC, UTC+00:00) = 2026-11-30 20:00 UTC; 3 days left by the user's local date; read 2026-11-27",
+      `${full}; closes 2026-11-30 20:00 UTC user's local time (UTC, UTC+00:00) = 2026-11-30 20:00 UTC; 3 days left by the user's local date; read 2026-11-27`,
     );
     expect(shuttleFacts("ttsky26d", fresh as never, now, "Asia/Singapore")).toBe(
-      "ttsky26d open, full (0 tiles left); closes 2026-12-01 04:00 SGT user's local time (Asia/Singapore, UTC+08:00) = 2026-11-30 20:00 UTC; 4 days left by the user's local date; read 2026-11-27",
+      `${full}; closes 2026-12-01 04:00 SGT user's local time (Asia/Singapore, UTC+08:00) = 2026-11-30 20:00 UTC; 4 days left by the user's local date; read 2026-11-27`,
     );
     const rec = deriveLive(templates, emptySources(), now).templates.ihp?.shuttle;
     expect(shuttleFacts("ttihp27a", rec as never, now)).toBe(
@@ -293,11 +325,11 @@ describe("the live view", () => {
 
 describe("in the user's time zone", () => {
   // 27 November 2026, 09:00 UTC; ttsky26e closes 30 November, 20:00 UTC.
+  // Without tile counts, so only the time is said (the tiles have their own tests).
   const e = {
     id: "ttsky26e",
     state: "open" as const,
     closesAt: "2026-11-30T20:00:00.000Z",
-    tilesLeft: 89,
   };
   const cases: [string, string, number, string][] = [
     // zone, the words, days left by local date, the zone's name
@@ -361,9 +393,20 @@ describe("in the user's time zone", () => {
   });
 
   it("says a full shuttle and a closed one by the local date", () => {
-    const full = { ...e, id: "ttsky26d", tilesLeft: 0 };
-    expect(shuttleWords(full, now, { zone: "Asia/Singapore" })).toBe("is full (closes 1 December)");
-    expect(shuttleWords(full, now, { zone: "UTC" })).toBe("is full (closes 30 November)");
+    const full = {
+      ...e,
+      id: "ttsky26d",
+      tilesLeft: 0,
+      tilesTotal: 512,
+      tilesTaken: 512,
+      tilesHeld: 0,
+    };
+    expect(shuttleWords(full, now, { zone: "Asia/Singapore" })).toBe(
+      "is full: all 512 tiles taken (closes 1 December)",
+    );
+    expect(shuttleWords(full, now, { zone: "UTC" })).toBe(
+      "is full: all 512 tiles taken (closes 30 November)",
+    );
     const after = new Date("2026-12-02T00:00:00Z");
     expect(shuttleWords({ ...e, state: "closed" }, after, { zone: "Asia/Singapore" })).toBe(
       "closed on 1 December",

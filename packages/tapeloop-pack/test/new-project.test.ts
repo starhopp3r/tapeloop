@@ -46,7 +46,7 @@ function fakeCtx(cwd: string, answers: boolean[]): Recorded {
 }
 
 const FLAGS =
-  'adder --template sky --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum" --github adder --private --github-template';
+  'adder --template sky --shuttle later --tile none --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum" --github adder --private --github-template';
 
 let tmp: ReturnType<typeof tempDir>;
 let restoreGit: () => void;

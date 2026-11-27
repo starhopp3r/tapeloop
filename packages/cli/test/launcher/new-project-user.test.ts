@@ -23,20 +23,20 @@ async function shown(s: PtySession, cols: number): Promise<string> {
 /** Opens the form and answers up to the top module step. */
 async function toTopModule(s: PtySession, title: string): Promise<void> {
   await s.waitForText("Chip design harness for Tiny Tapeout");
-  await s.command("/new-project");
-  await s.waitForText("step 1 of 10");
+  await s.command("/new-project --shuttle later --tile none");
+  await s.waitForText("step 1 of 12");
   s.write("\r");
-  await s.waitForText("step 2 of 10");
+  await s.waitForText("step 4 of 12");
   for (const [text, next] of [
-    [title, "step 3 of 10"],
-    ["Octo Cat", "step 4 of 10"],
-    ["A GPU", "step 5 of 10"],
+    [title, "step 5 of 12"],
+    ["Octo Cat", "step 6 of 12"],
+    ["A GPU", "step 7 of 12"],
   ] as const) {
     s.write(`${text}\r`);
     await s.waitForText(next);
   }
   s.write("\r");
-  await s.waitForText("step 6 of 10");
+  await s.waitForText("step 8 of 12");
 }
 
 /** Back from the top module step to the title, which is replaced; then forward to the top module. */
@@ -45,15 +45,15 @@ async function retitle(s: PtySession, from: string, to: string): Promise<void> {
     s.write(SHIFT_TAB);
     await settle(200);
   }
-  await s.waitForText("step 2 of 10");
+  await s.waitForText("step 4 of 12");
   s.write(BACKSPACE.repeat(from.length));
   s.write(`${to}\r`);
-  await s.waitForText("step 3 of 10");
+  await s.waitForText("step 5 of 12");
   for (let i = 0; i < 3; i++) {
     s.write("\r");
     await settle(200);
   }
-  await s.waitForText("step 6 of 10");
+  await s.waitForText("step 8 of 12");
   await settle(300);
 }
 
@@ -75,9 +75,9 @@ describe("the top module suggestion in a terminal", () => {
       );
       // The user's edit, accepted, then a new title: the edit stays.
       s.write("_v2\r");
-      await s.waitForText("step 7 of 10");
+      await s.waitForText("step 9 of 12");
       s.write(SHIFT_TAB);
-      await s.waitForText("step 6 of 10");
+      await s.waitForText("step 8 of 12");
       await retitle(s, "Smol GPU", "Big GPU");
       const rows = await shown(s, 100);
       expect(rows).toContain("> tt_um_star_hopp3r_smol_gpu_v2");
@@ -101,9 +101,9 @@ describe("the top module suggestion in a terminal", () => {
       expect(first).not.toContain("Built from");
       // Accepted as suggested, then a new title: the suggestion follows it.
       s.write("\r");
-      await s.waitForText("step 7 of 10");
+      await s.waitForText("step 9 of 12");
       s.write(SHIFT_TAB);
-      await s.waitForText("step 6 of 10");
+      await s.waitForText("step 8 of 12");
       await retitle(s, "Smol GPU", "Big GPU");
       expect(await shown(s, 60)).toContain("> tt_um_big_gpu");
       s.write("\x1b");

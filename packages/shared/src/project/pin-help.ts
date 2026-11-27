@@ -26,15 +26,22 @@ export interface InfoDoc {
 }
 
 export interface HelpSource {
-  /** A Tiny Tapeout page, a file of the template at its pinned commit, or TapeLoop's own code. */
-  kind: "page" | "template" | "tapeloop";
+  /**
+   * A Tiny Tapeout page, Tiny Tapeout's API (quotes are field names), a file of the template at its
+   * pinned commit, or TapeLoop's own code.
+   */
+  kind: "page" | "api" | "template" | "tapeloop";
   /** A page's address. */
   url?: string;
   /** A template file's path in its repository, or a TapeLoop file's path in this repository. */
   path?: string;
   /** When the source was read for this text (YYYY-MM-DD). */
   checked: string;
-  /** A page's text (pageText) as SHA-256 when checked: the weekly report says when it changes. */
+  /**
+   * A page's text (pageText) as SHA-256 when checked: the weekly report says when it changes.
+   * Absent for a source that changes with every shuttle (the chips page, the API): only its quotes
+   * are checked.
+   */
   sha256?: string;
 }
 
@@ -44,9 +51,15 @@ export interface HelpCite {
   quote: string;
 }
 
-/** Where the view is shown: the form's Pins step, /pins, or the skill's generated reference. */
-export type HelpPlace = "form" | "pins" | "reference";
+/**
+ * Where a view is shown: a step of the new-project form, /pins, /shuttle, or a skill's generated
+ * reference.
+ */
+export type HelpPlace = "form" | "pins" | "shuttle" | "reference";
+/** The pin information's places. */
 export const HELP_PLACES: readonly HelpPlace[] = ["form", "pins", "reference"];
+/** The shuttle information's places (data/shuttle-help.json). */
+export const SHUTTLE_HELP_PLACES: readonly HelpPlace[] = ["form", "shuttle", "reference"];
 
 export interface HelpWhen {
   pdk?: string[];
@@ -71,38 +84,79 @@ export interface HelpSection {
   blocks: HelpBlock[];
 }
 
-export interface PinHelpData {
-  /** The view's title in each place. */
-  titles: Record<HelpPlace, string>;
-  sources: Record<string, HelpSource>;
-  sections: HelpSection[];
+/** An address TapeLoop shows, pinned with the source that gives it (data/shuttle-help.json). */
+export interface HelpLink {
+  /** The address; `{id}` stands for a shuttle id. */
+  url: string;
+  source: string;
+  /** Text the source's own text holds, naming the address. */
+  quote?: string;
+  /** Markup the source's HTML holds (for an address only in a link). */
+  html?: string;
 }
 
-let cached: PinHelpData | undefined;
+export interface PinHelpData {
+  /** The view's title in each place. */
+  titles: Partial<Record<HelpPlace, string>>;
+  sources: Record<string, HelpSource>;
+  sections: HelpSection[];
+  links?: Record<string, HelpLink>;
+}
+
+const cached = new Map<string, PinHelpData>();
+
+function loadHelp(
+  name: "pin-help.json" | "shuttle-help.json",
+  places: readonly HelpPlace[],
+  dir?: string,
+): PinHelpData {
+  const hit = dir === undefined ? cached.get(name) : undefined;
+  if (hit) return hit;
+  const raw = readDataJson(name, dir) as PinHelpData;
+  const problems = pinHelpProblems(raw, places);
+  if (problems.length > 0) throw new Error(`data/${name}: ${problems.join("; ")}`);
+  if (dir === undefined) cached.set(name, raw);
+  return raw;
+}
 
 /** Reads data/pin-help.json, checking that every block cites known sources with a quote. */
 export function loadPinHelp(dir?: string): PinHelpData {
-  if (dir === undefined && cached) return cached;
-  const raw = readDataJson("pin-help.json", dir) as PinHelpData;
-  const problems = pinHelpProblems(raw);
-  if (problems.length > 0) throw new Error(`data/pin-help.json: ${problems.join("; ")}`);
-  if (dir === undefined) cached = raw;
-  return raw;
+  return loadHelp("pin-help.json", HELP_PLACES, dir);
+}
+
+/** Reads data/shuttle-help.json, with the same checks, and its links. */
+export function loadShuttleHelp(dir?: string): PinHelpData {
+  return loadHelp("shuttle-help.json", SHUTTLE_HELP_PLACES, dir);
+}
+
+/** A pinned address from data/shuttle-help.json, with `{id}` filled in when given. */
+export function shuttleHelpLink(key: "prepurchase" | "shuttlePage", id?: string): string {
+  const link = loadShuttleHelp().links?.[key];
+  if (!link) throw new Error(`data/shuttle-help.json has no link ${key}`);
+  return id === undefined ? link.url : link.url.replaceAll("{id}", id);
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** What is wrong with the data's shape: an empty list when every fact has a source and a date. */
-export function pinHelpProblems(data: PinHelpData): string[] {
+export function pinHelpProblems(
+  data: PinHelpData,
+  places: readonly HelpPlace[] = HELP_PLACES,
+): string[] {
   const problems: string[] = [];
-  for (const place of HELP_PLACES)
+  for (const place of places)
     if (typeof data.titles?.[place] !== "string" || data.titles[place] === "")
       problems.push(`no title for ${place}`);
+  for (const [key, l] of Object.entries(data.links ?? {})) {
+    if (!/^https:\/\//.test(l.url ?? "")) problems.push(`link ${key} has no https address`);
+    if (!data.sources?.[l.source]) problems.push(`link ${key} cites unknown source ${l.source}`);
+    if (!l.quote && !l.html) problems.push(`link ${key} has neither a quote nor markup`);
+  }
   for (const [id, s] of Object.entries(data.sources ?? {})) {
     if (!DATE.test(s.checked ?? "")) problems.push(`source ${id} has no checked date`);
-    if (s.kind === "page" && !/^https:\/\//.test(s.url ?? ""))
+    if ((s.kind === "page" || s.kind === "api") && !/^https:\/\//.test(s.url ?? ""))
       problems.push(`page ${id} has no url`);
-    if (s.kind !== "page" && !s.path) problems.push(`source ${id} has no path`);
+    if (s.kind !== "page" && s.kind !== "api" && !s.path) problems.push(`source ${id} has no path`);
   }
   (data.sections ?? []).forEach((section, i) => {
     if (!section.heading) problems.push(`section ${i} has no heading`);
@@ -143,10 +197,13 @@ export function pinHelpSections(
     .filter((s) => s.blocks.length > 0);
 }
 
-function fill(text: string, template: Template): string {
+function fill(text: string, template: Template, data: PinHelpData): string {
   const ua = template.pinout.ua ?? 0;
+  const prepurchase = data.links?.prepurchase?.url.replace(/^https:\/\//, "") ?? "";
   return text
     .replaceAll("{pdk}", template.pin.pdk)
+    .replaceAll("{templateShuttle}", template.pin.shuttle)
+    .replaceAll("{prepurchase}", prepurchase)
     .replaceAll("{uaCount}", String(ua))
     .replaceAll("{uaLast}", String(Math.max(0, ua - 1)));
 }
@@ -167,12 +224,12 @@ export function pinHelp(
     const limits = section.limits ? { limits: true } : {};
     blocks.push({ kind: "heading", text: section.heading, ...limits });
     for (const b of shown) {
-      blocks.push({ kind: b.kind, text: fill(b.text, template), ...limits });
+      blocks.push({ kind: b.kind, text: fill(b.text, template, data), ...limits });
       for (const c of b.sources) used.add(c.source);
     }
   }
   blocks.push({ kind: "heading", text: "Where this came from" });
-  const pages = [...used].filter((id) => data.sources[id]?.kind === "page");
+  const pages = [...used].filter((id) => ["page", "api"].includes(data.sources[id]?.kind ?? ""));
   for (const id of pages) {
     const s = data.sources[id] as HelpSource;
     blocks.push({ kind: "source", text: `${s.url}, checked ${s.checked}` });
@@ -186,7 +243,16 @@ export function pinHelp(
       text: `The template's ${paths}: ${template.repository} at ${template.pin.commit.slice(0, 7)}, checked ${checked}`,
     });
   }
-  return { title: data.titles[place], blocks };
+  return { title: data.titles[place] ?? data.titles.form ?? "", blocks };
+}
+
+/** The Shuttle step's and /shuttle's information view for a template (data/shuttle-help.json). */
+export function shuttleHelp(
+  template: Template,
+  place: HelpPlace = "form",
+  data: PinHelpData = loadShuttleHelp(),
+): InfoDoc {
+  return pinHelp(template, place, data);
 }
 
 /** Words in the view before its limits and sources: the length the text aims to keep under 200. */
@@ -263,14 +329,22 @@ export function missingQuotes(
   sourceId: string,
   text: string,
   template?: Template,
+  places: readonly HelpPlace[] = HELP_PLACES,
 ): string[] {
   const have = squash(text);
   const quotes = new Set<string>();
   const blocks = template
-    ? HELP_PLACES.flatMap((place) => pinHelpSections(template, place, data)).flatMap(
-        (s) => s.blocks,
-      )
+    ? places.flatMap((place) => pinHelpSections(template, place, data)).flatMap((s) => s.blocks)
     : data.sections.flatMap((s) => s.blocks);
   for (const b of blocks) for (const c of b.sources) if (c.source === sourceId) quotes.add(c.quote);
+  for (const l of Object.values(data.links ?? {}))
+    if (l.source === sourceId && l.quote) quotes.add(l.quote);
   return [...quotes].filter((q) => !have.includes(squash(q)));
+}
+
+/** Links whose markup a source's HTML no longer holds (an address only in a link's href). */
+export function missingLinkMarkup(data: PinHelpData, sourceId: string, html: string): string[] {
+  return Object.entries(data.links ?? {})
+    .filter(([, l]) => l.source === sourceId && l.html && !html.includes(l.html))
+    .map(([key]) => key);
 }

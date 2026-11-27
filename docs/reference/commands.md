@@ -29,6 +29,12 @@ Options:
   --top-module <name>   Top module name; must start with tt_um_
   --pins <list>         Labels for info.yaml's pinout, at least one, as pin=label pairs
                         separated by commas: "ui[0]=start, uo[0]=done"
+  --shuttle <id|later>  The shuttle you aim for: one tinytapeout.com/chips shows as open for
+                        the template's PDK, or "later". Recorded in .tapeloop/project.json as
+                        your intention; no template file changes. Optional.
+  --tile <answer>       Whether you already hold a tile: none, workshop (a workshop's coupon)
+                        or prepurchase. With a tile, TapeLoop leaves out warnings about tiles
+                        left. Optional; defaults to none when --shuttle is given.
   --github <repo>       Also create a GitHub repository ("name" or "owner/name"), empty;
                         the project's first commit is pushed to it only after you confirm.
   --public, --private   Visibility of the GitHub repository (default: private)
@@ -53,10 +59,10 @@ used as a directory name. The project is created only in a new or empty director
 home directory itself, the file system root or ~/.tapeloop.
 
 Templates (tile sizes from each template's info.yaml; shuttles as last read from Tiny Tapeout):
-  ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; shuttle ttihp27a not open yet, expected March 2027 · as of 27 November
-  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; shuttle ttsky26d closes in 3 days, 30 November · as of 27 November
-  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; shuttle ttsky26d closes in 3 days, 30 November · as of 27 November
-  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; shuttle ttgf26c closes in 10 days, 7 December · as of 27 November
+  ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; no shuttle open on ihp-sg13cmos5l. Next: ttihp27a, not open yet, expected March 2027 · as of 27 November
+  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; open on sky130A, closing in 3 days, 30 November (as of 27 November): ttsky26d open
+  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; open on sky130A, closing in 3 days, 30 November (as of 27 November): ttsky26d open
+  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; open on gf180mcuD, closing in 10 days, 7 December (as of 27 November): ttgf26c open
 ```
 
 ### `tapeloop doctor`
@@ -102,6 +108,7 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 | Command | Extension | What it does |
 |---|---|---|
 | `/new-project` | core | Create a Tiny Tapeout project from a template |
+| `/shuttle` | core | Choose the shuttle this project aims for and say whether you already hold a tile (recorded in .tapeloop/project.json) |
 | `/tapeloop` | core | Show the TapeLoop pack version, its loaded extensions and skill count (skills: list the skills) |
 | `/dash` | ui | Open the TapeLoop dashboard: utilisation, timing, DRC, tests, CI and each stage's evidence |
 | `/open-activity` | ui | Open every group of the agent's activity to its items; "/open-activity all" opens every item's output too |

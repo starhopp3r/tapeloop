@@ -25,6 +25,10 @@ import { runNew } from "../../src/commands/new.ts";
 const FLAGS = [
   "--template",
   "sky",
+  "--shuttle",
+  "later",
+  "--tile",
+  "none",
   "--tiles",
   "1x2",
   "--title",
@@ -39,7 +43,7 @@ const FLAGS = [
   "ui[0]=a, uo[0]=sum",
 ];
 const FLAG_TEXT =
-  '--template sky --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"';
+  '--template sky --shuttle later --tile none --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"';
 
 let tmp: ReturnType<typeof tempDir>;
 let restoreGit: () => void;
@@ -235,7 +239,7 @@ describe("/new-project in the TUI, as first typed: ~/Desktop/test", { timeout: 6
     const r = tuiForm(["\r"]);
     await handleNewProject(`~ ${FLAG_TEXT}`, r.ctx, { templates: [template] });
     expect(r.screens[1]).toMatch(/is your home directory/);
-    expect(r.screens[1]).toContain("New project · step 8 of 10");
+    expect(r.screens[1]).toContain("New project · step 10 of 12");
   });
 });
 

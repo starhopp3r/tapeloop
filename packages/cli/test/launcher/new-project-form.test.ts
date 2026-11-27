@@ -29,7 +29,7 @@ describe("the new-project form in a terminal", () => {
       try {
         await s.waitForText("Chip design harness for Tiny Tapeout");
         await s.command("/new-project");
-        await s.waitForText("New project · step 1 of 10");
+        await s.waitForText("New project · step 1 of 12");
         openedAt = s.raw.length;
         const send = async (keys: string, wait?: string) => {
           s.write(keys);
@@ -37,18 +37,20 @@ describe("the new-project form in a terminal", () => {
           else await settle(500);
         };
         await send(DOWN);
-        await send("\r", "step 2 of 10");
+        await send("\r", "step 2 of 12"); // the shuttle step
+        await send("\r", "step 3 of 12"); // the tile step
+        await send("\r", "step 4 of 12");
         await send("\r", "Title cannot be empty."); // validation in place
-        await send("Adder\r", "step 3 of 10");
+        await send("Adder\r", "step 5 of 12");
         await send(SHIFT_TAB); // back to the title
         await send("\r"); // keep it
-        await send("Octo Cat\r", "step 4 of 10");
-        await send("Adds numbers\r", "step 5 of 10");
-        await send("\r", "step 6 of 10");
-        await send("\r", "step 7 of 10");
-        await send("ui[0]=a, uo[0]=sum\r", "step 8 of 10");
-        await send("\r", "step 9 of 10");
-        await send("\r", "step 10 of 10");
+        await send("Octo Cat\r", "step 6 of 12");
+        await send("Adds numbers\r", "step 7 of 12");
+        await send("\r", "step 8 of 12");
+        await send("\r", "step 9 of 12");
+        await send("ui[0]=a, uo[0]=sum\r", "step 10 of 12");
+        await send("\r", "step 11 of 12");
+        await send("\r", "step 12 of 12");
         await send(DOWN);
         await send("\r", "Discard what you entered?");
         await settle(300);
@@ -73,18 +75,20 @@ describe("the new-project form in a terminal", () => {
       const headers = during.map((f) => f.rows.find((r) => HEADER.test(r))?.match(HEADER)?.[0]);
       const seen = headers.filter((h, i) => h !== headers[i - 1]);
       expect(seen).toEqual([
-        "New project · step 1 of 10",
-        "New project · step 2 of 10",
-        "New project · step 3 of 10",
-        "New project · step 2 of 10",
-        "New project · step 3 of 10",
-        "New project · step 4 of 10",
-        "New project · step 5 of 10",
-        "New project · step 6 of 10",
-        "New project · step 7 of 10",
-        "New project · step 8 of 10",
-        "New project · step 9 of 10",
-        "New project · step 10 of 10",
+        "New project · step 1 of 12",
+        "New project · step 2 of 12",
+        "New project · step 3 of 12",
+        "New project · step 4 of 12",
+        "New project · step 5 of 12",
+        "New project · step 4 of 12",
+        "New project · step 5 of 12",
+        "New project · step 6 of 12",
+        "New project · step 7 of 12",
+        "New project · step 8 of 12",
+        "New project · step 9 of 12",
+        "New project · step 10 of 12",
+        "New project · step 11 of 12",
+        "New project · step 12 of 12",
       ]);
       expect(first?.width).toBe(Math.min(cols, Math.max(Math.floor(cols * 0.8), 62)));
       expect(first?.height).toBe(35);

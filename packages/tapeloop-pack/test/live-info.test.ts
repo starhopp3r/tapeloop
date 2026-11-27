@@ -1,7 +1,7 @@
 // Live information in the pack (ADR 0011): the startup check's background read and when it does not
 // happen (print, JSON and RPC; the flag; the setting), the one-line notices, and the new-project
 // form's template step and the project card in each state at 100 and 60 columns.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   createEventBus,
@@ -27,6 +27,7 @@ import {
   setLiveClock,
   setLiveSources,
   setLiveZone,
+  writeShuttleChoice,
 } from "@tapeloop/shared";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
@@ -212,26 +213,24 @@ describe("the notices", () => {
         text: "This project's shuttle ttsky26d closed on 30 November; it can no longer be submitted.",
       },
     ]);
+    // With a choice recorded, the notice is about the chosen shuttle.
+    setLiveClock(() => new Date("2026-12-08T09:00:00Z"));
+    setLiveSources(sourcesAt("2026-12-08T08:00:00.000Z"));
+    expect(
+      liveNotices(templates, {
+        kind: "project",
+        templateId: "gf",
+        choice: { shuttle: "ttgf26d", tile: "workshop", chosen: "2026-11-27" },
+      }).map((n) => n.key),
+    ).toEqual(["shuttle-closed:ttgf26d"]);
   });
 
-  it("creating a project: a closed shuttle and a moved template, before anything is chosen", () => {
+  it("creating a project: no warning line per template (the cards carry the shuttles), a moved template once", () => {
     setLiveClock(() => new Date("2026-12-01T09:00:00Z"));
     setLiveSources(sourcesAt("2026-12-01T08:00:00.000Z", { [sky.githubRepo]: "e".repeat(40) }));
     const n = liveNotices(templates, { kind: "new-project" });
-    expect(n.map((x) => x.key)).toEqual([
-      "closed-at-creation:sky",
-      "template-moved:sky",
-      "closed-at-creation:sky-analog",
-      // ttgf26c is open until 7 December but has no tiles left: warned as a closed one is.
-      "full-at-creation:gf",
-    ]);
-    expect(n[3]?.text).toBe(
-      "The gf template targets ttgf26c, which is full (closes 7 December): no tiles are left for a new project on it.",
-    );
-    expect(n[0]?.text).toBe(
-      "The sky template targets ttsky26d, which closed on 30 November: a project made from it now cannot be submitted to that shuttle.",
-    );
-    expect(n[1]?.text).toMatch(
+    expect(n.map((x) => x.key)).toEqual(["template-moved:sky"]);
+    expect(n[0]?.text).toMatch(
       /New projects still use the tested version; update TapeLoop to get the new one\.$/,
     );
   });
@@ -269,46 +268,103 @@ describe("the notices", () => {
 });
 
 /** The views in each state, written to one file to read (and to show the owner). */
-describe("the template step and the project card", () => {
-  const STATES: { name: string; now: string; sources: () => LiveSources }[] = [
+describe("the template step, the shuttle and tile steps, and the project card", () => {
+  const LIVE = "2026-11-27T08:30:00.000Z";
+  const STATES: { name: string; now: string; sources: () => LiveSources; templates: string[] }[] = [
     {
       name: "live data",
       now: "2026-11-27T09:00:00Z",
-      sources: () => sourcesAt("2026-11-27T08:30:00.000Z", { [sky.githubRepo]: sky.pin.commit }),
+      sources: () => sourcesAt(LIVE, { [sky.githubRepo]: sky.pin.commit }),
+      templates: ["sky", "gf", "ihp"],
     },
     {
       name: "offline (last read on 25 November)",
       now: "2026-11-27T09:00:00Z",
       sources: () => sourcesAt("2026-11-25T08:00:00.000Z"),
+      templates: ["sky"],
     },
     {
-      name: "closed shuttle",
+      name: "after the sky shuttles closed",
       now: "2026-12-01T09:00:00Z",
       sources: () => sourcesAt("2026-12-01T08:30:00.000Z", { [sky.githubRepo]: sky.pin.commit }),
+      templates: ["sky"],
     },
     {
       name: "moved template",
       now: "2026-11-27T09:00:00Z",
-      sources: () =>
-        sourcesAt("2026-11-27T08:30:00.000Z", { [sky.githubRepo]: "e3c1b2a".padEnd(40, "0") }),
+      sources: () => sourcesAt(LIVE, { [sky.githubRepo]: "e3c1b2a".padEnd(40, "0") }),
+      templates: ["sky"],
     },
     {
-      // Not the real state on 27 November (ttsky26d was full): ttsky26d with 112 tiles left, to
-      // show an open shuttle's closing time, local first with UTC beside it.
-      name: "open with tiles (ttsky26d given 112 tiles)",
+      // Not the real state on 27 November: two reservations on ttgf26d and a mark TapeLoop has not
+      // seen on ttgf26c (fixtures/live/cases), to show they need no code change.
+      name: "two reservations and a new mark (made-up chips page)",
       now: "2026-11-27T09:00:00Z",
       sources: () => {
-        const s = sourcesAt("2026-11-27T08:30:00.000Z", { [sky.githubRepo]: sky.pin.commit });
-        for (const x of s.shuttles?.data ?? []) if (x.id === "ttsky26d") x.tilesLeft = 112;
+        const s = sourcesAt(LIVE);
+        const two = readFileSync(new URL("cases/chips-two-reservations.html", FIX), "utf8");
+        const marks = readFileSync(new URL("cases/chips-new-mark.html", FIX), "utf8");
+        const page = two
+          .replace("TTGF26c</a>*", "TTGF26c</a>§")
+          .replace(
+            /<p><small>\* [^<]*<\/small><\/p>/,
+            /<p><small>§ [^<]*<\/small><\/p>/.exec(marks)?.[0] ?? "",
+          );
+        s.chips = { at: LIVE, data: [...parseChipsSource(page).values()] };
         return s;
       },
+      templates: ["gf"],
     },
   ];
-  const KEY: Record<string, string> = { "\x1b[B": "tui.select.down" };
+  const KEY: Record<string, string> = { "\x1b[B": "tui.select.down", "\r": "tui.select.confirm" };
   const keys = { matches: (d: string, a: string) => KEY[d] === a };
+  const index = (id: string) => templates.findIndex((t) => t.id === id);
+
+  const formAt = (width: number) => {
+    const form = new ProjectForm(templates, parseNewArgs([]).args, {
+      cwd: tmp.path,
+      home: tmp.path,
+    });
+    const c = projectFormComponent(
+      form,
+      loadTheme("tapeloop-dark"),
+      keys,
+      () => {},
+      () => {},
+      {
+        rows: () => 40,
+        caps: { color: "truecolor", glyphs: "unicode" },
+        frame: ROUND,
+      },
+    );
+    return { form, c, show: () => c.render(width).map((l) => `|${stripTerminalSequences(l)}|`) };
+  };
+  const card = (dir: string, width: number) =>
+    renderBanner(
+      flowView(projectStatus(detectProject(dir, templates))),
+      width,
+      ink(loadTheme("tapeloop-dark"), { color: "none", glyphs: "unicode", corners: "round" }),
+      {},
+    ).map((l) => `|${stripTerminalSequences(l)}|`);
 
   it("matches the snapshot in every state at 100 and 60 columns", async () => {
-    const dir = buildState("sky", "fresh", tmp.path);
+    const skyDir = buildState("sky", "fresh", tmp.path);
+    const gfDir = buildState("gf", "fresh", tmp.path);
+    // Projects with a recorded choice: copies of the gf project, each with its own project.json.
+    const withChoice = (
+      name: string,
+      shuttle: string,
+      tile: "none" | "workshop" | "prepurchase",
+      from = gfDir,
+    ) => {
+      const dir = join(tmp.path, name);
+      cpSync(from, dir, { recursive: true });
+      writeShuttleChoice(dir, { shuttle, tile, chosen: "2026-11-27" });
+      return dir;
+    };
+    const attendee = withChoice("gf-workshop", "ttgf26d", "workshop");
+    const waiting = withChoice("gf-no-tile", "ttgf26d", "none");
+    const prepaid = withChoice("sky-prepurchase", "ttsky26d", "prepurchase", skyDir);
     // In Singapore, where 30 November, 20:00 UTC is Tuesday 1 December, 04:00 local.
     setLiveZone("Asia/Singapore");
     const out: string[] = [];
@@ -316,49 +372,63 @@ describe("the template step and the project card", () => {
       setLiveClock(() => new Date(state.now));
       setLiveSources(state.sources());
       for (const width of [100, 60]) {
-        const form = new ProjectForm(templates, parseNewArgs([]).args, {
-          cwd: tmp.path,
-          home: tmp.path,
-        });
-        const c = projectFormComponent(
-          form,
-          loadTheme("tapeloop-dark"),
-          keys,
-          () => {},
-          () => {},
-          {
-            rows: () => 40,
-            caps: { color: "truecolor", glyphs: "unicode" },
-            frame: ROUND,
-          },
-        );
-        c.handleInput("\x1b[B"); // the sky template
-        const banner = renderBanner(
-          flowView(projectStatus(detectProject(dir, templates))),
-          width,
-          ink(loadTheme("tapeloop-dark"), { color: "none", glyphs: "unicode", corners: "round" }),
-          {},
-        );
+        for (const id of state.templates) {
+          const f = formAt(width);
+          for (let i = 0; i < index(id); i++) f.c.handleInput("\x1b[B");
+          out.push(`=== ${state.name}: the ${id} template card, ${width} columns`, ...f.show());
+          if (state.name === "live data" || state.name.startsWith("two")) {
+            f.c.handleInput("\r"); // the shuttle step, at the most useful shuttle
+            out.push(`=== ${state.name}: the ${id} shuttle step, ${width} columns`, ...f.show());
+            if (id === "gf" && state.name.startsWith("two")) {
+              f.c.handleInput("\x1b[B"); // ttgf26c, with the mark TapeLoop has not seen
+              out.push(
+                `=== ${state.name}: the gf shuttle step at ttgf26c, ${width} columns`,
+                ...f.show(),
+              );
+            } else if (id === "gf") {
+              f.c.handleInput("\r"); // ttgf26d: the tile step, at "Not yet"
+              out.push(
+                `=== ${state.name}: the gf tile step, no tile yet, ${width} columns`,
+                ...f.show(),
+              );
+              f.c.handleInput("\x1b[B");
+              out.push(
+                `=== ${state.name}: the gf tile step, a workshop tile, ${width} columns`,
+                ...f.show(),
+              );
+            }
+          }
+        }
         out.push(
-          `=== ${state.name}: the template step, ${width} columns`,
-          ...c.render(width).map((l) => `|${stripTerminalSequences(l)}|`),
-          `=== ${state.name}: the project card, ${width} columns`,
-          ...banner.map((l) => `|${stripTerminalSequences(l)}|`),
+          `=== ${state.name}: the project card, no choice recorded (sky), ${width} columns`,
+          ...card(skyDir, width),
         );
+        if (state.name === "live data" || state.name.startsWith("after")) {
+          out.push(
+            `=== ${state.name}: the project card, a workshop attendee (ttgf26d, workshop tile), ${width} columns`,
+            ...card(attendee, width),
+            `=== ${state.name}: the project card, no tile yet on ttgf26d, ${width} columns`,
+            ...card(waiting, width),
+            `=== ${state.name}: the project card, a prepurchased tile on ttsky26d, ${width} columns`,
+            ...card(prepaid, width),
+          );
+        }
       }
     }
     const text = `${out.join("\n")}\n`;
+    expect(text).toContain("ttsky26e 89 tiles available, 65 more held for reservations");
+    expect(text).toContain("ttsky26d full: all 512 tiles taken");
     expect(text).toContain(
-      "Shuttle ttsky26d is full (closes 1 December): no tiles are left for a new",
+      "ttgf26d reserved for ArtScience Museum Singapore; unused tiles released",
     );
-    expect(text).toContain(
-      "Also open on sky130A: ttsky26e, 89 tiles left, closes in 4 days, Tuesday 1",
-    );
+    expect(text).toContain("Shuttle ttgf26d · workshop tile · closes in 11 days");
     expect(text).toContain("as of 25 November");
-    expect(text).toContain(
-      "Shuttle closed on 1 December: a project made now cannot be submitted to it",
-    );
+    expect(text).toContain("No shuttle is open on sky130A. Next: ttsky27a");
     expect(text).toContain("A newer sky template is upstream");
+    expect(text).not.toMatch(/ttgf26e/);
+    // A workshop attendee is never told the shuttle has no tiles or cannot be submitted to.
+    const attendeeCard = text.split("a workshop attendee")[1]?.split("===")[0] ?? "";
+    expect(attendeeCard).not.toMatch(/full|no tiles|cannot/);
     await expect(text).toMatchFileSnapshot(
       join(import.meta.dirname, "__snapshots__/live/views.txt"),
     );

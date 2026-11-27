@@ -250,7 +250,7 @@ function textRows(s: ChipViewState, ink: Ink, width: number): string[] {
       ? ink.fg("warning", s.provenance.stale)
       : s.provenance.unknown
         ? ink.fg("dim", s.provenance.unknown)
-        : ink.fg("dim", "Matches the design.");
+        : ink.fg("dim", s.provenance.current ?? "Matches the design.");
   const cellNote =
     s.cell.source === "estimated"
       ? [

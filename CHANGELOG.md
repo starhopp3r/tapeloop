@@ -4,6 +4,14 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Plan pins later** (ADR 0002 and ADR 0003, Amendments, 2026-11-27)
+
+- The new-project form's Pins step is now a choice: "Plan pins later", the default, or "Name pins now", which shows the pin field as before. `tapeloop new`, print, JSON and the RPC wizard no longer need `--pins`; leaving it out plans them later. With `--pins`, nothing changes.
+- Planned later, TapeLoop writes no pin name into `info.yaml`. Tiny Tapeout's check rejects a project with no pin named, so the info stage shows as in progress with "Pins not named yet" and what to do; the project card's next step says to plan the pins, and readiness lists the stage as a blocker.
+- `/to-spec` and the pin-planning skill name the pins without being asked (in light process with no extra question) and write them with the new `tt_pins` tool, which goes through the project model; `/ask-tapeloop` routes help with pins to pin-planning. `/pins` says when no pin is named, and saving there passes the stage.
+- The agent hears about the missing names in a few words each turn, and after an edit once per session, not after every edit. `/ship` warns before a push that the template's docs job will fail while no pin is named, and lets you stop or go on.
+- The footer and dashboard no longer call a check stage in progress "running".
+
 **Workshop shuttles** (ADR 0011 and ADR 0002, Amendments, 2026-11-27)
 
 - Each template's card lists every shuttle tinytapeout.com/chips shows as open for its PDK, most useful for a newcomer first: tiles anyone can still get, then reserved shuttles (for whom, and when unused tiles are released, in your time), then those with no tiles available. "Full" now means every tile is taken (in submitted designs or already paid for); a reserved shuttle is called reserved, never full or closed. A shuttle Tiny Tapeout's API lists but the chips page does not is never offered.

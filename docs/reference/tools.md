@@ -7,6 +7,7 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 | Tool | Extension | Label |
 |---|---|---|
 | [`tt_status`](#tt_status) | core | Tiny Tapeout status |
+| [`tt_pins`](#tt_pins) | core | Name pins |
 | [`tt_shuttle_choice`](#tt_shuttle_choice) | core | Record shuttle choice |
 | [`question`](#question) | ui | Question |
 | [`tt_harden`](#tt_harden) | eda | Harden (LibreLane) |
@@ -39,6 +40,16 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 Where the Tiny Tapeout project in the working directory stands: its template, PDK and shuttle, then one line per flow stage with its status (not started, in progress, passed, failed, stale) and the evidence or reason. Stale means the stage's inputs changed after its result. The submit stage is never passed: TapeLoop stops at readiness and the user submits on the Tiny Tapeout website. Takes no arguments.
 
 No parameters.
+
+### tt_pins
+
+*Name pins*
+
+Writes pin labels to the project's info.yaml pinout through TapeLoop's project model, keeping the file's comments and layout, then says where the info stage stands. pins: pin name to label, for example {"ui[0]": "button", "uo[0]": "led"}; "" clears a pin. Only the template's pins (ui, uo, uio, and on analog ua up to analog_pins); labels are short, one line, no comma. Write the labels the user agreed or the spec's Pinout table holds. Never adds or removes a pin key.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `pins` | object | yes | Pin name to label, e.g. {"ui[0]": "button"}; "" clears a pin |
 
 ### tt_shuttle_choice
 

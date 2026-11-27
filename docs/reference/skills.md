@@ -201,7 +201,7 @@ Move a digital design to another PDK (SkyWater, IHP or GlobalFoundries): plan it
 
 ## pin-planning
 
-Plan which pins a design uses: the ui inputs, uo outputs, uio bidirectional pins (with uio_oe) and, on analog projects, the ua pins, following Tiny Tapeout's recommended Pmod pinouts, then write the labels to info.yaml and the spec's Pinout table so the two agree. Use when the pinout is being decided or changed, when the spec's Pinout is missing, or when tt_status shows info.yaml failing on pins.
+Plan which pins a design uses: the ui inputs, uo outputs, uio bidirectional pins (with uio_oe) and, on analog projects, the ua pins, following Tiny Tapeout's recommended Pmod pinouts, then write the labels to info.yaml and the spec's Pinout table so the two agree. Use when the pinout is being decided or changed, when the user asks for help with the pins, when the spec's Pinout is missing, or when tt_status says the pins are not named yet (planned later at creation) or shows info.yaml failing on pins.
 
 - Started by: the model, or the user with `/skill:pin-planning`
 - Origin: written for TapeLoop

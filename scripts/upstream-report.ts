@@ -22,6 +22,7 @@
 // gh logged in (GH_TOKEN in Actions) with permission to write issues.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -34,6 +35,8 @@ export interface Finding {
   template: string | null;
   status: "ok" | "warn" | "info";
   message: string;
+  /** check-pins' topic (PinTopic): which section the finding belongs in. */
+  topic?: "template" | "tool" | "shuttle" | "source";
 }
 
 export interface UpstreamInput {
@@ -83,7 +86,7 @@ const RECREATE =
 export function fixtureFindings(
   f: CiFixtureState,
   today: string,
-): { items: string[]; errors: string[]; ok?: string } {
+): { items: string[]; errors: string[]; ok?: string; key?: string } {
   const name = `\`${f.repository}\``;
   if (err(f.exists))
     return {
@@ -92,6 +95,7 @@ export function fixtureFindings(
     };
   if (!f.exists)
     return {
+      key: "gone",
       items: [
         `**CI fixture**: the repository ${name} is gone. The github integration test and the release workflow need it. ${RECREATE}`,
       ],
@@ -103,6 +107,7 @@ export function fixtureFindings(
   const lost = f.runs.filter((id) => !found.includes(id));
   if (lost.length > 0)
     return {
+      key: `lost:${lost.join(",")}`,
       items: [
         `**CI fixture**: ${name} no longer has the recorded runs ${lost.join(", ")} for \`${f.commit.slice(0, 7)}\` (a restored repository comes back without them). The github integration test fails until the runs are recorded again. ${RECREATE}`,
       ],
@@ -111,6 +116,7 @@ export function fixtureFindings(
   const days = Math.round((Date.parse(f.expires) - Date.parse(today)) / 86_400_000);
   if (days <= FIXTURE_WARN_DAYS)
     return {
+      key: `expiring:${f.expires}`,
       items: [
         `**CI fixture**: GitHub ${days < 0 ? "deleted" : "deletes"} ${name}'s run logs and artifacts on ${f.expires}${days < 0 ? "" : ` (in ${days} days)`}. Start fresh runs there and refresh the fixtures before then. ${RECREATE}`,
       ],
@@ -134,10 +140,40 @@ export interface PinHelpPage {
   missing: string[];
 }
 
+/** The result of running the pi-upgrade-gate suite against a newer Pi (scripts/try-pi-upgrade.ts). */
+export interface PiGateResult {
+  version: string;
+  passed: boolean;
+  tests: number;
+  failed: string[];
+  /** Seconds the try took: install, build and the suite. */
+  seconds: number;
+  /** Set when the try could not run the suite at all. */
+  error?: string;
+}
+
+/** One thing the report says. */
+export interface ReportItem {
+  /** "change": needs a codebase change; "info": users already see it live, or nothing to act on. */
+  section: "change" | "info";
+  /** Stable while upstream stays the same: what the report compares with the last report's. */
+  key: string;
+  /** What moved, in a line or two (Markdown). */
+  what: string;
+  /** Why it matters to TapeLoop. */
+  why?: string;
+  /** What the update involves. */
+  how?: string;
+}
+
 export interface Report {
-  /** Something moved, or could not be checked: the issue stays open. */
+  /** Something needs a codebase change. */
   moved: boolean;
-  items: string[];
+  items: ReportItem[];
+  /** Sources that could not be read this time. */
+  errors: string[];
+  /** The keys of the "change" items, sorted: compared with the last report's. */
+  keys: string[];
   markdown: string;
 }
 
@@ -167,29 +203,87 @@ export function compareVersions(a: string, b: string): number {
 
 const err = (v: unknown): v is Error => v instanceof Error;
 
+/** A short, stable digest of a message, for item keys. */
+function digest(text: string): string {
+  return createHash("sha256").update(text).digest("hex").slice(0, 12);
+}
+
+const WHY = {
+  template:
+    "New projects are created from the pinned commit, and the registry, the fixture copies and the pin information are checked against it.",
+  tool: "TapeLoop's local tools and images must run what the template's CI runs, or local and CI results disagree.",
+  pi: "TapeLoop pins Pi exactly and relies on how it behaves inside (the exit, the session switch, the activity view, the no-model wording, the startup defaults); the pi-upgrade-gate suite pins those.",
+  skills: "TapeLoop's ported skills follow the pinned commit (ADR 0008).",
+  cocotb:
+    "Narrowed test runs send COCOTB_TESTCASE, checked only on the versions in COCOTB_TESTCASE_VERIFIED.",
+  pinHelp: "The Pins step's information view and /pins quote these pages (data/pin-help.json).",
+  fixture: "The github integration test and the release workflow read this repository.",
+};
+const HOW = {
+  template:
+    "Read the difference; re-pin `data/versions.json`; refresh the fixture copy (`packages/shared/test/fixtures/templates/README.md`); update `docs/templates.md`, the registry and the tests; harden it (`TAPELOOP_INTEGRATION=all`); then the release steps (RELEASE.md).",
+  tool: "Update the pin in `data/versions.json`, rebuild the image that holds it (`tapeloop doctor` shows the command), run the integration tests, then the release steps.",
+  pi: 'README, "Updating Pi": the version in `data/versions.json` and `packages/cli/package.json`, `npm install`, `npm run test:pi-upgrade-gate` and `npm test`, then the release steps.',
+  skills:
+    "Review the change, port what applies to TapeLoop's skill, move `mattpocockSkills.commit`, and run `npm run check:skills`.",
+  cocotb:
+    "Run a narrowed test with that cocotb, then add it to `COCOTB_TESTCASE_VERIFIED`, or move to `COCOTB_TEST_FILTER` once cocotb quotes it (CLAUDE.md, Open questions).",
+  pinHelp:
+    "Review the text written from the page in `data/pin-help.json`, then record the new date and `sha256`.",
+  fixture:
+    'See `packages/shared/test/fixtures/ci/fixture/README.md` ("Recreating the repository").',
+};
+
+function gateWords(g: PiGateResult): string {
+  if (g.error) return `The pi-upgrade-gate suite could not run against ${g.version}: ${g.error}`;
+  if (g.passed)
+    return `The pi-upgrade-gate suite **passed** against ${g.version} (${g.tests} tests, ${Math.round(g.seconds)} s): the upgrade looks routine.`;
+  return `The pi-upgrade-gate suite **failed** against ${g.version} (${g.failed.length} of ${g.tests} tests): ${g.failed
+    .slice(0, 10)
+    .map((f) => `"${f}"`)
+    .join(
+      ", ",
+    )}${g.failed.length > 10 ? ", …" : ""}. Read them before starting: the upgrade needs work.`;
+}
+
 /** Builds the report. Pure, so the tests can feed it any upstream state. */
-export function buildReport(input: UpstreamInput): Report {
-  const items: string[] = [];
-  const notes: string[] = [];
+export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
+  const items: ReportItem[] = [];
   const errors: string[] = [];
   const who = (f: Finding) => (f.template ? `**${f.template}**: ` : "");
 
-  // Templates, shuttle tags and status, LibreLane, PDKs, precheck's Magic, CI's Icarus Verilog.
+  // check-pins: templates, tools and refs need a change; shuttles are shown to users live.
   for (const f of input.pins) {
-    if (f.status === "warn") {
-      if (/^Could not read /.test(f.message)) errors.push(`${who(f)}${f.message}`);
-      else items.push(`${who(f)}${f.message}`);
-    } else if (f.status === "info") {
-      items.push(`${who(f)}${f.message} *(information: nothing to change until a template moves)*`);
-    }
+    const topic = f.topic ?? (/^Could not (read|list) /.test(f.message) ? "source" : "tool");
+    if (topic === "source" && f.status === "warn") errors.push(`${who(f)}${f.message}`);
+    else if (f.status === "warn" && (topic === "template" || topic === "tool"))
+      items.push({
+        section: "change",
+        key: `${topic}:${f.template ?? "-"}:${digest(f.message)}`,
+        what: `${who(f)}${f.message}`,
+        why: WHY[topic],
+        how: HOW[topic],
+      });
+    else if (f.status === "info" || (f.status === "warn" && topic === "shuttle"))
+      items.push({
+        section: "info",
+        key: `shuttle:${f.template ?? "-"}:${digest(f.message)}`,
+        what: `${who(f)}${f.message}`,
+      });
   }
   // Pi.
   if (err(input.pi.latest))
     errors.push(`Could not read Pi's releases from npm: ${input.pi.latest.message}`);
   else if (input.pi.newer.length > 0) {
-    items.push(
-      `**Pi**: ${input.pi.newer.length === 1 ? "a newer release" : `${input.pi.newer.length} newer releases`} than the pinned ${input.pi.pinned}: ${input.pi.newer.join(", ")} (latest ${input.pi.latest}). A bump follows README "Updating Pi" and must pass \`npm run test:pi-upgrade-gate\`.`,
-    );
+    const newest = input.pi.newer.at(-1) as string;
+    const tried = gate && gate.version === newest ? ` ${gateWords(gate)}` : "";
+    items.push({
+      section: "change",
+      key: `pi:${newest}`,
+      what: `**Pi**: ${input.pi.newer.length === 1 ? "a newer release" : `${input.pi.newer.length} newer releases`} than the pinned ${input.pi.pinned}: ${input.pi.newer.join(", ")} (latest ${input.pi.latest}).${tried}`,
+      why: WHY.pi,
+      how: HOW.pi,
+    });
   }
   // mattpocock/skills.
   if (err(input.skills.ahead)) {
@@ -200,6 +294,7 @@ export function buildReport(input: UpstreamInput): Report {
     const shown = input.skills.commits
       .slice(-10)
       .map((c) => `  - \`${c.sha.slice(0, 7)}\` ${c.date.slice(0, 10)} ${c.title}`);
+    const last = input.skills.commits.at(-1)?.sha ?? String(input.skills.ahead);
     const count = `${input.skills.ahead} commit${input.skills.ahead === 1 ? "" : "s"} after the pinned \`${input.skills.pinned.slice(0, 12)}\``;
     if (err(input.skills.ported)) {
       errors.push(
@@ -208,24 +303,28 @@ export function buildReport(input: UpstreamInput): Report {
     } else {
       const touched = portedFilesChanged(input.skills.files, input.skills.ported);
       if (touched.length > 0) {
-        items.push(
-          [
+        items.push({
+          section: "change",
+          key: `skills:${touched.join(",")}`,
+          what: [
             `**mattpocock/skills**: ${count}, changing ported skills or the plugin manifest: ${touched
               .slice(0, 20)
               .map((f) => `\`${f}\``)
-              .join(
-                ", ",
-              )}${touched.length > 20 ? `, and ${touched.length - 20} more` : ""}. TapeLoop's skills track the pin (ADR 0008); review before porting anything.`,
+              .join(", ")}${touched.length > 20 ? `, and ${touched.length - 20} more` : ""}.`,
             ...shown,
           ].join("\n"),
-        );
+          why: WHY.skills,
+          how: HOW.skills,
+        });
       } else {
-        notes.push(
-          [
+        items.push({
+          section: "info",
+          key: `skills-unported:${last}`,
+          what: [
             `**mattpocock/skills**: ${count}, none in the ${input.skills.ported.length} ported skills or the plugin manifest.`,
             ...shown,
           ].join("\n"),
-        );
+        });
       }
     }
   }
@@ -234,9 +333,13 @@ export function buildReport(input: UpstreamInput): Report {
     if (err(t.version))
       errors.push(`Could not read ${t.id}'s cocotb at HEAD: ${t.version.message}`);
     else if (!input.cocotb.verified.includes(t.version)) {
-      items.push(
-        `**${t.id}**: the template's test/requirements.txt at HEAD pins cocotb ${t.version}, which TapeLoop's narrowed test runs are not verified on (${input.cocotb.verified.join(", ")}; \`COCOTB_TESTCASE_VERIFIED\`, ADR 0004 Amendments).`,
-      );
+      items.push({
+        section: "change",
+        key: `cocotb:${t.id}:${t.version}`,
+        what: `**${t.id}**: the template's test/requirements.txt at HEAD pins cocotb ${t.version}, which TapeLoop's narrowed test runs are not verified on (${input.cocotb.verified.join(", ")}).`,
+        why: WHY.cocotb,
+        how: HOW.cocotb,
+      });
     }
   }
   if (err(input.cocotb.latest))
@@ -244,9 +347,13 @@ export function buildReport(input: UpstreamInput): Report {
   else {
     const newest = [...input.cocotb.verified].sort(compareVersions).at(-1) ?? "0";
     if (compareVersions(input.cocotb.latest, newest) > 0) {
-      items.push(
-        `**cocotb**: ${input.cocotb.latest} is released (TapeLoop is verified on ${input.cocotb.verified.join(", ")}). Check whether its Makefile.inc now quotes COCOTB_TEST_FILTER (CLAUDE.md, Open questions).`,
-      );
+      items.push({
+        section: "change",
+        key: `cocotb-release:${input.cocotb.latest}`,
+        what: `**cocotb**: ${input.cocotb.latest} is released (TapeLoop is verified on ${input.cocotb.verified.join(", ")}). Check whether its Makefile.inc now quotes COCOTB_TEST_FILTER.`,
+        why: WHY.cocotb,
+        how: HOW.cocotb,
+      });
     }
   }
 
@@ -260,30 +367,54 @@ export function buildReport(input: UpstreamInput): Report {
     const lost = p.missing.length
       ? ` These quotes are gone: ${p.missing.map((q) => `"${q}"`).join(", ")}.`
       : "";
-    items.push(
-      `**Pin information**: ${p.url} changed since it was checked on ${p.checked}.${lost} Review the text written from it in \`data/pin-help.json\` (the Pins step's information view and /pins), then record the new date and \`sha256\`.`,
-    );
+    items.push({
+      section: "change",
+      key: `pin-help:${p.url}:${p.current.slice(0, 12)}`,
+      what: `**Pin information**: ${p.url} changed since it was checked on ${p.checked}.${lost}`,
+      why: WHY.pinHelp,
+      how: HOW.pinHelp,
+    });
   }
 
   // The CI fixture repository.
   const fixture = input.ciFixture ? fixtureFindings(input.ciFixture, input.date) : undefined;
   if (fixture) {
-    items.push(...fixture.items);
+    for (const what of fixture.items)
+      items.push({
+        section: "change",
+        key: `fixture:${fixture.key ?? digest(what)}`,
+        what,
+        why: WHY.fixture,
+        how: HOW.fixture,
+      });
     errors.push(...fixture.errors);
   }
 
-  const moved = items.length > 0;
+  const change = items.filter((i) => i.section === "change");
+  const info = items.filter((i) => i.section === "info");
+  const keys = change.map((i) => i.key).sort();
   const okLines = input.pins.filter((f) => f.status === "ok").map((f) => `- ${who(f)}${f.message}`);
+  const render = (i: ReportItem) =>
+    [
+      `- ${i.what}`,
+      ...(i.why ? [`  - *Why it matters:* ${i.why}`] : []),
+      ...(i.how ? [`  - *What the update involves:* ${i.how}`] : []),
+    ].join("\n");
   const md = [
     `Checked ${input.date} by \`scripts/upstream-report.ts\` (\`.github/workflows/upstream.yml\`). TapeLoop never re-pins or migrates on its own: each item is for a person to review. Pins live in \`data/versions.json\`.`,
     "",
-    "## What moved",
+    "## Needs a codebase change",
     "",
-    ...(moved ? items.map((i) => `- ${i}`) : ["Nothing: every pin matches upstream."]),
+    ...(change.length
+      ? change.map(render)
+      : ["Nothing: every pin TapeLoop depends on matches upstream."]),
     "",
-    ...(notes.length
-      ? ["## Also upstream (nothing to review)", "", ...notes.map((n) => `- ${n}`), ""]
-      : []),
+    "## Information only",
+    "",
+    "Users already see these live when TapeLoop starts (ADR 0011), or there is nothing to act on.",
+    "",
+    ...(info.length ? info.map(render) : ["Nothing new."]),
+    "",
     ...(errors.length ? ["## Could not check", "", ...errors.map((e) => `- ${e}`), ""] : []),
     "<details><summary>Everything that matched</summary>",
     "",
@@ -301,8 +432,65 @@ export function buildReport(input: UpstreamInput): Report {
     "",
     "</details>",
     "",
+    `<!-- upstream-keys: ${keys.join(" ")} -->`,
+    "",
   ].join("\n");
-  return { moved: moved || errors.length > 0, items: [...items, ...errors], markdown: md };
+  return { moved: change.length > 0, items, errors, keys, markdown: md };
+}
+
+/** The keys a report's issue body records (`<!-- upstream-keys: … -->`). */
+export function recordedKeys(body: string): string[] {
+  const m = /<!-- upstream-keys: ([^>]*?) ?-->/.exec(body);
+  return m?.[1] ? m[1].split(" ").filter(Boolean) : [];
+}
+
+export interface LastIssue {
+  number: number;
+  state: "OPEN" | "CLOSED";
+  body: string;
+}
+
+export type IssueAction =
+  | { kind: "none"; why: string }
+  | { kind: "open"; body: string }
+  | { kind: "comment"; number: number; body: string; comment: string }
+  | { kind: "update"; number: number; body: string }
+  | { kind: "close"; number: number };
+
+/**
+ * What to do with the issue (ADR 0011). A message (a new issue, or a comment on the open one) goes
+ * out only when the report has something needing a codebase change that the last report did not
+ * have; otherwise an open issue's body is updated silently, or closed when nothing is left.
+ * Information-only changes never send a message.
+ */
+export function decideIssue(
+  report: Report,
+  last: LastIssue | undefined,
+  owner: string | undefined,
+): IssueAction {
+  const mention = owner ? `@${owner} ` : "";
+  const before = new Set(last ? recordedKeys(last.body) : []);
+  const fresh = report.items.filter((i) => i.section === "change" && !before.has(i.key));
+  if (!report.moved) {
+    if (last?.state === "OPEN") return { kind: "close", number: last.number };
+    return { kind: "none", why: "nothing needs a codebase change" };
+  }
+  if (fresh.length === 0) {
+    if (last?.state === "OPEN")
+      return { kind: "update", number: last.number, body: report.markdown };
+    return { kind: "none", why: "nothing changed since the last report" };
+  }
+  const body = `${mention}Upstream has moved since TapeLoop's pins.\n\n${report.markdown}`;
+  if (last?.state === "OPEN") {
+    const list = fresh.map((i) => `- ${i.what.split("\n")[0]}`).join("\n");
+    return {
+      kind: "comment",
+      number: last.number,
+      body,
+      comment: `${mention}New since the last report:\n\n${list}\n\nThe issue body has the whole report.`,
+    };
+  }
+  return { kind: "open", body };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -524,54 +712,105 @@ function updateIssue(report: Report): void {
     "What moved upstream since the pins",
     "--force",
   ]);
-  const open = JSON.parse(
+  const latest = JSON.parse(
     gh([
       "issue",
       "list",
       "--label",
       ISSUE_LABEL,
       "--state",
-      "open",
+      "all",
       "--json",
-      "number",
+      "number,state,body",
       "--limit",
-      "5",
+      "1",
     ]),
-  ) as { number: number }[];
-  const existing = open[0]?.number;
-  if (report.moved) {
-    if (existing === undefined) {
+  ) as LastIssue[];
+  // The repository's owner gets the issue: assigned and mentioned, so GitHub's own notifications
+  // email them (no mail credentials anywhere). The workflow passes github.repository_owner.
+  const owner = process.env.REPORT_OWNER?.trim() || undefined;
+  const action = decideIssue(report, latest[0], owner);
+  switch (action.kind) {
+    case "open": {
       const url = gh(
-        ["issue", "create", "--title", ISSUE_TITLE, "--label", ISSUE_LABEL, "--body-file", "-"],
-        report.markdown,
+        [
+          "issue",
+          "create",
+          "--title",
+          ISSUE_TITLE,
+          "--label",
+          ISSUE_LABEL,
+          ...(owner ? ["--assignee", owner] : []),
+          "--body-file",
+          "-",
+        ],
+        action.body,
       );
       process.stdout.write(`opened ${url.trim()}\n`);
-    } else {
-      gh(["issue", "edit", String(existing), "--body-file", "-"], report.markdown);
-      process.stdout.write(`updated issue #${existing}\n`);
+      break;
     }
-  } else if (existing !== undefined) {
-    gh([
-      "issue",
-      "close",
-      String(existing),
-      "--comment",
-      `Nothing has moved upstream as of ${new Date().toISOString().slice(0, 10)}: every pin matches.`,
-    ]);
-    process.stdout.write(`closed issue #${existing}\n`);
-  } else {
-    process.stdout.write("nothing moved; no issue to update\n");
+    case "comment":
+      gh(["issue", "edit", String(action.number), "--body-file", "-"], action.body);
+      if (owner) gh(["issue", "edit", String(action.number), "--add-assignee", owner]);
+      gh(["issue", "comment", String(action.number), "--body-file", "-"], action.comment);
+      process.stdout.write(`updated issue #${action.number} and commented on what is new\n`);
+      break;
+    case "update":
+      gh(["issue", "edit", String(action.number), "--body-file", "-"], action.body);
+      process.stdout.write(`updated issue #${action.number} quietly: nothing new needs a change\n`);
+      break;
+    case "close":
+      gh(["issue", "close", String(action.number)]);
+      process.stdout.write(`closed issue #${action.number}: nothing needs a codebase change now\n`);
+      break;
+    default:
+      process.stdout.write(`no message: ${action.why}\n`);
+  }
+}
+
+/** The newest Pi release after the pin, or "" (for the workflow's gate step). */
+async function newestPi(): Promise<string> {
+  const shared = (await import(
+    pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
+  )) as {
+    loadPins: () => { pi: { package: string; version: string } };
+  };
+  const pins = shared.loadPins();
+  const meta = JSON.parse(
+    await fetchText(`https://registry.npmjs.org/${pins.pi.package.replace("/", "%2f")}`, {
+      accept: "application/vnd.npm.install-v1+json",
+    }),
+  ) as { versions: Record<string, unknown> };
+  return (
+    Object.keys(meta.versions)
+      .filter((v) => !v.includes("-") && compareVersions(v, pins.pi.version) > 0)
+      .sort(compareVersions)
+      .at(-1) ?? ""
+  );
+}
+
+function readGate(path: string | undefined): PiGateResult | undefined {
+  if (!path) return undefined;
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as PiGateResult;
+  } catch {
+    return undefined;
   }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  const out = args.includes("--out") ? args[args.indexOf("--out") + 1] : undefined;
-  const report = buildReport(await gather());
-  if (out) writeFileSync(out, report.markdown);
-  process.stdout.write(`${report.markdown}\n`);
-  if (args.includes("--issue")) updateIssue(report);
-  // A GitHub Actions step summary, when there is one.
-  if (process.env.GITHUB_STEP_SUMMARY)
-    writeFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown, { flag: "a" });
+  const opt = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+  if (args.includes("--newest-pi")) {
+    process.stdout.write(`${await newestPi()}\n`);
+  } else {
+    const out = opt("--out");
+    const report = buildReport(await gather(), readGate(opt("--pi-gate")));
+    if (out) writeFileSync(out, report.markdown);
+    process.stdout.write(`${report.markdown}\n`);
+    if (args.includes("--issue")) updateIssue(report);
+    // A GitHub Actions step summary, when there is one.
+    if (process.env.GITHUB_STEP_SUMMARY)
+      writeFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown, { flag: "a" });
+  }
 }

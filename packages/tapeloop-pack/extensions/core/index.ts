@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { registerLiveInfo } from "./live-info.ts";
 import { formatLoaded, loadedResources } from "./loaded.ts";
 import { registerNewProject } from "./new-project.ts";
 import { registerOpenProject } from "./open-project.ts";
@@ -22,7 +23,8 @@ function readPackVersion(): string {
 export default function core(pi: ExtensionAPI) {
   const version = readPackVersion();
   const model = projectModel(pi.events);
-  registerNewProject(pi);
+  const live = registerLiveInfo(pi, (cwd) => model.status(cwd).identity.template?.id);
+  registerNewProject(pi, live);
   registerOpenProject(pi);
   registerTtStatus(pi, model);
 

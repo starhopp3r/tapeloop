@@ -1,7 +1,25 @@
 // Test-only preload (node --import). Records every fetch() URL to TAPELOOP_TEST_FETCH_LOG and
 // never touches the network: pi.dev endpoints get canned replies, everything else fails.
 // TAPELOOP_TEST_LATEST_PI sets the version pi.dev/api/latest-version reports.
-import { appendFileSync } from "node:fs";
+// TAPELOOP_TEST_LIVE_DIR serves the startup check's sources (ADR 0011) from files there:
+// submission-stats.json, chips.html, refs-<repo>.txt and npm-<name>.json; a source without a file
+// answers 404. TAPELOOP_TEST_LIVE_DELAY_MS holds each of those answers back that long.
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+function liveFile(url) {
+  const dir = process.env.TAPELOOP_TEST_LIVE_DIR;
+  if (!dir) return undefined;
+  const { hostname, pathname } = new URL(url);
+  if (hostname === "app.tinytapeout.com" && pathname === "/api/shuttles/submission-stats")
+    return join(dir, "submission-stats.json");
+  if (hostname === "tinytapeout.com" && pathname === "/chips/") return join(dir, "chips.html");
+  const refs = /^\/[^/]+\/([^/]+)\.git\/info\/refs$/.exec(pathname);
+  if (hostname === "github.com" && refs) return join(dir, `refs-${refs[1]}.txt`);
+  if (hostname === "registry.npmjs.org")
+    return join(dir, `npm-${decodeURIComponent(pathname.slice(1)).replace("/", "__")}.json`);
+  return undefined;
+}
 
 const log = process.env.TAPELOOP_TEST_FETCH_LOG;
 
@@ -16,6 +34,14 @@ async function recordingFetch(input) {
   }
   if (hostname === "pi.dev" && pathname === "/api/report-install") {
     return new Response(null, { status: 204 });
+  }
+  const file = liveFile(url);
+  if (file) {
+    const delay = Number(process.env.TAPELOOP_TEST_LIVE_DELAY_MS ?? 0);
+    if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+    return existsSync(file)
+      ? new Response(readFileSync(file))
+      : new Response("Not found", { status: 404 });
   }
   throw new TypeError(`network disabled in TapeLoop tests: ${url}`);
 }

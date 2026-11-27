@@ -1,0 +1,151 @@
+{
+ "shuttles": [
+  {
+   "slug": "ttgf26e",
+   "deadline": "2026-12-07T20:00:00.000Z",
+   "tiles_total": 160,
+   "tiles_used": 8,
+   "tiles_reserved": 140
+  },
+  {
+   "slug": "ttgf26d",
+   "deadline": "2026-12-07T20:00:00.000Z",
+   "tiles_total": 160,
+   "tiles_used": 115,
+   "tiles_reserved": 45
+  },
+  {
+   "slug": "ttgf26c",
+   "deadline": "2026-12-07T20:00:00.000Z",
+   "tiles_total": 160,
+   "tiles_used": 160,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttgf0p3",
+   "deadline": "2026-07-03T20:00:00.000Z",
+   "tiles_total": 160,
+   "tiles_used": 115,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttgf26b",
+   "deadline": "2026-06-22T20:00:00.000Z",
+   "tiles_total": 160,
+   "tiles_used": 155,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttgf26a",
+   "deadline": "2026-06-22T20:00:00.000Z",
+   "tiles_total": 160,
+   "tiles_used": 160,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttgf0p2",
+   "deadline": "2025-11-24T20:00:00.000Z",
+   "tiles_total": 160,
+   "tiles_used": 160,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttihp26b",
+   "deadline": "2026-09-21T20:00:00.000Z",
+   "tiles_total": 240,
+   "tiles_used": 240,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttihp0p4",
+   "deadline": "2026-03-28T20:00:00.000Z",
+   "tiles_total": 240,
+   "tiles_used": 138,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttihp26a",
+   "deadline": "2026-03-23T20:00:00.000Z",
+   "tiles_total": 560,
+   "tiles_used": 540,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttihp0p3",
+   "deadline": "2025-05-19T12:00:00.000Z",
+   "tiles_total": 32,
+   "tiles_used": 31,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttihp25b",
+   "deadline": "2025-09-01T20:00:00.000Z",
+   "tiles_total": 240,
+   "tiles_used": 176,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttihp25a",
+   "deadline": "2025-03-12T20:00:01.000Z",
+   "tiles_total": 560,
+   "tiles_used": 560,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttihp0p2",
+   "deadline": "2024-11-04T20:00:00.000Z",
+   "tiles_total": 240,
+   "tiles_used": 240,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttsky26e",
+   "deadline": "2026-11-30T20:00:00.000Z",
+   "tiles_total": 512,
+   "tiles_used": 358,
+   "tiles_reserved": 65
+  },
+  {
+   "slug": "ttsky26d",
+   "deadline": "2026-11-30T20:00:00.000Z",
+   "tiles_total": 512,
+   "tiles_used": 512,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttsky26c",
+   "deadline": "2026-09-07T20:00:00.000Z",
+   "tiles_total": 512,
+   "tiles_used": 510,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttsky26b",
+   "deadline": "2026-05-18T20:00:00.000Z",
+   "tiles_total": 512,
+   "tiles_used": 512,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttsky26a",
+   "deadline": "2026-05-11T20:00:00.000Z",
+   "tiles_total": 512,
+   "tiles_used": 512,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttsky25b",
+   "deadline": "2025-11-10T20:00:00.000Z",
+   "tiles_total": 512,
+   "tiles_used": 506,
+   "tiles_reserved": 0
+  },
+  {
+   "slug": "ttsky25a",
+   "deadline": "2025-09-15T20:00:00.000Z",
+   "tiles_total": 512,
+   "tiles_used": 505,
+   "tiles_reserved": 0
+  }
+ ]
+}

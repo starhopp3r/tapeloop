@@ -98,10 +98,22 @@ The reference pages are generated from the source (`npm run docs`), and `npm run
 
 Off by default. Pi can report installs and add attribution headers to some provider requests, controlled by `PI_TELEMETRY`; the launcher always sets `PI_TELEMETRY=0`, overriding any value you set for your own Pi. To opt in, create `~/.tapeloop/tapeloop.json` with `{ "telemetry": true }`. A test starts the TUI in a fresh home and records every HTTP request to prove that a default run sends none to pi.dev.
 
+## Startup checks
+
+Shuttle dates change faster than releases, so TapeLoop reads what it only displays when it starts, instead of keeping it in the release (ADR 0011). In the terminal UI, in the background (startup never waits for it), it asks:
+
+- **tinytapeout.com** (the chips page and Tiny Tapeout's shuttle API at app.tinytapeout.com): whether each template's shuttle is open, when it closes, the tiles left, and whether a newer shuttle is open.
+- **github.com**: each template repository's latest commit, to say when a template has moved past the version this TapeLoop was tested with. New projects always use the tested version.
+- **The npm registry**: whether a newer TapeLoop is published. Until TapeLoop is on npm this says nothing.
+
+The requests carry no information about you or your project, only a generic `tapeloop` user agent. This is not telemetry: nothing about your use is sent anywhere, and telemetry stays off (below). Answers are kept in `~/.tapeloop/live-info.json` for six hours. Offline, TapeLoop shows the last values it read, or the ones it shipped with, with the date they are from ("as of 27 November"). Print, JSON and RPC modes make no requests of their own.
+
+To turn the startup checks off, start with `tapeloop --no-startup-checks`, or put `{ "startupChecks": false }` in `~/.tapeloop/tapeloop.json`.
+
 ## How it works
 
 - **A branded Pi.** `tapeloop` depends on the published Pi package at an exact version and launches it with TapeLoop's identity, so it keeps its config, sessions and credentials in `~/.tapeloop/agent` and never touches your own `~/.pi`. It loads TapeLoop's Pi package (extensions, skills, themes) on every start; `/tapeloop` shows what loaded, since Pi's startup listing is hidden by default. Some of Pi's own text still says "pi", for example `tapeloop auth --help`. ([ADR 0001](docs/adr/0001-pi-wrapper.md))
-- **Templates are data.** `data/templates.json` describes each template; `data/versions.json` pins every version: the template commits, shuttles, LibreLane, PDKs, images and Pi. A weekly job reports what moved upstream; nothing is ever re-pinned on its own, and a project never moves to a newer template unless you move it. ([ADR 0002](docs/adr/0002-project-creation.md))
+- **Templates are data.** `data/templates.json` describes each template; `data/versions.json` pins every version TapeLoop depends on: the template commits, shuttles, LibreLane, PDKs, images and Pi. What TapeLoop only displays, such as shuttle dates, is read live at startup (above). A weekly job reports what moved upstream; nothing is ever re-pinned on its own, and a project never moves to a newer template unless you move it. ([ADR 0002](docs/adr/0002-project-creation.md))
 - **Stages and evidence.** `.tapeloop/project.json` (committed) records the template; `.tapeloop/state.json` (not committed) holds each stage's latest local and CI result with its evidence. A stage passes only when no current result failed, shows a disagreement when local and CI differ, and goes stale when its inputs change. ([ADR 0003](docs/adr/0003-project-model.md))
 - **Chip tools** run Tiny Tapeout's own flow locally, write full logs to `.tapeloop/runs/`, and give the agent a short summary citing log lines. ([ADR 0004](docs/adr/0004-chip-tools.md))
 - **CI** is read through `gh`: each workflow job is mapped to the stages it proves. ([ADR 0005](docs/adr/0005-ci-checks.md))

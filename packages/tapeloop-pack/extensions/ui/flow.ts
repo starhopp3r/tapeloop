@@ -8,9 +8,11 @@ import { join } from "node:path";
 import type { EventBus } from "@earendil-works/pi-coding-agent";
 import {
   type DrcSummary,
+  daysLeft,
   type HardenSummary,
   type LvsSummary,
   listRunDirs,
+  liveNow,
   type ProjectStatus,
   type RunListing,
   type RunRecordFile,
@@ -22,8 +24,13 @@ import {
   type StageRecord,
   type StageStatus,
   type StageView,
+  shuttleFacts,
+  shuttleLine,
+  type Template,
   type TestSummary,
+  templateLive,
 } from "@tapeloop/shared";
+import { LIVE_CHANGED } from "../core/live-info.ts";
 import { PROJECT_CHANGED, type ProjectChangedEvent } from "../core/project.ts";
 
 /** Channel on pi.events: the flow view changed. Payload: FlowView. */
@@ -95,6 +102,36 @@ export interface FlowView {
   viewerFinding?: SavedViewerFinding;
   runs: RunListing[];
   running?: RunningTool;
+  /** The project's shuttle as last read from Tiny Tapeout (ADR 0011), for the project card. */
+  shuttle?: ShuttleView;
+}
+
+/** The shuttle on the project card: a long and a short line, and how loudly to show it. */
+export interface ShuttleView {
+  /** "Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC)", "· as of …" when not fresh. */
+  line: string;
+  /** Without the time and tiles, for narrow cards. */
+  short: string;
+  /** closed: warning; open with a week or less left: warning; otherwise dim. */
+  tone: "dim" | "warning";
+  /** For the model's per-turn prompt: exact dates and their source (shuttleFacts). */
+  facts: string;
+}
+
+/** Days left from which an open shuttle's line is shown as a warning. */
+export const SHUTTLE_SOON_DAYS = 7;
+
+export function shuttleView(t: Template, now: Date = liveNow()): ShuttleView {
+  const live = templateLive(t, now).shuttle;
+  const s = live.value;
+  const soon =
+    s.state === "open" && s.closesAt ? daysLeft(s.closesAt, now) <= SHUTTLE_SOON_DAYS : false;
+  return {
+    line: shuttleLine(t.pin.shuttle, live, now),
+    short: shuttleLine(t.pin.shuttle, live, now, { short: true }),
+    tone: s.state === "closed" || soon ? "warning" : "dim",
+    facts: shuttleFacts(t.pin.shuttle, live, now),
+  };
 }
 
 function runRecordOf(root: string, rec: StageRecord | undefined): RunRecordFile | undefined {
@@ -215,6 +252,7 @@ export function flowView(status: ProjectStatus, running?: RunningTool): FlowView
     ci: ciSummary(views, running?.tool === "tt_ci_watch"),
     ...(finding ? { viewerFinding: finding } : {}),
     runs: listRunDirs(root, 6),
+    shuttle: shuttleView(t),
   };
 }
 
@@ -231,6 +269,7 @@ export class FlowStore {
   private status: ProjectStatus | undefined;
   private runningTool: RunningTool | undefined;
   private readonly offProject: () => void;
+  private readonly offLive: () => void;
   private readonly events: EventBus;
   private readonly read: (cwd: string) => ProjectStatus;
 
@@ -241,6 +280,12 @@ export class FlowStore {
       const event = data as ProjectChangedEvent;
       if (this.status && event.root !== this.status.identity.root) return;
       this.status = event.status;
+      this.publish();
+    });
+    // Fresh live information changes the shuttle line and readiness: read the project again.
+    this.offLive = events.on(LIVE_CHANGED, () => {
+      if (!this.status) return;
+      this.status = this.read(this.status.identity.root);
       this.publish();
     });
   }
@@ -283,5 +328,6 @@ export class FlowStore {
 
   dispose(): void {
     this.offProject();
+    this.offLive();
   }
 }

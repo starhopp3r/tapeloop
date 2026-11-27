@@ -35,6 +35,9 @@ export * from "./guard/files.js";
 export * from "./guard/shell.js";
 export * from "./guard/targets.js";
 export { INTEGRATION_KINDS, type IntegrationKind, integrationEnabled } from "./integration.js";
+export * from "./live/live.js";
+export * from "./live/sources.js";
+export * from "./live/words.js";
 export { loadPins, type Pins, type PiPin, parsePins, type TemplatePin } from "./pins.js";
 export {
   joinArgs,

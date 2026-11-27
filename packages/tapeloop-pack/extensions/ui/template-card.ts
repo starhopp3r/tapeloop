@@ -1,9 +1,18 @@
 // A template's card: the box the new-project form (project-form.ts) shows for the highlighted
-// template, with its PDK, kind, shuttle, the shuttle's status and its summary. RPC mode lists the
-// templates with ctx.ui.select instead (extensions/core/new-project.ts).
+// template, with its PDK, kind, shuttle, the shuttle's status as last read from Tiny Tapeout
+// (ADR 0011: "closes in 3 days", "as of 27 November" when not fresh), a newer shuttle in the
+// series, a template that moved upstream, and its summary. RPC mode lists the templates with
+// ctx.ui.select instead (extensions/core/new-project.ts).
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { shuttleBadge, shuttleOpen, type Template } from "@tapeloop/shared";
+import {
+  asOfWords,
+  liveNow,
+  newerWords,
+  shuttleWords,
+  type Template,
+  templateLive,
+} from "@tapeloop/shared";
 import { box, boxNeed, type Frame, frameChars, MIN_BOX_WIDTH } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
 import type { PanelTheme } from "./panel.ts";
@@ -11,7 +20,7 @@ import { readUiSettings } from "./settings.ts";
 
 /** The theme calls a card uses. Pi's Theme satisfies it. */
 export interface CardTheme extends PanelTheme {
-  fg(color: "accent" | "dim" | "muted" | "text", text: string): string;
+  fg(color: "accent" | "dim" | "muted" | "text" | "warning", text: string): string;
   bold(text: string): string;
 }
 
@@ -30,22 +39,46 @@ export function cardFrame(): Frame {
   return frameChars(settingsCaps());
 }
 
-/** A card's two fact lines. Whether the shuttle is open never makes a template unchoosable. */
-function cardFacts(t: Template) {
-  const status = t.pin.shuttleStatus;
+/**
+ * A card's fact lines. Whether the shuttle is open never makes a template unchoosable, but a closed
+ * one is said before the user commits to it (ADR 0011).
+ */
+export function cardFacts(t: Template, now: Date = liveNow()) {
+  const live = templateLive(t, now);
+  const s = live.shuttle;
+  const closed = s.value.state === "closed";
+  const words = `Shuttle ${shuttleWords(s.value, now)}${closed ? ": a project made now cannot be submitted to it" : ""}`;
+  const asOf = asOfWords(s, now);
   return {
     facts: `PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`,
-    shuttleLine: `Shuttle ${shuttleBadge(status)} (checked ${status.checked})`,
-    open: shuttleOpen(status),
+    shuttleLine: asOf ? `${words} · ${asOf}` : words,
+    tone: (closed ? "warning" : s.value.state === "open" ? "muted" : "text") as
+      | "warning"
+      | "muted"
+      | "text",
+    newer: live.newer.length ? `Newer shuttle: ${newerWords(live.newer, now)}` : undefined,
+    moved: live.head?.value.moved
+      ? `A newer ${t.id} template is upstream; new projects use the version this TapeLoop was tested with`
+      : undefined,
   };
 }
 
-/** The content width the cards need to show their title and fact lines without cutting. */
+/**
+ * Columns kept for a card's shuttle line, whatever it says now: the width the recorded line
+ * ("Shuttle not open yet (March 2027) (checked 2026-11-27)") took before shuttle information was
+ * live, so the form's panel keeps the size it had. Longer live lines wrap.
+ */
+export const SHUTTLE_LINE_COLUMNS = 55;
+
+/**
+ * The content width the cards need: their title, fact line and the shuttle line's allowance. The
+ * live lines wrap, so fresh values never move the panel.
+ */
 export function cardNeed(templates: readonly Template[]): number {
   return Math.max(
     ...templates.map((t, i) => {
-      const { facts, shuttleLine } = cardFacts(t);
-      return boxNeed(`${i + 1}  ${t.label}`, undefined, [facts, shuttleLine]);
+      const { facts } = cardFacts(t);
+      return boxNeed(`${i + 1}  ${t.label}`, undefined, [facts, "x".repeat(SHUTTLE_LINE_COLUMNS)]);
     }),
   );
 }
@@ -62,14 +95,20 @@ export function renderCard(
   width: number,
   theme: CardTheme,
   frame: Frame = cardFrame(),
+  /** Where rows are short: leave out the summary (1), then the newer shuttle (2), then the moved line (3). */
+  compact: 0 | 1 | 2 | 3 = 0,
 ): string[] {
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
-  const { facts, shuttleLine, open } = cardFacts(t);
+  const { facts, shuttleLine, tone, newer, moved } = cardFacts(t);
+  const wrap = (text: string, color: "muted" | "text" | "warning" | "dim") =>
+    wrapTextWithAnsi(text, inner).map((l) => theme.fg(color, pad(l, inner)));
   const body = [
     theme.fg("muted", pad(facts, inner)),
-    open ? theme.fg("muted", pad(shuttleLine, inner)) : theme.fg("text", pad(shuttleLine, inner)),
-    ...wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)),
+    ...wrap(shuttleLine, tone),
+    ...(newer && compact < 2 ? wrap(newer, "dim") : []),
+    ...(moved && compact < 3 ? wrap(moved, "dim") : []),
+    ...(compact < 1 ? wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)) : []),
   ];
   return box({
     frame,

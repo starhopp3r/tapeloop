@@ -264,3 +264,6 @@ Decision:
 
 Starting in the home directory remains supported (for example to run `/new-project ~/chip`). What it means: Pi treats ~/.tapeloop as the project config directory, so a project-scope setting (`/settings` with project scope, `tapeloop install -l`) is written to `~/.tapeloop/settings.json` or `~/.tapeloop/npm/`, beside TapeLoop's files but under names TapeLoop does not use. TapeLoop writes no project files there: the home directory is never a project (`tapeloop new` refuses a non-empty directory, and the guard treats home as too broad to stand in for one).
 
+### 2026-11-27: `--check-pins` reads through the live readers
+
+`tapeloop doctor --check-pins` now reads each template's HEAD through git's smart HTTP (`packages/shared/src/live/sources.ts`, `readRepoHead`) rather than running `git ls-remote`, and the shuttles through Tiny Tapeout's shuttle API and the chips page, as the startup check does (ADR 0011). A shuttle that differs from the recorded `shuttleStatus` is reported as information, since users see the live value; the record is only the offline fallback. Each finding carries a topic (`template`, `tool`, `shuttle`, `source`) for the weekly report's sections. The tags of tt-gds-action are still listed with `git ls-remote`.

@@ -494,6 +494,22 @@ async function pinsInfoPage(): Promise<string> {
 // ---------------------------------------------------------------------------------------------
 
 const check = process.argv.includes("--check");
+// The pages quote `tapeloop new --help`, whose template list shows each shuttle as last read
+// (ADR 0011). Generated pages must not change by the day: they show the recorded values, at the
+// latest day they were checked, so they change only when the pins do.
+{
+  const shared = (await import(
+    pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
+  )) as {
+    setLiveClock: (f: () => Date) => void;
+    loadPins: () => { templates: Record<string, { shuttleStatus: { checked: string } }> };
+  };
+  const checked = Object.values(shared.loadPins().templates)
+    .map((t) => t.shuttleStatus.checked)
+    .sort()
+    .at(-1);
+  shared.setLiveClock(() => new Date(`${checked}T12:00:00Z`));
+}
 const regs = await loadRegistrations();
 const skills = loadSkills();
 const licences = licencesPage();

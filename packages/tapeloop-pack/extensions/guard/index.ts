@@ -37,11 +37,14 @@ import {
   fileChangeFindings,
   type GuardContext,
   launchEnvRecorded,
+  liveNow,
   loadTemplates,
   parseAllowList,
   parseInfoYaml,
   projectInvariants,
+  shuttleFacts,
   type Template,
+  templateLive,
   toolDirs,
   writeFileAtomic,
 } from "@tapeloop/shared";
@@ -569,7 +572,15 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     if (list.ids.size > 0)
       extra.push(`Automation allow-list for this run: ${[...list.ids].join(", ")}.`);
     extra.push(...sessionNotes.slice(-3));
-    sections[PROJECT_SECTION] = projectPrompt(flowView(model.status(ctx.cwd)), extra);
+    const view = flowView(model.status(ctx.cwd));
+    // Outside a project, each template's shuttle as last read (ADR 0011): only validated fields.
+    const now = liveNow();
+    const shuttles = view.inProject
+      ? []
+      : registry().map(
+          (t) => `${t.id} ${shuttleFacts(t.pin.shuttle, templateLive(t, now).shuttle, now)}`,
+        );
+    sections[PROJECT_SECTION] = projectPrompt(view, extra, shuttles);
     if (event.messageType === "user") checkedReply = "";
   });
 

@@ -61,11 +61,20 @@ function stageText(s: FlowView["stages"][number]): string {
 }
 
 /** The per-turn part, from the flow view of the project at the working directory. */
-export function projectPrompt(view: FlowView, extra: readonly string[] = []): string {
+export function projectPrompt(
+  view: FlowView,
+  extra: readonly string[] = [],
+  shuttles: readonly string[] = [],
+): string {
   if (!view.inProject) {
     return [
       `No Tiny Tapeout project in ${view.root}.`,
       "The tt_ chip tools need a project. To start one, the user runs /new-project here (or tapeloop new in a terminal).",
+      ...(shuttles.length
+        ? [
+            `Shuttles by template (quote dates only from here or tt_status): ${shuttles.join("; ")}.`,
+          ]
+        : []),
       ...extra,
     ].join("\n");
   }
@@ -80,6 +89,8 @@ export function projectPrompt(view: FlowView, extra: readonly string[] = []): st
     `Template: ${view.templateId ?? "unknown"} (${view.kind ?? "unknown"}), PDK ${view.pdk ?? "unknown"}, ${view.tiles ?? "unknown"} tiles.`,
     `Progress: ${view.passed} of ${view.total} stages passed.`,
   ];
+  if (view.shuttle)
+    lines.push(`Shuttle: ${view.shuttle.facts}. Quote shuttle dates only from here or tt_status.`);
   if (view.running)
     lines.push(
       `Running now: ${view.running.tool}${view.running.stage ? ` (${view.running.stage})` : ""}.`,

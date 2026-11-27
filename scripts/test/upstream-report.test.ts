@@ -4,7 +4,10 @@ import {
   buildReport,
   type CiFixtureState,
   compareVersions,
+  decideIssue,
+  type PiGateResult,
   portedFilesChanged,
+  recordedKeys,
   type UpstreamInput,
 } from "../upstream-report.ts";
 
@@ -16,6 +19,7 @@ function input(extra: Partial<UpstreamInput> = {}): UpstreamInput {
         template: "sky",
         status: "ok",
         message: "TinyTapeout/ttsky-verilog-template HEAD is still the pinned a42e6662fab3.",
+        topic: "template",
       },
     ],
     pi: { pinned: "1.6.0", latest: "1.6.0", newer: [] },
@@ -39,11 +43,13 @@ describe("upstream report", () => {
   it("reports nothing moved when every pin matches, so the issue closes", () => {
     const r = buildReport(input());
     expect(r.moved).toBe(false);
-    expect(r.markdown).toContain("Nothing: every pin matches upstream.");
+    expect(r.markdown).toContain(
+      "## Needs a codebase change\n\nNothing: every pin TapeLoop depends on matches upstream.",
+    );
     expect(r.markdown).toContain("HEAD is still the pinned a42e6662fab3");
   });
 
-  it("lists check-pins warnings and information as moved, and unreadable sources apart", () => {
+  it("sorts check-pins findings: templates and tools need a change, shuttles are information", () => {
     const r = buildReport(
       input({
         pins: [
@@ -51,25 +57,32 @@ describe("upstream report", () => {
             template: "sky",
             status: "warn",
             message: "TinyTapeout/ttsky-verilog-template has moved: HEAD is 111111111111.",
+            topic: "template",
           },
           {
             template: "gf",
             status: "info",
             message: "tt-gds-action has newer shuttle refs than the pinned ttgf26c: ttgf26d.",
+            topic: "shuttle",
           },
           {
             template: null,
             status: "warn",
             message: "Could not read https://tinytapeout.com/chips/: HTTP 503",
+            topic: "source",
           },
         ],
       }),
     );
     expect(r.moved).toBe(true);
     expect(r.markdown).toMatch(
-      /## What moved\n\n- \*\*sky\*\*: TinyTapeout\/ttsky-verilog-template has moved/,
+      /## Needs a codebase change\n\n- \*\*sky\*\*: TinyTapeout\/ttsky-verilog-template has moved[^\n]*\n {2}- \*Why it matters:\* New projects are created from the pinned commit[^\n]*\n {2}- \*What the update involves:\* Read the difference; re-pin/,
     );
-    expect(r.markdown).toContain("**gf**: tt-gds-action has newer shuttle refs");
+    expect(r.markdown).toMatch(
+      /## Information only\n\n[^\n]*\n\n- \*\*gf\*\*: tt-gds-action has newer shuttle refs/,
+    );
+    expect(r.keys).toHaveLength(1);
+    expect(r.keys[0]).toMatch(/^template:sky:[0-9a-f]{12}$/);
     expect(r.markdown).toMatch(
       /## Could not check\n\n- Could not read https:\/\/tinytapeout.com\/chips\//,
     );
@@ -81,9 +94,36 @@ describe("upstream report", () => {
     );
     expect(r.moved).toBe(true);
     expect(r.markdown).toContain(
-      "**Pi**: 2 newer releases than the pinned 1.6.0: 1.7.0, 1.8.0 (latest 1.8.0)",
+      "**Pi**: 2 newer releases than the pinned 1.6.0: 1.7.0, 1.8.0 (latest 1.8.0).",
     );
     expect(r.markdown).toContain("npm run test:pi-upgrade-gate");
+    expect(r.keys).toEqual(["pi:1.8.0"]);
+  });
+
+  it("says whether the pi-upgrade-gate suite passed against the newest Pi", () => {
+    const pi = { pinned: "1.6.0", latest: "1.6.2", newer: ["1.6.2"] };
+    const passed: PiGateResult = {
+      version: "1.6.2",
+      passed: true,
+      tests: 50,
+      failed: [],
+      seconds: 142,
+    };
+    expect(buildReport(input({ pi }), passed).markdown).toContain(
+      "The pi-upgrade-gate suite **passed** against 1.6.2 (50 tests, 142 s): the upgrade looks routine.",
+    );
+    const failed: PiGateResult = {
+      ...passed,
+      passed: false,
+      failed: ["what a clean exit relies on"],
+    };
+    expect(buildReport(input({ pi }), failed).markdown).toContain(
+      'The pi-upgrade-gate suite **failed** against 1.6.2 (1 of 50 tests): "what a clean exit relies on". Read them before starting: the upgrade needs work.',
+    );
+    // A result for another version is not shown.
+    expect(buildReport(input({ pi }), { ...passed, version: "1.6.1" }).markdown).not.toContain(
+      "pi-upgrade-gate suite **",
+    );
   });
 
   it("counts mattpocock/skills commits as moved only when they touch a ported skill or the manifest", () => {
@@ -102,7 +142,7 @@ describe("upstream report", () => {
       }),
     );
     expect(unrelated.moved).toBe(false);
-    expect(unrelated.markdown).toContain("## Also upstream (nothing to review)");
+    expect(unrelated.markdown).toContain("## Information only");
     expect(unrelated.markdown).toContain("none in the 1 ported skills or the plugin manifest");
     const ported = buildReport(
       input({
@@ -139,12 +179,15 @@ describe("upstream report", () => {
     expect(r.markdown).toContain("**cocotb**: 2.2.1 is released");
   });
 
-  it("keeps the issue open when a source could not be read", () => {
+  it("lists a source it could not read, without counting it as a change", () => {
     const r = buildReport(
       input({ pi: { pinned: "1.6.0", latest: new Error("HTTP 500"), newer: [] } }),
     );
-    expect(r.moved).toBe(true);
-    expect(r.markdown).toContain("Could not read Pi's releases from npm: HTTP 500");
+    expect(r.moved).toBe(false);
+    expect(r.errors).toEqual(["Could not read Pi's releases from npm: HTTP 500"]);
+    expect(r.markdown).toContain(
+      "## Could not check\n\n- Could not read Pi's releases from npm: HTTP 500",
+    );
   });
 
   it("compares versions numerically, a prerelease before its release", () => {
@@ -178,16 +221,16 @@ describe("upstream report", () => {
       }),
     );
     expect(changed.moved).toBe(true);
-    expect(changed.items[0]).toContain(
+    expect(changed.items[0]?.what).toContain(
       "**Pin information**: https://tinytapeout.com/specs/gpio/ changed since it was checked on 2026-11-26.",
     );
-    expect(changed.items[0]).toContain('"The input pins are not 5V tolerant."');
-    expect(changed.items[0]).toContain("data/pin-help.json");
+    expect(changed.items[0]?.what).toContain('"The input pins are not 5V tolerant."');
+    expect(changed.items[0]?.how).toContain("data/pin-help.json");
 
     const unread = buildReport(
       input({ pinHelp: [{ ...page, current: new Error("HTTP 503"), missing: [] }] }),
     );
-    expect(unread.moved).toBe(true);
+    expect(unread.moved).toBe(false);
     expect(unread.markdown).toContain(
       "Could not read https://tinytapeout.com/specs/gpio/ for the pin information: HTTP 503",
     );
@@ -216,27 +259,97 @@ describe("the CI fixture repository", () => {
   it("reports a missing repository, naming it and how to recreate it", () => {
     const r = buildReport(input({ ciFixture: fixture({ exists: false, found: [] }) }));
     expect(r.moved).toBe(true);
-    expect(r.items[0]).toMatch(/`owner\/tapeloop-ci-fixture` is gone/);
-    expect(r.items[0]).toMatch(/Recreating the repository/);
+    expect(r.items[0]?.what).toMatch(/`owner\/tapeloop-ci-fixture` is gone/);
+    expect(r.items[0]?.what).toMatch(/Recreating the repository/);
   });
 
   it("reports a repository that has lost its runs, as a restored one does", () => {
     const r = buildReport(input({ ciFixture: fixture({ found: [] }) }));
-    expect(r.items[0]).toMatch(/no longer has the recorded runs 1, 2, 3 for `eecd5d8`/);
+    expect(r.items[0]?.what).toMatch(/no longer has the recorded runs 1, 2, 3 for `eecd5d8`/);
   });
 
   it("asks for fresh runs within 30 days of the expiry, and after it", () => {
     const soon = buildReport(input({ date: "2027-02-01", ciFixture: fixture() }));
-    expect(soon.items[0]).toMatch(/deletes .* on 2027-02-24 \(in 23 days\)/);
+    expect(soon.items[0]?.what).toMatch(/deletes .* on 2027-02-24 \(in 23 days\)/);
     const late = buildReport(input({ date: "2027-03-01", ciFixture: fixture() }));
-    expect(late.items[0]).toMatch(/deleted .* on 2027-02-24\. Start fresh runs/);
+    expect(late.items[0]?.what).toMatch(/deleted .* on 2027-02-24\. Start fresh runs/);
   });
 
   it("lists a failed read under what could not be checked", () => {
     const r = buildReport(input({ ciFixture: fixture({ exists: new Error("HTTP 502") }) }));
-    expect(r.moved).toBe(true);
+    expect(r.moved).toBe(false);
     expect(r.markdown).toMatch(
       /## Could not check[\s\S]*CI fixture repository `owner\/tapeloop-ci-fixture`: HTTP 502/,
     );
+  });
+});
+
+describe("the issue, and when a message goes out", () => {
+  const pi = (v: string) => ({ pinned: "1.6.0", latest: v, newer: [v] });
+  const moved = buildReport(input({ pi: pi("1.6.2") }));
+
+  it("records the keys of what needs a change in the body", () => {
+    expect(recordedKeys(moved.markdown)).toEqual(["pi:1.6.2"]);
+    expect(recordedKeys("no keys here")).toEqual([]);
+  });
+
+  it("opens an issue assigned to the owner and mentioning them when something new needs a change", () => {
+    const a = decideIssue(moved, undefined, "owner-login");
+    expect(a.kind).toBe("open");
+    expect(a.kind === "open" && a.body.startsWith("@owner-login Upstream has moved")).toBe(true);
+  });
+
+  it("sends nothing when the same things still need a change", () => {
+    const last = { number: 7, state: "OPEN" as const, body: moved.markdown };
+    expect(decideIssue(moved, last, "o")).toEqual({
+      kind: "update",
+      number: 7,
+      body: moved.markdown,
+    });
+    expect(decideIssue(moved, { ...last, state: "CLOSED" }, "o")).toEqual({
+      kind: "none",
+      why: "nothing changed since the last report",
+    });
+  });
+
+  it("comments, naming only what is new, when the open issue gains an item", () => {
+    const last = { number: 7, state: "OPEN" as const, body: moved.markdown };
+    const more = buildReport(
+      input({
+        pi: pi("1.6.2"),
+        cocotb: {
+          verified: ["2.0.1", "2.1.0"],
+          templates: [{ id: "ihp", version: "2.2.0" }],
+          latest: "2.1.0",
+        },
+      }),
+    );
+    const a = decideIssue(more, last, "o");
+    expect(a.kind).toBe("comment");
+    if (a.kind === "comment") {
+      expect(a.comment).toMatch(
+        /^@o New since the last report:\n\n- \*\*ihp\*\*: the template's test\/requirements\.txt/,
+      );
+      expect(a.comment).not.toContain("**Pi**");
+    }
+    // A newer Pi than the one last reported is new as well.
+    expect(decideIssue(buildReport(input({ pi: pi("1.6.3") })), last, "o").kind).toBe("comment");
+  });
+
+  it("closes the open issue when nothing needs a change, and otherwise stays quiet", () => {
+    const clear = buildReport(input());
+    expect(decideIssue(clear, { number: 7, state: "OPEN", body: moved.markdown }, "o")).toEqual({
+      kind: "close",
+      number: 7,
+    });
+    expect(decideIssue(clear, undefined, "o").kind).toBe("none");
+    // Information only (a newer shuttle) never sends a message.
+    const info = buildReport(
+      input({
+        pins: [{ template: "sky", status: "info", message: "ttsky26e is open", topic: "shuttle" }],
+      }),
+    );
+    expect(info.moved).toBe(false);
+    expect(decideIssue(info, undefined, "o").kind).toBe("none");
   });
 });

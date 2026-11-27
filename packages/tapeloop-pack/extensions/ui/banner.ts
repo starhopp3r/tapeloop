@@ -68,8 +68,15 @@ function stageWord(status: string): string {
   return status === "in-progress" ? "running" : status.replace("-", " ");
 }
 
-/** The project card's rows: top module, progress and the next stage. */
-function projectRows(view: FlowView, ink: Ink): string[] {
+/** The shuttle row, wrapped in the card so the closing time and the tiles are never cut. */
+function shuttleRow(view: FlowView, inner: number, ink: Ink): string[] {
+  const s = view.shuttle;
+  if (!s) return [];
+  return wrapTextWithAnsi(s.line, Math.max(10, inner)).map((l) => ink.fg(s.tone, l));
+}
+
+/** The project card's rows: top module, progress, the next stage and the shuttle. */
+function projectRows(view: FlowView, ink: Ink, inner: number): string[] {
   if (view.note) return [ink.fg("warning", view.note)];
   const rows = [
     view.topModule ? ink.fg("text", view.topModule) : ink.fg("dim", "no top module yet"),
@@ -89,7 +96,7 @@ function projectRows(view: FlowView, ink: Ink): string[] {
   } else {
     rows.push(ink.fg("dim", count));
   }
-  return rows;
+  return [...rows, ...shuttleRow(view, inner, ink)];
 }
 
 /** The main flow's skills first (docs/skill-map.md), then TapeLoop's own commands. */
@@ -142,7 +149,7 @@ function infoBlock(
   if (view?.inProject) {
     const title = view.title || view.topModule || "untitled project";
     return [
-      ...pad(card(ink, w, title, view.tag ?? "", [...projectRows(view, ink), ...login])),
+      ...pad(card(ink, w, title, view.tag ?? "", [...projectRows(view, ink, w - 4), ...login])),
       "",
       ...hintLines(PROJECT_HINTS, width, ink),
     ];

@@ -205,7 +205,7 @@ describe("the picture on screen", () => {
     await c.settleNow();
     await wait(50);
     const last = server.calls.filter((x) => x.op === "overlay").at(-1);
-    expect((last?.rects as unknown[]).length).toBe(c.shapes?.rects.length);
+    expect((last?.rects as unknown[] | undefined)?.length).toBe(c.shapes?.rects.length);
   });
 
   it("without pictures shows the numbers, and s saves a picture of the art over the layout", async () => {

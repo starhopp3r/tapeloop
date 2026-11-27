@@ -218,3 +218,43 @@ export function scaleBarCells(umPerPx: number, cellWidthPx: number, maxCells: nu
   const um = max * perCell;
   return { cells: max, um, label: formatLength(Number(um.toPrecision(3))) };
 }
+
+/** A scale bar drawn in eighths of a cell, with a round length. */
+export interface EighthsBar {
+  /** Length in eighths of a cell. */
+  eighths: number;
+  um: number;
+  label: string;
+}
+
+/**
+ * The longest round length (1, 2 or 5 times a power of ten micrometres) whose bar is at most
+ * `maxCells` cells and at least 3, drawn to the nearest eighth of a cell. A cell is `cellWidthPx`
+ * picture pixels, so the drawn bar is within a sixteenth of a cell of the length it states: under
+ * one picture pixel whenever a cell is less than 16 pixels wide.
+ */
+export function scaleBarEighths(
+  umPerPx: number,
+  cellWidthPx: number,
+  maxCells: number,
+): EighthsBar {
+  const perCell = umPerPx * cellWidthPx;
+  if (!(perCell > 0) || !Number.isFinite(perCell) || maxCells < 3)
+    return { eighths: 0, um: 0, label: "" };
+  const top = Math.floor(Math.log10(maxCells * perCell));
+  for (let k = top; k >= top - 3; k--) {
+    for (const m of [5, 2, 1]) {
+      const um = Number((m * 10 ** k).toPrecision(12));
+      const cells = um / perCell;
+      if (cells <= maxCells && cells >= 3)
+        return { eighths: Math.round(cells * 8), um, label: formatLength(um) };
+    }
+  }
+  return { eighths: 0, um: 0, label: "" };
+}
+
+/** The bar's characters: full blocks and one left-aligned partial block. */
+export function eighthsBar(eighths: number): string {
+  const partial = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
+  return "█".repeat(Math.floor(eighths / 8)) + (partial[eighths % 8] ?? "");
+}

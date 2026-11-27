@@ -93,7 +93,7 @@ export function liveNotices(
       out.push({
         key: `shuttle-closed:${t.pin.shuttle}`,
         level: "warning",
-        text: `This project's shuttle ${t.pin.shuttle} ${shuttleWords(live.shuttle.value, now)}: it can no longer be submitted to it.${also.length ? ` Tiny Tapeout lists ${newerWords(also, now)}.` : ""}`,
+        text: `This project's shuttle ${t.pin.shuttle} ${shuttleWords(live.shuttle.value, now)}; it can no longer be submitted.${also.length ? ` Tiny Tapeout lists ${newerWords(also, now)}.` : ""}`,
       });
     }
   }

@@ -32,6 +32,7 @@ node_modules/@tapeloop/pack/extensions/ci/index.ts
 node_modules/@tapeloop/pack/extensions/ci/ship.ts
 node_modules/@tapeloop/pack/extensions/ci/tools.ts
 node_modules/@tapeloop/pack/extensions/core/index.ts
+node_modules/@tapeloop/pack/extensions/core/live-info.ts
 node_modules/@tapeloop/pack/extensions/core/loaded.ts
 node_modules/@tapeloop/pack/extensions/core/new-project.ts
 node_modules/@tapeloop/pack/extensions/core/open-project.ts
@@ -192,6 +193,9 @@ node_modules/@tapeloop/shared/dist/guard/shell.js
 node_modules/@tapeloop/shared/dist/guard/targets.js
 node_modules/@tapeloop/shared/dist/index.js
 node_modules/@tapeloop/shared/dist/integration.js
+node_modules/@tapeloop/shared/dist/live/live.js
+node_modules/@tapeloop/shared/dist/live/sources.js
+node_modules/@tapeloop/shared/dist/live/words.js
 node_modules/@tapeloop/shared/dist/pins.js
 node_modules/@tapeloop/shared/dist/project/args.js
 node_modules/@tapeloop/shared/dist/project/checks.js

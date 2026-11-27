@@ -54,7 +54,7 @@
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== fresh · 50 columns · dark/truecolor=650dcace574b dark/256=57cffb91f80d light/truecolor=4954ddcebf69 light/256=54fb15a6ebbc
+=== fresh · 50 columns · dark/truecolor=236442effdcf dark/256=afc802ba48b1 light/truecolor=299f42c6bd23 light/256=e4d2ad1828d2
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -63,6 +63,8 @@
 | ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 1 of 9 stages passed · next: RTL design      │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -73,7 +75,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 60 columns · dark/truecolor=0183e915a992 dark/256=72286234840b light/truecolor=fadf619083a6 light/256=b8708836a72b
+=== fresh · 60 columns · dark/truecolor=c92f7f8ba68e dark/256=745295ca8351 light/truecolor=abd1c63b3c08 light/256=c75d92f9bf11
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -82,6 +84,8 @@
 | ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 1 of 9 stages passed · next: RTL design                │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -92,7 +96,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 80 columns · dark/truecolor=b1581c531bda dark/256=5f352f001baa light/truecolor=94388982d411 light/256=de41f61332aa
+=== fresh · 80 columns · dark/truecolor=088f195b84e9 dark/256=0de115dc88cb light/truecolor=97889b7fea1f light/256=56e4451ce09c
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -104,13 +108,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== fresh · 100 columns · dark/truecolor=b1581c531bda dark/256=5f352f001baa light/truecolor=94388982d411 light/256=de41f61332aa
+=== fresh · 100 columns · dark/truecolor=088f195b84e9 dark/256=0de115dc88cb light/truecolor=97889b7fea1f light/256=56e4451ce09c
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -122,13 +128,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 50 columns · dark/truecolor=9c685f9b8228 dark/256=810e72de1963 light/truecolor=df8669816cc4 light/256=f8afe7a80f5e
+=== progress · 50 columns · dark/truecolor=d2dc344405e4 dark/256=a2895071b7bf light/truecolor=5808307717b6 light/256=e51b17546c1f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -137,6 +145,8 @@
 | ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: Harden to GDS … │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -147,7 +157,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 60 columns · dark/truecolor=30dc980cd246 dark/256=ed052dce7e5f light/truecolor=5f1bb839a87d light/256=9cbafb07baea
+=== progress · 60 columns · dark/truecolor=10e748b0299c dark/256=548366e1a388 light/truecolor=04f2604ae8bf light/256=127428d863d0
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -156,6 +166,8 @@
 | ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)   │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -166,7 +178,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 80 columns · dark/truecolor=eebd846ef9e1 dark/256=82d70b7cdb82 light/truecolor=4cec584235a9 light/256=9fbb4d19f19a
+=== progress · 80 columns · dark/truecolor=93e88351b237 dark/256=9059dafef0fb light/truecolor=91c6b5aca8a1 light/256=42a2c0bd51c0
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -178,13 +190,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 100 columns · dark/truecolor=eebd846ef9e1 dark/256=82d70b7cdb82 light/truecolor=4cec584235a9 light/256=9fbb4d19f19a
+=== progress · 100 columns · dark/truecolor=93e88351b237 dark/256=9059dafef0fb light/truecolor=91c6b5aca8a1 light/256=42a2c0bd51c0
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -196,13 +210,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 50 columns · dark/truecolor=e3f10ff73eeb dark/256=69bb35d77200 light/truecolor=519d7916e2b1 light/256=d1a0f28d6364
+=== failed · 50 columns · dark/truecolor=1f9ae77e4418 dark/256=d602842b857e light/truecolor=68c0f31e6cdb light/256=3081b0c03fb1
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -211,6 +227,8 @@
 | ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -221,7 +239,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 60 columns · dark/truecolor=c6a7190e034f dark/256=24cf1a474127 light/truecolor=4f9f4d9c2986 light/256=5b6bfcccd2de
+=== failed · 60 columns · dark/truecolor=95ad12f58ea0 dark/256=18f1d6e65745 light/truecolor=94493d979c88 light/256=f87098572f31
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -230,6 +248,8 @@
 | ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -240,7 +260,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 80 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
+=== failed · 80 columns · dark/truecolor=c87724a7f104 dark/256=bcef049c6f20 light/truecolor=5bd5442b4502 light/256=90354e0d907f
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -252,13 +272,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 100 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
+=== failed · 100 columns · dark/truecolor=c87724a7f104 dark/256=bcef049c6f20 light/truecolor=5bd5442b4502 light/256=90354e0d907f
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -270,13 +292,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 50 columns · dark/truecolor=5ce6b0eba34d dark/256=1f1d11b49c9d light/truecolor=b69bafc0ec9c light/256=1f3d2c81def1
+=== stale · 50 columns · dark/truecolor=b9fbcd732397 dark/256=d0b5ac59a24b light/truecolor=a055344a6701 light/256=e88ebcdc71e0
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -285,6 +309,8 @@
 | ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: RTL simulation… │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -295,7 +321,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 60 columns · dark/truecolor=936e4bb53225 dark/256=d7297ef603b6 light/truecolor=cecf477bafa4 light/256=05b4453d736b
+=== stale · 60 columns · dark/truecolor=78fbb8cb9f98 dark/256=cb05916976fe light/truecolor=f285938b09af light/256=5f26cb254e51
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -304,6 +330,8 @@
 | ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)    │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -314,7 +342,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 80 columns · dark/truecolor=e7e914b28500 dark/256=47eba6f25c5c light/truecolor=be8846c17941 light/256=e960d443bd38
+=== stale · 80 columns · dark/truecolor=6b652baa11da dark/256=074d73aeccf6 light/truecolor=e0b526f93d46 light/256=b06e8a57b1bf
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -326,13 +354,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 100 columns · dark/truecolor=e7e914b28500 dark/256=47eba6f25c5c light/truecolor=be8846c17941 light/256=e960d443bd38
+=== stale · 100 columns · dark/truecolor=6b652baa11da dark/256=074d73aeccf6 light/truecolor=e0b526f93d46 light/256=b06e8a57b1bf
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -344,13 +374,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 50 columns · dark/truecolor=e3f10ff73eeb dark/256=69bb35d77200 light/truecolor=519d7916e2b1 light/256=d1a0f28d6364
+=== disagreement · 50 columns · dark/truecolor=1f9ae77e4418 dark/256=d602842b857e light/truecolor=68c0f31e6cdb light/256=3081b0c03fb1
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -359,6 +391,8 @@
 | ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -369,7 +403,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 60 columns · dark/truecolor=c6a7190e034f dark/256=24cf1a474127 light/truecolor=4f9f4d9c2986 light/256=5b6bfcccd2de
+=== disagreement · 60 columns · dark/truecolor=95ad12f58ea0 dark/256=18f1d6e65745 light/truecolor=94493d979c88 light/256=f87098572f31
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -378,6 +412,8 @@
 | ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -388,7 +424,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 80 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
+=== disagreement · 80 columns · dark/truecolor=c87724a7f104 dark/256=bcef049c6f20 light/truecolor=5bd5442b4502 light/256=90354e0d907f
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -400,13 +436,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 100 columns · dark/truecolor=ce18816776b7 dark/256=670adf3187b1 light/truecolor=1e6ec972907a light/256=5ef498c3def4
+=== disagreement · 100 columns · dark/truecolor=c87724a7f104 dark/256=bcef049c6f20 light/truecolor=5bd5442b4502 light/256=90354e0d907f
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -418,13 +456,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 50 columns · dark/truecolor=c9dd3c0cf442 dark/256=a0f7e03f4531 light/truecolor=0758003f3e0e light/256=6b66af346387
+=== viewer-failure · 50 columns · dark/truecolor=cd64e9217e8e dark/256=e7cccedec5d5 light/truecolor=16a22398db3d light/256=d0c4666aa4a8
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -433,6 +473,8 @@
 | ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 8 of 9 stages passed · next: GDS viewer pag… │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -443,7 +485,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 60 columns · dark/truecolor=d83bbbff7454 dark/256=4151bcb1d2b7 light/truecolor=c2025bd963fb light/256=d7e321cf17de
+=== viewer-failure · 60 columns · dark/truecolor=df4a6c377c53 dark/256=961b1b292c5e light/truecolor=6cbb502cbe29 light/256=f488a459ea7b
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -452,6 +494,8 @@
 | ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)  │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -462,7 +506,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 80 columns · dark/truecolor=93bf50c870b3 dark/256=c55d381be56a light/truecolor=7b64c6fff581 light/256=5618427331d0
+=== viewer-failure · 80 columns · dark/truecolor=7e418ac09d12 dark/256=82bdb65f391a light/truecolor=55d081d0bcb5 light/256=efe9ad48af95
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -474,13 +518,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 100 columns · dark/truecolor=93bf50c870b3 dark/256=c55d381be56a light/truecolor=7b64c6fff581 light/256=5618427331d0
+=== viewer-failure · 100 columns · dark/truecolor=7e418ac09d12 dark/256=82bdb65f391a light/truecolor=55d081d0bcb5 light/256=efe9ad48af95
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -492,13 +538,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 50 columns · dark/truecolor=9168635625e1 dark/256=c2b23d1e1dcf light/truecolor=457fc95e6ba8 light/256=91056ca49f12
+=== ready · 50 columns · dark/truecolor=d82ab4282041 dark/256=c759187608b0 light/truecolor=3fe22e6fe4ca light/256=41cb55c774f4
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -507,6 +555,8 @@
 | ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 9 of 9 stages passed · ready to submit       │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -517,7 +567,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 60 columns · dark/truecolor=002ed8671969 dark/256=d06fa8c149d5 light/truecolor=4107d418895b light/256=a8383cb72a26
+=== ready · 60 columns · dark/truecolor=8dd97bc86f00 dark/256=47b8251c7cd6 light/truecolor=cad73fdd1498 light/256=362657bf7792
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -526,6 +576,8 @@
 | ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 9 of 9 stages passed · ready to submit                 │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
 | ╰────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -536,7 +588,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 80 columns · dark/truecolor=ddd9524ce4d8 dark/256=7e17ede7263c light/truecolor=91f1b07ab782 light/256=f715ddaa582e
+=== ready · 80 columns · dark/truecolor=1445fa266b59 dark/256=aa63608abaf4 light/truecolor=c27db0f94817 light/256=9f1a59c4e416
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -548,13 +600,15 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 100 columns · dark/truecolor=ddd9524ce4d8 dark/256=7e17ede7263c light/truecolor=91f1b07ab782 light/256=f715ddaa582e
+=== ready · 100 columns · dark/truecolor=1445fa266b59 dark/256=aa63608abaf4 light/truecolor=c27db0f94817 light/256=9f1a59c4e416
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -566,6 +620,8 @@
 | ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip        /to-spec          write the spec

@@ -68,12 +68,11 @@ function stageWord(status: string): string {
   return status === "in-progress" ? "running" : status.replace("-", " ");
 }
 
-/** The shuttle row: the long line when it fits the card, else the short one, else cut. */
+/** The shuttle row, wrapped in the card so the closing time and the tiles are never cut. */
 function shuttleRow(view: FlowView, inner: number, ink: Ink): string[] {
   const s = view.shuttle;
   if (!s) return [];
-  const text = visibleWidth(s.line) <= inner ? s.line : s.short;
-  return [ink.fg(s.tone, text)];
+  return wrapTextWithAnsi(s.line, Math.max(10, inner)).map((l) => ink.fg(s.tone, l));
 }
 
 /** The project card's rows: top module, progress, the next stage and the shuttle. */

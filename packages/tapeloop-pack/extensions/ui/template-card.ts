@@ -64,14 +64,21 @@ export function cardFacts(t: Template, now: Date = liveNow()) {
 }
 
 /**
- * The content width the cards need to show their title and fixed fact line without cutting. The
- * live lines wrap instead, so fresh values never move the panel.
+ * Columns kept for a card's shuttle line, whatever it says now: the width the recorded line
+ * ("Shuttle not open yet (March 2027) (checked 2026-11-27)") took before shuttle information was
+ * live, so the form's panel keeps the size it had. Longer live lines wrap.
+ */
+export const SHUTTLE_LINE_COLUMNS = 55;
+
+/**
+ * The content width the cards need: their title, fact line and the shuttle line's allowance. The
+ * live lines wrap, so fresh values never move the panel.
  */
 export function cardNeed(templates: readonly Template[]): number {
   return Math.max(
     ...templates.map((t, i) => {
       const { facts } = cardFacts(t);
-      return boxNeed(`${i + 1}  ${t.label}`, undefined, [facts]);
+      return boxNeed(`${i + 1}  ${t.label}`, undefined, [facts, "x".repeat(SHUTTLE_LINE_COLUMNS)]);
     }),
   );
 }
@@ -88,6 +95,8 @@ export function renderCard(
   width: number,
   theme: CardTheme,
   frame: Frame = cardFrame(),
+  /** Where rows are short: leave out the summary, then the newer-shuttle and moved lines. */
+  compact: 0 | 1 | 2 = 0,
 ): string[] {
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
@@ -97,9 +106,9 @@ export function renderCard(
   const body = [
     theme.fg("muted", pad(facts, inner)),
     ...wrap(shuttleLine, tone),
-    ...(newer ? wrap(newer, "dim") : []),
-    ...(moved ? wrap(moved, "dim") : []),
-    ...wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)),
+    ...(newer && compact < 2 ? wrap(newer, "dim") : []),
+    ...(moved && compact < 2 ? wrap(moved, "dim") : []),
+    ...(compact < 1 ? wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)) : []),
   ];
   return box({
     frame,

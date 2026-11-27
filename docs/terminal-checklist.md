@@ -67,9 +67,27 @@ Open a project with a harden (or an analog project with `gds/` exported) and run
 - [ ] `q` closes it, and nothing of the picture is left on screen, before or after scrolling.
 - [ ] In tmux, or in a terminal without Kitty's protocol (Terminal.app): `/view-chip` says the terminal cannot display images and offers the two alternatives, with no picture and no block characters drawn instead.
 
+## /chip-art
+
+Open a project with a harden (sky, ihp or gf) and run `/chip-art`. The first run offers the check image (about 1.5 GB); decline it once to see the panel without it, then run `/chip-art` again in another project and accept, to see the real check. Have a PNG ready in Finder.
+
+- [ ] Drag the picture from Finder onto the terminal at the picture step: the path appears (escaped as the terminal pastes it) and enter opens it. A JPEG and a BMP open too; a text file is refused in plain words.
+- [ ] "Keep a copy" asks once, and says the copy goes into the repository, which may be public.
+- [ ] Conversion: ← and → change the cut-off and the preview follows while the key is held, without flashing; `n` swaps black and white; `d` turns dithering on and off; `[` never goes below the smallest square, and the status says so.
+- [ ] Placing: the power stripes and their corridors are drawn over the layout. Hold an arrow: the art moves smoothly over the last sharp picture, and the picture is sharp again a moment after you let go. shift+arrows move ten squares.
+- [ ] `]` and `[` make the art larger and smaller, keeping its proportions; the squares stay the same size. `,` and `.` turn it by 1°, `<` and `>` by 15°; the art is re-made, never stretched.
+- [ ] Make it large enough to cross a stripe: the status line says "Power lines pass through the art here; the picture is cleared around them." `p` toggles between the largest gap and the whole free space, and the status says which; `r` puts it back where it started.
+- [ ] `e` takes exact x, y, width and angle; the art goes exactly there.
+- [ ] The position, size, angle, metal share and status are always shown under the picture; `tab` makes the arrows pan the view; `+`/`-`, `l` and `i` work as in `/view-chip`. `i` says how TapeLoop's method differs from the guide, that logic can sit under the art (and, on analog, the capacitance caution).
+- [ ] With the check image: "Real check" runs a second or so after the art stops, and says clean or names the problem. Without it, the panel says the real check has not run.
+- [ ] Enter shows the changes as one diff; enter again writes them. The panel says what to do next (harden, gate-level test, precheck). Nothing is committed (`git status`).
+- [ ] `/chip-art` again opens the art where it was left; `x` removes it after showing what will be undone, and `git status` is clean again.
+- [ ] Change the font size and drag the window's edge with the panel open, at each step: as for `/view-chip`, everything stays on screen, and the art keeps its position, size and angle.
+- [ ] In Terminal.app: the same controls, with the numbers in place of the picture; `s` saves a picture of the art on the layout and says where.
+
 ## Every panel fits the window
 
-Open each of these and, with it open, change the font size (cmd+plus, cmd+minus) and drag the window's edge, larger and smaller, quickly, and once to a window too small for it: `/new-project` (at a few steps, with text typed, and its i or F1 information view), `/dash` (with a stage selected and opened), `/pins` (with a label being typed, and its information view), `/shuttle` (and its information view), a guard confirmation (ask the agent to commit), a question from the agent, and `/view-chip` (its picture, its layer list and its information view).
+Open each of these and, with it open, change the font size (cmd+plus, cmd+minus) and drag the window's edge, larger and smaller, quickly, and once to a window too small for it: `/new-project` (at a few steps, with text typed, and its i or F1 information view), `/dash` (with a stage selected and opened), `/pins` (with a label being typed, and its information view), `/shuttle` (and its information view), a guard confirmation (ask the agent to commit), a question from the agent, `/view-chip` (its picture, its layer list and its information view), and `/chip-art` (at the picture, conversion, placing and review steps).
 
 - [ ] Every border, the title, the content and the key hints stay on screen, centred, with the panel's padding; nothing is cut at the right or bottom.
 - [ ] Content that does not fit scrolls inside the panel with "↑ N more" or "↓ N more"; the selected row and the key hints stay in view.

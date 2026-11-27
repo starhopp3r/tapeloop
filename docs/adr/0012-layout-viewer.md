@@ -198,3 +198,6 @@ Decided by the owner after using the panel in Ghostty: changing the terminal's z
 
 The release workflow's runner has no PDKs, so the fidelity test is skipped there. `RELEASE.md` (Each release, step 2) gives the command to run it locally before publishing, and the release workflow prints a notice saying so.
 
+### 2026-11-27: the renderer and panel serve /chip-art (ADR 0013)
+
+The render server opens a blank tile (a box on the boundary layer, for a project not yet hardened) and editable layouts, and takes an `overlay`: the art's rectangles on the art layer, the power corridors (dotted), the tile and the free space, drawn in the same render as the layout. `chip-view.ts` takes hooks (extra rows and keys, a key handler, a preparation step and whether pictures are drawn) so `/chip-art` reuses its drawing, probe, placeholders and no-graphics fallback, and holds one lock so only one picture panel is open. While a key is held, `/chip-art` draws the art's squares in TapeLoop onto the last sharp picture, and asks for KLayout's picture 150 ms after the keys stop; only the newest frame is sent.

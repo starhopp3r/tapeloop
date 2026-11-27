@@ -75,3 +75,14 @@ GitHub Actions output of tt-gds-action (test fixtures)
   (Apache License 2.0). packages/shared/test/fixtures/ci/fixture/ holds the same kind of output recorded
   on 2026-11-26 from TapeLoop's CI fixture repository, whose workflows run tt-gds-action
   at ref ttsky26d (df73a1e7b52e940423ff55f9354b2b8140d38cb7), with the same LICENSE file.
+
+Silicon art
+  TapeLoop's /chip-art was inspired by kadomoto-lab/picture-to-gds
+  (https://github.com/kadomoto-lab/picture-to-gds, GNU General Public License v3.0), which turns
+  pictures into GDS squares. No code of it was copied, ported or adapted, and its code was not read:
+  TapeLoop's converter is its own, written from the PDKs' rules (docs/adr/0013-chip-art.md).
+  packages/shared/test/fixtures/art/def/ holds three DEF files written by local hardens of the
+  ttsky-verilog-template, ttihp-verilog-template and ttgf-verilog-template designs, used only by tests,
+  with the templates' LICENSE files (Apache License 2.0) beside them; its README.md says how they were
+  made. Pictures are read with Pillow (https://python-pillow.org, MIT-CMU licence), installed at run
+  time into ~/.tapeloop/toolchain and not part of the published package.

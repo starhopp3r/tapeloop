@@ -1,5 +1,6 @@
 // Core extension: session start, project creation (/new-project), the project model, the
-// tt_status tool, and the project's shuttle choice (/shuttle, tt_shuttle_choice). The model (project.ts) is what other extensions use to read and record status.
+// tt_status tool, the agent's way to name pins (tt_pins), and the project's shuttle choice
+// (/shuttle, tt_shuttle_choice). The model (project.ts) is what other extensions use to read and record status.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,7 @@ import { registerLiveInfo } from "./live-info.ts";
 import { formatLoaded, loadedResources } from "./loaded.ts";
 import { registerNewProject } from "./new-project.ts";
 import { registerOpenProject } from "./open-project.ts";
+import { registerPinsTool } from "./pins-tool.ts";
 import { projectModel } from "./project.ts";
 import { registerShuttle } from "./shuttle.ts";
 import { registerTtStatus } from "./tt-status.ts";
@@ -33,6 +35,7 @@ export default function core(pi: ExtensionAPI) {
   registerNewProject(pi, live);
   registerOpenProject(pi);
   registerTtStatus(pi, model);
+  registerPinsTool(pi, model);
   registerShuttle(pi, model);
 
   // Announce the project's state when a session starts, and again after each agent run, whose

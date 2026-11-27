@@ -41,10 +41,10 @@ async function screenWith(s: PtySession, text: string, timeoutMs = 20_000): Prom
 /** Fills the form from flags, answers "Where it lives" and stops at the summary. */
 async function toSummary(s: PtySession, dir: string, extra = ""): Promise<void> {
   await s.command(`/new-project ${dir} ${FLAGS}${extra}`);
-  await s.waitForText("step 11 of 12");
+  await s.waitForText("step 12 of 13");
   await settle(300);
   s.write("\r");
-  await s.waitForText("step 12 of 12");
+  await s.waitForText("step 13 of 13");
   await settle(300);
 }
 
@@ -108,7 +108,7 @@ describe("opening the new project", () => {
       expect(joined(after[0]?.rows ?? [])).toContain("New project · creating");
       // The cover's panel is the form's, at the same place and size.
       const formFrame = (await frames(s.raw.slice(0, atCreate), COLS, ROWS)).at(-1);
-      const formRect = formFrame && panelAround(formFrame, /New project · step 12 of 12/);
+      const formRect = formFrame && panelAround(formFrame, /New project · step 13 of 13/);
       const coverRect = after[0] && panelAround(after[0], /New project · creating/);
       expect(formRect).toBeDefined();
       expect(coverRect).toEqual(formRect);
@@ -251,8 +251,6 @@ describe("opening the new project", () => {
         "Counter",
         "--author",
         "Octo",
-        "--description",
-        "Counts",
         "--tiles",
         "1x1",
         "--top-module",
@@ -262,18 +260,27 @@ describe("opening the new project", () => {
       { raw: true, cols: COLS, rows: ROWS },
     );
     try {
-      await s.waitForText("step 9 of 12");
+      // --description is left out so the form opens (without --pins, nothing else is missing).
+      await s.waitForText("step 6 of 12");
       await settle(800);
-      s.write("ui[0]=go\r");
+      s.write("Counts\r");
+      await s.waitForText("step 9 of 12");
+      await settle(300);
+      // Pins: "Plan pins later", the default (ADR 0002, Amendments, 2026-11-27).
+      s.write("\r");
       // The directory came from the command line: Pins goes on to "Where it lives".
       await s.waitForText("step 11 of 12");
       s.write("\r");
       await s.waitForText("step 12 of 12");
+      expect(joined(await screenRows(s))).toContain("Pins: plan later");
       await settle(300);
       s.write("\r");
       await s.waitForText("Opened");
       await settle(800);
-      expect(joined(await screenRows(s))).toMatch(/╭─ Counter/);
+      const opened = joined(await screenRows(s));
+      expect(opened).toMatch(/╭─ Counter/);
+      // The card points at planning the pins.
+      expect(opened).toMatch(/next: plan the pins/);
     } finally {
       await s.quit();
     }
@@ -299,8 +306,6 @@ describe("opening the new project", () => {
         "Counter",
         "--author",
         "Octo",
-        "--description",
-        "Counts",
         "--tiles",
         "1x1",
         "--top-module",
@@ -309,13 +314,23 @@ describe("opening the new project", () => {
       offlineTemplates(sb),
       { raw: true, cols: COLS, rows: ROWS },
     );
-    await s.waitForText("step 9 of 12");
+    // --description is left out so the form opens (without --pins, nothing else is missing).
+    await s.waitForText("step 6 of 12");
     await settle(800);
+    s.write("Counts\r");
+    await s.waitForText("step 9 of 12");
+    await settle(300);
+    // Pins: "Name pins now", then the names.
+    s.write("\x1b[B");
+    await settle(200);
+    s.write("\r");
+    await s.waitForText("step 10 of 13");
+    await settle(300);
     s.write("ui[0]=go\r");
     // The directory came from the command line: Pins goes on to "Where it lives".
-    await s.waitForText("step 11 of 12");
+    await s.waitForText("step 12 of 13");
     s.write("\r");
-    await s.waitForText("step 12 of 12");
+    await s.waitForText("step 13 of 13");
     await settle(300);
     s.write("\r");
     const code = await Promise.race([s.exitCode(), settle(30_000).then(() => "timeout" as const)]);

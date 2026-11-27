@@ -38,6 +38,7 @@ import type { ProjectIdentity } from "./detect.js";
 import { digest, Fingerprinter, fingerprintChanges, type InputFingerprint } from "./fingerprint.js";
 import { type InfoProject, parseInfoYaml } from "./info.js";
 import { ensureTapeloopDir, STATE_FILE, TAPELOOP_DIR, writeFileAtomic } from "./manifest.js";
+import { PINS_TODO } from "./pinout.js";
 
 export const STAGE_STATUSES = ["not-started", "in-progress", "passed", "failed", "stale"] as const;
 export type StageStatus = (typeof STAGE_STATUSES)[number];
@@ -164,6 +165,11 @@ export interface StageView {
   reasons: string[];
   /** Advice from the stage's built-in check that does not set its status. */
   hints: string[];
+  /**
+   * The info stage: no pin is named yet (planned later). Its first reason says so in plain words
+   * (PINS_NOT_NAMED); `only` when that is the stage's one error.
+   */
+  pinsUnnamed?: { only: boolean };
 }
 
 /** A stage holding submission back. */
@@ -583,7 +589,7 @@ export function projectStatus(
       const blockers = stages
         .filter((s) => s.status !== "passed" && !s.advisory)
         .map((s) => {
-          const message = `${s.id} (${s.status.replace("-", " ")})`;
+          const message = `${s.id} (${s.status.replace("-", " ")})${s.pinsUnnamed ? `: pins not named yet; ${PINS_TODO}` : ""}`;
           return {
             stage: s.id,
             status: s.status,
@@ -633,6 +639,7 @@ export function projectStatus(
       view.evidence = { kind: "check", what: check.evidence };
       if (check.status === "passed") view.hints = check.problems;
       else view.reasons = check.problems;
+      if (check.pinsUnnamed) view.pinsUnnamed = check.pinsUnnamed;
     } else {
       if (check && check.status !== "passed") view.hints = check.problems;
       evaluateRun(stage, entry, view, fp, done);

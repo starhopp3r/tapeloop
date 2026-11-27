@@ -70,7 +70,8 @@ export function clock(ms: number): string {
 
 function current(view: FlowView, ink: Ink): string {
   const g = ink.caps.glyphs === "ascii";
-  const running = view.stages.find((s) => s.status === "in-progress");
+  // Only a run stage runs; a check stage in progress (info without pins) is the next step.
+  const running = view.stages.find((s) => s.status === "in-progress" && s.view.mode !== "check");
   if (running) {
     const since = runningSince(view);
     // When it started, not a ticking clock: the footer only changes when the project does.
@@ -81,6 +82,8 @@ function current(view: FlowView, ink: Ink): string {
   if (failed)
     return `${ink.fg("text", failed.short)} ${ink.fg("error", `${g ? "x" : "✗"} failed`)}`;
   if (view.ready) return ink.fg("success", `${g ? "*" : "●"} ready to submit`);
+  if (view.next?.view.pinsUnnamed?.only)
+    return `${ink.fg("dim", "next ")}${ink.fg("text", "pins")}`;
   if (view.next) return `${ink.fg("dim", "next ")}${ink.fg("text", view.next.short)}`;
   return ink.fg("dim", `${view.passed}/${view.total}`);
 }

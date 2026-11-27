@@ -6,6 +6,14 @@
 | Adder · tt_um_octocat_adder · sky130A · 1x1
 === fresh · 100 columns · dark/truecolor=ddba17247860 dark/256=cb153e6db848 light/truecolor=f0be6fffea6a light/256=e9a24197d7dd
 | Adder · tt_um_octocat_adder · sky130A · 1x1
+=== pins-later · 50 columns · dark/truecolor=ddba17247860 dark/256=cb153e6db848 light/truecolor=f0be6fffea6a light/256=e9a24197d7dd
+| Adder · tt_um_octocat_adder · sky130A · 1x1
+=== pins-later · 60 columns · dark/truecolor=ddba17247860 dark/256=cb153e6db848 light/truecolor=f0be6fffea6a light/256=e9a24197d7dd
+| Adder · tt_um_octocat_adder · sky130A · 1x1
+=== pins-later · 80 columns · dark/truecolor=ddba17247860 dark/256=cb153e6db848 light/truecolor=f0be6fffea6a light/256=e9a24197d7dd
+| Adder · tt_um_octocat_adder · sky130A · 1x1
+=== pins-later · 100 columns · dark/truecolor=ddba17247860 dark/256=cb153e6db848 light/truecolor=f0be6fffea6a light/256=e9a24197d7dd
+| Adder · tt_um_octocat_adder · sky130A · 1x1
 === progress · 50 columns · dark/truecolor=ddba17247860 dark/256=cb153e6db848 light/truecolor=f0be6fffea6a light/256=e9a24197d7dd
 | Adder · tt_um_octocat_adder · sky130A · 1x1
 === progress · 60 columns · dark/truecolor=ddba17247860 dark/256=cb153e6db848 light/truecolor=f0be6fffea6a light/256=e9a24197d7dd

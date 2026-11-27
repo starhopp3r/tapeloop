@@ -19,20 +19,24 @@ type Step =
   | { confirm: boolean }
   | { template: string | undefined }
   | { shuttle: string | undefined }
-  | { tile: string | undefined };
+  | { tile: string | undefined }
+  | { pins: string | undefined };
 
 const SHUTTLE_Q = /^Shuttle you are aiming for/;
 const TILE_Q = /^Do you already have a tile/;
+const PINS_Q = /^Pins: plan them later, or name them now\?$/;
 
 /**
  * A UI that answers from a script and records every prompt and notification. The shuttle and tile
  * questions (ADR 0002, Amendments, 2026-11-27) answer "Decide later" and "Not yet" without being
- * recorded, unless the script has a `shuttle` or `tile` step for them.
+ * recorded, unless the script has a `shuttle` or `tile` step for them. The pins question (ADR 0002,
+ * Amendments, 2026-11-27) answers "Name pins now", so the scripts below go on to type pins, unless
+ * the script has a `pins` step for it.
  */
 function scripted(steps: Step[]) {
   const asked: string[] = [];
   const notes: string[] = [];
-  const own = (kind: "shuttle" | "tile", title: string, options: string[]) => {
+  const own = (kind: "shuttle" | "tile" | "pins", title: string, options: string[]) => {
     const step = steps[0];
     if (step && kind in step) {
       steps.shift();
@@ -40,7 +44,7 @@ function scripted(steps: Step[]) {
       const answer = (step as Record<string, string | undefined>)[kind];
       return answer === undefined ? undefined : options.find((o) => o.startsWith(answer));
     }
-    return kind === "shuttle" ? "Decide later" : "Not yet";
+    return kind === "shuttle" ? "Decide later" : kind === "tile" ? "Not yet" : "Name pins now";
   };
   const next = (kind: string, title: string) => {
     asked.push(`${kind}: ${title}`);
@@ -60,6 +64,7 @@ function scripted(steps: Step[]) {
     async select(title, options) {
       if (SHUTTLE_Q.test(title)) return own("shuttle", title, options);
       if (TILE_Q.test(title)) return own("tile", title, options);
+      if (PINS_Q.test(title)) return own("pins", title, options);
       const answer = next("select", `${title} [${options.join(" | ")}]`) as string | undefined;
       return answer === undefined ? undefined : options.find((o) => o.startsWith(answer));
     },
@@ -353,6 +358,54 @@ describe("runWizard", () => {
     expect(digital.notes[0]).toBe(
       "ua[0] is not a pin of this template. Use ui[0] to ui[7], uo[0] to uo[7], uio[0] to uio[7].",
     );
+  });
+
+  it("plans the pins later by default, naming none, and says so in the summary (ADR 0002, Amendments, 2026-11-27)", async () => {
+    const s = scripted([
+      { template: "sky" },
+      { input: "T" },
+      { input: "A" },
+      { input: "D" },
+      { select: "1x1" },
+      { input: "tt_um_t" },
+      { pins: "Plan pins later" },
+      { input: join(tmp.path, "later") },
+      { select: LOCAL_CHOICE },
+      { confirm: true },
+    ]);
+    const req = await runWizard(s.ui, templates, none, tmp.path);
+    expect(s.remaining).toEqual([]);
+    expect(s.asked).toContain(
+      "pins: Pins: plan them later, or name them now? [Plan pins later. TapeLoop helps work them out when the spec is written, or set them in /pins at any time. | Name pins now]",
+    );
+    expect(s.asked.some((a) => a.startsWith("input: Pins for the datasheet"))).toBe(false);
+    expect(req?.fields.pins).toEqual({});
+    // --pins answers without asking.
+    const f = scripted([
+      { input: join(tmp.path, "flagged") },
+      { select: LOCAL_CHOICE },
+      { confirm: true },
+    ]);
+    const flags = parseNewArgs([
+      "--template",
+      "sky",
+      "--title",
+      "T",
+      "--author",
+      "A",
+      "--description",
+      "D",
+      "--tiles",
+      "1x1",
+      "--top-module",
+      "tt_um_t",
+      "--pins",
+      "ui[0]=go",
+    ]).args;
+    expect((await runWizard(f.ui, templates, flags, tmp.path))?.fields.pins).toEqual({
+      "ui[0]": "go",
+    });
+    expect(f.asked.some((a) => a.startsWith("pins:"))).toBe(false);
   });
 
   it("returns undefined when the user cancels at any step or declines the summary", async () => {

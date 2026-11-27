@@ -17,6 +17,7 @@ import {
   type NewArgs,
   newUsage,
   openShuttlesBrief,
+  PINS_PUSH_WARNING,
   ProjectError,
   ProjectForm,
   type ProjectRequest,
@@ -276,10 +277,11 @@ export async function handleNewProject(
         authors.length > 0
           ? `\nAuthor email on the commit, which the public repository will show: ${authors.join(", ")}.`
           : "";
+      const pinsLine = created.pinsLater ? `\n${PINS_PUSH_WARNING}` : "";
       const push = await confirmDialog(
         ctx,
         "Push the first commit?",
-        `${what} This runs ${PUSH_COMMAND} in ${created.dir}.${authorLine}`,
+        `${what} This runs ${PUSH_COMMAND} in ${created.dir}.${authorLine}${pinsLine}`,
         cover ? { overlay: true } : undefined,
       );
       if (push) {

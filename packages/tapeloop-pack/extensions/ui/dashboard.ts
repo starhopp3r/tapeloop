@@ -66,8 +66,10 @@ function statusColor(status: string): InkColor {
         : "dim";
 }
 
-function statusWord(status: string): string {
-  return status === "in-progress" ? "running" : status.replace("-", " ");
+/** A run stage in progress is running; a check stage in progress (info without pins) is not. */
+function statusWord(status: string, mode?: string): string {
+  if (status === "in-progress") return mode === "check" ? "in progress" : "running";
+  return status.replace("-", " ");
 }
 
 /** Label column, then text: "Tests    rtl 12 passed". */
@@ -296,7 +298,7 @@ export function stageDetail(view: FlowView, stage: FlowStage, inner: number, ink
       i === 0 ? l : `${" ".repeat(9)}${l}`,
     );
   const out = [
-    `${glyphOf(view, stage, ink)} ${ink.bold(ink.fg("text", stage.label))}${ink.fg("dim", ` · ${stage.id} · `)}${ink.fg(statusColor(stage.status), statusWord(stage.status))}${stage.advisory ? ink.fg("dim", " · advisory, never blocks") : ""}${stage.role === "setup" ? ink.fg("dim", " · repository setup") : ""}`,
+    `${glyphOf(view, stage, ink)} ${ink.bold(ink.fg("text", stage.label))}${ink.fg("dim", ` · ${stage.id} · `)}${ink.fg(statusColor(stage.status), statusWord(stage.status, stage.view.mode))}${stage.advisory ? ink.fg("dim", " · advisory, never blocks") : ""}${stage.role === "setup" ? ink.fg("dim", " · repository setup") : ""}`,
     "",
   ];
   if (v.disagreement) out.push(...wrap(row("!", ink.fg("error", v.disagreement.message), ink)));
@@ -370,7 +372,7 @@ function stageList(view: FlowView, selected: number, ink: Ink): string[] {
         : s.role === "setup"
           ? ink.fg("dim", "  setup")
           : "";
-    return `${mark} ${glyphOf(view, s, ink)} ${ink.fg("dim", s.short.padEnd(idW))}  ${label}  ${ink.fg(statusColor(s.status), statusWord(s.status).padEnd(11))}${extra}`;
+    return `${mark} ${glyphOf(view, s, ink)} ${ink.fg("dim", s.short.padEnd(idW))}  ${label}  ${ink.fg(statusColor(s.status), statusWord(s.status, s.view.mode).padEnd(11))}${extra}`;
   });
 }
 

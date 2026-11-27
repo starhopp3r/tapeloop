@@ -83,7 +83,6 @@ describe.each(TEMPLATE_IDS)("customizeProject on the %s template fixture", (id) 
     expect(() => customizeProject(dir, t, { ...fields, pins: { "ui[8]": "x" } })).toThrow(
       /ui\[8\] is not a pin of this template/,
     );
-    expect(() => customizeProject(dir, t, { ...fields, pins: {} })).toThrow(/at least one pin/);
     expect(allFiles(dir)).toEqual(before);
   });
 

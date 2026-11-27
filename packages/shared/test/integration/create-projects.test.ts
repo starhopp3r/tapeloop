@@ -120,4 +120,29 @@ describe.skipIf(!enabled)("tapeloop new against the real templates", { timeout: 
       expect(checkInfoYaml(targetDir, template.pin.pdk)).toEqual([]);
     },
   );
+
+  // Pins planned later (ADR 0002, Amendments, 2026-11-27): no label invented, so Tiny Tapeout's
+  // check fails on the pinout alone, which is why the info stage stays in progress.
+  it.each(loadTemplates().map((t) => [t.id, t] as const))(
+    "creates a %s project with its pins planned later",
+    async (id, template) => {
+      const targetDir = join(tmp.path, `${id}-later`);
+      const created = await createProject({
+        template,
+        fields: {
+          title: `Integration ${id}`,
+          author: "TapeLoop",
+          description: "TapeLoop integration test project",
+          tiles: template.tiles.default,
+          topModule: `tt_um_tapeloop_it_later_${id.replace(/-/g, "_")}`,
+          pins: {},
+        },
+        targetDir,
+      });
+      expect(created.pinsLater).toBe(true);
+      expect(checkInfoYaml(targetDir, template.pin.pdk)).toEqual([
+        "Please fill in the 'pinout' section",
+      ]);
+    },
+  );
 });

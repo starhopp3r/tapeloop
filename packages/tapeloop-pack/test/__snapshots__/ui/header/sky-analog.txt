@@ -6,6 +6,14 @@
 | Bandgap reference · tt_um_octocat_bandgap · sky130A analog · 1x2
 === fresh · 100 columns · dark/truecolor=c66821c4b510 dark/256=e1dd8604c04e light/truecolor=bdbffaac12f7 light/256=c263b3bd4aa6
 | Bandgap reference · tt_um_octocat_bandgap · sky130A analog · 1x2
+=== pins-later · 50 columns · dark/truecolor=3b8264de32cd dark/256=ce01d6424978 light/truecolor=ff186d48e4d6 light/256=33c76e0340e9
+| Bandgap reference · tt_um… · sky130A analog · 1x2
+=== pins-later · 60 columns · dark/truecolor=e2e4ed041537 dark/256=d58ac3d5c593 light/truecolor=ad61608e6302 light/256=436d102dfb83
+| Bandgap reference · tt_um_octocat_b… · sky130A analog · 1x2
+=== pins-later · 80 columns · dark/truecolor=c66821c4b510 dark/256=e1dd8604c04e light/truecolor=bdbffaac12f7 light/256=c263b3bd4aa6
+| Bandgap reference · tt_um_octocat_bandgap · sky130A analog · 1x2
+=== pins-later · 100 columns · dark/truecolor=c66821c4b510 dark/256=e1dd8604c04e light/truecolor=bdbffaac12f7 light/256=c263b3bd4aa6
+| Bandgap reference · tt_um_octocat_bandgap · sky130A analog · 1x2
 === progress · 50 columns · dark/truecolor=3b8264de32cd dark/256=ce01d6424978 light/truecolor=ff186d48e4d6 light/256=33c76e0340e9
 | Bandgap reference · tt_um… · sky130A analog · 1x2
 === progress · 60 columns · dark/truecolor=e2e4ed041537 dark/256=d58ac3d5c593 light/truecolor=ad61608e6302 light/256=436d102dfb83

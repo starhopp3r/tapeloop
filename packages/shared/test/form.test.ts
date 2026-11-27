@@ -50,13 +50,14 @@ const LOCAL = [
   "Adds numbers",
   "1x2",
   "tt_um_octo_adder",
+  "now",
   "ui[0]=a, uo[0]=sum",
   "adder",
   "local",
 ];
 
 describe("ProjectForm", () => {
-  it("has twelve steps for a local project and fourteen for GitHub, ending with the summary", () => {
+  it("has twelve steps for a local project, one more naming the pins now and two more for GitHub, ending with the summary", () => {
     const f = formWith();
     expect(f.steps()).toEqual([
       "template",
@@ -67,15 +68,18 @@ describe("ProjectForm", () => {
       "description",
       "tiles",
       "topModule",
-      "pins",
+      "pinPlan",
       "dir",
       "where",
       "create",
     ]);
-    fill(f, LOCAL.slice(0, 10));
+    fill(f, LOCAL.slice(0, 9));
+    expect(f.steps()).toHaveLength(13);
+    expect(f.current()).toBe("pins");
+    fill(f, LOCAL.slice(9, 11));
     f.submit("github");
-    expect(f.steps()).toHaveLength(14);
-    expect(f.progress()).toEqual({ step: 12, total: 14 });
+    expect(f.steps()).toHaveLength(15);
+    expect(f.progress()).toEqual({ step: 13, total: 15 });
     expect(f.current()).toBe("repo");
   });
 
@@ -90,13 +94,15 @@ describe("ProjectForm", () => {
     expect(f.error).toMatch(/tt_um_/);
     expect(f.submit("tt_um_octo_adder")).toBe("next");
     expect(f.error).toBeUndefined();
+    expect(f.submit("maybe")).toBe("error");
+    expect(f.submit("now")).toBe("next");
     expect(f.submit("ui[0]")).toBe("error");
     expect(f.error).toMatch(/pin=label/);
   });
 
   it("uses the path rules: refusing $HOME and asking before creating parents", () => {
     const f = formWith();
-    fill(f, LOCAL.slice(0, 9));
+    fill(f, LOCAL.slice(0, 10));
     expect(f.submit("$HOME/x")).toBe("error");
     expect(f.error).toMatch(/only a shell expands/);
     expect(f.submit("~/a/b/chip")).toBe("ask");
@@ -112,7 +118,7 @@ describe("ProjectForm", () => {
   it("goes back without losing later answers, and asks again only what no longer fits", () => {
     const f = formWith();
     fill(f, LOCAL.slice(0, 8));
-    expect(f.current()).toBe("pins");
+    expect(f.current()).toBe("pinPlan");
     while (f.current() !== "template") f.back();
     expect(f.initial("title")).toBe("Adder");
     // sky-analog also allows 1x2, so that answer stays.
@@ -289,7 +295,7 @@ describe("ProjectForm", () => {
 
   it("makes the same request as the dialog wizard from the same answers", async () => {
     const f = formWith();
-    fill(f, [...LOCAL.slice(0, 10), "github", "octocat/adder", "public"]);
+    fill(f, [...LOCAL.slice(0, 11), "github", "octocat/adder", "public"]);
     const answers = [
       ...LOCAL.slice(3, 6),
       "tt_um_octo_adder",
@@ -307,9 +313,11 @@ describe("ProjectForm", () => {
             ? "Not yet"
             : title === "Tile size"
               ? options.find((o) => o.startsWith("1x2"))
-              : title.startsWith("Where")
-                ? options.find((o) => o !== LOCAL_CHOICE)
-                : options.find((o) => o === "public"),
+              : title.startsWith("Pins")
+                ? "Name pins now"
+                : title.startsWith("Where")
+                  ? options.find((o) => o !== LOCAL_CHOICE)
+                  : options.find((o) => o === "public"),
       confirm: async () => true,
       notify: () => {},
     };
@@ -373,7 +381,7 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
       "Adds",
       "1x1",
       "tt_um_octo_adder",
-      "ui[0]=a",
+      "later",
       "adder",
       "local",
     ]);
@@ -396,7 +404,7 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
       "Adds",
       "1x1",
       "tt_um_octo_adder",
-      "ui[0]=a",
+      "later",
       "adder",
       "local",
     ]);
@@ -413,12 +421,86 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
       "Adds",
       "1x1",
       "tt_um_octo_adder",
-      "ui[0]=a",
+      "later",
       "adder2",
       "local",
     ]);
     expect(g.summary().find((l) => l.startsWith("Shuttle:"))).toBe(
       "Shuttle: ttsky26d (full: all 512 tiles taken; without a tile, a project cannot be added to it)",
     );
+  });
+});
+
+describe("the pins step: plan later or name now (ADR 0002, Amendments, 2026-11-27)", () => {
+  const toPins = (f: ProjectForm) => fill(f, LOCAL.slice(0, 8));
+
+  it("offers Plan pins later first, highlighted, with one line under it, and the information view", () => {
+    const f = formWith();
+    toPins(f);
+    const step = f.step();
+    expect(step).toMatchObject({ id: "pinPlan", label: "Pins", kind: "choice" });
+    expect(step.choices?.map((c) => c.label)).toEqual(["Plan pins later", "Name pins now"]);
+    expect(step.choices?.[0]?.note).toBe(
+      "TapeLoop helps work them out when the spec is written, or set them in /pins at any time.",
+    );
+    expect(step.choices?.[1]?.note).toBeUndefined();
+    expect(f.initial()).toBe("later");
+    expect(step.info?.title).toBe("Pins: now or later");
+  });
+
+  it("planning later asks no pin, writes none in the request and says Pins: plan later", () => {
+    const f = formWith();
+    toPins(f);
+    fill(f, ["later", "adder", "local"]);
+    expect(f.current()).toBe("create");
+    expect(f.steps()).not.toContain("pins");
+    expect(f.shown().find((a) => a.label === "Pins")?.value).toBe("plan later");
+    expect(f.request()?.fields.pins).toEqual({});
+    expect(f.summary()).toContain("Pins: plan later");
+  });
+
+  it("naming now shows the existing field with its existing rules", () => {
+    const f = formWith();
+    toPins(f);
+    fill(f, ["now"]);
+    expect(f.step()).toMatchObject({ id: "pins", kind: "text" });
+    expect(f.step().hint).toMatch(/^At least one, as pin=label pairs/);
+    expect(f.submit("")).toBe("error");
+    expect(f.error).toMatch(/Name at least one pin/);
+    fill(f, ["ui[0]=a", "adder", "local"]);
+    expect(f.request()?.fields.pins).toEqual({ "ui[0]": "a" });
+    expect(f.summary()).toContain("Pins: ui[0]=a");
+    // Going back to plan later drops the names from the request.
+    while (f.current() !== "pinPlan") f.back();
+    fill(f, ["later"]);
+    while (f.current() !== "create") f.submit(f.draft());
+    expect(f.request()?.fields.pins).toEqual({});
+  });
+
+  it("takes --pins as naming them now, without asking", () => {
+    const f = formWith(
+      parseNewArgs([
+        "--template",
+        "sky",
+        "--shuttle",
+        "later",
+        "--tile",
+        "none",
+        "--title",
+        "Adder",
+        "--author",
+        "A",
+        "--description",
+        "D",
+        "--tiles",
+        "1x1",
+        "--top-module",
+        "tt_um_adder",
+        "--pins",
+        "ui[0]=a",
+      ]).args,
+    );
+    expect(f.current()).toBe("dir");
+    expect(f.steps()).toContain("pins");
   });
 });

@@ -178,6 +178,170 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |│     simulation).                                                                                 │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== pins-later · 50 columns · dark/truecolor=f5e84c429f64 dark/256=ef52223a55ca light/truecolor=67b2aa16dad2 light/256=c6b7162e0bde
+|╭─ Dashboard · Bandgap reference ──── esc close ─╮
+|│ DRC      not run (tt_analog_drc)               │
+|│ LVS      not run (tt_analog_lvs)               │
+|│ Sim      pre-layout not run · post-layout not… │
+|│                                                │
+|│ CI       drc ○  export ○  docs ○  check ○  vi… │
+|│ Ready    no · blocked by info (in progress),   │
+|│          schematic (not started), simulation   │
+|│          (not started), layout (not started),  │
+|│          drc (not started), lvs (not started), │
+|│          post-layout-sim (not started), export │
+|│          (not started), docs (not started),    │
+|│          precheck (not started), viewer (not   │
+|│          started)                              │
+|│ Runs     none yet                              │
+|│                                                │
+|│ Stages                                         │
+|│ › ◉ info    Project info (info.yaml)  in prog… │
+|│   ◇ spec    Design specification      not sta… │
+|│   ○ schem   Schematic                 not sta… │
+|│   ○ sim     Simulation                not sta… │
+|│   ○ layout  Layout                    not sta… │
+|│   ○ drc     DRC                       not sta… │
+|│   ○ lvs     LVS                       not sta… │
+|│   ○ pl-sim  Post-layout simulation    not sta… │
+|│   ○ export  GDS and LEF export        not sta… │
+|│   ○ docs    Docs check                not sta… │
+|│   ○ check   Tiny Tapeout precheck     not sta… │
+|│   □ viewer  GDS viewer page           not sta… │
+|│                                                │
+|│ Checklist (a person confirms these; TapeLoop … │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are  │
+|│     connected to GND: "Do not leave any        │
+|│     floating digital output pins in your       │
+|│     design."                                   │
+|│  ☐ Undriven, floating pins are tied to GND or  │
+|│     use conb cells.                            │
+|│  ☐ The path from each used ua pin into your    │
+|│     circuit stays within the sky130A limits:   │
+|╰────────────────────────────────────────────────╯
+=== pins-later · 60 columns · dark/truecolor=ea00f76f72d3 dark/256=472d709982e9 light/truecolor=c80a11e50841 light/256=a75b60e99848
+|╭─ Dashboard · Bandgap reference ──────── 38/46 esc close ─╮
+|│ DRC      not run (tt_analog_drc)                         │
+|│ LVS      not run (tt_analog_lvs)                         │
+|│ Sim      pre-layout not run · post-layout not run        │
+|│                                                          │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○      │
+|│ Ready    no · blocked by info (in progress), schematic   │
+|│          (not started), simulation (not started), layout │
+|│          (not started), drc (not started), lvs (not      │
+|│          started), post-layout-sim (not started), export │
+|│          (not started), docs (not started), precheck     │
+|│          (not started), viewer (not started)             │
+|│ Runs     none yet                                        │
+|│                                                          │
+|│ Stages                                                   │
+|│ › ◉ info    Project info (info.yaml)  in progress        │
+|│   ◇ spec    Design specification      not started  advi… │
+|│   ○ schem   Schematic                 not started        │
+|│   ○ sim     Simulation                not started        │
+|│   ○ layout  Layout                    not started        │
+|│   ○ drc     DRC                       not started        │
+|│   ○ lvs     LVS                       not started        │
+|│   ○ pl-sim  Post-layout simulation    not started        │
+|│   ○ export  GDS and LEF export        not started        │
+|│   ○ docs    Docs check                not started        │
+|│   ○ check   Tiny Tapeout precheck     not started        │
+|│   □ viewer  GDS viewer page           not started  setup │
+|│                                                          │
+|│ Checklist (a person confirms these; TapeLoop cannot)     │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected  │
+|│     to GND: "Do not leave any floating digital output    │
+|│     pins in your design."                                │
+|│  ☐ Undriven, floating pins are tied to GND or use conb   │
+|│     cells.                                               │
+|│  ☐ The path from each used ua pin into your circuit      │
+|│     stays within the sky130A limits: resistance < 500    │
+|│     ohm, capacitance < 5 pF, current < 4 mA.             │
+|│  ☐ Your design tolerates the supply drop: about 20 mA    │
+|│     from the supply gives 0.1 V through the power        │
+|╰──────────────────────────────────────────────────────────╯
+=== pins-later · 80 columns · dark/truecolor=f9507f0edd63 dark/256=c42ace28cefb light/truecolor=f0e352dce735 light/256=31fda7ae775b
+|╭─ Dashboard · Bandgap reference ── 38/41 ↑↓ stage · enter detail · esc close ─╮
+|│ DRC      not run (tt_analog_drc)                                             │
+|│ LVS      not run (tt_analog_lvs)                                             │
+|│ Sim      pre-layout not run · post-layout not run                            │
+|│                                                                              │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                          │
+|│ Ready    no · blocked by info (in progress), schematic (not started),        │
+|│          simulation (not started), layout (not started), drc (not started),  │
+|│          lvs (not started), post-layout-sim (not started), export (not       │
+|│          started), docs (not started), precheck (not started), viewer (not   │
+|│          started)                                                            │
+|│ Runs     none yet                                                            │
+|│                                                                              │
+|│ Stages                                                                       │
+|│ › ◉ info    Project info (info.yaml)  in progress                            │
+|│   ◇ spec    Design specification      not started  advisory                  │
+|│   ○ schem   Schematic                 not started                            │
+|│   ○ sim     Simulation                not started                            │
+|│   ○ layout  Layout                    not started                            │
+|│   ○ drc     DRC                       not started                            │
+|│   ○ lvs     LVS                       not started                            │
+|│   ○ pl-sim  Post-layout simulation    not started                            │
+|│   ○ export  GDS and LEF export        not started                            │
+|│   ○ docs    Docs check                not started                            │
+|│   ○ check   Tiny Tapeout precheck     not started                            │
+|│   □ viewer  GDS viewer page           not started  setup                     │
+|│                                                                              │
+|│ Checklist (a person confirms these; TapeLoop cannot)                         │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not      │
+|│     leave any floating digital output pins in your design."                  │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                │
+|│  ☐ The path from each used ua pin into your circuit stays within the         │
+|│     sky130A limits: resistance < 500 ohm, capacitance < 5 pF, current < 4    │
+|│     mA.                                                                      │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives  │
+|│     0.1 V through the power network.                                         │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of  │
+|│     Magic matches the PDK.").                                                │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== pins-later · 100 columns · dark/truecolor=4f71196a84cb dark/256=dff1aa4a203a light/truecolor=60d8c53f33cc light/256=eb725f21dae1
+|╭─ Dashboard · Bandgap reference ────────────────────── 38/39 ↑↓ stage · enter detail · esc close ─╮
+|│ DRC      not run (tt_analog_drc)                                                                 │
+|│ LVS      not run (tt_analog_lvs)                                                                 │
+|│ Sim      pre-layout not run · post-layout not run                                                │
+|│                                                                                                  │
+|│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
+|│ Ready    no · blocked by info (in progress), schematic (not started), simulation (not started),  │
+|│          layout (not started), drc (not started), lvs (not started), post-layout-sim (not        │
+|│          started), export (not started), docs (not started), precheck (not started), viewer (not │
+|│          started)                                                                                │
+|│ Runs     none yet                                                                                │
+|│                                                                                                  │
+|│ Stages                                                                                           │
+|│ › ◉ info    Project info (info.yaml)  in progress                                                │
+|│   ◇ spec    Design specification      not started  advisory                                      │
+|│   ○ schem   Schematic                 not started                                                │
+|│   ○ sim     Simulation                not started                                                │
+|│   ○ layout  Layout                    not started                                                │
+|│   ○ drc     DRC                       not started                                                │
+|│   ○ lvs     LVS                       not started                                                │
+|│   ○ pl-sim  Post-layout simulation    not started                                                │
+|│   ○ export  GDS and LEF export        not started                                                │
+|│   ○ docs    Docs check                not started                                                │
+|│   ○ check   Tiny Tapeout precheck     not started                                                │
+|│   □ viewer  GDS viewer page           not started  setup                                         │
+|│                                                                                                  │
+|│ Checklist (a person confirms these; TapeLoop cannot)                                             │
+|│  ☐ Unused uo_out, uio_out and uio_oe pins are connected to GND: "Do not leave any floating       │
+|│     digital output pins in your design."                                                         │
+|│  ☐ Undriven, floating pins are tied to GND or use conb cells.                                    │
+|│  ☐ The path from each used ua pin into your circuit stays within the sky130A limits: resistance  │
+|│     < 500 ohm, capacitance < 5 pF, current < 4 mA.                                               │
+|│  ☐ Your design tolerates the supply drop: about 20 mA from the supply gives 0.1 V through the    │
+|│     power network.                                                                               │
+|│  ☐ The version of Magic you used matches the PDK ("Make sure the version of Magic matches the    │
+|│     PDK.").                                                                                      │
+|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin touches metal         │
+|│     (precheck's Analog pin check verifies this in CI).                                           │
+|│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 === progress · 50 columns · dark/truecolor=dfddd7bd4d84 dark/256=94037b2a9f3e light/truecolor=00349b79505c light/256=497ce888806f
 |╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │

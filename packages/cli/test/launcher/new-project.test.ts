@@ -88,6 +88,13 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     const problem = await answer("notify", {});
     expect(problem.message).toMatch(/must start with "tt_um_"/);
     await answer("input", { value: "tt_um_octo_adder" });
+    // Pins: plan later (first, the default) or name now (ADR 0002, Amendments, 2026-11-27).
+    const plan = await answer("select", { value: "Name pins now" });
+    expect(plan.title).toBe("Pins: plan them later, or name them now?");
+    expect(plan.options).toEqual([
+      "Plan pins later. TapeLoop helps work them out when the spec is written, or set them in /pins at any time.",
+      "Name pins now",
+    ]);
     const pins = await answer("input", { value: "ui[0]=a, uo[0]=sum" });
     expect(pins.title).toMatch(/^Pins for the datasheet/);
     await answer("input", { value: "" });
@@ -116,7 +123,7 @@ describe("/new-project in print mode", () => {
         "/new-project --template sky",
       ]);
       expect(r.stderr).toContain(
-        "/new-project cannot ask questions in print mode. Missing --title, --author, --description, --top-module, --pins.",
+        "/new-project cannot ask questions in print mode. Missing --title, --author, --description, --top-module.",
       );
       expect(readdirSync(sb.cwd)).toEqual([]);
     } finally {

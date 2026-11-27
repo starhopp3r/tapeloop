@@ -41,6 +41,7 @@ import { type PiFooterInfo, renderFooter } from "./footer.ts";
 import { ink } from "./ink.ts";
 import {
   labelProblems,
+  NO_NAMES_LINE,
   type PinCursor,
   pinEdits,
   pinInput,
@@ -564,7 +565,11 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       if (count === 0) return "Nothing to save: info.yaml already has these labels.";
       const result = model.editInfo(ctx.cwd, { pinout: edits });
       if (result.written) Object.assign(plan.original, edits);
-      return saveMessage(result, count);
+      const info = result.written
+        ? model.status(ctx.cwd).stages.find((s) => s.id === "info")
+        : undefined;
+      // Naming the first pin passes the info stage of a project whose pins were planned later.
+      return `${saveMessage(result, count)}${info?.status === "passed" ? " The info stage passes." : ""}`;
     };
     if (ctx.mode === "tui") {
       const said = await ctx.ui.custom<string | undefined>(
@@ -618,6 +623,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       return;
     }
     // RPC: choose a pin, type its label, repeat; then save.
+    if (!Object.values(plan.original).some((l) => l !== ""))
+      ctx.ui.notify(NO_NAMES_LINE.replace("; i says what they are for", ""), "info");
     const SAVE = "Save to info.yaml";
     const CANCEL = "Cancel";
     for (;;) {

@@ -23,6 +23,10 @@
 // (info-view.ts) and esc, i or F1 returns to the step with its text as it was. On a choice step, i
 // opens it at any time.
 //
+// A choice may carry a note, one dim line under it: the Pins step's "Plan pins later", the default,
+// says how the pins get planned (ADR 0002, Amendments, 2026-11-27); "Name pins now" goes on to the
+// pin names step.
+//
 // The shuttle step lists the shuttles open for the template's PDK, most useful first, then
 // "Decide later", with a box of the highlighted one's details under the list; the tile step says
 // what its highlighted answer means for that shuttle (ADR 0002, Amendments, 2026-11-27).
@@ -230,6 +234,16 @@ export function projectFormComponent(
       return [list, detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), w)).slice(0, room)];
     }
     const room = Math.max(1, rows - (after.length > 0 ? after.length + BLOCK_GAP : 0));
+    if (choices.some((c) => c.note)) {
+      // Choices with notes: each note under its choice, when they all fit.
+      const list = choices.flatMap((c, i) => [
+        i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
+        ...(c.note
+          ? wrapTextWithAnsi(c.note, Math.max(1, w - 4)).map((l) => k.fg("muted", `    ${l}`))
+          : []),
+      ]);
+      if (list.length <= room) return [list, after];
+    }
     const visible = choices.length > room ? Math.max(1, room - 1) : choices.length;
     const start = Math.max(0, Math.min(choice - Math.floor(visible / 2), choices.length - visible));
     const list: string[] = [];

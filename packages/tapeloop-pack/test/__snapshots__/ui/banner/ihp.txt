@@ -136,6 +136,92 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
+=== pins-later · 50 columns · dark/truecolor=d837b2c3a062 dark/256=eff9f8be029d light/truecolor=f8e9b9a9a0ea light/256=c44950d7709d
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ─────────────── ihp-sg13cmos5l · 1x1 ─╮
+| │ tt_um_octocat_adder                          │
+| │ 0 of 9 stages passed · next: plan the pins:  │
+| │ ask TapeLoop, or name them in /pins          │
+| │ Shuttle ttihp27a not open yet, expected      │
+| │ March 2027 · as of 27 November               │
+| ╰──────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== pins-later · 60 columns · dark/truecolor=564aa2665ade dark/256=28c1234e2938 light/truecolor=76521018b53a light/256=63244c88ffdf
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ───────────────────────── ihp-sg13cmos5l · 1x1 ─╮
+| │ tt_um_octocat_adder                                    │
+| │ 0 of 9 stages passed · next: plan the pins: ask        │
+| │ TapeLoop, or name them in /pins                        │
+| │ Shuttle ttihp27a not open yet, expected March 2027 ·   │
+| │ as of 27 November                                      │
+| ╰────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== pins-later · 80 columns · dark/truecolor=5c248dfdcc31 dark/256=fac14127a302 light/truecolor=44749fb683b0 light/256=78ec544f6a9b
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
+| │ tt_um_octocat_adder                                          │
+| │ 0 of 9 stages passed · next: plan the pins: ask TapeLoop, or │
+| │ name them in /pins                                           │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
+| ╰──────────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== pins-later · 100 columns · dark/truecolor=5c248dfdcc31 dark/256=fac14127a302 light/truecolor=44749fb683b0 light/256=78ec544f6a9b
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ─────────────────────────────── ihp-sg13cmos5l · 1x1 ─╮
+| │ tt_um_octocat_adder                                          │
+| │ 0 of 9 stages passed · next: plan the pins: ask TapeLoop, or │
+| │ name them in /pins                                           │
+| │ Shuttle ttihp27a not open yet, expected March 2027 · as of   │
+| │ 27 November                                                  │
+| ╰──────────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
 === progress · 50 columns · dark/truecolor=d2dc344405e4 dark/256=a2895071b7bf light/truecolor=5808307717b6 light/256=e51b17546c1f
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀

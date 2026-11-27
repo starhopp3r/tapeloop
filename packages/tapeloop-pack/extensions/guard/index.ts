@@ -98,7 +98,7 @@ export const EDITING_ROLES: ReadonlySet<string> = new Set(["implementer"]);
 
 /**
  * What a sub-agent may never run: only the parent hardens, renders, reads CI, records the project's
- * shuttle choice or starts sub-agents.
+ * shuttle choice, names the pins or starts sub-agents.
  */
 export function subagentBlockedTool(name: string): boolean {
   return (
@@ -109,6 +109,7 @@ export function subagentBlockedTool(name: string): boolean {
       "tt_render",
       "tt_view",
       "tt_shuttle_choice",
+      "tt_pins",
       "subagent",
     ].includes(name) || name.startsWith("tt_ci_")
   );
@@ -244,6 +245,11 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   // Kinds of action the user allowed for the rest of the current run; cleared when a run starts
   // and when it settles.
   const runAllowed = new Set<string>();
+  /**
+   * Projects whose missing pin names were already reported this session: planned-later pins are
+   * said once, not after every edit (ADR 0003, Amendments, 2026-11-27).
+   */
+  const pinsSaid = new Set<string>();
   const pending = new Map<string, Snapshot>();
   const evidenceWrites = new Map<string, number>();
   let toolsRunning = 0;
@@ -418,6 +424,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   pi.on("session_start", async (_event, ctx) => {
     allow = undefined;
     runAllowed.clear();
+    pinsSaid.clear();
     const list = allowList();
     if (list.errors.length > 0) {
       const message = `tapeloop guard: --${ALLOW_FLAG} refused, so nothing is allowed without asking: ${list.errors.join(" ")}`;
@@ -494,6 +501,10 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     if (!inProject || !template) return undefined;
     const root = detectProject(cwd, registry()).root;
     const inv = projectInvariants(root, template);
+    if (inv.problems.some((p) => p.code === "pins-unnamed")) {
+      if (pinsSaid.has(root)) inv.problems = inv.problems.filter((p) => p.code !== "pins-unnamed");
+      else pinsSaid.add(root);
+    } else pinsSaid.delete(root);
     if (inv.problems.length === 0) {
       const what =
         template.kind === "analog"

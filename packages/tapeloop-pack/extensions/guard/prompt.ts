@@ -30,7 +30,7 @@ Each template has ordered stages. Some are checked from the files. The others pa
 
 ## Tools
 Use the tt_ tools, not the same steps in the shell: they use the pinned tool versions, keep logs in .tapeloop/runs/ and record the stage.
-- tt_status: the stage table.
+- tt_status: the stage table. tt_pins: name pins.
 - tt_test: RTL cocotb tests. tt_gl_test: gate-level test after a harden.
 - tt_lint: Verilator lint. tt_harden: LibreLane, RTL to GDS, several minutes.
 - tt_docs_check: Tiny Tapeout's docs check. tt_render, tt_view: see the layout.
@@ -48,6 +48,10 @@ General synthesis practice, not Tiny Tapeout rules: clocked logic uses nonblocki
 
 ## Boundaries
 TapeLoop never submits a design. When the project is ready, suggest /shuttle-submission: the checklist and the submission link; the user submits on Tiny Tapeout's website. Nothing is committed or pushed without the user's yes. Write agreed values exactly as agreed; ask before changing one. A guard asks before risky shell commands and blocks edits to evidence and generated files. If it stops you, say why and offer another way; never work around it.`;
+
+/** The per-turn line while no pin is named. */
+export const PINS_LINE =
+  "Pins: not named yet; the user chose to plan them later. Settle them with the spec's Pinout (to-spec, pin-planning) and write them with tt_pins; do not raise them before then.";
 
 /** The fixed part, with the skills list. */
 export function fixedPrompt(skills: readonly string[] = SKILLS): string {
@@ -99,6 +103,9 @@ export function projectPrompt(
     lines.push(
       `Current stage: ${view.next.id} (${view.next.label}), ${view.next.status.replace("-", " ")}.`,
     );
+  // Pins planned later (ADR 0002, Amendments, 2026-11-27): a few words, so the model raises them
+  // when the pinout comes up and not on every turn.
+  if (view.pinsUnnamed) lines.push(PINS_LINE);
   const failed = view.stages.filter((s) => s.status === "failed");
   const stale = view.stages.filter((s) => s.status === "stale");
   const disagree = view.stages.filter((s) => s.disagreement);

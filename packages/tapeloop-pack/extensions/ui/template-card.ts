@@ -95,8 +95,8 @@ export function renderCard(
   width: number,
   theme: CardTheme,
   frame: Frame = cardFrame(),
-  /** Where rows are short: leave out the summary, then the newer-shuttle and moved lines. */
-  compact: 0 | 1 | 2 = 0,
+  /** Where rows are short: leave out the summary (1), then the newer shuttle (2), then the moved line (3). */
+  compact: 0 | 1 | 2 | 3 = 0,
 ): string[] {
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
@@ -107,7 +107,7 @@ export function renderCard(
     theme.fg("muted", pad(facts, inner)),
     ...wrap(shuttleLine, tone),
     ...(newer && compact < 2 ? wrap(newer, "dim") : []),
-    ...(moved && compact < 2 ? wrap(moved, "dim") : []),
+    ...(moved && compact < 3 ? wrap(moved, "dim") : []),
     ...(compact < 1 ? wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)) : []),
   ];
   return box({

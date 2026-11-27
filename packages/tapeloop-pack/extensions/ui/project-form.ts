@@ -197,10 +197,10 @@ export function projectFormComponent(
       );
       const t = form.templates[choice];
       // The highlighted template's card when nothing else follows: whole, else without its
-      // summary, else with only its fact and shuttle lines (the shuttle is never left out), else
-      // not at all.
+      // summary, then without the newer shuttle, then without the moved line (the shuttle line is
+      // never left out), else not at all.
       if (!t || after.length > 0) return [list, after];
-      for (const compact of [0, 1, 2] as const) {
+      for (const compact of [0, 1, 2, 3] as const) {
         const card = renderCard(t, choice, true, w, theme, options.frame, compact);
         if (list.length + BLOCK_GAP + card.length <= rows) return [list, card];
       }

@@ -421,9 +421,9 @@
 | │ PDK sky130A · digital · shuttle ttsky26d               │ |
 | │ Shuttle closes in 3 days (30 November, 20:00 UTC), no  │ |
 | │ tiles left                                             │ |
+| │ A newer sky template is upstream; new projects use the │ |
+| │ version this TapeLoop was tested with                  │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
-|                                                            |
 |                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
 |                                                            |

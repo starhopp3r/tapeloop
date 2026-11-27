@@ -38,9 +38,11 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
       "Art is placed, changed and removed only by the person with /chip-art; suggest it, never edit the art's files or its lines in src/config.json, the Verilog or test/Makefile yourself.",
     ],
     parameters: Type.Object({
-      action: Type.Union([Type.Literal("status"), Type.Literal("check")], {
-        description: '"status" (default) or "check"',
-      }),
+      action: Type.Optional(
+        Type.Union([Type.Literal("status"), Type.Literal("check")], {
+          description: '"status" (the default) or "check"',
+        }),
+      ),
     }),
     async execute(_id, params, _signal, _onUpdate, ctx) {
       const status = model.refresh(ctx.cwd);

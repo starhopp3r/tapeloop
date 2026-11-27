@@ -31,13 +31,14 @@
 // "Decide later", with a box of the highlighted one's details under the list; the tile step says
 // what its highlighted answer means for that shuttle (ADR 0002, Amendments, 2026-11-27).
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
-import { Input, Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { Input, Key, matchesKey, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import type { GithubUser, ProjectForm, ProjectRequest } from "@tapeloop/shared";
 import { card, type Frame } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
 import { type InfoState, infoInput, infoKeyHint, infoView, opensInfo } from "./info-view.ts";
 import { finish, ink, type ThemeLike } from "./ink.ts";
 import { BLOCK_GAP, layout, panel } from "./panel.ts";
+import { boxPlace, type PanelSizing, panelBox, type Size, shortenHint } from "./panel-host.ts";
 import { type CardTheme, cardNeed, renderCard } from "./template-card.ts";
 
 /**
@@ -55,9 +56,27 @@ export const BODY_ROWS = 12;
  */
 export const FORM_ROWS = 2 + 2 + ANSWER_ROWS + 2 + 1 + 1 + 2 + 1 + BODY_ROWS + 2;
 
-/** The panel's height for a terminal: the full height, or the most the overlay may take. */
+/** The panel's height for a terminal: the full height, or nine tenths of the screen. */
 export function formHeight(terminalRows: number): number {
-  return Math.max(16, Math.min(FORM_ROWS, Math.floor(terminalRows * 0.9)));
+  return Math.min(FORM_ROWS, Math.floor(terminalRows * 0.9));
+}
+
+/** The smallest box the form is drawn in; below it the host says it needs more room. */
+export const FORM_MIN = { width: 40, height: 16 };
+
+/**
+ * The form's size (panel-host.ts): wide enough for a template card and most of the screen, the
+ * full height or nine tenths of the screen. The creation cover uses the same, so it sits exactly
+ * where the form was.
+ */
+export function formSizing(form: ProjectForm): PanelSizing {
+  return {
+    want: (screen) => ({
+      width: Math.max(formNeed(form) + 4, Math.floor(screen.width * 0.8)),
+      height: formHeight(screen.height),
+    }),
+    min: FORM_MIN,
+  };
 }
 
 /** Columns the form's content needs uncut: the widest template card. */
@@ -96,6 +115,8 @@ export function projectFormComponent(
   let input = new Input();
   let choice = 0;
   let discard = false;
+  /** The height the form was last drawn at, for scrolling its information view by a page. */
+  let lastHeight = formHeight(options.rows());
   /** The step's information view, while open. */
   let info: InfoState | undefined;
   let focused = false;
@@ -179,9 +200,10 @@ export function projectFormComponent(
     const step = form.step();
     const text = step.kind === "text";
     const more = step.info ? ` · ${infoKeyHint(text, input.getValue() === "")}` : "";
-    if (step.id === "create") return `↑↓ choose · enter confirm${back}${more} · esc cancel`;
-    if (step.kind === "choice") return `↑↓ choose · enter next${back}${more} · esc cancel`;
-    return `enter next${back}${more} · esc cancel`;
+    // Shortened from the right when narrow (shortenHint), so the information key goes before back.
+    if (step.id === "create") return `↑↓ choose · enter confirm${more}${back} · esc cancel`;
+    if (step.kind === "choice") return `↑↓ choose · enter next${more}${back} · esc cancel`;
+    return `enter next${more}${back} · esc cancel`;
   }
 
   /**
@@ -268,7 +290,7 @@ export function projectFormComponent(
     if (info && s.info) return finish(infoView(s.info, info, w, rows, k, [header]), k);
     const hint = wrapTextWithAnsi(k.fg("muted", s.hint), w).slice(0, 2);
     const fieldBlock = [k.bold(k.fg("text", s.label)), ...hint];
-    const keys = [k.fg("dim", truncateToWidth(keysLine(), w, "…"))];
+    const keys = [k.fg("dim", shortenHint(keysLine(), w))];
     // Rows every step spends outside its box and body: header, the gaps, the box's borders, the
     // label, two hint rows, and the keys with their gap.
     const around = 1 + BLOCK_GAP + 2 + BLOCK_GAP + 1 + 2 + BLOCK_GAP + BLOCK_GAP + 1;
@@ -335,8 +357,10 @@ export function projectFormComponent(
     },
     /** The form, for tests. */
     form,
-    render(width: number): string[] {
-      const height = formHeight(options.rows());
+    render(b: number | Size): string[] {
+      const width = typeof b === "number" ? b : b.width;
+      const height = typeof b === "number" ? formHeight(options.rows()) : b.height;
+      lastHeight = height;
       const key = `${width}x${height}:${input.getValue()}:${form.index}:${choice}:${discard}:${form.error}:${form.asks.length}:${focused}:${info ? info.scroll : "-"}`;
       if (cache?.key === key) return cache.lines;
       const lines = panel({ width, need: formNeed(form), maxRows: height, fill: k.fill }, (inner) =>
@@ -364,7 +388,7 @@ export function projectFormComponent(
       }
       const current = form.step();
       if (info) {
-        if (infoInput(info, data, keys, formHeight(options.rows())) === "close") info = undefined;
+        if (infoInput(info, data, keys, lastHeight) === "close") info = undefined;
         changed();
         return;
       }
@@ -417,31 +441,14 @@ function pad(rows: readonly string[], n: number): string[] {
   return out;
 }
 
-/** The overlay options the form opens with (core/new-project.ts), which the cover repeats. */
-export function formOverlayOptions(form: ProjectForm) {
-  return {
-    anchor: "center" as const,
-    width: "80%" as const,
-    // Wide enough for a template card plus the panel's padding, when the terminal is.
-    minWidth: formNeed(form) + 4,
-    maxHeight: "90%" as const,
-  };
-}
-
 /**
- * Where pi-tui puts the form's panel on a terminal of `cols` by `rows` (tui.js,
- * resolveOverlayLayout: the width from "80%" and minWidth, the height capped at "90%", centred).
+ * Where the host puts the form's panel on a terminal of `cols` by `rows` (panel-host.ts: the box
+ * from formSizing, centred inside the margins).
  */
 export function formRect(form: ProjectForm, cols: number, rows: number) {
-  const o = formOverlayOptions(form);
-  const width = Math.max(1, Math.min(Math.max(Math.floor(cols * 0.8), o.minWidth), cols));
-  const height = Math.min(formHeight(rows), Math.max(1, Math.floor(rows * 0.9)));
-  return {
-    row: Math.max(0, Math.floor((rows - height) / 2)),
-    col: Math.max(0, Math.floor((cols - width) / 2)),
-    width,
-    height,
-  };
+  const screen = { width: cols, height: rows };
+  const box = panelBox(screen, formSizing(form)) ?? { width: cols, height: rows };
+  return { ...boxPlace(screen, box), ...box };
 }
 
 /**
@@ -464,11 +471,10 @@ export function creationCover(
     setLines(next: string[]): void {
       lines = next;
     },
-    render(width: number): string[] {
-      const rows = options.rows();
-      const rect = formRect(form, width, rows);
-      const box = panel(
-        { width: rect.width, need: formNeed(form), maxRows: rect.height, fill: k.fill },
+    /** The cover's panel in its box; the host centres it on a blank screen (hostedOverlay). */
+    render(box: Size): string[] {
+      return panel(
+        { width: box.width, need: formNeed(form), maxRows: box.height, fill: k.fill },
         (inner) =>
           finish(
             layout(
@@ -478,22 +484,11 @@ export function creationCover(
                   wrapTextWithAnsi(k.fg(i === lines.length - 1 ? "text" : "muted", l), inner),
                 ),
               ],
-              { rows: rect.height - 2 },
+              { rows: box.height - 2 },
             ),
             k,
           ),
       );
-      const blank = " ".repeat(width);
-      const out: string[] = [];
-      for (let r = 0; r < rows; r++) {
-        const line = box[r - rect.row];
-        out.push(
-          line === undefined
-            ? blank
-            : `${" ".repeat(rect.col)}${line}${" ".repeat(Math.max(0, width - rect.col - rect.width))}`,
-        );
-      }
-      return out;
     },
     handleInput(): void {},
     invalidate(): void {},

@@ -14,8 +14,15 @@ import {
 } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { detectCaps, type UiCaps } from "./caps.ts";
-import { live } from "./exit.ts";
-import { type PanelTheme, panel, themeFill } from "./panel.ts";
+import { type ThemeLike as InkTheme, ink } from "./ink.ts";
+import { PANEL_PAD_Y, type PanelTheme, panel, themeFill } from "./panel.ts";
+import { fitBlocks, openPanel, type PanelSizing, type Size, shortenHint } from "./panel-host.ts";
+
+/** The question panel: up to 100 columns, as tall as its content, at least 8 rows. */
+export const QUESTION_SIZING: PanelSizing = {
+  want: () => ({ width: 100 }),
+  min: { width: 30, height: 8 },
+};
 
 export const QUESTION_TOOL = "question";
 export const OTHER_LABEL = "Type something else";
@@ -155,7 +162,7 @@ export function questionComponent(
   let tab = 0;
   let option = 0;
   let typing = false;
-  let cache: { width: number; lines: string[] } | undefined;
+  let cache: { width: number; height: number; lines: string[] } | undefined;
   const answers = new Map<string, Answer>();
   const editor = makeEditor({
     borderColor: (s) => theme.fg("accent", s),
@@ -209,9 +216,10 @@ export function questionComponent(
     );
     return tabs.join(" ");
   };
-  /** The panel's content at width w: tabs, the question and its options, or the answers; the hint. */
-  const content = (w: number, tabs: string, help: string): string[] => {
+  /** The panel's content at width w: tabs, the question and its options, or the answers. */
+  const content = (w: number, tabs: string): { lines: string[]; focus: [number, number] } => {
     const lines: string[] = [];
+    let focus: [number, number] = [0, 0];
     const add = (prefix: string, text: string) => {
       const pw = visibleWidth(prefix);
       wrapTextWithAnsi(text, Math.max(1, w - pw)).forEach((l, i) => {
@@ -228,15 +236,19 @@ export function questionComponent(
       lines.push("");
       optionsOf(q).forEach((o, i) => {
         const here = i === option;
+        const from = lines.length;
         add(
           here ? theme.fg("accent", "› ") : "  ",
           theme.fg(here ? "accent" : "text", `${i + 1}. ${o.label}`),
         );
         if ("description" in o && o.description) add("     ", theme.fg("muted", o.description));
+        if (here) focus = [from, lines.length - 1];
       });
       if (typing) {
         lines.push("");
+        const from = lines.length;
         lines.push(...editor.render(w));
+        focus = [from, lines.length - 1];
       }
     } else {
       add("", theme.bold(theme.fg("accent", "Your answers")));
@@ -248,9 +260,7 @@ export function questionComponent(
         );
       }
     }
-    lines.push("");
-    add("", theme.fg("dim", help));
-    return lines;
+    return { lines, focus };
   };
   return {
     handleInput(data: string): void {
@@ -299,8 +309,10 @@ export function questionComponent(
       } else return;
       refresh();
     },
-    render(width: number): string[] {
-      if (cache?.width === width) return cache.lines;
+    render(b: number | Size): string[] {
+      const box = typeof b === "number" ? { width: b, height: Number.MAX_SAFE_INTEGER } : b;
+      const width = box.width;
+      if (cache?.width === width && cache.height === box.height) return cache.lines;
       const tabs = multi ? tabBar() : "";
       const help = typing
         ? "enter submit · esc back"
@@ -315,10 +327,26 @@ export function questionComponent(
         visibleWidth(help),
         ...(q ? optionsOf(q).map((o, i) => 2 + visibleWidth(`${i + 1}. ${o.label}`)) : []),
       );
-      const lines = panel({ width, need, fill: themeFill(theme, color) }, (w) =>
-        content(Math.max(1, w), tabs, help),
+      const k = ink(theme as unknown as InkTheme, { color, glyphs: "unicode" });
+      const rows = Math.max(1, box.height - 2 * PANEL_PAD_Y);
+      const lines = panel(
+        { width, need, maxRows: box.height, fill: themeFill(theme, color) },
+        (w) => {
+          const c = content(Math.max(1, w), tabs);
+          const foot = ["", theme.fg("dim", shortenHint(help, Math.max(1, w)))];
+          // The keys and the chosen option stay in view; the rest scrolls with "↑/↓ N more".
+          const fit = fitBlocks({
+            body: c.lines,
+            foot,
+            focus: c.focus,
+            height: rows,
+            width: w,
+            ink: k,
+          });
+          return fit?.rows ?? foot.slice(-rows);
+        },
       );
-      cache = { width, lines };
+      cache = { width, height: box.height, lines };
       return lines;
     },
     invalidate(): void {
@@ -344,19 +372,30 @@ export function registerQuestionTool(pi: ExtensionAPI, caps?: UiCaps): void {
       const questions = normalize(params as Params);
       let details: QuestionDetails;
       if (ctx.mode === "tui") {
-        details = await ctx.ui.custom<QuestionDetails>(
+        details = await openPanel<QuestionDetails>(
+          ctx,
+          "question",
+          QUESTION_SIZING,
           (tui, theme, _kb, done) => {
             // An aborted run (Esc, or TapeLoop exiting on a signal) cancels the question.
             const onAbort = () => done({ questions, answers: [], cancelled: true });
             signal?.addEventListener("abort", onAbort, { once: true });
-            const c = live(
-              questionComponent(questions, theme, tui, done, (t) => new Editor(tui, t), color),
+            const c = questionComponent(
+              questions,
+              theme as unknown as ThemeLike,
+              tui,
+              done,
+              (t) => new Editor(tui as never, t),
+              color,
             );
             return Object.assign(c, {
               dispose: () => signal?.removeEventListener("abort", onAbort),
             });
           },
-          { blocked: { kind: "question", message: questions[0]?.prompt ?? "Question" } },
+          {
+            blocked: { kind: "question", message: questions[0]?.prompt ?? "Question" },
+            caps: { ...detectCaps(), color },
+          },
         );
       } else if (ctx.hasUI) {
         details = await askWithDialogs(ctx, questions);

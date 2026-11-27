@@ -7,12 +7,16 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeSync } from "no
 import { join, relative } from "node:path";
 import { getCellDimensions, matchesKey, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import {
+  CELL_QUERY,
   type ChipLayout,
-  centre,
+  cellFromResize,
+  clampCentre,
   deleteImage,
   ensureIgnoredDir,
   fitView,
   type GraphicsSupport,
+  IN_BAND_RESIZE_OFF,
+  IN_BAND_RESIZE_ON,
   newImageId,
   type OpenedLayout,
   type PictureKey,
@@ -26,7 +30,6 @@ import {
   pruneCache,
   type RenderServer,
   regionOf,
-  scaleAt,
   supportFrom,
   touch,
   transmitPng,
@@ -43,11 +46,11 @@ import {
   chipPanel,
   infoLength,
   type ListedLayer,
-  noteRows,
+  noteCount,
   pictureSize,
-  tooSmallPanel,
 } from "./chip-panel.ts";
 import type { Ink } from "./ink.ts";
+import type { Size } from "./panel-host.ts";
 
 /** The part of pi-tui's TUI the panel and the probe use. */
 export interface TuiLike {
@@ -121,14 +124,19 @@ export interface ChipViewSession {
 
 /** Every image id this process transmitted and has not deleted: freed at exit. */
 const transmitted = new Set<number>();
+/** In-band resize reports are on while a panel is open: turned off at exit. */
+let reportsOn = 0;
 let exitHooked = false;
 function hookExit(): void {
   if (exitHooked) return;
   exitHooked = true;
   process.on("exit", () => {
-    if (transmitted.size === 0) return;
+    if (transmitted.size === 0 && reportsOn === 0) return;
     try {
-      writeSync(1, [...transmitted].map(deleteImage).join(""));
+      writeSync(
+        1,
+        `${[...transmitted].map(deleteImage).join("")}${reportsOn > 0 ? IN_BAND_RESIZE_OFF : ""}`,
+      );
     } catch {
       // The terminal is gone.
     }
@@ -149,34 +157,43 @@ export function cacheDir(root: string): string {
   return dir;
 }
 
-const sameView = (a: View, b: View) => a.level === b.level && a.cx === b.cx && a.cy === b.cy;
+const sameView = (a: View, b: View) => a.scale === b.scale && a.cx === b.cx && a.cy === b.cy;
+
+/** The quiet time after the last change of size before the sharp picture is rendered. */
+export const SETTLE_MS = 250;
+/** How long to wait for the terminal's cell size after asking again. */
+export const CELL_WAIT_MS = 300;
 
 /**
- * The panel component. `geometry` is the panel's size when it opened; on a resize it is made again
- * for the new terminal and the view keeps its centre and nearest scale.
+ * The panel component, drawn in the box the host gives on every frame. A new box (a resize, a font
+ * size change) lays the panel out again at once and re-places the current picture for the new
+ * cells, so a picture always shows and never outside the drawing area; once the size has been still
+ * for SETTLE_MS it asks the terminal's cell size again and renders the sharp picture at the drawing
+ * area's exact new pixel size. The view keeps its centre and scale, or fits again when it was fitted.
  */
 export function chipViewComponent(
   session: ChipViewSession,
   tui: TuiLike,
   ink: () => Ink,
   done: () => void,
-  geometry: ChipGeometry,
+  first: Size,
 ) {
   hookExit();
-  const cell = cellSizeFrom(session.support);
-  // The cell-size note takes a row of its own: the geometry is made again with it.
-  const t0 = geometry.terminal;
-  geometry = chipGeometry(t0.columns, t0.rows, noteRows(cell)) ?? geometry;
   const die = session.opened.die;
+  const cell: CellSize = cellSizeFrom(session.support);
+  const probe = { provenance: session.provenance, cell };
+  const g0 =
+    chipGeometry(first, noteCount(probe)) ??
+    (chipGeometry({ width: 1000, height: 1000 }, noteCount(probe)) as ChipGeometry);
   const state: ChipViewState = {
     layout: session.opened,
     file: { rel: session.layout.rel },
     provenance: session.provenance,
     pdk: session.layout.pdk,
     renderer: session.renderer,
-    geometry,
+    geometry: g0,
     cell,
-    view: fitView(die, pictureSize(geometry, cell)),
+    view: fitView(die, pictureSize(g0, cell)),
     rendering: false,
     mode: "picture",
     layers: listedLayers(session.opened),
@@ -186,21 +203,29 @@ export function chipViewComponent(
     mouse: session.mouse,
   };
   const dir = cacheDir(session.root);
-  let tooSmall: { columns: number; rows: number } | undefined;
-  let terminalSize = { ...geometry.terminal };
-  /** The images this panel sent and has not deleted. */
-  const mine = new Set<number>();
   let busy = false;
   let closed = false;
   let drag: { x: number; y: number } | undefined;
-  /** The view and hidden set the shown picture was made for. */
+  /** The view was fitted to the whole chip: a resize fits it again. */
+  let fitted = true;
+  /** The view, hidden layers and pixel size the shown picture was rendered for. */
   let shownKey = "";
+  /** The shown picture's file, for placing it again on a new area. */
+  let shownFile = "";
+  /** Until the size has been still for SETTLE_MS, nothing is rendered sharp. */
+  let settling = false;
+  let settleTimer: NodeJS.Timeout | undefined;
+  let placeTimer: NodeJS.Timeout | undefined;
+  let cellWaiter: ((c: { widthPx: number; heightPx: number } | undefined) => void) | undefined;
+  /** The images this panel sent and has not deleted. */
+  const mine = new Set<number>();
 
-  const size = () => pictureSize(state.geometry, cell);
+  const size = () => pictureSize(state.geometry, state.cell);
   const wantKey = () =>
     JSON.stringify([
       state.view,
       [...state.hidden].sort(),
+      size(),
       state.geometry.imageColumns,
       state.geometry.imageRows,
     ]);
@@ -208,7 +233,6 @@ export function chipViewComponent(
     session.opened.layers
       .filter((l) => state.hidden.has(`${l.layer}/${l.datatype}`))
       .map((l) => l.index);
-
   const key = (box: ReturnType<typeof regionOf>, px: ReturnType<typeof size>): PictureKey => ({
     gds: session.gdsHash,
     lyp: session.lypHash,
@@ -218,8 +242,26 @@ export function chipViewComponent(
     hidden: [...state.hidden],
   });
 
+  const send = (file: string, columns: number, rows: number): number => {
+    const id = newImageId();
+    tui.terminal.write(transmitPng(readFileSync(file).toString("base64"), id, columns, rows));
+    transmitted.add(id);
+    mine.add(id);
+    return id;
+  };
+  const dropLater = (old: number | undefined) => {
+    if (old === undefined) return;
+    // Deleted once the new picture's text has been drawn over the old one's.
+    setTimeout(() => {
+      if (!closed && mine.delete(old)) {
+        transmitted.delete(old);
+        tui.terminal.write(deleteImage(old));
+      }
+    }, 250).unref?.();
+  };
+
   const pump = async () => {
-    if (busy || closed || tooSmall) return;
+    if (busy || closed || settling) return;
     const target = wantKey();
     if (target === shownKey) {
       state.rendering = false;
@@ -241,25 +283,16 @@ export function chipViewComponent(
         pruneCache(dir);
       }
       if (closed) return;
-      const id = newImageId();
-      tui.terminal.write(
-        transmitPng(readFileSync(out).toString("base64"), id, g.imageColumns, g.imageRows),
-      );
-      transmitted.add(id);
-      mine.add(id);
+      // A resize while it rendered: this picture is for the old area; render again once settled.
+      if (g !== state.geometry || settling) return;
+      const id = send(out, g.imageColumns, g.imageRows);
       const old = state.shown?.id;
       state.shown = { id, view, columns: g.imageColumns, rows: g.imageRows, size: px };
-      shownKey = JSON.stringify([view, [...state.hidden].sort(), g.imageColumns, g.imageRows]);
+      shownKey = target;
+      shownFile = out;
       if (state.note?.level === "error") delete state.note;
       tui.requestRender();
-      // The old picture is deleted once the new one's text has been drawn over it.
-      if (old !== undefined)
-        setTimeout(() => {
-          if (!closed && mine.delete(old)) {
-            transmitted.delete(old);
-            tui.terminal.write(deleteImage(old));
-          }
-        }, 250).unref?.();
+      dropLater(old);
     } catch (e) {
       if (closed) return;
       state.note = {
@@ -270,89 +303,167 @@ export function chipViewComponent(
     } finally {
       busy = false;
       if (!closed) {
-        state.rendering = wantKey() !== shownKey;
+        state.rendering = settling || wantKey() !== shownKey;
         tui.requestRender();
-        if (state.rendering) void pump();
+        if (!settling && wantKey() !== shownKey) void pump();
       }
     }
   };
 
+  /** The picture on screen, placed again for the drawing area as it is now (same pixels). */
+  const placeAgain = () => {
+    placeTimer = undefined;
+    const g = state.geometry;
+    if (closed || !state.shown || !shownFile || !existsSync(shownFile)) return;
+    if (state.shown.columns === g.imageColumns && state.shown.rows === g.imageRows) return;
+    const old = state.shown.id;
+    const id = send(shownFile, g.imageColumns, g.imageRows);
+    state.shown = { ...state.shown, id, columns: g.imageColumns, rows: g.imageRows };
+    tui.requestRender();
+    dropLater(old);
+  };
+
+  /** Asks the terminal's cell size again; resolves with it, or undefined when it does not answer. */
+  const askCell = () =>
+    new Promise<{ widthPx: number; heightPx: number } | undefined>((resolve) => {
+      const t = setTimeout(() => {
+        cellWaiter = undefined;
+        resolve(undefined);
+      }, CELL_WAIT_MS);
+      t.unref?.();
+      cellWaiter = (c) => {
+        clearTimeout(t);
+        cellWaiter = undefined;
+        resolve(c);
+      };
+      tui.terminal.write(CELL_QUERY);
+    });
+
+  const settle = async () => {
+    settleTimer = undefined;
+    if (closed) return;
+    const asked = await askCell();
+    if (closed || settleTimer) return;
+    if (asked) Object.assign(state.cell, asked, { source: "cell" as const });
+    // A new cell size can change the notes (the estimate's row) and so the area.
+    relayout(lastBox, false);
+    const px = size();
+    state.view = fitted ? fitView(die, px) : clampCentre(die, state.view);
+    settling = false;
+    state.rendering = wantKey() !== shownKey;
+    tui.requestRender();
+    void pump();
+  };
+
+  const settleSoon = () => {
+    settling = true;
+    state.rendering = true;
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => void settle(), SETTLE_MS);
+    settleTimer.unref?.();
+  };
+
+  let lastBox: Size = first;
+  /** A new box: the panel laid out again now; the picture placed again soon, rendered once settled. */
+  const relayout = (box: Size, fromResize = true) => {
+    lastBox = box;
+    const g = chipGeometry(box, noteCount(state));
+    if (!g) return;
+    const before = state.geometry;
+    const changed =
+      g.width !== before.width ||
+      g.height !== before.height ||
+      g.imageColumns !== before.imageColumns ||
+      g.imageRows !== before.imageRows;
+    state.geometry = g;
+    if (!changed) return;
+    if (!placeTimer) {
+      placeTimer = setTimeout(placeAgain, 60);
+      placeTimer.unref?.();
+    }
+    if (fromResize) settleSoon();
+  };
+
+  // The terminal's in-band resize reports, and its answers about the cell size.
+  tui.terminal.write(IN_BAND_RESIZE_ON);
+  reportsOn++;
+  const offInput = tui.addInputListener((data) => {
+    const found = parseReplies(data);
+    if (found.length === 0) return undefined;
+    let ours = true;
+    for (const r of found) {
+      if (r.kind === "resize") {
+        const c = cellFromResize(r);
+        if (c) Object.assign(state.cell, c, { source: "cell" as const });
+        settleSoon();
+        tui.requestRender();
+      } else if (r.kind === "cell") {
+        cellWaiter?.({ widthPx: r.widthPx, heightPx: r.heightPx });
+        ours = false; // pi-tui keeps its own copy too
+      } else if (r.kind === "textArea") {
+        const t = tui.terminal;
+        if (cellWaiter && t.columns > 0 && t.rows > 0)
+          cellWaiter({ widthPx: r.widthPx / t.columns, heightPx: r.heightPx / t.rows });
+      } else ours = false;
+    }
+    return ours ? { consume: true } : undefined;
+  });
+
   const close = () => {
     if (closed) return;
     closed = true;
+    if (settleTimer) clearTimeout(settleTimer);
+    if (placeTimer) clearTimeout(placeTimer);
+    offInput();
     const ids = [...mine];
     mine.clear();
     for (const id of ids) transmitted.delete(id);
-    if (ids.length > 0) tui.terminal.write(ids.map(deleteImage).join(""));
+    reportsOn = Math.max(0, reportsOn - 1);
+    tui.terminal.write(`${ids.map(deleteImage).join("")}${IN_BAND_RESIZE_OFF}`);
   };
 
-  const go = (next: View) => {
+  const go = (next: View, keepFit = false) => {
     if (sameView(next, state.view)) return;
     state.view = next;
+    fitted = keepFit;
     if (state.note?.level === "error") delete state.note;
     void pump();
     tui.requestRender();
   };
 
-  /** A new terminal size: a new panel, the same centre, the nearest scale. */
-  const resize = (columns: number, rows: number) => {
-    const g = chipGeometry(columns, rows, noteRows(cell));
-    if (!g) {
-      tooSmall = { columns, rows };
-      return;
-    }
-    tooSmall = undefined;
-    const before = state.geometry;
-    if (g.width === before.width && g.height === before.height) {
-      state.geometry = g;
-      return;
-    }
-    const oldSize = pictureSize(before, cell);
-    const c = centre(die, oldSize, state.view);
-    const scale = scaleAt(die, oldSize, state.view.level);
-    state.geometry = g;
-    const newSize = size();
-    const fit0 = scaleAt(die, newSize, 0);
-    const level = Math.round(2 * Math.log2(fit0 / scale));
-    const s1 = scaleAt(die, newSize, level);
-    state.view = panPixels(
-      die,
-      newSize,
-      { level, cx: 0, cy: 0 },
-      (c.x - die.left) / s1,
-      (c.y - die.bottom) / s1,
-    );
-    void pump();
-  };
-
   const save = () => {
-    if (!state.shown) return;
-    const box = regionOf(die, state.shown.size, state.shown.view);
-    const from = picturePath(dir, key(box, state.shown.size));
-    if (!existsSync(from)) return;
+    if (!state.shown || !shownFile || !existsSync(shownFile)) return;
     const savedDir = join(ensureIgnoredDir(session.root, "views"), "saved");
     mkdirSync(savedDir, { recursive: true });
     const p = (n: number) => String(n).padStart(2, "0");
     const d = new Date();
     const name = `${session.opened.top}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
-    copyFileSync(from, join(savedDir, name));
+    copyFileSync(shownFile, join(savedDir, name));
     state.note = {
       text: `Saved ${relative(session.root, join(savedDir, name))} (${state.shown.size.width}×${state.shown.size.height} px)`,
       level: "info",
     };
+    relayout(lastBox, false);
   };
 
-  void pump();
+  let started = false;
 
   return {
     state,
-    render(_width: number): string[] {
-      const t = tui.terminal;
-      if (t.columns !== terminalSize.columns || t.rows !== terminalSize.rows) {
-        terminalSize = { columns: t.columns, rows: t.rows };
-        resize(t.columns, t.rows);
+    get fitted() {
+      return fitted;
+    },
+    get settling() {
+      return settling;
+    },
+    render(box: Size): string[] {
+      if (box.width !== lastBox.width || box.height !== lastBox.height || !started)
+        relayout(box, started);
+      if (!started) {
+        started = true;
+        state.view = fitView(die, size());
+        void pump();
       }
-      if (tooSmall) return tooSmallPanel(t.columns, t.rows, ink());
       return chipPanel(state, ink());
     },
     handleInput(data: string): void {
@@ -407,10 +518,13 @@ export function chipViewComponent(
         close1();
         return;
       }
-      delete state.note;
+      if (state.note) {
+        delete state.note;
+        relayout(lastBox, false);
+      }
       if (data === "+" || data === "=") go(zoom(die, px, state.view, 1));
       else if (data === "-" || data === "_") go(zoom(die, px, state.view, -1));
-      else if (data === "f" || data === "0") go(fitView(die, px));
+      else if (data === "f" || data === "0") go(fitView(die, px), true);
       else if (matchesKey(data, "left")) go(panPixels(die, px, state.view, -step.x, 0));
       else if (matchesKey(data, "right")) go(panPixels(die, px, state.view, step.x, 0));
       else if (matchesKey(data, "up")) go(panPixels(die, px, state.view, 0, step.y));
@@ -423,13 +537,13 @@ export function chipViewComponent(
       tui.requestRender();
     },
     handleMouse(e: TuiMouseEvent) {
-      if (state.mode !== "picture" || tooSmall) return undefined;
+      if (state.mode !== "picture") return undefined;
       const g = state.geometry;
       const px = size();
       const at = areaCell(g, e.x, e.y);
       if (e.type === "wheel" && at) {
         const steps = (e.wheelDelta ?? 0) < 0 ? 1 : -1;
-        go(zoom(die, px, state.view, steps, cellPixel(at, g, cell)));
+        go(zoom(die, px, state.view, steps, cellPixel(at, g, state.cell)));
         return { handled: true };
       }
       if (e.type === "press" && e.button === "left" && at) {
@@ -441,7 +555,7 @@ export function chipViewComponent(
         const dy = e.y - drag.y;
         if (dx !== 0 || dy !== 0) {
           drag = { x: e.x, y: e.y };
-          go(panPixels(die, px, state.view, -dx * cell.widthPx, dy * cell.heightPx));
+          go(panPixels(die, px, state.view, -dx * state.cell.widthPx, dy * state.cell.heightPx));
         }
         return { handled: true };
       }

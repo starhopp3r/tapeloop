@@ -69,17 +69,32 @@ export function probeSequence(queryId: number, featureId: number): string {
   );
 }
 
+/**
+ * In-band resize reports (mode 2048): while it is on, the terminal sends
+ * `CSI 48 ; rows ; columns ; height px ; width px t` at once and on every resize, a font size change
+ * included, so the cell size is known without asking. Ghostty implements it
+ * (src/terminal/size_report.zig at 19da8d4c); a terminal that does not ignores the mode.
+ */
+export const IN_BAND_RESIZE_ON = "\x1b[?2048h";
+export const IN_BAND_RESIZE_OFF = "\x1b[?2048l";
+
+/** Asks the cell size and the text area size again (after a resize). */
+export const CELL_QUERY = "\x1b[16t\x1b[14t";
+
 /** One reply the probe can receive. */
 export type ProbeReply =
   | { kind: "graphics"; id: number; keys: Record<string, string>; message: string }
   | { kind: "cell"; widthPx: number; heightPx: number }
   | { kind: "textArea"; widthPx: number; heightPx: number }
+  | { kind: "resize"; rows: number; columns: number; heightPx: number; widthPx: number }
   | { kind: "attributes" };
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: terminal replies start with ESC.
 const GRAPHICS_REPLY = /\x1b_G([^;\x1b]*);([^\x1b]*)\x1b\\/g;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: terminal replies start with ESC.
 const SIZE_REPLY = /\x1b\[([46]);(\d+);(\d+)t/g;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: terminal replies start with ESC.
+const RESIZE_REPORT = /\x1b\[48;(\d+);(\d+);(\d+);(\d+)t/g;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: terminal replies start with ESC.
 const ATTRIBUTES_REPLY = /\x1b\[\?[\d;]*c/g;
 
@@ -104,6 +119,16 @@ export function parseReplies(data: string): ProbeReply[] {
         at: m.index,
         reply: { kind: m[1] === "6" ? "cell" : "textArea", widthPx, heightPx },
       });
+  }
+  for (const m of data.matchAll(RESIZE_REPORT)) {
+    const [rows, columns, heightPx, widthPx] = [m[1], m[2], m[3], m[4]].map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (rows > 0 && columns > 0)
+      found.push({ at: m.index, reply: { kind: "resize", rows, columns, heightPx, widthPx } });
   }
   for (const m of data.matchAll(ATTRIBUTES_REPLY))
     found.push({ at: m.index, reply: { kind: "attributes" } });
@@ -157,6 +182,17 @@ export function supportFrom(
     };
   }
   return out;
+}
+
+/** A cell's size from an in-band resize report, or undefined when it has no pixel size. */
+export function cellFromResize(r: {
+  rows: number;
+  columns: number;
+  heightPx: number;
+  widthPx: number;
+}): { widthPx: number; heightPx: number } | undefined {
+  if (!(r.widthPx > 0 && r.heightPx > 0 && r.columns > 0 && r.rows > 0)) return undefined;
+  return { widthPx: r.widthPx / r.columns, heightPx: r.heightPx / r.rows };
 }
 
 /** Whether the picture can be shown: the query answered OK and placeholders are not refused. */

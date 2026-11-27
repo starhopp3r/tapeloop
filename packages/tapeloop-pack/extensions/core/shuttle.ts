@@ -25,9 +25,10 @@ import {
 import { Type } from "typebox";
 import { detectCaps } from "../ui/caps.ts";
 import { selectDialog } from "../ui/dialogs.ts";
-import { live } from "../ui/exit.ts";
 import { ink } from "../ui/ink.ts";
+import { openPanel } from "../ui/panel-host.ts";
 import {
+  SHUTTLE_SIZING,
   type ShuttlePanelInput,
   shuttlePanel,
   shuttlePanelInput,
@@ -193,25 +194,28 @@ async function panelChoice(
   input: ShuttlePanelInput,
 ): Promise<{ shuttle: string; tile: TileHold } | undefined> {
   const caps = detectCaps();
-  return ctx.ui.custom<{ shuttle: string; tile: TileHold } | undefined>(
+  return openPanel<{ shuttle: string; tile: TileHold } | undefined>(
+    ctx,
+    "shuttle",
+    SHUTTLE_SIZING,
     (tui, theme, _keys, done) => {
       const state = startState(input);
-      const height = () => {
-        const rows = tui.terminal.rows ?? 30;
-        return Math.max(12, Math.min(rows - 4, Math.floor(rows * 0.9)));
-      };
-      return live({
-        render: (width: number) => shuttlePanel(input, state, width, height(), ink(theme, caps)),
+      // The height the panel was last drawn at, for scrolling by a page.
+      let height = 20;
+      return {
+        render(box) {
+          height = box.height;
+          return shuttlePanel(input, state, box.width, box.height, ink(theme, caps));
+        },
         handleInput(data: string): void {
-          const action = shuttlePanelInput(input, state, data, height());
+          const action = shuttlePanelInput(input, state, data, height);
           if (action.kind === "close") done(undefined);
           else if (action.kind === "save") done(action.choice);
           else tui.requestRender();
         },
-        invalidate() {},
-      });
+      };
     },
-    { overlay: true, overlayOptions: { anchor: "center", width: "80%", maxHeight: "90%" } },
+    { caps },
   );
 }
 

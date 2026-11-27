@@ -32,7 +32,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === sky, 100 columns, its view
 |                                                                                                    |
@@ -104,7 +104,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === sky, 60 columns, its view
 |                                                            |
@@ -176,7 +176,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === ihp, 100 columns, its view
 |                                                                                                    |
@@ -248,7 +248,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === ihp, 60 columns, its view
 |                                                            |
@@ -320,7 +320,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === gf, 100 columns, its view
 |                                                                                                    |
@@ -392,7 +392,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === gf, 60 columns, its view
 |                                                            |
@@ -464,7 +464,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === sky-analog, 100 columns, its view
 |                                                                                                    |
@@ -536,7 +536,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === sky-analog, 60 columns, its view
 |                                                            |

@@ -32,7 +32,12 @@ describe("the chips page", () => {
   it("reads open, future and past runs", () => {
     const runs = parseChipsPage(CHIPS_HTML);
     expect(runs.get("ttsky26d")).toEqual({ state: "open", closes: "2026-11-30" });
-    expect(runs.get("ttgf26d")).toEqual({ state: "open", closes: "2026-12-07", reserved: true });
+    // A mark without a footnote is kept as a mark; only a note that says so makes a run reserved.
+    expect(runs.get("ttgf26d")).toEqual({
+      state: "open",
+      closes: "2026-12-07",
+      notes: [{ mark: "†", text: "" }],
+    });
     expect(runs.get("ttihp27a")).toEqual({ state: "future", deadline: "March 2027" });
     expect(runs.get("ttihp26b")).toEqual({ state: "closed", closes: "2026-09-21" });
     expect(shuttleStatusFrom(CHIPS_HTML, "ttxx99z", "2026-11-25")).toEqual({

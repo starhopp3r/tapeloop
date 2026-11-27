@@ -8,7 +8,13 @@
  * dates, counts, commit hashes, versions) and throws a SourceError when they do not fit, so no
  * free text from a source is ever shown or given to the model.
  */
-import { parseChipsPage, type ShuttleStatus } from "../shuttle.js";
+import {
+  NAME_MAX,
+  NOTE_MAX,
+  parseChipsPage,
+  type ShuttleNote,
+  type ShuttleStatus,
+} from "../shuttle.js";
 
 /** Tiny Tapeout's shuttle API, linked from https://tinytapeout.com/chips/ ("data from the API"). */
 export const SHUTTLE_API_URL = "https://app.tinytapeout.com/api/shuttles/submission-stats";
@@ -76,8 +82,59 @@ export interface ApiShuttle {
   id: string;
   /** The submission deadline, an ISO instant ("2026-11-30T20:00:00.000Z"). */
   closesAt: string;
-  /** Tiles not used and not reserved; undefined when the API's counts do not add up. */
+  /**
+   * Tiles a member of the public can still get: total, less taken, less held. Undefined when the
+   * API's counts do not add up.
+   */
   tilesLeft?: number;
+  /** The shuttle's capacity (`tiles_total`). */
+  tilesTotal?: number;
+  /**
+   * Tiles taken (`tiles_used`): in submitted designs or already paid for. On 2026-11-27 ttgf26c had
+   * 160 taken while its submissions held 92 tiles; the rest were prepurchased.
+   */
+  tilesTaken?: number;
+  /** Tiles held for reservations, such as a workshop's, not yet used or released (`tiles_reserved`). */
+  tilesHeld?: number;
+}
+
+/**
+ * The fields each shuttle in the API's answer had when TapeLoop was written (2026-11-27). The
+ * weekly report says when the answer's fields differ; TapeLoop reads only slug, deadline and the
+ * three tile counts.
+ */
+export const SHUTTLE_API_FIELDS = [
+  "id",
+  "slug",
+  "name",
+  "deadline",
+  "tiles_total",
+  "tiles_used",
+  "tiles_reserved",
+] as const;
+
+/** The fields the API's shuttles have now, against SHUTTLE_API_FIELDS: added and missing. */
+export function shuttleApiShape(text: string): { added: string[]; missing: string[] } {
+  let list: unknown;
+  try {
+    list = (JSON.parse(text) as { shuttles?: unknown })?.shuttles;
+  } catch {
+    return { added: [], missing: [...SHUTTLE_API_FIELDS] };
+  }
+  if (!Array.isArray(list)) return { added: [], missing: [...SHUTTLE_API_FIELDS] };
+  const seen = new Set<string>();
+  const everywhere = new Set<string>(SHUTTLE_API_FIELDS);
+  for (const raw of list) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const keys = Object.keys(raw).filter((k) => /^[A-Za-z0-9_]{1,40}$/.test(k));
+    for (const k of keys) seen.add(k);
+    for (const k of [...everywhere]) if (!keys.includes(k)) everywhere.delete(k);
+  }
+  const expected = new Set<string>(SHUTTLE_API_FIELDS);
+  return {
+    added: [...seen].filter((k) => !expected.has(k)).sort(),
+    missing: SHUTTLE_API_FIELDS.filter((k) => !everywhere.has(k)),
+  };
 }
 
 const count = (v: unknown) =>
@@ -104,14 +161,13 @@ export function parseShuttleApi(text: string): Map<string, ApiShuttle> {
     const total = count(r.tiles_total);
     const used = count(r.tiles_used);
     const reserved = count(r.tiles_reserved) ?? 0;
-    const left =
-      total !== undefined && used !== undefined && used <= total
-        ? Math.max(0, total - used - reserved)
-        : undefined;
+    const sane = total !== undefined && used !== undefined;
+    const left = sane ? Math.max(0, total - used - reserved) : undefined;
     out.set(id, {
       id,
       closesAt: new Date(ms).toISOString(),
       ...(left === undefined ? {} : { tilesLeft: left }),
+      ...(sane ? { tilesTotal: total, tilesTaken: used, tilesHeld: reserved } : {}),
     });
   }
   if (out.size === 0) throw new SourceError("the shuttle API listed no shuttle TapeLoop can read");
@@ -133,10 +189,43 @@ export function parseChipsSource(html: string): Map<string, ChipsShuttle> {
     if (s.closes !== undefined && !DAY.test(s.closes)) continue;
     if (s.deadline !== undefined && !ESTIMATE.test(s.deadline)) continue;
     if (s.state === "open" && !s.closes) continue;
+    if (s.notes && !s.notes.every(isNote)) {
+      const { notes: _, reserved: __, ...rest } = s;
+      out.set(id, { id, ...rest });
+      continue;
+    }
     out.set(id, { id, ...s });
   }
   if (out.size === 0) throw new SourceError("the chips page has none of the tables TapeLoop reads");
   return out;
+}
+
+/**
+ * A note as TapeLoop keeps it: a mark, plain text within NOTE_MAX (no control or format
+ * characters, no angle brackets), a name within NAME_MAX, a release of whole days or hours.
+ */
+export function isNote(n: unknown): n is ShuttleNote {
+  if (typeof n !== "object" || n === null) return false;
+  const x = n as Record<string, unknown>;
+  const plain = (v: unknown, max: number) =>
+    typeof v === "string" && v.length <= max && !/[\p{Cc}\p{Cf}\p{Co}\p{Cn}<>]/u.test(v);
+  if (!plain(x.mark, 3) || (x.mark as string).length === 0) return false;
+  if (!plain(x.text, NOTE_MAX)) return false;
+  if (x.reservedFor !== undefined && (!plain(x.reservedFor, NAME_MAX) || x.reservedFor === ""))
+    return false;
+  if (x.releaseBefore !== undefined) {
+    const r = x.releaseBefore as { amount?: unknown; unit?: unknown };
+    if (
+      typeof r !== "object" ||
+      r === null ||
+      !Number.isInteger(r.amount) ||
+      (r.amount as number) < 1 ||
+      (r.amount as number) > 1440 ||
+      (r.unit !== "day" && r.unit !== "hour")
+    )
+      return false;
+  }
+  return true;
 }
 
 // ---------------------------------------------------------------------------------------------

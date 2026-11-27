@@ -1,0 +1,10 @@
+{
+ "$comment": "Made up for the tests in the shape of https://app.tinytapeout.com/api/shuttles/submission-stats: ttgf26c with no tiles for the public and 30 held (no chips page note), ttsky26d with every tile taken, ttsky26e with public tiles, and ttgf26e, which the chips page does not list.",
+ "shuttles": [
+  { "slug": "ttgf26c", "deadline": "2026-12-07T20:00:00.000Z", "tiles_total": 160, "tiles_used": 130, "tiles_reserved": 30 },
+  { "slug": "ttgf26d", "deadline": "2026-12-07T20:00:00.000Z", "tiles_total": 160, "tiles_used": 115, "tiles_reserved": 45 },
+  { "slug": "ttgf26e", "deadline": "2026-12-07T20:00:00.000Z", "tiles_total": 160, "tiles_used": 8, "tiles_reserved": 140 },
+  { "slug": "ttsky26d", "deadline": "2026-11-30T20:00:00.000Z", "tiles_total": 512, "tiles_used": 512, "tiles_reserved": 0 },
+  { "slug": "ttsky26e", "deadline": "2026-11-30T20:00:00.000Z", "tiles_total": 512, "tiles_used": 358, "tiles_reserved": 65 }
+ ]
+}

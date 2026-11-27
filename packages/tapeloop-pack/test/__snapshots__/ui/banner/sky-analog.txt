@@ -136,6 +136,92 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
+=== pins-later · 50 columns · dark/truecolor=01fcdbca96b1 dark/256=c0c103e41ef3 light/truecolor=dde9031803bb light/256=d34fb5aaa90d
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Bandgap reference ─── sky130A analog · 1x2 ─╮
+| │ tt_um_octocat_bandgap                        │
+| │ 0 of 12 stages passed · next: plan the pins: │
+| │ ask TapeLoop, or name them in /pins          │
+| │ Shuttle ttsky26d closes in 3 days, 30        │
+| │ November · as of 27 November                 │
+| ╰──────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== pins-later · 60 columns · dark/truecolor=4b9be0066411 dark/256=7b595b780c32 light/truecolor=7051ddb6707a light/256=cddf48be2e61
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Bandgap reference ───────────── sky130A analog · 1x2 ─╮
+| │ tt_um_octocat_bandgap                                  │
+| │ 0 of 12 stages passed · next: plan the pins: ask       │
+| │ TapeLoop, or name them in /pins                        │
+| │ Shuttle ttsky26d closes in 3 days, 30 November · as of │
+| │ 27 November                                            │
+| ╰────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== pins-later · 80 columns · dark/truecolor=94fbf450369f dark/256=b0ea14412b90 light/truecolor=cc4347501b8f light/256=e6acb07d8258
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
+| │ tt_um_octocat_bandgap                                        │
+| │ 0 of 12 stages passed · next: plan the pins: ask TapeLoop,   │
+| │ or name them in /pins                                        │
+| │ Shuttle ttsky26d closes in 3 days, 30 November · as of 27    │
+| │ November                                                     │
+| ╰──────────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== pins-later · 100 columns · dark/truecolor=94fbf450369f dark/256=b0ea14412b90 light/truecolor=cc4347501b8f light/256=e6acb07d8258
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Bandgap reference ─────────────────── sky130A analog · 1x2 ─╮
+| │ tt_um_octocat_bandgap                                        │
+| │ 0 of 12 stages passed · next: plan the pins: ask TapeLoop,   │
+| │ or name them in /pins                                        │
+| │ Shuttle ttsky26d closes in 3 days, 30 November · as of 27    │
+| │ November                                                     │
+| ╰──────────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
 === progress · 50 columns · dark/truecolor=26c429d56227 dark/256=c692f22d78e5 light/truecolor=de5be7a92fd2 light/256=f6c94f602908
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀

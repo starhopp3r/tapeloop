@@ -32,7 +32,15 @@ Then find each required section the conversation did not settle (a run clock nob
 - **The test DUT is not a question for a simple digital design.** The tests drive the top module's pins through the template's cocotb testbench; write that in the Verification plan and say so in your report. Propose a submodule as a second DUT only when a behaviour cannot be reached from the pins in a reasonable number of cycles (a one-second tick at the run clock), and then ask. On analog projects the DUT is the schematic in an ngspice testbench, and later the extracted layout.
 - Ask the real trade-offs, if any, with the `question` tool in one call, recommended answer first.
 
-If more than two required sections are unsettled, stop and suggest `/grill-with-docs` instead of guessing.
+If more than two required sections are unsettled, stop and suggest `/grill-with-docs` instead of guessing. Unnamed pins (below) do not count towards the two.
+
+### When no pin is named yet
+
+The user may have chosen to plan the pins later when the project was created: `tt_status`'s info stage then says "Pins not named yet". The Pinout is then part of this run, without being asked for and without a question of its own:
+
+- Take the pins the conversation agreed. Where it left them open, choose them as the pin-planning skill (`skill:pin-planning`) says, the recommended pinouts first, and record them under "Decisions and assumptions" as assumed, with the reason. Pin names do not change the chip, and the user can change them in `/pins` at any time.
+- In light process this adds no question. A pin choice the user would notice on the board joins the one `question` call above, never a call of its own.
+- Write the labels in section 5.
 
 ## 3. The clock: run clock and timing target
 
@@ -53,14 +61,14 @@ Keep only the timing section that fits the project's kind, and drop the "(digita
 
 The spec, `info.yaml` and the datasheet must say the same thing.
 
-- **info.yaml**: each pinout label matches the Pinout table's label (labels stay short; leave unused pins blank); `description` is the spec's one-line summary; `clock_hz` is the run clock (section 3); `tiles` is the size the spec chose, from the template's valid list. On analog projects, `analog_pins` is the number of `ua` pins used and `uses_vapwr` is true only when the 3.3 V supply is used. Do not change `top_module` or `source_files` here.
+- **info.yaml**: each pinout label matches the Pinout table's label (labels stay short; leave unused pins blank), written with `tt_pins`, which writes them through TapeLoop's project model and says where the info stage stands; `description` is the spec's one-line summary; `clock_hz` is the run clock (section 3); `tiles` is the size the spec chose, from the template's valid list. On analog projects, `analog_pins` is the number of `ua` pins used and `uses_vapwr` is true only when the 3.3 V supply is used. Do not change `top_module` or `source_files` here.
 - **docs/info.md**: write it as the project-docs skill (`skill:project-docs`) says, from the Interface and Verification sections: it becomes the shuttle datasheet, and Tiny Tapeout's docs check rejects the template's placeholder text.
 
 Then read the three files back and check each agreed value against the list from step 2. Fix any that differs.
 
 ## 6. Check the evidence
 
-Call `tt_status` again. Done when the **spec** stage is passed and **info** is still passed. If spec is in progress, its reasons name the missing or empty section: fix it and check again. If info has problems, fix `info.yaml`.
+Call `tt_status` again. Done when the **spec** stage is passed and **info** is passed (a project whose pins were planned later passes info once a pin is named). If spec is in progress, its reasons name the missing or empty section: fix it and check again. If info has problems, fix `info.yaml`.
 
 Run `tt_docs_check`, Tiny Tapeout's own docs check and the evidence for the docs stage, when this run changed `info.yaml` or `docs/info.md`, or `tt_status` shows the docs stage stale or not run; otherwise say it is current ([SETTINGS.md](../setup-tapeloop/SETTINGS.md), "Re-running checks"). No question is needed: the tool asks before any download it needs.
 

@@ -14,6 +14,22 @@
 === fresh · 100 columns · dark/truecolor=a47865871b79 dark/256=3b51b4167b5e light/truecolor=bf2b1d984c59 light/256=aa361c6d3f9d
 | ●┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
 | info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== pins-later · 50 columns · dark/truecolor=d7b5d14fd4e4 dark/256=66127f8f955d light/truecolor=e4dda3749ce7 light/256=0f9f0b3f29e4
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== pins-later · 60 columns · dark/truecolor=d7b5d14fd4e4 dark/256=66127f8f955d light/truecolor=e4dda3749ce7 light/256=0f9f0b3f29e4
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○
+| info   spec   rtl    test   harden
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| gl     docs   check  viewer submit
+=== pins-later · 80 columns · dark/truecolor=b5ddf553db0f dark/256=46387c98e225 light/truecolor=b7dfbe49f3ec light/256=b3c094040945
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
+=== pins-later · 100 columns · dark/truecolor=b5ddf553db0f dark/256=46387c98e225 light/truecolor=b7dfbe49f3ec light/256=b3c094040945
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   rtl    test   harden gl     docs   check  viewer submit
 === progress · 50 columns · dark/truecolor=2ffdfaa72965 dark/256=55744c05982a light/truecolor=bd47582e9551 light/256=7102ea5999d2
 | ●━━━━━━◇━━━━━━●━━━━━━●━━━━━━◉
 | info   spec   rtl    test   harden

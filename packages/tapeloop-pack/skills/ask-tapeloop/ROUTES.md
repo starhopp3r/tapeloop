@@ -8,7 +8,7 @@ The tables ask-tapeloop routes from. Read the one that fits: the current stage (
 
 | Current stage or state | Next step |
 |---|---|
-| info | Fix the problems `tt_status` lists in `info.yaml`. |
+| info | "Pins not named yet" (planned later at creation): `/to-spec` names them with the spec, or `/skill:pin-planning` now; by hand, `/pins`. Otherwise fix the problems `tt_status` lists in `info.yaml`. |
 | spec (advisory) not started or in progress | `/grill-with-docs`, then `/to-spec`. A spec is advisory, but every later skill reads it. |
 | rtl, rtl-test | `/implement` (or `/to-tickets` first for a large design). A failed rtl-test: `/skill:diagnosing-bugs`. |
 | harden | `/implement` hardens once the tests pass; `/harden` hardens the design as it is now (again after a change). Too big for the tile: area-fit. Negative slack: timing-closure. Both lay out the options and ask. |
@@ -44,6 +44,7 @@ User commands, by situation:
 | Ending a session with work still open | `/handoff`, then `tapeloop @<file>` next time. |
 | Wanting to learn chip design from this project | `/teach` |
 | Moving a digital design to another PDK (SkyWater, IHP, GlobalFoundries) | `/pdk-port` |
+| "Help me with pins": which pin carries what, or the pins not named yet | `/skill:pin-planning`; by hand, `/pins` |
 | The last message did not make sense | `/wait-what` |
 
 Model skills the agent loads when a task fits; the user can run any of them with `/skill:<name>`:

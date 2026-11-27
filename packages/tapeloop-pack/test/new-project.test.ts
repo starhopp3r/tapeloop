@@ -3,8 +3,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import type { Template } from "@tapeloop/shared";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { PINS_LATER_NOTE, PINS_PUSH_WARNING, type Template } from "@tapeloop/shared";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fakeGh,
   git,
@@ -113,6 +113,32 @@ describe("/new-project push confirmation", { timeout: 30_000 }, () => {
     expect(gh.calls.find((c) => c[1] === "create")).not.toContain("--template");
   });
 
+  it("with the pins planned later, the RPC wizard asks, the summary and the push say so (ADR 0002, Amendments, 2026-11-27)", async () => {
+    const gh = fakeGh(remote, upstream.dir);
+    const r = fakeCtx(work, [true, false]);
+    const asked: string[][] = [];
+    (r.ctx.ui as unknown as { select: unknown }).select = async (t: string, o: string[]) => {
+      asked.push([t, ...o]);
+      return o[0];
+    };
+    await handleNewProject(
+      FLAGS.replace(' --pins "ui[0]=a, uo[0]=sum"', "").replace(" --github-template", ""),
+      r.ctx,
+      { templates: [template], run: gh.run },
+    );
+    expect(asked).toEqual([
+      [
+        "Pins: plan them later, or name them now?",
+        "Plan pins later. TapeLoop helps work them out when the spec is written, or set them in /pins at any time.",
+        "Name pins now",
+      ],
+    ]);
+    expect(r.confirms[0]?.message).toContain("\nPins: plan later\n");
+    expect(r.confirms[1]?.message).toContain(PINS_PUSH_WARNING);
+    expect(r.notes.map((x) => x.message)).toContain(PINS_LATER_NOTE);
+    expect(git(gh.bare, "for-each-ref")).toBe("");
+  });
+
   it("warns before creating in template mode", async () => {
     const gh = fakeGh(remote, upstream.dir);
     const r = fakeCtx(work, [false]);
@@ -171,4 +197,33 @@ describe("/new-project push confirmation", { timeout: 30_000 }, () => {
     expect(git(gh.bare, "ls-tree", "--name-only", "main")).not.toMatch(/NEWS/);
     expect(r.notes.find((x) => x.level === "warning")?.message).toMatch(/created empty/);
   });
+});
+
+describe("/new-project in print and JSON modes without --pins", { timeout: 30_000 }, () => {
+  it.each(["print", "json"] as const)(
+    "creates the project with its pins planned later (%s; ADR 0002, Amendments, 2026-11-27)",
+    async (mode) => {
+      const lines: string[] = [];
+      const spy = vi.spyOn(process.stderr, "write").mockImplementation(((
+        chunk: string,
+        cb?: () => void,
+      ) => {
+        lines.push(String(chunk));
+        cb?.();
+        return true;
+      }) as typeof process.stderr.write);
+      try {
+        const ctx = { mode, hasUI: false, cwd: work, shutdown: () => {} };
+        await handleNewProject(
+          'adder --template sky --title Adder --author "Octo Cat" --description "Adds" --top-module tt_um_octo_adder',
+          ctx as unknown as ExtensionCommandContext,
+          { templates: [template] },
+        );
+      } finally {
+        spy.mockRestore();
+      }
+      expect(lines.join("")).toContain(PINS_LATER_NOTE);
+      expect(git(join(work, "adder"), "rev-list", "--count", "HEAD")).toBe("1");
+    },
+  );
 });

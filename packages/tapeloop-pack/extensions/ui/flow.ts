@@ -94,6 +94,11 @@ export interface FlowView {
   total: number;
   /** The first blocking stage that has not passed; undefined when ready. */
   next?: FlowStage;
+  /**
+   * No pin is named in info.yaml yet (planned later; ADR 0003, Amendments, 2026-11-27); `only` when
+   * that is all the info stage is missing.
+   */
+  pinsUnnamed?: { only: boolean };
   harden?: HardenSummary & { failedRun?: boolean };
   drc?: DrcSummary;
   lvs?: LvsSummary;
@@ -227,6 +232,7 @@ export function flowView(status: ProjectStatus, running?: RunningTool): FlowView
   const byId = (id: string) => views.find((v) => v.id === id);
   const readiness = status.readiness;
   const next = stages.find((s) => !s.advisory && s.status !== "passed");
+  const pinsUnnamed = views.find((v) => v.pinsUnnamed)?.pinsUnnamed;
   const harden = summaryOf<HardenSummary>(root, byId("harden"));
   const viewer = byId("viewer");
   const jobId = viewer?.sources.ci?.record.evidence.jobId;
@@ -253,6 +259,7 @@ export function flowView(status: ProjectStatus, running?: RunningTool): FlowView
     passed: stages.filter((s) => s.status === "passed").length,
     total: stages.length,
     ...(next ? { next } : {}),
+    ...(pinsUnnamed ? { pinsUnnamed } : {}),
     ...(harden ? { harden } : {}),
     ...(drc ? { drc } : {}),
     ...(lvs ? { lvs } : {}),

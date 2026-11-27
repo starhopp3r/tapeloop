@@ -105,13 +105,14 @@ const COMPONENTS: Record<string, Render> = {
   dashboard: (v, w, k, _t, s) =>
     renderDashboard(v, w, 40, { ...focusStage(v, s), scroll: 0 }, k).lines,
   pins: (_v, w, k, t, s) => {
-    if (s !== "fresh") return [];
+    if (s !== "fresh" && s !== "pins-later") return [];
     const dir = dirs.get(key(t, s)) as string;
     const template = loadTemplates().find((x) => x.id === t);
     if (!template) return [];
     return renderPins(
       readPinPlan(dir, template),
-      { group: 0, index: 1, editing: "load" },
+      // Planned later: opened with no name, it says so in one line.
+      s === "pins-later" ? { group: 0, index: 0 } : { group: 0, index: 1, editing: "load" },
       w,
       30,
       k,

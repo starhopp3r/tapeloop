@@ -239,7 +239,7 @@ describe("/new-project in the TUI, as first typed: ~/Desktop/test", { timeout: 6
     const r = tuiForm(["\r"]);
     await handleNewProject(`~ ${FLAG_TEXT}`, r.ctx, { templates: [template] });
     expect(r.screens[1]).toMatch(/is your home directory/);
-    expect(r.screens[1]).toContain("New project · step 10 of 12");
+    expect(r.screens[1]).toContain("New project · step 11 of 13");
   });
 });
 

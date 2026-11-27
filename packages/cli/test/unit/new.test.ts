@@ -1,8 +1,14 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadTemplates } from "@tapeloop/shared";
+import { loadTemplates, PINS_LATER_NOTE, parseInfoYaml } from "@tapeloop/shared";
 import { describe, expect, it, vi } from "vitest";
+import {
+  isolateGit,
+  localTemplate,
+  makeTemplateRepo,
+  tempDir,
+} from "../../../shared/test/helpers.ts";
 import { type NewEnv, runNew, USER_WAIT_MS } from "../../src/commands/new.ts";
 
 function env(over: Partial<NewEnv> = {}) {
@@ -42,7 +48,7 @@ describe("runNew", () => {
     const s = env();
     expect(await runNew(["--template", "sky"], s.e)).toBe(2);
     expect(s.err[0]).toBe(
-      "tapeloop new: missing --title, --author, --description, --top-module, --pins. Run it in a terminal to be asked, or pass them as flags.",
+      "tapeloop new: missing --title, --author, --description, --top-module. Run it in a terminal to be asked, or pass them as flags.",
     );
     expect(s.launched).toEqual([]);
   });
@@ -57,7 +63,7 @@ describe("runNew", () => {
     });
     expect(await runNew(["--template", "sky", "--title", "Smol GPU"], s.e)).toBe(2);
     expect(s.err[0]).toBe(
-      "tapeloop new: missing --author, --description, --top-module, --pins. Run it in a terminal to be asked, or pass them as flags. Suggested: --top-module tt_um_star_hopp3r_smol_gpu",
+      "tapeloop new: missing --author, --description, --top-module. Run it in a terminal to be asked, or pass them as flags. Suggested: --top-module tt_um_star_hopp3r_smol_gpu",
     );
     expect(looked).toEqual(["/work"]);
     // No username: the title alone. No title: no suggestion, and no lookup.
@@ -116,6 +122,45 @@ describe("runNew", () => {
     expect(code).toBe(1);
     expect(s.err[0]).toMatch(/^tapeloop new: The top module name must start with "tt_um_"/);
   });
+
+  it("creates the project without --pins, planning them later, and says so (ADR 0002, Amendments, 2026-11-27)", async () => {
+    const tmp = tempDir("tapeloop-new-pins-");
+    const restore = isolateGit(tmp.path);
+    try {
+      const template = localTemplate("sky", makeTemplateRepo("sky", tmp.path));
+      const flags = (dir: string) => [
+        join(tmp.path, dir),
+        "--template",
+        "sky",
+        "--title",
+        "T",
+        "--author",
+        "A",
+        "--description",
+        "D",
+        "--top-module",
+        "tt_um_t",
+      ];
+      // Even with a terminal: nothing is missing, so nothing is asked.
+      const later = env({ cwd: tmp.path, templates: [template], interactive: true });
+      expect(await runNew(flags("later"), later.e)).toBe(0);
+      expect(later.launched).toEqual([]);
+      expect(later.out).toContain(PINS_LATER_NOTE);
+      const info = parseInfoYaml(readFileSync(join(tmp.path, "later", "info.yaml"), "utf8")).info;
+      expect(Object.values(info?.pinout ?? {}).every((l) => l === "")).toBe(true);
+      // With --pins, as before: named, and no note.
+      const named = env({ cwd: tmp.path, templates: [template] });
+      expect(await runNew([...flags("named"), "--pins", "uo[0]=q"], named.e)).toBe(0);
+      expect(named.out).not.toContain(PINS_LATER_NOTE);
+      const namedInfo = parseInfoYaml(
+        readFileSync(join(tmp.path, "named", "info.yaml"), "utf8"),
+      ).info;
+      expect(namedInfo?.pinout["uo[0]"]).toBe("q");
+    } finally {
+      restore();
+      tmp.cleanup();
+    }
+  }, 30_000);
 
   it("reports an unknown template", async () => {
     const s = env();

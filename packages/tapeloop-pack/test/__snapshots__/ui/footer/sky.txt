@@ -22,8 +22,8 @@
 | next pins · no harden yet · CI —           claude-opus-5-5 · medium · 9.2% ctx 
 === pins-later · 100 columns · dark/truecolor=232fc5c96487 dark/256=98e6f7a71fc3 light/truecolor=efea3c01c7f7 light/256=f80aad0f3999
 | next pins · no harden yet · CI —           main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
-=== progress · 50 columns · dark/truecolor=cc0a3f489b8c dark/256=19289c795aff light/truecolor=181aed1c714c light/256=9c4be2e112ad
-| harden ◉ running since 09:03 · no harden yet · C…
+=== progress · 50 columns · dark/truecolor=e89eed446305 dark/256=baba666fa72c light/truecolor=05557a7a14a8 light/256=4d664f2fc29b
+| harden ◉ running since 09:03 · CI —              
 === progress · 60 columns · dark/truecolor=08e8b43863c4 dark/256=8131d811d3d0 light/truecolor=ee393cc73630 light/256=2388eb7f44bd
 | harden ◉ running since 09:03 · no harden yet · CI —        
 === progress · 80 columns · dark/truecolor=569004acd15e dark/256=e1b04211f25b light/truecolor=df18a76b6c0f light/256=7a0e76d0175e
@@ -46,26 +46,26 @@
 | next test · util 47.3% · +3.21 ns · DRC 0 · CI —      claude-opus-5-5 · medium 
 === stale · 100 columns · dark/truecolor=1c7695154ae9 dark/256=f22cb7f78357 light/truecolor=db79603faed3 light/256=1c50c1d73d17
 | next test · util 47.3% · +3.21 ns · DRC 0 · CI —  ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
-=== disagreement · 50 columns · dark/truecolor=f55e4a5e9f44 dark/256=ff15e64ca8b7 light/truecolor=97db2643c3c1 light/256=3c499d49d4ed
-| harden ✗ failed · util 47.3% · +3.21 ns · DRC 0 …
-=== disagreement · 60 columns · dark/truecolor=d00d5760416c dark/256=1e232788c39c light/truecolor=20d9f5a8b159 light/256=ca553709846b
-| harden ✗ failed · util 47.3% · +3.21 ns · DRC 0 · CI ✗ 1 f…
+=== disagreement · 50 columns · dark/truecolor=4cc88f47f30e dark/256=ccc2cb31847d light/truecolor=bacab62c656f light/256=e01d4e69325a
+| harden ✗ failed · CI ✗ 1 failed                  
+=== disagreement · 60 columns · dark/truecolor=7e3fb11fe528 dark/256=fdf9a0bfabea light/truecolor=50f3085205fa light/256=4e1760526ac1
+| harden ✗ failed · CI ✗ 1 failed                            
 === disagreement · 80 columns · dark/truecolor=04a5e81ad5c4 dark/256=fecf4b4060ca light/truecolor=166b325df0a7 light/256=d6ae9b12c823
 | harden ✗ failed · util 47.3% · +3.21 ns · DRC 0 · CI ✗ 1 failed                
 === disagreement · 100 columns · dark/truecolor=a5f53ccea78c dark/256=7f8531763ce4 light/truecolor=882d57c2f2c8 light/256=524e94b1cc19
 | harden ✗ failed · util 47.3% · +3.21 ns · DRC 0 · CI ✗ 1 failed           claude-opus-5-5 · medium 
-=== viewer-failure · 50 columns · dark/truecolor=6ac164d2a8b5 dark/256=c1c79d75df4b light/truecolor=dc2dbc9ceb4b light/256=83546342caed
-| viewer ✗ failed · util 47.3% · +3.21 ns · DRC 0 …
-=== viewer-failure · 60 columns · dark/truecolor=398f926dc388 dark/256=b9fc2c6549d6 light/truecolor=0c75747e7a89 light/256=5bfb82204ca6
-| viewer ✗ failed · util 47.3% · +3.21 ns · DRC 0 · CI ✗ 1 f…
+=== viewer-failure · 50 columns · dark/truecolor=e64066a7c3d5 dark/256=efe460b908e9 light/truecolor=15b8e52219d7 light/256=96a70e6324f8
+| viewer ✗ failed · CI ✗ 1 failed                  
+=== viewer-failure · 60 columns · dark/truecolor=1991eca64140 dark/256=130d2ac1b716 light/truecolor=0a847dc9a561 light/256=28755c43dbeb
+| viewer ✗ failed · CI ✗ 1 failed                            
 === viewer-failure · 80 columns · dark/truecolor=56c4c70f96f1 dark/256=aea23ffb2f5d light/truecolor=69330e1dce52 light/256=71557d9efe0c
 | viewer ✗ failed · util 47.3% · +3.21 ns · DRC 0 · CI ✗ 1 failed                
 === viewer-failure · 100 columns · dark/truecolor=827b0cc7fcce dark/256=3b030cc6d14b light/truecolor=529419143af7 light/256=1e43ee8119d7
 | viewer ✗ failed · util 47.3% · +3.21 ns · DRC 0 · CI ✗ 1 failed           claude-opus-5-5 · medium 
-=== ready · 50 columns · dark/truecolor=a0a42d4969b1 dark/256=f0935976f1eb light/truecolor=66ac3bcf8aa4 light/256=9227b3937e8a
-| ● ready to submit · util 47.3% · +3.21 ns · DRC …
-=== ready · 60 columns · dark/truecolor=497dc7fb0e16 dark/256=9a80c2bd1ba9 light/truecolor=0a97570ab811 light/256=14ed8e5de743
-| ● ready to submit · util 47.3% · +3.21 ns · DRC 0 · CI ● 6…
+=== ready · 50 columns · dark/truecolor=632eb8137aad dark/256=1d568102f3e7 light/truecolor=5feeca40b2cc light/256=ee33fc2c14c5
+| ● ready to submit · CI ● 6/6                     
+=== ready · 60 columns · dark/truecolor=54dbe2ba4647 dark/256=38d27b9ae34c light/truecolor=a5bfb1ca85de light/256=5b0d29e91b44
+| ● ready to submit · CI ● 6/6                               
 === ready · 80 columns · dark/truecolor=3ae7cf73d37d dark/256=005e5e2154dc light/truecolor=d801742a436c light/256=1862b9e64715
 | ● ready to submit · util 47.3% · +3.21 ns · DRC 0 · CI ● 6/6                   
 === ready · 100 columns · dark/truecolor=e19ad684993d dark/256=ee59452a6a1f light/truecolor=d4089bf2db79 light/256=543af268ef07

@@ -144,8 +144,8 @@ function ciPart(view: FlowView, ink: Ink): string {
   return label + ink.fg("text", `${ci.passed}/${ci.stages}`);
 }
 
-/** Pi's figures, dropping the least important first when the line is short. */
-function piPart(pi: PiFooterInfo, room: number, ink: Ink): string {
+/** Pi's figures, by name, for the footer's drop order. */
+function piParts(pi: PiFooterInfo): Record<string, string | undefined> {
   const model = pi.model ? `${pi.model}${pi.thinking ? ` · ${pi.thinking}` : ""}` : "no model";
   const ctx = pi.contextPercent === undefined ? undefined : `${percent(pi.contextPercent)} ctx`;
   const used =
@@ -155,21 +155,16 @@ function piPart(pi: PiFooterInfo, room: number, ink: Ink): string {
     s && (s.tokensIn || s.tokensOut || s.cost)
       ? `sub-agents ↑${tokens(s.tokensIn)} ↓${tokens(s.tokensOut)}${s.cost > 0 ? ` $${s.cost.toFixed(2)}` : ""}`
       : undefined;
-  // Sub-agents' usage stays beside the session's own, and is the last thing dropped but the model.
-  const layouts = sub
-    ? [
-        [pi.branch, used, sub, model, ctx],
-        [used, sub, model, ctx],
-        [used, sub, model],
-        [sub, model],
-        [model, ctx],
-        [model],
-      ]
-    : [[pi.branch, used, model, ctx], [used, model, ctx], [model, ctx], [model]];
-  const options = layouts.map((parts) => parts.filter((p): p is string => Boolean(p)).join(" · "));
-  const fits = options.find((o) => visibleWidth(o) <= room);
-  return ink.fg("dim", fits ?? "");
+  return { branch: pi.branch, used, sub, model, ctx };
 }
+
+/**
+ * The order the footer drops its parts in when the line is too short, first dropped first: Pi's
+ * figures (the branch, the session's tokens, the context, the sub-agents' usage, the model), then
+ * TapeLoop's (the harden's figures, then CI). The current stage stays to the last and is then cut
+ * with "…" (ADR 0006, Amendments, 2026-11-27).
+ */
+export const FOOTER_DROP_ORDER = ["branch", "used", "ctx", "sub", "model", "layout", "ci"] as const;
 
 export function renderFooter(
   view: FlowView | undefined,
@@ -178,15 +173,35 @@ export function renderFooter(
   pi: PiFooterInfo,
 ): string[] {
   const sep = ink.fg("dim", " · ");
-  const left =
-    view?.inProject && view.stages.length > 0
-      ? ` ${[current(view, ink), layoutPart(view, ink), ciPart(view, ink)].join(sep)}`
-      : view?.inProject
-        ? ` ${ink.fg("warning", view.note ?? "unknown template")}`
-        : ` ${ink.fg("dim", "no project · /new-project")}`;
-  const room = Math.max(0, width - visibleWidth(left) - 3);
-  const right = piPart(pi, room, ink);
-  const lines = [spread(left, right ? `${right} ` : "", width)];
+  const inProject = view?.inProject && view.stages.length > 0;
+  const tl: Record<string, string> = inProject
+    ? { stage: current(view, ink), layout: layoutPart(view, ink), ci: ciPart(view, ink) }
+    : {
+        stage: view?.inProject
+          ? ink.fg("warning", view.note ?? "unknown template")
+          : ink.fg("dim", "no project · /new-project"),
+      };
+  const pp = piParts(pi);
+  const dropped = new Set<string>();
+  const build = () => {
+    const left = ` ${["stage", "layout", "ci"]
+      .filter((k) => tl[k] && !dropped.has(k))
+      .map((k) => tl[k])
+      .join(sep)}`;
+    const right = ["branch", "used", "sub", "model", "ctx"]
+      .filter((k) => pp[k] && !dropped.has(k))
+      .map((k) => pp[k])
+      .join(" · ");
+    return { left, right: right ? ink.fg("dim", right) : "" };
+  };
+  let parts = build();
+  for (const key of FOOTER_DROP_ORDER) {
+    if (visibleWidth(parts.left) + (parts.right ? visibleWidth(parts.right) + 3 : 0) <= width)
+      break;
+    dropped.add(key);
+    parts = build();
+  }
+  const lines = [spread(parts.left, parts.right ? `${parts.right} ` : "", width)];
   if (pi.statuses.length > 0) lines.push(clip(` ${pi.statuses.join(sep)}`, width));
   return finish(lines, ink);
 }

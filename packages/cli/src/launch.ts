@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { rewriteNoModels } from "@tapeloop/shared";
 import { applyLaunchEnv, applyProcessMarkers } from "./env.js";
 import { writeIdentity } from "./identity.js";
-import { packRoot, piRoot, readPackageJson, tapeloopDir } from "./paths.js";
+import { cliRoot, packRoot, piRoot, readPackageJson, tapeloopDir } from "./paths.js";
 import { readSettings } from "./settings.js";
 
 export const TAPELOOP_HELP = `TapeLoop commands:
@@ -219,6 +219,9 @@ export async function launchPi(args: string[], options: { loadPack: boolean; hel
   applyProcessMarkers(process.env);
   // The subagent tool starts sub-agents as TapeLoop processes through this bin (ADR 0009).
   process.env.TAPELOOP_BIN = tapeloopBin();
+  // Which TapeLoop is running, for the startup check's "a newer TapeLoop is available" (ADR 0011).
+  const own = readPackageJson(cliRoot());
+  process.env.TAPELOOP_PACKAGE = `${own.name}@${own.version}`;
   process.emitWarning = (() => {}) as typeof process.emitWarning;
 
   // Without a model, print, JSON and RPC modes print Pi's "No models available" message, which

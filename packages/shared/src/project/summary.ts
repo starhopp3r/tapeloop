@@ -141,7 +141,11 @@ export function formatProjectStatus(status: ProjectStatus): string {
       ? `Identity: .tapeloop/project.json (created by TapeLoop from ${identity.manifest?.createdFrom.commit.slice(0, 12)})`
       : "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
   );
-  if (status.readiness?.shuttle) lines.push(clip(`Shuttle: ${status.readiness.shuttle.text}`));
+  if (status.readiness?.shuttle) {
+    lines.push(clip(`Shuttle: ${status.readiness.shuttle.facts}`));
+    if (status.readiness.shuttle.newer)
+      lines.push(clip(`Newer shuttles in the series: ${status.readiness.shuttle.newer}`));
+  }
   for (const note of [...identity.notes, ...status.notes]) lines.push(clip(`Note: ${note}`));
   if (!t) return lines.join("\n");
 

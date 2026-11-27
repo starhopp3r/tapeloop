@@ -31,6 +31,7 @@ import {
   pdkRootFor,
   type RunResult,
   rawGithubUrl,
+  refsUrl,
   runStamp,
   runStep,
   shellQuote,
@@ -47,6 +48,10 @@ afterAll(() => tmp.cleanup());
 
 const templates = loadTemplates();
 const tpl = (id: string) => templates.find((t) => t.id === id) as Template;
+
+/** A smart-HTTP ref advertisement naming HEAD, as github.com answers git. */
+const refsAnswer = (sha: string) =>
+  `001e# service=git-upload-pack\n0000015a${sha} HEAD\0multi_ack thin-pack\n003f${sha} refs/heads/main\n0000`;
 
 describe("runStep", () => {
   it("streams lines to the log and the callback and reports the exit code", async () => {
@@ -822,6 +827,7 @@ runs:
       "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/ttsky26d/precheck/action.yml": `if [ "$PDK" == "sky130A" ]; then\n PDK_VERSION="${sky.pin.precheckPdk}"\nfi`,
       [`https://raw.githubusercontent.com/TinyTapeout/ttsky-verilog-template/${"f".repeat(40)}/.github/workflows/gds.yaml`]:
         "uses: TinyTapeout/tt-gds-action@ttsky26e\n        pdk: sky130A\n",
+      [refsUrl("TinyTapeout/ttsky-verilog-template")]: refsAnswer("f".repeat(40)),
     };
     const fetchText = async (url: string) => {
       const f = files[url];
@@ -831,9 +837,6 @@ runs:
     const run = fakeRunner({
       "git ls-remote --tags": {
         stdout: "a\trefs/tags/ttsky26d\nb\trefs/tags/ttsky26e\nc\trefs/tags/ttgf26c\n",
-      },
-      "git ls-remote https://github.com/TinyTapeout/ttsky-verilog-template HEAD": {
-        stdout: `${"f".repeat(40)}\tHEAD\n`,
       },
     });
     const findings = await checkPins([sky], { fetchText, run });
@@ -846,6 +849,9 @@ runs:
     expect(text).toContain(
       "info sky: tt-gds-action has newer shuttle refs than the pinned ttsky26d: ttsky26e.",
     );
+    expect(findings.find((f) => /has moved: HEAD/.test(f.message))?.topic).toBe("template");
+    expect(findings.find((f) => /newer shuttle refs/.test(f.message))?.topic).toBe("shuttle");
+    expect(findings.find((f) => /main installs LibreLane/.test(f.message))?.topic).toBe("tool");
     expect(text).toMatch(
       /warn sky: TinyTapeout\/ttsky-verilog-template has moved: HEAD f{12}, pin a42e6662fab3 \(shuttle ttsky26d → ttsky26e\)\. Compare: https:\/\/github\.com\/TinyTapeout\/ttsky-verilog-template\/compare\//,
     );
@@ -862,12 +868,10 @@ runs:
         "git ls-remote --tags": {
           stdout: `${tagSha}\trefs/tags/ttsky26d\n${"b".repeat(40)}\trefs/tags/ttgf26c\n`,
         },
-        "git ls-remote https://github.com/TinyTapeout/ttsky-verilog-template HEAD": {
-          stdout: `${sky.pin.commit}\tHEAD\n`,
-        },
       });
     const fetchText = async (url: string) => {
       if (url === "https://tinytapeout.com/chips/") return chips;
+      if (url === refsUrl("TinyTapeout/ttsky-verilog-template")) return refsAnswer(sky.pin.commit);
       if (url.endsWith("/ttsky26d/gl_test/action.yml")) return glTest;
       throw new Error("offline");
     };
@@ -889,12 +893,15 @@ runs:
       `ok   sky: tt-gds-action's tag ttsky26d still points to ${sky.pin.shuttleCommit.slice(0, 12)}.`,
     );
     expect(sameText).toContain(
-      "ok   sky: ttsky26d is open until 2026-11-30 (checked 2026-11-25 on tinytapeout.com/chips)",
+      "ok   sky: ttsky26d closes in 5 days (30 November) (Tiny Tapeout, 2026-11-25).",
+    );
+    expect(sameText).toContain(
+      "ok   sky: TinyTapeout/ttsky-verilog-template HEAD is still the pinned",
     );
     expect(sameText).toContain(
       "ok   sky: CI's gate-level test at ttsky26d installs Icarus Verilog 13.0 (TinyTapeout's build), the version TapeLoop's simulation image builds for gate-level runs (v13.0); RTL tests use the image's 12.0-2build2",
     );
-    // A closed shuttle and a new CI simulator are warnings.
+    // A closed shuttle is information (users see it live); a new CI simulator is a warning.
     const later = formatPinFindings(
       await checkPins([sky], {
         ...deps,
@@ -908,10 +915,7 @@ runs:
       }),
     ).join("\n");
     expect(later).toMatch(
-      /warn sky: The shuttle's status changed: ttsky26d is not open: it closed on 2026-11-30/,
-    );
-    expect(later).toContain(
-      'New shuttleStatus: {"state":"closed","closes":"2026-11-30","checked":"2026-11-25"}',
+      /info sky: ttsky26d closed on 30 November \(Tiny Tapeout, 2026-11-25\); the recorded fallback says ttsky26d is open until 2026-11-30/,
     );
     expect(later).toContain(
       "warn sky: CI's gate-level test at ttsky26d now installs Icarus Verilog 14.0",

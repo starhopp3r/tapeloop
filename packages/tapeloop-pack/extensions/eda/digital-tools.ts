@@ -1,8 +1,4 @@
-// The digital templates' agent tools: tt_lint, tt_test, tt_harden, tt_gl_test, tt_render, tt_view
-// and tt_docs_check. Each wraps the commands in https://tinytapeout.com/guides/local-hardening/
-// (or Tiny Tapeout's docs action) through runChipTool.
-import { spawn } from "node:child_process";
-import { existsSync, openSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
@@ -26,6 +22,7 @@ import {
   topModule,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
+import { openLayoutWindow } from "./klayout-window.ts";
 import type { ChipToolDeps, ChipToolDetails } from "./run-tool.ts";
 import { runChipTool } from "./run-tool.ts";
 
@@ -210,8 +207,9 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
   pi.registerTool({
     name: "tt_render",
     label: "Render layout PNG",
-    description: `Renders the last harden's GDS to a PNG (tt_tool.py --create-png) in the run directory and returns the image when it is small enough. Needs rsvg-convert and pngquant. Records no stage. ${LONG_RUN}`,
-    promptSnippet: "Render the hardened layout to a PNG and look at it",
+    description: `Renders the last harden's GDS to a PNG (tt_tool.py --create-png) in the run directory and returns the image when it is small enough. This is the picture CI publishes as gds_render.png: gdstk's drawing in gdstk's own colours, not the PDK's, without text labels, with the standard cells' layers in a shuffled order on IHP and GF, and its colours reduced by pngquant. Use it to see what CI will show, not as a faithful view of the layout; the user's /view-chip draws the layout with KLayout and the PDK's layer colours. Needs rsvg-convert and pngquant. Records no stage. ${LONG_RUN}`,
+    promptSnippet:
+      "Render the hardened layout to a PNG as CI publishes it (gdstk colours, not the PDK's)",
     parameters: NO_PARAMS,
     async execute(_id, _params, signal, onUpdate, ctx) {
       return runChipTool<RenderSummary>(
@@ -284,55 +282,45 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
       }
       const env = deps.env ? deps.env(t) : toolEnv(t.pin);
       const run = createRunDir(root, "view");
-      const log = openSync(join(run.dir, "viewer.log"), "a");
-      const launch = (cmd: string, args: string[]) => {
-        const child = spawn(cmd, args, {
-          cwd: root,
-          env: env.env,
-          detached: true,
-          stdio: ["ignore", log, log],
-        });
-        child.on("error", () => undefined);
-        child.unref();
-        return `${cmd} ${args.join(" ")}`;
-      };
-      const local =
-        params.viewer === "klayout"
-          ? (await defaultRunner("klayout", ["-v"], { cwd: root, timeoutMs: 10_000 })).code !== 127
-          : false;
-      if (local) {
-        const techDir = join(env.pdkRoot, env.pdk, "libs.tech", "klayout", "tech");
-        const lyp = existsSync(techDir)
-          ? readdirSync(techDir).find((f) => f.endsWith(".lyp"))
-          : undefined;
-        const cmd = launch("klayout", [...(lyp ? ["-l", join(techDir, lyp)] : []), gds]);
+      const techDir = join(env.pdkRoot, env.pdk, "libs.tech", "klayout", "tech");
+      const lyp = existsSync(techDir)
+        ? readdirSync(techDir).find((f) => f.endsWith(".lyp"))
+        : undefined;
+      const opened = await openLayoutWindow({
+        root,
+        gds,
+        lyp: lyp ? join(techDir, lyp) : undefined,
+        env: env.env,
+        python: env.python,
+        pdk: env.pdk,
+        digital: true,
+        log: join(run.dir, "viewer.log"),
+        viewer: params.viewer,
+      });
+      if (opened.opened && opened.how === "local") {
         return {
-          content: [{ type: "text", text: `Opened KLayout on the user's screen: ${cmd}` }],
+          content: [
+            { type: "text", text: `Opened KLayout on the user's screen: ${opened.command}` },
+          ],
           details: details("passed", "opened KLayout"),
         };
       }
-      if (process.platform === "linux" && process.env.DISPLAY) {
-        const flag = params.viewer === "klayout" ? "--open-in-klayout" : "--open-in-openroad";
-        const cmd = launch(env.python, [join(root, "tt", "tt_tool.py"), "--pdk", env.pdk, flag]);
+      if (opened.opened) {
         return {
           content: [
             {
               type: "text",
-              text: `Started ${params.viewer} through LibreLane's container: ${cmd}. If no window appears, see ${run.rel}/viewer.log (the guide suggests xhost +local:docker).`,
+              text: `Started ${params.viewer} through LibreLane's container: ${opened.command}. If no window appears, see ${run.rel}/viewer.log (the guide suggests xhost +local:docker).`,
             },
           ],
           details: details("passed", `started ${params.viewer}`),
         };
       }
-      const why =
-        params.viewer === "klayout"
-          ? "KLayout is not installed locally, and LibreLane's container gets a display only on Linux with DISPLAY set (librelane/container.py, gui_args)."
-          : "The OpenROAD GUI runs in LibreLane's container, which gets a display only on Linux with DISPLAY set (librelane/container.py, gui_args).";
       return {
         content: [
           {
             type: "text",
-            text: `${why} Use tt_render for a PNG, or install KLayout and call tt_view with viewer "klayout". GDS: ${gds.slice(root.length + 1)}`,
+            text: `${opened.why} Use /view-chip to see the layout in the terminal, or install KLayout and call tt_view with viewer "klayout". GDS: ${gds.slice(root.length + 1)}`,
           },
         ],
         details: details("blocked", "no display"),

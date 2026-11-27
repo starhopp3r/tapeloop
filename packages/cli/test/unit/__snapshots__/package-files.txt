@@ -45,6 +45,7 @@ node_modules/@tapeloop/pack/extensions/eda/analog-tools.ts
 node_modules/@tapeloop/pack/extensions/eda/digital-tools.ts
 node_modules/@tapeloop/pack/extensions/eda/doctor-command.ts
 node_modules/@tapeloop/pack/extensions/eda/index.ts
+node_modules/@tapeloop/pack/extensions/eda/klayout-window.ts
 node_modules/@tapeloop/pack/extensions/eda/run-tool.ts
 node_modules/@tapeloop/pack/extensions/eda/wave-tool.ts
 node_modules/@tapeloop/pack/extensions/guard/claims.ts
@@ -55,6 +56,8 @@ node_modules/@tapeloop/pack/extensions/ui/aliases.ts
 node_modules/@tapeloop/pack/extensions/ui/banner.ts
 node_modules/@tapeloop/pack/extensions/ui/box.ts
 node_modules/@tapeloop/pack/extensions/ui/caps.ts
+node_modules/@tapeloop/pack/extensions/ui/chip-panel.ts
+node_modules/@tapeloop/pack/extensions/ui/chip-view.ts
 node_modules/@tapeloop/pack/extensions/ui/dashboard.ts
 node_modules/@tapeloop/pack/extensions/ui/dialogs.ts
 node_modules/@tapeloop/pack/extensions/ui/exit.ts
@@ -75,6 +78,7 @@ node_modules/@tapeloop/pack/extensions/ui/shuttle-panel.ts
 node_modules/@tapeloop/pack/extensions/ui/skill-aliases.json
 node_modules/@tapeloop/pack/extensions/ui/template-card.ts
 node_modules/@tapeloop/pack/extensions/ui/themes.ts
+node_modules/@tapeloop/pack/extensions/ui/view-chip-command.ts
 node_modules/@tapeloop/pack/extensions/ui/wordmark.ts
 node_modules/@tapeloop/pack/package.json
 node_modules/@tapeloop/pack/prompts/.gitkeep
@@ -228,6 +232,12 @@ node_modules/@tapeloop/shared/dist/project/verilog.js
 node_modules/@tapeloop/shared/dist/project/wizard.js
 node_modules/@tapeloop/shared/dist/shuttle.js
 node_modules/@tapeloop/shared/dist/templates.js
+node_modules/@tapeloop/shared/dist/view/cache.js
+node_modules/@tapeloop/shared/dist/view/env.js
+node_modules/@tapeloop/shared/dist/view/geometry.js
+node_modules/@tapeloop/shared/dist/view/index.js
+node_modules/@tapeloop/shared/dist/view/kitty.js
+node_modules/@tapeloop/shared/dist/view/renderer.js
 node_modules/@tapeloop/shared/dist/wording.js
 node_modules/@tapeloop/shared/package.json
 package.json

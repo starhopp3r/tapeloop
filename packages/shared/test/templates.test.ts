@@ -133,6 +133,7 @@ const pins = parsePins({
     verified: "2026-01-01",
   },
   analog: loadPins().analog,
+  viewer: loadPins().viewer,
   mattpocockSkills: null,
   templates: { sky: pin },
 });

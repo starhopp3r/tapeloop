@@ -275,3 +275,29 @@ Under ADR 0011, the template card and the project card show the shuttle as read 
 
 ADR 0012 adds `/view-chip`, a panel in the shared frame that shows the GDS layout as a picture. It supersedes this ADR's "Inline images: not built" (Decision). Pictures are Kitty Unicode placeholder text written by TapeLoop, not pi-tui's `Image` component, which Pi never uses in an overlay; support is found by asking the terminal, not from Pi's name-based detection (ADR 0012, Context, facts 1 to 8).
 
+### 2026-11-27: one host sizes every panel from the screen on every frame
+
+Decided by the owner after `/view-chip` was clipped when the terminal's font size changed (ADR 0012, Amendments). The same fault could happen to any panel: each worked out its own size (dialogs 80 %, the dashboard 94 %, `/pins` 90 %, `/shuttle` 80 %, the form 80 % with a minimum width, the chip panel its own), with minimums larger than small screens (the form 16 rows, `/pins` 10, `/shuttle` 12), and the dialogs and the question tool sat in the editor's place with no limit on their height; Pi 1.6.1 reads an overlay's options once, when it opens (ADR 0012, Amendments).
+
+**The panels TapeLoop draws**, from the code (every `ctx.ui.custom` and `showOverlay`):
+- the new-project form, at every step, and its information views (i or F1), and the creation cover;
+- the dashboard (`/dash`), with a stage's evidence;
+- the pin planner (`/pins`) and its information view;
+- the shuttle panel (`/shuttle`, the Shuttle and Tile steps) and its information view;
+- the question tool;
+- the select, confirm, input and typed-confirm dialogs, through which the guard (commits, pushes, GitHub writes, the command gate), CI (`/ship`, `/ci-setup`, recovery, visibility), doctor and the chip tools' setup, project creation (push, open, location), `/agents` and `/view-chip`'s setup and alternatives ask;
+- `/view-chip`'s panel, its layer list and its information view;
+- the "needs more room" panel.
+
+**Decision.**
+- **One host** (`extensions/ui/panel-host.ts`). Every panel is opened with `openPanel` (or `hostedOverlay` for the creation cover) and an id from `PANEL_IDS`. The box is what the panel wants (`PanelSizing.want`), at least its minimum, never more than the screen less a one-cell margin on each side, centred, worked out from the screen's current columns and rows on every frame; the overlay's width and maximum height are getters. Nothing keeps a size from when it opened.
+- **Dialogs and the question tool are centred panels** now, not in the editor's place, so the host can size them; a long message scrolls (pgup and pgdn) while the choices, the selected one and the keys stay.
+- **One way content taller than the box is shown** (`fitBlocks`): a head and the key hints stay, the body scrolls with the selected row kept in view, and "↑ N more" / "↓ N more" say what is hidden.
+- **One rule for key hints** (`shortenHint`): its parts are dropped from the right, the way out ("esc cancel", "esc close", "q close") is always kept, and only that alone is cut with "…". The form's and the shuttle panel's "i info" now come before "shift+tab back", which goes first.
+- **"Needs more room".** Below a panel's minimum, the host shows its message, wholly on screen at any size, in the longest of four forms that fits ("This needs more room: make the window at least …", down to "Needs room"). Input still reaches the panel (esc closes it), and its state is kept: it comes back as it was when the screen is large enough.
+- **The parts that are not panels.** The banner chooses its form by width (the six-row wordmark, the three-row one, plain text); the rail wraps into tracks and, below two stages' width, becomes a one-line count; the compact header shortens the top module first, then cuts the line; the folded activity rows shorten their main part first. The footer drops whole parts in one order: the branch, the session's tokens, the context, the sub-agents' usage, the model, then the harden's figures, then CI; the current stage stays to the last and only then is cut (`FOOTER_DROP_ORDER`).
+
+**Found and fixed by the new tests:** `/pins` lost its status line and key hints at 50 and 60 columns; the form's, the shuttle panel's and the dialogs' hints were cut mid-word ("esc ca…") at 60 columns or less; the footer cut CI mid-word ("CI ✗ 1 f…") while it still showed the model; the "Asking the terminal" panel of `/view-chip` was two rows shorter than the picture's, so the panel jumped when the picture arrived. Already right: the dashboard's layout within its box, the info views' scrolling, the form's own layout within its box, the banner, the rail, the compact header and the activity rows.
+
+**Tests.** `packages/tapeloop-pack/test/panels.test.ts` reads the source: any `ctx.ui.custom` or `showOverlay` outside the host fails, as does any id opened that is not in `PANEL_IDS` or any id without cases; each case (every panel, in each mode, the form at every step with text typed) is drawn through fourteen screen sizes, too small and back, and checked for its box inside the screen, no row longer or more rows than its box, the key hints and the selected row in view, the room message when too small, and its state kept. `panel-host.test.ts` tests the host's parts; `narrow.test.ts` the banner, header, rail and footer from 8 to 140 columns and the footer's order; `packages/cli/test/launcher/panels-resize.test.ts` takes each panel through a series of sizes in a pseudo-terminal, the form at every step with text typed; the pi-upgrade-gate suite checks the two Pi facts.
+

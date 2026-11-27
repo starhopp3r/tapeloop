@@ -39,6 +39,30 @@ function input(extra: Partial<UpstreamInput> = {}): UpstreamInput {
   };
 }
 
+describe("the KLayout pin in the weekly report", () => {
+  it("is under 'Needs a codebase change' when PyPI has a newer release", () => {
+    const r = buildReport(
+      input({
+        pins: [
+          {
+            template: null,
+            status: "warn",
+            topic: "tool",
+            message:
+              "KLayout's Python module 0.30.14 is on PyPI; /view-chip's renderer is pinned at 0.30.8. Before the pin moves, run the fidelity test with the PDKs installed.",
+          },
+        ],
+      }),
+    );
+    expect(r.moved).toBe(true);
+    const item = r.items.find((x) => x.what.includes("KLayout"));
+    expect(item?.section).toBe("change");
+    expect(item?.what).toContain("run the fidelity test");
+    const change = r.markdown.slice(r.markdown.indexOf("## Needs a codebase change"));
+    expect(change).toContain("KLayout's Python module 0.30.14 is on PyPI");
+  });
+});
+
 describe("upstream report", () => {
   it("reports nothing moved when every pin matches, so the issue closes", () => {
     const r = buildReport(input());

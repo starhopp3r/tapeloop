@@ -731,7 +731,8 @@ describe("pi-upgrade-gate", () => {
   });
 
   describe("what keeping every panel on screen relies on (ADR 0006, Amendments, 2026-11-27)", () => {
-    const piDist = (f: string) => readFileSync(join(REPO_ROOT, "node_modules", PI, "dist", f), "utf8");
+    const piDist = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "dist", f), "utf8");
     const tuiDist = (f: string) =>
       readFileSync(join(REPO_ROOT, "node_modules", "@earendil-works", "pi-tui", "dist", f), "utf8");
 

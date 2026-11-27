@@ -11,6 +11,7 @@ import {
   formatDoctor,
   formatFixCommand,
   formatPinFindings,
+  loadPins,
   loadTemplates,
   type Runner,
   runIn,
@@ -58,6 +59,7 @@ export async function handleDoctor(
     const findings = await checkPins(loadTemplates(), {
       fetchText: deps.fetchText ?? fetchText,
       run: runIn(run, ctx.cwd),
+      viewer: loadPins().viewer,
     });
     const warn = findings.some((f) => f.status === "warn");
     await say(ctx, formatPinFindings(findings).join("\n"), warn ? "warning" : "info");

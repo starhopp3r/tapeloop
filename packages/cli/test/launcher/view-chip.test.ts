@@ -279,8 +279,6 @@ describe("/view-chip in a terminal", () => {
           continue;
         }
         if (!f) throw new Error(`no panel at ${step.cols}×${step.rows}`);
-        if (process.env.VIEW_CHIP_DEBUG)
-          console.log(`${step.cols}×${step.rows}`, JSON.stringify(f), "\n" + last.rows.map((r) => r.replace(/\u{10EEEE}[^\u{10EEEE}│]*/gu, "#")).join("\n"));
         const columns = f.right - f.left + 1 - 6;
         const rows = f.drawn.length;
         expect(f.drawn[0]).toBe(f.title + 2);

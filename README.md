@@ -32,13 +32,16 @@ To update, run the same install again; `tapeloop update` deliberately does not u
 
 ## Your first project in five minutes
 
-1. **Create a project.** In a terminal, `tapeloop new` opens a form, one panel from the template to the summary, that asks for a title, author, description, tile size, top module name and at least one pin label (shift+tab goes back a step; on the Pins step, F1, or i while the field is empty, explains the pins in plain words, with Tiny Tapeout's own figures for the template). The top module name is suggested as `tt_um_<GitHub username>_<title>` when TapeLoop finds your username (from gh, git's `github.user`, the repository's GitHub remote or a noreply email), and you can edit it. Or give them as flags:
+1. **Create a project.** In a terminal, `tapeloop new` opens a form, one panel from the template to the summary. Each template's card lists every shuttle open for its PDK, most useful for a newcomer first: tiles anyone can still get, then shuttles reserved for a workshop or another group (with when their unused tiles are released, in your time), then those with no tiles available. The form then asks which shuttle you are aiming for (or "Decide later") and whether you already have a tile, through a workshop coupon or a prepurchase; with a tile, TapeLoop never warns you about tiles left on that shuttle. Both answers are recorded in `.tapeloop/project.json` as your intention: no template file changes, and `/shuttle` changes them later. Then it asks for a title, author, description, tile size, top module name and at least one pin label (shift+tab goes back a step; on the Shuttle, Tile and Pins steps, F1, or i, explains them in plain words, from Tiny Tapeout's own pages). The top module name is suggested as `tt_um_<GitHub username>_<title>` when TapeLoop finds your username (from gh, git's `github.user`, the repository's GitHub remote or a noreply email), and you can edit it. Or give them as flags:
 
    ```sh
    tapeloop new my-counter --template sky --title "8-bit counter" --author "Ada" \
      --description "An 8-bit counter with an enable input" \
-     --top-module tt_um_ada_counter --pins "ui[0]=enable" --tiles 1x1
+     --top-module tt_um_ada_counter --pins "ui[0]=enable" --tiles 1x1 \
+     --shuttle later --tile none
    ```
+
+   `--shuttle` takes a shuttle tinytapeout.com/chips shows as open for the template's PDK, or `later`; `--tile` takes `none`, `workshop` or `prepurchase`. Both are optional.
 
    TapeLoop fetches the template at the commit it pinned, fills in `info.yaml`, renames the top module and makes a fresh git repository. Add `--github my-counter` to also create a GitHub repository (empty; nothing is pushed until you confirm).
 
@@ -102,7 +105,7 @@ Off by default. Pi can report installs and add attribution headers to some provi
 
 Shuttle dates change faster than releases, so TapeLoop reads what it only displays when it starts, instead of keeping it in the release (ADR 0011). In the terminal UI, in the background (startup never waits for it), it asks:
 
-- **tinytapeout.com** (the chips page and Tiny Tapeout's shuttle API at app.tinytapeout.com): whether each template's shuttle is open, when it closes, the tiles left, and whether a newer shuttle is open.
+- **tinytapeout.com** (the chips page and Tiny Tapeout's shuttle API at app.tinytapeout.com): every shuttle open for each template's PDK, when it closes, the tiles anyone can still get and those held for reservations, and the chips page's notes on a reserved shuttle (for whom, and when unused tiles are released). A name such as a workshop's is shown as Tiny Tapeout wrote it, as plain text. A shuttle the API lists but the chips page does not show as open is never offered.
 - **github.com**: each template repository's latest commit, to say when a template has moved past the version this TapeLoop was tested with. New projects always use the tested version.
 - **The npm registry**: whether a newer TapeLoop is published. Until TapeLoop is on npm this says nothing.
 

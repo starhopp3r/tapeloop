@@ -47,7 +47,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
 
 3. **Check upstream.** `node packages/cli/dist/bin.js doctor --check-pins`, and read the open `upstream` issue if there is one: its "Needs a codebase change" section is what a release may need. Decide whether anything must change before the release; never re-pin as part of a release.
 
-   Shuttle dates no longer need a release. TapeLoop reads each template's shuttle status, closing date and newer shuttles from Tiny Tapeout when it starts (ADR 0011); `shuttleStatus` in `data/versions.json` is only the fallback shown offline, so a shuttle opening or closing between releases changes nothing here. The issue lists shuttles under "Information only".
+   Shuttle dates no longer need a release. TapeLoop reads every shuttle open for each template's PDK, its tiles, reservations and closing date from Tiny Tapeout when it starts (ADR 0011); `shuttleStatus` in `data/versions.json` is only the fallback shown offline, so a shuttle opening or closing between releases changes nothing here. The issue lists shuttles under "Information only".
 
 4. **Prepare the version.** For a later release, put the changes under "## Unreleased" in `CHANGELOG.md` first. Then:
 

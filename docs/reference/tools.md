@@ -7,6 +7,7 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 | Tool | Extension | Label |
 |---|---|---|
 | [`tt_status`](#tt_status) | core | Tiny Tapeout status |
+| [`tt_shuttle_choice`](#tt_shuttle_choice) | core | Record shuttle choice |
 | [`question`](#question) | ui | Question |
 | [`tt_harden`](#tt_harden) | eda | Harden (LibreLane) |
 | [`tt_lint`](#tt_lint) | eda | Lint (Verilator) |
@@ -38,6 +39,17 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 Where the Tiny Tapeout project in the working directory stands: its template, PDK and shuttle, then one line per flow stage with its status (not started, in progress, passed, failed, stale) and the evidence or reason. Stale means the stage's inputs changed after its result. The submit stage is never passed: TapeLoop stops at readiness and the user submits on the Tiny Tapeout website. Takes no arguments.
 
 No parameters.
+
+### tt_shuttle_choice
+
+*Record shuttle choice*
+
+Records, in the project's .tapeloop/project.json, the shuttle the user says they are aiming for and whether they already hold a tile (through a workshop coupon or a prepurchase). shuttle: an id tt_status lists as open for the project's PDK, or "later". tile: none, workshop or prepurchase. Record only what the user said; never choose for them. Changes no template file or workflow.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `shuttle` | string | yes | A shuttle id tt_status lists as open, or "later" |
+| `tile` | "none" \| "workshop" \| "prepurchase" | yes |  |
 
 ## ui
 

@@ -101,16 +101,25 @@ export type ViewerSetup =
 /**
  * Whether the renderer's environment is ready, and the commands that would make it so: a Python
  * 3.11 or 3.12 environment (TapeLoop's rule for its managed environments, ADR 0004; made with uv
- * when it is installed) and the pinned
- * `klayout` from PyPI in it.
+ * when it is installed) and the pinned `klayout` from PyPI in it.
+ *
+ * An environment whose Python cannot start (seen 2026-11-27: one made by `python3.12 -m venv`
+ * through uv's `~/.local/bin/python3.12` link records that link's directory as its home and then
+ * cannot find its standard library) is removed and made again: it is TapeLoop's own directory, and
+ * the dialog shows the `rm -rf` with the rest.
  */
 export async function viewerSetup(
   run: Runner,
   cwd: string,
   pins: Pick<Pins, "viewer">,
-  options: { dirs?: ToolDirs; env?: Record<string, string | undefined> } = {},
+  options: {
+    dirs?: ToolDirs;
+    env?: Record<string, string | undefined>;
+    exists?: (p: string) => boolean;
+  } = {},
 ): Promise<ViewerSetup> {
   const dirs = options.dirs ?? toolDirs();
+  const exists = options.exists ?? existsSync;
   const venv = viewerVenv(dirs, pins);
   const python = venvBin(venv, "python");
   const want = pins.viewer.klayout;
@@ -118,48 +127,67 @@ export async function viewerSetup(
     argv: [python, "-m", "pip", "install", "--disable-pip-version-check", `klayout==${want}`],
   };
   const env = options.env ?? process.env;
-  if (existsSync(python)) {
-    const r = await run(
+  let remove: SetupCommand[] = [];
+  let why = `the renderer's environment ${venv} does not exist yet`;
+  if (exists(venv)) {
+    const alive = await run(
       python,
-      ["-I", "-c", "import klayout.db as d, klayout.lay; print(d.__version__)"],
+      ["-I", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
       {
         cwd,
         env,
-        timeoutMs: 120_000,
+        timeoutMs: 30_000,
       },
     );
-    const got = r.stdout.trim().split("\n").at(-1) ?? "";
-    if (r.code === 0 && got === want) return { ready: true, python, klayout: got };
-    return {
-      ready: false,
-      why:
-        r.code === 0
-          ? `the renderer's environment has KLayout ${got}, not the pinned ${want}`
-          : `KLayout's Python module is not installed in ${venv}`,
-      commands: [install],
-    };
+    const version = alive.stdout.trim();
+    if (alive.code === 0 && (version === "3.11" || version === "3.12")) {
+      const r = await run(
+        python,
+        ["-I", "-c", "import klayout.db as d, klayout.lay; print(d.__version__)"],
+        { cwd, env, timeoutMs: 120_000 },
+      );
+      const got = r.stdout.trim().split("\n").at(-1) ?? "";
+      if (r.code === 0 && got === want) return { ready: true, python, klayout: got };
+      return {
+        ready: false,
+        why:
+          r.code === 0
+            ? `the renderer's environment has KLayout ${got}, not the pinned ${want}`
+            : `KLayout's Python module is not installed in ${venv}`,
+        commands: [install],
+      };
+    }
+    remove = [{ argv: ["rm", "-rf", venv] }];
+    why =
+      alive.code === 0
+        ? `the renderer's environment ${venv} uses Python ${version}; it needs 3.11 or 3.12, so it is made again`
+        : `the renderer's environment ${venv} is broken (its Python does not start: ${lastLine(alive.stderr) || `exit ${alive.code}`}), so it is made again`;
   }
   // As doctor makes TapeLoop's other environments (ADR 0004): with uv when it is installed, which
-  // also provides Python 3.12; otherwise with a local Python 3.11 or 3.12.
+  // also provides Python 3.12; otherwise with a local Python 3.11 or 3.12, named by its real path
+  // so the environment never records a link's directory as its home.
   const uv = await run("uv", ["--version"], { cwd, env, timeoutMs: 10_000 });
   if (uv.code === 0)
     return {
       ready: false,
-      why: `the renderer's environment ${venv} does not exist yet`,
-      commands: [{ argv: ["uv", "venv", "--python", "3.12", "--seed", venv] }, install],
+      why,
+      commands: [...remove, { argv: ["uv", "venv", "--python", "3.12", "--seed", venv] }, install],
     };
   for (const name of ["python3.12", "python3.11", "python3"]) {
-    const r = await run(name, ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"], {
-      cwd,
-      env,
-      timeoutMs: 10_000,
-    });
-    const v = r.stdout.trim();
+    const r = await run(
+      name,
+      [
+        "-c",
+        "import os, sys; print('%d.%d' % sys.version_info[:2]); print(os.path.realpath(sys.executable))",
+      ],
+      { cwd, env, timeoutMs: 10_000 },
+    );
+    const [v, real] = r.stdout.trim().split("\n");
     if (r.code === 0 && (v === "3.11" || v === "3.12"))
       return {
         ready: false,
-        why: `the renderer's environment ${venv} does not exist yet`,
-        commands: [{ argv: [name, "-m", "venv", venv] }, install],
+        why,
+        commands: [...remove, { argv: [real || name, "-m", "venv", venv] }, install],
       };
   }
   return {
@@ -167,4 +195,14 @@ export async function viewerSetup(
     why: "no Python 3.11 or 3.12 was found to make the renderer's environment with (https://www.python.org/downloads/)",
     commands: [],
   };
+}
+
+/** The error line of a failed start ("ModuleNotFoundError: …"), else the last line. */
+function lastLine(text: string): string {
+  const lines = text
+    .trim()
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  return lines.findLast((l) => /Error\b/.test(l)) ?? lines.at(-1) ?? "";
 }

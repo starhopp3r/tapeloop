@@ -68,6 +68,14 @@ describe.skipIf(!PROJECT)("view-chip prototype smoke", () => {
     const tools = join(sb.home, ".tapeloop", "toolchain");
     mkdirSync(join(tools, "venvs"), { recursive: true });
     symlinkSync(join(homedir(), ".tapeloop", "toolchain", "pdk"), join(tools, "pdk"));
+    if (process.env.VIEW_CHIP_SMOKE_BROKEN)
+      // As on the owner's machine: made through uv's ~/.local/bin link, so its Python cannot start.
+      // Its ensurepip step fails too, leaving the directory as the owner's was.
+      try {
+        execFileSync("python3.12", ["-m", "venv", join(tools, "venvs", "klayout-0.30.8")], {
+          stdio: "ignore",
+        });
+      } catch {}
     if (process.env.VIEW_CHIP_SMOKE_VENV)
       symlinkSync(process.env.VIEW_CHIP_SMOKE_VENV, join(tools, "venvs", "klayout-0.30.8"));
     const cols = 120;

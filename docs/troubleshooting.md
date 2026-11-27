@@ -46,7 +46,17 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **TapeLoop says a template "has a newer version upstream".** The template repository has moved past the commit this TapeLoop was tested with. New projects still use the tested commit; a new TapeLoop release brings the new one once it has been checked. Existing projects are never changed.
 
-**"The sky template targets ttsky26d, which closed on …".** That template's shuttle has closed, so a project made from it now cannot be submitted to it. You can still create it (the work carries over); the template card names a newer shuttle in the series when one is open.
+**A template card says "No shuttle is open on …".** No shuttle for that PDK is open on tinytapeout.com/chips right now; the card names the next one coming. You can still create the project (the work carries over) and choose "Decide later" on the Shuttle step.
+
+**A shuttle is "reserved for …", or has "no tiles available to the public".** Some or all of its tiles are held for a group, such as a workshop. If you are at that workshop, it is the right shuttle: on the Shuttle step choose it, and on the Tile step say you have a workshop tile; TapeLoop then never warns you about tiles left. Otherwise, the card says when unused tiles are released, in your time, when Tiny Tapeout gives that. When it gives no time, TapeLoop does not guess: the shuttle's own page (app.tinytapeout.com/shuttles/<id>) lists its reservations. TapeLoop says "full" only when every tile is taken, counting tiles in submitted designs and tiles already paid for.
+
+**TapeLoop warns about a full or reserved shuttle, but I already have a tile.** Record it: `/shuttle` in the project (or `/shuttle ttgf26d workshop`), or tell the agent and it records it with `tt_shuttle_choice`. The answer goes into `.tapeloop/project.json` (commit it); no template file changes. A project with no answer recorded uses the template's own shuttle, as before.
+
+**A shuttle I expected is not offered.** TapeLoop offers only the shuttles tinytapeout.com/chips shows as open. Tiny Tapeout's shuttle API can list one the chips page does not (ttgf26e on 27 November 2026); TapeLoop does not offer it. Ask Tiny Tapeout, or your workshop assistant, if you were told to use it.
+
+**Does my template's workflow have to name the shuttle I submit to?** Tiny Tapeout's documentation does not say whether the shuttle in a template's workflows (`tt-gds-action@ttgf26c` in `.github/workflows/gds.yaml`) must match the shuttle a project is submitted to, nor whether a workshop coupon is tied to one shuttle. TapeLoop records your choice without changing the workflow. At a workshop, ask your workshop assistant.
+
+**"This project's shuttle … closed on …; it can no longer be submitted."** The project's shuttle (the one you chose, else the template's) has closed. `/shuttle` lists the shuttles still open on the PDK.
 
 **Turning off the startup checks.** `tapeloop --no-startup-checks`, or `{ "startupChecks": false }` in `~/.tapeloop/tapeloop.json`. TapeLoop then shows the last values it read, with their date. What it reads and sends is in `docs/security.md`, "What TapeLoop reads from the network at startup".
 

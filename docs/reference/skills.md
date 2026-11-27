@@ -293,11 +293,11 @@ Teach chip design over several sessions, from the user's own project: digital (V
 
 ## template-select
 
-Help the user choose which Tiny Tapeout template, and so which PDK and shuttle, a new project starts from: digital or analog, which shuttles are open and when they close, what a tile holds and what differs between SkyWater, IHP and GlobalFoundries. Use when there is no project yet, when the user asks which template or shuttle to pick, or before /new-project or tapeloop new.
+Help the user choose which Tiny Tapeout template, and so which PDK, a new project starts from, and which open shuttle on that PDK they aim for: digital or analog, which shuttles are open, their tiles, reservations (such as a workshop's) and closing times, whether the user already holds a tile, what a tile holds and what differs between SkyWater, IHP and GlobalFoundries. Use when there is no project yet, when the user asks which template or shuttle to pick, or before /new-project or tapeloop new.
 
 - Started by: the model, or the user with `/skill:template-select`
 - Origin: written for TapeLoop
-- Source: `packages/tapeloop-pack/skills/template-select/SKILL.md` (with `DIFFERENCES.md`)
+- Source: `packages/tapeloop-pack/skills/template-select/SKILL.md` (with `DIFFERENCES.md`, `SHUTTLES.md`)
 
 ## timing-closure
 

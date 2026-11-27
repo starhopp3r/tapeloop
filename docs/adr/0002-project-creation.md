@@ -1,6 +1,6 @@
 # 0002. Create projects from pinned templates in a scratch directory
 
-- Status: Accepted, amended 2026-11-24, 2026-11-25 and 2026-11-26 (see Amendments)
+- Status: Accepted, amended 2026-11-24, 2026-11-25, 2026-11-26 and 2026-11-27 (see Amendments)
 - Date: 2026-11-24
 
 ## Context
@@ -168,3 +168,14 @@ Decision:
 ### 2026-11-27: the shuttle at creation is read live
 
 Under ADR 0011, the template step's cards and the summary step show each template's shuttle as TapeLoop read it from Tiny Tapeout at startup, dated when not fresh. A template whose shuttle has closed is said before the user commits to it: in the warning colour on its card ("a project made now cannot be submitted to it"), on the summary, and in one notice when `/new-project` starts. Print and JSON modes print that line for the template they were given. A template that moved upstream is said too; projects are still created from the pinned commit. None of this blocks creating a project.
+
+### 2026-11-27 (later): the Shuttle step and the user's tile
+
+Decided by the owner with ADR 0011's amendment of the same day (workshop shuttles).
+
+- **Two steps after the template.** *Shuttle*: the shuttles the chips page shows as open for the template's PDK, most useful first, each with its status (`shortStatus`), then "Decide later"; a box under the list gives the highlighted one's tiles, reservation and release time, closing time, and its own page when the details are only there. *Your tile*: "Not yet", "Yes, a workshop tile (a coupon from the workshop)", "Yes, a tile I prepurchased"; the hint gives the prepurchase address from `data/shuttle-help.json`, and a box says what the answer means for the chosen shuttle (calm for a reserved one; no tiles warnings with a tile). They are two steps, not one with two questions, so the form keeps one question per step. The form has twelve steps for a local project.
+- **Information view.** Both steps open the shuttle information view (F1, or i on a choice step) in the same panel, written from `data/shuttle-help.json` as the pins one is from `data/pin-help.json`: what a shuttle is, what taken and full mean, reserved shuttles and workshop tiles, unused tiles, prepurchase, what Tiny Tapeout does not say (whether the template's `tt-gds-action@<shuttle>` must match the shuttle a project is submitted to; whether a workshop coupon is tied to one shuttle; ask the workshop assistant), and what TapeLoop records. `SHUTTLES.md` beside the template-select skill is generated from it.
+- **Recorded as intention.** `ProjectRequest.shuttleChoice` goes into `.tapeloop/project.json` as `shuttleChoice: { shuttle, tile, chosen }` (`shuttle` an id or "later"; `tile` none, workshop or prepurchase). No template file or workflow reference changes. `schemaVersion` stays 1; an invalid value is ignored with a note, and `writeShuttleChoice` keeps every other key.
+- **Flags.** `--shuttle <id|later>` and `--tile <none|workshop|prepurchase>`, optional everywhere. A shuttle must be one the chips page shows as open for the PDK; before the chips page has ever been read, any shuttle of the template's series. Print and JSON modes without them record nothing. The RPC wizard asks both after the template.
+- **Existing projects.** A project with nothing recorded behaves as before, with the template's own shuttle. `/shuttle` sets both later (a panel in the TUI, two dialogs in RPC, `/shuttle <id|later> [tile]` anywhere); the agent records what the user says with `tt_shuttle_choice`, which sub-agents never run; `setup-tapeloop` proposes the shuttle and asks about the tile when nothing is recorded.
+- **Tests:** `packages/shared/test/form.test.ts` and `wizard.test.ts` (the steps, choices, the request, flags), `workshop-shuttles.test.ts` (project.json), `packages/tapeloop-pack/test/project-form.test.ts` (snapshots of every step at 100 and 60 columns), `shuttle.test.ts`, and the launcher tests that drive the form in a terminal.

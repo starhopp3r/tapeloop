@@ -4,6 +4,14 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Workshop shuttles** (ADR 0011 and ADR 0002, Amendments, 2026-11-27)
+
+- Each template's card lists every shuttle tinytapeout.com/chips shows as open for its PDK, most useful for a newcomer first: tiles anyone can still get, then reserved shuttles (for whom, and when unused tiles are released, in your time), then those with no tiles available. "Full" now means every tile is taken (in submitted designs or already paid for); a reserved shuttle is called reserved, never full or closed. A shuttle Tiny Tapeout's API lists but the chips page does not is never offered.
+- The new-project form asks which shuttle you are aiming for (or "Decide later") and whether you already have a tile, through a workshop coupon or a prepurchase, with an information view on both steps. The answers are recorded in `.tapeloop/project.json` as your intention; no template file changes. `--shuttle` and `--tile` do the same as flags.
+- With a tile, TapeLoop no longer warns about tiles left: the project card says "Shuttle ttgf26d · workshop tile · closes in …". Without one, a reserved shuttle's release time is said calmly. The per-template warning lines when the form opens are gone.
+- `/shuttle` sets the shuttle and tile in an existing project, and the agent records what you say with `tt_shuttle_choice`. A project with nothing recorded works as before, with the template's own shuttle.
+- The weekly upstream report lists shuttles the API has that the chips page does not, and a change in the API's fields, under "Information only".
+
 ## 0.1.0 - 2026-11-27
 
 The first release: `tapeloop`, a chip design agent for Tiny Tapeout in your terminal, built on Pi (`@earendil-works/pi-coding-agent` 1.6.1, pinned exactly). It takes a design from an idea to readiness for a shuttle. It never submits one: you do that on tinytapeout.com.

@@ -23,9 +23,11 @@ import {
   forbiddenSquares,
   gdsReal,
   gridSize,
+  holePeriod,
   largestGap,
   loadArtData,
   maxSpacing,
+  maxSquare,
   mergeRuns,
   minSquare,
   moved,
@@ -112,7 +114,22 @@ describe("the rules' data", () => {
     expect(maxSpacing(sky)).toBe(0.4);
     expect(maxSpacing(ihp)).toBe(0.6);
     expect(slotLimit(gf)).toBe(30);
-    expect(slotLimit(sky)).toBeUndefined();
+    expect(slotLimit(sky)).toBe(3); // met4.5a: no solid metal 3 µm wide (ADR 0013)
+    expect(slotLimit(ihp)).toBeUndefined();
+    expect(maxSquare(sky)).toBeCloseTo(0.75, 9);
+    expect(maxSquare(gf)).toBeCloseTo(7.5, 9);
+    expect(maxSquare(ihp)).toBe(10);
+    // Every solid window as wide as the limit holds a hole away from its edge.
+    for (const [limit, sq] of [
+      [3, 0.49],
+      [3, 0.6],
+      [3, 0.75],
+      [30, 0.38],
+      [30, 7.5],
+    ] as const) {
+      const k = Math.ceil(limit / sq - 1e-9);
+      expect(holePeriod(limit, sq), `${limit} at ${sq}`).toBeLessThanOrEqual(k - 2);
+    }
   });
 });
 

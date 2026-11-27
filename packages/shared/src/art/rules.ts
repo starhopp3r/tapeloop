@@ -223,6 +223,18 @@ export function minSquare(p: ArtPdk): { size: number; from: ArtRule[] } {
   return { size: ceilToGrid(need, p.grid), from };
 }
 
+/**
+ * The largest square the rules leave room for. Where a rule limits solid metal (GF's slotting, sky130's
+ * 3 µm), holes keep every solid area under the limit, and that needs a solid window of the limit to
+ * be at least four squares across: so a square is at most a quarter of the limit (sky130A: 0.75 µm).
+ * Otherwise 10 µm, larger than any tile's art needs.
+ */
+export function maxSquare(p: ArtPdk): number {
+  const limit = p.rules.find((r) => r.kind === "slot")?.value;
+  if (limit === undefined) return 10;
+  return Math.floor(limit / 4 / p.grid + 1e-9) * p.grid;
+}
+
 /** The largest spacing any rule asks for: what a power stripe's corridor keeps on each side. */
 export function maxSpacing(p: ArtPdk): number {
   return Math.max(

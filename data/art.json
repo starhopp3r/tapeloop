@@ -158,6 +158,27 @@
           ]
         },
         {
+          "id": "met4.5a",
+          "kind": "slot",
+          "value": 3.0,
+          "precheck": true,
+          "words": "no solid metal 3 µm wide in both directions: Magic's rules for metal that wide (met4.5a, met4.5b) depend on what surrounds it, so TapeLoop opens a one-square hole every three squares in solid areas and those rules never apply",
+          "cite": [
+            {
+              "file": "sky130A/libs.tech/magic/sky130A.tech",
+              "lines": "1807-1814",
+              "at": "pdk",
+              "quote": "templayer m4_large_halo m4_huge"
+            },
+            {
+              "file": "sky130A/libs.tech/magic/sky130A.tech",
+              "lines": "4724-4731",
+              "at": "pdk",
+              "quote": "Spacing of metal4 features attached to and within 0.40um of large metal4"
+            }
+          ]
+        },
+        {
           "id": "x.3a",
           "kind": "angle",
           "value": 45,

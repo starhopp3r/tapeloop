@@ -13,7 +13,7 @@ import {
   type Placement,
   type Raster,
 } from "./convert.js";
-import { type ArtPdk, minSquare, slotLimit } from "./rules.js";
+import { type ArtPdk, maxSquare, minSquare, slotLimit } from "./rules.js";
 import type { FitMode } from "./settings.js";
 import { type FreeSpace, fitInside, largestGap, snapDown } from "./space.js";
 
@@ -151,7 +151,8 @@ export function squareStep(
   steps: number,
 ): Conversion {
   const min = Math.round(minSquare(m.pdk).size * 1000);
+  const max = Math.round(maxSquare(m.pdk) * 1000);
   const step = Math.max(m.gridNm, 10);
-  const next = Math.max(min, sqNm(m.conversion) + steps * step);
+  const next = Math.min(max, Math.max(min, sqNm(m.conversion) + steps * step));
   return { ...m.conversion, square: Math.ceil(next / m.gridNm) * (m.gridNm / 1000) };
 }

@@ -411,7 +411,7 @@ function validatePinout(
       if (label !== "") labelled++;
     }
   }
-  if (labelled === 0) tt("pinout", "Please fill in the 'pinout' section");
+  if (labelled === 0) tt("pinout", NO_PINS_MESSAGE);
   if (remaining.size > 0) {
     tt(
       `pinout.${[...remaining][0]}`,
@@ -445,6 +445,18 @@ function validatePinout(
       );
     }
   }
+}
+
+/**
+ * tt-support-tools' error when no pin has a label (`project_info.py`, with `require_pinout=True`).
+ * A project whose pins are planned later has exactly this error until a pin is named (ADR 0003,
+ * Amendments, 2026-11-27).
+ */
+export const NO_PINS_MESSAGE = "Please fill in the 'pinout' section";
+
+/** True for the one problem that says no pin is named yet. */
+export function isNoPinsProblem(p: Pick<InfoProblem, "message" | "source">): boolean {
+  return p.source === "tt-support-tools" && p.message === NO_PINS_MESSAGE;
 }
 
 /** Only the errors, as plain messages: what blocks the docs check and the spec stage. */

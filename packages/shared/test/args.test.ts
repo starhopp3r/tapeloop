@@ -73,14 +73,13 @@ describe("parseNewArgs", () => {
 });
 
 describe("missingFlags", () => {
-  it("needs template, title, author, description, top module and pins; dir, tiles and GitHub are optional", () => {
+  it("needs template, title, author, description and top module; dir, tiles, pins and GitHub are optional", () => {
     expect(missingFlags(parseNewArgs([]).args)).toEqual([
       "--template",
       "--title",
       "--author",
       "--description",
       "--top-module",
-      "--pins",
     ]);
     const complete = parseNewArgs([
       "--template",
@@ -143,6 +142,24 @@ describe("requestFromArgs", () => {
     ]);
   });
 
+  it("plans the pins later without --pins, writing none (ADR 0002, Amendments, 2026-11-27)", () => {
+    const work = mkdtempSync(join(tmpdir(), "tapeloop-args-"));
+    const i = base.indexOf("--pins");
+    const without = [...base.slice(0, i), ...base.slice(i + 2)];
+    expect(missingFlags(parseNewArgs(without).args)).toEqual([]);
+    const { request, errors } = requestFromArgs(parseNewArgs(without).args, templates, work);
+    expect(errors).toEqual([]);
+    expect(request?.fields.pins).toEqual({});
+  });
+
+  it("refuses an empty --pins, which names nothing, and says how to plan them later", () => {
+    const args = parseNewArgs([...base, "--pins", " "]).args;
+    expect(requestFromArgs(args, templates, "/w").errors).toEqual([
+      "Name at least one pin, for example ui[0]=start, uo[0]=done.",
+      "Or leave out --pins to plan them later.",
+    ]);
+  });
+
   it("names the valid templates when the id is unknown", () => {
     const args = parseNewArgs([...base, "--template", "ihp-analog"]).args;
     expect(requestFromArgs(args, templates, "/w").errors[0]).toMatch(/ihp, sky, sky-analog, gf/);
@@ -169,6 +186,12 @@ describe("splitArgs and joinArgs", () => {
 });
 
 describe("newUsage", () => {
+  it("says --pins is optional and what leaving it out means", () => {
+    const text = newUsage(["sky"]);
+    expect(text).toContain("--author, --description and --top-module are required");
+    expect(text).toMatch(/Optional: without\s+it the pins are planned later/);
+  });
+
   it("lists the registry's template ids", () => {
     expect(newUsage(["one", "two"])).toContain("--template <id>       Template: one, two");
     const text = newUsage(

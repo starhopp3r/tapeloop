@@ -7,12 +7,15 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TemplateEntry } from "../templates.js";
-import { formatInfoProblem, type InfoProject, validateInfoYaml } from "./info.js";
+import { formatInfoProblem, type InfoProject, isNoPinsProblem, validateInfoYaml } from "./info.js";
+import { PINS_NOT_NAMED } from "./pinout.js";
 import { declaredModules, instantiatedModules, modulePorts, portProblems } from "./verilog.js";
 
 export interface DesignProblem {
   severity: "error" | "warning";
   message: string;
+  /** "pins-unnamed": no pin is named yet (planned later), which the guard says once a session. */
+  code?: "pins-unnamed";
 }
 
 export type DesignTemplate = Pick<
@@ -180,10 +183,11 @@ export function projectInvariants(root: string, template: DesignTemplate): Invar
     return { problems: [{ severity: "error", message: "info.yaml is missing." }], sources: [] };
   }
   const parsed = validateInfoYaml(text, template);
-  const problems: DesignProblem[] = parsed.problems.map((p) => ({
-    severity: p.severity,
-    message: `info.yaml: ${formatInfoProblem(p)}`,
-  }));
+  const problems: DesignProblem[] = parsed.problems.map((p) =>
+    isNoPinsProblem(p)
+      ? { severity: p.severity, message: `info.yaml: ${PINS_NOT_NAMED}`, code: "pins-unnamed" }
+      : { severity: p.severity, message: `info.yaml: ${formatInfoProblem(p)}` },
+  );
   const project: InfoProject | undefined = parsed.info?.project;
   const top = project?.topModule;
   const sources = project?.sourceFiles ?? [];

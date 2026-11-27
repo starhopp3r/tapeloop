@@ -34,11 +34,47 @@ const valid = {
     verified: "2026-01-01",
   },
   viewer: { klayout: "0.30.8", verified: "2026-01-01" },
+  precheck: {
+    nixImage: `nixos/nix:2.19.1@sha256:${"7".repeat(64)}`,
+    nixpkgs: { base: "c".repeat(40), klayout: "f".repeat(40) },
+    magic: "8.3.568",
+    klayout: "0.30.8",
+    ttSupportTools: {
+      repository: "https://github.com/TinyTapeout/tt-support-tools",
+      commit: "2".repeat(40),
+    },
+    imageSize: "1.5 GB",
+    buildSpace: "3 GB",
+    verified: "2026-01-01",
+  },
+  art: { pillow: "13.0.0", verified: "2026-01-01" },
   mattpocockSkills: null,
   templates: {},
 };
 
 describe("parsePins", () => {
+  it("requires the precheck image's nix image by digest, nixpkgs and tt-support-tools by commit, exact tools, and Pillow", () => {
+    expect(parsePins(valid).precheck.magic).toBe("8.3.568");
+    expect(parsePins(valid).art.pillow).toBe("13.0.0");
+    expect(() =>
+      parsePins({ ...valid, precheck: { ...valid.precheck, nixImage: "nixos/nix:2.19.1" } }),
+    ).toThrow(/pins\.precheck\.nixImage/);
+    expect(() =>
+      parsePins({
+        ...valid,
+        precheck: {
+          ...valid.precheck,
+          ttSupportTools: { ...valid.precheck.ttSupportTools, commit: "main" },
+        },
+      }),
+    ).toThrow(/ttSupportTools\.commit/);
+    expect(() => parsePins({ ...valid, art: { pillow: "13", verified: "2026-01-01" } })).toThrow(
+      /pins\.art\.pillow/,
+    );
+    const { art: _, ...noArt } = valid;
+    expect(() => parsePins(noArt)).toThrow(/pins\.art must be an object/);
+  });
+
   it("requires the viewer's KLayout as an exact release", () => {
     expect(parsePins(valid).viewer.klayout).toBe("0.30.8");
     const { viewer: _, ...noViewer } = valid;

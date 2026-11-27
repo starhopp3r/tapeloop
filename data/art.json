@@ -1,0 +1,496 @@
+{
+  "checked": "2026-11-27",
+  "about": "Silicon art (ADR 0013): the layer art goes on for each PDK, the rules its shapes must meet, and where each value comes from. Read only through packages/shared/src/art/rules.ts. Every value cites a file and line at the version named in `at`: the PDK at its precheck version (data/versions.json, each template's precheckPdk), or tt-support-tools at the commit the precheck image pins (data/versions.json, precheck.ttSupportTools).",
+  "placement": {
+    "corridorMargin": 0.2,
+    "pinBand": 10,
+    "why": {
+      "corridorMargin": "Added to the largest spacing rule on each side of a power stripe, so the art never sits at exactly the minimum distance from the stripe (ADR 0013).",
+      "pinBand": "Kept free below the signal pins on the art layer at the top edge of every digital tile (43 pins in each template's DEF), so the router can reach them. 10 µm to start; ADR 0013 records the hardens that settled it.",
+      "checkPdkSize": "Each PDK's size on disk once ciel has unpacked it at the precheck version, measured on 2026-11-27, shown before the real check downloads it."
+    }
+  },
+  "pdks": {
+    "sky130A": {
+      "layer": {
+        "name": "met4",
+        "lyp": "met4.drawing",
+        "gds": [71, 20],
+        "lef": "met4",
+        "cite": [
+          {
+            "file": "tech.py",
+            "lines": "81",
+            "at": "tt-support-tools",
+            "quote": "project_top_metal_layer = \"met4\""
+          },
+          {
+            "file": "https://tinytapeout.com/guides/creating-silicon-art/",
+            "lines": "",
+            "at": "web",
+            "quote": "Art (met4) 71 20"
+          }
+        ]
+      },
+      "boundary": {
+        "lyp": "prBoundary.boundary",
+        "gds": [235, 4],
+        "cite": [
+          {
+            "file": "precheck/tech_data.py",
+            "lines": "265-266",
+            "at": "tt-support-tools",
+            "quote": "\"sky130A\": \"prBoundary.boundary\""
+          }
+        ]
+      },
+      "above": "met5, which precheck forbids in a project (tech_data.py:208-213) and Tiny Tapeout's power grid uses",
+      "grid": {
+        "value": 0.005,
+        "cite": [
+          {
+            "file": "precheck/tech-files/sky130A_mr.drc",
+            "lines": "1761",
+            "at": "tt-support-tools",
+            "quote": "m4.ongrid(0.005)"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "id": "met4.1",
+          "kind": "width",
+          "value": 0.3,
+          "precheck": true,
+          "words": "every shape at least 0.3 µm wide",
+          "cite": [
+            {
+              "file": "sky130A/libs.tech/magic/sky130A.tech",
+              "lines": "4718",
+              "at": "pdk",
+              "quote": "width allm4,m4fill 300"
+            },
+            {
+              "file": "precheck/tech-files/sky130A_mr.drc",
+              "lines": "1522",
+              "at": "tt-support-tools",
+              "quote": "m4.width(0.3, euclidian)"
+            }
+          ]
+        },
+        {
+          "id": "met4.2",
+          "kind": "space",
+          "value": 0.3,
+          "precheck": true,
+          "words": "at least 0.3 µm between shapes",
+          "cite": [
+            {
+              "file": "sky130A/libs.tech/magic/sky130A.tech",
+              "lines": "4719",
+              "at": "pdk",
+              "quote": "spacing allm4  allm4,obsm4,m4fill 300"
+            },
+            {
+              "file": "precheck/tech-files/sky130A_mr.drc",
+              "lines": "1528-1531",
+              "at": "tt-support-tools",
+              "quote": "non_huge_m4.space(0.3, euclidian)"
+            }
+          ]
+        },
+        {
+          "id": "met4.5b",
+          "kind": "wideSpace",
+          "value": 0.4,
+          "over": 3.0,
+          "precheck": true,
+          "words": "at least 0.4 µm next to metal wider than 3 µm",
+          "cite": [
+            {
+              "file": "sky130A/libs.tech/magic/sky130A.tech",
+              "lines": "4724-4728",
+              "at": "pdk",
+              "quote": "widespacing allm4,m4fill 3005 allm4,obsm4  400"
+            },
+            {
+              "file": "precheck/tech-files/sky130A_mr.drc",
+              "lines": "1524,1535-1538",
+              "at": "tt-support-tools",
+              "quote": "huge_m4.space(0.4, euclidian)"
+            }
+          ]
+        },
+        {
+          "id": "met4.4a",
+          "kind": "area",
+          "value": 0.24,
+          "precheck": true,
+          "words": "every shape at least 0.24 µm²",
+          "cite": [
+            {
+              "file": "sky130A/libs.tech/magic/sky130A.tech",
+              "lines": "4720",
+              "at": "pdk",
+              "quote": "area allm4,obsm4 240000 300"
+            },
+            {
+              "file": "precheck/tech-files/sky130A_mr.drc",
+              "lines": "1533",
+              "at": "tt-support-tools",
+              "quote": "m4.with_area(0..0.240)"
+            }
+          ]
+        },
+        {
+          "id": "MR_met4.AR.2",
+          "kind": "holeArea",
+          "value": 0.2,
+          "precheck": true,
+          "words": "every hole at least 0.2 µm²",
+          "cite": [
+            {
+              "file": "precheck/tech-files/sky130A_mr.drc",
+              "lines": "1552-1555",
+              "at": "tt-support-tools",
+              "quote": "with_area(0..0.2)"
+            }
+          ]
+        },
+        {
+          "id": "x.3a",
+          "kind": "angle",
+          "value": 45,
+          "precheck": true,
+          "words": "edges at 0°, 45° or 90° only (TapeLoop writes rectangles)",
+          "cite": [
+            {
+              "file": "sky130A/libs.tech/magic/sky130A.tech",
+              "lines": "4722",
+              "at": "pdk",
+              "quote": "angles allm4 45"
+            }
+          ]
+        },
+        {
+          "id": "density",
+          "kind": "density",
+          "min": 35,
+          "max": 60,
+          "scope": "each 700 µm window of the finished chip",
+          "precheck": false,
+          "words": "35 to 60 % metal over each 700 µm window of the whole chip, after Tiny Tapeout's fill",
+          "cite": [
+            {
+              "file": "sky130A/libs.tech/magic/check_density.py",
+              "lines": "638-640",
+              "at": "pdk",
+              "quote": "if met4accum < 0.35:"
+            }
+          ]
+        }
+      ],
+      "checks": ["magic", "klayout-beol", "klayout-offgrid", "klayout-zero-area"],
+      "checkPdkSize": "2.1 GB"
+    },
+    "ihp-sg13cmos5l": {
+      "layer": {
+        "name": "Metal4",
+        "lyp": "Metal4.drawing",
+        "gds": [50, 0],
+        "lef": "Metal4",
+        "cite": [
+          {
+            "file": "tech.py",
+            "lines": "215",
+            "at": "tt-support-tools",
+            "quote": "project_top_metal_layer = \"Metal4\""
+          },
+          {
+            "file": "precheck/tech_data.py",
+            "lines": "82",
+            "at": "tt-support-tools",
+            "quote": "minus TopMetal1, which is reserved for the chip-level power grid"
+          }
+        ],
+        "conflict": "Tiny Tapeout's guide puts IHP art on TopMetal1 (126/0), written for ihp-sg13g2. On ihp-sg13cmos5l, the ihp template's PDK, precheck forbids TopMetal1 and tt-support-tools names Metal4 as the project's top layer. Decided by the owner on 2026-11-27: Metal4 (ADR 0013; CLAUDE.md, Known source conflicts)."
+      },
+      "boundary": {
+        "lyp": "prBoundary.boundary",
+        "gds": [189, 4],
+        "cite": [
+          {
+            "file": "precheck/tech_data.py",
+            "lines": "268",
+            "at": "tt-support-tools",
+            "quote": "\"ihp-sg13cmos5l\": \"prBoundary.boundary\""
+          }
+        ]
+      },
+      "above": "TopMetal1, which precheck forbids in an ihp-sg13cmos5l project (tech_data.py:219-223) and Tiny Tapeout's power grid uses",
+      "grid": {
+        "value": 0.005,
+        "cite": [
+          {
+            "file": "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json",
+            "lines": "3",
+            "at": "pdk",
+            "quote": "\"grid\": 0.005"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "id": "M4.a",
+          "kind": "width",
+          "value": 0.2,
+          "precheck": true,
+          "words": "every shape at least 0.2 µm wide",
+          "cite": [
+            {
+              "file": "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/beol/5_17_metaln.drc",
+              "lines": "40-45",
+              "at": "pdk",
+              "quote": "Rule Mn.a: Min. Metaln width is 0.20um"
+            }
+          ]
+        },
+        {
+          "id": "M4.b",
+          "kind": "space",
+          "value": 0.21,
+          "precheck": true,
+          "words": "at least 0.21 µm between shapes",
+          "cite": [
+            {
+              "file": "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/beol/5_17_metaln.drc",
+              "lines": "47-53",
+              "at": "pdk",
+              "quote": "Rule Mn.b: Min. Metaln space or notch is 0.21um"
+            }
+          ]
+        },
+        {
+          "id": "M4.e",
+          "kind": "wideSpace",
+          "value": 0.24,
+          "over": 0.39,
+          "precheck": true,
+          "words": "at least 0.24 µm next to metal wider than 0.39 µm",
+          "cite": [
+            {
+              "file": "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/beol/5_17_metaln.drc",
+              "lines": "56-66",
+              "at": "pdk",
+              "quote": "at least one line is wider than 0.39 um and the parallel run is more than 1.0 um is 0.24 um"
+            }
+          ]
+        },
+        {
+          "id": "M4.f",
+          "kind": "wideSpace",
+          "value": 0.6,
+          "over": 10.0,
+          "precheck": true,
+          "words": "at least 0.6 µm next to metal wider than 10 µm",
+          "cite": [
+            {
+              "file": "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/beol/5_17_metaln.drc",
+              "lines": "68-78",
+              "at": "pdk",
+              "quote": "at least one line is wider than 10.0 um and the parallel run is more than 10.0 um is 0.60 um"
+            }
+          ]
+        },
+        {
+          "id": "M4.d",
+          "kind": "area",
+          "value": 0.144,
+          "precheck": false,
+          "words": "every shape at least 0.144 µm² (a PDK rule precheck's deck does not run; TapeLoop keeps it)",
+          "cite": [
+            {
+              "file": "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json",
+              "lines": "232",
+              "at": "pdk",
+              "quote": "\"Mn_d\": 0.144"
+            }
+          ]
+        },
+        {
+          "id": "density",
+          "kind": "density",
+          "min": 35,
+          "max": 60,
+          "scope": "the whole chip",
+          "precheck": false,
+          "words": "35 to 60 % metal over the whole chip, after Tiny Tapeout's fill",
+          "cite": [
+            {
+              "file": "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/density.drc",
+              "lines": "758-760",
+              "at": "pdk",
+              "quote": "mn_j_val = drc_rules['Mn_j'].to_f"
+            },
+            {
+              "file": "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json",
+              "lines": "242-243",
+              "at": "pdk",
+              "quote": "\"Mn_j\": 0.35"
+            }
+          ]
+        }
+      ],
+      "checks": ["klayout-ihp"],
+      "checkPdkSize": "1.0 GB"
+    },
+    "gf180mcuD": {
+      "layer": {
+        "name": "Metal4",
+        "lyp": "Metal4",
+        "gds": [46, 0],
+        "lef": "Metal4",
+        "cite": [
+          {
+            "file": "tech.py",
+            "lines": "259",
+            "at": "tt-support-tools",
+            "quote": "project_top_metal_layer = \"Metal4\""
+          },
+          {
+            "file": "gf180mcuD/libs.tech/klayout/tech/gf180mcu.lyp",
+            "lines": "526",
+            "at": "pdk",
+            "quote": "<source>Metal4 46/0@1</source>"
+          }
+        ]
+      },
+      "boundary": {
+        "lyp": "PR_bndry",
+        "gds": [0, 0],
+        "cite": [
+          {
+            "file": "gf180mcuD/libs.tech/klayout/tech/gf180mcu.lyp",
+            "lines": "1886",
+            "at": "pdk",
+            "quote": "<source>PR_bndry 0/0@1</source>"
+          }
+        ]
+      },
+      "above": "Metal5, which precheck forbids in a project (tech_data.py:224-227) and Tiny Tapeout's power grid uses",
+      "grid": {
+        "value": 0.005,
+        "cite": [
+          {
+            "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/geom.rb",
+            "lines": "35-39",
+            "at": "pdk",
+            "quote": "tags: %w[all offgrid geom]"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "id": "M4.1",
+          "kind": "width",
+          "value": 0.28,
+          "precheck": true,
+          "words": "every shape at least 0.28 µm wide",
+          "cite": [
+            {
+              "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/metal.rb",
+              "lines": "41-44,75",
+              "at": "pdk",
+              "quote": "4 => { metal_drawn: 'metal4_drawn', min_width: 0.28, min_space: 0.28 }"
+            }
+          ]
+        },
+        {
+          "id": "M4.2a",
+          "kind": "space",
+          "value": 0.28,
+          "precheck": true,
+          "words": "at least 0.28 µm between shapes",
+          "cite": [
+            {
+              "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/metal.rb",
+              "lines": "47-50,75",
+              "at": "pdk",
+              "quote": "metal_drawn.space(min_space.um, euclidian)"
+            }
+          ]
+        },
+        {
+          "id": "M4.2b",
+          "kind": "wideSpace",
+          "value": 0.3,
+          "over": 10.0,
+          "precheck": true,
+          "words": "at least 0.3 µm next to metal wider and longer than 10 µm",
+          "cite": [
+            {
+              "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/metal.rb",
+              "lines": "52-62",
+              "at": "pdk",
+              "quote": "Space to wide Metal#{idx} (length & width > 10um) : 0.3µm"
+            }
+          ]
+        },
+        {
+          "id": "M4.3",
+          "kind": "area",
+          "value": 0.1444,
+          "precheck": true,
+          "words": "every shape at least 0.1444 µm²",
+          "cite": [
+            {
+              "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/metal.rb",
+              "lines": "64-67",
+              "at": "pdk",
+              "quote": "metal_drawn.with_area(nil, 0.1444.um)"
+            }
+          ]
+        },
+        {
+          "id": "MSLOT4.1",
+          "kind": "slot",
+          "value": 30,
+          "precheck": true,
+          "words": "no solid metal 30 µm wide in both directions without slots: TapeLoop opens a regular pattern of one-square holes in solid areas",
+          "cite": [
+            {
+              "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/mslot.rb",
+              "lines": "65-68,130",
+              "at": "pdk",
+              "quote": "Maximum metal width without slotting: 30µm"
+            }
+          ]
+        },
+        {
+          "id": "M4.4",
+          "kind": "density",
+          "min": 30,
+          "scope": "the whole chip",
+          "precheck": false,
+          "words": "more than 30 % metal over the whole chip, after Tiny Tapeout's fill",
+          "cite": [
+            {
+              "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/density.rb",
+              "lines": "70-78",
+              "at": "pdk",
+              "quote": "metal4 coverage over the entire die shall be >30%"
+            },
+            {
+              "file": "precheck/precheck.py",
+              "lines": "164-169",
+              "at": "tt-support-tools",
+              "quote": "\"all,-density,-antenna\""
+            }
+          ]
+        }
+      ],
+      "checks": ["klayout-gf"],
+      "checkPdkSize": "3.5 GB"
+    }
+  }
+}

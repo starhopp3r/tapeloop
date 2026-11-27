@@ -1,3 +1,4 @@
+export * from "./art/index.js";
 export * from "./ci/artifacts.js";
 export * from "./ci/check.js";
 export * from "./ci/evidence.js";
@@ -39,9 +40,11 @@ export * from "./live/live.js";
 export * from "./live/sources.js";
 export * from "./live/words.js";
 export {
+  type ArtPin,
   loadPins,
   type Pins,
   type PiPin,
+  type PrecheckPin,
   parsePins,
   type TemplatePin,
   type ViewerPin,

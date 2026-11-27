@@ -448,6 +448,78 @@
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  Pins                                                                          |
+|  Name the pins your design uses now, or plan them later; nothing is lost by    |
+|  waiting.                                                                      |
+|                                                                                |
+|  › Plan pins later                                                             |
+|      TapeLoop helps work them out when the spec is written, or set them in     |
+|      /pins at any time.                                                        |
+|    Name pins now                                                               |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|                                                                                |
+=== frame 13
+|                                                                                |
+|  New project · step 9 of 12                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Pins                                                                          |
+|  Name the pins your design uses now, or plan them later; nothing is lost by    |
+|  waiting.                                                                      |
+|                                                                                |
+|    Plan pins later                                                             |
+|      TapeLoop helps work them out when the spec is written, or set them in     |
+|      /pins at any time.                                                        |
+|  › Name pins now                                                               |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|                                                                                |
+=== frame 14
+|                                                                                |
+|  New project · step 10 of 13                                                   |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
+|  │ Project title     Adder                                                  │  |
+|  │ Author            Octo Cat                                               │  |
+|  │ Description       Adds numbers                                           │  |
+|  │ Tile size         1x1                                                    │  |
+|  │ Top module        tt_um_adder                                            │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Pins                                                                          |
 |  At least one, as pin=label pairs separated by commas: ui[0]=start,            |
 |  uo[0]=done.                                                                   |
 |                                                                                |
@@ -466,9 +538,9 @@
 |                                                                                |
 |  enter next · shift+tab back · i info · esc cancel                             |
 |                                                                                |
-=== frame 13
+=== frame 15
 |                                                                                |
-|  New project · step 9 of 12                                                    |
+|  New project · step 10 of 13                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
@@ -502,9 +574,9 @@
 |                                                                                |
 |  enter next · shift+tab back · F1 info · esc cancel                            |
 |                                                                                |
-=== frame 14
+=== frame 16
 |                                                                                |
-|  New project · step 10 of 12                                                   |
+|  New project · step 11 of 13                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
@@ -538,9 +610,9 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 15
+=== frame 17
 |                                                                                |
-|  New project · step 11 of 12                                                   |
+|  New project · step 12 of 13                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
@@ -574,9 +646,9 @@
 |                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
-=== frame 16
+=== frame 18
 |                                                                                |
-|  New project · step 11 of 12                                                   |
+|  New project · step 12 of 13                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
@@ -610,9 +682,9 @@
 |                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
-=== frame 17
+=== frame 19
 |                                                                                |
-|  New project · step 12 of 14                                                   |
+|  New project · step 13 of 15                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ … 2 earlier                                                              │  |
@@ -646,9 +718,9 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 18
+=== frame 20
 |                                                                                |
-|  New project · step 13 of 14                                                   |
+|  New project · step 14 of 15                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ … 3 earlier                                                              │  |
@@ -682,9 +754,9 @@
 |                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
-=== frame 19
+=== frame 21
 |                                                                                |
-|  New project · step 14 of 14                                                   |
+|  New project · step 15 of 15                                                   |
 |                                                                                |
 |  ╭─ Summary ────────────────────────────────────────────────────────────────╮  |
 |  │ Template: SkyWater 130, digital Verilog (sky),                           │  |

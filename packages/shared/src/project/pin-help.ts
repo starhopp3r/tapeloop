@@ -53,11 +53,12 @@ export interface HelpCite {
 
 /**
  * Where a view is shown: a step of the new-project form, /pins, /shuttle, or a skill's generated
- * reference.
+ * reference. For the pins: `plan` is the form's Pins step (plan later or name now), `form` its pin
+ * names step (ADR 0002, Amendments, 2026-11-27).
  */
-export type HelpPlace = "form" | "pins" | "shuttle" | "reference";
+export type HelpPlace = "form" | "plan" | "pins" | "shuttle" | "reference";
 /** The pin information's places. */
-export const HELP_PLACES: readonly HelpPlace[] = ["form", "pins", "reference"];
+export const HELP_PLACES: readonly HelpPlace[] = ["form", "plan", "pins", "reference"];
 /** The shuttle information's places (data/shuttle-help.json). */
 export const SHUTTLE_HELP_PLACES: readonly HelpPlace[] = ["form", "shuttle", "reference"];
 
@@ -98,6 +99,11 @@ export interface HelpLink {
 export interface PinHelpData {
   /** The view's title in each place. */
   titles: Partial<Record<HelpPlace, string>>;
+  /**
+   * Brief places: they show only the sections whose `when.place` names them, not every shared one
+   * (the form's Pins choice, which explains the choice, not every pin).
+   */
+  brief?: HelpPlace[];
   sources: Record<string, HelpSource>;
   sections: HelpSection[];
   links?: Record<string, HelpLink>;
@@ -188,7 +194,9 @@ export function pinHelpSections(
   place: HelpPlace = "form",
   data: PinHelpData = loadPinHelp(),
 ): { section: HelpSection; blocks: HelpBlock[] }[] {
+  const brief = data.brief?.includes(place) ?? false;
   return data.sections
+    .filter((s) => !brief || (s.when?.place?.includes(place) ?? false))
     .filter((s) => applies(s.when, template, place))
     .map((section) => ({
       section,

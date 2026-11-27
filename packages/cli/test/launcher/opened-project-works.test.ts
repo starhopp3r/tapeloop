@@ -123,7 +123,8 @@ describe("an opened project is where the agent works", () => {
       // The commit: the guard's dialog lists the new project's file, read from its repository,
       // and nothing of the old directory's; allow it.
       const commit = await onScreen(s, /Files to be committed \(\d+\):/);
-      expect(commit).toMatch(/Files to be committed \(1\): A note\.txt/);
+      // The dialog is a centred panel: other screen text may sit between its lines.
+      expect(commit).toMatch(/Files to be committed \(1\):[^│]{0,120}A note\.txt/);
       expect(commit).not.toContain("only-in-old.txt");
       await settle(300);
       s.write("\r");

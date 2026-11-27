@@ -7,7 +7,17 @@ export const PLACEHOLDER = "\u{10EEEE}";
 
 /** Starts answering the probe; returns a function that stops. */
 export function answerKitty(s: PtySession, cell = { width: 10, height: 20 }): () => void {
+  return kittyTerminal(s, cell).stop;
+}
+
+/**
+ * A Kitty-protocol terminal: answers the probe and the cell size with `cell` (change it to model a
+ * font size change), and, once in-band resize reports are turned on (mode 2048), sends one on
+ * resize(), as Ghostty does.
+ */
+export function kittyTerminal(s: PtySession, cell = { width: 10, height: 20 }) {
   let at = 0;
+  let reports = false;
   const timer = setInterval(() => {
     const raw = s.raw.slice(at);
     at = s.raw.length;
@@ -16,8 +26,19 @@ export function answerKitty(s: PtySession, cell = { width: 10, height: 20 }): ()
       s.write(`\x1b_Gi=${m[1]},e=T,U=1;OK\x1b\\`);
     if (raw.includes("\x1b[16t")) s.write(`\x1b[6;${cell.height};${cell.width}t`);
     if (raw.includes("\x1b[c")) s.write("\x1b[?62;22c");
+    if (raw.includes("\x1b[?2048h")) reports = true;
+    if (raw.includes("\x1b[?2048l")) reports = false;
   }, 20);
-  return () => clearInterval(timer);
+  return {
+    cell,
+    stop: () => clearInterval(timer),
+    /** Resizes the pseudo-terminal with this cell size, and reports it when asked to. */
+    resize(cols: number, rows: number, next = cell) {
+      Object.assign(cell, next);
+      s.resize(cols, rows);
+      if (reports) s.write(`\x1b[48;${rows};${cols};${rows * cell.height};${cols * cell.width}t`);
+    },
+  };
 }
 
 /** Answers only the device attributes, as Terminal.app does. */

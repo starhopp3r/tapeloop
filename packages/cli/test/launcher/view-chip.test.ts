@@ -14,12 +14,13 @@ import {
   answerKitty,
   answerPlain,
   deletions,
+  kittyTerminal,
   PLACEHOLDER,
   pictures,
   pngSize,
 } from "../kitty-terminal.ts";
 import { PtySession } from "../pty.ts";
-import { frames, type Screen } from "../screen.ts";
+import { frames, LiveScreen, type Screen } from "../screen.ts";
 
 const FAKE = new URL("../fixtures/fake-klayout.cjs", import.meta.url);
 const TOP = "tt_um_octocat_adder";
@@ -50,14 +51,42 @@ function project(sb: Sandbox, { gds = true } = {}): Project {
 
 const hasPicture = (s: Screen) => s.rows.some((r) => r.includes(PLACEHOLDER));
 
-/** The panel's title row, bottom row and left column, and its drawing rows, in one frame. */
+/** A row's cells: each visible character with the combining marks that follow it. */
+function cellsOf(row: string): string[] {
+  const out: string[] = [];
+  for (const ch of row) {
+    if (/\p{M}/u.test(ch) && out.length > 0) out[out.length - 1] += ch;
+    else out.push(ch);
+  }
+  return out;
+}
+
+/** The panel in one frame: its border rows and columns, its keys row and its drawing rows. */
 function panelIn(s: Screen) {
   const title = s.rows.findIndex((r) => r.includes("╭─ Chip · "));
   if (title < 0) return undefined;
   const bottom = s.rows.findIndex((r, i) => i > title && r.includes("╰"));
+  const cells = cellsOf(s.rows[title] ?? "");
+  const left = cells.indexOf("╭");
+  const right = cells.lastIndexOf("╮");
   const drawn = s.rows.flatMap((r, i) => (r.includes(PLACEHOLDER) ? [i] : []));
-  const scale = s.rows.findIndex((r) => /1 px = /.test(r));
-  return { title, bottom, left: s.rows[title]?.indexOf("╭") ?? -1, drawn, scale };
+  return { title, bottom, left, right, keys: bottom - 1, drawn };
+}
+
+/** Every placeholder cell on a screen, as [row, column]. */
+function pictureCells(s: Screen): [number, number][] {
+  return s.rows.flatMap((r, y) =>
+    cellsOf(r).flatMap((c, x) => (c.startsWith(PLACEHOLDER) ? [[y, x] as [number, number]] : [])),
+  );
+}
+
+/** The renders the stand-in logged: size and region. */
+function renders(log: string): { w: number; h: number; box: number[] }[] {
+  return [...readFileSync(log, "utf8").matchAll(/^render (\d+)x(\d+) ([-\d.,]+)/gm)].map((m) => ({
+    w: Number(m[1]),
+    h: Number(m[2]),
+    box: (m[3] ?? "").split(",").map(Number),
+  }));
 }
 
 /** Renderer processes still running: the stand-in logs "start <pid>" and "exit". */
@@ -96,7 +125,7 @@ describe("/view-chip in a terminal", () => {
     try {
       await s.waitForText("Chip design harness for Tiny Tapeout");
       await s.command("/view-chip");
-      await s.waitForText("1 px =", 30_000);
+      await s.waitForText("q close", 30_000);
       await settle();
       for (const key of ["+", "+", "\x1b[C", "\x1b[A", "l", " ", "\x1b", "i", "\x1b", "f"]) {
         s.write(key);
@@ -114,9 +143,9 @@ describe("/view-chip in a terminal", () => {
           left: first?.left,
         });
         if (f.drawn.length > 0) {
-          // One blank row between the title border and the drawing area, and between it and the scale.
+          // One blank row between the title border and the drawing area, and between it and the keys.
           expect(f.drawn[0]).toBe(f.title + 2);
-          expect(f.scale - (f.drawn.at(-1) ?? 0)).toBe(2);
+          expect(f.keys - (f.drawn.at(-1) ?? 0)).toBe(2);
           expect((f.drawn.at(-1) ?? 0) - (f.drawn[0] ?? 0) + 1).toBe(f.drawn.length);
         }
       }
@@ -125,16 +154,16 @@ describe("/view-chip in a terminal", () => {
         const f = panelIn(sc);
         if (!f) continue;
         expect(sc.rows[f.title + 1]).not.toContain(PLACEHOLDER);
-        if (f.scale > 0) expect(sc.rows[f.scale - 1]).not.toContain(PLACEHOLDER);
+        expect(sc.rows[f.keys - 1]).not.toContain(PLACEHOLDER);
       }
       const log = readFileSync(p.log, "utf8");
-      // Every picture was rendered at the drawing area's pixel size: 108 × 10 by 28 × 20.
+      // Every picture was rendered at the drawing area's pixel size: 108 × 10 by 31 × 20.
       for (const m of log.matchAll(/^render (\d+)x(\d+)/gm))
-        expect([m[1], m[2]]).toEqual(["1080", "560"]);
+        expect([m[1], m[2]]).toEqual(["1080", "620"]);
       expect(log).toMatch(/hidden=0$/m);
       for (const pic of pictures(s.raw)) {
-        expect([pic.cols, pic.rows]).toEqual([108, 28]);
-        expect(pngSize(pic.png)).toEqual({ width: 1080, height: 560 });
+        expect([pic.cols, pic.rows]).toEqual([108, 31]);
+        expect(pngSize(pic.png)).toEqual({ width: 1080, height: 620 });
       }
 
       s.write("q");
@@ -161,50 +190,132 @@ describe("/view-chip in a terminal", () => {
     }
   }, 90_000);
 
-  it("follows a resize, keeps its spacing, says when the terminal is too small, and recovers", async () => {
+  it("through changes of size and cell size, larger and smaller and in quick succession: always on screen, the picture inside its area, sharp at the new pixel size once settled, the same centre and zoom", async () => {
     const p = project(sb);
     const s = new PtySession(
       { ...sb, cwd: p.dir },
-      [],
+      ["--tui-mode", "fullscreen", ...FAUX_ARGS],
       { FAKE_KLAYOUT_LOG: p.log },
-      { cols: 120, rows: 40 },
+      { cols: 120, rows: 40, raw: true },
     );
-    const stop = answerKitty(s);
-    const last = async (cols: number, rows: number) =>
-      (await frames(s.raw, cols, rows)).at(-1) as Screen;
+    const term = kittyTerminal(s, { width: 10, height: 20 });
+    const live = new LiveScreen(120, 40);
+    const problems: string[] = [];
+    /** Checks every frame since the last call; returns the last. */
+    const check = async (at: string): Promise<Screen | undefined> => {
+      const all = await live.feed(s.raw);
+      for (const [i, sc] of all.entries()) {
+        const f = panelIn(sc);
+        const where = `${at}, frame ${i}`;
+        const room = /needs (more )?room/i.test(sc.rows.join(" ").replace(/\s+/g, " "));
+        if (!f) continue;
+        if (f.title < 0 || f.bottom < 0 || f.bottom >= live.rows)
+          problems.push(`${where}: rows ${f.title}–${f.bottom} on ${live.rows}`);
+        if (f.left < 0 || f.right < 0 || f.right >= live.cols)
+          problems.push(`${where}: columns ${f.left}–${f.right} on ${live.cols}`);
+        for (const [y, x] of pictureCells(sc))
+          if (y < f.title + 2 || y > f.keys - 2 || x < f.left + 3 || x > f.right - 3)
+            problems.push(
+              `${where}: picture at ${y},${x} outside the area (${f.title + 2}–${f.keys - 2}, ${f.left + 3}–${f.right - 3})`,
+            );
+        if (room) problems.push(`${where}: the panel and the room message at once`);
+      }
+      return all.at(-1);
+    };
+    const SETTLED = 1100;
     try {
       await s.waitForText("Chip design harness for Tiny Tapeout");
       await s.command("/view-chip");
-      await s.waitForText("1 px =", 30_000);
+      await s.waitForText("q close", 30_000);
       await settle();
-      s.resize(90, 30);
-      await settle(1200);
-      let f = panelIn(await last(90, 30));
-      expect(f?.drawn[0]).toBe((f?.title ?? 0) + 2);
-      expect((f?.scale ?? 0) - (f?.drawn.at(-1) ?? 0)).toBe(2);
-      expect(f?.drawn).toHaveLength(30 - 2 - 10);
-      expect(readFileSync(p.log, "utf8")).toMatch(/^render 780x360/m);
-
-      s.resize(30, 14);
-      await settle(1200);
-      const small = await last(30, 14);
-      expect(hasPicture(small)).toBe(false);
-      expect(small.rows.join(" ").replace(/\s+/g, " ")).toContain("needs at least");
-
-      s.resize(100, 30);
-      await settle(1200);
-      f = panelIn(await last(100, 30));
-      expect(f?.drawn.length).toBeGreaterThan(0);
-      expect(f?.drawn[0]).toBe((f?.title ?? 0) + 2);
+      // Zoomed in and panned, so a resize keeps the view rather than fitting again.
+      for (const key of ["+", "+", "\x1b[C"]) {
+        s.write(key);
+        await settle(400);
+      }
+      await check("opened");
+      const base = renders(p.log).at(-1);
+      if (!base) throw new Error("no render");
+      const scaleOf = (r: { w: number; box: number[] }) =>
+        ((r.box[2] ?? 0) - (r.box[0] ?? 0)) / r.w;
+      const centreOf = (r: { w: number; h: number; box: number[] }) => ({
+        x: (r.box[0] ?? 0) + Math.floor(r.w / 2) * scaleOf(r),
+        y: (r.box[1] ?? 0) + Math.floor(r.h / 2) * scaleOf(r),
+      });
+      const scale0 = scaleOf(base);
+      const centre0 = centreOf(base);
+      const steps: {
+        cols: number;
+        rows: number;
+        cell?: { width: number; height: number };
+        quick?: boolean;
+      }[] = [
+        { cols: 100, rows: 34, cell: { width: 12, height: 24 } },
+        { cols: 80, rows: 26, cell: { width: 15, height: 30 } },
+        { cols: 90, rows: 30, quick: true },
+        { cols: 110, rows: 36, quick: true },
+        { cols: 96, rows: 32, cell: { width: 12, height: 25 } },
+        { cols: 70, rows: 22, cell: { width: 17, height: 34 } },
+        { cols: 30, rows: 12 },
+        { cols: 140, rows: 40, cell: { width: 9, height: 18 } },
+        { cols: 120, rows: 40, cell: { width: 10, height: 20 } },
+      ];
+      for (const step of steps) {
+        await check(`before ${step.cols}×${step.rows}`);
+        live.resize(step.cols, step.rows);
+        term.resize(step.cols, step.rows, step.cell ?? term.cell);
+        if (step.quick) {
+          await settle(60);
+          continue;
+        }
+        await settle(SETTLED);
+        const last = await check(`${step.cols}×${step.rows}`);
+        if (!last) throw new Error("no frame");
+        const f = panelIn(last);
+        if (step.cols === 30) {
+          expect(f).toBeUndefined();
+          expect(last.rows.join(" ").replace(/\s+/g, " ")).toMatch(/needs (more )?room/i);
+          expect(pictureCells(last)).toEqual([]);
+          continue;
+        }
+        if (!f) throw new Error(`no panel at ${step.cols}×${step.rows}`);
+        if (process.env.VIEW_CHIP_DEBUG)
+          console.log(`${step.cols}×${step.rows}`, JSON.stringify(f), "\n" + last.rows.map((r) => r.replace(/\u{10EEEE}[^\u{10EEEE}│]*/gu, "#")).join("\n"));
+        const columns = f.right - f.left + 1 - 6;
+        const rows = f.drawn.length;
+        expect(f.drawn[0]).toBe(f.title + 2);
+        expect(f.keys - (f.drawn.at(-1) ?? 0)).toBe(2);
+        // Sharp at the drawing area's exact new pixel size: the last picture sent is that size,
+        // placed on that area (rendered now, or read back from the cache).
+        const want = [columns * term.cell.width, rows * term.cell.height];
+        const sent = pictures(s.raw).at(-1);
+        expect(sent && [sent.cols, sent.rows]).toEqual([columns, rows]);
+        expect(sent && pngSize(sent.png)).toEqual({ width: want[0], height: want[1] });
+        const r = renders(p.log)
+          .reverse()
+          .find((x) => x.w === want[0] && x.h === want[1]);
+        // The same zoom and the same centre (to a pixel).
+        if (!r) continue;
+        // The stand-in logs regions to 0.001 µm: equal to that.
+        expect(scaleOf(r) / scale0).toBeCloseTo(1, 4);
+        const c = centreOf(r);
+        expect(Math.abs(c.x - centre0.x)).toBeLessThanOrEqual(scale0 + 0.002);
+        expect(Math.abs(c.y - centre0.y)).toBeLessThanOrEqual(scale0 + 0.002);
+      }
+      expect(problems).toEqual([]);
       s.write("q");
       await settle(800);
-      expect(hasPicture(await last(100, 30))).toBe(false);
+      const closed = await check("closed");
+      expect(closed && hasPicture(closed)).toBe(false);
+      expect(new Set(deletions(s.raw))).toEqual(new Set(pictures(s.raw).map((x) => x.id)));
+      expect(s.raw).toContain("\x1b[?2048l");
       expect(liveRenderers(p.log)).toEqual([]);
     } finally {
-      stop();
+      term.stop();
+      live.dispose();
       await s.quit();
     }
-  }, 90_000);
+  }, 120_000);
 
   it("in a terminal that does not answer Kitty's query, says so and offers the alternatives, never a picture", async () => {
     const p = project(sb);

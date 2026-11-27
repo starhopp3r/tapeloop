@@ -25,14 +25,16 @@ const theme: CardTheme = {
 const templates = loadTemplates();
 
 describe("renderCard", () => {
-  it("shows the label, PDK, kind, shuttle, the shuttle's status and how old it is, and the summary", () => {
+  it("shows the label, PDK, kind, the workflows' shuttle, the shuttles open for the PDK and how old they are, and the summary", () => {
     for (const [i, t] of templates.entries()) {
       const text = renderCard(t, i, false, 200, theme, ROUND).join("\n");
       expect(text).toContain(`${i + 1}  ${t.label}`);
-      expect(text).toContain(`PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`);
+      expect(text).toContain(`PDK ${t.pin.pdk} · ${t.kind} · workflows name ${t.pin.shuttle}`);
       // No source read in unit tests: the recorded status, dated (ADR 0011).
       expect(text).toMatch(
-        /Shuttle (closes in \d+ days|not open yet, expected [A-Z][a-z]+ \d{4}).* · as of 27 November/,
+        new RegExp(
+          `(Open on ${t.pin.pdk}, closing in \\d+ days, \\d+ [A-Z][a-z]+ \\(as of 27 November\\):.*\\n.*· ${t.pin.shuttle} open|No shuttle is open on ${t.pin.pdk}. Next: ${t.pin.shuttle}, not open yet, expected [A-Z][a-z]+ \\d{4} · as of 27 November)`,
+        ),
       );
       expect(text).toContain(t.summary);
     }

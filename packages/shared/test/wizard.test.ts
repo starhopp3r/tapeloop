@@ -17,12 +17,31 @@ type Step =
   | { input: string | undefined }
   | { select: string | undefined }
   | { confirm: boolean }
-  | { template: string | undefined };
+  | { template: string | undefined }
+  | { shuttle: string | undefined }
+  | { tile: string | undefined };
 
-/** A UI that answers from a script and records every prompt and notification. */
+const SHUTTLE_Q = /^Shuttle you are aiming for/;
+const TILE_Q = /^Do you already have a tile/;
+
+/**
+ * A UI that answers from a script and records every prompt and notification. The shuttle and tile
+ * questions (ADR 0002, Amendments, 2026-11-27) answer "Decide later" and "Not yet" without being
+ * recorded, unless the script has a `shuttle` or `tile` step for them.
+ */
 function scripted(steps: Step[]) {
   const asked: string[] = [];
   const notes: string[] = [];
+  const own = (kind: "shuttle" | "tile", title: string, options: string[]) => {
+    const step = steps[0];
+    if (step && kind in step) {
+      steps.shift();
+      asked.push(`${kind}: ${title} [${options.join(" | ")}]`);
+      const answer = (step as Record<string, string | undefined>)[kind];
+      return answer === undefined ? undefined : options.find((o) => o.startsWith(answer));
+    }
+    return kind === "shuttle" ? "Decide later" : "Not yet";
+  };
   const next = (kind: string, title: string) => {
     asked.push(`${kind}: ${title}`);
     const step = steps.shift();
@@ -39,6 +58,8 @@ function scripted(steps: Step[]) {
       return next("input", title) as string | undefined;
     },
     async select(title, options) {
+      if (SHUTTLE_Q.test(title)) return own("shuttle", title, options);
+      if (TILE_Q.test(title)) return own("tile", title, options);
       const answer = next("select", `${title} [${options.join(" | ")}]`) as string | undefined;
       return answer === undefined ? undefined : options.find((o) => o.startsWith(answer));
     },
@@ -61,6 +82,53 @@ beforeAll(() => {
 afterAll(() => tmp.cleanup());
 
 describe("runWizard", () => {
+  it("asks for the shuttle and the tile after the template, and records them in the request", async () => {
+    const s = scripted([
+      { template: "gf" },
+      { shuttle: "ttgf26c" },
+      { tile: "Yes, a workshop tile" },
+      { input: "Adder" },
+      { input: "Octo Cat" },
+      { input: "Adds" },
+      { select: "1x1" },
+      { input: "" },
+      { input: "ui[0]=a" },
+      { input: join(tmp.path, "adder-shuttle") },
+      { select: LOCAL_CHOICE },
+      { confirm: true },
+    ]);
+    const req = await runWizard(s.ui, templates, none, tmp.path);
+    expect(s.remaining).toEqual([]);
+    // Offline in the tests: the template's recorded shuttle stands in for the open list.
+    expect(s.asked[1]).toBe(
+      "shuttle: Shuttle you are aiming for (open on gf180mcuD) [ttgf26c · open | Decide later]",
+    );
+    expect(s.asked[2]).toContain("Tiles can be prepurchased at app.tinytapeout.com/prepurchase.");
+    expect(req?.shuttleChoice).toEqual({ shuttle: "ttgf26c", tile: "workshop" });
+    // Flags answer without asking.
+    const f = scripted([
+      { input: "Adder" },
+      { input: "Octo Cat" },
+      { input: "Adds" },
+      { select: "1x1" },
+      { input: "" },
+      { input: "ui[0]=a" },
+      { input: join(tmp.path, "adder-flags") },
+      { select: LOCAL_CHOICE },
+      { confirm: true },
+    ]);
+    const flags = parseNewArgs([
+      "--template",
+      "gf",
+      "--shuttle",
+      "later",
+      "--tile",
+      "prepurchase",
+    ]).args;
+    const fromFlags = await runWizard(f.ui, templates, flags, tmp.path);
+    expect(fromFlags?.shuttleChoice).toEqual({ shuttle: "later", tile: "prepurchase" });
+  });
+
   it("asks for everything in order and builds a local request", async () => {
     const s = scripted([
       { template: "gf" },

@@ -16,7 +16,8 @@
  *   (tags can be moved; the templates' workflows and CI follow the tag);
  * - Tiny Tapeout's shuttle API and https://tinytapeout.com/chips/, through live/sources.ts (the
  *   readers the startup check uses), for each template's shuttle now against the recorded
- *   `shuttleStatus` (the offline fallback; information only) and newer shuttles in its series;
+ *   `shuttleStatus` (the offline fallback; information only), the other shuttles open on its PDK,
+ *   shuttles the API lists that the chips page does not, and a change in the API's fields;
  * - gl_test/action.yml at the shuttle ref, for the Icarus Verilog version CI's gate-level test
  *   installs, compared with the version the simulation image builds for gate-level runs.
  *
@@ -24,8 +25,14 @@
  */
 
 import { type LiveSources, liveShuttleFor, type Read } from "../live/live.js";
-import { readChips, readRepoHead, readShuttleApi } from "../live/sources.js";
-import { shuttleWords } from "../live/words.js";
+import {
+  parseShuttleApi,
+  readChips,
+  readRepoHead,
+  SHUTTLE_API_URL,
+  shuttleApiShape,
+} from "../live/sources.js";
+import { shuttleWords, tilesWords } from "../live/words.js";
 import type { AnalogPin, SimulationPin } from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
 import { CHIPS_URL, describeShuttle } from "../shuttle.js";
@@ -275,7 +282,22 @@ export async function checkPins(
   const live: LiveSources = { heads: {}, npm: {} };
   const stamp = <T>(data: T): Read<T> => ({ at: today.toISOString(), data });
   try {
-    live.shuttles = stamp([...(await readShuttleApi(deps.fetchText)).values()]);
+    const text = await deps.fetchText(SHUTTLE_API_URL, { accept: "application/json" });
+    live.shuttles = stamp([...parseShuttleApi(text).values()]);
+    // The fields the API answers with, against those TapeLoop was written for: information.
+    const shape = shuttleApiShape(text);
+    if (shape.added.length > 0 || shape.missing.length > 0)
+      info(
+        null,
+        `Tiny Tapeout's shuttle API changed shape: ${[
+          shape.added.length ? `new fields ${shape.added.join(", ")}` : "",
+          shape.missing.length
+            ? `fields no longer on every shuttle ${shape.missing.join(", ")}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("; ")}. TapeLoop reads slug, deadline, tiles_total, tiles_used and tiles_reserved.`,
+      );
   } catch (e) {
     warn(null, `Could not read Tiny Tapeout's shuttle API: ${(e as Error).message}`);
   }
@@ -285,6 +307,7 @@ export async function checkPins(
     warn(null, `Could not read ${CHIPS_URL}: ${(e as Error).message}`);
   }
   const glIverilog = new Map<string, string | Error>();
+  const unlistedSaid = new Set<string>();
   const newer = (shuttle: string) => {
     const series = /^([a-z]+)\d/.exec(shuttle)?.[1];
     return [...new Set(refs)]
@@ -405,11 +428,21 @@ export async function checkPins(
           `${words} (Tiny Tapeout, ${todayText}); the recorded fallback says ${recorded}. Users see the live value; the record is used only offline.`,
         );
       }
-      if (now.newer.length > 0)
+      const others = now.open.filter((x) => x.id !== pin.shuttle);
+      if (others.length > 0)
         info(
           t.id,
-          `Tiny Tapeout lists a newer shuttle in the ${pin.shuttle} series: ${now.newer.map((x) => `${x.id} (${shuttleWords(x, today, { short: true })})`).join(", ")}. Users see it live; the template still targets ${pin.shuttle}.`,
+          `Tiny Tapeout also lists as open on ${pin.pdk}: ${others.map((x) => `${x.id} (${tilesWords(x, today, { short: true }) || shuttleWords(x, today, { short: true })})`).join(", ")}. Users see them live and can choose one; the template still targets ${pin.shuttle}.`,
         );
+      // Open by the API but not on the chips page: never offered; said once per series.
+      for (const x of now.unlisted) {
+        if (unlistedSaid.has(x.id)) continue;
+        unlistedSaid.add(x.id);
+        info(
+          null,
+          `The shuttle API lists ${x.id} with a deadline still ahead (${x.closesAt?.slice(0, 10)}${x.tilesLeft === undefined ? "" : `, ${x.tilesLeft} tiles available, ${x.tilesHeld ?? 0} held`}), but tinytapeout.com/chips does not show it as open. TapeLoop does not offer it.`,
+        );
+      }
     }
     // CI's gate-level Icarus Verilog against the simulation image's.
     if (deps.simulation && t.kind === "digital") {

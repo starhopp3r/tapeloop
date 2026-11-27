@@ -2,6 +2,8 @@
  * The project summary and stage table as short text, for the tt_status tool and anything else that
  * shows status in plain text. One line per stage, so the model can always afford to read it.
  */
+import { liveNow, templateLive } from "../live/live.js";
+import { shuttleFacts } from "../live/words.js";
 import type { ProjectStatus, StageRecord, StageView, VoidRun } from "./state.js";
 
 const WIDTH = 130;
@@ -142,8 +144,17 @@ export function formatProjectStatus(status: ProjectStatus): string {
       : "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
   );
   if (status.readiness?.shuttle) {
-    lines.push(clip(`Shuttle: ${status.readiness.shuttle.facts}`));
-    if (status.readiness.shuttle.newer) lines.push(clip(status.readiness.shuttle.newer));
+    // Not clipped: the model quotes shuttle dates only from here (ADR 0011).
+    lines.push(`Shuttle: ${status.readiness.shuttle.facts}`);
+    if (t) {
+      const now = liveNow();
+      const live = templateLive(t, now);
+      const mine = status.readiness.shuttle.id;
+      for (const s of live.open.filter((x) => x.id !== mine))
+        lines.push(
+          `Also open on ${t.pin.pdk}: ${shuttleFacts(s.id, { value: s, ...live.openAsOf }, now)}`,
+        );
+    }
   }
   for (const note of [...identity.notes, ...status.notes]) lines.push(clip(`Note: ${note}`));
   if (!t) return lines.join("\n");

@@ -1,10 +1,11 @@
 import { liveNow, templateLive } from "../live/live.js";
-import { shuttleLine } from "../live/words.js";
+import { openShuttlesBrief } from "../live/words.js";
 import type { Template } from "../templates.js";
 import { type ProjectRequest, targetProblems } from "./create.js";
 import { resolveLocation } from "./location.js";
 import { suggestDirName, suggestTopModule } from "./naming.js";
 import { parsePinList } from "./pinout.js";
+import { choiceFromAnswers } from "./shuttle-choice.js";
 
 /** Options of `tapeloop new` and the in-session `/new-project` command. */
 export interface NewArgs {
@@ -17,6 +18,10 @@ export interface NewArgs {
   topModule?: string;
   /** Pin labels as text, e.g. "ui[0]=start, uo[0]=done" (see pinout.ts). */
   pins?: string;
+  /** The shuttle the user aims for, or "later" (recorded in project.json; ADR 0002, Amendments). */
+  shuttle?: string;
+  /** Whether the user already holds a tile: none, workshop or prepurchase. */
+  tile?: string;
   github?: string;
   visibility?: "private" | "public";
   /** Create the GitHub repository from the template (template mode) instead of empty. */
@@ -43,9 +48,7 @@ export function newUsage(
       : `\n\nTemplates (tile sizes from each template's info.yaml; shuttles as last read from Tiny Tapeout):\n${templates
           .map((t) => {
             const now = liveNow();
-            const shuttle = shuttleLine(t.pin.shuttle, templateLive(t, now).shuttle, now, {
-              short: true,
-            }).replace(/^Shuttle/, "shuttle");
+            const shuttle = openShuttlesBrief(t, templateLive(t, now), now);
             return `  ${t.id.padEnd(11)} ${t.label}, PDK ${t.pin.pdk}, tiles ${t.tiles.allowed.join(" ")}; ${shuttle}`;
           })
           .join("\n")}`;
@@ -65,6 +68,12 @@ Options:
   --top-module <name>   Top module name; must start with tt_um_
   --pins <list>         Labels for info.yaml's pinout, at least one, as pin=label pairs
                         separated by commas: "ui[0]=start, uo[0]=done"
+  --shuttle <id|later>  The shuttle you aim for: one tinytapeout.com/chips shows as open for
+                        the template's PDK, or "later". Recorded in .tapeloop/project.json as
+                        your intention; no template file changes. Optional.
+  --tile <answer>       Whether you already hold a tile: none, workshop (a workshop's coupon)
+                        or prepurchase. With a tile, TapeLoop leaves out warnings about tiles
+                        left. Optional; defaults to none when --shuttle is given.
   --github <repo>       Also create a GitHub repository ("name" or "owner/name"), empty;
                         the project's first commit is pushed to it only after you confirm.
   --public, --private   Visibility of the GitHub repository (default: private)
@@ -97,6 +106,8 @@ const VALUE_FLAGS: Record<string, keyof NewArgs> = {
   "--tiles": "tiles",
   "--top-module": "topModule",
   "--pins": "pins",
+  "--shuttle": "shuttle",
+  "--tile": "tile",
   "--github": "github",
 };
 
@@ -204,6 +215,8 @@ export function requestFromArgs(
   };
   const located = targetProblems(where.path, allow, home);
   if (located.length > 0) return { errors: located };
+  const picked = choiceFromAnswers(template, args.shuttle, args.tile);
+  if (picked.problems.length > 0) return { errors: picked.problems };
   const request: ProjectRequest = {
     template,
     fields: {
@@ -217,6 +230,7 @@ export function requestFromArgs(
     targetDir: where.path,
     ...(args.dir === undefined ? {} : { typedDir: args.dir }),
     ...(Object.keys(allow).length > 0 ? { allow } : {}),
+    ...(picked.choice ? { shuttleChoice: picked.choice } : {}),
   };
   if (args.github !== undefined) {
     request.github = {

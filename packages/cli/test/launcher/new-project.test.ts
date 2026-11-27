@@ -48,16 +48,28 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     expect(choose.title).toBe("Choose a Tiny Tapeout template");
     const options = choose.options as string[];
     expect(options.map((o) => o.split(":")[0])).toEqual(["ihp", "sky", "sky-analog", "gf"]);
-    // The ihp template's shuttle is not open yet; it is offered all the same.
-    expect(options[0]).toContain("shuttle ttihp27a not open yet, expected March 2027");
+    // No shuttle is open for the ihp template yet; it is offered all the same.
+    expect(options[0]).toContain(
+      "no shuttle open on ihp-sg13cmos5l. Next: ttihp27a, not open yet, expected March 2027",
+    );
     expect(options[2]).toMatch(
-      /^sky-analog: SkyWater 130, analog and mixed signal \(PDK sky130A, analog; shuttle ttsky26d (closes |closed on |not open yet, expected |not listed by Tiny Tapeout).*\)\. /,
+      /^sky-analog: SkyWater 130, analog and mixed signal \(PDK sky130A, analog; (open on sky130A, closing |no shuttle open on sky130A).*\)\. /,
     );
     // The empty value above matched no option, which the wizard treats as cancel.
     const cancelled = await answer("notify", {});
     expect(cancelled.message).toBe("No project created.");
 
     rpc.send({ id: "again", type: "prompt", message: "/new-project --template sky" });
+    // The shuttle the user aims for, and whether they hold a tile (ADR 0002, Amendments, 2026-11-27).
+    const shuttle = await answer("select", { value: "Decide later" });
+    expect(shuttle.title).toBe("Shuttle you are aiming for (open on sky130A)");
+    expect((shuttle.options as string[]).at(-1)).toBe("Decide later");
+    const tile = await answer("select", {
+      value: "Yes, a workshop tile (a coupon from the workshop)",
+    });
+    expect(tile.title).toMatch(
+      /^Do you already have a tile, through a workshop or a prepurchase\?/,
+    );
     expect((await answer("input", { value: "My Adder" })).title).toBe("Project title");
     await answer("input", { value: "Octo" });
     const description = await answer("input", { value: "Adds numbers" });
@@ -82,6 +94,9 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     await answer("select", { value: "Local project at the pinned template commit" });
     const summary = await answer("confirm", { confirmed: false });
     expect(summary.message).toContain("Top module: tt_um_octo_adder");
+    expect(summary.message).toContain(
+      "Shuttle: decide later (the template's ttsky26d stands in) · workshop tile",
+    );
     expect(summary.message).toContain("Description: Adds numbers");
     expect(summary.message).toContain("Pins: ui[0]=a, uo[0]=sum");
     expect(summary.message).toContain("Directory: ");
@@ -120,7 +135,7 @@ describe("tapeloop new in a terminal opens the new-project form", () => {
 
   it("offers the four templates, takes a choice, and exits when cancelled", async () => {
     pty = new PtySession(sb, ["new"], {}, { raw: true });
-    await pty.waitForText("New project · step 1 of 10");
+    await pty.waitForText("New project · step 1 of 12");
     for (const label of [
       "1  IHP, digital Verilog",
       "2  SkyWater 130, digital Verilog",
@@ -130,9 +145,14 @@ describe("tapeloop new in a terminal opens the new-project form", () => {
       await pty.waitForText(label);
     }
     pty.write("4");
-    await pty.waitForText("PDK gf180mcuD · digital · shuttle ttgf26c");
+    await pty.waitForText("PDK gf180mcuD · digital · workflows name ttgf26c");
     pty.write("3");
     await new Promise((r) => setTimeout(r, 200));
+    pty.write("\r");
+    // The shuttle the project aims for, then whether a tile is held (ADR 0002, Amendments).
+    await pty.waitForText("The shuttle you aim for, among those open on sky130A");
+    pty.write("\r");
+    await pty.waitForText("Do you already have a tile");
     pty.write("\r");
     await pty.waitForText("Project title");
     // A template was chosen, so cancelling asks once, in the panel.

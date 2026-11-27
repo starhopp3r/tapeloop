@@ -17,7 +17,7 @@ Write the per-project settings the other skills read, in one file, `docs/agents/
 
 Read what exists; do not assume.
 
-- `tt_status`: the template id, kind (digital or analog), PDK and tile size. `.tapeloop/project.json` records where the project came from, including the shuttle of the template it was created from.
+- `tt_status`: the template id, kind (digital or analog), PDK and tile size, the project's shuttle and whether the user holds a tile, and the other shuttles open on the PDK. `.tapeloop/project.json` records where the project came from, including the shuttle of the template it was created from, and the user's shuttle choice (`shuttleChoice`) when one was made.
 - `.github/workflows/gds.yaml`: the shuttle the template's GitHub Actions build for is the ref of the Tiny Tapeout action it uses.
 - `info.yaml`: the current `tiles`, and the comment beside it that lists the template's valid tile sizes.
 - `git remote -v`: is there a GitHub remote, and which repository? If there is, `gh label list` shows the labels it already has.
@@ -30,7 +30,7 @@ Read what exists; do not assume.
 Build the draft of `docs/agents/tapeloop.md` from [tapeloop-config.md](tapeloop-config.md), with these defaults. Do not ask about each one.
 
 - **Process**: `light`, without asking, unless the user asked for full or an earlier file says full. If the template is analog or the tile budget is more than one tile, add one line suggesting full.
-- **Target shuttle**: the shuttle the template's workflows name. If the user names another, record it and say plainly that TapeLoop does not move a project to a newer template; that is a deliberate step for later.
+- **Target shuttle and tile**: the shuttle in `project.json`'s `shuttleChoice` when there is one. Without one, propose the first open shuttle `tt_status` lists for the PDK, or "Decide later", and ask the one thing only the user knows: whether they already hold a tile, through a workshop coupon or a prepurchase (tiles can be prepurchased at app.tinytapeout.com/prepurchase). A reserved shuttle is the right one for someone at that workshop. Recording a shuttle changes no template file or workflow; say plainly that TapeLoop does not move a project to a newer template, which is a deliberate step for later.
 - **Tile budget**: the current `tiles`. The real area is known only after a harden (digital) or a layout (analog).
 - **Issue tracker**: light: none, the build checklist lives in `docs/spec.md`. Full: GitHub Issues ([issue-tracker-github.md](issue-tracker-github.md)) when `gh repo view` prints the repository from the project directory, else local Markdown ([issue-tracker-local.md](issue-tracker-local.md)). Creating GitHub issues goes through `gh`, and TapeLoop's guard asks before every `gh` command that writes. Do not create a repository or a remote here.
 - **Glossary and ADRs**: light: none. Full: `GLOSSARY.md` and `docs/adr/` at the project root.
@@ -45,6 +45,7 @@ Show the draft and the `## TapeLoop skills` block below in one message, as a bun
 ## 4. Write
 
 - `docs/agents/tapeloop.md`: the confirmed draft.
+- The shuttle and tile, with `tt_shuttle_choice`, when they differ from what `project.json` records: exactly what the user confirmed. The user can change them later with `/shuttle`.
 - The pointer block, in `AGENTS.md` if it exists, else `CLAUDE.md` if that exists, else a new `AGENTS.md` (TapeLoop reads both). If the block is already there, update it in place and leave the rest of the file alone.
 
 ```markdown

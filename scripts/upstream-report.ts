@@ -7,6 +7,9 @@
 //   - GitHub, for commits in mattpocock/skills after the pinned commit;
 //   - each digital template's test/requirements.txt at HEAD for its cocotb, against the versions
 //     TapeLoop's narrowed test runs are verified on, and PyPI for cocotb's newest release;
+//   - the tinytapeout.com pages the Shuttle step's information view is written from
+//     (data/shuttle-help.json), the same way, with the chips page and the shuttle API checked for
+//     their quotes and the pinned prepurchase and shuttle page addresses;
 //   - the tinytapeout.com pages the Pins step's information view is written from
 //     (data/pin-help.json): a page whose text changed since it was checked, and any quote it no
 //     longer holds, so the text can be reviewed;
@@ -58,6 +61,11 @@ export interface UpstreamInput {
   };
   /** The pages data/pin-help.json is written from: their text's SHA-256 now, and lost quotes. */
   pinHelp?: PinHelpPage[];
+  /**
+   * The pages and the API data/shuttle-help.json is written from, the same way; a source without a
+   * recorded SHA-256 (the chips page, the API) is checked for its quotes and pinned links only.
+   */
+  shuttleHelp?: PinHelpPage[];
   /** The CI fixture repository the github integration test reads. */
   ciFixture?: CiFixtureState;
 }
@@ -138,6 +146,8 @@ export interface PinHelpPage {
   current: string | Error;
   /** Quotes the text rests on that the page no longer holds. */
   missing: string[];
+  /** Pinned links (data/shuttle-help.json `links`) whose markup the page no longer holds. */
+  missingLinks?: string[];
 }
 
 /** The result of running the pi-upgrade-gate suite against a newer Pi (scripts/try-pi-upgrade.ts). */
@@ -217,6 +227,8 @@ const WHY = {
   cocotb:
     "Narrowed test runs send COCOTB_TESTCASE, checked only on the versions in COCOTB_TESTCASE_VERIFIED.",
   pinHelp: "The Pins step's information view and /pins quote these pages (data/pin-help.json).",
+  shuttleHelp:
+    "The Shuttle step's information view and /shuttle quote these sources, and TapeLoop shows the addresses pinned beside them (data/shuttle-help.json).",
   fixture: "The github integration test and the release workflow read this repository.",
 };
 const HOW = {
@@ -230,6 +242,8 @@ const HOW = {
     "Run a narrowed test with that cocotb, then add it to `COCOTB_TESTCASE_VERIFIED`, or move to `COCOTB_TEST_FILTER` once cocotb quotes it (CLAUDE.md, Open questions).",
   pinHelp:
     "Review the text written from the page in `data/pin-help.json`, then record the new date and `sha256`.",
+  shuttleHelp:
+    "Review the text and links written from the source in `data/shuttle-help.json` (and the prepurchase or shuttle page address if it moved), then record the new date and, for a page with one, its `sha256`.",
   fixture:
     'See `packages/shared/test/fixtures/ci/fixture/README.md` ("Recreating the repository").',
 };
@@ -357,22 +371,30 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
     }
   }
 
-  // The pages the Pins step's information view is written from.
-  for (const p of input.pinHelp ?? []) {
+  // The pages the Pins step's and the Shuttle step's information views are written from.
+  const helpPages: [PinHelpPage, "pinHelp" | "shuttleHelp"][] = [
+    ...(input.pinHelp ?? []).map((p) => [p, "pinHelp"] as [PinHelpPage, "pinHelp"]),
+    ...(input.shuttleHelp ?? []).map((p) => [p, "shuttleHelp"] as [PinHelpPage, "shuttleHelp"]),
+  ];
+  for (const [p, kind] of helpPages) {
+    const label = kind === "pinHelp" ? "Pin information" : "Shuttle information";
     if (err(p.current)) {
-      errors.push(`Could not read ${p.url} for the pin information: ${p.current.message}`);
+      errors.push(`Could not read ${p.url} for the ${label.toLowerCase()}: ${p.current.message}`);
       continue;
     }
-    if (p.current === p.recorded && p.missing.length === 0) continue;
+    const changed = p.recorded !== "" && p.current !== p.recorded;
+    const links = p.missingLinks ?? [];
+    if (!changed && p.missing.length === 0 && links.length === 0) continue;
     const lost = p.missing.length
       ? ` These quotes are gone: ${p.missing.map((q) => `"${q}"`).join(", ")}.`
       : "";
+    const gone = links.length ? ` These pinned links are gone from it: ${links.join(", ")}.` : "";
     items.push({
       section: "change",
-      key: `pin-help:${p.url}:${p.current.slice(0, 12)}`,
-      what: `**Pin information**: ${p.url} changed since it was checked on ${p.checked}.${lost}`,
-      why: WHY.pinHelp,
-      how: HOW.pinHelp,
+      key: `${kind === "pinHelp" ? "pin-help" : "shuttle-help"}:${p.url}:${changed ? p.current.slice(0, 12) : digest(lost + gone)}`,
+      what: `**${label}**: ${p.url} ${changed ? `changed since it was checked on ${p.checked}.` : `no longer holds what TapeLoop rests on (checked ${p.checked}).`}${lost}${gone}`,
+      why: WHY[kind],
+      how: HOW[kind],
     });
   }
 
@@ -428,6 +450,18 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
     ...(input.pinHelp ?? [])
       .filter((p) => !err(p.current) && p.current === p.recorded && p.missing.length === 0)
       .map((p) => `- **Pin information**: ${p.url} unchanged since ${p.checked}`),
+    ...(input.shuttleHelp ?? [])
+      .filter(
+        (p) =>
+          !err(p.current) &&
+          (p.recorded === "" || p.current === p.recorded) &&
+          p.missing.length === 0 &&
+          (p.missingLinks ?? []).length === 0,
+      )
+      .map(
+        (p) =>
+          `- **Shuttle information**: ${p.url} ${p.recorded ? "unchanged" : "still holds every quote and link"} since ${p.checked}`,
+      ),
     ...(fixture?.ok ? [fixture.ok] : []),
     "",
     "</details>",
@@ -538,9 +572,13 @@ async function gather(): Promise<UpstreamInput> {
     loadPinHelp: () => {
       sources: Record<string, { kind: string; url?: string; checked: string; sha256?: string }>;
     };
+    loadShuttleHelp: () => {
+      sources: Record<string, { kind: string; url?: string; checked: string; sha256?: string }>;
+    };
     pageText: (html: string) => string;
     textSha256: (text: string) => string;
     missingQuotes: (data: unknown, id: string, text: string) => string[];
+    missingLinkMarkup: (data: unknown, id: string, html: string) => string[];
   };
   const templates = shared.loadTemplates();
   const pins = shared.loadPins();
@@ -631,9 +669,28 @@ async function gather(): Promise<UpstreamInput> {
       }),
   );
 
+  const shuttle = shared.loadShuttleHelp();
+  const shuttleHelp: PinHelpPage[] = await Promise.all(
+    Object.entries(shuttle.sources)
+      .filter(([, s]) => (s.kind === "page" || s.kind === "api") && s.url)
+      .map(async ([id, s]) => {
+        const raw = await attempt(async () => fetchText(s.url as string));
+        const text = err(raw) ? raw : s.kind === "api" ? raw : shared.pageText(raw);
+        return {
+          url: s.url as string,
+          checked: s.checked,
+          recorded: s.sha256 ?? "",
+          current: err(text) ? text : shared.textSha256(text),
+          missing: err(text) ? [] : shared.missingQuotes(shuttle, id, text),
+          missingLinks: err(raw) ? [] : shared.missingLinkMarkup(shuttle, id, raw),
+        };
+      }),
+  );
+
   return {
     date: new Date().toISOString().slice(0, 10),
     pinHelp,
+    shuttleHelp,
     ciFixture: await readCiFixture(),
     pins: pinFindings,
     pi: { pinned: pins.pi.version, latest: piLatest, newer: piNewer },

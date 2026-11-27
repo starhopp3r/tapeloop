@@ -108,7 +108,7 @@ describe("live information at startup", () => {
     }
   });
 
-  it("says a full shuttle first, with a newer one on the same PDK on the next line", async () => {
+  it("says a full shuttle first, and what full means", async () => {
     const { s } = session("full", { TAPELOOP_TEST_LIVE_DIR: live, TZ: "UTC" });
     try {
       await s.waitForText("is full", 15_000);
@@ -116,7 +116,7 @@ describe("live information at startup", () => {
       const rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
       const card = cardRow(rows);
       expect(flat(rows.slice(card, card + 6))).toContain(
-        "Shuttle ttsky26d is full (closes 30 November)",
+        "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November)",
       );
     } finally {
       await s.quit();

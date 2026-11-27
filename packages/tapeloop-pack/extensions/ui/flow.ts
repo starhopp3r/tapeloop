@@ -8,28 +8,28 @@ import { join } from "node:path";
 import type { EventBus } from "@earendil-works/pi-coding-agent";
 import {
   type DrcSummary,
-  daysLeft,
   type HardenSummary,
-  isFull,
   type LvsSummary,
   listRunDirs,
   liveNow,
   type ProjectStatus,
+  projectShuttle,
+  projectShuttleFacts,
+  projectShuttleLine,
+  projectShuttleWarns,
   type RunListing,
   type RunRecordFile,
   readRunRecord,
   readViewerFindings,
   runDirOf,
   type SavedViewerFinding,
+  type ShuttleChoice,
   type SimSummary,
   type StageRecord,
   type StageStatus,
   type StageView,
-  shuttleFacts,
-  shuttleLine,
   type Template,
   type TestSummary,
-  templateLive,
 } from "@tapeloop/shared";
 import { LIVE_CHANGED } from "../core/live-info.ts";
 import { PROJECT_CHANGED, type ProjectChangedEvent } from "../core/project.ts";
@@ -109,29 +109,37 @@ export interface FlowView {
 
 /** The shuttle on the project card: a long and a short line, and how loudly to show it. */
 export interface ShuttleView {
-  /** In the user's time, with UTC beside it: "Shuttle ttsky26d closes in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)"; "· as of …" when not fresh. */
+  /**
+   * In the user's time, with UTC beside it: "Shuttle ttgf26d · workshop tile · closes in 11 days,
+   * Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)"; "· as of …" when not fresh.
+   */
   line: string;
   /** The user's time only, where there is no room for both. */
   short: string;
-  /** closed, full, or open with a week or less left: warning; otherwise dim. */
+  /**
+   * closed; full or nothing for the public without a tile; or a week or less left: warning.
+   * Otherwise dim: a reserved shuttle's release is said calmly (projectShuttleWarns).
+   */
   tone: "dim" | "warning";
-  /** For the model's per-turn prompt: exact dates and their source (shuttleFacts). */
+  /** For the model's per-turn prompt: the choice, the tile, exact dates and their source. */
   facts: string;
 }
 
-/** Days left from which an open shuttle's line is shown as a warning. */
-export const SHUTTLE_SOON_DAYS = 7;
-
-export function shuttleView(t: Template, now: Date = liveNow()): ShuttleView {
-  const live = templateLive(t, now).shuttle;
-  const s = live.value;
-  const soon =
-    s.state === "open" && s.closesAt ? daysLeft(s.closesAt, now) <= SHUTTLE_SOON_DAYS : false;
+/**
+ * The project's shuttle (ADR 0011, Amendments, 2026-11-27): the user's choice in project.json with
+ * whether they hold a tile, else the template's own shuttle, as before.
+ */
+export function shuttleView(
+  t: Template,
+  choice?: ShuttleChoice,
+  now: Date = liveNow(),
+): ShuttleView {
+  const ps = projectShuttle(t, choice, now);
   return {
-    line: shuttleLine(t.pin.shuttle, live, now),
-    short: shuttleLine(t.pin.shuttle, live, now, { short: true }),
-    tone: s.state === "closed" || isFull(s) || soon ? "warning" : "dim",
-    facts: shuttleFacts(t.pin.shuttle, live, now),
+    line: projectShuttleLine(ps, now),
+    short: projectShuttleLine(ps, now, { short: true }),
+    tone: projectShuttleWarns(ps, now) ? "warning" : "dim",
+    facts: projectShuttleFacts(ps, now),
   };
 }
 
@@ -253,7 +261,7 @@ export function flowView(status: ProjectStatus, running?: RunningTool): FlowView
     ci: ciSummary(views, running?.tool === "tt_ci_watch"),
     ...(finding ? { viewerFinding: finding } : {}),
     runs: listRunDirs(root, 6),
-    shuttle: shuttleView(t),
+    shuttle: shuttleView(t, identity.manifest?.shuttleChoice),
   };
 }
 

@@ -29,12 +29,14 @@ describe("the pins information view in a terminal", () => {
       };
       try {
         await s.waitForText("Chip design harness for Tiny Tapeout");
-        await s.command("/new-project --template sky --title A --author B --description C");
-        await s.waitForText("step 5 of 10");
+        await s.command(
+          "/new-project --template sky --shuttle later --tile none --title A --author B --description C",
+        );
+        await s.waitForText("step 7 of 12");
         s.write("\r");
-        await s.waitForText("step 6 of 10");
+        await s.waitForText("step 8 of 12");
         s.write("\r");
-        await s.waitForText("step 7 of 10");
+        await s.waitForText("step 9 of 12");
         const step = await shot();
         expect(step.text).toContain("i info");
         expect(step.rect).toBeDefined();

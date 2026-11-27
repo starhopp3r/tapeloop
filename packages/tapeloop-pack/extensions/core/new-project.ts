@@ -4,28 +4,33 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import {
   type CreatedProject,
+  choiceFromAnswers,
   commitAuthors,
   createdSummary,
   createProject,
   type GithubUser,
   githubUserWithin,
+  isFull,
   liveNow,
   loadTemplates,
   missingFlags,
   type NewArgs,
   newUsage,
+  openShuttlesBrief,
   ProjectError,
   ProjectForm,
   type ProjectRequest,
   PUSH_COMMAND,
   parseNewArgs,
+  projectShuttle,
   pushProject,
   type Runner,
+  readinessShuttleWords,
   requestFromArgs,
   runWizard,
   sessionGithubUser,
   shellPath,
-  shuttleLine,
+  shuttleWords,
   splitArgs,
   type Template,
   templateLive,
@@ -36,7 +41,7 @@ import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
 import { live } from "../ui/exit.ts";
 import { creationCover, formOverlayOptions, projectFormComponent } from "../ui/project-form.ts";
 import { cardFrame, settingsCaps } from "../ui/template-card.ts";
-import { LIVE_CHANGED, type LiveInfoController, liveNotices } from "./live-info.ts";
+import { LIVE_CHANGED, type LiveInfoController } from "./live-info.ts";
 import { hasConversation, openProject, resumeCommand } from "./open-project.ts";
 
 const STATUS_KEY = "tapeloop-new";
@@ -44,7 +49,7 @@ const STATUS_KEY = "tapeloop-new";
 /** The option text ctx.ui.select shows for a template outside the TUI. */
 export function templateOption(t: Template, now: Date = liveNow()): string {
   const live = templateLive(t, now);
-  return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}; ${shuttleLine(t.pin.shuttle, live.shuttle, now, { short: true }).replace(/^Shuttle/, "shuttle")}). ${t.summary}`;
+  return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}; ${openShuttlesBrief(t, live, now)}). ${t.summary}`;
 }
 
 /** ctx.ui adapted to the dialog wizard, which RPC mode uses: one dialog per question. */
@@ -198,16 +203,15 @@ export async function handleNewProject(
     return finish();
   }
 
-  // Before anything is chosen: a template whose shuttle has closed, or that moved upstream, is
-  // said in one line (ADR 0011). Print and JSON modes say it for the template they were given.
+  // Before anything is chosen: a template that moved upstream is said in one line (ADR 0011). The
+  // shuttles are on the cards and the Shuttle step, so no warning line per template. Print and
+  // JSON modes say the shuttle's state for the template and shuttle they were given, when a
+  // person without a tile needs it: closed, full, or reserved (calmly, as information).
   if (ctx.hasUI) deps.liveNotices?.(ctx);
   else if (args.template) {
-    const closed = liveNotices(templates, { kind: "new-project" }).find(
-      (n) =>
-        n.key === `closed-at-creation:${args.template}` ||
-        n.key === `full-at-creation:${args.template}`,
-    );
-    if (closed) report(closed.text, "warning");
+    const t = templates.find((x) => x.id === args.template);
+    const note = t ? creationShuttleNote(t, args) : undefined;
+    if (note) report(note.text, note.level);
   }
 
   // The GitHub username for the suggested top module, looked up once per session; nothing
@@ -315,6 +319,31 @@ export async function handleNewProject(
     );
   }
   return finish();
+}
+
+/**
+ * Print and JSON modes' one line about the shuttle a project is created for (the one given with
+ * --shuttle, else the template's): closed, or, without a tile, full or reserved. Nothing with a
+ * tile held on an open shuttle.
+ */
+export function creationShuttleNote(
+  t: Template,
+  args: Pick<NewArgs, "shuttle" | "tile">,
+  now: Date = liveNow(),
+): { text: string; level: "warning" | "info" } | undefined {
+  const picked = choiceFromAnswers(t, args.shuttle, args.tile);
+  const choice = picked.choice ? { ...picked.choice, chosen: "" } : undefined;
+  const ps = projectShuttle(t, choice, now);
+  const s = ps.live.value;
+  if (ps.live.source === "none") return undefined;
+  if (s.state === "closed")
+    return {
+      level: "warning",
+      text: `Shuttle ${ps.id} ${shuttleWords(s, now)}: a project made now cannot be submitted to it.`,
+    };
+  const note = readinessShuttleWords(ps, now);
+  if (!note) return undefined;
+  return { level: isFull(s) ? "warning" : "info", text: `Shuttle ${note}.` };
 }
 
 /**

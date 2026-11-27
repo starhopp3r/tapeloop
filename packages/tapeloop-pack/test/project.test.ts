@@ -109,7 +109,9 @@ describe("tt_status in the core extension", () => {
       ?.execute("1", {}, undefined, undefined, printCtx(join(dir, "src")));
     const text = r?.content[0]?.text ?? "";
     const lines = text.split("\n");
-    expect(lines[2]).toMatch(/^Shuttle: ttgf26c open; closes 2026-12-07/);
+    expect(lines[2]).toMatch(
+      /^Shuttle: the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttgf26c open; closes 2026-12-07/,
+    );
     expect([...lines.slice(0, 2), lines[3]]).toEqual([
       "(untitled) (tt_um_example, 1x1 tiles), gf template (digital), PDK gf180mcuD, shuttle ttgf26c",
       "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
@@ -160,7 +162,7 @@ describe("tt_status in the core extension", () => {
     // Outside a project it lists the templates with their shuttle as last read (here, as recorded).
     expect(r?.content[0]?.text).toMatch(/^Templates TapeLoop offers/m);
     expect(r?.content[0]?.text).toMatch(
-      /^ {2}ihp: .*shuttle ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27/m,
+      /^ {2}ihp: .*workflows name ttihp27a; no shuttle open on ihp-sg13cmos5l; next: ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27/m,
     );
     expect(r?.details).toMatchObject({ isTinyTapeout: false, stages: [] });
   });
@@ -213,7 +215,7 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
       shutdown: () => {},
     } as unknown as ExtensionCommandContext;
     await handleNewProject(
-      'adder --template sky --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"',
+      'adder --template sky --shuttle ttsky26d --tile workshop --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"',
       ctx,
       { templates: [template] },
     );
@@ -222,8 +224,13 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
     const model = projectModel(createEventBus(), { templates: [template] });
     const text = model.summary(join(work, "adder"));
     const all = text.split("\n");
+    // The shuttle and tile given as flags are recorded in project.json as the user's intention.
+    expect(
+      JSON.parse(readFileSync(join(work, "adder", ".tapeloop", "project.json"), "utf8"))
+        .shuttleChoice,
+    ).toMatchObject({ shuttle: "ttsky26d", tile: "workshop" });
     expect(all[2]).toMatch(
-      /^Shuttle: ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
+      /^Shuttle: the user's chosen shuttle \(chosen \d{4}-\d{2}-\d{2}\); the user says they hold a workshop tile, so no-tiles warnings do not apply to them; ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
     );
     expect(all.filter((_, i) => i !== 2)).toEqual([
       '"Adder" (tt_um_octo_adder, 1x2 tiles), sky template (digital), PDK sky130A, shuttle ttsky26d',

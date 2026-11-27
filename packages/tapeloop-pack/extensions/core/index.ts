@@ -1,5 +1,5 @@
-// Core extension: session start, project creation (/new-project), the project model and the
-// tt_status tool. The model (project.ts) is what other extensions use to read and record status.
+// Core extension: session start, project creation (/new-project), the project model, the
+// tt_status tool, and the project's shuttle choice (/shuttle, tt_shuttle_choice). The model (project.ts) is what other extensions use to read and record status.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,7 @@ import { formatLoaded, loadedResources } from "./loaded.ts";
 import { registerNewProject } from "./new-project.ts";
 import { registerOpenProject } from "./open-project.ts";
 import { projectModel } from "./project.ts";
+import { registerShuttle } from "./shuttle.ts";
 import { registerTtStatus } from "./tt-status.ts";
 
 const PACK_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -23,10 +24,16 @@ function readPackVersion(): string {
 export default function core(pi: ExtensionAPI) {
   const version = readPackVersion();
   const model = projectModel(pi.events);
-  const live = registerLiveInfo(pi, (cwd) => model.status(cwd).identity.template?.id);
+  const live = registerLiveInfo(pi, (cwd) => {
+    const identity = model.status(cwd).identity;
+    if (!identity.template) return undefined;
+    const choice = identity.manifest?.shuttleChoice;
+    return { templateId: identity.template.id, ...(choice ? { choice } : {}) };
+  });
   registerNewProject(pi, live);
   registerOpenProject(pi);
   registerTtStatus(pi, model);
+  registerShuttle(pi, model);
 
   // Announce the project's state when a session starts, and again after each agent run, whose
   // edits may have made results stale. refresh() only announces real changes.

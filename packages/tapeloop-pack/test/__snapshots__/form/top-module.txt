@@ -1,15 +1,15 @@
 === username found, 100 columns
 |                                                                                                    |
-|  New project · step 6 of 10                                                                        |
+|  New project · step 8 of 12                                                                        |
 |                                                                                                    |
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Template          IHP, digital Verilog                                                       │  |
+|  │ Shuttle           Decide later                                                               │  |
+|  │ Your tile         no tile yet                                                                │  |
 |  │ Project title     Smol GPU                                                                   │  |
 |  │ Author            Octo Cat                                                                   │  |
 |  │ Description       A GPU                                                                      │  |
 |  │ Tile size         1x1                                                                        │  |
-|  │                                                                                              │  |
-|  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -36,16 +36,16 @@
 |                                                                                                    |
 === username found, 60 columns
 |                                                            |
-| New project · step 6 of 10                                 |
+| New project · step 8 of 12                                 |
 |                                                            |
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ Template          IHP, digital Verilog                 │ |
+| │ Shuttle           Decide later                         │ |
+| │ Your tile         no tile yet                          │ |
 | │ Project title     Smol GPU                             │ |
 | │ Author            Octo Cat                             │ |
 | │ Description       A GPU                                │ |
 | │ Tile size         1x1                                  │ |
-| │                                                        │ |
-| │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
@@ -72,16 +72,16 @@
 |                                                            |
 === no username, 100 columns
 |                                                                                                    |
-|  New project · step 6 of 10                                                                        |
+|  New project · step 8 of 12                                                                        |
 |                                                                                                    |
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Template          IHP, digital Verilog                                                       │  |
+|  │ Shuttle           Decide later                                                               │  |
+|  │ Your tile         no tile yet                                                                │  |
 |  │ Project title     Smol GPU                                                                   │  |
 |  │ Author            Octo Cat                                                                   │  |
 |  │ Description       A GPU                                                                      │  |
 |  │ Tile size         1x1                                                                        │  |
-|  │                                                                                              │  |
-|  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -108,16 +108,16 @@
 |                                                                                                    |
 === no username, 60 columns
 |                                                            |
-| New project · step 6 of 10                                 |
+| New project · step 8 of 12                                 |
 |                                                            |
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ Template          IHP, digital Verilog                 │ |
+| │ Shuttle           Decide later                         │ |
+| │ Your tile         no tile yet                          │ |
 | │ Project title     Smol GPU                             │ |
 | │ Author            Octo Cat                             │ |
 | │ Description       A GPU                                │ |
 | │ Tile size         1x1                                  │ |
-| │                                                        │ |
-| │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |

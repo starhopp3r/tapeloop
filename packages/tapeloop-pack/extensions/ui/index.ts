@@ -34,19 +34,20 @@ import {
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
-import { type DashState, dashboardNeed, dashboardPanel } from "./dashboard.ts";
+import { type DashState, dashboardPanel, dashboardSizing } from "./dashboard.ts";
 import { eraseDocument, isExiting, live, watchExit } from "./exit.ts";
 import { FLOW_CHANGED, FlowStore, type FlowView } from "./flow.ts";
 import { type PiFooterInfo, renderFooter } from "./footer.ts";
 import { ink } from "./ink.ts";
+import { openPanel } from "./panel-host.ts";
 import {
   labelProblems,
   NO_NAMES_LINE,
   type PinCursor,
   pinEdits,
   pinInput,
-  pinsNeed,
   pinsPanel,
+  pinsSizing,
   readPinPlan,
   saveMessage,
 } from "./pins.ts";
@@ -453,22 +454,27 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       return;
     }
     const state: DashState = { selected: 0, detail: false, scroll: 0 };
-    // Wide enough for the content plus the panel's padding, when the terminal is (panel.ts).
-    const minWidth = dashboardNeed(view(), state, ink(ctx.ui.theme, caps)) + 4;
-    await ctx.ui.custom<void>(
+    await openPanel<void>(
+      ctx,
+      "dashboard",
+      dashboardSizing(
+        () => view(),
+        state,
+        () => ink(ctx.ui.theme, caps),
+      ),
       (tui, theme, keys, done) => {
+        const k = keys as unknown as { matches(d: string, a: string): boolean };
         const off = pi.events.on(FLOW_CHANGED, () => tui.requestRender());
         let last: { bodyLength: number } = { bodyLength: 0 };
-        const rows = () => Math.max(8, Math.floor((tui.terminal.rows ?? 30) * 0.9));
-        return live({
-          render(width: number): string[] {
-            const frame = dashboardPanel(view(), width, rows(), state, ink(theme, caps));
+        return {
+          render(box) {
+            const frame = dashboardPanel(view(), box.width, box.height, state, ink(theme, caps));
             last = frame;
             return frame.lines;
           },
           handleInput(data: string): void {
             const count = view()?.stages.length ?? 0;
-            if (keys.matches(data, "tui.select.cancel")) {
+            if (k.matches(data, "tui.select.cancel")) {
               if (state.detail) {
                 state.detail = false;
                 state.scroll = 0;
@@ -477,26 +483,22 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
                 done();
                 return;
               }
-            } else if (keys.matches(data, "tui.select.up"))
+            } else if (k.matches(data, "tui.select.up"))
               state.selected = Math.max(0, state.selected - 1);
-            else if (keys.matches(data, "tui.select.down"))
+            else if (k.matches(data, "tui.select.down"))
               state.selected = Math.min(count - 1, state.selected + 1);
-            else if (keys.matches(data, "tui.select.confirm")) state.detail = !state.detail;
-            else if (keys.matches(data, "tui.select.pageUp"))
+            else if (k.matches(data, "tui.select.confirm")) state.detail = !state.detail;
+            else if (k.matches(data, "tui.select.pageUp"))
               state.scroll = Math.max(0, state.scroll - 5);
-            else if (keys.matches(data, "tui.select.pageDown"))
+            else if (k.matches(data, "tui.select.pageDown"))
               state.scroll = Math.min(last.bodyLength, state.scroll + 5);
             else return;
             tui.requestRender();
           },
-          invalidate() {},
           dispose: off,
-        });
+        };
       },
-      {
-        overlay: true,
-        overlayOptions: { anchor: "center", width: "94%", minWidth, maxHeight: "92%" },
-      },
+      { caps },
     );
   };
 
@@ -575,20 +577,14 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
       return `${saveMessage(result, count)}${info?.status === "passed" ? " The info stage passes." : ""}`;
     };
     if (ctx.mode === "tui") {
-      const said = await ctx.ui.custom<string | undefined>(
+      const said = await openPanel<string | undefined>(
+        ctx,
+        "pins",
+        pinsSizing(plan),
         (tui, theme, _keys, done) => {
           const cursor: PinCursor = { group: 0, index: 0 };
-          return live({
-            render(width: number): string[] {
-              const rows = tui.terminal.rows ?? 30;
-              return pinsPanel(
-                plan,
-                cursor,
-                width,
-                Math.max(10, Math.min(rows - 4, Math.floor(rows * 0.9))),
-                ink(theme, caps),
-              );
-            },
+          return {
+            render: (box) => pinsPanel(plan, cursor, box.width, box.height, ink(theme, caps)),
             handleInput(data: string): void {
               const action = pinInput(plan, cursor, data);
               if (action === "close") {
@@ -603,18 +599,9 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
               }
               tui.requestRender();
             },
-            invalidate() {},
-          });
+          };
         },
-        {
-          overlay: true,
-          overlayOptions: {
-            anchor: "center",
-            width: "90%",
-            minWidth: pinsNeed(plan) + 4,
-            maxHeight: "90%",
-          },
-        },
+        { caps },
       );
       if (said) ctx.ui.notify(said, "info");
       return;

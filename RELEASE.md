@@ -43,6 +43,14 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
    TAPELOOP_INTEGRATION=all npm test
    ```
 
+   **`/view-chip`'s fidelity test is manual.** The release workflow's runner has no PDKs, so it skips this test; it must pass here, with the PDKs installed (run `tapeloop doctor` once in a project of each template), before publishing:
+
+   ```sh
+   TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts
+   ```
+
+   It checks every layer of each PDK's layer file against KLayout's pixels, the panel's renderer against plain KLayout for fixed regions and zoom levels, and the CI fixture's layout against the render CI published for it (ADR 0012). `TAPELOOP_INTEGRATION=all npm test` above includes it.
+
    Note when the `github` test says its run logs have expired (after 2027-02-24; CLAUDE.md, Open questions), or that the CI fixture repository is missing or has lost its runs: it names the repository and points at `packages/shared/test/fixtures/ci/fixture/README.md` to recreate it.
 
 3. **Check upstream.** `node packages/cli/dist/bin.js doctor --check-pins`, and read the open `upstream` issue if there is one: its "Needs a codebase change" section is what a release may need. Decide whether anything must change before the release; never re-pin as part of a release.

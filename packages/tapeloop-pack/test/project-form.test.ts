@@ -571,13 +571,13 @@ describe("the pins step's information view", () => {
 
   it("opens with i while the field is empty, and types i once it has text", () => {
     const f = atPins();
-    expect(f.shown()).toContain("i info · esc cancel");
+    expect(f.shown()).toContain("i info · shift+tab back · esc cancel");
     f.c.handleInput("i");
     expect(isOpen(f.shown())).toBe(true);
     f.c.handleInput("i"); // i also closes it
     expect(isOpen(f.shown())).toBe(false);
     f.type("ui[0]=");
-    expect(f.shown()).toContain("F1 info · esc cancel");
+    expect(f.shown()).toContain("F1 info · shift+tab back · esc cancel");
     f.type("in");
     expect(isOpen(f.shown())).toBe(false);
     expect(f.shown()).toContain("> ui[0]=in");

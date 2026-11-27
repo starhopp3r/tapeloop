@@ -1,28 +1,32 @@
 // TapeLoop's select, confirm and input dialogs, drawn in the shared panel (panel.ts, ADR 0006,
 // Amendments, 2026-11-26). Pi's own ctx.ui.select, confirm and input take no padding or layout
-// option and Pi's theme holds colours only, so in the TUI TapeLoop draws its dialogs itself through
-// ctx.ui.custom, Pi's supported way for an extension to show a component. They sit where Pi's
-// dialogs sit, in place of the editor, and use the same keys. Every other mode, and any call with a
-// timeout, goes to Pi's dialog unchanged, so RPC clients and print mode see no difference.
+// option and Pi's theme holds colours only, so in the TUI TapeLoop draws its dialogs itself. They
+// are hosted panels (panel-host.ts, ADR 0006, Amendments, 2026-11-27): centred, sized from the
+// screen on every frame, never taller or wider than it; a long message scrolls (pgup/pgdn) with
+// "↑ N more" / "↓ N more", while the choices, the selected one and the keys stay in view. They use
+// Pi's keys. Every other mode, and any call with a timeout, goes to Pi's dialog unchanged, so RPC
+// clients and print mode see no difference.
 //
 // The guard, CI (/ship, /ci-setup, recovery), doctor, the chip tools' setup, project creation and
 // /agents ask through these functions.
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { Input, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { detectCaps, type UiCaps } from "./caps.ts";
-import { live } from "./exit.ts";
 import { finish, type Ink, ink, type ThemeLike } from "./ink.ts";
-import { layout, panel } from "./panel.ts";
+import { BLOCK_GAP, PANEL_PAD_Y, panel } from "./panel.ts";
+import {
+  fitBlocks,
+  openPanel,
+  type PanelId,
+  type PanelSizing,
+  type Size,
+  shortenHint,
+} from "./panel-host.ts";
 
 /** Options Pi's dialogs take. A timeout keeps Pi's dialog, which counts it down. */
 export interface DialogOptions {
   signal?: AbortSignal;
   timeout?: number;
-  /**
-   * Show the dialog's panel as a centred overlay instead of in the editor's place: for a question
-   * asked while a full-screen overlay is up (the new-project cover), which would hide it.
-   */
-  overlay?: boolean;
 }
 
 type Keys = Pick<KeybindingsManager, "matches">;
@@ -32,7 +36,62 @@ type Factory<T> = (
   theme: ThemeLike,
   keys: Keys,
   done: Done<T>,
-) => { render(width: number): string[]; handleInput(data: string): void; invalidate(): void };
+) => { render(box: Size): string[]; handleInput(data: string): void; invalidate(): void };
+
+/** A dialog's box: its own width (up to 100 columns), as tall as its content, at least 8 rows. */
+export const DIALOG_SIZING: PanelSizing = {
+  want: () => ({ width: 100 }),
+  min: { width: 30, height: 8 },
+};
+
+/** A size, from a number (a width, any height: the tests' form) or a box. */
+function boxOf(b: number | Size): Size {
+  return typeof b === "number" ? { width: b, height: Number.MAX_SAFE_INTEGER } : b;
+}
+
+const gap = () => Array.from({ length: BLOCK_GAP }, () => "");
+
+/**
+ * A dialog's rows in a box: the message (scrolling when it does not fit), then the foot (choices,
+ * input, keys), which always stays. `scroll` is the dialog's own, moved by pgup and pgdn.
+ */
+function dialogPanel(
+  box: Size,
+  need: number,
+  k: Ink,
+  build: (w: number) => { message: string[]; foot: (room: number) => string[]; keys: string },
+  state: { scroll: number; cut: boolean },
+): string[] {
+  const rows = Math.max(1, box.height - 2 * PANEL_PAD_Y);
+  return panel({ width: box.width, need, maxRows: box.height, fill: k.fill }, (w) => {
+    const b = build(w);
+    const keys = (more: boolean) =>
+      k.fg("dim", shortenHint(more ? `pgup/pgdn more · ${b.keys}` : b.keys, w));
+    let foot = [...gap(), ...b.foot(rows - 1 - 2 * BLOCK_GAP - 1), ...gap(), keys(false)];
+    let fit = fitBlocks({
+      body: b.message,
+      foot,
+      scroll: state.scroll,
+      height: rows,
+      width: w,
+      ink: k,
+    });
+    if (fit && fit.rows.length < b.message.length + foot.length) {
+      foot = [...foot.slice(0, -1), keys(true)];
+      fit = fitBlocks({
+        body: b.message,
+        foot,
+        scroll: state.scroll,
+        height: rows,
+        width: w,
+        ink: k,
+      });
+    }
+    state.cut = (fit?.rows.length ?? 0) < b.message.length + foot.length;
+    if (fit) state.scroll = fit.scroll;
+    return finish(fit?.rows ?? foot.slice(-rows), k);
+  });
+}
 
 /** The part of an extension context the dialogs use. */
 export interface DialogContext {
@@ -60,7 +119,7 @@ function titleLines(title: string, width: number, k: Ink): string[] {
   ];
 }
 
-/** A select dialog's component: the title, the options (ten at a time) and the key hint. */
+/** A select dialog's component: the title, the choices (ten at a time) and the key hint. */
 export function selectComponent(
   title: string,
   options: readonly string[],
@@ -71,53 +130,54 @@ export function selectComponent(
 ) {
   const k = ink(theme, caps);
   let selected = 0;
-  let cache: { width: number; lines: string[] } | undefined;
+  const state = { scroll: 0, cut: false };
   const need = Math.max(visibleWidth(SELECT_HINT), ...options.map((o) => 2 + visibleWidth(o)));
   return {
     get selectedIndex() {
       return selected;
     },
-    render(width: number): string[] {
-      if (cache?.width === width) return cache.lines;
-      const lines = panel({ width, need, fill: k.fill }, (w) => {
-        const start = Math.max(
-          0,
-          Math.min(selected - Math.floor(MAX_VISIBLE / 2), options.length - MAX_VISIBLE),
-        );
-        const end = Math.min(start + MAX_VISIBLE, options.length);
-        const list: string[] = [];
-        for (let i = start; i < end; i++) {
-          const o = options[i] ?? "";
-          list.push(i === selected ? k.fg("accent", `› ${o}`) : `  ${k.fg("text", o)}`);
-        }
-        if (start > 0 || end < options.length)
-          list.push(k.fg("muted", `  (${selected + 1}/${options.length})`));
-        // The title, the choices and the keys, one gap apart (layout()).
-        return finish(
-          layout([titleLines(title, w, k), list], { footer: [k.fg("dim", SELECT_HINT)] }),
-          k,
-        );
-      });
-      cache = { width, lines };
-      return lines;
+    render(b: number | Size): string[] {
+      return dialogPanel(
+        boxOf(b),
+        need,
+        k,
+        (w) => ({
+          message: titleLines(title, w, k),
+          keys: SELECT_HINT,
+          foot: (room) => {
+            // As many choices as fit, at most ten, around the selected one, and where it is.
+            let shown = Math.min(MAX_VISIBLE, options.length);
+            while (shown > 1 && shown + (shown < options.length ? 1 : 0) > room) shown--;
+            const start = Math.max(
+              0,
+              Math.min(selected - Math.floor(shown / 2), options.length - shown),
+            );
+            const list: string[] = [];
+            for (let i = start; i < start + shown; i++) {
+              const o = options[i] ?? "";
+              list.push(i === selected ? k.fg("accent", `› ${o}`) : `  ${k.fg("text", o)}`);
+            }
+            if (shown < options.length)
+              list.push(k.fg("muted", `  (${selected + 1}/${options.length})`));
+            return list;
+          },
+        }),
+        state,
+      );
     },
     handleInput(data: string): void {
       if (keys.matches(data, "tui.select.up") || data === "k") selected = Math.max(0, selected - 1);
       else if (keys.matches(data, "tui.select.down") || data === "j")
         selected = Math.min(options.length - 1, selected + 1);
+      else if (keys.matches(data, "tui.select.pageUp"))
+        state.scroll = Math.max(0, state.scroll - 5);
+      else if (keys.matches(data, "tui.select.pageDown")) state.scroll += 5;
       else if (keys.matches(data, "tui.select.confirm") || data === "\n") {
         const o = options[selected];
         if (o !== undefined) done(o);
-        return;
-      } else if (keys.matches(data, "tui.select.cancel")) {
-        done(undefined);
-        return;
-      } else return;
-      cache = undefined;
+      } else if (keys.matches(data, "tui.select.cancel")) done(undefined);
     },
-    invalidate(): void {
-      cache = undefined;
-    },
+    invalidate(): void {},
   };
 }
 
@@ -131,6 +191,7 @@ export function inputComponent(
 ) {
   const k = ink(theme, caps);
   const input = new Input();
+  const state = { scroll: 0, cut: false };
   let focused = false;
   return {
     get focused() {
@@ -144,19 +205,25 @@ export function inputComponent(
     get value() {
       return input.getValue();
     },
-    render(width: number): string[] {
-      return panel({ width, need: visibleWidth(INPUT_HINT), fill: k.fill }, (w) =>
-        finish(
-          layout([titleLines(title, w, k), input.render(w)], {
-            footer: [k.fg("dim", INPUT_HINT)],
-          }),
-          k,
-        ),
+    render(b: number | Size): string[] {
+      return dialogPanel(
+        boxOf(b),
+        visibleWidth(INPUT_HINT),
+        k,
+        (w) => ({
+          message: titleLines(title, w, k),
+          keys: INPUT_HINT,
+          foot: () => input.render(w),
+        }),
+        state,
       );
     },
     handleInput(data: string): void {
       if (keys.matches(data, "tui.select.confirm") || data === "\n") done(input.getValue());
       else if (keys.matches(data, "tui.select.cancel")) done(undefined);
+      else if (keys.matches(data, "tui.select.pageUp"))
+        state.scroll = Math.max(0, state.scroll - 5);
+      else if (keys.matches(data, "tui.select.pageDown")) state.scroll += 5;
       else input.handleInput(data);
     },
     invalidate(): void {},
@@ -181,6 +248,7 @@ export function typedConfirmComponent(
   const input = new Input();
   let focused = false;
   let wrong = false;
+  const state = { scroll: 0, cut: false };
   const prompt = `Type ${expected} to confirm.`;
   return {
     get focused() {
@@ -190,21 +258,23 @@ export function typedConfirmComponent(
       focused = value;
       input.focused = value;
     },
-    render(width: number): string[] {
-      // The question, what to type, the input, a mismatch, the keys: one gap apart (layout()).
-      return panel({ width, need: visibleWidth(INPUT_HINT), fill: k.fill }, (w) =>
-        finish(
-          layout(
-            [
-              titleLines(`${title}\n${message}`, w, k),
-              [k.fg("text", prompt)],
-              input.render(w),
-              wrong ? [k.fg("warning", `That is not ${expected}.`)] : [],
-            ],
-            { footer: [k.fg("dim", INPUT_HINT)] },
-          ),
-          k,
-        ),
+    render(b: number | Size): string[] {
+      // The question (scrolling), then what to type, the input, a mismatch and the keys, which stay.
+      return dialogPanel(
+        boxOf(b),
+        visibleWidth(INPUT_HINT),
+        k,
+        (w) => ({
+          message: titleLines(`${title}\n${message}`, w, k),
+          keys: INPUT_HINT,
+          foot: () => [
+            ...wrapTextWithAnsi(k.fg("text", prompt), w),
+            ...gap(),
+            ...input.render(w),
+            ...(wrong ? [...gap(), k.fg("warning", `That is not ${expected}.`)] : []),
+          ],
+        }),
+        state,
       );
     },
     handleInput(data: string): void {
@@ -212,6 +282,9 @@ export function typedConfirmComponent(
         if (input.getValue().trim() === expected) done(true);
         else wrong = true;
       } else if (keys.matches(data, "tui.select.cancel")) done(false);
+      else if (keys.matches(data, "tui.select.pageUp"))
+        state.scroll = Math.max(0, state.scroll - 5);
+      else if (keys.matches(data, "tui.select.pageDown")) state.scroll += 5;
       else {
         wrong = false;
         input.handleInput(data);
@@ -226,23 +299,19 @@ function framed(ctx: DialogContext, opts: DialogOptions | undefined): boolean {
   return ctx.mode === "tui" && typeof ctx.ui.custom === "function" && !opts?.timeout;
 }
 
-/** Shows a component in place of the editor until done; an abort signal answers undefined. */
+/** Shows a dialog as a hosted panel until done; an abort signal answers undefined. */
 function show<T>(
   ctx: DialogContext,
+  id: PanelId,
   factory: Factory<T | undefined>,
   blocked: { kind: "question" | "permission"; message: string },
   opts: DialogOptions | undefined,
 ): Promise<T | undefined> {
   if (opts?.signal?.aborted) return Promise.resolve(undefined);
-  const custom = ctx.ui.custom as (
-    f: (tui: never, theme: never, keys: never, done: Done<T | undefined>) => unknown,
-    o: {
-      blocked: typeof blocked;
-      overlay?: boolean;
-      overlayOptions?: { anchor: "center"; width: string; maxHeight: string };
-    },
-  ) => Promise<T | undefined>;
-  return custom(
+  return openPanel<T | undefined>(
+    ctx as { ui: { custom: unknown } },
+    id,
+    DIALOG_SIZING,
     (tui, theme, keys, done) => {
       let closed = false;
       const once = (v: T | undefined) => {
@@ -253,24 +322,17 @@ function show<T>(
       };
       const onAbort = () => once(undefined);
       opts?.signal?.addEventListener("abort", onAbort, { once: true });
-      // Nothing once the TUI is exiting (exit.ts), so no dialog is left on screen.
-      const c = live(factory(tui, theme, keys, once));
+      const c = factory(tui, theme, keys as unknown as Keys, once);
       const handleInput = c.handleInput.bind(c);
       return Object.assign(c, {
         handleInput(data: string) {
           handleInput(data);
-          (tui as { requestRender(): void }).requestRender();
+          tui.requestRender();
         },
         dispose: () => opts?.signal?.removeEventListener("abort", onAbort),
       });
     },
-    opts?.overlay
-      ? {
-          blocked,
-          overlay: true,
-          overlayOptions: { anchor: "center", width: "80%", maxHeight: "90%" },
-        }
-      : { blocked },
+    { blocked, caps: detectCaps() },
   );
 }
 
@@ -284,6 +346,7 @@ export function selectDialog(
   if (!framed(ctx, opts)) return ctx.ui.select(title, options, opts);
   return show<string>(
     ctx,
+    "select",
     (_tui, theme, keys, done) => selectComponent(title, options, theme, keys, done),
     { kind: "question", message: title },
     opts,
@@ -300,6 +363,7 @@ export async function confirmDialog(
   if (!framed(ctx, opts)) return ctx.ui.confirm(title, message, opts);
   const answer = await show<string>(
     ctx,
+    "confirm",
     (_tui, theme, keys, done) =>
       selectComponent(`${title}\n${message}`, ["Yes", "No"], theme, keys, done),
     { kind: "permission", message: title },
@@ -318,6 +382,7 @@ export function inputDialog(
   if (!framed(ctx, opts)) return ctx.ui.input(title, placeholder, opts);
   return show<string>(
     ctx,
+    "input",
     (_tui, theme, keys, done) => inputComponent(title, theme, keys, done),
     { kind: "question", message: title },
     opts,
@@ -343,6 +408,7 @@ export async function typedConfirmDialog(
   }
   const answer = await show<boolean>(
     ctx,
+    "typed-confirm",
     (_tui, theme, keys, done) => typedConfirmComponent(title, message, expected, theme, keys, done),
     { kind: "permission", message: title },
     opts,

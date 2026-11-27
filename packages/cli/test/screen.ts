@@ -135,3 +135,50 @@ export async function afterExit(raw: string, cols: number, rows: number): Promis
     titleRestored: raw.lastIndexOf("\x1b[23;0t") > lastTitle && raw.indexOf("\x1b[22;0t") >= 0,
   };
 }
+
+/**
+ * A terminal model that follows a session through resizes: feed it the output so far, resize it
+ * when the pseudo-terminal is resized, and it gives the screen after every frame since the last feed.
+ */
+export class LiveScreen {
+  private readonly t: InstanceType<typeof Terminal>;
+  private at = 0;
+  private pending = "";
+
+  constructor(cols: number, rows: number) {
+    this.t = new Terminal({ cols, rows, allowProposedApi: true });
+  }
+
+  get cols(): number {
+    return this.t.cols;
+  }
+
+  get rows(): number {
+    return this.t.rows;
+  }
+
+  /** The screens after each frame in the output since the last feed. */
+  async feed(raw: string): Promise<Screen[]> {
+    this.pending += raw.slice(this.at);
+    this.at = raw.length;
+    const out: Screen[] = [];
+    for (;;) {
+      const end = this.pending.indexOf(FRAME_END);
+      if (end < 0) break;
+      const chunk = this.pending.slice(0, end + FRAME_END.length);
+      this.pending = this.pending.slice(end + FRAME_END.length);
+      await new Promise<void>((r) => this.t.write(chunk, r));
+      out.push(snapshot(this.t, this.t.rows));
+    }
+    return out;
+  }
+
+  /** Resizes the model; call it when the pseudo-terminal is resized, after feeding what came before. */
+  resize(cols: number, rows: number): void {
+    this.t.resize(cols, rows);
+  }
+
+  dispose(): void {
+    this.t.dispose();
+  }
+}

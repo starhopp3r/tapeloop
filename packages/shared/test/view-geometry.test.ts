@@ -1,25 +1,24 @@
-// /view-chip's region and zoom arithmetic and its scale bars (ADR 0012).
+// /view-chip's region and zoom arithmetic (ADR 0012).
 import { describe, expect, it } from "vitest";
 import {
   type Box,
   boxHeight,
   boxWidth,
   centre,
-  eighthsBar,
+  clampCentre,
   FIT_MARGIN,
   fitScale,
   fitView,
   formatLength,
   formatPixel,
+  levelOf,
   MAX_LEVEL,
   MIN_LEVEL,
   panPixels,
   panStep,
   regionOf,
   scaleAt,
-  scaleBar,
-  scaleBarCells,
-  scaleBarEighths,
+  viewAt,
   zoom,
 } from "../src/view/geometry.js";
 
@@ -43,7 +42,8 @@ describe("the fitted view", () => {
         expect(r.right).toBeGreaterThanOrEqual(die.right);
         expect(r.bottom).toBeLessThanOrEqual(die.bottom);
         expect(r.top).toBeGreaterThanOrEqual(die.top);
-        const s = scaleAt(die, size, 0);
+        const s = v.scale;
+        expect(s).toBe(scaleAt(die, size, 0));
         // Centred to within a pixel both ways (the centre sits on the pixel grid).
         expect(Math.abs((r.left + r.right) / 2 - (die.left + die.right) / 2)).toBeLessThanOrEqual(
           s,
@@ -61,9 +61,10 @@ describe("a region is never stretched", () => {
   it("is exactly pixels × scale in both directions, at every level", () => {
     for (const size of sizes)
       for (let level = MIN_LEVEL; level <= 12; level++) {
-        const v = { ...fitView(sky, size), level };
+        const v = viewAt(sky, size, level, { x: 80, y: 55 });
         const r = regionOf(sky, size, v);
         const s = scaleAt(sky, size, level);
+        expect(levelOf(sky, size, v)).toBe(level);
         expect(boxWidth(r) / size.width).toBeCloseTo(s, 12);
         expect(boxHeight(r) / size.height).toBeCloseTo(s, 12);
       }
@@ -74,23 +75,23 @@ describe("zoom", () => {
   const size = { width: 1100, height: 600 };
   it("steps by √2 and stops at its limits", () => {
     let v = fitView(sky, size);
-    const s0 = scaleAt(sky, size, v.level);
+    const s0 = v.scale;
     v = zoom(sky, size, v, 2);
-    expect(scaleAt(sky, size, v.level)).toBeCloseTo(s0 / 2, 12);
+    expect(v.scale).toBeCloseTo(s0 / 2, 12);
     for (let i = 0; i < 100; i++) v = zoom(sky, size, v, 1);
-    expect(v.level).toBe(MAX_LEVEL);
+    expect(levelOf(sky, size, v)).toBe(MAX_LEVEL);
     for (let i = 0; i < 100; i++) v = zoom(sky, size, v, -1);
-    expect(v.level).toBe(MIN_LEVEL);
+    expect(levelOf(sky, size, v)).toBe(MIN_LEVEL);
   });
 
   it("keeps the layout point under the pointer within a pixel", () => {
     const v0 = fitView(sky, size);
     const at = { x: 300, y: 450 };
-    const s0 = scaleAt(sky, size, v0.level);
+    const s0 = v0.scale;
     const c0 = centre(sky, size, v0);
     const p = { x: c0.x + (at.x - size.width / 2) * s0, y: c0.y + (at.y - size.height / 2) * s0 };
     const v1 = zoom(sky, size, v0, 3, at);
-    const s1 = scaleAt(sky, size, v1.level);
+    const s1 = v1.scale;
     const c1 = centre(sky, size, v1);
     const q = { x: c1.x + (at.x - size.width / 2) * s1, y: c1.y + (at.y - size.height / 2) * s1 };
     expect(Math.abs(p.x - q.x)).toBeLessThanOrEqual(s1);
@@ -118,7 +119,7 @@ describe("pan", () => {
     const before = regionOf(sky, size, v);
     v = panPixels(sky, size, v, step.x, 0);
     const after = regionOf(sky, size, v);
-    const s = scaleAt(sky, size, v.level);
+    const s = v.scale;
     expect((after.left - before.left) / s).toBeCloseTo(step.x, 9);
     for (let i = 0; i < 100; i++) v = panPixels(sky, size, v, step.x, step.y);
     const c = centre(sky, size, v);
@@ -129,6 +130,22 @@ describe("pan", () => {
     expect(d).toEqual({ x: sky.left, y: sky.bottom });
   });
 
+  it("keeps its scale and centre across a resize: the same part of the chip at the same zoom", () => {
+    const v = panPixels(sky, size, zoom(sky, size, fitView(sky, size), 5), 40, -25);
+    const before = centre(sky, size, v);
+    for (const next of [
+      { width: 780, height: 360 },
+      { width: 2000, height: 1200 },
+      { width: 301, height: 99 },
+    ]) {
+      const kept = clampCentre(sky, v);
+      expect(kept.scale).toBe(v.scale);
+      expect(centre(sky, next, kept)).toEqual(before);
+      const r = regionOf(sky, next, kept);
+      expect((r.right - r.left) / next.width).toBeCloseTo(v.scale, 12);
+    }
+  });
+
   it("gives the same region for the same view, so the cache key is exact", () => {
     const a = panPixels(sky, size, zoom(sky, size, fitView(sky, size), 3), 10, -7);
     const b = panPixels(sky, size, zoom(sky, size, fitView(sky, size), 3), 10, -7);
@@ -136,47 +153,7 @@ describe("pan", () => {
   });
 });
 
-describe("scale bars", () => {
-  it("scaleBar is a round length no longer than the room, its pixels the length over the scale", () => {
-    for (const s of [0.001, 0.0137, 0.2, 1, 3.3, 47]) {
-      const b = scaleBar(s, 200);
-      expect(b.px).toBeLessThanOrEqual(200);
-      expect(b.px).toBe(Math.round(b.um / s));
-      expect(/^[125]0*$/.test(String(b.um).replace(".", "").replace(/^0+/, ""))).toBe(true);
-    }
-  });
-
-  it("scaleBarCells states exactly the length it draws", () => {
-    for (const s of [0.0217, 0.194, 0.207, 1.3, 9.81])
-      for (const cw of [7, 9, 10, 17.5]) {
-        const b = scaleBarCells(s, cw, 24);
-        const drawn = b.cells * cw * s;
-        expect(b.cells).toBeLessThanOrEqual(24);
-        expect(Math.abs(drawn - b.um) / drawn).toBeLessThan(0.006);
-      }
-  });
-
-  it("scaleBarEighths draws a round length to within a sixteenth of a cell, at every zoom level", () => {
-    const size = { width: 1100, height: 600 };
-    for (const cw of [8, 10, 14])
-      for (let level = MIN_LEVEL; level <= MAX_LEVEL; level++) {
-        const s = scaleAt(sky, size, level);
-        const b = scaleBarEighths(s, cw, 24);
-        expect(b.eighths).toBeGreaterThanOrEqual(24);
-        expect(b.eighths).toBeLessThanOrEqual(24 * 8);
-        const drawnCells = b.eighths / 8;
-        const wantCells = b.um / (s * cw);
-        expect(Math.abs(drawnCells - wantCells)).toBeLessThanOrEqual(1 / 16 + 1e-9);
-        expect(b.label).toBe(formatLength(b.um));
-      }
-  });
-
-  it("eighthsBar draws full blocks and one partial block", () => {
-    expect(eighthsBar(8 * 3 + 5)).toBe("███▋");
-    expect(eighthsBar(16)).toBe("██");
-    expect(eighthsBar(3)).toBe("▍");
-  });
-
+describe("words", () => {
   it("formats lengths and pixel sizes for people", () => {
     expect(formatLength(50)).toBe("50 µm");
     expect(formatLength(0.5)).toBe("500 nm");

@@ -54,8 +54,8 @@
 | drc ✗ failed · DRC 0 · CI ✗ 1 failed       claude-opus-5-5 · medium · 9.2% ctx 
 === disagreement · 100 columns · dark/truecolor=4651c287309d dark/256=41cf67bb73de light/truecolor=1ef150b34727 light/256=c82e7f81b4a7
 | drc ✗ failed · DRC 0 · CI ✗ 1 failed       main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
-=== viewer-failure · 50 columns · dark/truecolor=16b849c02ff4 dark/256=4651982005e6 light/truecolor=5227e563e3e0 light/256=59d8a5775f54
-| viewer ✗ failed · DRC 0 · LVS match · CI ✗ 1 fai…
+=== viewer-failure · 50 columns · dark/truecolor=e64066a7c3d5 dark/256=efe460b908e9 light/truecolor=15b8e52219d7 light/256=96a70e6324f8
+| viewer ✗ failed · CI ✗ 1 failed                  
 === viewer-failure · 60 columns · dark/truecolor=4923fe1d754f dark/256=58cdcef19293 light/truecolor=2413aebfc9a0 light/256=7fae16f91c0c
 | viewer ✗ failed · DRC 0 · LVS match · CI ✗ 1 failed        
 === viewer-failure · 80 columns · dark/truecolor=72f8a4cbf969 dark/256=539a268e7b4f light/truecolor=1edb60d2aa36 light/256=b5a96589c0eb

@@ -66,6 +66,12 @@ jobs:
         env:
           TAPELOOP_INTEGRATION: ${{ inputs.integration }}
           GH_TOKEN: ${{ github.token }}
+      - name: "Reminder: /view-chip's fidelity test is manual"
+        run: |
+          msg="/view-chip's fidelity test needs the PDKs, which this runner does not have, so it was skipped here. Before publishing, run it locally with the PDKs installed: TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts (RELEASE.md, Each release, step 2)."
+          echo "::notice title=Manual check before publishing::$msg"
+          echo "### Manual check before publishing" >> "$GITHUB_STEP_SUMMARY"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
 
   package:
     name: Pack and verify the install

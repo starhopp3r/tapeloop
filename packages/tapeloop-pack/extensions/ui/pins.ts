@@ -23,6 +23,7 @@ import { boxNeed, card, clip, fit } from "./box.ts";
 import { type InfoState, infoInput, infoView } from "./info-view.ts";
 import { finish, type Ink } from "./ink.ts";
 import { panel } from "./panel.ts";
+import { fitBlocks, type PanelSizing, shortenHint } from "./panel-host.ts";
 
 export const GROUP_NAMES: Record<string, string> = {
   ui: "Inputs",
@@ -110,6 +111,17 @@ export function pinsNeed(plan: PinPlan): number {
   return boxNeed(PINS_TITLE, "", rows);
 }
 
+/**
+ * The planner's size: as wide as its columns need and most of the screen's width, as tall as the
+ * room (panel-host.ts). Below 30 by 10 it says it needs more room.
+ */
+export function pinsSizing(plan: PinPlan): PanelSizing {
+  return {
+    want: (screen) => ({ width: Math.max(pinsNeed(plan) + 4, Math.floor(screen.width * 0.9)) }),
+    min: { width: 30, height: 10 },
+  };
+}
+
 /** The planner in its panel: `width` columns, at most `height` rows, padding included. */
 export function pinsPanel(
   plan: PinPlan,
@@ -171,21 +183,24 @@ export function renderPins(
   };
   const cols = Math.max(1, Math.min(plan.groups.length, Math.floor(inner / COL_W)));
   const body: string[] = [];
+  let focus = 0;
   if (cols >= plan.groups.length) {
     const cw = Math.floor(inner / plan.groups.length);
     body.push(plan.groups.map((g) => fit(ink.fg("dim", `${g.name} ${g.id}`), cw)).join(""));
     const rows = Math.max(...plan.groups.map((g) => g.pins.length));
     for (let i = 0; i < rows; i++) body.push(plan.groups.map((_, g) => cell(g, i, cw)).join(""));
+    focus = 1 + cursor.index;
   } else {
     plan.groups.forEach((g, gi) => {
       body.push(ink.fg("dim", `${g.name} ${g.id}`));
       g.pins.forEach((_, i) => {
+        if (gi === cursor.group && i === cursor.index) focus = body.length;
         body.push(cell(gi, i, inner));
       });
     });
   }
   const changed = Object.keys(pinEdits(plan)).length;
-  body.push("");
+  const foot: string[] = [""];
   if (cursor.message) {
     const color =
       cursor.message.level === "error"
@@ -193,11 +208,11 @@ export function renderPins(
         : cursor.message.level === "warning"
           ? "warning"
           : "success";
-    body.push(clip(ink.fg(color, cursor.message.text), inner));
+    foot.push(clip(ink.fg(color, cursor.message.text), inner));
   } else if (!changed && !Object.values(plan.labels).some((l) => l !== "")) {
-    body.push(clip(ink.fg("warning", NO_NAMES_LINE), inner));
+    foot.push(clip(ink.fg("warning", NO_NAMES_LINE), inner));
   } else {
-    body.push(
+    foot.push(
       ink.fg(
         "dim",
         changed
@@ -212,9 +227,12 @@ export function renderPins(
       : cursor.confirmDiscard
         ? "s save · esc discard and close"
         : PINS_KEYS;
-  body.push(ink.fg("dim", keys));
-  const room = Math.max(4, height - 2);
-  const shown = body.length > room ? body.slice(0, room) : body;
+  foot.push(ink.fg("dim", shortenHint(keys, inner)));
+  // The keys and the pin being edited stay in view; the pins scroll with "↑/↓ N more".
+  const room = Math.max(1, height - 2);
+  const shown =
+    fitBlocks({ body, foot, focus: [focus, focus], height: room, width: inner, ink })?.rows ??
+    foot.slice(-room);
   return finish(card(ink, w, PINS_TITLE, "", shown), ink);
 }
 

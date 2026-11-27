@@ -161,7 +161,7 @@ describe.skipIf(!enabled)("/view-chip's fidelity with real KLayout", { timeout: 
       for (const level of [0, 3, 6]) {
         const sq = { left: -1, bottom: -1, right: 11, top: 11 };
         const s = scaleAt(sq, { width: 300, height: 200 }, level);
-        const v = { level, cx: Math.round(6 / s), cy: Math.round(6 / s) };
+        const v = { scale: s, cx: Math.round(6 / s), cy: Math.round(6 / s) };
         const r = regionOf(sq, { width: 300, height: 200 }, v);
         const out = join(dir, `square-${level}.png`);
         await server.render({ box: r, width: 300, height: 200, hidden: [], out });
@@ -248,7 +248,7 @@ describe.skipIf(!enabled)("/view-chip's fidelity with real KLayout", { timeout: 
           const at = (level: number) => {
             const s = scaleAt(die, size, level);
             return {
-              level,
+              scale: s,
               cx: Math.round((logic.x - die.left) / s),
               cy: Math.round((logic.y - die.bottom) / s),
             };

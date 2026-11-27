@@ -169,3 +169,32 @@ The owner's decisions of 2026-11-27, after the investigation above:
   - the placeholder diacritic list, which is fixed by the protocol.
 - **Doctor.** Doctor now makes every managed environment with a Python's real path when uv is not installed (fact 14).
 - **Supersedes** ADR 0006's "Inline images: not built".
+
+## Amendments
+
+### 2026-11-27: the panel always fits the terminal; less text in it
+
+Decided by the owner after using the panel in Ghostty: changing the terminal's zoom (its font size) left the panel too large and off to one side, its right and bottom edges cut off.
+
+**Why it happened.** Pi 1.6.1 calls an overlay's options function only once, when the overlay opens (`dist/modes/interactive/interactive-mode.js`, `resolveOptions`), although `docs/extensions.md` says it is re-evaluated. pi-tui then keeps the object and reads its fields on every frame (`dist/tui.js`, `resolveOverlayLayout`). The panel's width and maximum height were therefore its opening ones, while its rows were drawn for the new size; pi-tui cut the rows to the old width and centred the old box. The cell's pixel size was also only asked once, when the panel opened.
+
+**Decision.**
+- **Every panel is sized by one host** (`extensions/ui/panel-host.ts`, ADR 0006, Amendments, 2026-11-27): the box comes from the screen's current columns and rows on every frame, and the overlay's width and maximum height are getters that read the screen when pi-tui reads them. Below its minimum the panel shows the host's "needs more room" panel, wholly on screen.
+- **On every change of size or cell size** the panel lays out again at once. The current picture is placed again for the new drawing area (the same pixels, a new placement of the new cells), so a picture stays visible and never extends beyond the area. Once the size has been still for 250 ms (`SETTLE_MS`), the panel asks the cell size again (`CSI 16 t`, and `CSI 14 t` for the text area) and renders the sharp picture at the drawing area's exact new pixel size.
+- **In-band resize reports.** While the panel is open it turns on mode 2048, so a terminal that has it (Ghostty, `src/terminal/size_report.zig` at `19da8d4c`) reports `CSI 48 ; rows ; columns ; height px ; width px t` on every resize, a font size change included; the cell size is taken from it at once. It is turned off when the panel closes and at exit.
+- **The view survives.** The view's scale is now absolute (micrometres per pixel, `View.scale`), with its centre on that scale's pixel grid, so after a resize the same part of the chip is centred at the same zoom; a view fitted to the whole chip is fitted again.
+- **Less text in the panel.** The scale bar, the "1 px =" figure, the file and harden line and "The design has not changed since this harden." are gone; the rows go to the drawing area, with one blank row above and below it. The bottom holds only the key hints. A layout that is stale gets one line in the warning colour, shortened to a whole phrase when narrow. The die size is in the title beside the PDK when it fits there; otherwise the PDK alone. The information view (`i`) gives the file, the harden or export, the die size, what one pixel covers at the current zoom and the cell size used.
+- **Kept, an exception the owner's request did not mention:** when the terminal did not report its cell size, "Cell size estimated" still has a row of its own (the owner's earlier decision 6), shortened to a whole phrase when narrow.
+
+**Tests.** `packages/tapeloop-pack/test/chip-view.test.ts` (the layout in many boxes; a resize lays out at once, places the same picture on the new area and renders once settled at the new pixel size, keeping centre and zoom; quick resizes render once; a fitted view fits again; an in-band report sets the cell size), `packages/cli/test/launcher/view-chip.test.ts` (in a pseudo-terminal: a series of sizes and cell sizes, some in quick succession, with every frame checked for the panel wholly on screen and the picture inside its area, the picture sent at the new pixel size once settled, the same centre and zoom, the room message when too small, and mode 2048 off at the end), and the pi-upgrade-gate checks of the two Pi facts above.
+
+**Not checked by eye.** How a font size change looks in Ghostty; the test terminal cannot show pictures (`docs/terminal-checklist.md`, "/view-chip").
+
+### 2026-11-27: the KLayout pin in the pins check and the weekly report
+
+`doctor --check-pins` and the weekly upstream report compare `viewer.klayout` with the newest release on PyPI (`https://pypi.org/pypi/klayout/json`). A newer release is a finding under "Needs a codebase change", with the note that the fidelity test must be run again (with the PDKs installed) before the pin moves.
+
+### 2026-11-27: the fidelity test is a manual step before publishing
+
+The release workflow's runner has no PDKs, so the fidelity test is skipped there. `RELEASE.md` (Each release, step 2) gives the command to run it locally before publishing, and the release workflow prints a notice saying so.
+

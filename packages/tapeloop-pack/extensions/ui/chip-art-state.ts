@@ -1,27 +1,15 @@
-// The art's state in words (ADR 0013): /chip-art outside the TUI, tt_art, tt_status and the dashboard.
-import { artState, type ProjectStatus, type Template } from "@tapeloop/shared";
-
-/** The harden stage as artState reads it: its status and the deciding result's start. */
-export function hardenView(
-  status: ProjectStatus,
-): { status: string; startedAt?: string } | undefined {
-  const h = status.stages.find((s) => s.id === "harden");
-  if (!h) return undefined;
-  const ev = h.evidence && "startedAt" in h.evidence ? h.evidence.startedAt : undefined;
-  return { status: h.status, ...(ev ? { startedAt: ev } : {}) };
-}
+// The art's state in words (ADR 0013): /chip-art outside the TUI, tt_art and the dashboard.
+import { artStateOf, type ProjectStatus } from "@tapeloop/shared";
 
 /** The art's one line for a project, or undefined when it has none. */
 export function artLine(status: ProjectStatus): string | undefined {
-  const { root, template } = status.identity;
-  if (!template) return undefined;
-  const s = artState(root, template.kind, status.project?.topModule, hardenView(status));
-  return s.has ? s.line : undefined;
+  const s = artStateOf(status);
+  return s?.has ? s.line : undefined;
 }
 
-export function artStateWords(root: string, template: Template, status: ProjectStatus): string[] {
-  const s = artState(root, template.kind, status.project?.topModule, hardenView(status));
-  if (!s.has || !s.art) return ["This project has no silicon art."];
+export function artStateWords(status: ProjectStatus): string[] {
+  const s = artStateOf(status);
+  if (!s?.has || !s.art) return ["This project has no silicon art."];
   const a = s.art;
   return [
     `Art: ${s.line}.`,

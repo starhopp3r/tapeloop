@@ -308,6 +308,7 @@
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json",
+          "macros/**",
           "info.yaml#project.tiles",
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
@@ -358,7 +359,13 @@
         "mode": "run",
         "local": false,
         "check": null,
-        "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "macros/**",
+          "info.yaml"
+        ],
         "after": []
       },
       {
@@ -372,6 +379,7 @@
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json",
+          "macros/**",
           "info.yaml#project.tiles",
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
@@ -681,6 +689,7 @@
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json",
+          "macros/**",
           "info.yaml#project.tiles",
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
@@ -731,7 +740,13 @@
         "mode": "run",
         "local": false,
         "check": null,
-        "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "macros/**",
+          "info.yaml"
+        ],
         "after": []
       },
       {
@@ -745,6 +760,7 @@
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json",
+          "macros/**",
           "info.yaml#project.tiles",
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
@@ -1420,6 +1436,7 @@
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json",
+          "macros/**",
           "info.yaml#project.tiles",
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"
@@ -1470,7 +1487,13 @@
         "mode": "run",
         "local": false,
         "check": null,
-        "inputs": ["src/**", "!src/user_config.json", "!src/config_merged.json", "info.yaml"],
+        "inputs": [
+          "src/**",
+          "!src/user_config.json",
+          "!src/config_merged.json",
+          "macros/**",
+          "info.yaml"
+        ],
         "after": []
       },
       {
@@ -1484,6 +1507,7 @@
           "src/**",
           "!src/user_config.json",
           "!src/config_merged.json",
+          "macros/**",
           "info.yaml#project.tiles",
           "info.yaml#project.top_module",
           "info.yaml#project.source_files"

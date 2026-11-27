@@ -145,7 +145,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
   }
   if (ctx.mode !== "tui") {
     say(
-      `${artStateWords(root, template, status).join("\n")}\nThe /chip-art panel needs TapeLoop's terminal interface.`,
+      `${artStateWords(status).join("\n")}\nThe /chip-art panel needs TapeLoop's terminal interface.`,
     );
     return;
   }

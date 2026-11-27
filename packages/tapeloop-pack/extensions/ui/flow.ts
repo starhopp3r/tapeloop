@@ -7,6 +7,7 @@
 import { join } from "node:path";
 import type { EventBus } from "@earendil-works/pi-coding-agent";
 import {
+  artStateOf,
   type DrcSummary,
   type HardenSummary,
   type LvsSummary,
@@ -110,6 +111,8 @@ export interface FlowView {
   running?: RunningTool;
   /** The project's shuttle as last read from Tiny Tapeout (ADR 0011), for the project card. */
   shuttle?: ShuttleView;
+  /** Silicon art (ADR 0013): whether there is any and whether it has been hardened (or exported) since. */
+  art?: { line: string; done: boolean };
 }
 
 /** The shuttle on the project card: a long and a short line, and how loudly to show it. */
@@ -269,7 +272,14 @@ export function flowView(status: ProjectStatus, running?: RunningTool): FlowView
     ...(finding ? { viewerFinding: finding } : {}),
     runs: listRunDirs(root, 6),
     shuttle: shuttleView(t, identity.manifest?.shuttleChoice),
+    ...artView(status),
   };
+}
+
+function artView(status: ProjectStatus): Pick<FlowView, "art"> {
+  const a = artStateOf(status);
+  if (!a?.has) return {};
+  return { art: { line: a.line, done: a.hardenedSince === true || a.exported === true } };
 }
 
 /** Where a run's main log is: the step log the record names, else the run directory. */

@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ProjectStatus } from "../project/state.js";
 import { exportHasArt } from "./project.js";
 import { type AppliedArt, readAppliedArt } from "./settings.js";
 
@@ -76,4 +77,19 @@ export function keptPictureSize(root: string, art: AppliedArt): number | undefin
   if (!art.image.kept) return undefined;
   const p = join(root, art.image.kept);
   return existsSync(p) ? readFileSync(p).length : undefined;
+}
+
+/** The harden stage as artState reads it: its status and the deciding result's start. */
+export function hardenView(status: ProjectStatus): HardenView | undefined {
+  const h = status.stages.find((s) => s.id === "harden");
+  if (!h) return undefined;
+  const ev = h.evidence && "startedAt" in h.evidence ? h.evidence.startedAt : undefined;
+  return { status: h.status, ...(ev ? { startedAt: ev } : {}) };
+}
+
+/** The art's state for a project's status, or undefined outside a TapeLoop project. */
+export function artStateOf(status: ProjectStatus): ArtState | undefined {
+  const { root, template } = status.identity;
+  if (!template) return undefined;
+  return artState(root, template.kind, status.project?.topModule, hardenView(status));
 }

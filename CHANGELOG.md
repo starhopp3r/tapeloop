@@ -39,6 +39,13 @@ The first release: `tapeloop`, a chip design agent for Tiny Tapeout in your term
 - Leaving with `/quit`, Ctrl+D or Ctrl+C twice puts the terminal back as it was, with a note on how to resume the conversation. `"ui": { "exit": "keep" }` keeps the conversation on screen instead.
 - Light and dark themes, used unless you picked another.
 
+**Shuttle dates, read live**
+
+- When TapeLoop starts it reads each template's shuttle from Tiny Tapeout in the background: open, closed or not open yet, when it closes ("closes in 3 days (30 November, 20:00 UTC)"), the tiles left, and a newer shuttle in the series when one is open. The template step of the new-project form, the project card, `tt_status` and readiness show it, and the screen updates in place when the answer arrives; startup never waits for it.
+- It also says when a template has moved past the version this TapeLoop was tested with (new projects still use the tested version), and, once TapeLoop is on npm, when a newer TapeLoop is out, with the command to update.
+- One line, once per session, when it matters: your project's shuttle has closed, or a template's shuttle has closed before you create a project from it.
+- Offline it shows the last values it read, with their date ("as of 27 November"). It contacts tinytapeout.com, github.com and the npm registry, sends nothing about you or your project, and is not telemetry. `--no-startup-checks` or `"startupChecks": false` in `~/.tapeloop/tapeloop.json` turns it off.
+
 **Commands outside a session**
 
 - `tapeloop doctor` checks git, gh, Docker, Python, the tool environment, the PDK and the containers, and offers each fix with its commands. `tapeloop doctor --check-pins` compares the pins with upstream.

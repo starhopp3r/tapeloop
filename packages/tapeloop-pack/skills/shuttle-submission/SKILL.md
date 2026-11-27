@@ -20,9 +20,9 @@ The user submits on Tiny Tapeout's website; TapeLoop never acts there. This skil
 
 ## 2. The shuttle and the deadline
 
-The template targets one shuttle. `tt_status`'s "Shuttle:" line gives its status as TapeLoop recorded it, with the date it was checked, and the submit line says when no shuttle is open. Check it against the page now: fetch https://tinytapeout.com/chips/ with `curl -sL` and read its "Open for Submission" table. Say which date each came from.
+The template targets one shuttle. `tt_status`'s "Shuttle:" line gives whether it is open, its closing time (UTC) and the days left, and the tiles left, as TapeLoop read them from Tiny Tapeout when it started, with the date; a "Newer shuttles" line names an open one later in the series. The submit line says when no shuttle is open. Use these, never another page, and say the date they are from.
 
-**No shuttle open for this template** (by the page, or by the record when the page cannot be read): say so plainly at the top of the reply, before any checklist: the project is ready, but nothing can be submitted until a shuttle for this template opens; give the page's estimate if it lists one under "Future Chips". The choices are to wait, or to move the design to a template whose shuttle is open (`/pdk-port`, digital designs only). Then give the checklist as what to do once it opens.
+**No shuttle open for this template** (by `tt_status`): say so plainly at the top of the reply, before any checklist: the project is ready, but nothing can be submitted until a shuttle for this template opens; give Tiny Tapeout's estimate if `tt_status` has one. The choices are to wait, or to move the design to a template whose shuttle is open (`/pdk-port`, digital designs only). Then give the checklist as what to do once it opens.
 
 ## 3. The checklist
 
@@ -40,4 +40,4 @@ Each step comes from Tiny Tapeout's pages ([SOURCES.md](SOURCES.md)). Quote the 
 
 ## 4. Report
 
-Ready, with the evidence summarised in one line per stage, the shuttle and its closing date as read today, the checklist, and the link. Say plainly that the user submits; TapeLoop has not submitted anything.
+Ready, with the evidence summarised in one line per stage, the shuttle and its closing date with the date `tt_status` read them, the checklist, and the link. Say plainly that the user submits; TapeLoop has not submitted anything.

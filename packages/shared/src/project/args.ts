@@ -1,4 +1,5 @@
-import { shuttleBadge } from "../shuttle.js";
+import { liveNow, templateLive } from "../live/live.js";
+import { shuttleLine } from "../live/words.js";
 import type { Template } from "../templates.js";
 import { type ProjectRequest, targetProblems } from "./create.js";
 import { resolveLocation } from "./location.js";
@@ -39,11 +40,14 @@ export function newUsage(
   const list =
     templates.length === 0
       ? ""
-      : `\n\nTemplates (tile sizes from each template's info.yaml; shuttle status as recorded):\n${templates
-          .map(
-            (t) =>
-              `  ${t.id.padEnd(11)} ${t.label}, PDK ${t.pin.pdk}, tiles ${t.tiles.allowed.join(" ")}; shuttle ${t.pin.shuttle} ${shuttleBadge(t.pin.shuttleStatus)} (checked ${t.pin.shuttleStatus.checked})`,
-          )
+      : `\n\nTemplates (tile sizes from each template's info.yaml; shuttles as last read from Tiny Tapeout):\n${templates
+          .map((t) => {
+            const now = liveNow();
+            const shuttle = shuttleLine(t.pin.shuttle, templateLive(t, now).shuttle, now, {
+              short: true,
+            }).replace(/^Shuttle/, "shuttle");
+            return `  ${t.id.padEnd(11)} ${t.label}, PDK ${t.pin.pdk}, tiles ${t.tiles.allowed.join(" ")}; ${shuttle}`;
+          })
           .join("\n")}`;
   return `Usage: tapeloop new [dir] [options]
 

@@ -1,0 +1,450 @@
+=== live data: the template step, 100 columns
+|                                                                                                    |
+|  New project · step 1 of 10                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                                                  │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Template                                                                                          |
+|  The Tiny Tapeout template and shuttle the project starts from.                                    |
+|                                                                                                    |
+|    1  IHP, digital Verilog                                                                         |
+|  › 2  SkyWater 130, digital Verilog                                                                |
+|    3  SkyWater 130, analog and mixed signal                                                        |
+|    4  GlobalFoundries 180, digital Verilog                                                         |
+|                                                                                                    |
+|  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
+|  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
+|  │ Shuttle closes in 3 days (30 November, 20:00 UTC), no tiles left                             │  |
+|  │ Newer shuttle: ttsky26e, closes in 3 days (30 November), 89 tiles left                       │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · esc cancel                                                               |
+|                                                                                                    |
+=== live data: the project card, 100 columns
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗|
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝|
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                          │|
+| │ 1 of 9 stages passed · next: RTL design                      │|
+| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC),  │|
+| │ no tiles left                                                │|
+| ╰──────────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip        /to-spec          write the spec|
+| /implement        build test-first     /ask-tapeloop     what next?|
+| /dash             dashboard            /pins             pin planner|
+| /doctor           check the tools      /ship             push and watch CI|
+=== live data: the template step, 60 columns
+|                                                            |
+| New project · step 1 of 10                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Nothing yet                                            │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Template                                                   |
+| The Tiny Tapeout template and shuttle the project starts   |
+| from.                                                      |
+|                                                            |
+|   1  IHP, digital Verilog                                  |
+| › 2  SkyWater 130, digital Verilog                         |
+|   3  SkyWater 130, analog and mixed signal                 |
+|   4  GlobalFoundries 180, digital Verilog                  |
+|                                                            |
+| ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
+| │ PDK sky130A · digital · shuttle ttsky26d               │ |
+| │ Shuttle closes in 3 days (30 November, 20:00 UTC), no  │ |
+| │ tiles left                                             │ |
+| │ Newer shuttle: ttsky26e, closes in 3 days (30          │ |
+| │ November), 89 tiles left                               │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| ↑↓ choose · enter next · esc cancel                        |
+|                                                            |
+=== live data: the project card, 60 columns
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                    │|
+| │ 1 of 9 stages passed · next: RTL design                │|
+| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00  │|
+| │ UTC), no tiles left                                    │|
+| ╰────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip|
+| /to-spec          write the spec|
+| /implement        build test-first|
+| /ask-tapeloop     what next?|
+| /dash             dashboard|
+| /pins             pin planner|
+| /doctor           check the tools|
+| /ship             push and watch CI|
+=== offline (last read on 25 November): the template step, 100 columns
+|                                                                                                    |
+|  New project · step 1 of 10                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                                                  │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Template                                                                                          |
+|  The Tiny Tapeout template and shuttle the project starts from.                                    |
+|                                                                                                    |
+|    1  IHP, digital Verilog                                                                         |
+|  › 2  SkyWater 130, digital Verilog                                                                |
+|    3  SkyWater 130, analog and mixed signal                                                        |
+|    4  GlobalFoundries 180, digital Verilog                                                         |
+|                                                                                                    |
+|  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
+|  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
+|  │ Shuttle closes in 3 days (30 November, 20:00 UTC), no tiles left · as of 25 November         │  |
+|  │ Newer shuttle: ttsky26e, closes in 3 days (30 November), 89 tiles left                       │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · esc cancel                                                               |
+|                                                                                                    |
+=== offline (last read on 25 November): the project card, 100 columns
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗|
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝|
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                          │|
+| │ 1 of 9 stages passed · next: RTL design                      │|
+| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC),  │|
+| │ no tiles left · as of 25 November                            │|
+| ╰──────────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip        /to-spec          write the spec|
+| /implement        build test-first     /ask-tapeloop     what next?|
+| /dash             dashboard            /pins             pin planner|
+| /doctor           check the tools      /ship             push and watch CI|
+=== offline (last read on 25 November): the template step, 60 columns
+|                                                            |
+| New project · step 1 of 10                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Nothing yet                                            │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Template                                                   |
+| The Tiny Tapeout template and shuttle the project starts   |
+| from.                                                      |
+|                                                            |
+|   1  IHP, digital Verilog                                  |
+| › 2  SkyWater 130, digital Verilog                         |
+|   3  SkyWater 130, analog and mixed signal                 |
+|   4  GlobalFoundries 180, digital Verilog                  |
+|                                                            |
+| ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
+| │ PDK sky130A · digital · shuttle ttsky26d               │ |
+| │ Shuttle closes in 3 days (30 November, 20:00 UTC), no  │ |
+| │ tiles left · as of 25 November                         │ |
+| │ Newer shuttle: ttsky26e, closes in 3 days (30          │ |
+| │ November), 89 tiles left                               │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| ↑↓ choose · enter next · esc cancel                        |
+|                                                            |
+=== offline (last read on 25 November): the project card, 60 columns
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                    │|
+| │ 1 of 9 stages passed · next: RTL design                │|
+| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00  │|
+| │ UTC), no tiles left · as of 25 November                │|
+| ╰────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip|
+| /to-spec          write the spec|
+| /implement        build test-first|
+| /ask-tapeloop     what next?|
+| /dash             dashboard|
+| /pins             pin planner|
+| /doctor           check the tools|
+| /ship             push and watch CI|
+=== closed shuttle: the template step, 100 columns
+|                                                                                                    |
+|  New project · step 1 of 10                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                                                  │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Template                                                                                          |
+|  The Tiny Tapeout template and shuttle the project starts from.                                    |
+|                                                                                                    |
+|    1  IHP, digital Verilog                                                                         |
+|  › 2  SkyWater 130, digital Verilog                                                                |
+|    3  SkyWater 130, analog and mixed signal                                                        |
+|    4  GlobalFoundries 180, digital Verilog                                                         |
+|                                                                                                    |
+|  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
+|  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
+|  │ Shuttle closed on 30 November: a project made now cannot be submitted to it                  │  |
+|  │ Newer shuttle: ttsky27a, not open yet, expected May 2027                                     │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · esc cancel                                                               |
+|                                                                                                    |
+=== closed shuttle: the project card, 100 columns
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗|
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝|
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                          │|
+| │ 1 of 9 stages passed · next: RTL design                      │|
+| │ Shuttle ttsky26d closed on 30 November                       │|
+| ╰──────────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip        /to-spec          write the spec|
+| /implement        build test-first     /ask-tapeloop     what next?|
+| /dash             dashboard            /pins             pin planner|
+| /doctor           check the tools      /ship             push and watch CI|
+=== closed shuttle: the template step, 60 columns
+|                                                            |
+| New project · step 1 of 10                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Nothing yet                                            │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Template                                                   |
+| The Tiny Tapeout template and shuttle the project starts   |
+| from.                                                      |
+|                                                            |
+|   1  IHP, digital Verilog                                  |
+| › 2  SkyWater 130, digital Verilog                         |
+|   3  SkyWater 130, analog and mixed signal                 |
+|   4  GlobalFoundries 180, digital Verilog                  |
+|                                                            |
+| ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
+| │ PDK sky130A · digital · shuttle ttsky26d               │ |
+| │ Shuttle closed on 30 November: a project made now      │ |
+| │ cannot be submitted to it                              │ |
+| │ Newer shuttle: ttsky27a, not open yet, expected May    │ |
+| │ 2027                                                   │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| ↑↓ choose · enter next · esc cancel                        |
+|                                                            |
+=== closed shuttle: the project card, 60 columns
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                    │|
+| │ 1 of 9 stages passed · next: RTL design                │|
+| │ Shuttle ttsky26d closed on 30 November                 │|
+| ╰────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip|
+| /to-spec          write the spec|
+| /implement        build test-first|
+| /ask-tapeloop     what next?|
+| /dash             dashboard|
+| /pins             pin planner|
+| /doctor           check the tools|
+| /ship             push and watch CI|
+=== moved template: the template step, 100 columns
+|                                                                                                    |
+|  New project · step 1 of 10                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                                                  │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Template                                                                                          |
+|  The Tiny Tapeout template and shuttle the project starts from.                                    |
+|                                                                                                    |
+|    1  IHP, digital Verilog                                                                         |
+|  › 2  SkyWater 130, digital Verilog                                                                |
+|    3  SkyWater 130, analog and mixed signal                                                        |
+|    4  GlobalFoundries 180, digital Verilog                                                         |
+|                                                                                                    |
+|  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
+|  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
+|  │ Shuttle closes in 3 days (30 November, 20:00 UTC), no tiles left                             │  |
+|  │ Newer shuttle: ttsky26e, closes in 3 days (30 November), 89 tiles left                       │  |
+|  │ A newer sky template is upstream; new projects use the version this TapeLoop was tested with │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · esc cancel                                                               |
+|                                                                                                    |
+=== moved template: the project card, 100 columns
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗|
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝|
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                          │|
+| │ 1 of 9 stages passed · next: RTL design                      │|
+| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC),  │|
+| │ no tiles left                                                │|
+| ╰──────────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip        /to-spec          write the spec|
+| /implement        build test-first     /ask-tapeloop     what next?|
+| /dash             dashboard            /pins             pin planner|
+| /doctor           check the tools      /ship             push and watch CI|
+=== moved template: the template step, 60 columns
+|                                                            |
+| New project · step 1 of 10                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Nothing yet                                            │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Template                                                   |
+| The Tiny Tapeout template and shuttle the project starts   |
+| from.                                                      |
+|                                                            |
+|   1  IHP, digital Verilog                                  |
+| › 2  SkyWater 130, digital Verilog                         |
+|   3  SkyWater 130, analog and mixed signal                 |
+|   4  GlobalFoundries 180, digital Verilog                  |
+|                                                            |
+| ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
+| │ PDK sky130A · digital · shuttle ttsky26d               │ |
+| │ Shuttle closes in 3 days (30 November, 20:00 UTC), no  │ |
+| │ tiles left                                             │ |
+| │ A newer sky template is upstream; new projects use the │ |
+| │ version this TapeLoop was tested with                  │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| ↑↓ choose · enter next · esc cancel                        |
+|                                                            |
+=== moved template: the project card, 60 columns
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
+| Chip design harness for Tiny Tapeout|
+||
+| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                    │|
+| │ 1 of 9 stages passed · next: RTL design                │|
+| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00  │|
+| │ UTC), no tiles left                                    │|
+| ╰────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip|
+| /to-spec          write the spec|
+| /implement        build test-first|
+| /ask-tapeloop     what next?|
+| /dash             dashboard|
+| /pins             pin planner|
+| /doctor           check the tools|
+| /ship             push and watch CI|

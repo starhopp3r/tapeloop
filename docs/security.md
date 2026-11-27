@@ -135,6 +135,14 @@ The guard is pattern matching over what the model writes. Known gaps:
 - **Other extensions' tools** and MCP servers you add. The guard gates only `edit`, `write` and `bash`.
 - **Prompt injection:** text in a file or command output can tell the model to work around the guard. The fixed prompt tells it not to; that is not enforcement.
 
+## What TapeLoop reads from the network at startup
+
+In the terminal UI, TapeLoop reads information it only displays when it starts (ADR 0011): Tiny Tapeout's shuttle API (app.tinytapeout.com) and https://tinytapeout.com/chips/ for shuttle dates and status, each template repository's latest commit on github.com (git's public ref listing), and the npm registry for a newer TapeLoop. The requests send nothing that identifies you or your project: no project name, path or account, only a generic `user-agent: tapeloop`. It is not telemetry, and Pi's telemetry stays off.
+
+What comes back is treated as data, never as instructions. Each answer is checked field by field (shuttle ids, dates, short estimates such as "March 2027", counts, commit hashes, version numbers) and anything else is dropped; only those fields are shown, and only those fields reach the model, in `tt_status` and the per-turn prompt. The skills do not fetch these pages themselves. The answers are cached in `~/.tapeloop/live-info.json`, which is checked the same way when read.
+
+Print, JSON and RPC modes, and sub-agents, make none of these requests. `--no-startup-checks`, or `"startupChecks": false` in `~/.tapeloop/tapeloop.json`, turns them off in the TUI too.
+
 ## Running TapeLoop in a container
 
 For a real boundary, run the whole TapeLoop process in a container, VM or sandbox, and expose only the project. Pi's options are in its `docs/containerization.md` (linked from its `docs/security.md`; the README itself lists none): **plain Docker**, **Docker Sandboxes** (`sbx`, which can keep the provider key on the host), **NVIDIA OpenShell** (filesystem, process, network and credential policies), and the **Gondolin** extension (a micro-VM for the built-in tools only, with Pi itself on the host). Read that page for setup; Pi's notes on credentials apply unchanged.

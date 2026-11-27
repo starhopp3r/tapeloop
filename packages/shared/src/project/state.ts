@@ -24,7 +24,8 @@ import {
   writeSync,
 } from "node:fs";
 import { join } from "node:path";
-import { describeShuttle, shuttleOpen } from "../shuttle.js";
+import { liveNow, templateLive } from "../live/live.js";
+import { canSubmit, newerWords, shuttleFacts, shuttleLine } from "../live/words.js";
 import type { Template, TemplateStage } from "../templates.js";
 import { type CheckResult, runCheck } from "./checks.js";
 import type { ProjectIdentity } from "./detect.js";
@@ -176,10 +177,20 @@ export interface Readiness {
   blockers: Blocker[];
   url: string;
   /**
-   * The template's shuttle, as data/versions.json records it (checked on tinytapeout.com/chips).
-   * Readiness never waits for it, but says plainly when no shuttle is open.
+   * The template's shuttle as TapeLoop last read it from Tiny Tapeout (ADR 0011), else as
+   * data/versions.json records it. Readiness never waits for it, but says plainly when no shuttle
+   * is open.
    */
-  shuttle?: { id: string; open: boolean; text: string };
+  shuttle?: {
+    id: string;
+    open: boolean;
+    /** For people: "ttsky26d closes in 3 days (30 November, 20:00 UTC)", "as of …" when not fresh. */
+    text: string;
+    /** For the model: exact dates and where they came from (shuttleFacts). */
+    facts: string;
+    /** Later shuttles in the series that are open or coming, for the model (newerWords). */
+    newer?: string;
+  };
 }
 
 export interface ProjectStatus {
@@ -568,20 +579,20 @@ export function projectStatus(
             message: s.action ? `${message}: ${s.action}` : message,
           };
         });
-      const shuttleStatus = template.pin.shuttleStatus;
+      const tl = templateLive(template);
+      const live = tl.shuttle;
+      const now = liveNow();
       readiness = {
         ready: blockers.length === 0,
         blockers,
         url: stage.url as string,
-        ...(shuttleStatus
-          ? {
-              shuttle: {
-                id: template.pin.shuttle,
-                open: shuttleOpen(shuttleStatus),
-                text: describeShuttle(template.pin.shuttle, shuttleStatus),
-              },
-            }
-          : {}),
+        shuttle: {
+          id: template.pin.shuttle,
+          open: canSubmit(live.value),
+          text: shuttleLine(template.pin.shuttle, live, now).replace(/^Shuttle /, ""),
+          facts: shuttleFacts(template.pin.shuttle, live, now),
+          ...(tl.newer.length ? { newer: newerWords(tl.newer, now) } : {}),
+        },
       };
       view.reasons =
         blockers.length === 0

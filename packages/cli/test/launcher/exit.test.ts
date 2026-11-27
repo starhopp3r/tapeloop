@@ -180,10 +180,12 @@ describe("leaving TapeLoop", () => {
   }, 60_000);
 
   it('ui.exit "keep" leaves the conversation, without the input box, footer or rail', async () => {
-    const s = start({ exit: "keep" });
+    // Rows enough for the banner (with the project card's shuttle line, ADR 0011) and, on Linux,
+    // Pi's two lines about downloading fd and ripgrep, above the conversation.
+    const s = start({ exit: "keep", rows: 36 });
     await ready(s);
     s.write("/quit\r");
-    const screen = await finish(s);
+    const screen = await finish(s, 36);
     const all = screen.text.join("\n");
     expect(all).toContain("hello");
     expect(all).toContain("pong from faux model");

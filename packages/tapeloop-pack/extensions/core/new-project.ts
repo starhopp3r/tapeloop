@@ -9,6 +9,7 @@ import {
   createProject,
   type GithubUser,
   githubUserWithin,
+  liveNow,
   loadTemplates,
   missingFlags,
   type NewArgs,
@@ -24,9 +25,10 @@ import {
   runWizard,
   sessionGithubUser,
   shellPath,
-  shuttleBadge,
+  shuttleLine,
   splitArgs,
   type Template,
+  templateLive,
   topModuleSuggestion,
   type WizardUI,
 } from "@tapeloop/shared";
@@ -34,20 +36,22 @@ import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
 import { live } from "../ui/exit.ts";
 import { creationCover, formOverlayOptions, projectFormComponent } from "../ui/project-form.ts";
 import { cardFrame, settingsCaps } from "../ui/template-card.ts";
+import { LIVE_CHANGED, type LiveInfoController, liveNotices } from "./live-info.ts";
 import { hasConversation, openProject, resumeCommand } from "./open-project.ts";
 
 const STATUS_KEY = "tapeloop-new";
 
 /** The option text ctx.ui.select shows for a template outside the TUI. */
-export function templateOption(t: Template): string {
-  return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}; shuttle ${t.pin.shuttle} ${shuttleBadge(t.pin.shuttleStatus)}). ${t.summary}`;
+export function templateOption(t: Template, now: Date = liveNow()): string {
+  const live = templateLive(t, now);
+  return `${t.id}: ${t.label} (PDK ${t.pin.pdk}, ${t.kind}; ${shuttleLine(t.pin.shuttle, live.shuttle, now, { short: true }).replace(/^Shuttle/, "shuttle")}). ${t.summary}`;
 }
 
 /** ctx.ui adapted to the dialog wizard, which RPC mode uses: one dialog per question. */
 export function wizardUI(ctx: ExtensionCommandContext): WizardUI {
   return {
     async chooseTemplate(templates) {
-      const options = templates.map(templateOption);
+      const options = templates.map((t) => templateOption(t));
       const picked = await ctx.ui.select("Choose a Tiny Tapeout template", options);
       return picked === undefined ? undefined : templates[options.indexOf(picked)];
     },
@@ -69,6 +73,10 @@ export interface NewProjectDeps {
   run?: Runner;
   /** The GitHub username lookup for the suggested top module (github-user.ts); tests replace it. */
   githubUser?: (cwd: string) => Promise<GithubUser | undefined>;
+  /** Shows the live notices for creating a project, once per session (live-info.ts). */
+  liveNotices?: (ctx: ExtensionCommandContext) => void;
+  /** Subscribes to fresh live information, so the open form redraws its cards in place. */
+  onLiveChanged?: (redraw: () => void) => () => void;
 }
 
 /** How long print and JSON modes wait for the GitHub username before going without. */
@@ -83,12 +91,15 @@ async function formRequest(
   templates: Template[],
   args: NewArgs,
   user: Promise<GithubUser | undefined>,
+  onLiveChanged?: NewProjectDeps["onLiveChanged"],
 ): Promise<{ request: ProjectRequest | undefined; cover?: Cover }> {
   const form = new ProjectForm(templates, args, { cwd: ctx.cwd });
   let shown: Cover | undefined;
+  let off: (() => void) | undefined;
   const request = await ctx.ui.custom<ProjectRequest | undefined>(
-    (tui, theme, keybindings, done) =>
-      live(
+    (tui, theme, keybindings, done) => {
+      off = onLiveChanged?.(() => tui.requestRender());
+      return live(
         projectFormComponent(
           form,
           theme,
@@ -107,13 +118,15 @@ async function formRequest(
             githubUser: user,
           },
         ),
-      ),
+      );
+    },
     {
       overlay: true,
       overlayOptions: formOverlayOptions(form),
       blocked: { kind: "question", message: "New project" },
     },
   );
+  off?.();
   return { request, ...(shown ? { cover: shown } : {}) };
 }
 
@@ -185,6 +198,16 @@ export async function handleNewProject(
     return finish();
   }
 
+  // Before anything is chosen: a template whose shuttle has closed, or that moved upstream, is
+  // said in one line (ADR 0011). Print and JSON modes say it for the template they were given.
+  if (ctx.hasUI) deps.liveNotices?.(ctx);
+  else if (args.template) {
+    const closed = liveNotices(templates, { kind: "new-project" }).find(
+      (n) => n.key === `closed-at-creation:${args.template}`,
+    );
+    if (closed) report(closed.text, "warning");
+  }
+
   // The GitHub username for the suggested top module, looked up once per session; nothing
   // waits for it except an error that names the missing top module.
   const lookup = () => (deps.githubUser ?? sessionGithubUser)(ctx.cwd).catch(() => undefined);
@@ -192,7 +215,7 @@ export async function handleNewProject(
   let cover: Cover | undefined;
   if (ctx.mode === "tui") {
     const user = args.topModule === undefined ? lookup() : Promise.resolve(undefined);
-    const fromForm = await formRequest(ctx, templates, args, user);
+    const fromForm = await formRequest(ctx, templates, args, user, deps.onLiveChanged);
     request = fromForm.request;
     cover = fromForm.cover;
   } else if (ctx.hasUI) {
@@ -341,9 +364,13 @@ async function openCreated(
   return "opened";
 }
 
-export function registerNewProject(pi: ExtensionAPI): void {
+export function registerNewProject(pi: ExtensionAPI, live?: LiveInfoController): void {
   pi.registerCommand("new-project", {
     description: "Create a Tiny Tapeout project from a template",
-    handler: (args, ctx) => handleNewProject(args, ctx),
+    handler: (args, ctx) =>
+      handleNewProject(args, ctx, {
+        ...(live ? { liveNotices: (c) => live.showNewProjectNotices(c) } : {}),
+        onLiveChanged: (redraw) => pi.events.on(LIVE_CHANGED, redraw),
+      }),
   });
 }

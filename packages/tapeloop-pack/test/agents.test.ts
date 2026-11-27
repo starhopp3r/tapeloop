@@ -360,6 +360,8 @@ function fakePi() {
     registerTool: (t: { name: string; execute: (...a: unknown[]) => Promise<unknown> }) =>
       tools.set(t.name, t),
     registerCommand: (name: string, c: { handler: Handler }) => commands.set(name, c),
+    registerFlag: () => {},
+    getFlag: () => undefined,
     on: () => {},
   } as unknown as ExtensionAPI;
   return { pi, tools, commands, announced };

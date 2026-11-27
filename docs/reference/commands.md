@@ -52,11 +52,11 @@ directory. Other shell syntax ($HOME, ${...}, backticks, a ~ later in the path) 
 used as a directory name. The project is created only in a new or empty directory, never in your
 home directory itself, the file system root or ~/.tapeloop.
 
-Templates (tile sizes from each template's info.yaml; shuttle status as recorded):
-  ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; shuttle ttihp27a not open yet (March 2027) (checked 2026-11-27)
-  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; shuttle ttsky26d open until 2026-11-30 (checked 2026-11-27)
-  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; shuttle ttsky26d open until 2026-11-30 (checked 2026-11-27)
-  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; shuttle ttgf26c open until 2026-12-07 (checked 2026-11-27)
+Templates (tile sizes from each template's info.yaml; shuttles as last read from Tiny Tapeout):
+  ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; shuttle ttihp27a not open yet, expected March 2027 · as of 27 November
+  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; shuttle ttsky26d closes in 3 days (30 November) · as of 27 November
+  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; shuttle ttsky26d closes in 3 days (30 November) · as of 27 November
+  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; shuttle ttgf26c closes in 10 days (7 December) · as of 27 November
 ```
 
 ### `tapeloop doctor`
@@ -94,6 +94,7 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 
 | Flag | Type | Extension | What it does |
 |---|---|---|---|
+| `--no-startup-checks` | boolean | core | Read nothing from tinytapeout.com, github.com or the npm registry at startup; show the last values read instead (README, "Startup checks"). |
 | `--tapeloop-allow` | string | guard | Comma-separated guard actions this run may take without asking, for print and JSON modes, e.g. git-push. See docs/security.md. |
 
 ## In a session

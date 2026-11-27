@@ -6,6 +6,8 @@
  [38;5;66m╭─ [39m[38;5;110mAdder[39m[38;5;66m ───────────────[39m[38;5;66m [39m[38;5;66mihp-sg13cmos5l · 1x1[39m[38;5;66m ─╮[39m
  [38;5;66m│ [39m[38;5;188mtt_um_octocat_adder[39m                         [38;5;66m │[39m
  [38;5;66m│ [39m[38;5;66m9 of 9 stages passed · [39m[38;5;115mready to submit[39m      [38;5;66m │[39m
+ [38;5;66m│ [39m[38;5;66mShuttle ttihp27a not open yet, expected[39m     [38;5;66m │[39m
+ [38;5;66m│ [39m[38;5;66mMarch 2027 · as of 27 November[39m              [38;5;66m │[39m
  [38;5;66m╰──────────────────────────────────────────────╯[39m
 
  [38;5;110m/grill-with-docs[39m  [38;5;66mplan the chip[39m

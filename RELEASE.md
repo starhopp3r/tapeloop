@@ -45,7 +45,9 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
 
    Note when the `github` test says its run logs have expired (after 2027-02-24; CLAUDE.md, Open questions), or that the CI fixture repository is missing or has lost its runs: it names the repository and points at `packages/shared/test/fixtures/ci/fixture/README.md` to recreate it.
 
-3. **Check upstream.** `node packages/cli/dist/bin.js doctor --check-pins`, and read the open `upstream` issue if there is one. Decide whether anything must change before the release; never re-pin as part of a release.
+3. **Check upstream.** `node packages/cli/dist/bin.js doctor --check-pins`, and read the open `upstream` issue if there is one: its "Needs a codebase change" section is what a release may need. Decide whether anything must change before the release; never re-pin as part of a release.
+
+   Shuttle dates no longer need a release. TapeLoop reads each template's shuttle status, closing date and newer shuttles from Tiny Tapeout when it starts (ADR 0011); `shuttleStatus` in `data/versions.json` is only the fallback shown offline, so a shuttle opening or closing between releases changes nothing here. The issue lists shuttles under "Information only".
 
 4. **Prepare the version.** For a later release, put the changes under "## Unreleased" in `CHANGELOG.md` first. Then:
 
@@ -80,7 +82,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
    gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    ```
 
-   Read the "Pack and verify the install" job's `npm publish --dry-run` output: name `tapeloop`, version 0.1.0, 223 files.
+   Read the "Pack and verify the install" job's `npm publish --dry-run` output: name `tapeloop`, version 0.1.0, 227 files.
 
 8. **Publish.** This is the deliberate step. In the browser: Actions → Release → Run workflow, version `0.1.0`, uncheck "Dry run", type `0.1.0` in "To publish: type the version again". Or:
 

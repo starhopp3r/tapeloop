@@ -196,11 +196,15 @@ export function projectFormComponent(
         i === choice ? k.fg("accent", `› ${i + 1}  ${c.label}`) : `  ${i + 1}  ${c.label}`,
       );
       const t = form.templates[choice];
-      // The highlighted template's card, whole or not at all, when nothing else follows.
-      const card =
-        t && after.length === 0 ? renderCard(t, choice, true, w, theme, options.frame) : [];
-      const fits = list.length + BLOCK_GAP + card.length <= rows;
-      return [list, fits ? card : after];
+      // The highlighted template's card when nothing else follows: whole, else without its
+      // summary, then without the newer shuttle, then without the moved line (the shuttle line is
+      // never left out), else not at all.
+      if (!t || after.length > 0) return [list, after];
+      for (const compact of [0, 1, 2, 3] as const) {
+        const card = renderCard(t, choice, true, w, theme, options.frame, compact);
+        if (list.length + BLOCK_GAP + card.length <= rows) return [list, card];
+      }
+      return [list, after];
     }
     const room = Math.max(1, rows - (after.length > 0 ? after.length + BLOCK_GAP : 0));
     const visible = choices.length > room ? Math.max(1, room - 1) : choices.length;

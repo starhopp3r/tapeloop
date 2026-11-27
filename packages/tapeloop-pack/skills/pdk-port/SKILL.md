@@ -24,7 +24,7 @@ Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md
 2. **What must change**, read from the original's files ([PORTING.md](PORTING.md) lists what differs and why):
    - standard cells instantiated by name in `src/` (search for `sky130_`, `sg13`, `gf180mcu_`): no cell name is shared between PDKs, so each needs a replacement, asked about;
    - values the user changed in `src/config.json` (compare with the original template's file in the project's first commit): carried over by value into the target's own file, never by copying the file;
-   - the tile size: `tapeloop new --help` lists each template's tile sizes (from its `info.yaml`) and its shuttle's recorded status; the target's tiles have other dimensions, and `tt_synth` in the new project measures the fit.
+   - the tile size: `tapeloop new --help` lists each template's tile sizes (from its `info.yaml`) and its shuttle's status as last read; the target's tiles have other dimensions, and `tt_synth` in the new project measures the fit.
 3. **The command.** Build the `tapeloop new` command for the user, every flag filled from the original's `info.yaml`: `--template <target>`, `--title`, `--author`, `--description`, `--top-module` (the same name), `--tiles` (the same size if the target offers it, else ask), and `--pins` with every label, plus the new directory beside the original. The user runs it: in this session as `! tapeloop new …`, or in a terminal. It creates and commits the new project from the target template at TapeLoop's pinned commit.
 4. **Hand over**: tell the user to start TapeLoop in the new directory and type `/pdk-port <path of the original>`. Nothing in the original has changed; say so.
 

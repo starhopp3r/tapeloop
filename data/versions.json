@@ -32,6 +32,10 @@
     "ngspice": "42+ds-3build1",
     "verified": "2026-11-25"
   },
+  "viewer": {
+    "klayout": "0.30.8",
+    "verified": "2026-11-27"
+  },
   "mattpocockSkills": {
     "repository": "https://github.com/mattpocock/skills",
     "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",

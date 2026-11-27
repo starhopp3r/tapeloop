@@ -1,6 +1,6 @@
 ---
 name: pin-planning
-description: "Plan which pins a design uses: the ui inputs, uo outputs, uio bidirectional pins (with uio_oe) and, on analog projects, the ua pins, following Tiny Tapeout's recommended Pmod pinouts, then write the labels to info.yaml and the spec's Pinout table so the two agree. Use when the pinout is being decided or changed, when the spec's Pinout is missing, or when tt_status shows info.yaml failing on pins."
+description: "Plan which pins a design uses: the ui inputs, uo outputs, uio bidirectional pins (with uio_oe) and, on analog projects, the ua pins, following Tiny Tapeout's recommended Pmod pinouts, then write the labels to info.yaml and the spec's Pinout table so the two agree. Use when the pinout is being decided or changed, when the user asks for help with the pins, when the spec's Pinout is missing, or when tt_status says the pins are not named yet (planned later at creation) or shows info.yaml failing on pins."
 license: MIT
 metadata:
   origin: tapeloop
@@ -13,7 +13,7 @@ The pinout is what the user's board, Pmods and test code see: it is an agreed va
 
 ## 1. What exists
 
-1. Call `tt_status`: the info stage's problems name any pinout error in `info.yaml`.
+1. Call `tt_status`: the info stage's problems name any pinout error in `info.yaml`. "Pins not named yet" means the user chose to plan them later when the project was created: plan them now, without asking whether to.
 2. Read `info.yaml` (`pinout`, and on analog `analog_pins` and `uses_vapwr`), the top module's ports in `src/project.v`, and the spec's Pinout table if there is one.
 3. Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says.
 
@@ -32,13 +32,13 @@ Decide, with a one-line reason, what a beginner cannot judge (which `uio` half a
 
 ## 3. Write it in both places
 
-1. **info.yaml**: set each used pin's label under `pinout`, short and descriptive (the template's comment asks for names such as RX, TX, MOSI, SCL, SEG_A), with the `edit` tool, keeping the file's comments. Leave unused pins blank; never add or remove a pin key (tt-support-tools rejects any other key and, once `ua[0]` is present, needs all six `ua` keys). The user can also adjust labels in the pin planner, `/pins`.
+1. **info.yaml**: set each used pin's label under `pinout`, short and descriptive (the template's comment asks for names such as RX, TX, MOSI, SCL, SEG_A), with `tt_pins`: it writes them through TapeLoop's project model, keeping the file's comments, refuses a pin the template does not have, and says where the info stage stands. Leave unused pins blank; never add or remove a pin key (tt-support-tools rejects any other key and, once `ua[0]` is present, needs all six `ua` keys). The user can also adjust labels in the pin planner, `/pins`.
 2. **The spec's Pinout table**, one row per signal: Verilog port bit, `info.yaml` pin and label, direction, meaning (to-spec's table). If the spec does not exist yet, write the table into the reply and say `/to-spec` will carry it.
 3. Read both back: every label in the table equals the one in `info.yaml`, and every pin the RTL drives or reads has a row.
 
 ## 4. Check
 
-Call `tt_status`: the info stage passes. Fix any problem it names and check again. A changed label changes `info.yaml`, which the docs check reads: the docs stage goes stale, and `tt_docs_check` runs again only when `tt_status` shows that ([SETTINGS.md](../setup-tapeloop/SETTINGS.md), "Re-running checks").
+Call `tt_status`: the info stage passes (one named pin is enough for a project whose pins were planned later). Fix any problem it names and check again. A changed label changes `info.yaml`, which the docs check reads: the docs stage goes stale, and `tt_docs_check` runs again only when `tt_status` shows that ([SETTINGS.md](../setup-tapeloop/SETTINGS.md), "Re-running checks").
 
 Agreed pins are binding: to move one later, ask first with the `question` tool, then change `info.yaml`, the spec, the RTL and the tests together.
 

@@ -84,7 +84,7 @@ describe("TapeLoop's own subcommands", () => {
     const r = await runLauncher(sb, ["new", "--template", "sky"]);
     expect(r.code).toBe(2);
     expect(r.stderr).toContain(
-      "tapeloop new: missing --title, --author, --description, --top-module, --pins.",
+      "tapeloop new: missing --title, --author, --description, --top-module.",
     );
     expect(readdirSync(sb.cwd)).toEqual([]);
   });

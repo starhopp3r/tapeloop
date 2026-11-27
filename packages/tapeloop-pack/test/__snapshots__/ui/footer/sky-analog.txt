@@ -14,6 +14,14 @@
 | next schem · no DRC yet · CI —             claude-opus-5-5 · medium · 9.2% ctx 
 === fresh · 100 columns · dark/truecolor=01adec4fbdad dark/256=90ea9f54be89 light/truecolor=dea4def8cc7c light/256=190efbc6a67c
 | next schem · no DRC yet · CI —             main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
+=== pins-later · 50 columns · dark/truecolor=5ad8c6f07f40 dark/256=99423e8d6a7b light/truecolor=18c3e335278c light/256=b3541c734750
+| next pins · no DRC yet · CI —                    
+=== pins-later · 60 columns · dark/truecolor=cdf05de82371 dark/256=d4ac6ed4f076 light/truecolor=3740d440708f light/256=cfba0ff3c056
+| next pins · no DRC yet · CI —     claude-opus-5-5 · medium 
+=== pins-later · 80 columns · dark/truecolor=8a995b0bfe54 dark/256=433486a5042c light/truecolor=dc70af69cfa4 light/256=d750b1610c7a
+| next pins · no DRC yet · CI —              claude-opus-5-5 · medium · 9.2% ctx 
+=== pins-later · 100 columns · dark/truecolor=38f4df9a8534 dark/256=2226267b031c light/truecolor=aa8195a91c6b light/256=befbddd0dadc
+| next pins · no DRC yet · CI —              main · ↑18k ↓2.1k · claude-opus-5-5 · medium · 9.2% ctx 
 === progress · 50 columns · dark/truecolor=3f6b339573c0 dark/256=2fc3e5da571a light/truecolor=f994e5d396fa light/256=abb5cdd01eb7
 | drc ◉ running since 09:03 · no DRC yet · CI —    
 === progress · 60 columns · dark/truecolor=30dd432fac82 dark/256=b3a41a968c04 light/truecolor=e8e715711047 light/256=c3df68e5bd8c

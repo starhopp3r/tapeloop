@@ -6,6 +6,14 @@
 | Adder · tt_um_octocat_adder · gf180mcuD · 1x1
 === fresh · 100 columns · dark/truecolor=cb033fbf7590 dark/256=e1fe74de8b89 light/truecolor=160fb8ff1d9a light/256=8922a82d4dde
 | Adder · tt_um_octocat_adder · gf180mcuD · 1x1
+=== pins-later · 50 columns · dark/truecolor=cb033fbf7590 dark/256=e1fe74de8b89 light/truecolor=160fb8ff1d9a light/256=8922a82d4dde
+| Adder · tt_um_octocat_adder · gf180mcuD · 1x1
+=== pins-later · 60 columns · dark/truecolor=cb033fbf7590 dark/256=e1fe74de8b89 light/truecolor=160fb8ff1d9a light/256=8922a82d4dde
+| Adder · tt_um_octocat_adder · gf180mcuD · 1x1
+=== pins-later · 80 columns · dark/truecolor=cb033fbf7590 dark/256=e1fe74de8b89 light/truecolor=160fb8ff1d9a light/256=8922a82d4dde
+| Adder · tt_um_octocat_adder · gf180mcuD · 1x1
+=== pins-later · 100 columns · dark/truecolor=cb033fbf7590 dark/256=e1fe74de8b89 light/truecolor=160fb8ff1d9a light/256=8922a82d4dde
+| Adder · tt_um_octocat_adder · gf180mcuD · 1x1
 === progress · 50 columns · dark/truecolor=cb033fbf7590 dark/256=e1fe74de8b89 light/truecolor=160fb8ff1d9a light/256=8922a82d4dde
 | Adder · tt_um_octocat_adder · gf180mcuD · 1x1
 === progress · 60 columns · dark/truecolor=cb033fbf7590 dark/256=e1fe74de8b89 light/truecolor=160fb8ff1d9a light/256=8922a82d4dde

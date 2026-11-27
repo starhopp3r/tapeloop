@@ -18,7 +18,13 @@ import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.t
 import { projectModel } from "../extensions/core/project.ts";
 import { type Claim, findClaims } from "../extensions/guard/claims.ts";
 import { ALLOW_FLAG, createGuard, EVIDENCE_MESSAGE } from "../extensions/guard/index.ts";
-import { FIXED_SECTION, fixedPrompt, PROJECT_SECTION, SKILLS } from "../extensions/guard/prompt.ts";
+import {
+  FIXED_SECTION,
+  fixedPrompt,
+  PINS_LINE,
+  PROJECT_SECTION,
+  SKILLS,
+} from "../extensions/guard/prompt.ts";
 import { readAliases, TAPELOOP_COMMANDS } from "../extensions/ui/aliases.ts";
 import { flowView } from "../extensions/ui/flow.ts";
 import { buildState, TEMPLATE_IDS, UI_STATES } from "./ui-states.ts";
@@ -750,6 +756,37 @@ describe("invariants after an edit", () => {
     );
   });
 
+  it("reports missing pin names once a session, not after every edit (ADR 0003, Amendments, 2026-11-27)", async () => {
+    const dir = createdFixture("sky", join(HOME, "work", String(++n)), { pins: {} });
+    const { fire } = harness();
+    const ctx = ctxOf(dir, "tui");
+    const edit = (id: string) => ({
+      type: "tool_result",
+      toolName: "edit",
+      toolCallId: id,
+      input: { path: "src/project.v" },
+      content: [],
+      isError: false,
+    });
+    const said = async (id: string) =>
+      ((await fire("tool_result", edit(id), ctx)) as { content: { text: string }[] }).content.at(-1)
+        ?.text;
+    expect(await said("p1")).toBe(
+      [
+        "TapeLoop checks after this edit:",
+        "- error: info.yaml: Pins not named yet: ask TapeLoop to plan them, or name them in /pins.",
+      ].join("\n"),
+    );
+    const quiet =
+      "TapeLoop checks after this edit: top module, source_files and ports OK (tt_um_octocat_adder, 1 source file).";
+    expect(await said("p2")).toBe(quiet);
+    expect(await said("p3")).toBe(quiet);
+    // A new session says it once more.
+    await fire("session_start", { type: "session_start", reason: "startup" }, ctx);
+    expect(await said("p4")).toContain("Pins not named yet");
+    expect(await said("p5")).toBe(quiet);
+  });
+
   it("says nothing after edits elsewhere", async () => {
     const dir = project("sky");
     const { fire } = harness();
@@ -877,6 +914,9 @@ describe("domain prompt", () => {
           expect(text).toContain("Local and CI disagree:");
         if (view.ready) expect(text).toContain("Ready to submit");
         else for (const b of view.blockers) expect(text).toContain(b.message);
+        // Pins planned later: a few words, only while none is named.
+        if (state === "pins-later") expect(text).toContain(PINS_LINE);
+        else expect(text).not.toContain(PINS_LINE);
       },
     );
   });

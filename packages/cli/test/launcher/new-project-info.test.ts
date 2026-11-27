@@ -1,4 +1,5 @@
-// The pins step's information view in a real terminal (ADR 0006, Amendments, 2026-11-26): i opens
+// The pins steps' information views in a real terminal (ADR 0006, Amendments, 2026-11-26; the
+// Pins choice's own view, ADR 0002, Amendments, 2026-11-27): i opens
 // it while the field is empty, F1 at any time, both inside the same panel at the same position and
 // size, and closing it leaves what was typed.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -37,9 +38,24 @@ describe("the pins information view in a terminal", () => {
         await s.waitForText("step 8 of 12");
         s.write("\r");
         await s.waitForText("step 9 of 12");
+        // The Pins choice has its own view, in the same panel (ADR 0002, Amendments, 2026-11-27).
+        const choice = await shot();
+        expect(choice.text).toContain("› Plan pins later");
+        expect(choice.text).toContain("i info");
+        s.write("i");
+        await s.waitForText("Pins: now or later");
+        const plan = await shot();
+        expect(plan.rect).toEqual(choice.rect);
+        expect(plan.text).toContain("Nothing is lost by waiting.");
+        s.write("\x1b");
+        await settle(300);
+        s.write("\x1b[B"); // Name pins now
+        await settle(200);
+        s.write("\r");
+        await s.waitForText("step 10 of 13");
         const step = await shot();
         expect(step.text).toContain("i info");
-        expect(step.rect).toBeDefined();
+        expect(step.rect).toEqual(choice.rect);
 
         s.write("i");
         await s.waitForText("Pins: what this step asks");

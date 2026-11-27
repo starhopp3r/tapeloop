@@ -48,9 +48,11 @@ describe("the new-project form in a terminal", () => {
         await send("Adds numbers\r", "step 7 of 12");
         await send("\r", "step 8 of 12");
         await send("\r", "step 9 of 12");
-        await send("ui[0]=a, uo[0]=sum\r", "step 10 of 12");
-        await send("\r", "step 11 of 12");
-        await send("\r", "step 12 of 12");
+        await send(DOWN); // Pins: name them now, which adds the names step
+        await send("\r", "step 10 of 13");
+        await send("ui[0]=a, uo[0]=sum\r", "step 11 of 13");
+        await send("\r", "step 12 of 13");
+        await send("\r", "step 13 of 13");
         await send(DOWN);
         await send("\r", "Discard what you entered?");
         await settle(300);
@@ -86,9 +88,10 @@ describe("the new-project form in a terminal", () => {
         "New project · step 7 of 12",
         "New project · step 8 of 12",
         "New project · step 9 of 12",
-        "New project · step 10 of 12",
-        "New project · step 11 of 12",
-        "New project · step 12 of 12",
+        "New project · step 10 of 13",
+        "New project · step 11 of 13",
+        "New project · step 12 of 13",
+        "New project · step 13 of 13",
       ]);
       expect(first?.width).toBe(Math.min(cols, Math.max(Math.floor(cols * 0.8), 62)));
       expect(first?.height).toBe(35);

@@ -116,6 +116,111 @@
 |│   ○ check   Tiny Tapeout precheck     not started                                                │
 |│   □ viewer  GDS viewer page           not started  setup                                         │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+=== pins-later · 50 columns · dark/truecolor=b0f0abb96546 dark/256=13717dc0e778 light/truecolor=9bae678a395a light/256=9eeece7b20e8
+|╭─ Dashboard · Adder ──────────────── esc close ─╮
+|│ □□□□□□□□□□□□□□□□□□□□   no harden yet           │
+|│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask … │
+|│ □□□□□□□□□□□□□□□□□□□□                           │
+|│                                                │
+|│ Tests    rtl not run · gl not run              │
+|│                                                │
+|│ CI       test ○  harden ○  gl ○  docs ○  chec… │
+|│ Ready    no · blocked by info (in progress),   │
+|│          rtl (not started), rtl-test (not      │
+|│          started), harden (not started),       │
+|│          gl-test (not started), docs (not      │
+|│          started), precheck (not started),     │
+|│          viewer (not started)                  │
+|│ Runs     none yet                              │
+|│                                                │
+|│ Stages                                         │
+|│ › ◉ info    Project info (info.yaml)  in prog… │
+|│   ◇ spec    Design specification      not sta… │
+|│   ○ rtl     RTL design                not sta… │
+|│   ○ test    RTL simulation            not sta… │
+|│   ○ harden  Harden to GDS             not sta… │
+|│   ○ gl      Gate-level test           not sta… │
+|│   ○ docs    Docs check                not sta… │
+|│   ○ check   Tiny Tapeout precheck     not sta… │
+|│   □ viewer  GDS viewer page           not sta… │
+|╰────────────────────────────────────────────────╯
+=== pins-later · 60 columns · dark/truecolor=aad49d1dc06f dark/256=7dc8316ba91b light/truecolor=82c8f253cdef light/256=6540ffa3752a
+|╭─ Dashboard · Adder ────────────────────────── esc close ─╮
+|│ □□□□□□□□□□□□□□□□□□□□   no harden yet                     │
+|│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent   │
+|│ □□□□□□□□□□□□□□□□□□□□                                     │
+|│                                                          │
+|│ Tests    rtl not run · gl not run                        │
+|│                                                          │
+|│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewe… │
+|│ Ready    no · blocked by info (in progress), rtl (not    │
+|│          started), rtl-test (not started), harden (not   │
+|│          started), gl-test (not started), docs (not      │
+|│          started), precheck (not started), viewer (not   │
+|│          started)                                        │
+|│ Runs     none yet                                        │
+|│                                                          │
+|│ Stages                                                   │
+|│ › ◉ info    Project info (info.yaml)  in progress        │
+|│   ◇ spec    Design specification      not started  advi… │
+|│   ○ rtl     RTL design                not started        │
+|│   ○ test    RTL simulation            not started        │
+|│   ○ harden  Harden to GDS             not started        │
+|│   ○ gl      Gate-level test           not started        │
+|│   ○ docs    Docs check                not started        │
+|│   ○ check   Tiny Tapeout precheck     not started        │
+|│   □ viewer  GDS viewer page           not started  setup │
+|╰──────────────────────────────────────────────────────────╯
+=== pins-later · 80 columns · dark/truecolor=525212477222 dark/256=a9cbfc16b563 light/truecolor=479f201ae701 light/256=db6d41f65ec2
+|╭─ Dashboard · Adder ──────────────────── ↑↓ stage · enter detail · esc close ─╮
+|│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                         │
+|│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                       │
+|│ □□□□□□□□□□□□□□□□□□□□                                                         │
+|│                                                                              │
+|│ Tests    rtl not run · gl not run                                            │
+|│                                                                              │
+|│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                   │
+|│ Ready    no · blocked by info (in progress), rtl (not started), rtl-test     │
+|│          (not started), harden (not started), gl-test (not started), docs    │
+|│          (not started), precheck (not started), viewer (not started)         │
+|│ Runs     none yet                                                            │
+|│                                                                              │
+|│ Stages                                                                       │
+|│ › ◉ info    Project info (info.yaml)  in progress                            │
+|│   ◇ spec    Design specification      not started  advisory                  │
+|│   ○ rtl     RTL design                not started                            │
+|│   ○ test    RTL simulation            not started                            │
+|│   ○ harden  Harden to GDS             not started                            │
+|│   ○ gl      Gate-level test           not started                            │
+|│   ○ docs    Docs check                not started                            │
+|│   ○ check   Tiny Tapeout precheck     not started                            │
+|│   □ viewer  GDS viewer page           not started  setup                     │
+|╰──────────────────────────────────────────────────────────────────────────────╯
+=== pins-later · 100 columns · dark/truecolor=3907692abf85 dark/256=f4bab0b60522 light/truecolor=b41d32d125be light/256=deeae7b457bc
+|╭─ Dashboard · Adder ──────────────────────────────────────── ↑↓ stage · enter detail · esc close ─╮
+|│ □□□□□□□□□□□□□□□□□□□□   no harden yet                                                             │
+|│ □□□□□□□□□□□□□□□□□□□□   run tt_harden, or ask the agent                                           │
+|│ □□□□□□□□□□□□□□□□□□□□                                                                             │
+|│                                                                                                  │
+|│ Tests    rtl not run · gl not run                                                                │
+|│                                                                                                  │
+|│ CI       test ○  harden ○  gl ○  docs ○  check ○  viewer ○                                       │
+|│ Ready    no · blocked by info (in progress), rtl (not started), rtl-test (not started), harden   │
+|│          (not started), gl-test (not started), docs (not started), precheck (not started),       │
+|│          viewer (not started)                                                                    │
+|│ Runs     none yet                                                                                │
+|│                                                                                                  │
+|│ Stages                                                                                           │
+|│ › ◉ info    Project info (info.yaml)  in progress                                                │
+|│   ◇ spec    Design specification      not started  advisory                                      │
+|│   ○ rtl     RTL design                not started                                                │
+|│   ○ test    RTL simulation            not started                                                │
+|│   ○ harden  Harden to GDS             not started                                                │
+|│   ○ gl      Gate-level test           not started                                                │
+|│   ○ docs    Docs check                not started                                                │
+|│   ○ check   Tiny Tapeout precheck     not started                                                │
+|│   □ viewer  GDS viewer page           not started  setup                                         │
+|╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 === progress · 50 columns · dark/truecolor=5bb51205db50 dark/256=d862c9254729 light/truecolor=bb77ff1fc302 light/256=c58feb1622a6
 |╭─ Dashboard · Adder ──────────────── esc close ─╮
 |│ □□□□□□□□□□□□□□□□□□□□   no harden yet           │

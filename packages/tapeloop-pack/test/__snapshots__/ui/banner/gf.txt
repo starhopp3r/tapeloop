@@ -136,6 +136,92 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
+=== pins-later · 50 columns · dark/truecolor=86c3fda618de dark/256=8bd08f2f9d58 light/truecolor=581e927a48c0 light/256=e5733d141a8c
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
+| │ tt_um_octocat_adder                          │
+| │ 0 of 9 stages passed · next: plan the pins:  │
+| │ ask TapeLoop, or name them in /pins          │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
+| ╰──────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== pins-later · 60 columns · dark/truecolor=1903d24ea593 dark/256=cfb72874ed29 light/truecolor=95635156b7bf light/256=b7fa55fe313a
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
+| │ tt_um_octocat_adder                                    │
+| │ 0 of 9 stages passed · next: plan the pins: ask        │
+| │ TapeLoop, or name them in /pins                        │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
+| │ 27 November                                            │
+| ╰────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip
+| /to-spec          write the spec
+| /implement        build test-first
+| /ask-tapeloop     what next?
+| /dash             dashboard
+| /pins             pin planner
+| /doctor           check the tools
+| /ship             push and watch CI
+=== pins-later · 80 columns · dark/truecolor=9bfd31e720e7 dark/256=92e0fe221fe5 light/truecolor=b9d6dc96bc1f light/256=7dd74cb11650
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
+| │ tt_um_octocat_adder                                          │
+| │ 0 of 9 stages passed · next: plan the pins: ask TapeLoop, or │
+| │ name them in /pins                                           │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
+| │ November                                                     │
+| ╰──────────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
+=== pins-later · 100 columns · dark/truecolor=9bfd31e720e7 dark/256=92e0fe221fe5 light/truecolor=b9d6dc96bc1f light/256=7dd74cb11650
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ 
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     
+| Chip design harness for Tiny Tapeout
+|
+| ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
+| │ tt_um_octocat_adder                                          │
+| │ 0 of 9 stages passed · next: plan the pins: ask TapeLoop, or │
+| │ name them in /pins                                           │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
+| │ November                                                     │
+| ╰──────────────────────────────────────────────────────────────╯
+|
+| /grill-with-docs  plan the chip        /to-spec          write the spec
+| /implement        build test-first     /ask-tapeloop     what next?
+| /dash             dashboard            /pins             pin planner
+| /doctor           check the tools      /ship             push and watch CI
 === progress · 50 columns · dark/truecolor=ea8d861ddd34 dark/256=d2a098ed0daf light/truecolor=d1d1dccc517a light/256=f4ba8130f26b
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀

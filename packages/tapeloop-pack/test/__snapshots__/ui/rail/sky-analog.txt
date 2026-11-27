@@ -16,6 +16,24 @@
 === fresh · 100 columns · dark/truecolor=c199a5634db1 dark/256=2d35f109733f light/truecolor=aabb7ce3e3e6 light/256=c866e2cfa170
 | ●┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
 | info   spec   schem  sim    layout drc    lvs    pl-sim export docs   check  viewer submit
+=== pins-later · 50 columns · dark/truecolor=28122c07557c dark/256=b12bb1a83bf8 light/truecolor=8c94eb14211b light/256=e340205a960d
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○
+| info   spec   schem  sim    layout drc    lvs
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| pl-sim export docs   check  viewer submit
+=== pins-later · 60 columns · dark/truecolor=28122c07557c dark/256=b12bb1a83bf8 light/truecolor=8c94eb14211b light/256=e340205a960d
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○
+| info   spec   schem  sim    layout drc    lvs
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| pl-sim export docs   check  viewer submit
+=== pins-later · 80 columns · dark/truecolor=28122c07557c dark/256=b12bb1a83bf8 light/truecolor=8c94eb14211b light/256=e340205a960d
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○
+| info   spec   schem  sim    layout drc    lvs
+| ○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| pl-sim export docs   check  viewer submit
+=== pins-later · 100 columns · dark/truecolor=9f9197b31d6c dark/256=f6c7bd107aa8 light/truecolor=56ed0fd80df9 light/256=5bd8adfc6f51
+| ◉┄┄┄┄┄┄◇┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄○┄┄┄┄┄┄□┄┄┄┄┄┄○
+| info   spec   schem  sim    layout drc    lvs    pl-sim export docs   check  viewer submit
 === progress · 50 columns · dark/truecolor=b9c75e5dabcb dark/256=e918f799ed59 light/truecolor=c8abd6e29e2a light/256=8fc00f8755df
 | ●━━━━━━◆━━━━━━●━━━━━━●━━━━━━●━━━━━━◉┄┄┄┄┄┄○
 | info   spec   schem  sim    layout drc    lvs

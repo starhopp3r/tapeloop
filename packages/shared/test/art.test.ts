@@ -361,6 +361,10 @@ describe("free space from the last harden", () => {
     // Between the stripe pairs, each corridor twice the spacing plus the margin, because the power
     // generator bloats both the stripe and the obstruction by it: 23.18 + 1.0 to 57.15 - 1.0 µm.
     expect((gap as NmBox).x1 - (gap as NmBox).x0).toBe(57150 - 1000 - (23180 + 1000));
+    // A stripe a harden cut short still keeps its corridor the die's full height.
+    const cut = { ...d, stripes: d.stripes.map((st, i) => (i === 0 ? { ...st, y0: 89440 } : st)) };
+    const sc = digitalSpace(cut, { spacingNm: 400, marginNm: 200, pinBandNm: 10000, source: "x" });
+    expect(sc.keepouts[0]).toMatchObject({ y0: d.die.y0 - 1000, y1: d.die.y1 + 1000 });
     // The pins keep one spacing and the margin.
     const pin = d.pins[0] as NmBox;
     const want = [pin.x0 - 600, pin.y0 - 600, pin.x1 + 600, pin.y1 + 600];

@@ -134,7 +134,7 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"Too much metal" or "too little metal".** The status line says what share of the art's area is metal and how to change it: the cut-off (← →), swapping black and white (`n`) or dithering (`d`).
 
-**The art is placed in the pin band, or outside the free space.** The top 10 µm of a digital tile hold the signal pins the router must reach, and nothing may come within a rule spacing of the die's edge. Move the art down or make it smaller. On analog, the free space also leaves out your own met4.
+**The art is placed in the pin band, or outside the free space.** The top 5 µm of a digital tile hold the signal pins the router must reach, and nothing may come within a rule spacing of the die's edge. Move the art down or make it smaller. On analog, the free space also leaves out your own met4.
 
 **"The real check has not run".** You declined the check image, or Docker is not running. The art is legal by construction and the instant check ran; the harden and CI's precheck are the judges. To build the image later, run `tapeloop doctor`, or remove `"checkImage": "declined"` from `art` in `~/.tapeloop/tapeloop.json` and open `/chip-art` again. The image is built from tt-support-tools' own `precheck/default.nix`, about 1.5 GB once built and about 3 GB of Docker's space while building; `tapeloop doctor` shows it and the command that removes it.
 

@@ -149,7 +149,12 @@ export function digitalSpace(
   return {
     die: def.die,
     room: { x0: def.die.x0 + edge, y0: def.die.y0 + edge, x1: def.die.x1 - edge, y1: pinBand.y0 },
-    keepouts: [...def.stripes.map((s) => grow(s, corridor)), ...def.pins.map((s) => grow(s, edge))],
+    // A stripe's corridor runs the die's full height: every template's stripes span the tile, and a
+    // DEF from a harden whose stripe art cut (ADR 0013) shows it shorter than the stripe must be.
+    keepouts: [
+      ...def.stripes.map((s) => grow({ ...s, y0: def.die.y0, y1: def.die.y1 }, corridor)),
+      ...def.pins.map((s) => grow(s, edge)),
+    ],
     keepoutKind: "power",
     pinBand,
     source: opts.source,

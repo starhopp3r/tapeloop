@@ -26,6 +26,7 @@ import {
   SHUTTLE_API_URL,
   setLiveClock,
   setLiveSources,
+  setLiveZone,
 } from "@tapeloop/shared";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
@@ -65,6 +66,7 @@ afterAll(() => {
 afterEach(() => {
   setLiveSources(emptySources());
   setLiveClock(() => LIVE_TEST_NOW);
+  setLiveZone("UTC");
 });
 
 const sourcesAt = (at: string, heads: Record<string, string> = {}): LiveSources => ({
@@ -220,7 +222,12 @@ describe("the notices", () => {
       "closed-at-creation:sky",
       "template-moved:sky",
       "closed-at-creation:sky-analog",
+      // ttgf26c is open until 7 December but has no tiles left: warned as a closed one is.
+      "full-at-creation:gf",
     ]);
+    expect(n[3]?.text).toBe(
+      "The gf template targets ttgf26c, which is full (closes 7 December): no tiles are left for a new project on it.",
+    );
     expect(n[0]?.text).toBe(
       "The sky template targets ttsky26d, which closed on 30 November: a project made from it now cannot be submitted to that shuttle.",
     );
@@ -291,6 +298,8 @@ describe("the template step and the project card", () => {
 
   it("matches the snapshot in every state at 100 and 60 columns", async () => {
     const dir = buildState("sky", "fresh", tmp.path);
+    // In Singapore, where 30 November, 20:00 UTC is Tuesday 1 December, 04:00 local.
+    setLiveZone("Asia/Singapore");
     const out: string[] = [];
     for (const state of STATES) {
       setLiveClock(() => new Date(state.now));
@@ -328,10 +337,15 @@ describe("the template step and the project card", () => {
       }
     }
     const text = `${out.join("\n")}\n`;
-    expect(text).toContain("Shuttle closes in 3 days (30 November, 20:00 UTC), no tiles left");
+    expect(text).toContain(
+      "Shuttle ttsky26d is full (closes 1 December): no tiles are left for a new",
+    );
+    expect(text).toContain(
+      "Also open on sky130A: ttsky26e, 89 tiles left, closes in 4 days, Tuesday 1",
+    );
     expect(text).toContain("as of 25 November");
     expect(text).toContain(
-      "Shuttle closed on 30 November: a project made now cannot be submitted to it",
+      "Shuttle closed on 1 December: a project made now cannot be submitted to it",
     );
     expect(text).toContain("A newer sky template is upstream");
     await expect(text).toMatchFileSnapshot(

@@ -779,7 +779,9 @@ describe("formatProjectStatus", () => {
     expect(lines[1]).toMatch(
       /^Identity: \.tapeloop\/project\.json \(created by TapeLoop from [0-9a-f]{12}\)$/,
     );
-    expect(lines[2]).toMatch(/^Shuttle: ttsky26d open, closes 2026-11-30 \(3 days left\)/);
+    expect(lines[2]).toMatch(
+      /^Shuttle: ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
+    );
     expect(lines[3]).toBe("Stages:");
     expect(lines).toHaveLength(4 + 13);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(130);

@@ -10,6 +10,7 @@ import {
   type DrcSummary,
   daysLeft,
   type HardenSummary,
+  isFull,
   type LvsSummary,
   listRunDirs,
   liveNow,
@@ -108,11 +109,11 @@ export interface FlowView {
 
 /** The shuttle on the project card: a long and a short line, and how loudly to show it. */
 export interface ShuttleView {
-  /** "Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC)", "· as of …" when not fresh. */
+  /** In the user's time, with UTC beside it: "Shuttle ttsky26d closes in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)"; "· as of …" when not fresh. */
   line: string;
-  /** Without the time and tiles, for narrow cards. */
+  /** The user's time only, where there is no room for both. */
   short: string;
-  /** closed: warning; open with a week or less left: warning; otherwise dim. */
+  /** closed, full, or open with a week or less left: warning; otherwise dim. */
   tone: "dim" | "warning";
   /** For the model's per-turn prompt: exact dates and their source (shuttleFacts). */
   facts: string;
@@ -129,7 +130,7 @@ export function shuttleView(t: Template, now: Date = liveNow()): ShuttleView {
   return {
     line: shuttleLine(t.pin.shuttle, live, now),
     short: shuttleLine(t.pin.shuttle, live, now, { short: true }),
-    tone: s.state === "closed" || soon ? "warning" : "dim",
+    tone: s.state === "closed" || isFull(s) || soon ? "warning" : "dim",
     facts: shuttleFacts(t.pin.shuttle, live, now),
   };
 }

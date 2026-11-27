@@ -22,6 +22,8 @@ const SKY_PIN = JSON.parse(
 let sb: Sandbox;
 let restoreGit: () => void;
 let live: string;
+/** The same answers, but with tiles left on ttsky26d, so the card shows its closing time. */
+let liveOpen: string;
 beforeAll(() => {
   sb = makeSandbox();
   restoreGit = isolateGit(sb.root);
@@ -33,6 +35,15 @@ beforeAll(() => {
     join(live, "refs-ttsky-verilog-template.txt"),
     `001e# service=git-upload-pack\n0000015a${SKY_PIN} HEAD\0multi_ack\n0000`,
   );
+  liveOpen = join(sb.root, "live-open");
+  mkdirSync(liveOpen, { recursive: true });
+  for (const f of ["chips.html", "refs-ttsky-verilog-template.txt"])
+    copyFileSync(join(live, f), join(liveOpen, f));
+  const api = JSON.parse(readFileSync(join(live, "submission-stats.json"), "utf8")) as {
+    shuttles: { slug: string; tiles_used: number }[];
+  };
+  for (const x of api.shuttles) if (x.slug === "ttsky26d") x.tiles_used = 400;
+  writeFileSync(join(liveOpen, "submission-stats.json"), JSON.stringify(api));
 });
 afterAll(() => {
   restoreGit();
@@ -59,9 +70,11 @@ const flat = (rows: string[]) => rows.join(" ").replace(/[│╭╮╰╯─\s]+
 
 describe("live information at startup", () => {
   it("does not delay startup, and updates the project card in place when the sources answer", async () => {
+    // In Singapore, where 30 November, 20:00 UTC is Tuesday 1 December, 04:00 local.
     const { s, home, fetchLog } = session("tui", {
-      TAPELOOP_TEST_LIVE_DIR: live,
+      TAPELOOP_TEST_LIVE_DIR: liveOpen,
       TAPELOOP_TEST_LIVE_DELAY_MS: String(DELAY_MS),
+      TZ: "Asia/Singapore",
     });
     try {
       const t0 = Date.now();
@@ -71,14 +84,14 @@ describe("live information at startup", () => {
       const before = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
       expect(flat(before)).toContain("as of 27 November");
       expect(flat(before)).not.toContain("20:00 UTC");
-      // Then the answers arrive and the same card says the exact closing time and the tiles.
-      await s.waitForText("no tiles left", DELAY_MS + 10_000);
+      // Then the answers arrive and the same card says the closing time, local first.
+      await s.waitForText("20:00 UTC)", DELAY_MS + 10_000);
       await new Promise((r) => setTimeout(r, 500));
       const after = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
       const card = cardRow(after);
       expect(card).toBe(cardRow(before));
       expect(flat(after.slice(card, card + 6))).toContain(
-        "Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC), no tiles left",
+        "Shuttle ttsky26d closes in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)",
       );
       expect(flat(after)).not.toContain("as of 27 November");
       // Everything above the card stayed where it was.
@@ -90,6 +103,21 @@ describe("live information at startup", () => {
       expect(
         JSON.parse(readFileSync(join(home, ".tapeloop", "live-info.json"), "utf8")).version,
       ).toBe(1);
+    } finally {
+      await s.quit();
+    }
+  });
+
+  it("says a full shuttle first, with a newer one on the same PDK on the next line", async () => {
+    const { s } = session("full", { TAPELOOP_TEST_LIVE_DIR: live, TZ: "UTC" });
+    try {
+      await s.waitForText("is full", 15_000);
+      await new Promise((r) => setTimeout(r, 500));
+      const rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
+      const card = cardRow(rows);
+      expect(flat(rows.slice(card, card + 6))).toContain(
+        "Shuttle ttsky26d is full (closes 30 November)",
+      );
     } finally {
       await s.quit();
     }

@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { liveNow, templateLive } from "../live/live.js";
-import { shuttleWords } from "../live/words.js";
+import { dayMonth, isFull, shuttleWords } from "../live/words.js";
 import type { Template } from "../templates.js";
 import type { NewArgs } from "./args.js";
 import { type GithubTarget, type ProjectRequest, TEMPLATE_MODE_WARNINGS } from "./create.js";
@@ -66,12 +66,14 @@ export function tileOption(t: Template, size: string): string {
   return size === t.tiles.default ? `${size} (template default)` : size;
 }
 
-/** On the summary: a closed shuttle, said before anything is created (ADR 0011). */
+/** On the summary: a closed or full shuttle, said before anything is created (ADR 0011). */
 function shuttleNote(t: Template, now: Date = liveNow()): string {
   const s = templateLive(t, now).shuttle.value;
-  return s.state === "closed"
-    ? ` (${shuttleWords(s, now)}: a project made now cannot be submitted to it)`
-    : "";
+  if (s.state === "closed")
+    return ` (${shuttleWords(s, now)}: a project made now cannot be submitted to it)`;
+  if (isFull(s))
+    return ` (full, closes ${s.closesAt ? dayMonth(s.closesAt, now) : "soon"}: no tiles are left for a new project)`;
+  return "";
 }
 
 /** Summary shown before anything is created. */

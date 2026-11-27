@@ -80,8 +80,9 @@ export interface Dated<T> {
 export interface TemplateLive {
   shuttle: Dated<LiveShuttle>;
   /**
-   * Later shuttles in the same series ("ttsky26e" after "ttsky26d"): the open ones, or when none is
-   * open the next one Tiny Tapeout lists as coming.
+   * Later shuttles in the same series, so on the same PDK ("ttsky26e" after "ttsky26d"): those open
+   * with tiles left, or, when the template's own shuttle is closed or full and none is, the next one
+   * Tiny Tapeout lists as coming.
    */
   newer: LiveShuttle[];
   /** The template's HEAD when known; `moved` when it is not the pinned commit. */
@@ -192,10 +193,13 @@ export function deriveLive(
       .sort()
       .map((x) => shuttleFrom(x, api, chips, now))
       .filter((s): s is LiveShuttle => !!s);
-    // The open ones, else the next one coming: the line stays short.
-    const open = later.filter((s) => s.state === "open");
+    // Open with tiles left; else, when the template's own shuttle is closed or full, the next one
+    // coming. Facts only: nothing says a project from this template may go there (ADR 0011).
+    const open = later.filter((s) => s.state === "open" && (s.tilesLeft ?? 0) > 0);
+    const own = shuttle.value;
+    const blocked = own.state === "closed" || (own.state === "open" && own.tilesLeft === 0);
     const next = later.find((s) => s.state === "future");
-    const newer = open.length > 0 ? open : next ? [next] : [];
+    const newer = open.length > 0 ? open : blocked && next ? [next] : [];
     const head = sources.heads[t.githubRepo];
     out.templates[t.id] = {
       shuttle,
@@ -398,6 +402,18 @@ let clock: () => Date = () => new Date();
 /** The time live information is shown at. Tests fix it, so "closes in 3 days" does not drift. */
 export function liveNow(): Date {
   return clock();
+}
+
+let zone: string | undefined;
+
+/** The user's time zone (IANA), in which deadlines and days left are shown. */
+export function liveZone(): string {
+  return zone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+}
+
+/** Replaces the time zone (tests); without an argument, the system's again. */
+export function setLiveZone(next?: string): void {
+  zone = next;
 }
 
 /** Replaces the clock (tests); without an argument, the real time again. */

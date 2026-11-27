@@ -25,11 +25,11 @@
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
 |  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
-|  │ Shuttle closes in 3 days (30 November, 20:00 UTC), no tiles left                             │  |
-|  │ Newer shuttle: ttsky26e, closes in 3 days (30 November), 89 tiles left                       │  |
+|  │ Shuttle ttsky26d is full (closes 1 December): no tiles are left for a new project            │  |
+|  │ Also open on sky130A: ttsky26e, 89 tiles left, closes in 4 days, Tuesday 1 December, 04:00   │  |
+|  │ SGT                                                                                          │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
@@ -46,8 +46,7 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                          │|
 | │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC),  │|
-| │ no tiles left                                                │|
+| │ Shuttle ttsky26d is full (closes 1 December)                 │|
 | ╰──────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -82,10 +81,10 @@
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
 | │ PDK sky130A · digital · shuttle ttsky26d               │ |
-| │ Shuttle closes in 3 days (30 November, 20:00 UTC), no  │ |
-| │ tiles left                                             │ |
-| │ Newer shuttle: ttsky26e, closes in 3 days (30          │ |
-| │ November), 89 tiles left                               │ |
+| │ Shuttle ttsky26d is full (closes 1 December): no tiles │ |
+| │ are left for a new project                             │ |
+| │ Also open on sky130A: ttsky26e, 89 tiles left, closes  │ |
+| │ in 4 days, Tuesday 1 December, 04:00 SGT               │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
@@ -99,8 +98,7 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                    │|
 | │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00  │|
-| │ UTC), no tiles left                                    │|
+| │ Shuttle ttsky26d is full (closes 1 December)           │|
 | ╰────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -138,12 +136,12 @@
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
 |  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
-|  │ Shuttle closes in 3 days (30 November, 20:00 UTC), no tiles left · as of 25 November         │  |
-|  │ Newer shuttle: ttsky26e, closes in 3 days (30 November), 89 tiles left                       │  |
+|  │ Shuttle ttsky26d is full (closes 1 December): no tiles are left for a new project · as of 25 │  |
+|  │ November                                                                                     │  |
+|  │ Also open on sky130A: ttsky26e, 89 tiles left, closes in 4 days, Tuesday 1 December, 04:00   │  |
+|  │ SGT                                                                                          │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
-|                                                                                                    |
 |                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
 |                                                                                                    |
@@ -159,8 +157,8 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                          │|
 | │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC),  │|
-| │ no tiles left · as of 25 November                            │|
+| │ Shuttle ttsky26d is full (closes 1 December) · as of 25      │|
+| │ November                                                     │|
 | ╰──────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -195,10 +193,10 @@
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
 | │ PDK sky130A · digital · shuttle ttsky26d               │ |
-| │ Shuttle closes in 3 days (30 November, 20:00 UTC), no  │ |
-| │ tiles left · as of 25 November                         │ |
-| │ Newer shuttle: ttsky26e, closes in 3 days (30          │ |
-| │ November), 89 tiles left                               │ |
+| │ Shuttle ttsky26d is full (closes 1 December): no tiles │ |
+| │ are left for a new project · as of 25 November         │ |
+| │ Also open on sky130A: ttsky26e, 89 tiles left, closes  │ |
+| │ in 4 days, Tuesday 1 December, 04:00 SGT               │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
@@ -212,8 +210,8 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                    │|
 | │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00  │|
-| │ UTC), no tiles left · as of 25 November                │|
+| │ Shuttle ttsky26d is full (closes 1 December) · as of   │|
+| │ 25 November                                            │|
 | ╰────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -251,8 +249,8 @@
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
 |  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
-|  │ Shuttle closed on 30 November: a project made now cannot be submitted to it                  │  |
-|  │ Newer shuttle: ttsky27a, not open yet, expected May 2027                                     │  |
+|  │ Shuttle closed on 1 December: a project made now cannot be submitted to it                   │  |
+|  │ Next on sky130A: ttsky27a, not open yet, expected May 2027                                   │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
@@ -272,7 +270,7 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                          │|
 | │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d closed on 30 November                       │|
+| │ Shuttle ttsky26d closed on 1 December                        │|
 | ╰──────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -307,9 +305,9 @@
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
 | │ PDK sky130A · digital · shuttle ttsky26d               │ |
-| │ Shuttle closed on 30 November: a project made now      │ |
+| │ Shuttle closed on 1 December: a project made now       │ |
 | │ cannot be submitted to it                              │ |
-| │ Newer shuttle: ttsky27a, not open yet, expected May    │ |
+| │ Next on sky130A: ttsky27a, not open yet, expected May  │ |
 | │ 2027                                                   │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
@@ -324,7 +322,7 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                    │|
 | │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d closed on 30 November                 │|
+| │ Shuttle ttsky26d closed on 1 December                  │|
 | ╰────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -362,12 +360,12 @@
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
 |  │ PDK sky130A · digital · shuttle ttsky26d                                                     │  |
-|  │ Shuttle closes in 3 days (30 November, 20:00 UTC), no tiles left                             │  |
-|  │ Newer shuttle: ttsky26e, closes in 3 days (30 November), 89 tiles left                       │  |
+|  │ Shuttle ttsky26d is full (closes 1 December): no tiles are left for a new project            │  |
+|  │ Also open on sky130A: ttsky26e, 89 tiles left, closes in 4 days, Tuesday 1 December, 04:00   │  |
+|  │ SGT                                                                                          │  |
 |  │ A newer sky template is upstream; new projects use the version this TapeLoop was tested with │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
 |                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
 |                                                                                                    |
@@ -383,8 +381,7 @@
 | ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                          │|
 | │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC),  │|
-| │ no tiles left                                                │|
+| │ Shuttle ttsky26d is full (closes 1 December)                 │|
 | ╰──────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -419,8 +416,8 @@
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
 | │ PDK sky130A · digital · shuttle ttsky26d               │ |
-| │ Shuttle closes in 3 days (30 November, 20:00 UTC), no  │ |
-| │ tiles left                                             │ |
+| │ Shuttle ttsky26d is full (closes 1 December): no tiles │ |
+| │ are left for a new project                             │ |
 | │ A newer sky template is upstream; new projects use the │ |
 | │ version this TapeLoop was tested with                  │ |
 | ╰────────────────────────────────────────────────────────╯ |
@@ -436,8 +433,7 @@
 | ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                    │|
 | │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d closes in 3 days (30 November, 20:00  │|
-| │ UTC), no tiles left                                    │|
+| │ Shuttle ttsky26d is full (closes 1 December)           │|
 | ╰────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|

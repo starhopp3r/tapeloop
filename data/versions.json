@@ -36,6 +36,26 @@
     "klayout": "0.30.8",
     "verified": "2026-11-27"
   },
+  "precheck": {
+    "nixImage": "nixos/nix:2.19.1@sha256:7f3219ae39fb6ded5ec8846cf905859c83ab6c2a9879aa0de430bc35c7377f4e",
+    "nixpkgs": {
+      "base": "cee01fe2c16da2d972b56c595d96b53fdd8ecc3f",
+      "klayout": "ffa10e26ae11d676b2db836259889f1f571cb14f"
+    },
+    "magic": "8.3.568",
+    "klayout": "0.30.8",
+    "ttSupportTools": {
+      "repository": "https://github.com/TinyTapeout/tt-support-tools",
+      "commit": "21568ef7dc774bfadfd3ff6793f36f8437d088b2"
+    },
+    "imageSize": "1.5 GB",
+    "buildSpace": "3 GB",
+    "verified": "2026-11-27"
+  },
+  "art": {
+    "pillow": "13.0.0",
+    "verified": "2026-11-27"
+  },
   "mattpocockSkills": {
     "repository": "https://github.com/mattpocock/skills",
     "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",

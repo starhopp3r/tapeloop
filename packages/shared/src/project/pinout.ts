@@ -1,14 +1,39 @@
 /**
  * Pin labels for info.yaml's `pinout:` section. tt-support-tools' docs check
  * (`project_checks.py`, `check_info_yaml`, with `require_pinout=True`) fails unless at least one pin
- * has a non-empty label, so a new project names at least one. The labels are for the datasheet
- * ("Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.)", every template's info.yaml).
+ * has a non-empty label. The labels are for the datasheet ("Use descriptive names (e.g., RX, TX,
+ * MOSI, SCL, SEG_A, etc.)", every template's info.yaml).
+ *
+ * A new project either names at least one pin, or plans them later (ADR 0002, Amendments,
+ * 2026-11-27): then no label is written, info.yaml's pinout stays as the template ships it, and the
+ * info stage stays in progress with PINS_NOT_NAMED until a pin is named.
  *
  * As text, pins are written `ui[0]=start, uo[0]=done`: comma-separated `pin=label` pairs.
  */
 import { textFieldProblems } from "./naming.js";
 
 export type PinLabels = Record<string, string>;
+
+/** What the user does about unnamed pins, in plain words. */
+export const PINS_TODO = "ask TapeLoop to plan them, or name them in /pins";
+/** The info stage's reason while no pin is named (ADR 0003, Amendments, 2026-11-27). */
+export const PINS_NOT_NAMED = `Pins not named yet: ${PINS_TODO}.`;
+
+/** The new-project form's Pins choices, first the default. */
+export const PIN_PLAN_CHOICES = [
+  {
+    value: "later",
+    label: "Plan pins later",
+    note: "TapeLoop helps work them out when the spec is written, or set them in /pins at any time.",
+  },
+  { value: "now", label: "Name pins now" },
+] as const;
+export type PinPlanChoice = (typeof PIN_PLAN_CHOICES)[number]["value"];
+
+/** True when at least one pin has a label. */
+export function hasNamedPin(pins: Record<string, unknown>): boolean {
+  return Object.values(pins).some((l) => l !== "" && l !== null && l !== undefined);
+}
 
 /** Every pin a template lets a new project label, e.g. ui[0] .. ui[7], in registry order. */
 export function pinNames(pinout: Record<string, number>): string[] {
@@ -58,7 +83,10 @@ export function pinProblems(pin: string, label: string, pinout: Record<string, n
   return textFieldProblems(`The label of ${pin}`, label);
 }
 
-/** Problems with pin labels for a template. An empty list means they are valid. */
+/**
+ * Problems with pin labels for a template, when the user names them: at least one. An empty list
+ * means they are valid. (Planning them later is a choice of its own, never an empty list here.)
+ */
 export function pinoutProblems(pins: PinLabels, pinout: Record<string, number>): string[] {
   const entries = Object.entries(pins);
   if (entries.length === 0) {

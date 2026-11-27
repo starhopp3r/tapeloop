@@ -14,6 +14,7 @@ import {
   detectProject,
   type GhRun,
   loadTemplates,
+  PINS_PUSH_WARNING,
   type Runner,
   type RunResult,
   readState,
@@ -132,13 +133,13 @@ let n = 0;
  * A sky project committed to git, whose origin is the scratch repository's GitHub URL, rewritten
  * to a local bare repository so pushes stay on this machine.
  */
-function project(opts: { remote?: boolean; pushed?: boolean } = {}): {
+function project(opts: { remote?: boolean; pushed?: boolean; pinsLater?: boolean } = {}): {
   dir: string;
   head: string;
   bare: string;
 } {
   const base = join(tmp.path, `p${n++}`);
-  const dir = createdFixture("sky", base);
+  const dir = createdFixture("sky", base, opts.pinsLater ? { pins: {} } : {});
   git(dir, "init", "-q");
   git(dir, "add", "-A");
   git(dir, "commit", "-q", "-m", "init");
@@ -585,6 +586,31 @@ describe("/ship", () => {
     expect(push?.message).toMatch(/[0-9a-f]{7} init/);
     expect(ctx.log.notes.at(-1)?.message).toBe("Not pushed.");
     expect(git(p.bare, "for-each-ref")).toBe("");
+  });
+
+  it("warns before the push when no pin is named, and lets the user stop or continue (ADR 0002, Amendments, 2026-11-27)", async () => {
+    const stop = project({ pinsLater: true });
+    const gh = ghFor(stop.head, runsBody("scratch/runs/4528a85.json"));
+    const declined = uiCtx(stop.dir, { confirm: (t) => !t.startsWith("Push") });
+    await handleShip(declined, shipDeps(gh.run));
+    const asked = declined.log.confirms.find((c) => c.title.startsWith("Push"));
+    expect(asked?.message.startsWith(PINS_PUSH_WARNING)).toBe(true);
+    expect(PINS_PUSH_WARNING).toBe(
+      "No pin is named in info.yaml yet, so the template's docs job will fail on this push (Tiny Tapeout's check needs at least one). To avoid it, stop here and ask TapeLoop to plan them, or name them in /pins; or push anyway and name them later.",
+    );
+    expect(git(stop.bare, "for-each-ref")).toBe("");
+    const go = project({ pinsLater: true });
+    const gh2 = ghFor(go.head, runsBody("scratch/runs/4528a85.json"));
+    await handleShip(uiCtx(go.dir, { confirm: (t) => t.startsWith("Push") }), shipDeps(gh2.run));
+    expect(git(go.bare, "rev-parse", "refs/heads/main")).toBe(go.head);
+    // Pins named: no warning.
+    const named = project();
+    const gh3 = ghFor(named.head, runsBody("scratch/runs/4528a85.json"));
+    const ctx = uiCtx(named.dir, { confirm: () => false });
+    await handleShip(ctx, shipDeps(gh3.run));
+    expect(ctx.log.confirms.find((c) => c.title.startsWith("Push"))?.message).not.toContain(
+      "No pin is named",
+    );
   });
 
   it("pushes after confirmation, then hands the watch to the agent's cancellable tt_ci_watch", async () => {

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { TemplateEntry } from "../templates.js";
-import { infoErrors } from "./info.js";
+import { isNoPinsProblem, validateInfoYaml } from "./info.js";
 import { readField, readProjectField, setFields, setProjectFields } from "./info-yaml.js";
 import { textFieldProblems, topModuleProblems } from "./naming.js";
 import { type PinLabels, pinoutProblems } from "./pinout.js";
@@ -14,7 +14,10 @@ export interface ProjectFields {
   description: string;
   tiles: string;
   topModule: string;
-  /** Labels for info.yaml's pinout, at least one (see pinout.ts). */
+  /**
+   * Labels for info.yaml's pinout (see pinout.ts): at least one, or none when the user plans the
+   * pins later, which writes no label at all (ADR 0002, Amendments, 2026-11-27).
+   */
   pins: PinLabels;
 }
 
@@ -42,7 +45,8 @@ export function fieldProblems(
     ...textFieldProblems("Author", fields.author),
     ...textFieldProblems("Description", fields.description),
     ...topModuleProblems(fields.topModule, template.placeholderTopModule),
-    ...pinoutProblems(fields.pins, template.pinout),
+    // No pins: planned later. Named ones follow the usual rules.
+    ...(Object.keys(fields.pins).length === 0 ? [] : pinoutProblems(fields.pins, template.pinout)),
   ];
   if (!template.tiles.allowed.includes(fields.tiles)) {
     problems.push(`Tile size must be one of ${template.tiles.allowed.join(", ")}.`);
@@ -171,7 +175,12 @@ export function verifyCustomized(
       }
     }
   }
-  const errors = infoErrors(info, template);
+  // With the pins planned later, the one error allowed is Tiny Tapeout's "no pin named": the
+  // pinout stays as the template ships it, and the info stage says so until a pin is named.
+  const later = Object.keys(fields.pins).length === 0;
+  const errors = validateInfoYaml(info, template)
+    .problems.filter((p) => p.severity === "error" && !(later && isNoPinsProblem(p)))
+    .map((p) => p.message);
   if (errors.length > 0) throw new ProjectError(`info.yaml: ${errors.join("; ")}.`);
 
   const declaring = filesDeclaringModule(projectDir, fields.topModule);

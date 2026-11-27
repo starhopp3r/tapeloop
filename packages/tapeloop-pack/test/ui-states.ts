@@ -23,6 +23,7 @@ import { createdFixture } from "../../shared/test/helpers.ts";
 export const UI_STATES = [
   "outside",
   "fresh",
+  "pins-later",
   "progress",
   "failed",
   "stale",
@@ -312,14 +313,14 @@ export function buildState(
   if (state === "outside") return base;
   const analog = templateId === "sky-analog";
   const top = analog ? "tt_um_octocat_bandgap" : "tt_um_octocat_adder";
-  const dir = createdFixture(
-    templateId,
-    base,
-    analog
+  const dir = createdFixture(templateId, base, {
+    ...(analog
       ? { title: "Bandgap reference", topModule: top, description: "A 1.2 V bandgap reference" }
-      : {},
-  );
-  if (state === "fresh") return dir;
+      : {}),
+    // Created with the pins planned later (ADR 0002, Amendments, 2026-11-27): none named.
+    ...(state === "pins-later" ? { pins: {} } : {}),
+  });
+  if (state === "fresh" || state === "pins-later") return dir;
   // A spec with every section the spec stage asks for (stages[].sections in the registry).
   const sections = loadTemplates()
     .find((t) => t.id === templateId)

@@ -64,9 +64,17 @@ function loginRows(inner: number, ink: Ink): string[] {
   );
 }
 
-function stageWord(status: string): string {
-  return status === "in-progress" ? "running" : status.replace("-", " ");
+/** A run stage in progress is running; a check stage in progress (info without pins) is not. */
+function stageWord(status: string, mode?: string): string {
+  if (status === "in-progress") return mode === "check" ? "in progress" : "running";
+  return status.replace("-", " ");
 }
+
+/**
+ * The card's next step when all the info stage is missing is pin names (ADR 0003, Amendments,
+ * 2026-11-27).
+ */
+export const PINS_NEXT = "plan the pins: ask TapeLoop, or name them in /pins";
 
 /**
  * The shuttle row, wrapped in the card: the user's time with UTC beside it when that fits in two
@@ -90,8 +98,19 @@ function projectRows(view: FlowView, ink: Ink, inner: number): string[] {
   const count = `${view.passed} of ${view.total} stages passed`;
   if (view.ready) {
     rows.push(`${ink.fg("dim", `${count} · `)}${ink.fg("success", "ready to submit")}`);
+  } else if (view.next?.view.pinsUnnamed?.only) {
+    // Wrapped, not cut: what to do is the point of this row.
+    rows.push(
+      ...wrapTextWithAnsi(
+        `${ink.fg("dim", `${count} · next: `)}${ink.fg("text", PINS_NEXT)}`,
+        Math.max(10, inner),
+      ),
+    );
   } else if (view.next) {
-    const st = view.next.status === "not-started" ? "" : ` (${stageWord(view.next.status)})`;
+    const st =
+      view.next.status === "not-started"
+        ? ""
+        : ` (${stageWord(view.next.status, view.next.view.mode)})`;
     const color =
       view.next.status === "failed"
         ? "error"

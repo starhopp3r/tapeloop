@@ -9,9 +9,23 @@
 // not be stopped. It hands the watch to the agent instead, which runs tt_ci_watch, a tool Esc
 // cancels; without a way to hand off, it says how to watch.
 //
+// Before the push, a project with no pin named (planned later) is warned that the template's docs
+// job will fail on it, in the same confirmation: push anyway, or stop (ADR 0002, Amendments,
+// 2026-11-27).
+//
 // /ci-setup: the first-time repository checks (Actions, Pages), offering each fix with its command.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { type PushPlan, planPush, push, uncommitted } from "@tapeloop/shared";
+import {
+  hasNamedPin,
+  PINS_PUSH_WARNING,
+  type PushPlan,
+  parseInfoYaml,
+  planPush,
+  push,
+  uncommitted,
+} from "@tapeloop/shared";
 import { confirmDialog } from "../ui/dialogs.ts";
 import { type CiDeps, type CiProject, errorText, openProject, runSetup, say } from "./common.ts";
 
@@ -36,6 +50,17 @@ export function describePush(plan: PushPlan, isPublic = false): string {
         ]
       : []),
   ].join("\n");
+}
+
+/**
+ * True when the project's info.yaml names no pin: Tiny Tapeout's docs check then fails. The working
+ * tree is clean when /ship asks, so this is the commit being pushed.
+ */
+export function pinsUnnamed(root: string): boolean {
+  const path = join(root, "info.yaml");
+  if (!existsSync(path)) return false;
+  const info = parseInfoYaml(readFileSync(path, "utf8")).info;
+  return info !== undefined && !hasNamedPin(info.pinout);
 }
 
 /** The message that hands the watch to the agent, which runs the cancellable tt_ci_watch. */
@@ -94,7 +119,8 @@ export async function handleShip(ctx: ExtensionCommandContext, deps: CiDeps): Pr
       );
       return;
     }
-    const text = describePush(plan, setup.facts ? !setup.facts.private : false);
+    const pushText = describePush(plan, setup.facts ? !setup.facts.private : false);
+    const text = pinsUnnamed(p.identity.root) ? `${PINS_PUSH_WARNING}\n\n${pushText}` : pushText;
     if (!ctx.hasUI) {
       await say(
         ctx,

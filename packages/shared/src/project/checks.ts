@@ -20,9 +20,10 @@ import type { StageCheck } from "../templates.js";
 import { type DesignTemplate, sourceDesignProblems, sourceProblems } from "./design.js";
 import type { Fingerprinter } from "./fingerprint.js";
 import { digest } from "./fingerprint.js";
-import { formatInfoProblem, parseInfoYaml, validateInfoYaml } from "./info.js";
+import { formatInfoProblem, isNoPinsProblem, parseInfoYaml, validateInfoYaml } from "./info.js";
 import type { ProjectManifest } from "./manifest.js";
 import { markdownSections, sectionHasText } from "./markdown.js";
+import { PINS_NOT_NAMED } from "./pinout.js";
 
 export { sourceProblems } from "./design.js";
 
@@ -32,6 +33,8 @@ export interface CheckResult {
   evidence: string;
   /** Why it is not passed, or warnings when it is. */
   problems: string[];
+  /** info-yaml: no pin is named yet (the pins are planned later; ADR 0003, Amendments, 2026-11-27). */
+  pinsUnnamed?: { only: boolean };
 }
 
 export interface CheckContext {
@@ -86,10 +89,17 @@ function infoYamlCheck(ctx: CheckContext): CheckResult {
       problems: ["Fill in title, author, description and the pinout in info.yaml."],
     };
   }
+  // No pin named: Tiny Tapeout's check rejects it, so the stage is in progress, said in plain words
+  // with what to do (a project whose pins are planned later; ADR 0003, Amendments, 2026-11-27).
+  const pinsUnnamed = errors.some(isNoPinsProblem);
   return {
     status: errors.length > 0 ? "in-progress" : "passed",
     evidence: "TapeLoop's info.yaml check",
-    problems: [...errors, ...warnings].map(formatInfoProblem),
+    problems: [
+      ...(pinsUnnamed ? [PINS_NOT_NAMED] : []),
+      ...[...errors.filter((p) => !isNoPinsProblem(p)), ...warnings].map(formatInfoProblem),
+    ],
+    ...(pinsUnnamed ? { pinsUnnamed: { only: errors.length === 1 } } : {}),
   };
 }
 

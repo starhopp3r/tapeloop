@@ -68,10 +68,10 @@ function sandboxWithModel(base?: string): Sandbox {
 async function createAndOpen(s: PtySession, dir: string): Promise<void> {
   await s.waitForText("Chip design harness for Tiny Tapeout");
   await s.command(`/new-project ${dir} ${FLAGS}`);
-  await s.waitForText("step 11 of 12");
+  await s.waitForText("step 12 of 13");
   await settle(300);
   s.write("\r");
-  await s.waitForText("step 12 of 12");
+  await s.waitForText("step 13 of 13");
   await settle(300);
   s.write("\r");
   await s.waitForText("Opened");
@@ -187,7 +187,7 @@ describe("an opened project is where the agent works", () => {
       await s.command(`/new-project second ${FLAGS}`);
       // The form stops at the directory, whose relative path is taken from the open project: it
       // is inside that project's repository, which the form asks about.
-      await onScreen(s, /step 10 of 12/);
+      await onScreen(s, /step 11 of 13/);
       await settle(300);
       s.write("\r");
       const shown = await onScreen(s, /Create the project inside a git repository\?/);

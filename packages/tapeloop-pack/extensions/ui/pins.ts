@@ -3,7 +3,9 @@
 // registry data (the template's `pinout`); analog pins count up to the project's analog_pins.
 // i (or F1, also while typing a label) opens the pins information view in the planner's panel
 // (info-view.ts): the same facts as the new-project form's Pins step, with the sentences about the
-// place itself written for /pins (data/pin-help.json, place "pins").
+// place itself written for /pins (data/pin-help.json, place "pins"). Opened on a project with no
+// pin named (planned later; ADR 0002, Amendments, 2026-11-27), its status line says so and points to
+// the view; saving the first name passes the info stage, and the save message says so.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Key, matchesKey } from "@earendil-works/pi-tui";
@@ -90,6 +92,8 @@ export interface PinCursor {
 }
 
 const COL_W = 24;
+/** The status line while no pin is named, in info.yaml or in the table. */
+export const NO_NAMES_LINE = "No pins named yet. Name at least one; i says what they are for.";
 const PINS_TITLE = "Pin planner · info.yaml";
 const PINS_KEYS = "arrows move · enter edit · del clear · s save · i info · esc close";
 
@@ -190,6 +194,8 @@ export function renderPins(
           ? "warning"
           : "success";
     body.push(clip(ink.fg(color, cursor.message.text), inner));
+  } else if (!changed && !Object.values(plan.labels).some((l) => l !== "")) {
+    body.push(clip(ink.fg("warning", NO_NAMES_LINE), inner));
   } else {
     body.push(
       ink.fg(

@@ -48,7 +48,7 @@ describe("/new-project in print and JSON modes", () => {
       });
       err.restore();
       expect(err.text()).toContain(
-        `/new-project cannot ask questions in ${mode} mode. Missing --author, --description, --top-module, --pins. Suggested: --top-module tt_um_star_hopp3r_smol_gpu`,
+        `/new-project cannot ask questions in ${mode} mode. Missing --author, --description, --top-module. Suggested: --top-module tt_um_star_hopp3r_smol_gpu`,
       );
       expect(lookups).toEqual(["/nowhere"]);
     });

@@ -22,6 +22,10 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **The session is still in the old directory after `/new-project`.** Only when you chose "Stay here", passed `--no-open`, or used RPC, print or JSON mode, which cannot switch the session under their caller. The success message ends with the command to open the new project: `cd /full/path && tapeloop`.
 
+**The info stage says "Pins not named yet".** The project was created with "Plan pins later" (or `tapeloop new` without `--pins`), so `info.yaml`'s pinout is as the template ships it, and Tiny Tapeout's own check rejects a project with no pin named. Nothing is wrong: ask TapeLoop to plan the pins (`/to-spec` does it with the spec; "help me with the pins" loads the pin-planning skill), or name them yourself in `/pins` and press s. The stage passes as soon as one pin is named. TapeLoop mentions it once per session, not after every edit.
+
+**The docs job failed on GitHub with "Please fill in the 'pinout' section".** The commit was pushed before any pin was named; `/ship` (and `/new-project`'s first push) says so before pushing. Name the pins as above, commit and `/ship` again.
+
 **`tapeloop new` says "git is not installed".** Every project is a git repository. Install git from https://git-scm.com/downloads or your package manager. `tapeloop doctor` checks git anywhere, inside a project or not.
 
 **"Git could not commit (set user.name and user.email with git config)".** The project was created and its files are staged, but git has no identity on this machine. Run `git config --global user.name "…"` and `git config --global user.email "…"`, then commit. If you will push to a public repository, consider GitHub's noreply address for the email.

@@ -1,10 +1,12 @@
 {
-  "$comment": "The information view of the new-project form's Pins step and of /pins (ADR 0006, Amendments, 2026-11-26). Read only through packages/shared/src/project/pin-help.ts. Every block names its sources; a quote is text the source holds (checked by the tests for template files and by scripts/upstream-report.ts for pages). `when` picks sections and blocks by the template's PDK or kind, and by the place showing the view: `form` (the new-project form's Pins step), `pins` (/pins) or `reference` (the pin-planning skill's PINS.md); the facts are shared, only sentences about the place itself differ. Placeholders: {pdk}, {uaCount}, {uaLast}.",
+  "$comment": "The information views of the new-project form's two Pins steps and of /pins (ADR 0006, Amendments, 2026-11-26; ADR 0002, Amendments, 2026-11-27). Read only through packages/shared/src/project/pin-help.ts. Every block names its sources; a quote is text the source holds (checked by the tests for template files and by scripts/upstream-report.ts for pages). `when` picks sections and blocks by the template's PDK or kind, and by the place showing the view: `form` (the new-project form's pin names step), `plan` (the form's Pins step: plan later or name now; a brief place, which shows only the sections that name it), `pins` (/pins) or `reference` (the pin-planning skill's PINS.md); the facts are shared, only sentences about the place itself differ. Placeholders: {pdk}, {uaCount}, {uaLast}.",
   "titles": {
     "form": "Pins: what this step asks",
+    "plan": "Pins: now or later",
     "pins": "Pins: what the names are for",
     "reference": "The pins"
   },
+  "brief": ["plan"],
   "sources": {
     "gpio": {
       "kind": "page",
@@ -43,12 +45,17 @@
     "tapeloop-pinout": {
       "kind": "tapeloop",
       "path": "packages/shared/src/project/pinout.ts",
-      "checked": "2026-11-26"
+      "checked": "2026-11-27"
+    },
+    "tapeloop-info": {
+      "kind": "tapeloop",
+      "path": "packages/shared/src/project/info.ts",
+      "checked": "2026-11-27"
     },
     "tapeloop-form": {
       "kind": "tapeloop",
       "path": "packages/shared/src/project/form.ts",
-      "checked": "2026-11-26"
+      "checked": "2026-11-27"
     },
     "tapeloop-pins": {
       "kind": "tapeloop",
@@ -58,7 +65,7 @@
     "tapeloop-to-spec": {
       "kind": "tapeloop",
       "path": "packages/tapeloop-pack/skills/to-spec/SKILL.md",
-      "checked": "2026-11-26"
+      "checked": "2026-11-27"
     }
   },
   "sections": [
@@ -109,7 +116,72 @@
             }
           ]
         }
-      ]
+      ],
+      "when": {
+        "place": ["form", "pins", "reference", "plan"]
+      }
+    },
+    {
+      "heading": "Now or later",
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Plan pins later, the default: TapeLoop helps work them out when the spec is written, or you set them in /pins at any time. Nothing is written to info.yaml until then.",
+          "sources": [
+            {
+              "source": "tapeloop-pinout",
+              "quote": "Plan pins later"
+            },
+            {
+              "source": "tapeloop-pinout",
+              "quote": "TapeLoop helps work them out when the spec is written, or set them in /pins at any time."
+            },
+            {
+              "source": "tapeloop-to-spec",
+              "quote": "When no pin is named yet"
+            },
+            {
+              "source": "tapeloop-pinout",
+              "quote": "no label is written"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Nothing is lost by waiting. Until a pin is named, Tiny Tapeout's info check fails, so TapeLoop shows the info stage as in progress and says what to do.",
+          "sources": [
+            {
+              "source": "tapeloop-info",
+              "quote": "Please fill in the 'pinout' section"
+            },
+            {
+              "source": "tapeloop-pinout",
+              "quote": "Pins not named yet"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Name pins now: the next step asks for at least one, as pin=label pairs. Change them later in /pins.",
+          "sources": [
+            {
+              "source": "tapeloop-pinout",
+              "quote": "Name pins now"
+            },
+            {
+              "source": "tapeloop-form",
+              "quote": "as pin=label pairs separated by commas"
+            },
+            {
+              "source": "tapeloop-pins",
+              "quote": "The pin planner (/pins)"
+            }
+          ]
+        }
+      ],
+      "when": {
+        "place": ["plan"]
+      }
     },
     {
       "heading": "Your pins",

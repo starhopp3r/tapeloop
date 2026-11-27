@@ -17,8 +17,8 @@ Usage: tapeloop new [dir] [options]
 
 Creates a Tiny Tapeout project from a template. Prompts for anything missing when run in a
 terminal, then opens the new project there (--no-open to stay); otherwise --template, --title,
---author, --description, --top-module and --pins are required, and it creates the project,
-prints where and exits.
+--author, --description and --top-module are required, and it creates the project, prints
+where and exits.
 
 Options:
   --template <id>       Template: ihp, sky, sky-analog, gf
@@ -28,7 +28,10 @@ Options:
   --tiles <WxH>         Tile size; must be one the template allows (default: the template's)
   --top-module <name>   Top module name; must start with tt_um_
   --pins <list>         Labels for info.yaml's pinout, at least one, as pin=label pairs
-                        separated by commas: "ui[0]=start, uo[0]=done"
+                        separated by commas: "ui[0]=start, uo[0]=done". Optional: without
+                        it the pins are planned later, with TapeLoop's help when the spec is
+                        written or by hand in /pins; no label is written until then, and
+                        Tiny Tapeout's info check fails until a pin is named.
   --shuttle <id|later>  The shuttle you aim for: one tinytapeout.com/chips shows as open for
                         the template's PDK, or "later". Recorded in .tapeloop/project.json as
                         your intention; no template file changes. Optional.

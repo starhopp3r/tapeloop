@@ -13,7 +13,7 @@ import { afterExit, frames, panelAround } from "../screen.ts";
 const COLS = 100;
 const ROWS = 40;
 const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const FLAGS = `--template sky --title Adder --author Octo --description Adds --tiles 1x1 --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"`;
+const FLAGS = `--template sky --shuttle later --tile none --title Adder --author Octo --description Adds --tiles 1x1 --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"`;
 /** What only the old session's screen shows, and what Pi shows while a session loads. */
 const OLD_SCREEN = /No Tiny Tapeout project here/;
 const PI_LOADING = /Press ctrl\+o to show full startup help|escape interrupt · ctrl\+c|v1\.6\.0/;
@@ -41,10 +41,10 @@ async function screenWith(s: PtySession, text: string, timeoutMs = 20_000): Prom
 /** Fills the form from flags, answers "Where it lives" and stops at the summary. */
 async function toSummary(s: PtySession, dir: string, extra = ""): Promise<void> {
   await s.command(`/new-project ${dir} ${FLAGS}${extra}`);
-  await s.waitForText("step 9 of 10");
+  await s.waitForText("step 11 of 12");
   await settle(300);
   s.write("\r");
-  await s.waitForText("step 10 of 10");
+  await s.waitForText("step 12 of 12");
   await settle(300);
 }
 
@@ -108,7 +108,7 @@ describe("opening the new project", () => {
       expect(joined(after[0]?.rows ?? [])).toContain("New project · creating");
       // The cover's panel is the form's, at the same place and size.
       const formFrame = (await frames(s.raw.slice(0, atCreate), COLS, ROWS)).at(-1);
-      const formRect = formFrame && panelAround(formFrame, /New project · step 10 of 10/);
+      const formRect = formFrame && panelAround(formFrame, /New project · step 12 of 12/);
       const coverRect = after[0] && panelAround(after[0], /New project · creating/);
       expect(formRect).toBeDefined();
       expect(coverRect).toEqual(formRect);
@@ -243,6 +243,10 @@ describe("opening the new project", () => {
         dir,
         "--template",
         "sky",
+        "--shuttle",
+        "later",
+        "--tile",
+        "none",
         "--title",
         "Counter",
         "--author",
@@ -258,13 +262,13 @@ describe("opening the new project", () => {
       { raw: true, cols: COLS, rows: ROWS },
     );
     try {
-      await s.waitForText("step 7 of 10");
+      await s.waitForText("step 9 of 12");
       await settle(800);
       s.write("ui[0]=go\r");
       // The directory came from the command line: Pins goes on to "Where it lives".
-      await s.waitForText("step 9 of 10");
+      await s.waitForText("step 11 of 12");
       s.write("\r");
-      await s.waitForText("step 10 of 10");
+      await s.waitForText("step 12 of 12");
       await settle(300);
       s.write("\r");
       await s.waitForText("Opened");
@@ -287,6 +291,10 @@ describe("opening the new project", () => {
         "--no-open",
         "--template",
         "sky",
+        "--shuttle",
+        "later",
+        "--tile",
+        "none",
         "--title",
         "Counter",
         "--author",
@@ -301,13 +309,13 @@ describe("opening the new project", () => {
       offlineTemplates(sb),
       { raw: true, cols: COLS, rows: ROWS },
     );
-    await s.waitForText("step 7 of 10");
+    await s.waitForText("step 9 of 12");
     await settle(800);
     s.write("ui[0]=go\r");
     // The directory came from the command line: Pins goes on to "Where it lives".
-    await s.waitForText("step 9 of 10");
+    await s.waitForText("step 11 of 12");
     s.write("\r");
-    await s.waitForText("step 10 of 10");
+    await s.waitForText("step 12 of 12");
     await settle(300);
     s.write("\r");
     const code = await Promise.race([s.exitCode(), settle(30_000).then(() => "timeout" as const)]);

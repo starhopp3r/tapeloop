@@ -42,9 +42,9 @@ import {
   parseAllowList,
   parseInfoYaml,
   projectInvariants,
-  shuttleFacts,
   type Template,
   templateLive,
+  templateShuttleFacts,
   toolDirs,
   writeFileAtomic,
 } from "@tapeloop/shared";
@@ -96,11 +96,21 @@ export interface GuardDeps {
 /** Roles that may change files in their working copy; every other role is read-only (ADR 0009). */
 export const EDITING_ROLES: ReadonlySet<string> = new Set(["implementer"]);
 
-/** What a sub-agent may never run: only the parent hardens, renders, reads CI or starts sub-agents. */
+/**
+ * What a sub-agent may never run: only the parent hardens, renders, reads CI, records the project's
+ * shuttle choice or starts sub-agents.
+ */
 export function subagentBlockedTool(name: string): boolean {
   return (
-    ["tt_harden", "tt_gl_test", "tt_synth", "tt_render", "tt_view", "subagent"].includes(name) ||
-    name.startsWith("tt_ci_")
+    [
+      "tt_harden",
+      "tt_gl_test",
+      "tt_synth",
+      "tt_render",
+      "tt_view",
+      "tt_shuttle_choice",
+      "subagent",
+    ].includes(name) || name.startsWith("tt_ci_")
   );
 }
 
@@ -577,9 +587,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     const now = liveNow();
     const shuttles = view.inProject
       ? []
-      : registry().map(
-          (t) => `${t.id} ${shuttleFacts(t.pin.shuttle, templateLive(t, now).shuttle, now)}`,
-        );
+      : registry().map((t) => `${t.id}: ${templateShuttleFacts(t, templateLive(t, now), now)}`);
     sections[PROJECT_SECTION] = projectPrompt(view, extra, shuttles);
     if (event.messageType === "user") checkedReply = "";
   });

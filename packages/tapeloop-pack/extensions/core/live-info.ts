@@ -1,4 +1,4 @@
-// Live information at startup (ADR 0011): shuttle dates and status, newer shuttles, templates that
+// Live information at startup (ADR 0011): shuttle dates and status, every open shuttle per PDK, templates that
 // moved upstream and a newer TapeLoop, read in the background when the TUI starts and shown in
 // place. The last values (the cache, ~/.tapeloop/live-info.json) show at once; a fresh read
 // replaces them and LIVE_CHANGED tells every view. Print, JSON and RPC never read upstream on
@@ -14,7 +14,6 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import {
   dayMonth,
   httpFetch,
-  isFull,
   type LiveFetch,
   liveCachePath,
   liveInfo,
@@ -22,8 +21,10 @@ import {
   liveSources,
   loadTemplates,
   movedTemplateWords,
+  projectShuttle,
   readLiveCache,
   refreshSources,
+  type ShuttleChoice,
   setLiveClock,
   setLiveSources,
   shuttleWords,
@@ -69,10 +70,17 @@ export interface Notice {
   level: "info" | "warning";
 }
 
-/** The notices for a place: in a project of `templateId`, outside one, or creating a project. */
+/**
+ * The notices for a place: in a project of `templateId` (with its shuttle choice), outside one, or
+ * creating a project. Creating a project shows no shuttle warnings any more: the template cards and
+ * the Shuttle step carry each PDK's open shuttles (ADR 0011, Amendments, 2026-11-27).
+ */
 export function liveNotices(
   templates: readonly Template[],
-  place: { kind: "project"; templateId: string } | { kind: "start" } | { kind: "new-project" },
+  place:
+    | { kind: "project"; templateId: string; choice?: ShuttleChoice }
+    | { kind: "start" }
+    | { kind: "new-project" },
   now: Date = liveNow(),
 ): Notice[] {
   const info = liveInfo(templates, now);
@@ -86,12 +94,12 @@ export function liveNotices(
   }
   if (place.kind === "project") {
     const t = templates.find((x) => x.id === place.templateId);
-    const live = t ? info.templates[t.id] : undefined;
-    if (t && live && live.shuttle.value.state === "closed") {
+    const ps = t ? projectShuttle(t, place.choice, now) : undefined;
+    if (ps && ps.live.source !== "none" && ps.live.value.state === "closed") {
       out.push({
-        key: `shuttle-closed:${t.pin.shuttle}`,
+        key: `shuttle-closed:${ps.id}`,
         level: "warning",
-        text: `This project's shuttle ${t.pin.shuttle} ${shuttleWords(live.shuttle.value, now)}; it can no longer be submitted.`,
+        text: `This project's shuttle ${ps.id} ${shuttleWords(ps.live.value, now)}; it can no longer be submitted.`,
       });
     }
   }
@@ -99,19 +107,6 @@ export function liveNotices(
     for (const t of templates) {
       const live = info.templates[t.id];
       if (!live) continue;
-      const s = live.shuttle.value;
-      if (s.state === "closed")
-        out.push({
-          key: `closed-at-creation:${t.id}`,
-          level: "warning",
-          text: `The ${t.id} template targets ${t.pin.shuttle}, which ${shuttleWords(s, now)}: a project made from it now cannot be submitted to that shuttle.`,
-        });
-      else if (isFull(s))
-        out.push({
-          key: `full-at-creation:${t.id}`,
-          level: "warning",
-          text: `The ${t.id} template targets ${t.pin.shuttle}, which ${shuttleWords(s, now)}: no tiles are left for a new project on it.`,
-        });
       const moved = movedTemplateWords(t, live);
       if (moved) out.push({ key: `template-moved:${t.id}`, level: "info", text: moved });
     }
@@ -146,7 +141,7 @@ export interface LiveInfoController {
 
 export function registerLiveInfo(
   pi: ExtensionAPI,
-  projectTemplate: (cwd: string) => string | undefined,
+  projectOf: (cwd: string) => { templateId: string; choice?: ShuttleChoice } | undefined,
   options: LiveInfoOptions = {},
 ): LiveInfoController {
   // Test-only: the launcher tests fix the time live information is shown at.
@@ -173,10 +168,10 @@ export function registerLiveInfo(
   const pkg = runningPackage();
 
   const placeNotices = (ctx: ExtensionContext) => {
-    const id = projectTemplate(ctx.cwd);
+    const p = projectOf(ctx.cwd);
     board.show(
       ctx,
-      liveNotices(templates(), id ? { kind: "project", templateId: id } : { kind: "start" }, now()),
+      liveNotices(templates(), p ? { kind: "project", ...p } : { kind: "start" }, now()),
     );
   };
 

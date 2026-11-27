@@ -3,6 +3,7 @@ LICENSE
 NOTICE
 README.md
 data/pin-help.json
+data/shuttle-help.json
 data/templates.json
 data/versions.json
 dist/args.js
@@ -37,6 +38,7 @@ node_modules/@tapeloop/pack/extensions/core/loaded.ts
 node_modules/@tapeloop/pack/extensions/core/new-project.ts
 node_modules/@tapeloop/pack/extensions/core/open-project.ts
 node_modules/@tapeloop/pack/extensions/core/project.ts
+node_modules/@tapeloop/pack/extensions/core/shuttle.ts
 node_modules/@tapeloop/pack/extensions/core/tt-status.ts
 node_modules/@tapeloop/pack/extensions/eda/analog-tools.ts
 node_modules/@tapeloop/pack/extensions/eda/digital-tools.ts
@@ -68,6 +70,7 @@ node_modules/@tapeloop/pack/extensions/ui/question.ts
 node_modules/@tapeloop/pack/extensions/ui/rail.ts
 node_modules/@tapeloop/pack/extensions/ui/renderers.ts
 node_modules/@tapeloop/pack/extensions/ui/settings.ts
+node_modules/@tapeloop/pack/extensions/ui/shuttle-panel.ts
 node_modules/@tapeloop/pack/extensions/ui/skill-aliases.json
 node_modules/@tapeloop/pack/extensions/ui/template-card.ts
 node_modules/@tapeloop/pack/extensions/ui/themes.ts
@@ -136,6 +139,7 @@ node_modules/@tapeloop/pack/skills/teach/MISSION-FORMAT.md
 node_modules/@tapeloop/pack/skills/teach/RESOURCES-FORMAT.md
 node_modules/@tapeloop/pack/skills/teach/SKILL.md
 node_modules/@tapeloop/pack/skills/template-select/DIFFERENCES.md
+node_modules/@tapeloop/pack/skills/template-select/SHUTTLES.md
 node_modules/@tapeloop/pack/skills/template-select/SKILL.md
 node_modules/@tapeloop/pack/skills/timing-closure/FACTS.md
 node_modules/@tapeloop/pack/skills/timing-closure/SKILL.md
@@ -216,6 +220,7 @@ node_modules/@tapeloop/shared/dist/project/naming.js
 node_modules/@tapeloop/shared/dist/project/pin-help.js
 node_modules/@tapeloop/shared/dist/project/pinout.js
 node_modules/@tapeloop/shared/dist/project/run.js
+node_modules/@tapeloop/shared/dist/project/shuttle-choice.js
 node_modules/@tapeloop/shared/dist/project/state.js
 node_modules/@tapeloop/shared/dist/project/summary.js
 node_modules/@tapeloop/shared/dist/project/verilog.js

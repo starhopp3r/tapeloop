@@ -1,6 +1,6 @@
 === frame 0
 |                                                                                |
-|  New project · step 1 of 10                                                    |
+|  New project · step 1 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                              │  |
@@ -16,7 +16,8 @@
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  Template                                                                      |
-|  The Tiny Tapeout template and shuttle the project starts from.                |
+|  The Tiny Tapeout template the project starts from. Its card lists the         |
+|  shuttles open for its PDK.                                                    |
 |                                                                                |
 |  › 1  IHP, digital Verilog                                                     |
 |    2  SkyWater 130, digital Verilog                                            |
@@ -24,19 +25,18 @@
 |    4  GlobalFoundries 180, digital Verilog                                     |
 |                                                                                |
 |  ╭─ 1  IHP, digital Verilog ────────────────────────────────────────────────╮  |
-|  │ PDK ihp-sg13cmos5l · digital · shuttle ttihp27a                          │  |
-|  │ Shuttle not open yet, expected March 2027 · as of 27 November            │  |
+|  │ PDK ihp-sg13cmos5l · digital · workflows name ttihp27a                   │  |
+|  │ No shuttle is open on ihp-sg13cmos5l. Next: ttihp27a, not open yet,      │  |
+|  │ expected March 2027 · as of 27 November                                  │  |
 |  │ Digital Verilog for the IHP shuttle. Offers the most tile sizes, up to   │  |
 |  │ 8x4.                                                                     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                |
-|                                                                                |
 |                                                                                |
 |  ↑↓ choose · enter next · esc cancel                                           |
 |                                                                                |
 === frame 1
 |                                                                                |
-|  New project · step 1 of 10                                                    |
+|  New project · step 1 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                              │  |
@@ -52,7 +52,8 @@
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  Template                                                                      |
-|  The Tiny Tapeout template and shuttle the project starts from.                |
+|  The Tiny Tapeout template the project starts from. Its card lists the         |
+|  shuttles open for its PDK.                                                    |
 |                                                                                |
 |    1  IHP, digital Verilog                                                     |
 |  › 2  SkyWater 130, digital Verilog                                            |
@@ -60,24 +61,95 @@
 |    4  GlobalFoundries 180, digital Verilog                                     |
 |                                                                                |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────╮  |
-|  │ PDK sky130A · digital · shuttle ttsky26d                                 │  |
-|  │ Shuttle closes in 3 days, 30 November · as of 27 November                │  |
+|  │ PDK sky130A · digital · workflows name ttsky26d                          │  |
+|  │ Open on sky130A, closing in 3 days, 30 November (as of 27 November):     │  |
+|  │ · ttsky26d open                                                          │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                |
-|                                                                                |
 |                                                                                |
 |                                                                                |
 |  ↑↓ choose · enter next · esc cancel                                           |
 |                                                                                |
 === frame 2
 |                                                                                |
-|  New project · step 2 of 10                                                    |
+|  New project · step 2 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Shuttle                                                                       |
+|  The shuttle you aim for, among those open on sky130A; recorded as your        |
+|  intention only.                                                               |
+|                                                                                |
+|  › ttsky26d · open                                                             |
+|    Decide later                                                                |
+|                                                                                |
+|  ╭─ ttsky26d ───────────────────────────────────────────────────────────────╮  |
+|  │ ttsky26d: open                                                           │  |
+|  │ Closes in 3 days, 30 November                                            │  |
+|  │ (as of 27 November)                                                      │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|                                                                                |
+=== frame 3
+|                                                                                |
+|  New project · step 3 of 12                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
+|  Your tile                                                                     |
+|  Do you already have a tile, through a workshop or a prepurchase? Tiles can    |
+|  be prepurchased at app.tinytapeout.com/prepurchase.                           |
+|                                                                                |
+|  › Not yet                                                                     |
+|    Yes, a workshop tile (a coupon from the workshop)                           |
+|    Yes, a tile I prepurchased                                                  |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|                                                                                |
+|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|                                                                                |
+=== frame 4
+|                                                                                |
+|  New project · step 4 of 12                                                    |
+|                                                                                |
+|  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -106,14 +178,14 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 3
+=== frame 5
 |                                                                                |
-|  New project · step 2 of 10                                                    |
+|  New project · step 4 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -142,15 +214,15 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 4
+=== frame 6
 |                                                                                |
-|  New project · step 3 of 10                                                    |
+|  New project · step 5 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -178,15 +250,15 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 5
+=== frame 7
 |                                                                                |
-|  New project · step 3 of 10                                                    |
+|  New project · step 5 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -214,16 +286,16 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 6
+=== frame 8
 |                                                                                |
-|  New project · step 4 of 10                                                    |
+|  New project · step 6 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -250,16 +322,16 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 7
+=== frame 9
 |                                                                                |
-|  New project · step 4 of 10                                                    |
+|  New project · step 6 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -286,17 +358,17 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 8
+=== frame 10
 |                                                                                |
-|  New project · step 5 of 10                                                    |
+|  New project · step 7 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -322,18 +394,18 @@
 |                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
-=== frame 9
+=== frame 11
 |                                                                                |
-|  New project · step 6 of 10                                                    |
+|  New project · step 8 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
 |  │ Tile size         1x1                                                    │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
@@ -358,19 +430,19 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 10
+=== frame 12
 |                                                                                |
-|  New project · step 7 of 10                                                    |
+|  New project · step 9 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
 |  │ Tile size         1x1                                                    │  |
 |  │ Top module        tt_um_adder                                            │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
@@ -394,19 +466,19 @@
 |                                                                                |
 |  enter next · shift+tab back · i info · esc cancel                             |
 |                                                                                |
-=== frame 11
+=== frame 13
 |                                                                                |
-|  New project · step 7 of 10                                                    |
+|  New project · step 9 of 12                                                    |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
 |  │ Tile size         1x1                                                    │  |
 |  │ Top module        tt_um_adder                                            │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
@@ -430,20 +502,20 @@
 |                                                                                |
 |  enter next · shift+tab back · F1 info · esc cancel                            |
 |                                                                                |
-=== frame 12
+=== frame 14
 |                                                                                |
-|  New project · step 8 of 10                                                    |
+|  New project · step 10 of 12                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
 |  │ Tile size         1x1                                                    │  |
 |  │ Top module        tt_um_adder                                            │  |
 |  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
@@ -466,12 +538,14 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 13
+=== frame 15
 |                                                                                |
-|  New project · step 9 of 10                                                    |
+|  New project · step 11 of 12                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
@@ -479,8 +553,6 @@
 |  │ Top module        tt_um_adder                                            │  |
 |  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
 |  │ Directory         adder → /tmp/tlf-XXXXXX/home/work/adder                │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  Where it lives                                                                |
@@ -502,12 +574,14 @@
 |                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
-=== frame 14
+=== frame 16
 |                                                                                |
-|  New project · step 9 of 10                                                    |
+|  New project · step 11 of 12                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
 |  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ Shuttle           ttsky26d                                               │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
@@ -515,8 +589,6 @@
 |  │ Top module        tt_um_adder                                            │  |
 |  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
 |  │ Directory         adder → /tmp/tlf-XXXXXX/home/work/adder                │  |
-|  │                                                                          │  |
-|  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  Where it lives                                                                |
@@ -538,12 +610,13 @@
 |                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
-=== frame 15
+=== frame 17
 |                                                                                |
-|  New project · step 10 of 12                                                   |
+|  New project · step 12 of 14                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
-|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ … 2 earlier                                                              │  |
+|  │ Your tile         no tile yet                                            │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
@@ -552,7 +625,6 @@
 |  │ Pins              ui[0]=a, uo[0]=sum                                     │  |
 |  │ Directory         adder → /tmp/tlf-XXXXXX/home/work/adder                │  |
 |  │ Where it lives    GitHub repository too                                  │  |
-|  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  GitHub repository                                                             |
@@ -574,12 +646,12 @@
 |                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
-=== frame 16
+=== frame 18
 |                                                                                |
-|  New project · step 11 of 12                                                   |
+|  New project · step 13 of 14                                                   |
 |                                                                                |
 |  ╭─ Project configuration ──────────────────────────────────────────────────╮  |
-|  │ Template          SkyWater 130, digital Verilog                          │  |
+|  │ … 3 earlier                                                              │  |
 |  │ Project title     Adder                                                  │  |
 |  │ Author            Octo Cat                                               │  |
 |  │ Description       Adds numbers                                           │  |
@@ -610,14 +682,15 @@
 |                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
-=== frame 17
+=== frame 19
 |                                                                                |
-|  New project · step 12 of 12                                                   |
+|  New project · step 14 of 14                                                   |
 |                                                                                |
 |  ╭─ Summary ────────────────────────────────────────────────────────────────╮  |
 |  │ Template: SkyWater 130, digital Verilog (sky),                           │  |
 |  │ TinyTapeout/ttsky-verilog-template at a42e6662fab3                       │  |
-|  │ PDK: sky130A, shuttle: ttsky26d                                          │  |
+|  │ PDK: sky130A, the template's workflows name ttsky26d                     │  |
+|  │ Shuttle: ttsky26d                                                        │  |
 |  │ Title: Adder                                                             │  |
 |  │ Author: Octo Cat                                                         │  |
 |  │ Description: Adds numbers                                                │  |
@@ -627,7 +700,6 @@
 |  │ Directory: adder → /tmp/tlf-XXXXXX/home/work/adder                       │  |
 |  │ GitHub: creates private repository adder, empty; the project's first     │  |
 |  │ commit is pushed to it only after you confirm.                           │  |
-|  │                                                                          │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |

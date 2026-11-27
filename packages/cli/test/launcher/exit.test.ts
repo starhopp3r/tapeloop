@@ -131,7 +131,7 @@ describe("leaving TapeLoop", () => {
     const s = start();
     await ready(s, false);
     await s.command("/new-project");
-    await s.waitForText("New project · step 1 of 10");
+    await s.waitForText("New project · step 1 of 12");
     await settle(300);
     s.kill("SIGHUP");
     expectClean(await finish(s), false);
@@ -200,7 +200,7 @@ describe("leaving TapeLoop", () => {
     const s = start({ exit: "keep" });
     await ready(s, false);
     await s.command("/new-project");
-    await s.waitForText("New project · step 1 of 10");
+    await s.waitForText("New project · step 1 of 12");
     await settle(300);
     s.kill("SIGHUP");
     const screen = await finish(s);

@@ -6,11 +6,10 @@ import {
   liveInfo,
   liveNow,
   loadTemplates,
-  newerWords,
   type ProjectStatus,
-  shuttleFacts,
   stateStore,
   type Template,
+  templateShuttleFacts,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
 import type { ProjectModel } from "./project.ts";
@@ -49,14 +48,11 @@ export function templateOffer(templates: readonly Template[], now: Date = liveNo
     ...templates.flatMap((t) => {
       const live = info.templates[t.id];
       if (!live) return [];
-      const newer = live.newer.length
-        ? `; ${live.newer.every((s) => s.state === "open") ? "also open" : "next"} on ${t.pin.pdk}: ${newerWords(live.newer, now)}`
-        : "";
       const moved = live.head?.value.moved
         ? `; the template repository has moved past the tested commit ${t.pin.commit.slice(0, 7)} (new projects still use the tested commit)`
         : "";
       return [
-        `  ${t.id}: ${t.label}, PDK ${t.pin.pdk}, ${t.kind}; shuttle ${shuttleFacts(t.pin.shuttle, live.shuttle, now)}${newer}${moved}`,
+        `  ${t.id}: ${t.label}, PDK ${t.pin.pdk}, ${t.kind}; ${templateShuttleFacts(t, live, now)}${moved}`,
       ];
     }),
   ].join("\n");

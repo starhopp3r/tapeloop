@@ -32,7 +32,7 @@ import { frames } from "../screen.ts";
 const COLS = 120;
 const ROWS = 45;
 const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const FLAGS = `--template sky --title Adder --author Octo --description Adds --tiles 1x1 --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"`;
+const FLAGS = `--template sky --shuttle later --tile none --title Adder --author Octo --description Adds --tiles 1x1 --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"`;
 /** The test model from the sandbox's global extensions, so sub-agents (other processes) load it. */
 const MODEL = ["--provider", "tapeloop-test-faux", "--model", "echo"];
 
@@ -68,10 +68,10 @@ function sandboxWithModel(base?: string): Sandbox {
 async function createAndOpen(s: PtySession, dir: string): Promise<void> {
   await s.waitForText("Chip design harness for Tiny Tapeout");
   await s.command(`/new-project ${dir} ${FLAGS}`);
-  await s.waitForText("step 9 of 10");
+  await s.waitForText("step 11 of 12");
   await settle(300);
   s.write("\r");
-  await s.waitForText("step 10 of 10");
+  await s.waitForText("step 12 of 12");
   await settle(300);
   s.write("\r");
   await s.waitForText("Opened");
@@ -187,7 +187,7 @@ describe("an opened project is where the agent works", () => {
       await s.command(`/new-project second ${FLAGS}`);
       // The form stops at the directory, whose relative path is taken from the open project: it
       // is inside that project's repository, which the form asks about.
-      await onScreen(s, /step 8 of 10/);
+      await onScreen(s, /step 10 of 12/);
       await settle(300);
       s.write("\r");
       const shown = await onScreen(s, /Create the project inside a git repository\?/);

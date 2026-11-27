@@ -1,19 +1,20 @@
 // A template's card: the box the new-project form (project-form.ts) shows for the highlighted
-// template, with its PDK, kind, shuttle, the shuttle's status as last read from Tiny Tapeout
-// (ADR 0011: "closes in 3 days", "as of 27 November" when not fresh), a newer shuttle in the
-// series, a template that moved upstream, and its summary. RPC mode lists the templates with
-// ctx.ui.select instead (extensions/core/new-project.ts).
+// template, with its PDK and kind, then every shuttle the chips page shows as open for that PDK as
+// last read from Tiny Tapeout (ADR 0011, amended 2026-11-27): most useful for a newcomer first
+// (public tiles, then reserved, then none available), with its tiles, a reservation's name and
+// release time in local time, and the closing time said once when they share it; "as of 27
+// November" when not fresh. Then the next shuttle when none open has public tiles, a template that
+// moved upstream, and its summary. RPC mode lists the templates with ctx.ui.select instead
+// (extensions/core/new-project.ts).
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
-  asOfWords,
-  isFull,
   liveNow,
-  newerLine,
+  type OpenEntry,
+  openShuttleWords,
   shuttleWords,
   type Template,
   templateLive,
-  warnAtCreation,
 } from "@tapeloop/shared";
 import { box, boxNeed, type Frame, frameChars, MIN_BOX_WIDTH } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
@@ -41,34 +42,39 @@ export function cardFrame(): Frame {
   return frameChars(settingsCaps());
 }
 
+/** One open shuttle as a card row: "· ttgf26d reserved for …", its page and notes when kept. */
+export function entryLine(e: OpenEntry, withPage = true): string {
+  const page = withPage && e.page ? ` (see ${e.page})` : "";
+  const notes = withPage && e.notes.length ? `; ${e.notes.join("; ")}` : "";
+  return `· ${e.id} ${e.text}${page}${notes}`;
+}
+
 /**
- * A card's fact lines. Whether the shuttle is open never makes a template unchoosable, but a closed
- * or full one is said first, in the warning colour, before the user commits to it (ADR 0011).
+ * A card's fact lines. Whether a shuttle is open never makes a template unchoosable. Nothing on
+ * the card is a warning unless no shuttle is open for the PDK at all: a full or reserved shuttle
+ * is said as what it is (ADR 0011, Amendments, 2026-11-27).
  */
 export function cardFacts(t: Template, now: Date = liveNow()) {
   const live = templateLive(t, now);
-  const s = live.shuttle;
-  const asOf = asOfWords(s, now);
-  const dated = (text: string) => (asOf ? `${text} · ${asOf}` : text);
-  const said = (short: boolean) => {
-    const words = shuttleWords(s.value, now, { short });
-    if (s.value.state === "closed")
-      return `Shuttle ${words}: a project made now cannot be submitted to it`;
-    if (isFull(s.value))
-      return `Shuttle ${t.pin.shuttle} ${words}: no tiles are left for a new project`;
-    return `Shuttle ${words}`;
-  };
+  const words = openShuttleWords(t.pin.pdk, live, now);
+  const short = openShuttleWords(t.pin.pdk, live, now, { short: true });
+  const brief = openShuttleWords(t.pin.pdk, live, now, { short: true, brief: true });
+  const next =
+    live.next && words.entries.length > 0
+      ? `Next on ${t.pin.pdk}: ${live.next.id}, ${shuttleWords(live.next, now)}`
+      : undefined;
   return {
-    facts: `PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`,
+    facts: `PDK ${t.pin.pdk} · ${t.kind} · workflows name ${t.pin.shuttle}`,
     /** In the user's time with UTC beside it. */
-    shuttleLine: dated(said(false)),
+    heading: words.heading,
     /** The user's time alone, where there is no room for both. */
-    shuttleShort: dated(said(true)),
-    tone: (warnAtCreation(s.value) ? "warning" : s.value.state === "open" ? "muted" : "text") as
-      | "warning"
-      | "muted"
-      | "text",
-    newer: newerLine(t.pin.pdk, live.newer, now),
+    headingShort: short.heading,
+    entries: words.entries,
+    /** The heading and entries where rows are fewest: no release times, the closing in days. */
+    headingBrief: brief.heading,
+    entriesBrief: brief.entries,
+    tone: (words.entries.length === 0 ? "warning" : "muted") as "warning" | "muted",
+    next,
     moved: live.head?.value.moved
       ? `A newer ${t.id} template is upstream; new projects use the version this TapeLoop was tested with`
       : undefined,
@@ -96,7 +102,7 @@ export function cardNeed(templates: readonly Template[]): number {
 }
 
 /**
- * One card: a box with the label, PDK, kind and shuttle, the shuttle's status, and the one-line
+ * One card: a box with the label, PDK and kind, the open shuttles for the PDK, and the one-line
  * summary. A selected card has its whole border, corners included, in the accent colour and its
  * title in bold; its shape is the same.
  */
@@ -107,21 +113,36 @@ export function renderCard(
   width: number,
   theme: CardTheme,
   frame: Frame = cardFrame(),
-  /** Where rows are short: leave out the summary (1), then the newer shuttle (2), then the moved line (3). */
-  compact: 0 | 1 | 2 | 3 = 0,
+  /**
+   * Where rows are short: leave out the summary (1), then the next shuttle and the moved line (2),
+   * then the shuttles' page addresses and notes (3), then release times and the closing date (4:
+   * the Shuttle step still says them). The open shuttles are never left out.
+   */
+  compact: 0 | 1 | 2 | 3 | 4 = 0,
 ): string[] {
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
-  const { facts, shuttleLine, shuttleShort, tone, newer, moved } = cardFacts(t);
-  const wrap = (text: string, color: "muted" | "text" | "warning" | "dim") =>
-    wrapTextWithAnsi(text, inner).map((l) => theme.fg(color, pad(l, inner)));
-  // UTC beside the user's time when both fit in two rows; else the user's time alone.
-  const shuttle = wrapTextWithAnsi(shuttleLine, inner).length <= 2 ? shuttleLine : shuttleShort;
+  const f = cardFacts(t);
+  const { facts, heading, headingShort, tone, next, moved } = f;
+  const entries = compact >= 4 ? f.entriesBrief : f.entries;
+  const wrap = (text: string, color: "muted" | "text" | "warning" | "dim", indent = "") =>
+    wrapTextWithAnsi(text, Math.max(1, inner - indent.length)).map((l, i) =>
+      theme.fg(color, pad(`${i === 0 ? "" : indent}${l}`, inner)),
+    );
+  // UTC beside the user's time when the heading fits in two rows; else the user's time alone.
+  const head =
+    compact >= 4
+      ? f.headingBrief
+      : wrapTextWithAnsi(heading, inner).length <= 2
+        ? heading
+        : headingShort;
+  const colour = (e: OpenEntry) => (e.rank <= 1 ? "muted" : e.rank === 2 ? "text" : "dim");
   const body = [
     theme.fg("muted", pad(facts, inner)),
-    ...wrap(shuttle, tone),
-    ...(newer && compact < 2 ? wrap(newer, tone === "warning" ? "text" : "dim") : []),
-    ...(moved && compact < 3 ? wrap(moved, "dim") : []),
+    ...wrap(head, tone),
+    ...entries.flatMap((e) => wrap(entryLine(e, compact < 3), colour(e), "  ")),
+    ...(next && compact < 2 ? wrap(next, "dim") : []),
+    ...(moved && compact < 2 ? wrap(moved, "dim") : []),
     ...(compact < 1 ? wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)) : []),
   ];
   return box({

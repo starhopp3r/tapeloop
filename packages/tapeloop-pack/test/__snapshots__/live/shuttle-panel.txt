@@ -1,0 +1,310 @@
+=== /shuttle: the shuttle step, 100 columns
+|                                                                                                    |
+|  Shuttle · GlobalFoundries 180, digital Verilog                                                    |
+|                                                                                                    |
+|  Shuttle                                                                                           |
+|  The shuttle you aim for, among those open on gf180mcuD; recorded as your intention only.          |
+|                                                                                                    |
+|  › ttgf26d · reserved for ArtScience Museum Singapore                                              |
+|    ttgf26c · full                                                                                  |
+|    Decide later                                                                                    |
+|                                                                                                    |
+|  ╭─ ttgf26d ────────────────────────────────────────────────────────────────────────────────────╮  |
+|  │ ttgf26d: reserved for ArtScience Museum Singapore; unused tiles released Sunday 6 December,  │  |
+|  │ 04:00 SGT                                                                                    │  |
+|  │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                     │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · i info · esc cancel                                                      |
+|                                                                                                    |
+=== /shuttle: the tile step, not yet, 100 columns
+|                                                                                                    |
+|  Shuttle · GlobalFoundries 180, digital Verilog                                                    |
+|                                                                                                    |
+|  Your tile                                                                                         |
+|  Do you already have a tile, through a workshop or a prepurchase? Tiles can be prepurchased at     |
+|  app.tinytapeout.com/prepurchase.                                                                  |
+|                                                                                                    |
+|  › Not yet                                                                                         |
+|    Yes, a workshop tile (a coupon from the workshop)                                               |
+|    Yes, a tile I prepurchased                                                                      |
+|                                                                                                    |
+|  ╭─ What this means ────────────────────────────────────────────────────────────────────────────╮  |
+|  │ ttgf26d is reserved for ArtScience Museum Singapore.                                         │  |
+|  │ Unused tiles are released Sunday 6 December, 04:00 SGT; if any are left, you can get one     │  |
+|  │ then.                                                                                        │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter save · shift+tab back · i info · esc cancel                                     |
+|                                                                                                    |
+=== /shuttle: the tile step, a workshop tile, 100 columns
+|                                                                                                    |
+|  Shuttle · GlobalFoundries 180, digital Verilog                                                    |
+|                                                                                                    |
+|  Your tile                                                                                         |
+|  Do you already have a tile, through a workshop or a prepurchase? Tiles can be prepurchased at     |
+|  app.tinytapeout.com/prepurchase.                                                                  |
+|                                                                                                    |
+|    Not yet                                                                                         |
+|  › Yes, a workshop tile (a coupon from the workshop)                                               |
+|    Yes, a tile I prepurchased                                                                      |
+|                                                                                                    |
+|  ╭─ What this means ────────────────────────────────────────────────────────────────────────────╮  |
+|  │ With a workshop tile on ttgf26d, TapeLoop shows no warnings about tiles left on it.          │  |
+|  │ Whether a workshop coupon is tied to one shuttle is not documented; ask your workshop        │  |
+|  │ assistant.                                                                                   │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter save · shift+tab back · i info · esc cancel                                     |
+|                                                                                                    |
+=== /shuttle: the information view, 100 columns
+|                                                                                                    |
+|  Shuttle · GlobalFoundries 180, digital Verilog                                                    |
+|                                                                                                    |
+|  Shuttle: what /shuttle records                                                                    |
+|                                                                                                    |
+|  What a shuttle is                                                                                 |
+|  A shuttle is one chip run. Each project on it takes one or more tiles, and the chip carries       |
+|  every participant's tiles.                                                                        |
+|                                                                                                    |
+|  Each open shuttle has a closing time. You can submit new revisions of your design until then.     |
+|                                                                                                    |
+|  Tiles                                                                                             |
+|  TapeLoop counts each shuttle's tiles from Tiny Tapeout's shuttle API. A tile is taken when it is  |
+|  in a submitted design or already paid for. A shuttle is called full only when every tile is       |
+|  taken.                                                                                            |
+|                                                                                                    |
+|  The tiles anyone can still get are those neither taken nor held for a reservation. There are      |
+|  often none left near the closing time.                                                            |
+|                                                                                                    |
+|  Reserved shuttles and workshop tiles                                                              |
+|  Some or all of a shuttle's tiles can be held for a group, such as a workshop. When the chips      |
+|  page marks a shuttle as reserved, TapeLoop shows its note as Tiny Tapeout wrote it.               |
+|                                                                                                    |
+|  At a Tiny Tapeout workshop, an assistant gives you a coupon for a free tile, which you enter      |
+|  when you submit on app.tinytapeout.com.                                                           |
+|                                                                                                    |
+|                                                                                                    |
+|  lines 1–21 of 49 · ↓ more                                                                         |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== /shuttle: the information view, scrolled to its end, 100 columns
+|                                                                                                    |
+|  Shuttle · GlobalFoundries 180, digital Verilog                                                    |
+|                                                                                                    |
+|  Shuttle: what /shuttle records                                                                    |
+|                                                                                                    |
+|  What Tiny Tapeout does not say                                                                    |
+|  • Whether the shuttle your template's workflows name (tt-gds-action@ttgf26c in                    |
+|    .github/workflows/gds.yaml) must match the shuttle you submit to. The documentation says only   |
+|    that a design hardened for one process cannot go on a shuttle of another.                       |
+|  • Whether a workshop coupon is tied to one shuttle.                                               |
+|  At a workshop, ask your workshop assistant about both.                                            |
+|                                                                                                    |
+|  What TapeLoop records                                                                             |
+|  Your answers go into .tapeloop/project.json as what you intend. No template file or workflow      |
+|  reference changes. With a tile, TapeLoop leaves out every warning about tiles left on that        |
+|  shuttle.                                                                                          |
+|                                                                                                    |
+|  You can run /shuttle again at any time.                                                           |
+|                                                                                                    |
+|  Where this came from                                                                              |
+|  https://tinytapeout.com/guides/advanced-workshop/submit-your-design/, checked 2026-11-27          |
+|  https://tinytapeout.com/chips/, checked 2026-11-27                                                |
+|  https://app.tinytapeout.com/api/shuttles/submission-stats, checked 2026-11-27                     |
+|  https://tinytapeout.com/faq/, checked 2026-11-27                                                  |
+|  The template's .github/workflows/gds.yaml: https://github.com/TinyTapeout/ttgf-verilog-template   |
+|  at e0d770f, checked 2026-11-27                                                                    |
+|                                                                                                    |
+|  lines 29–49 of 49 · ↑ more                                                                        |
+|  ↑↓ scroll · esc, i or F1 back                                                                     |
+|                                                                                                    |
+=== /shuttle: the shuttle step, 60 columns
+|                                                            |
+| Shuttle · GlobalFoundries 180, digital Verilog             |
+|                                                            |
+| Shuttle                                                    |
+| The shuttle you aim for, among those open on gf180mcuD;    |
+| recorded as your intention only.                           |
+|                                                            |
+| › ttgf26d · reserved for ArtScience Museum Singapore       |
+|   ttgf26c · full                                           |
+|   Decide later                                             |
+|                                                            |
+| ╭─ ttgf26d ──────────────────────────────────────────────╮ |
+| │ ttgf26d: reserved for ArtScience Museum Singapore;     │ |
+| │ unused tiles released Sunday 6 December, 04:00 SGT     │ |
+| │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7    │ |
+| │ December, 20:00 UTC)                                   │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · i info · esc cancel               |
+|                                                            |
+=== /shuttle: the tile step, not yet, 60 columns
+|                                                            |
+| Shuttle · GlobalFoundries 180, digital Verilog             |
+|                                                            |
+| Your tile                                                  |
+| Do you already have a tile, through a workshop or a        |
+| prepurchase? Tiles can be prepurchased at                  |
+| app.tinytapeout.com/prepurchase.                           |
+|                                                            |
+| › Not yet                                                  |
+|   Yes, a workshop tile (a coupon from the workshop)        |
+|   Yes, a tile I prepurchased                               |
+|                                                            |
+| ╭─ What this means ──────────────────────────────────────╮ |
+| │ ttgf26d is reserved for ArtScience Museum Singapore.   │ |
+| │ Unused tiles are released Sunday 6 December, 04:00     │ |
+| │ SGT; if any are left, you can get one then.            │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter save · shift+tab back · i info · esc ca… |
+|                                                            |
+=== /shuttle: the tile step, a workshop tile, 60 columns
+|                                                            |
+| Shuttle · GlobalFoundries 180, digital Verilog             |
+|                                                            |
+| Your tile                                                  |
+| Do you already have a tile, through a workshop or a        |
+| prepurchase? Tiles can be prepurchased at                  |
+| app.tinytapeout.com/prepurchase.                           |
+|                                                            |
+|   Not yet                                                  |
+| › Yes, a workshop tile (a coupon from the workshop)        |
+|   Yes, a tile I prepurchased                               |
+|                                                            |
+| ╭─ What this means ──────────────────────────────────────╮ |
+| │ With a workshop tile on ttgf26d, TapeLoop shows no     │ |
+| │ warnings about tiles left on it.                       │ |
+| │ Whether a workshop coupon is tied to one shuttle is    │ |
+| │ not documented; ask your workshop assistant.           │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter save · shift+tab back · i info · esc ca… |
+|                                                            |
+=== /shuttle: the information view, 60 columns
+|                                                            |
+| Shuttle · GlobalFoundries 180, digital Verilog             |
+|                                                            |
+| Shuttle: what /shuttle records                             |
+|                                                            |
+| What a shuttle is                                          |
+| A shuttle is one chip run. Each project on it takes one or |
+| more tiles, and the chip carries every participant's       |
+| tiles.                                                     |
+|                                                            |
+| Each open shuttle has a closing time. You can submit new   |
+| revisions of your design until then.                       |
+|                                                            |
+| Tiles                                                      |
+| TapeLoop counts each shuttle's tiles from Tiny Tapeout's   |
+| shuttle API. A tile is taken when it is in a submitted     |
+| design or already paid for. A shuttle is called full only  |
+| when every tile is taken.                                  |
+|                                                            |
+| The tiles anyone can still get are those neither taken nor |
+| held for a reservation. There are often none left near the |
+| closing time.                                              |
+|                                                            |
+| Reserved shuttles and workshop tiles                       |
+| Some or all of a shuttle's tiles can be held for a group,  |
+| such as a workshop. When the chips page marks a shuttle as |
+|                                                            |
+| lines 1–21 of 65 · ↓ more                                  |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |
+=== /shuttle: the information view, scrolled to its end, 60 columns
+|                                                            |
+| Shuttle · GlobalFoundries 180, digital Verilog             |
+|                                                            |
+| Shuttle: what /shuttle records                             |
+|                                                            |
+| • Whether a workshop coupon is tied to one shuttle.        |
+| At a workshop, ask your workshop assistant about both.     |
+|                                                            |
+| What TapeLoop records                                      |
+| Your answers go into .tapeloop/project.json as what you    |
+| intend. No template file or workflow reference changes.    |
+| With a tile, TapeLoop leaves out every warning about tiles |
+| left on that shuttle.                                      |
+|                                                            |
+| You can run /shuttle again at any time.                    |
+|                                                            |
+| Where this came from                                       |
+| https://tinytapeout.com/guides/advanced-workshop/submit-yo |
+| ur-design/, checked 2026-11-27                             |
+| https://tinytapeout.com/chips/, checked 2026-11-27         |
+| https://app.tinytapeout.com/api/shuttles/submission-stats, |
+| checked 2026-11-27                                         |
+| https://tinytapeout.com/faq/, checked 2026-11-27           |
+| The template's .github/workflows/gds.yaml:                 |
+| https://github.com/TinyTapeout/ttgf-verilog-template at    |
+| e0d770f, checked 2026-11-27                                |
+|                                                            |
+| lines 45–65 of 65 · ↑ more                                 |
+| ↑↓ scroll · esc, i or F1 back                              |
+|                                                            |

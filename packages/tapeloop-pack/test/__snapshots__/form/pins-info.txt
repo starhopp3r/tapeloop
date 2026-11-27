@@ -1,6 +1,6 @@
 === sky, 100 columns, first screen
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -36,7 +36,7 @@
 |                                                                                                    |
 === sky, 100 columns, scrolled to the end
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -72,7 +72,7 @@
 |                                                                                                    |
 === sky, 60 columns, first screen
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
@@ -108,7 +108,7 @@
 |                                                            |
 === sky, 60 columns, scrolled to the end
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
@@ -144,7 +144,7 @@
 |                                                            |
 === ihp, 100 columns, first screen
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -180,7 +180,7 @@
 |                                                                                                    |
 === ihp, 100 columns, scrolled to the end
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -216,7 +216,7 @@
 |                                                                                                    |
 === ihp, 60 columns, first screen
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
@@ -252,7 +252,7 @@
 |                                                            |
 === ihp, 60 columns, scrolled to the end
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
@@ -288,7 +288,7 @@
 |                                                            |
 === gf, 100 columns, first screen
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -324,7 +324,7 @@
 |                                                                                                    |
 === gf, 100 columns, scrolled to the end
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -360,7 +360,7 @@
 |                                                                                                    |
 === gf, 60 columns, first screen
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
@@ -396,7 +396,7 @@
 |                                                            |
 === gf, 60 columns, scrolled to the end
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
@@ -432,7 +432,7 @@
 |                                                            |
 === sky-analog, 100 columns, first screen
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -468,7 +468,7 @@
 |                                                                                                    |
 === sky-analog, 100 columns, scrolled to the end
 |                                                                                                    |
-|  New project · step 7 of 10                                                                        |
+|  New project · step 9 of 12                                                                        |
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
@@ -504,7 +504,7 @@
 |                                                                                                    |
 === sky-analog, 60 columns, first screen
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
@@ -540,7 +540,7 @@
 |                                                            |
 === sky-analog, 60 columns, scrolled to the end
 |                                                            |
-| New project · step 7 of 10                                 |
+| New project · step 9 of 12                                 |
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |

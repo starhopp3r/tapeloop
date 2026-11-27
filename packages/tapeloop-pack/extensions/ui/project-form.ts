@@ -18,9 +18,14 @@
 //                                              question under it, in the same panel
 //   enter next · shift+tab back · esc cancel
 //
-// A step with information (Step.info, today the pins step) opens it with i while its field is
-// empty, or F1 at any time: the view replaces the step's contents in the same panel (info-view.ts)
-// and esc, i or F1 returns to the step with its text as it was.
+// A step with information (Step.info: the shuttle, tile and pins steps) opens it with i while its
+// field is empty, or F1 at any time: the view replaces the step's contents in the same panel
+// (info-view.ts) and esc, i or F1 returns to the step with its text as it was. On a choice step, i
+// opens it at any time.
+//
+// The shuttle step lists the shuttles open for the template's PDK, most useful first, then
+// "Decide later", with a box of the highlighted one's details under the list; the tile step says
+// what its highlighted answer means for that shuttle (ADR 0002, Amendments, 2026-11-27).
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { Input, Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import type { GithubUser, ProjectForm, ProjectRequest } from "@tapeloop/shared";
@@ -197,14 +202,32 @@ export function projectFormComponent(
       );
       const t = form.templates[choice];
       // The highlighted template's card when nothing else follows: whole, else without its
-      // summary, then without the newer shuttle, then without the moved line (the shuttle line is
-      // never left out), else not at all.
+      // summary, then without the next shuttle and the moved line, then without page addresses
+      // and notes, then without release times (the open shuttles are never left out), else not at
+      // all.
       if (!t || after.length > 0) return [list, after];
-      for (const compact of [0, 1, 2, 3] as const) {
+      for (const compact of [0, 1, 2, 3, 4] as const) {
         const card = renderCard(t, choice, true, w, theme, options.frame, compact);
         if (list.length + BLOCK_GAP + card.length <= rows) return [list, card];
       }
       return [list, after];
+    }
+    if ((step.id === "shuttle" || step.id === "tile") && after.length === 0) {
+      const value = choices[choice]?.value ?? "";
+      const list = choices.map((c, i) =>
+        i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
+      );
+      const detail = step.id === "shuttle" ? form.shuttleDetail(value) : form.tileNote(value);
+      if (detail.length === 0) return [list];
+      const inner = Math.max(1, w - 4);
+      const rowsOf = detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), inner));
+      const title =
+        step.id === "shuttle" ? (value === "later" ? "Decide later" : value) : "What this means";
+      const boxed = card(k, w, title, "", rowsOf);
+      if (list.length + BLOCK_GAP + boxed.length <= rows) return [list, boxed];
+      // Short rows: the details unboxed, cut to the room left.
+      const room = Math.max(0, rows - list.length - BLOCK_GAP);
+      return [list, detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), w)).slice(0, room)];
     }
     const room = Math.max(1, rows - (after.length > 0 ? after.length + BLOCK_GAP : 0));
     const visible = choices.length > room ? Math.max(1, room - 1) : choices.length;

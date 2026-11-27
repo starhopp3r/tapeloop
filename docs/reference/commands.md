@@ -113,6 +113,7 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 | `/dash` | ui | Open the TapeLoop dashboard: utilisation, timing, DRC, tests, CI and each stage's evidence |
 | `/open-activity` | ui | Open every group of the agent's activity to its items; "/open-activity all" opens every item's output too |
 | `/close-activity` | ui | Close every group and item of the agent's activity |
+| `/view-chip` | ui | Show the project's GDS layout in a panel, drawn by KLayout with the PDK's colours |
 | `/pins` | ui | Plan the project's pins: label them in a table that writes back to info.yaml |
 | `/doctor` | eda | Check the chip tool environment for this project and offer fixes (--check-pins: compare pins with upstream) |
 | `/ship` | ci | Push the current branch for the template's GitHub Actions (asks first), then watch the runs and report by stage |

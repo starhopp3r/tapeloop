@@ -1,159 +1,53 @@
-// /view-chip: the project's GDS layout as a picture in a panel (ADR 0012).
+// /view-chip's panel in the TUI (ADR 0012): asks the terminal about images, renders the drawing
+// area's exact pixel size with KLayout, and shows it as Kitty Unicode placeholder text.
 //
-// The picture is KLayout's own render of the layout with the PDK's layer file, at exactly the
-// panel's pixel size, shown with Kitty's graphics protocol as Unicode placeholder text. A terminal
-// that does not answer the protocol's query gets no picture. Zooming renders the new region from
-// the geometry; nothing enlarges an existing picture.
-import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, writeSync } from "node:fs";
-import { join } from "node:path";
-import { getCellDimensions, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
+// The last picture stays on screen while the next renders; zooming renders the new region from the
+// geometry. Closing deletes every image this panel transmitted; the caller stops the renderer.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
+import { join, relative } from "node:path";
+import { getCellDimensions, matchesKey, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import {
-  type Box,
-  boxHeight,
-  boxWidth,
   type ChipLayout,
   centre,
   deleteImage,
   ensureIgnoredDir,
   fitView,
-  formatCoord,
-  formatPixel,
   type GraphicsSupport,
-  MAX_PLACEHOLDER_CELLS,
   newImageId,
   type OpenedLayout,
-  type PixelSize,
+  type PictureKey,
   type ProbeReply,
+  type Provenance,
   panPixels,
   panStep,
   parseReplies,
-  placeholderRows,
+  picturePath,
   probeSequence,
+  pruneCache,
   type RenderServer,
   regionOf,
   scaleAt,
-  scaleBarCells,
   supportFrom,
+  touch,
   transmitPng,
   type View,
   zoom,
 } from "@tapeloop/shared";
-import { card, clip, fit, spread } from "./box.ts";
-import { finish, type Ink } from "./ink.ts";
-import { panel } from "./panel.ts";
-
-/** The keys, in the hint line. */
-export const CHIP_KEYS = "+/- zoom · ←↑↓→ pan · f fit · q close";
-
-/** Rows of the card that are not the picture: the blank, scale, source and keys lines. */
-const TEXT_ROWS = 4;
-/** Rows around the card: the panel's padding and the card's borders. */
-const FRAME_ROWS = 4;
-/** Columns around the picture: the panel's padding and the card's borders and spaces. */
-const FRAME_COLS = 8;
-
-/** The panel's fixed size and the picture's cells inside it. */
-export interface ChipGeometry {
-  width: number;
-  height: number;
-  imageColumns: number;
-  imageRows: number;
-}
-
-/** The panel's size for a terminal: most of it, the picture at most MAX_PLACEHOLDER_CELLS a side. */
-export function chipGeometry(columns: number, rows: number): ChipGeometry {
-  const width = Math.max(20, Math.min(columns - 2, MAX_PLACEHOLDER_CELLS + FRAME_COLS));
-  const height = Math.max(12, Math.min(rows - 2, MAX_PLACEHOLDER_CELLS + FRAME_ROWS + TEXT_ROWS));
-  return {
-    width,
-    height,
-    imageColumns: width - FRAME_COLS,
-    imageRows: height - FRAME_ROWS - TEXT_ROWS,
-  };
-}
-
-/** The cell size the picture is rendered for, and whether the terminal said so. */
-export interface CellSize {
-  widthPx: number;
-  heightPx: number;
-  /** "cell": the terminal reported it; "textArea": its text area divided by the grid; "estimated". */
-  source: "cell" | "textArea" | "estimated";
-}
-
-export function pictureSize(g: ChipGeometry, cell: CellSize): PixelSize {
-  return {
-    width: Math.max(1, Math.round(g.imageColumns * cell.widthPx)),
-    height: Math.max(1, Math.round(g.imageRows * cell.heightPx)),
-  };
-}
-
-/** What the panel draws. */
-export interface ChipViewState {
-  layout: OpenedLayout;
-  file: { rel: string; written: Date };
-  pdk: string;
-  geometry: ChipGeometry;
-  cell: CellSize;
-  view: View;
-  /** The picture on screen: its image id and the view it shows. */
-  shown?: { id: number; view: View; ms: number; cached: boolean };
-  rendering: boolean;
-  error?: string;
-}
-
-/** The panel's rows: always `geometry.height` rows of `geometry.width` columns. */
-export function chipPanel(s: ChipViewState, ink: Ink): string[] {
-  const g = s.geometry;
-  const size = pictureSize(g, s.cell);
-  const inner = g.width - 4;
-  const cardInner = inner - 4;
-  const shownView = s.shown?.view ?? s.view;
-  const scale = scaleAt(s.layout.die, size, shownView.level);
-  const c = centre(s.layout.die, size, shownView);
-  const pictureRows = s.shown
-    ? placeholderRows(s.shown.id, g.imageColumns, g.imageRows)
-    : Array.from({ length: g.imageRows }, (_, i) =>
-        i === Math.floor(g.imageRows / 2)
-          ? centreText(ink.fg("dim", s.error ? "" : "rendering…"), g.imageColumns)
-          : " ".repeat(g.imageColumns),
-      );
-  const bar = scaleBarCells(scale, s.cell.widthPx, Math.min(24, Math.floor(cardInner / 3)));
-  const barGlyph = ink.caps.glyphs === "ascii" ? "=" : "━";
-  const die = s.layout.die;
-  const scaleLine = spread(
-    `${ink.fg("accent", barGlyph.repeat(bar.cells))} ${bar.label}   ${ink.fg("dim", "1 px =")} ${formatPixel(scale)}`,
-    ink.fg(
-      "dim",
-      `centre ${formatCoord(c.x)}, ${formatCoord(c.y)} µm · die ${formatCoord(boxWidth(die))} × ${formatCoord(boxHeight(die))} µm`,
-    ),
-    cardInner,
-  );
-  const cellNote =
-    s.cell.source === "estimated" ? " · cell size estimated: the terminal did not report it" : "";
-  const source = s.error
-    ? ink.fg("error", s.error)
-    : ink.fg("dim", `${s.file.rel} · written ${stamp(s.file.written)}${cellNote}`);
-  const mark = s.rendering ? ink.fg("warning", "rendering…") : "";
-  const keys = spread(ink.fg("dim", CHIP_KEYS), mark, cardInner);
-  const text = finish([scaleLine, clip(source, cardInner), keys], ink);
-  const rows = [...pictureRows, "", ...text];
-  const box = card(ink, inner, `Chip · ${s.layout.top}`, s.pdk, rows);
-  // The picture's rows are text the terminal draws as the image: finish() must not touch them.
-  return panel({ width: g.width, maxRows: g.height, fill: ink.fill }, () => box).map((l) =>
-    fit(l, g.width),
-  );
-}
-
-function centreText(text: string, width: number): string {
-  const left = Math.max(0, Math.floor((width - visibleWidth(text)) / 2));
-  return fit(" ".repeat(left) + text, width);
-}
-
-function stamp(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
+import {
+  areaCell,
+  type CellSize,
+  type ChipGeometry,
+  type ChipViewState,
+  cellPixel,
+  chipGeometry,
+  chipPanel,
+  infoLength,
+  type ListedLayer,
+  noteRows,
+  pictureSize,
+  tooSmallPanel,
+} from "./chip-panel.ts";
+import type { Ink } from "./ink.ts";
 
 /** The part of pi-tui's TUI the panel and the probe use. */
 export interface TuiLike {
@@ -210,46 +104,19 @@ export function cellSizeFrom(support: GraphicsSupport): CellSize {
   return { widthPx: d.widthPx, heightPx: d.heightPx, source: "estimated" };
 }
 
-/** The SHA-256 of a file, streamed. */
-export function fileHash(path: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const h = createHash("sha256");
-    createReadStream(path)
-      .on("data", (d) => h.update(d))
-      .on("error", reject)
-      .on("end", () => resolve(h.digest("hex")));
-  });
-}
-
-/** The cache file for one picture: keyed by the layout's content and everything the picture shows. */
-export function cachePath(
-  dir: string,
-  key: {
-    gds: string;
-    lyp: string;
-    klayout: string;
-    box: Box;
-    size: PixelSize;
-    hidden: readonly number[];
-  },
-): string {
-  const r = (n: number) => Math.round(n * 1e6) / 1e6;
-  const text = JSON.stringify({
-    ...key,
-    box: [r(key.box.left), r(key.box.bottom), r(key.box.right), r(key.box.top)],
-    hidden: [...key.hidden].sort((a, b) => a - b),
-  });
-  return join(dir, `${createHash("sha256").update(text).digest("hex").slice(0, 32)}.png`);
-}
-
 export interface ChipViewSession {
   root: string;
   layout: Extract<ChipLayout, { found: true }>;
+  provenance: Provenance;
   server: RenderServer;
+  /** "KLayout 0.30.8" or "KLayout 0.30.7 in <image>". */
+  renderer: string;
   opened: OpenedLayout;
   gdsHash: string;
   lypHash: string;
   support: GraphicsSupport;
+  /** Mouse reports reach overlays (Pi's fullscreen mode). */
+  mouse: boolean;
 }
 
 /** Every image id this process transmitted and has not deleted: freed at exit. */
@@ -268,42 +135,93 @@ function hookExit(): void {
   });
 }
 
+/** The layers the list shows: those with shapes, in the layer file's order. */
+export function listedLayers(opened: OpenedLayout): ListedLayer[] {
+  return opened.layers
+    .filter((l) => l.used)
+    .map((l) => ({ ...l, key: `${l.layer}/${l.datatype}` }));
+}
+
+/** Where cached pictures go: .tapeloop/views/cache/ (git-ignored). */
+export function cacheDir(root: string): string {
+  const dir = join(ensureIgnoredDir(root, "views"), "cache");
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+const sameView = (a: View, b: View) => a.level === b.level && a.cx === b.cx && a.cy === b.cy;
+
 /**
- * The panel component: draws chipPanel, handles the keys, renders on demand and keeps the last
- * picture on screen until the next one is ready. `close()` deletes every image it transmitted and
- * stops the renderer.
+ * The panel component. `geometry` is the panel's size when it opened; on a resize it is made again
+ * for the new terminal and the view keeps its centre and nearest scale.
  */
 export function chipViewComponent(
   session: ChipViewSession,
   tui: TuiLike,
   ink: () => Ink,
   done: () => void,
+  geometry: ChipGeometry,
 ) {
   hookExit();
-  const geometry = chipGeometry(tui.terminal.columns, tui.terminal.rows);
   const cell = cellSizeFrom(session.support);
-  const size = pictureSize(geometry, cell);
+  // The cell-size note takes a row of its own: the geometry is made again with it.
+  const t0 = geometry.terminal;
+  geometry = chipGeometry(t0.columns, t0.rows, noteRows(cell)) ?? geometry;
   const die = session.opened.die;
   const state: ChipViewState = {
     layout: session.opened,
-    file: { rel: session.layout.rel, written: session.layout.written },
+    file: { rel: session.layout.rel },
+    provenance: session.provenance,
     pdk: session.layout.pdk,
+    renderer: session.renderer,
     geometry,
     cell,
-    view: fitView(die, size),
+    view: fitView(die, pictureSize(geometry, cell)),
     rendering: false,
+    mode: "picture",
+    layers: listedLayers(session.opened),
+    hidden: new Set(),
+    cursor: 0,
+    infoScroll: 0,
+    mouse: session.mouse,
   };
-  const cacheDir = ensureIgnoredDir(session.root, "views");
+  const dir = cacheDir(session.root);
+  let tooSmall: { columns: number; rows: number } | undefined;
+  let terminalSize = { ...geometry.terminal };
+  /** The images this panel sent and has not deleted. */
+  const mine = new Set<number>();
   let busy = false;
   let closed = false;
-  const hidden: number[] = [];
+  let drag: { x: number; y: number } | undefined;
+  /** The view and hidden set the shown picture was made for. */
+  let shownKey = "";
 
-  const sameView = (a: View, b: View) => a.level === b.level && a.cx === b.cx && a.cy === b.cy;
+  const size = () => pictureSize(state.geometry, cell);
+  const wantKey = () =>
+    JSON.stringify([
+      state.view,
+      [...state.hidden].sort(),
+      state.geometry.imageColumns,
+      state.geometry.imageRows,
+    ]);
+  const hiddenIndices = () =>
+    session.opened.layers
+      .filter((l) => state.hidden.has(`${l.layer}/${l.datatype}`))
+      .map((l) => l.index);
+
+  const key = (box: ReturnType<typeof regionOf>, px: ReturnType<typeof size>): PictureKey => ({
+    gds: session.gdsHash,
+    lyp: session.lypHash,
+    klayout: session.renderer,
+    box,
+    size: px,
+    hidden: [...state.hidden],
+  });
 
   const pump = async () => {
-    if (busy || closed) return;
-    const want = state.view;
-    if (state.shown && sameView(state.shown.view, want)) {
+    if (busy || closed || tooSmall) return;
+    const target = wantKey();
+    if (target === shownKey) {
       state.rendering = false;
       tui.requestRender();
       return;
@@ -311,48 +229,50 @@ export function chipViewComponent(
     busy = true;
     state.rendering = true;
     tui.requestRender();
+    const view = state.view;
+    const g = state.geometry;
+    const px = size();
     try {
-      const box = regionOf(die, size, want);
-      const out = cachePath(cacheDir, {
-        gds: session.gdsHash,
-        lyp: session.lypHash,
-        klayout: session.server.klayout ?? "",
-        box,
-        size,
-        hidden,
-      });
-      let ms = 0;
-      const cached = existsSync(out);
-      if (!cached) ms = (await session.server.render({ box, ...size, hidden, out })).ms;
+      const box = regionOf(die, px, view);
+      const out = picturePath(dir, key(box, px));
+      if (existsSync(out)) touch(out);
+      else {
+        await session.server.render({ box, ...px, hidden: hiddenIndices(), out });
+        pruneCache(dir);
+      }
       if (closed) return;
       const id = newImageId();
       tui.terminal.write(
-        transmitPng(
-          readFileSync(out).toString("base64"),
-          id,
-          geometry.imageColumns,
-          geometry.imageRows,
-        ),
+        transmitPng(readFileSync(out).toString("base64"), id, g.imageColumns, g.imageRows),
       );
       transmitted.add(id);
+      mine.add(id);
       const old = state.shown?.id;
-      state.shown = { id, view: want, ms, cached };
-      delete state.error;
+      state.shown = { id, view, columns: g.imageColumns, rows: g.imageRows, size: px };
+      shownKey = JSON.stringify([view, [...state.hidden].sort(), g.imageColumns, g.imageRows]);
+      if (state.note?.level === "error") delete state.note;
       tui.requestRender();
       // The old picture is deleted once the new one's text has been drawn over it.
       if (old !== undefined)
         setTimeout(() => {
-          if (!closed && transmitted.delete(old)) tui.terminal.write(deleteImage(old));
-        }, 250);
+          if (!closed && mine.delete(old)) {
+            transmitted.delete(old);
+            tui.terminal.write(deleteImage(old));
+          }
+        }, 250).unref?.();
     } catch (e) {
       if (closed) return;
-      state.error = `Rendering failed: ${e instanceof Error ? e.message : String(e)}`;
+      state.note = {
+        text: `Rendering failed: ${e instanceof Error ? e.message : String(e)}`,
+        level: "error",
+      };
+      shownKey = target; // Not retried until the view changes.
     } finally {
       busy = false;
-      state.rendering = !closed && !!state.shown && !sameView(state.shown.view, state.view);
       if (!closed) {
+        state.rendering = wantKey() !== shownKey;
         tui.requestRender();
-        if (!state.error) void pump();
+        if (state.rendering) void pump();
       }
     }
   };
@@ -360,18 +280,66 @@ export function chipViewComponent(
   const close = () => {
     if (closed) return;
     closed = true;
-    session.server.stop();
-    const ids = [...transmitted];
-    transmitted.clear();
+    const ids = [...mine];
+    mine.clear();
+    for (const id of ids) transmitted.delete(id);
     if (ids.length > 0) tui.terminal.write(ids.map(deleteImage).join(""));
   };
 
   const go = (next: View) => {
     if (sameView(next, state.view)) return;
     state.view = next;
-    delete state.error;
+    if (state.note?.level === "error") delete state.note;
     void pump();
     tui.requestRender();
+  };
+
+  /** A new terminal size: a new panel, the same centre, the nearest scale. */
+  const resize = (columns: number, rows: number) => {
+    const g = chipGeometry(columns, rows, noteRows(cell));
+    if (!g) {
+      tooSmall = { columns, rows };
+      return;
+    }
+    tooSmall = undefined;
+    const before = state.geometry;
+    if (g.width === before.width && g.height === before.height) {
+      state.geometry = g;
+      return;
+    }
+    const oldSize = pictureSize(before, cell);
+    const c = centre(die, oldSize, state.view);
+    const scale = scaleAt(die, oldSize, state.view.level);
+    state.geometry = g;
+    const newSize = size();
+    const fit0 = scaleAt(die, newSize, 0);
+    const level = Math.round(2 * Math.log2(fit0 / scale));
+    const s1 = scaleAt(die, newSize, level);
+    state.view = panPixels(
+      die,
+      newSize,
+      { level, cx: 0, cy: 0 },
+      (c.x - die.left) / s1,
+      (c.y - die.bottom) / s1,
+    );
+    void pump();
+  };
+
+  const save = () => {
+    if (!state.shown) return;
+    const box = regionOf(die, state.shown.size, state.shown.view);
+    const from = picturePath(dir, key(box, state.shown.size));
+    if (!existsSync(from)) return;
+    const savedDir = join(ensureIgnoredDir(session.root, "views"), "saved");
+    mkdirSync(savedDir, { recursive: true });
+    const p = (n: number) => String(n).padStart(2, "0");
+    const d = new Date();
+    const name = `${session.opened.top}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+    copyFileSync(from, join(savedDir, name));
+    state.note = {
+      text: `Saved ${relative(session.root, join(savedDir, name))} (${state.shown.size.width}×${state.shown.size.height} px)`,
+      level: "info",
+    };
   };
 
   void pump();
@@ -379,26 +347,109 @@ export function chipViewComponent(
   return {
     state,
     render(_width: number): string[] {
+      const t = tui.terminal;
+      if (t.columns !== terminalSize.columns || t.rows !== terminalSize.rows) {
+        terminalSize = { columns: t.columns, rows: t.rows };
+        resize(t.columns, t.rows);
+      }
+      if (tooSmall) return tooSmallPanel(t.columns, t.rows, ink());
       return chipPanel(state, ink());
     },
     handleInput(data: string): void {
-      const step = panStep(size);
-      if (matchesKey(data, "escape") || data === "q") {
+      const close1 = () => {
         close();
         done();
+      };
+      if (state.mode === "layers") {
+        if (matchesKey(data, "escape") || data === "l") state.mode = "picture";
+        else if (matchesKey(data, "up") || data === "k")
+          state.cursor = Math.max(0, state.cursor - 1);
+        else if (matchesKey(data, "down") || data === "j")
+          state.cursor = Math.min(state.layers.length - 1, state.cursor + 1);
+        else if (data === " " || matchesKey(data, "enter")) {
+          const l = state.layers[state.cursor];
+          if (l) {
+            if (state.hidden.has(l.key)) state.hidden.delete(l.key);
+            else state.hidden.add(l.key);
+            void pump();
+          }
+        } else if (data === "a") {
+          state.hidden.clear();
+          void pump();
+        } else if (data === "q") {
+          close1();
+          return;
+        }
+        tui.requestRender();
         return;
       }
-      if (data === "+" || data === "=") go(zoom(die, size, state.view, 1));
-      else if (data === "-" || data === "_") go(zoom(die, size, state.view, -1));
-      else if (data === "f" || data === "0") go(fitView(die, size));
-      else if (matchesKey(data, "left") || data === "h")
-        go(panPixels(die, size, state.view, -step.x, 0));
-      else if (matchesKey(data, "right") || data === "l")
-        go(panPixels(die, size, state.view, step.x, 0));
-      else if (matchesKey(data, "up") || data === "k")
-        go(panPixels(die, size, state.view, 0, step.y));
-      else if (matchesKey(data, "down") || data === "j")
-        go(panPixels(die, size, state.view, 0, -step.y));
+      if (state.mode === "info") {
+        const max = Math.max(
+          0,
+          infoLength(state, state.geometry.imageColumns) - state.geometry.imageRows,
+        );
+        if (matchesKey(data, "escape") || data === "i" || matchesKey(data, "f1"))
+          state.mode = "picture";
+        else if (matchesKey(data, "up") || data === "k")
+          state.infoScroll = Math.max(0, state.infoScroll - 1);
+        else if (matchesKey(data, "down") || data === "j")
+          state.infoScroll = Math.min(max, state.infoScroll + 1);
+        else if (data === "q") {
+          close1();
+          return;
+        }
+        tui.requestRender();
+        return;
+      }
+      const px = size();
+      const step = panStep(px);
+      if (matchesKey(data, "escape") || data === "q") {
+        close1();
+        return;
+      }
+      delete state.note;
+      if (data === "+" || data === "=") go(zoom(die, px, state.view, 1));
+      else if (data === "-" || data === "_") go(zoom(die, px, state.view, -1));
+      else if (data === "f" || data === "0") go(fitView(die, px));
+      else if (matchesKey(data, "left")) go(panPixels(die, px, state.view, -step.x, 0));
+      else if (matchesKey(data, "right")) go(panPixels(die, px, state.view, step.x, 0));
+      else if (matchesKey(data, "up")) go(panPixels(die, px, state.view, 0, step.y));
+      else if (matchesKey(data, "down")) go(panPixels(die, px, state.view, 0, -step.y));
+      else if (data === "l") state.mode = "layers";
+      else if (data === "i" || matchesKey(data, "f1")) {
+        state.mode = "info";
+        state.infoScroll = 0;
+      } else if (data === "s") save();
+      tui.requestRender();
+    },
+    handleMouse(e: TuiMouseEvent) {
+      if (state.mode !== "picture" || tooSmall) return undefined;
+      const g = state.geometry;
+      const px = size();
+      const at = areaCell(g, e.x, e.y);
+      if (e.type === "wheel" && at) {
+        const steps = (e.wheelDelta ?? 0) < 0 ? 1 : -1;
+        go(zoom(die, px, state.view, steps, cellPixel(at, g, cell)));
+        return { handled: true };
+      }
+      if (e.type === "press" && e.button === "left" && at) {
+        drag = { x: e.x, y: e.y };
+        return { capture: true };
+      }
+      if (e.type === "drag" && drag) {
+        const dx = e.x - drag.x;
+        const dy = e.y - drag.y;
+        if (dx !== 0 || dy !== 0) {
+          drag = { x: e.x, y: e.y };
+          go(panPixels(die, px, state.view, -dx * cell.widthPx, dy * cell.heightPx));
+        }
+        return { handled: true };
+      }
+      if (e.type === "release" && drag) {
+        drag = undefined;
+        return { handled: true };
+      }
+      return undefined;
     },
     invalidate() {},
     dispose: close,

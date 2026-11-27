@@ -206,3 +206,136 @@ function lastLine(text: string): string {
     .filter(Boolean);
   return lines.findLast((l) => /Error\b/.test(l)) ?? lines.at(-1) ?? "";
 }
+
+/** Where the layout came from and whether the design has moved on since. */
+export interface Provenance {
+  /** One line: the run or export that wrote the file. */
+  origin: string;
+  /** Set when the layout no longer matches the design: what changed. */
+  stale?: string;
+  /** Set when TapeLoop cannot tell whether it matches. */
+  unknown?: string;
+}
+
+/** The part of a harden stage's local result provenance reads. */
+export interface HardenResult {
+  result: string;
+  startedAt: string;
+  finishedAt?: string;
+  log?: string;
+  status: string;
+  reasons: readonly string[];
+}
+
+/** A harden run's name from its log path: ".tapeloop/runs/20261126T010634Z-harden/…" → its folder. */
+export function runName(log: string | undefined): string | undefined {
+  const m = /\.tapeloop\/runs\/([^/]+)\//.exec(log ?? "");
+  return m?.[1];
+}
+
+function when(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/**
+ * Digital templates: the layout is the harden's output, so it is the latest local harden's when the
+ * file was written while that run ran, and stale when the project model says that result is stale
+ * (its inputs changed, ADR 0003). A file the run did not write (a harden outside TapeLoop, or a
+ * copy) is reported as such: TapeLoop cannot tell whether it matches the design.
+ */
+export function hardenProvenance(written: Date, harden: HardenResult | undefined): Provenance {
+  if (!harden)
+    return {
+      origin: `written ${when(written)}, not by a harden TapeLoop recorded`,
+      unknown:
+        "TapeLoop has no harden result for it, so it cannot tell whether it matches the design.",
+    };
+  const start = Date.parse(harden.startedAt);
+  const end = harden.finishedAt ? Date.parse(harden.finishedAt) : Number.POSITIVE_INFINITY;
+  const t = written.getTime();
+  const name = runName(harden.log) ?? harden.startedAt;
+  if (!(t >= start - 5_000 && t <= end + 60_000))
+    return {
+      origin: `written ${when(written)}, not by the last harden (${name})`,
+      unknown:
+        "It was not written by the harden TapeLoop recorded, so TapeLoop cannot tell whether it matches the design.",
+    };
+  const origin = `harden of ${when(new Date(start))}, ${harden.result}${runName(harden.log) ? ` (.tapeloop/runs/${name})` : ""}`;
+  if (harden.status === "stale")
+    return {
+      origin,
+      stale: `Stale: the design changed since this harden${harden.reasons.length > 0 ? ` (${harden.reasons.join("; ")})` : ""}.`,
+    };
+  return { origin };
+}
+
+/**
+ * The analog template: the person exports gds/ from Magic, so the layout is stale when a Magic
+ * file changed after the export.
+ */
+export function exportProvenance(
+  written: Date,
+  magFiles: readonly { rel: string; modified: Date }[],
+): Provenance {
+  const newer = magFiles
+    .filter((f) => f.modified.getTime() > written.getTime() + 1_000)
+    .sort((a, b) => b.modified.getTime() - a.modified.getTime());
+  const origin = `exported ${when(written)}`;
+  if (newer.length === 0) return { origin };
+  const first = newer[0] as { rel: string; modified: Date };
+  const more = newer.length > 1 ? ` and ${newer.length - 1} more` : "";
+  return {
+    origin,
+    stale: `Stale: ${first.rel}${more} changed after this export (${when(first.modified)}). Export gds/ again from Magic.`,
+  };
+}
+
+/** The pinned LibreLane images, newest pin first: the fallback renderer when one is present. */
+export function librelaneImages(pins: Pick<Pins, "templates">): string[] {
+  const versions = [
+    ...new Set(
+      Object.values(pins.templates)
+        .map((t) => t.librelane)
+        .filter((v): v is string => typeof v === "string"),
+    ),
+  ];
+  return versions
+    .sort()
+    .reverse()
+    .map((v) => `ghcr.io/librelane/librelane:${v}`);
+}
+
+/**
+ * The first pinned LibreLane image Docker already has, checked to hold KLayout's Python module;
+ * undefined when none does (TapeLoop never pulls a 7 GB image to draw a picture).
+ */
+export async function presentRendererImage(
+  run: Runner,
+  cwd: string,
+  pins: Pick<Pins, "templates">,
+): Promise<{ image: string; klayout: string } | undefined> {
+  for (const image of librelaneImages(pins)) {
+    const inspect = await run("docker", ["image", "inspect", image, "--format", "{{.Id}}"], {
+      cwd,
+      timeoutMs: 20_000,
+    });
+    if (inspect.code !== 0) continue;
+    const v = await run(
+      "docker",
+      [
+        "run",
+        "--rm",
+        image,
+        "python3",
+        "-I",
+        "-c",
+        "import klayout.db as d, klayout.lay; print(d.__version__)",
+      ],
+      { cwd, timeoutMs: 120_000 },
+    );
+    const klayout = v.stdout.trim().split("\n").at(-1) ?? "";
+    if (v.code === 0 && /^\d+\.\d+\.\d+$/.test(klayout)) return { image, klayout };
+  }
+  return undefined;
+}

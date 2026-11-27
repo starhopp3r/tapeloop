@@ -11,6 +11,8 @@
  * oversampling) and no grid. The background is black.
  */
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { homedir } from "node:os";
+import { relative } from "node:path";
 import type { Box } from "./geometry.js";
 
 /** The server, run as `python -I -c RENDER_SERVER`. */
@@ -153,8 +155,58 @@ export interface RenderRequest {
   out: string;
 }
 
+/** How the server is started: a program and its arguments. */
+export interface RenderLaunch {
+  command: string;
+  args: string[];
+  /** Where it runs, for the panel: "local" (the managed environment) or the image. */
+  where: "local" | { image: string };
+}
+
+/** The server in TapeLoop's managed environment (ADR 0012). */
+export function localLaunch(python: string): RenderLaunch {
+  return { command: python, args: ["-I", "-c", RENDER_SERVER], where: "local" };
+}
+
+/**
+ * The server in a container image that has KLayout's Python module (the LibreLane image), as the
+ * user, with the home directory mounted at the same path (projects, the PDK roots and the cache keep
+ * their paths) and the project too when it is outside home. `-i` keeps stdin open: the server, and
+ * with it the container (`--rm`), ends when TapeLoop closes it or exits.
+ */
+export function containerLaunch(
+  image: string,
+  root: string,
+  home: string = homedir(),
+): RenderLaunch {
+  const uid = process.getuid?.();
+  const gid = process.getgid?.();
+  const mounts = ["-v", `${home}:${home}`];
+  if (relative(home, root).startsWith("..")) mounts.push("-v", `${root}:${root}`);
+  return {
+    command: "docker",
+    args: [
+      "run",
+      "--rm",
+      "-i",
+      ...(uid === undefined || gid === undefined ? [] : ["--user", `${uid}:${gid}`]),
+      ...mounts,
+      "-w",
+      root,
+      "-e",
+      "HOME=/tmp",
+      image,
+      "python3",
+      "-I",
+      "-c",
+      RENDER_SERVER,
+    ],
+    where: { image },
+  };
+}
+
 export interface RenderServerOptions {
-  python: string;
+  launch: RenderLaunch;
   /** Required: the project's directory (TapeLoop never uses the process's working directory). */
   cwd: string;
   env: Record<string, string | undefined>;
@@ -199,7 +251,7 @@ export class RenderServer {
     hookExit();
     const run = options.spawn ?? spawn;
     this.ready = new Promise((resolve, reject) => {
-      const child = run(options.python, ["-I", "-c", RENDER_SERVER], {
+      const child = run(options.launch.command, options.launch.args, {
         cwd: options.cwd,
         env: options.env,
         stdio: ["pipe", "pipe", "pipe"],

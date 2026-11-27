@@ -100,9 +100,13 @@ describe("live information at startup", () => {
     try {
       await s.waitForText("Shuttle ttsky26d");
       await new Promise((r) => setTimeout(r, 1500));
-      const text = flat((await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? []);
-      expect(text).toContain("as of 27 November");
-      expect(text).not.toMatch(/could not|failed|error|offline/i);
+      const rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
+      // The card, and nothing of TapeLoop's own (Pi says it could not download fd or ripgrep
+      // where they are not installed, as on Linux CI; that is Pi's, not this check's).
+      const card = cardRow(rows);
+      expect(flat(rows.slice(card, card + 7))).toContain("as of 27 November");
+      const ours = rows.filter((r) => !/fd|ripgrep/.test(r)).join(" ");
+      expect(ours).not.toMatch(/could not|failed|error|offline/i);
     } finally {
       await s.quit();
     }
@@ -115,8 +119,9 @@ describe("live information at startup", () => {
     try {
       await s.waitForText("Shuttle ttsky26d");
       await new Promise((r) => setTimeout(r, 1500));
+      // TapeLoop's sources only: Pi itself may try to download fd and ripgrep from github.com.
       expect(
-        readLines(fetchLog).filter((u) => /tinytapeout|github\.com|registry\.npmjs/.test(u)),
+        readLines(fetchLog).filter((u) => /tinytapeout|\.git\/info\/refs|registry\.npmjs/.test(u)),
       ).toEqual([]);
     } finally {
       await s.quit();

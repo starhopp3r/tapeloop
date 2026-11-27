@@ -7,6 +7,9 @@
 //   packages/tapeloop-pack/skills/pin-planning/PINS.md
 //                               the Pins step's information view for every template
 //                               (data/pin-help.json), which the pin-planning skill reads
+//   packages/tapeloop-pack/skills/template-select/SHUTTLES.md
+//                               the Shuttle step's information view (data/shuttle-help.json),
+//                               which the template-select and shuttle-submission skills read
 //
 // The extensions are loaded with a fake Pi API that records registrations, in a throwaway HOME so
 // no user setting (the dashboard key, for one) leaks in. Shell usage texts come from the built
@@ -491,6 +494,46 @@ async function pinsInfoPage(): Promise<string> {
     .trimEnd()}\n`;
 }
 
+/** The shuttle information, for the template-select and shuttle-submission skills. */
+async function shuttlesInfoPage(): Promise<string> {
+  const shared = (await import(
+    pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
+  )) as {
+    loadTemplates: () => { id: string; label: string; pin: { shuttle: string } }[];
+    shuttleHelp: (t: unknown, place: string) => { title: string; blocks: InfoBlockLike[] };
+  };
+  const templates = shared.loadTemplates();
+  const first = templates[0] as (typeof templates)[number];
+  const lines = [
+    HEADER("data/shuttle-help.json"),
+    "# Shuttles, reservations and tiles",
+    "",
+    'The facts the new-project form\'s Shuttle and Tile steps and `/shuttle` show (i or F1), without the sentences about those places. Every fact here comes from the Tiny Tapeout page, the API or the template file named under "Where this came from", on the date given. Which shuttles are open, their tiles and their reservations are live: read them with `tt_status`, never from this page.',
+    "",
+  ];
+  for (const b of shared.shuttleHelp(first, "reference").blocks) {
+    const text = b.text.replaceAll(`tt-gds-action@${first.pin.shuttle}`, "tt-gds-action@<shuttle>");
+    if (b.kind === "heading") lines.push(`## ${text}`, "");
+    else if (b.kind === "bullet") lines.push(`- ${text}`);
+    else if (b.kind === "source")
+      lines.push(
+        `- ${text.replace(/^The template's (.*?): \S+ at \w+, (checked .*)$/, "Each template's $1 at its pinned commit, $2")}`,
+      );
+    else lines.push(text, "");
+  }
+  lines.push(
+    "",
+    "## The shuttle each template's workflows name",
+    "",
+    ...templates.map((t) => `- ${t.label} (\`${t.id}\`): \`tt-gds-action@${t.pin.shuttle}\``),
+  );
+  return `${lines
+    .join("\n")
+    .replace(/(^- .*\n)(?!- )(?=\S)/gm, "$1\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trimEnd()}\n`;
+}
+
 // ---------------------------------------------------------------------------------------------
 
 const check = process.argv.includes("--check");
@@ -522,6 +565,7 @@ const pages: Record<string, string> = {
   "docs/reference/skills.md": skillsPage(skills, regs),
   "docs/licences.md": licences.page,
   "packages/tapeloop-pack/skills/pin-planning/PINS.md": await pinsInfoPage(),
+  "packages/tapeloop-pack/skills/template-select/SHUTTLES.md": await shuttlesInfoPage(),
 };
 
 let stale = 0;

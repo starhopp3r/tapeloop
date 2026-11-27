@@ -229,6 +229,7 @@ describe("where the layout came from", () => {
     );
     expect(p.stale).toBeUndefined();
     expect(p.unknown).toBeUndefined();
+    expect(p.current).toBe("The design has not changed since this harden.");
   });
 
   it("says plainly that it is stale when the design changed since that harden", () => {

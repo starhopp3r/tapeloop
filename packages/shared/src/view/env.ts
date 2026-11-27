@@ -215,6 +215,8 @@ export interface Provenance {
   stale?: string;
   /** Set when TapeLoop cannot tell whether it matches. */
   unknown?: string;
+  /** Set when it is current: why TapeLoop says so. */
+  current?: string;
 }
 
 /** The part of a harden stage's local result provenance reads. */
@@ -267,7 +269,7 @@ export function hardenProvenance(written: Date, harden: HardenResult | undefined
       origin,
       stale: `Stale: the design changed since this harden${harden.reasons.length > 0 ? ` (${harden.reasons.join("; ")})` : ""}.`,
     };
-  return { origin };
+  return { origin, current: "The design has not changed since this harden." };
 }
 
 /**
@@ -282,7 +284,7 @@ export function exportProvenance(
     .filter((f) => f.modified.getTime() > written.getTime() + 1_000)
     .sort((a, b) => b.modified.getTime() - a.modified.getTime());
   const origin = `exported ${when(written)}`;
-  if (newer.length === 0) return { origin };
+  if (newer.length === 0) return { origin, current: "No Magic file changed after this export." };
   const first = newer[0] as { rel: string; modified: Date };
   const more = newer.length > 1 ? ` and ${newer.length - 1} more` : "";
   return {

@@ -1,28 +1,26 @@
-// The /view-chip panel's drawing (ADR 0012): pure functions of the panel's state, so its size,
-// spacing and text are tested without a terminal.
+// The /view-chip panel's drawing (ADR 0012): pure functions of the panel's state and its box, so its
+// size, spacing and text are tested without a terminal. The host (panel-host.ts) gives the box from
+// the screen as it is on every frame.
 //
 //   panel padding (PANEL_PAD_Y rows, PANEL_PAD_X columns, the panel's background)
-//   ╭─ Chip · tt_um_example ─────────────────── sky130A ─╮
-//   │                                                    │  one blank row (PANEL_PAD_Y)
-//   │  ████████████████████████████████████████████████  │  the drawing area: PANEL_PAD_X columns
-//   │  ████████████████████████████████████████████████  │  from each border
-//   │                                                    │  one blank row (PANEL_PAD_Y)
-//   │  ━━━━━━ 20 µm   1 px = 194 nm    centre … · die …  │  scale
-//   │  runs/wokwi/final/gds/….gds · harden …, passed      │  where the layout came from
-//   │  Matches the design.                               │  stale, or other notes
-//   │  +/- zoom · ←↑↓→ pan · … · q close     rendering…  │  keys
-//   ╰────────────────────────────────────────────────────╯
+//   ╭─ Chip · tt_um_example ──────────── sky130A · 161.00 × 111.52 µm ─╮
+//   │                                                                  │  one blank row (PANEL_PAD_Y)
+//   │  ██████████████████████████████████████████████████████████████  │  the drawing area: PANEL_PAD_X
+//   │  ██████████████████████████████████████████████████████████████  │  columns from each border
+//   │                                                                  │  one blank row (PANEL_PAD_Y)
+//   │  Stale: the design changed since this harden (src/project.v).    │  only when it is stale
+//   │  +/- zoom · ←↑↓→ pan · f fit · l layers · s save · i info · q    │  the keys
+//   ╰──────────────────────────────────────────────────────────────────╯
 //
 // The drawing area holds Unicode placeholder cells only; the rows and columns around it are
-// spaces, so no picture is ever drawn there.
+// spaces, so no picture is ever drawn there. The file, where it came from, the die size and what a
+// pixel covers are in the information view (i).
 
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
-  type Box,
   boxHeight,
   boxWidth,
   centre,
-  eighthsBar,
   formatCoord,
   formatPixel,
   type LayerInfo,
@@ -31,28 +29,38 @@ import {
   type PixelSize,
   type Provenance,
   placeholderRows,
-  scaleAt,
-  scaleBarCells,
-  scaleBarEighths,
   type View,
 } from "@tapeloop/shared";
 import { card, clip, fit, spread } from "./box.ts";
 import { finish, type Ink } from "./ink.ts";
 import { PANEL_PAD_X, PANEL_PAD_Y, panel } from "./panel.ts";
+import { fitBlocks, type PanelSizing, type Size, shortenHint } from "./panel-host.ts";
 
 /** Gap between the card's border and the drawing area: the panel's own padding rule. */
 export const AREA_GAP_X = PANEL_PAD_X;
 export const AREA_GAP_Y = PANEL_PAD_Y;
-/** Text rows under the drawing area: scale, source, status, keys. */
-export const TEXT_ROWS = 4;
 /** Columns around the drawing area: panel padding, border, gap, on both sides. */
 export const FRAME_COLS = 2 * (PANEL_PAD_X + 1 + AREA_GAP_X);
-/** Rows around the drawing area and its text: panel padding, borders, the gaps above and below. */
-export const FRAME_ROWS = 2 * PANEL_PAD_Y + 2 + 2 * AREA_GAP_Y;
+/** Rows around the drawing area: panel padding, borders, the gaps above and below, the keys. */
+export const FRAME_ROWS = 2 * PANEL_PAD_Y + 2 + 2 * AREA_GAP_Y + 1;
+/** Notes that may take a row of their own: stale (or a saved file), and an estimated cell size. */
+export const MAX_NOTES = 2;
 /** The smallest drawing area the panel shows a picture in. */
 export const MIN_AREA = { columns: 20, rows: 4 };
 
-/** The panel's size and the drawing area's cells inside it. */
+/**
+ * The panel's size (panel-host.ts): the whole room, the drawing area at most MAX_PLACEHOLDER_CELLS
+ * a side. Below the minimum the host says it needs more room.
+ */
+export const CHIP_SIZING: PanelSizing = {
+  want: () => ({
+    width: MAX_PLACEHOLDER_CELLS + FRAME_COLS,
+    height: MAX_PLACEHOLDER_CELLS + FRAME_ROWS + MAX_NOTES,
+  }),
+  min: { width: MIN_AREA.columns + FRAME_COLS, height: MIN_AREA.rows + FRAME_ROWS + MAX_NOTES },
+};
+
+/** The panel's box and the drawing area's cells inside it. */
 export interface ChipGeometry {
   width: number;
   height: number;
@@ -61,48 +69,24 @@ export interface ChipGeometry {
   /** The drawing area's top-left cell within the panel. */
   areaX: number;
   areaY: number;
-  /** Text rows under the drawing area: TEXT_ROWS, and one more for a note that must stay. */
-  textRows: number;
-  /** The terminal size it was made for. */
-  terminal: { columns: number; rows: number };
+  /** Note rows under the drawing area. */
+  notes: number;
 }
 
-/**
- * The panel for a terminal: all of it but one column and row on each side, the drawing area at most
- * MAX_PLACEHOLDER_CELLS a side. Undefined when the terminal is too small for MIN_AREA.
- */
-export function chipGeometry(
-  columns: number,
-  rows: number,
-  extraText = 0,
-): ChipGeometry | undefined {
-  const textRows = TEXT_ROWS + extraText;
-  const width = Math.min(columns - 2, MAX_PLACEHOLDER_CELLS + FRAME_COLS);
-  const height = Math.min(rows - 2, MAX_PLACEHOLDER_CELLS + FRAME_ROWS + textRows);
-  const imageColumns = width - FRAME_COLS;
-  const imageRows = height - FRAME_ROWS - textRows;
+/** The geometry in a box, with `notes` note rows; undefined when the area would be too small. */
+export function chipGeometry(box: Size, notes = 0): ChipGeometry | undefined {
+  const imageColumns = Math.min(MAX_PLACEHOLDER_CELLS, box.width - FRAME_COLS);
+  const imageRows = Math.min(MAX_PLACEHOLDER_CELLS, box.height - FRAME_ROWS - notes);
   if (imageColumns < MIN_AREA.columns || imageRows < MIN_AREA.rows) return undefined;
   return {
-    width,
-    height,
+    width: imageColumns + FRAME_COLS,
+    height: imageRows + FRAME_ROWS + notes,
     imageColumns,
     imageRows,
     areaX: PANEL_PAD_X + 1 + AREA_GAP_X,
     areaY: PANEL_PAD_Y + 1 + AREA_GAP_Y,
-    textRows,
-    terminal: { columns, rows },
+    notes,
   };
-}
-
-/** The smallest terminal that shows a picture (with the cell-size note: one row more). */
-export const MIN_TERMINAL = {
-  columns: MIN_AREA.columns + FRAME_COLS + 2,
-  rows: MIN_AREA.rows + FRAME_ROWS + TEXT_ROWS + 2,
-};
-
-/** Rows the cell-size note takes: it has a row of its own, so nothing else can push it out. */
-export function noteRows(cell: Pick<CellSize, "source">): number {
-  return cell.source === "estimated" ? 1 : 0;
 }
 
 /** The cell size the picture is rendered for, and whether the terminal said so. */
@@ -116,7 +100,7 @@ export interface CellSize {
 /** The drawing area's exact pixel size: the picture is rendered at it, so nothing is scaled. */
 export function pictureSize(
   g: Pick<ChipGeometry, "imageColumns" | "imageRows">,
-  cell: CellSize,
+  cell: Pick<CellSize, "widthPx" | "heightPx">,
 ): PixelSize {
   return {
     width: Math.max(1, Math.round(g.imageColumns * cell.widthPx)),
@@ -143,7 +127,7 @@ export interface ChipViewState {
   geometry: ChipGeometry;
   cell: CellSize;
   view: View;
-  /** The picture on screen: its image id, the view and the drawing area it was made for. */
+  /** The picture on screen: its image id, the view and the drawing area it was placed for. */
   shown?: { id: number; view: View; columns: number; rows: number; size: PixelSize };
   rendering: boolean;
   mode: PanelMode;
@@ -159,21 +143,63 @@ export interface ChipViewState {
 
 export const KEYS_LONG = "+/- zoom · ←↑↓→ pan · f fit · l layers · s save · i info · q close";
 export const KEYS_SHORT = "+- zoom ←↑↓→ pan f fit l layers s save i info q close";
+export const KEYS_TINY = "+- ←↑↓→ f l s i q";
 const KEYS_MOUSE = "scroll zoom · drag pan · ";
 const KEYS_LAYERS = "↑↓ move · space show/hide · a show all · esc back";
 const KEYS_INFO = "↑↓ scroll · esc back";
 
 /** The keys line for a mode and width: the longest form that fits. */
 export function keysLine(mode: PanelMode, mouse: boolean, width: number): string {
-  if (mode === "layers") return KEYS_LAYERS;
-  if (mode === "info") return KEYS_INFO;
+  if (mode === "layers") return shortenHint(KEYS_LAYERS, width);
+  if (mode === "info") return shortenHint(KEYS_INFO, width);
   for (const k of [mouse ? KEYS_MOUSE + KEYS_LONG : "", KEYS_LONG, KEYS_SHORT])
     if (k && visibleWidth(k) <= width) return k;
-  return KEYS_SHORT;
+  return KEYS_TINY;
+}
+
+/** The longest of `forms` (longest first) that fits `width`; the last one otherwise. */
+function longestFitting(forms: readonly string[], width: number): string {
+  return forms.find((f) => visibleWidth(f) <= width) ?? forms.at(-1) ?? "";
+}
+
+/** A stale message's shorter forms: the whole, its first sentence, then a few words. */
+function staleForms(stale: string): string[] {
+  const first = stale.includes(" (") ? `${stale.slice(0, stale.indexOf(" ("))}.` : stale;
+  return [stale, first, "Stale: the design changed.", "Stale layout"];
+}
+
+const CELL_FORMS = [
+  "Cell size estimated: the terminal did not report it; i says more.",
+  "Cell size estimated; i says more.",
+  "Cell size estimated",
+];
+
+/** The note rows a state shows under the drawing area: stale (or a note), an estimated cell size. */
+export function noteLines(
+  s: Pick<ChipViewState, "provenance" | "cell" | "note">,
+  ink: Ink,
+  width = Number.MAX_SAFE_INTEGER,
+): string[] {
+  const out: string[] = [];
+  if (s.note) out.push(ink.fg(s.note.level === "error" ? "error" : "success", s.note.text));
+  else if (s.provenance.stale)
+    out.push(ink.fg("warning", longestFitting(staleForms(s.provenance.stale), width)));
+  if (s.cell.source === "estimated") out.push(ink.fg("warning", longestFitting(CELL_FORMS, width)));
+  return out;
+}
+
+/** How many note rows a state needs: they take rows from the drawing area. */
+export function noteCount(s: Pick<ChipViewState, "provenance" | "cell" | "note">): number {
+  return (s.note || s.provenance.stale ? 1 : 0) + (s.cell.source === "estimated" ? 1 : 0);
+}
+
+/** The die size for the title: "161.00 × 111.52 µm". */
+export function dieWords(layout: OpenedLayout): string {
+  return `${formatCoord(boxWidth(layout.die))} × ${formatCoord(boxHeight(layout.die))} µm`;
 }
 
 /**
- * The panel's rows: always `geometry.height` rows of `geometry.width` columns. Only the drawing
+ * The panel's rows: exactly `geometry.height` rows of `geometry.width` columns. Only the drawing
  * area's rows hold placeholder cells; the gap rows and columns are spaces in the panel's background.
  */
 export function chipPanel(s: ChipViewState, ink: Ink): string[] {
@@ -183,11 +209,20 @@ export function chipPanel(s: ChipViewState, ink: Ink): string[] {
   const side = " ".repeat(AREA_GAP_X - 1);
   const row = (text: string) => `${side}${fit(text, content)}${side}`;
   const area = drawingArea(s, ink, content);
-  const text = finish(textRows(s, ink, content), ink).map(row);
+  const notes = noteLines(s, ink, content)
+    .slice(0, g.notes)
+    .map((l) => clip(l, content));
+  while (notes.length < g.notes) notes.push("");
+  const mark = s.rendering ? ink.fg("warning", "rendering…") : "";
+  const room = content - (mark ? visibleWidth("rendering…") + 2 : 0);
+  const keys = spread(ink.fg("dim", keysLine(s.mode, s.mouse, room)), mark, content);
+  const text = finish([...notes, keys], ink).map(row);
   const blank = Array.from({ length: AREA_GAP_Y }, () => row(""));
   // Placeholder rows go in as they are: finish() would replace their characters.
   const rows = [...blank, ...area.map((r) => `${side}${r}${side}`), ...blank, ...text];
-  const box = card(ink, inner, `Chip · ${s.layout.top}`, s.pdk, rows);
+  // The die size beside the PDK when the title has room for both; the PDK alone otherwise.
+  const hint = [`${s.pdk} · ${dieWords(s.layout)}`, s.pdk];
+  const box = card(ink, inner, `Chip · ${s.layout.top}`, hint, rows);
   return panel({ width: g.width, maxRows: g.height, fill: ink.fill }, () => box);
 }
 
@@ -203,7 +238,7 @@ function drawingArea(s: ChipViewState, ink: Ink, columns: number): string[] {
         : " ".repeat(columns),
     );
   }
-  // After a resize the last picture is shown, cut to the new area, until the new one is ready.
+  // Until the picture is placed for a new area, its cells are cut to the area: never outside it.
   const c = Math.min(s.shown.columns, g.imageColumns);
   const r = Math.min(s.shown.rows, g.imageRows);
   const pic = placeholderRows(s.shown.id, c, r).map((l) => l + " ".repeat(columns - c));
@@ -211,75 +246,20 @@ function drawingArea(s: ChipViewState, ink: Ink, columns: number): string[] {
   return pic;
 }
 
-function textRows(s: ChipViewState, ink: Ink, width: number): string[] {
-  const shown = s.shown?.view ?? s.view;
-  const size = s.shown?.size ?? pictureSize(s.geometry, s.cell);
-  const scale = scaleAt(s.layout.die, size, shown.level);
-  const c = centre(s.layout.die, size, shown);
-  const die = s.layout.die;
-  const maxCells = Math.max(4, Math.min(24, Math.floor(width / 4)));
-  // Eighths of a cell put a round length within a sixteenth of a cell; the ASCII glyph set has no
-  // partial blocks, so its bar is whole cells with the exact length it covers.
-  let barText: string;
-  let barLabel: string;
-  if (ink.caps.glyphs === "ascii") {
-    const b = scaleBarCells(scale, s.cell.widthPx, maxCells);
-    barText = "=".repeat(b.cells);
-    barLabel = b.label;
-  } else {
-    const b = scaleBarEighths(scale, s.cell.widthPx, maxCells);
-    barText = eighthsBar(b.eighths);
-    barLabel = b.label;
-  }
-  const scaleLine = spread(
-    `${ink.fg("accent", barText)} ${barLabel}   ${ink.fg("dim", "1 px =")} ${formatPixel(scale)}`,
-    ink.fg(
-      "dim",
-      `centre ${formatCoord(c.x)}, ${formatCoord(c.y)} µm · die ${formatCoord(boxWidth(die))} × ${formatCoord(boxHeight(die))} µm`,
-    ),
-    width,
-  );
-  const source = spread(
-    ink.fg("dim", `${s.file.rel} · ${s.provenance.origin}`),
-    ink.fg("dim", s.renderer),
-    width,
-  );
-  const status = s.note
-    ? ink.fg(s.note.level === "error" ? "error" : "success", s.note.text)
-    : s.provenance.stale
-      ? ink.fg("warning", s.provenance.stale)
-      : s.provenance.unknown
-        ? ink.fg("dim", s.provenance.unknown)
-        : ink.fg("dim", s.provenance.current ?? "Matches the design.");
-  const cellNote =
-    s.cell.source === "estimated"
-      ? [
-          clip(
-            ink.fg(
-              "warning",
-              "Cell size estimated: the terminal did not report it, so one rendered pixel may not be one screen pixel.",
-            ),
-            width,
-          ),
-        ]
-      : [];
-  const mark = s.rendering ? ink.fg("warning", "rendering…") : "";
-  const room = width - (mark ? visibleWidth("rendering…") + 2 : 0);
-  const keys = spread(ink.fg("dim", keysLine(s.mode, s.mouse, room)), mark, width);
-  return [scaleLine, source, clip(status, width), ...cellNote, keys];
-}
-
 /** The layer list: the layers with shapes, their colour, name and whether they are shown. */
 function layerRows(s: ChipViewState, ink: Ink, width: number, height: number): string[] {
   const hiddenCount = s.layers.filter((l) => s.hidden.has(l.key)).length;
-  const head = ink.fg(
-    "accent",
-    `Layers with shapes: ${s.layers.length}${hiddenCount ? ` · ${hiddenCount} hidden` : ""}`,
-  );
-  const room = Math.max(1, height - 2);
-  const top = Math.max(0, Math.min(s.cursor - Math.floor(room / 2), s.layers.length - room));
-  const items = s.layers.slice(top, top + room).map((l, i) => {
-    const here = top + i === s.cursor;
+  const head = finish(
+    [
+      ink.fg(
+        "accent",
+        `Layers with shapes: ${s.layers.length}${hiddenCount ? ` · ${hiddenCount} hidden` : ""}`,
+      ),
+    ],
+    ink,
+  ).map((l) => fit(l, width));
+  const items = s.layers.map((l, i) => {
+    const here = i === s.cursor;
     const on = !s.hidden.has(l.key);
     const box = ink.caps.glyphs === "ascii" ? (on ? "[x]" : "[ ]") : on ? "☑" : "☐";
     const swatch = ink.caps.color === "none" ? "" : `${hex(l.fill)}██\x1b[39m `;
@@ -288,7 +268,16 @@ function layerRows(s: ChipViewState, ink: Ink, width: number, height: number): s
     const text = ink.fg(here ? "accent" : on ? "text" : "dim", label);
     return fit(`${mark} ${finish([box], ink)[0]} ${swatch}${text}`, width);
   });
-  const out = [fit(finish([head], ink)[0] ?? "", width), " ".repeat(width), ...items];
+  // The list scrolls with "↑/↓ N more", the highlighted layer always in view.
+  const fitted = fitBlocks({
+    head: [...head, " ".repeat(width)],
+    body: items,
+    focus: [s.cursor, s.cursor],
+    height,
+    width,
+    ink,
+  });
+  const out = (fitted?.rows ?? head).map((l) => fit(l, width));
   while (out.length < height) out.push(" ".repeat(width));
   return out.slice(0, height);
 }
@@ -298,58 +287,81 @@ function hex(colour: string): string {
   return `\x1b[38;2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}m`;
 }
 
-/** What the picture is, for the information view (i or F1). */
+/** What the picture is, for the information view (i or F1): headings and paragraphs. */
 export function infoText(
-  s: Pick<ChipViewState, "renderer" | "pdk" | "cell" | "provenance">,
-): string[] {
+  s: Pick<
+    ChipViewState,
+    "renderer" | "pdk" | "cell" | "provenance" | "file" | "layout" | "view" | "shown"
+  >,
+): { heading: string; text: string[] }[] {
+  const view = s.shown?.view ?? s.view;
+  const c = centre(s.layout.die, { width: 1, height: 1 }, view);
   return [
-    "What you are looking at",
-    `The layout file drawn by ${s.renderer}, KLayout's own renderer, with the ${s.pdk} PDK's KLayout layer properties file: every colour and stipple pattern is that file's. Each picture is rendered for exactly this region at the drawing area's pixel size, one sample per pixel, so the terminal never scales it and a micrometre is the same length across and down.`,
-    "Zooming renders the new region from the geometry; it never enlarges a picture. Where shapes are smaller than a pixel, the scale line says how much one pixel covers.",
-    s.cell.source === "estimated"
-      ? "The terminal did not report its cell size, so the picture was rendered for an estimated one. The terminal fits it to the drawing area without stretching it, but a pixel on screen may not be exactly one rendered pixel."
-      : `The terminal reported its cell size (${s.cell.source === "cell" ? "the cell itself" : "its text area divided by the grid"}), so one rendered pixel is one pixel on screen.`,
-    "CI's picture looks different",
-    "The template's GitHub Actions publish gds_render.png, made by tt-support-tools with gdstk: gdstk's own colours, not the PDK's; no text labels; on IHP and GF the standard cells' layers drawn in a shuffled order; the lowest layers left out when a design is too complex; and the colours reduced by pngquant. It is the same geometry in other colours. TapeLoop's own test compares the two for size and placement, not colour; the colours are checked against the PDK's layer file instead.",
-    "Layers",
-    "l lists the layers that have shapes, with their colour from the layer file. Hiding one renders the picture again without it.",
+    {
+      heading: "This layout",
+      text: [
+        `File: ${s.file.rel}, ${s.provenance.origin}.`,
+        s.provenance.stale ??
+          s.provenance.unknown ??
+          s.provenance.current ??
+          "It matches the design.",
+        `Die: ${dieWords(s.layout)}. One pixel covers ${formatPixel(view.scale)} at this zoom; the view is centred on ${formatCoord(c.x)}, ${formatCoord(c.y)} µm.`,
+      ],
+    },
+    {
+      heading: "How it is drawn",
+      text: [
+        `By ${s.renderer}, KLayout's own renderer, with the ${s.pdk} PDK's KLayout layer properties file: every colour and stipple pattern is that file's. Each picture is rendered for exactly this region at the drawing area's pixel size, one sample per pixel, so the terminal never scales it and a micrometre is the same length across and down.`,
+        "Zooming renders the new region from the geometry; it never enlarges a picture. Where shapes are smaller than a pixel, they are drawn as KLayout draws them.",
+        s.cell.source === "estimated"
+          ? "The terminal did not report its cell size, so the picture was rendered for an estimated one. The terminal fits it to the drawing area without stretching it, but a pixel on screen may not be exactly one rendered pixel."
+          : `The terminal reported its cell size (${s.cell.source === "cell" ? "the cell itself" : "its text area divided by the grid"}), ${formatCoord(s.cell.widthPx)} × ${formatCoord(s.cell.heightPx)} pixels, so one rendered pixel is one pixel on screen.`,
+      ],
+    },
+    {
+      heading: "CI's picture looks different",
+      text: [
+        "The template's GitHub Actions publish gds_render.png, made by tt-support-tools with gdstk: gdstk's own colours, not the PDK's; no text labels; on IHP and GF the standard cells' layers drawn in a shuffled order; the lowest layers left out when a design is too complex; and the colours reduced by pngquant. It is the same geometry in other colours. TapeLoop's own test compares the two for size and placement, not colour; the colours are checked against the PDK's layer file instead.",
+      ],
+    },
+    {
+      heading: "Layers",
+      text: [
+        "l lists the layers that have shapes, with their colour from the layer file. Hiding one renders the picture again without it.",
+      ],
+    },
   ];
 }
 
-function infoRows(s: ChipViewState, ink: Ink, width: number, height: number): string[] {
+function infoLines(s: ChipViewState, ink: Ink, width: number): string[] {
   const lines: string[] = [];
-  infoText(s).forEach((p, i) => {
-    const heading = i % 2 === 0 && p.length < 40;
-    if (heading && lines.length > 0) lines.push("");
-    if (heading) lines.push(ink.fg("accent", p));
-    else lines.push(...wrapTextWithAnsi(p, width));
-  });
-  const top = Math.max(0, Math.min(s.infoScroll, lines.length - height));
-  const out = finish(lines.slice(top, top + height), ink).map((l) => fit(l, width));
+  for (const block of infoText(s)) {
+    if (lines.length > 0) lines.push("");
+    lines.push(ink.fg("accent", block.heading));
+    for (const p of block.text) lines.push(...wrapTextWithAnsi(p, width));
+  }
+  return finish(lines, ink);
+}
+
+function infoRows(s: ChipViewState, ink: Ink, width: number, height: number): string[] {
+  const all = infoLines(s, ink, width);
+  const fitted = fitBlocks({ body: all, scroll: s.infoScroll, height, width, ink });
+  const out = (fitted?.rows ?? []).map((l) => fit(l, width));
   while (out.length < height) out.push(" ".repeat(width));
-  return out;
+  return out.slice(0, height);
 }
 
 /** Lines in the information view, for scrolling. */
 export function infoLength(s: ChipViewState, width: number): number {
   return infoText(s).reduce(
-    (n, p, i) => n + (i % 2 === 0 && p.length < 40 ? 2 : wrapTextWithAnsi(p, width).length),
-    0,
+    (n, b) => n + 2 + b.text.reduce((m, p) => m + wrapTextWithAnsi(p, width).length, 0),
+    -1,
   );
 }
 
 function centreText(text: string, width: number): string {
   const left = Math.max(0, Math.floor((width - visibleWidth(text)) / 2));
   return fit(" ".repeat(left) + text, width);
-}
-
-/** The panel for a terminal too small for a picture: what size it needs. */
-export function tooSmallPanel(columns: number, rows: number, ink: Ink): string[] {
-  const width = Math.max(1, columns - 2);
-  const text = `The terminal is ${columns}×${rows}; /view-chip needs at least ${MIN_TERMINAL.columns}×${MIN_TERMINAL.rows}. Make the window larger, or press q to close.`;
-  return panel({ width, maxRows: Math.max(1, rows - 2), fill: ink.fill }, (w) =>
-    finish(wrapTextWithAnsi(text, w), ink),
-  );
 }
 
 /** The drawing area's cell under a panel position, or undefined outside it. */
@@ -368,13 +380,10 @@ export function areaCell(
 export function cellPixel(
   cell: { column: number; row: number },
   g: ChipGeometry,
-  size: CellSize,
+  size: Pick<CellSize, "widthPx" | "heightPx">,
 ): { x: number; y: number } {
   return {
     x: (cell.column + 0.5) * size.widthPx,
     y: (g.imageRows - cell.row - 0.5) * size.heightPx,
   };
 }
-
-/** Kept for the region type in tests. */
-export type { Box };

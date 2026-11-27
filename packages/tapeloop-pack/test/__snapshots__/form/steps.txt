@@ -104,7 +104,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                 |
 |                                                                                |
 === frame 3
 |                                                                                |
@@ -140,7 +140,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                 |
 |                                                                                |
 === frame 4
 |                                                                                |
@@ -464,7 +464,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                 |
 |                                                                                |
 === frame 13
 |                                                                                |
@@ -500,7 +500,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                 |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                 |
 |                                                                                |
 === frame 14
 |                                                                                |
@@ -536,7 +536,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  enter next · shift+tab back · i info · esc cancel                             |
+|  enter next · i info · shift+tab back · esc cancel                             |
 |                                                                                |
 === frame 15
 |                                                                                |
@@ -572,7 +572,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
-|  enter next · shift+tab back · F1 info · esc cancel                            |
+|  enter next · F1 info · shift+tab back · esc cancel                            |
 |                                                                                |
 === frame 16
 |                                                                                |

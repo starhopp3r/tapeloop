@@ -1,4 +1,4 @@
-=== fresh · 50 columns · dark/truecolor=8b18201178e7 dark/256=443ed11bf034 light/truecolor=47d9c6a762f9 light/256=a8ae94e17b84
+=== fresh · 50 columns · dark/truecolor=d3138103316d dark/256=48cc6b77a2e9 light/truecolor=3c476c241545 light/256=76bc27636d71
 |╭─ Pin planner · info.yaml ──────────────────────╮
 |│ Inputs ui                                      │
 |│  ui[0]  a0                                     │
@@ -24,12 +24,12 @@
 |│  uio[2] ·                                      │
 |│  uio[3] ·                                      │
 |│  uio[4] ·                                      │
-|│  uio[5] ·                                      │
-|│  uio[6] ·                                      │
-|│  uio[7] ·                                      │
-|│ Analog ua                                      │
+|│ ↓ 6 more                                       │
+|│                                                │
+|│ info.yaml is up to date                        │
+|│ enter keep · esc undo · F1 info                │
 |╰────────────────────────────────────────────────╯
-=== fresh · 60 columns · dark/truecolor=544f576203a3 dark/256=9b08cb90386f light/truecolor=e28f6ec8a283 light/256=5928d6f29982
+=== fresh · 60 columns · dark/truecolor=7a6296c9469d dark/256=7c99bbadcba3 light/truecolor=415ffbf9d334 light/256=0b6147ae47d7
 |╭─ Pin planner · info.yaml ────────────────────────────────╮
 |│ Inputs ui                                                │
 |│  ui[0]  a0                                               │
@@ -55,12 +55,12 @@
 |│  uio[2] ·                                                │
 |│  uio[3] ·                                                │
 |│  uio[4] ·                                                │
-|│  uio[5] ·                                                │
-|│  uio[6] ·                                                │
-|│  uio[7] ·                                                │
-|│ Analog ua                                                │
+|│ ↓ 6 more                                                 │
+|│                                                          │
+|│ info.yaml is up to date                                  │
+|│ enter keep · esc undo · F1 info                          │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=017f0243bab7 dark/256=530e1ec9a511 light/truecolor=ccf686d405fb light/256=7a7c01726870
+=== fresh · 80 columns · dark/truecolor=fc222447d741 dark/256=b47525112465 light/truecolor=cf24a7ee2197 light/256=363f156ca3fe
 |╭─ Pin planner · info.yaml ────────────────────────────────────────────────────╮
 |│ Inputs ui                                                                    │
 |│  ui[0]  a0                                                                   │
@@ -86,10 +86,10 @@
 |│  uio[2] ·                                                                    │
 |│  uio[3] ·                                                                    │
 |│  uio[4] ·                                                                    │
-|│  uio[5] ·                                                                    │
-|│  uio[6] ·                                                                    │
-|│  uio[7] ·                                                                    │
-|│ Analog ua                                                                    │
+|│ ↓ 6 more                                                                     │
+|│                                                                              │
+|│ info.yaml is up to date                                                      │
+|│ enter keep · esc undo · F1 info                                              │
 |╰──────────────────────────────────────────────────────────────────────────────╯
 === fresh · 100 columns · dark/truecolor=b586bf696b64 dark/256=299e76edf4ae light/truecolor=6d5da6467fb5 light/256=9c4c5766c579
 |╭─ Pin planner · info.yaml ────────────────────────────────────────────────────────────────────────╮
@@ -106,7 +106,7 @@
 |│ info.yaml is up to date                                                                          │
 |│ enter keep · esc undo · F1 info                                                                  │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== pins-later · 50 columns · dark/truecolor=be67e1f48c2c dark/256=78febf382c28 light/truecolor=a0b9a2bfa6e0 light/256=1187dbe03a2b
+=== pins-later · 50 columns · dark/truecolor=16a857ebd949 dark/256=a285deb9140f light/truecolor=6f7918b8fca6 light/256=af13e6d564d8
 |╭─ Pin planner · info.yaml ──────────────────────╮
 |│ Inputs ui                                      │
 |│ ›ui[0]                                         │
@@ -132,12 +132,12 @@
 |│  uio[2] ·                                      │
 |│  uio[3] ·                                      │
 |│  uio[4] ·                                      │
-|│  uio[5] ·                                      │
-|│  uio[6] ·                                      │
-|│  uio[7] ·                                      │
-|│ Analog ua                                      │
+|│ ↓ 6 more                                       │
+|│                                                │
+|│ No pins named yet. Name at least one; i says … │
+|│ arrows move · enter edit · esc close           │
 |╰────────────────────────────────────────────────╯
-=== pins-later · 60 columns · dark/truecolor=25e78e7ea4a3 dark/256=c2901b6f6f28 light/truecolor=6bce1437e4fd light/256=ebafc3e18f21
+=== pins-later · 60 columns · dark/truecolor=21e47a0da3c4 dark/256=733eb1485f6b light/truecolor=5282d63ca58f light/256=c11da78e6902
 |╭─ Pin planner · info.yaml ────────────────────────────────╮
 |│ Inputs ui                                                │
 |│ ›ui[0]                                                   │
@@ -163,12 +163,12 @@
 |│  uio[2] ·                                                │
 |│  uio[3] ·                                                │
 |│  uio[4] ·                                                │
-|│  uio[5] ·                                                │
-|│  uio[6] ·                                                │
-|│  uio[7] ·                                                │
-|│ Analog ua                                                │
+|│ ↓ 6 more                                                 │
+|│                                                          │
+|│ No pins named yet. Name at least one; i says what they … │
+|│ arrows move · enter edit · del clear · esc close         │
 |╰──────────────────────────────────────────────────────────╯
-=== pins-later · 80 columns · dark/truecolor=f24390f204c6 dark/256=983dfcdb8c84 light/truecolor=d8631817a715 light/256=d0e55227c998
+=== pins-later · 80 columns · dark/truecolor=15c7177cdcf4 dark/256=d825664e548f light/truecolor=3f0ef1d78b5f light/256=d474e0f00fd8
 |╭─ Pin planner · info.yaml ────────────────────────────────────────────────────╮
 |│ Inputs ui                                                                    │
 |│ ›ui[0]                                                                       │
@@ -194,10 +194,10 @@
 |│  uio[2] ·                                                                    │
 |│  uio[3] ·                                                                    │
 |│  uio[4] ·                                                                    │
-|│  uio[5] ·                                                                    │
-|│  uio[6] ·                                                                    │
-|│  uio[7] ·                                                                    │
-|│ Analog ua                                                                    │
+|│ ↓ 6 more                                                                     │
+|│                                                                              │
+|│ No pins named yet. Name at least one; i says what they are for.              │
+|│ arrows move · enter edit · del clear · s save · i info · esc close           │
 |╰──────────────────────────────────────────────────────────────────────────────╯
 === pins-later · 100 columns · dark/truecolor=b50337ef6287 dark/256=65be3c33d7ea light/truecolor=a8bfdd1d1f30 light/256=19c461598d25
 |╭─ Pin planner · info.yaml ────────────────────────────────────────────────────────────────────────╮

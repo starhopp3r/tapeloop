@@ -39,8 +39,8 @@ import {
   type WizardUI,
 } from "@tapeloop/shared";
 import { confirmDialog, inputDialog, selectDialog } from "../ui/dialogs.ts";
-import { live } from "../ui/exit.ts";
-import { creationCover, formOverlayOptions, projectFormComponent } from "../ui/project-form.ts";
+import { hostedOverlay, openPanel } from "../ui/panel-host.ts";
+import { creationCover, formSizing, projectFormComponent } from "../ui/project-form.ts";
 import { cardFrame, settingsCaps } from "../ui/template-card.ts";
 import { LIVE_CHANGED, type LiveInfoController } from "./live-info.ts";
 import { hasConversation, openProject, resumeCommand } from "./open-project.ts";
@@ -102,35 +102,35 @@ async function formRequest(
   const form = new ProjectForm(templates, args, { cwd: ctx.cwd });
   let shown: Cover | undefined;
   let off: (() => void) | undefined;
-  const request = await ctx.ui.custom<ProjectRequest | undefined>(
+  const request = await openPanel<ProjectRequest | undefined>(
+    ctx,
+    "new-project",
+    formSizing(form),
     (tui, theme, keybindings, done) => {
       off = onLiveChanged?.(() => tui.requestRender());
-      return live(
-        projectFormComponent(
-          form,
-          theme,
-          keybindings,
-          (r) => {
-            // Create: the cover takes the panel's place before the form closes, so the screen
-            // behind it is not seen again (creationCover).
-            if (r && typeof tui.showOverlay === "function") shown = showCover(tui, form, theme);
-            done(r);
-          },
-          () => tui.requestRender(),
-          {
-            rows: () => tui.terminal.rows ?? 30,
-            frame: cardFrame(),
-            caps: settingsCaps(),
-            githubUser: user,
-          },
-        ),
+      const t = tui as unknown as Parameters<
+        Parameters<ExtensionCommandContext["ui"]["custom"]>[0]
+      >[0];
+      return projectFormComponent(
+        form,
+        theme as never,
+        keybindings as never,
+        (r) => {
+          // Create: the cover takes the panel's place before the form closes, so the screen
+          // behind it is not seen again (creationCover).
+          if (r && typeof t.showOverlay === "function") shown = showCover(t, form, theme as never);
+          done(r);
+        },
+        () => tui.requestRender(),
+        {
+          rows: () => tui.terminal.rows ?? 30,
+          frame: cardFrame(),
+          caps: settingsCaps(),
+          githubUser: user,
+        },
       );
     },
-    {
-      overlay: true,
-      overlayOptions: formOverlayOptions(form),
-      blocked: { kind: "question", message: "New project" },
-    },
+    { blocked: { kind: "question", message: "New project" }, caps: settingsCaps() },
   );
   off?.();
   return { request, ...(shown ? { cover: shown } : {}) };
@@ -147,15 +147,18 @@ function showCover(
   form: ProjectForm,
   theme: Parameters<Parameters<ExtensionCommandContext["ui"]["custom"]>[0]>[1],
 ): Cover {
-  const cover = live(
-    creationCover(form, theme, { rows: () => tui.terminal.rows ?? 30, caps: settingsCaps() }),
-  );
-  const handle = tui.showOverlay(cover, {
-    anchor: "top-left",
-    width: "100%",
-    maxHeight: "100%",
-    nonCapturing: true,
+  const cover = creationCover(form, theme, {
+    rows: () => tui.terminal.rows ?? 30,
+    caps: settingsCaps(),
   });
+  const handle = hostedOverlay(
+    "creation-cover",
+    formSizing(form),
+    cover,
+    tui as unknown as Parameters<typeof hostedOverlay>[3],
+    theme,
+    settingsCaps(),
+  );
   const lines: string[] = [];
   return {
     log(line) {
@@ -282,7 +285,6 @@ export async function handleNewProject(
         ctx,
         "Push the first commit?",
         `${what} This runs ${PUSH_COMMAND} in ${created.dir}.${authorLine}${pinsLine}`,
-        cover ? { overlay: true } : undefined,
       );
       if (push) {
         try {
@@ -366,7 +368,6 @@ async function openCreated(
       ctx,
       `Open the new project?\nTapeLoop would continue in ${created.dir}. This conversation is saved; to come back to it later, run ${resumeCommand(ctx)} in ${shellPath(ctx.cwd)}.`,
       [OPEN, STAY],
-      cover ? { overlay: true } : undefined,
     );
     if (picked !== OPEN) {
       cover?.hide();

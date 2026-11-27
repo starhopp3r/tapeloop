@@ -44,10 +44,15 @@ function tuiCtx(press: string[]) {
               handleInput(d: string): void;
               dispose?(): void;
             }
-          )({ requestRender: () => {} }, theme, keys, (v: unknown) => {
-            dispose?.();
-            resolve(v);
-          });
+          )(
+            { requestRender: () => {}, terminal: { columns: 62, rows: 40 } },
+            theme,
+            keys,
+            (v: unknown) => {
+              dispose?.();
+              resolve(v);
+            },
+          );
           dispose = () => c.dispose?.();
           shown.push({ lines: text(c.render(60)), blocked: opts.blocked });
           for (const k of press) c.handleInput(k);

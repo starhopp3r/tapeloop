@@ -10,6 +10,7 @@ import {
   type ArtStatus,
   type Conversion,
   type FitMode,
+  maxSquare,
   minSquare,
   type Placement,
 } from "@tapeloop/shared";
@@ -54,7 +55,14 @@ export function valuesRow(s: ArtShapes, p: Placement): string {
 /** The conversion row: cut-off, swap, dithering and square size. */
 export function conversionRow(c: Conversion, pdk: ArtPdk): string {
   const min = minSquare(pdk).size;
-  return `cut-off ${c.threshold} · ${c.invert ? "light is metal" : "dark is metal"} · dithering ${c.dither ? "on" : "off"} · squares ${c.square} µm${c.square <= min ? " (the smallest the rules allow)" : ""}`;
+  const max = maxSquare(pdk);
+  const limit =
+    c.square <= min
+      ? " (the smallest the rules allow)"
+      : c.square >= max - 1e-9
+        ? " (the largest the rules leave room for)"
+        : "";
+  return `cut-off ${c.threshold} · ${c.invert ? "light is metal" : "dark is metal"} · dithering ${c.dither ? "on" : "off"} · squares ${c.square} µm${limit}`;
 }
 
 export function statusRow(st: ArtStatus, fit: FitMode, ink: Ink): string {

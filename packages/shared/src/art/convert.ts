@@ -316,9 +316,15 @@ export function fixCorners(
   return { filled, cleared };
 }
 
-/** The hole pattern's period in squares for a solid-metal limit: holes about half the limit apart. */
+/**
+ * The hole pattern's period in squares for a solid-metal limit. A solid window as wide as the
+ * limit is k squares; a hole is opened only where all eight neighbours are metal, so every such
+ * window must hold a lattice point away from its edge: at most k - 2 apart. GF's 30 µm rule passed
+ * the real check with holes half the limit apart, so never further than that either.
+ */
 export function holePeriod(limitUm: number, squareUm: number): number {
-  return Math.max(3, Math.floor(limitUm / 2 / squareUm));
+  const k = Math.ceil(limitUm / squareUm - 1e-9);
+  return Math.max(2, Math.min(k - 2, Math.floor(limitUm / 2 / squareUm)));
 }
 
 /** Opens one-square holes on a lattice inside solid areas (all eight neighbours metal). */

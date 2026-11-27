@@ -30,21 +30,22 @@ export function buildScript(pin: PrecheckPin): string {
 # Written by TapeLoop (ADR 0013): the precheck tools image for /chip-art's real rule check.
 # Builds CI precheck's Magic and KLayout from the two nixpkgs revisions tt-support-tools'
 # precheck/default.nix pins, keeps the store paths they load, and writes the image as a tar on
-# standard output; everything else goes to standard error.
+# standard output; everything else goes to standard error. bash, coreutils and procps come too:
+# the gf180mcu deck logs its memory with pmap and tail, which CI's runner has.
 set -e
 exec 3>&1 1>&2
 cat > /tmp/env.nix <<'NIX'
 let
   pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${pin.nixpkgs.base}.tar.gz") { };
   kl = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${pin.nixpkgs.klayout}.tar.gz") { };
-in pkgs.buildEnv { name = "tt-precheck-tools"; paths = [ kl.klayout pkgs.magic-vlsi pkgs.bashInteractive pkgs.coreutils ]; }
+in pkgs.buildEnv { name = "tt-precheck-tools"; paths = [ kl.klayout pkgs.magic-vlsi pkgs.bashInteractive pkgs.coreutils pkgs.procps ]; }
 NIX
 nix-build /tmp/env.nix -o /env
 ALL="$(nix-store -qR /env)"
 LOADERS=$(ls -d /nix/store/*-glibc-2*/lib/ld-linux-* | grep -v '[.]drv')
 SEEDS="-klayout- -magic-vlsi- -tcl- -tk- -ruby- -python3-3"
 need=$(mktemp); todo=$(mktemp)
-for p in $ALL; do case $p in *-klayout-*|*-magic-vlsi-*|*-tcl-*|*-tk-*|*-ruby-*|*-python3-3*|*-bash-interactive-*|*-coreutils-*|*-glibc-2*|*-tt-precheck-tools) echo $p;; esac; done | sort -u > $todo
+for p in $ALL; do case $p in *-klayout-*|*-magic-vlsi-*|*-tcl-*|*-tk-*|*-ruby-*|*-python3-3*|*-bash-interactive-*|*-coreutils-*|*-procps-*|*-glibc-2*|*-tt-precheck-tools) echo $p;; esac; done | sort -u > $todo
 # The store paths the tools load: ELF dependencies (with every glibc's loader), script
 # interpreters and symlink targets, followed until nothing new appears. Plugin directories are not.
 while [ -s $todo ]; do

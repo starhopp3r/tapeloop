@@ -1,6 +1,8 @@
-// A stand-in for the managed environment's python with KLayout's module, for /view-chip's PTY
-// tests: it answers TapeLoop's version checks and speaks the render server's protocol, writing a
-// real PNG of the size asked for. Each request is logged to FAKE_KLAYOUT_LOG.
+// A stand-in for the managed environments' python, for /view-chip's and /chip-art's PTY tests:
+// with KLayout's module it answers TapeLoop's version checks and speaks the render server's
+// protocol (open, a blank tile, the art's overlay, render), writing a real PNG of the size asked
+// for; as the picture reader it answers Pillow's version check and "decodes" any file into a
+// 32 × 24 ring. Each request is logged to FAKE_KLAYOUT_LOG.
 const { appendFileSync, writeFileSync, renameSync } = require("node:fs");
 const { createInterface } = require("node:readline");
 const zlib = require("node:zlib");
@@ -69,15 +71,22 @@ if (code.includes("for line in sys.stdin")) {
   createInterface({ input: process.stdin })
     .on("line", (line) => {
       const r = JSON.parse(line);
-      if (r.op === "open") {
-        log(`open ${r.gds} ${r.lyp}`);
+      if (r.op === "overlay") {
+        log(
+          `overlay rects=${(r.rects || []).length} corridors=${(r.corridors || []).length} gds=${r.gds || ""}`,
+        );
+        say({ id: r.id, ok: true, shapes: (r.rects || []).length });
+      } else if (r.op === "open") {
+        log(
+          `open ${r.gds} ${r.lyp}${r.blank ? ` blank=${r.blank.join(",")}` : ""}${r.editable ? " editable" : ""}`,
+        );
         say({
           id: r.id,
           ok: true,
           top: "tt_um_octocat_adder",
           tops: ["tt_um_octocat_adder"],
           dbu: 0.001,
-          bbox: [0, 0, 161, 111.52],
+          bbox: r.blank || [0, 0, 161, 111.52],
           layers,
         });
       } else if (r.op === "render") {
@@ -94,6 +103,27 @@ if (code.includes("for line in sys.stdin")) {
       log("exit");
       process.exit(0);
     });
+} else if (code.includes("from PIL import Image")) {
+  // The picture reader: argv src, out, max side. A 32 × 24 ring, dark on light.
+  const [src, out] = args.slice(args.indexOf("-c") + 2);
+  log(`decode ${src}`);
+  const w = 32;
+  const h = 24;
+  const rgba = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const d = Math.hypot(x - w / 2, y - h / 2);
+      const v = (d > h / 3 && d < h / 2.2) || d < 2 ? 0 : 255;
+      rgba.set([v, v, v, 255], (y * w + x) * 4);
+    }
+  writeFileSync(`${out}.rgba`, rgba);
+  writeFileSync(
+    `${out}.json`,
+    JSON.stringify({ width: w, height: h, format: "PNG", original: [w, h], reduced: 1 }),
+  );
+  process.stdout.write("ok\n");
+} else if (code.includes("import sys, PIL")) {
+  process.stdout.write("3.12\n13.0.0\n");
 } else if (code.includes("klayout.db")) {
   process.stdout.write("0.30.8\n");
 } else if (code.includes("version_info")) {

@@ -53,10 +53,10 @@ used as a directory name. The project is created only in a new or empty director
 home directory itself, the file system root or ~/.tapeloop.
 
 Templates (tile sizes from each template's info.yaml; shuttle status as recorded):
-  ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; shuttle ttihp27a not open yet (March 2027) (checked 2026-11-25)
-  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; shuttle ttsky26d open until 2026-11-30 (checked 2026-11-25)
-  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; shuttle ttsky26d open until 2026-11-30 (checked 2026-11-25)
-  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; shuttle ttgf26c open until 2026-12-07 (checked 2026-11-25)
+  ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; shuttle ttihp27a not open yet (March 2027) (checked 2026-11-27)
+  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; shuttle ttsky26d open until 2026-11-30 (checked 2026-11-27)
+  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; shuttle ttsky26d open until 2026-11-30 (checked 2026-11-27)
+  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; shuttle ttgf26c open until 2026-12-07 (checked 2026-11-27)
 ```
 
 ### `tapeloop doctor`

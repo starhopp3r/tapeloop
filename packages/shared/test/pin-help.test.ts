@@ -129,7 +129,7 @@ describe("pinHelp", () => {
     const sources = doc.blocks.filter((b) => b.kind === "source").map((b) => b.text);
     expect(sources).toContain("https://tinytapeout.com/specs/gpio/, checked 2026-11-26");
     expect(sources.at(-1)).toBe(
-      `The template's info.yaml and src/project.v: ${sky.repository} at ${sky.pin.commit.slice(0, 7)}, checked 2026-11-26`,
+      `The template's info.yaml and src/project.v: ${sky.repository} at ${sky.pin.commit.slice(0, 7)}, checked 2026-11-27`,
     );
     // TapeLoop's own files are cited in the data, not listed.
     expect(sources.join("\n")).not.toContain("packages/");

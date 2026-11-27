@@ -435,6 +435,13 @@ describe("ports and protected rules", () => {
     );
     expect(parse({ protected: [{ ...rule, check: "nope" }] })).toThrow("check must be one of");
     expect(parse({ protected: [{ ...rule, shell: "ask" }] })).toThrow("shell needs keys or check");
+    expect(parse({ protected: [{ ...rule, formerKeys: ["A"] }] })).toThrow("formerKeys needs keys");
+    expect(parse({ protected: [{ ...rule, keys: ["A", "B"], formerKeys: ["B"] }] })).toThrow(
+      "formerKeys repeats keys: B",
+    );
+    expect(
+      parse({ protected: [{ ...rule, keys: ["A"], formerKeys: ["OLD_A"] }] })().at(0)?.protected,
+    ).toEqual([{ ...rule, keys: ["A"], formerKeys: ["OLD_A"] }]);
     expect(parse({ protected: [rule, rule] })).toThrow('"x" is duplicated');
   });
 });
@@ -487,6 +494,10 @@ describe.each(TEMPLATE_IDS)("registry entry %s against its template fixture", (i
       .flatMap((l) => /^\s*"([A-Z0-9_]+)"\s*:/.exec(l)?.[1] ?? []);
     expect(rule?.keys).toEqual(below);
     expect(rule?.reason).toContain("DO NOT CHANGE ANYTHING BELOW THIS POINT");
+    // Names an earlier pin used (docs/templates.md says which commit renamed them): none may be
+    // in the template now.
+    const text = fixtureFile(id, "src/config.json");
+    for (const k of rule?.formerKeys ?? []) expect(text).not.toContain(`"${k}"`);
   });
 
   it("protects the analog pins, metal 5 and the DEF templates only on the analog template", () => {

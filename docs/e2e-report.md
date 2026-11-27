@@ -316,3 +316,17 @@ One live run of the new UI, before the branch was merged, with the logged-in pro
 The recorded results match what the agent said: `state.json` has rtl-test, harden and gl-test passed; the harden run's summary gives 6.933 % utilisation, 115 cells, +12.921 ns setup and +0.11 ns hold slack, DRC 0, LVS 0, antenna 0; the gate-level evidence is "3 tests"; `4e64ae0` changes `info.yaml`, `src/project.v` and `test/test.py`.
 
 Seen, not a TapeLoop defect: Pi's own block for a skill command (`[skill] implement (ctrl+o to expand)`) still names ctrl+o, and that key still expands Pi's skill blocks; it opens nothing in TapeLoop's activity groups.
+
+## F. The ihp template at `1b6c4c79`, on Pi 1.6.1 (2026-11-27)
+
+The pin refresh moved Pi from 1.6.0 to 1.6.1 and the ihp template from `4b1204ab` to `1b6c4c79`, whose only change renames five keys in `src/config.json` to LibreLane's current names. No real model had used either. One live run, with the same provider and driver as section E (`openai-codex`, `gpt-6.2-sol`, `tools/live-driver/tui.mjs` at 100 × 40), from the fresh directory `~/tapeloop-live/ihp-2026-11-27`. The template's workflows did not change, so there was no CI comparison.
+
+| Step | Result |
+|---|---|
+| Start outside a project | pass: banner and the no-project card |
+| `/new-project`, the form | pass: IHP, digital Verilog; the template card says "Shuttle not open yet (March 2027) (checked 2026-11-27)"; the summary names the template "at 1b6c4c79c9f2" |
+| Opened in place | pass: "Opened …/ihp-counter: a new project from ihp", no trust question |
+| One request: an 8-bit counter with a cocotb test, then the RTL test, a harden and the gate-level test | pass, $0.14: the test was written first and failed against the template, then `src/project.v` and `info.yaml` were changed and it passed; lint 0; the setup dialog for the `tt/` clone only; the harden and the gate-level test passed |
+| `/quit` | pass: the resume note, then mouse, focus and bracketed-paste modes off, plain attributes, cursor shown, title restored |
+
+The recorded results match what the agent said: `state.json` has rtl-test, harden and gl-test passed. The harden run's summary gives 2.571 % utilisation, 59 cells, +14.074 ns setup and +0.195 ns hold slack, DRC 0 (Magic and router), LVS 0, antenna 0. The gate-level run used `runs/wokwi/final/nl/tt_um_starhopp3r_ihp_counter.nl.v` and Icarus Verilog 13.0 in the simulation container: 1 test, 0 failures. The project's `src/config.json` has the new names (`IO_PIN_H_LENGTH`, `PDN_VPITCH`, …). LibreLane 3.1.0.dev4's harden log has no deprecation warnings, where the 2026-11-24 harden of `4b1204ab` (`packages/shared/test/fixtures/harden/ihp/harden-console.log`) printed one for each old name. Transcript: `~/tapeloop-live/transcripts/2026-11-27-ihp-live/`.

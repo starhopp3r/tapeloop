@@ -25,6 +25,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import type { UiCaps } from "../extensions/ui/caps.ts";
+import { CHIP_ART_SIZING } from "../extensions/ui/chip-art-panel.ts";
 import { CHIP_SIZING } from "../extensions/ui/chip-panel.ts";
 import { chipViewComponent } from "../extensions/ui/chip-view.ts";
 import { dashboardPanel, dashboardSizing } from "../extensions/ui/dashboard.ts";
@@ -64,6 +65,7 @@ import {
   startState,
 } from "../extensions/ui/shuttle-panel.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
+import { artPanel } from "./chip-art-helpers.ts";
 import { buildState } from "./ui-states.ts";
 
 const EXTENSIONS = join(import.meta.dirname, "..", "extensions");
@@ -627,6 +629,48 @@ function chipCases(): Case[] {
   ];
 }
 
+function chipArtCases(): Case[] {
+  const root = fresh;
+  const at = (o: Parameters<typeof artPanel>[0], keys: string[] = []) => {
+    const p = artPanel(o, k);
+    for (const key of keys) p.c.handleInput(key);
+    return p.c;
+  };
+  const picture = at({ root });
+  for (const ch of "/Users/someone/Pictures/a long folder name/logo.png") picture.handleInput(ch);
+  const place = at({ root, initial: true });
+  const panning = at({ root, initial: true }, ["\t"]);
+  const convert = at({ root, initial: true }, ["c"]);
+  const exactForm = at({ root, initial: true }, ["e", "\t"]);
+  const review = at({ root, initial: true }, ["\r"]);
+  for (let i = 0; i < 30; i++) review.handleInput("\x1b[B");
+  const info = at({ root, initial: true }, ["i"]);
+  const layers = at({ root, initial: true }, ["l"]);
+  const numbers = at({ root, initial: true, pictures: false });
+  const keep = at({ root, initial: true }, ["c", "\x1b"]);
+  const cases: [string, ReturnType<typeof at>, RegExp, RegExp | undefined][] = [
+    ["the picture's path", picture, /esc close|esc/, /Path/],
+    ["placing", place, /q close|enter|q\b/, /x [\d.]+ y [\d.]+ µm/],
+    ["panning", panning, /tab move|pan/, undefined],
+    ["the conversion", convert, /enter place|enter|esc/, /cut-off 128/],
+    ["exact values", exactForm, /esc cancel/, /y, the bottom edge/],
+    ["the change review", review, /esc back/, /↑ \d+ more|Apply the art/],
+    ["the information view", info, /esc back/, undefined],
+    ["the layer list", layers, /esc back/, /›/],
+    ["no pictures: the numbers", numbers, /q close|q\b/, /numbers/],
+    ["back to the picture", keep, /esc close|esc/, /Path/],
+  ];
+  return cases.map(([name, panel, keys, selected]) => ({
+    id: "chip-art" as const,
+    name,
+    sizing: CHIP_ART_SIZING,
+    panel,
+    keys,
+    ...(selected ? { selected } : {}),
+    state: () => [panel.step, panel.work?.placement, panel.view.state.mode],
+  }));
+}
+
 /** The screens every case goes through: larger and smaller, too small, and back. */
 const SCREENS: [number, number][] = [
   [120, 40],
@@ -665,6 +709,7 @@ describe("every panel stays wholly on screen", () => {
       ...shuttleCases(),
       ...formCases(),
       ...chipCases(),
+      ...chipArtCases(),
     ];
     return cached;
   }

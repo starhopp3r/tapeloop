@@ -166,7 +166,7 @@ export function checkPdkRoot(
   return { root: own, ready: false, version };
 }
 
-export interface CheckResult {
+export interface ArtCheckResult {
   ran: boolean;
   clean: boolean;
   /** Each check's findings: rule names and counts. */
@@ -282,7 +282,7 @@ export async function runRealCheck(opts: {
   out: string;
   home?: string;
   root: string;
-}): Promise<CheckResult> {
+}): Promise<ArtCheckResult> {
   const home = opts.home ?? homedir();
   mkdirSync(opts.out, { recursive: true });
   const uid = process.getuid?.();
@@ -327,7 +327,7 @@ export async function runRealCheck(opts: {
       outDir: opts.out,
       error: (r.stderr.trim().split("\n").at(-1) ?? `exit ${r.code}`).slice(0, 300),
     };
-  const findings: CheckResult["findings"] = [];
+  const findings: ArtCheckResult["findings"] = [];
   const broken: string[] = [];
   for (const [name, code] of exits) {
     if (!name) continue;

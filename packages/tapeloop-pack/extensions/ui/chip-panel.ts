@@ -116,6 +116,23 @@ export interface ListedLayer extends LayerInfo {
 
 export type PanelMode = "picture" | "layers" | "info";
 
+/**
+ * What another panel built on this one (/chip-art, ADR 0013) adds: its own title and keys, rows
+ * under the drawing area, text in place of the picture, and its own information view.
+ */
+export interface ChipExtra {
+  title: string;
+  hint?: string[];
+  /** Rows under the drawing area, above the keys, already inked: they take rows from the area. */
+  rows: string[];
+  /** The keys line's forms, longest first. */
+  keys?: readonly string[];
+  /** Rows in place of the drawing area (a form, a diff, the numbers without a picture). */
+  area?: (columns: number, rows: number, ink: Ink) => string[];
+  /** The information view's blocks, in place of /view-chip's. */
+  info?: { heading: string; text: string[] }[];
+}
+
 /** What the panel draws. */
 export interface ChipViewState {
   layout: OpenedLayout;
@@ -139,6 +156,8 @@ export interface ChipViewState {
   mouse: boolean;
   /** A one-line note: a saved file, a failed render. */
   note?: { text: string; level: "info" | "error" };
+  /** Another panel's additions (/chip-art). */
+  extra?: ChipExtra;
 }
 
 export const KEYS_LONG = "+/- zoom · ←↑↓→ pan · f fit · l layers · s save · i info · q close";
@@ -176,11 +195,11 @@ const CELL_FORMS = [
 
 /** The note rows a state shows under the drawing area: stale (or a note), an estimated cell size. */
 export function noteLines(
-  s: Pick<ChipViewState, "provenance" | "cell" | "note">,
+  s: Pick<ChipViewState, "provenance" | "cell" | "note" | "extra">,
   ink: Ink,
   width = Number.MAX_SAFE_INTEGER,
 ): string[] {
-  const out: string[] = [];
+  const out: string[] = [...(s.extra?.rows ?? [])];
   if (s.note) out.push(ink.fg(s.note.level === "error" ? "error" : "success", s.note.text));
   else if (s.provenance.stale)
     out.push(ink.fg("warning", longestFitting(staleForms(s.provenance.stale), width)));
@@ -189,8 +208,14 @@ export function noteLines(
 }
 
 /** How many note rows a state needs: they take rows from the drawing area. */
-export function noteCount(s: Pick<ChipViewState, "provenance" | "cell" | "note">): number {
-  return (s.note || s.provenance.stale ? 1 : 0) + (s.cell.source === "estimated" ? 1 : 0);
+export function noteCount(
+  s: Pick<ChipViewState, "provenance" | "cell" | "note" | "extra">,
+): number {
+  return (
+    (s.extra?.rows.length ?? 0) +
+    (s.note || s.provenance.stale ? 1 : 0) +
+    (s.cell.source === "estimated" ? 1 : 0)
+  );
 }
 
 /** The die size for the title: "161.00 × 111.52 µm". */
@@ -215,14 +240,18 @@ export function chipPanel(s: ChipViewState, ink: Ink): string[] {
   while (notes.length < g.notes) notes.push("");
   const mark = s.rendering ? ink.fg("warning", "rendering…") : "";
   const room = content - (mark ? visibleWidth("rendering…") + 2 : 0);
-  const keys = spread(ink.fg("dim", keysLine(s.mode, s.mouse, room)), mark, content);
+  const extraKeys = s.mode === "picture" ? s.extra?.keys : undefined;
+  const keyText = extraKeys
+    ? (extraKeys.find((k) => visibleWidth(k) <= room) ?? shortenHint(extraKeys.at(-1) ?? "", room))
+    : keysLine(s.mode, s.mouse, room);
+  const keys = spread(ink.fg("dim", keyText), mark, content);
   const text = finish([...notes, keys], ink).map(row);
   const blank = Array.from({ length: AREA_GAP_Y }, () => row(""));
   // Placeholder rows go in as they are: finish() would replace their characters.
   const rows = [...blank, ...area.map((r) => `${side}${r}${side}`), ...blank, ...text];
   // The die size beside the PDK when the title has room for both; the PDK alone otherwise.
-  const hint = [`${s.pdk} · ${dieWords(s.layout)}`, s.pdk];
-  const box = card(ink, inner, `Chip · ${s.layout.top}`, hint, rows);
+  const hint = s.extra?.hint ?? [`${s.pdk} · ${dieWords(s.layout)}`, s.pdk];
+  const box = card(ink, inner, s.extra?.title ?? `Chip · ${s.layout.top}`, hint, rows);
   return panel({ width: g.width, maxRows: g.height, fill: ink.fill }, () => box);
 }
 
@@ -231,6 +260,11 @@ function drawingArea(s: ChipViewState, ink: Ink, columns: number): string[] {
   const g = s.geometry;
   if (s.mode === "layers") return layerRows(s, ink, columns, g.imageRows);
   if (s.mode === "info") return infoRows(s, ink, columns, g.imageRows);
+  if (s.extra?.area) {
+    const rows = s.extra.area(columns, g.imageRows, ink).map((l) => fit(l, columns));
+    while (rows.length < g.imageRows) rows.push(" ".repeat(columns));
+    return rows.slice(0, g.imageRows);
+  }
   if (!s.shown) {
     return Array.from({ length: g.imageRows }, (_, i) =>
       i === Math.floor(g.imageRows / 2)
@@ -291,9 +325,10 @@ function hex(colour: string): string {
 export function infoText(
   s: Pick<
     ChipViewState,
-    "renderer" | "pdk" | "cell" | "provenance" | "file" | "layout" | "view" | "shown"
+    "renderer" | "pdk" | "cell" | "provenance" | "file" | "layout" | "view" | "shown" | "extra"
   >,
 ): { heading: string; text: string[] }[] {
+  if (s.extra?.info) return s.extra.info;
   const view = s.shown?.view ?? s.view;
   const c = centre(s.layout.die, { width: 1, height: 1 }, view);
   return [

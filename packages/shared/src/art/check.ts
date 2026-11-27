@@ -15,10 +15,10 @@ export interface ArtProblem {
   words: string;
 }
 
-export type ArtState = "fits" | "cleared" | "outside" | "covers" | "rule" | "empty" | "unknown";
+export type ArtPlace = "fits" | "cleared" | "outside" | "covers" | "rule" | "empty" | "unknown";
 
 export interface ArtStatus {
-  state: ArtState;
+  state: ArtPlace;
   /** One line in plain words. */
   line: string;
   problems: ArtProblem[];
@@ -114,7 +114,7 @@ export function checkArt(
       words: "no squares are metal: move the cut-off, or press n to swap black and white",
     });
 
-  const status = (state: ArtState, line: string, legal: boolean): ArtStatus => ({
+  const status = (state: ArtPlace, line: string, legal: boolean): ArtStatus => ({
     state,
     line,
     problems,

@@ -40,11 +40,22 @@ def colour(c):
 
 def open_layout(req):
     global view, leaves, shown
-    v = lay.LayoutView()
+    v = lay.LayoutView(bool(req.get("editable", False)))
     v.set_config("background-color", "#000000")
     v.set_config("grid-visible", "false")
     v.set_config("bitmap-oversampling", "1")
-    v.load_layout(req["gds"], True)
+    if req.get("blank"):
+        # No layout yet (/chip-art before a harden): an empty top cell of the tile's size.
+        v.create_layout(True)
+        bl = v.active_cellview().layout()
+        bl.dbu = 0.001
+        bt = bl.create_cell(req.get("top") or "tile")
+        x0, y0, x1, y1 = req["blank"]
+        bL, bD = req.get("blankLayer", [1001, 0])
+        bt.shapes(bl.layer(bL, bD)).insert(db.DBox(x0, y0, x1, y1))
+        v.active_cellview().cell = bt
+    else:
+        v.load_layout(req["gds"], True)
     v.load_layer_props(req["lyp"], -1, True)
     v.max_hier()
     cv = v.active_cellview()
@@ -83,6 +94,58 @@ def open_layout(req):
         "layers": layers,
     }
 
+overlay = {"cell": None, "file": None, "marks": False}
+
+def mark_layer(v, layer, name, color, dither):
+    lp = lay.LayerPropertiesNode()
+    lp.source = "%d/0@1" % layer
+    lp.name = name
+    lp.fill_color = color
+    lp.frame_color = color
+    lp.dither_pattern = dither
+    lp.width = 1
+    v.insert_layer(v.end_layers(), lp)
+
+def set_overlay(req):
+    # /chip-art (ADR 0013): the art's squares on the art layer, in a cell placed in the top cell,
+    # drawn with the PDK's own colours; the stripes' corridors and the tile's outline on markers.
+    cv = view.active_cellview()
+    ly = cv.layout()
+    top = cv.cell
+    if overlay["cell"] is None:
+        c = ly.create_cell("tapeloop_art_overlay")
+        top.insert(db.CellInstArray(c.cell_index(), db.Trans()))
+        overlay["cell"] = c
+    c = overlay["cell"]
+    c.clear()
+    if overlay["file"] is not None:
+        ly.delete_cell(overlay["file"])
+        overlay["file"] = None
+    L, D = req.get("layer", [0, 0])
+    li = ly.layer(L, D)
+    for x0, y0, x1, y1 in req.get("rects", []):
+        c.shapes(li).insert(db.DBox(x0, y0, x1, y1))
+    if req.get("gds"):
+        other = db.Layout()
+        other.read(req["gds"])
+        src = other.cell(req["cell"])
+        f = ly.create_cell("tapeloop_art_file")
+        f.copy_tree(src)
+        x, y = req.get("at", [0, 0])
+        c.insert(db.DCellInstArray(f.cell_index(), db.DTrans(db.DVector(x, y))))
+        overlay["file"] = f.cell_index()
+    if not overlay["marks"]:
+        mark_layer(view, 1000, "TapeLoop: power stripes' corridors", 0xffd34d, 2)
+        mark_layer(view, 1001, "TapeLoop: the tile", 0x9aa0a6, 1)
+        mark_layer(view, 1002, "TapeLoop: free space", 0x4dd0e1, 1)
+        overlay["marks"] = True
+    for layer, key in ((1000, "corridors"), (1001, "outline"), (1002, "room")):
+        mi = ly.layer(layer, 0)
+        for x0, y0, x1, y1 in req.get(key, []):
+            c.shapes(mi).insert(db.DBox(x0, y0, x1, y1))
+    view.max_hier()
+    return {"shapes": c.shapes(li).size()}
+
 def render(req):
     hidden = set(req.get("hidden", []))
     for i, n in enumerate(leaves):
@@ -107,6 +170,10 @@ for line in sys.stdin:
     try:
         if req.get("op") == "open":
             reply(dict(id=rid, ok=True, **open_layout(req)))
+        elif req.get("op") == "overlay":
+            if view is None:
+                raise RuntimeError("no layout is open")
+            reply(dict(id=rid, ok=True, **set_overlay(req)))
         elif req.get("op") == "render":
             if view is None:
                 raise RuntimeError("no layout is open")
@@ -153,6 +220,19 @@ export interface RenderRequest {
   hidden: readonly number[];
   /** Absolute path of the PNG to write. */
   out: string;
+}
+
+/** What /chip-art draws over the layout; boxes are [left, bottom, right, top] in µm. */
+export interface ArtOverlay {
+  layer: [number, number];
+  rects?: [number, number, number, number][];
+  /** A written art GDS and its cell, placed with its lower-left corner at `at`. */
+  gds?: string;
+  cell?: string;
+  at?: [number, number];
+  corridors?: [number, number, number, number][];
+  outline?: [number, number, number, number][];
+  room?: [number, number, number, number][];
 }
 
 /** How the server is started: a program and its arguments. */
@@ -303,8 +383,33 @@ export class RenderServer {
     return this.child?.pid;
   }
 
-  async open(gds: string, lyp: string): Promise<OpenedLayout> {
-    const r = await this.request({ op: "open", gds, lyp });
+  /**
+   * Opens a layout. `editable` lets /chip-art draw its overlay into it; `blank` opens an empty top
+   * cell of that box instead of a file (the tile before a harden).
+   */
+  async open(
+    gds: string,
+    lyp: string,
+    options: { editable?: boolean; blank?: Box; blankLayer?: [number, number]; top?: string } = {},
+  ): Promise<OpenedLayout> {
+    const r = await this.request({
+      op: "open",
+      gds,
+      lyp,
+      ...(options.editable ? { editable: true } : {}),
+      ...(options.blank
+        ? {
+            blank: [
+              options.blank.left,
+              options.blank.bottom,
+              options.blank.right,
+              options.blank.top,
+            ],
+          }
+        : {}),
+      ...(options.blankLayer ? { blankLayer: options.blankLayer } : {}),
+      ...(options.top ? { top: options.top } : {}),
+    });
     const [left, bottom, right, top] = r.bbox as number[];
     return {
       top: String(r.top),
@@ -313,6 +418,16 @@ export class RenderServer {
       die: { left: left ?? 0, bottom: bottom ?? 0, right: right ?? 0, top: top ?? 0 },
       layers: r.layers as LayerInfo[],
     };
+  }
+
+  /**
+   * /chip-art's overlay (ADR 0013): the art's rectangles (µm) on the art layer, or a written GDS
+   * placed at a point, plus marker boxes for the stripes' corridors, the tile and the free space.
+   * Each call replaces the last.
+   */
+  async overlay(req: ArtOverlay): Promise<{ shapes: number }> {
+    const r = await this.request({ op: "overlay", ...req });
+    return { shapes: Number(r.shapes ?? 0) };
   }
 
   async render(req: RenderRequest): Promise<{ ms: number }> {

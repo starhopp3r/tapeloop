@@ -34,6 +34,7 @@ import {
 import { registerSkillAliases } from "./aliases.ts";
 import { compactHeader, renderBanner } from "./banner.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
+import { registerChipArt } from "./chip-art-command.ts";
 import { type DashState, dashboardPanel, dashboardSizing } from "./dashboard.ts";
 import { eraseDocument, isExiting, live, watchExit } from "./exit.ts";
 import { FLOW_CHANGED, FlowStore, type FlowView } from "./flow.ts";
@@ -547,6 +548,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   registerViewChip(pi, model, caps);
+
+  registerChipArt(pi, model, caps);
 
   pi.registerCommand("pins", {
     description: "Plan the project's pins: label them in a table that writes back to info.yaml",

@@ -1,0 +1,171 @@
+# 0012. Show the layout in the terminal as KLayout draws it, with the PDK's colours
+
+- Status: Accepted (2026-11-27; the owner's decisions below; the prototype checked by the owner in Ghostty)
+- Date: 2026-11-27
+
+## Context
+
+The owner asked for `/view-chip`: a panel that shows the project's GDS as a picture inside the terminal, faithful to the file. Faithful was defined as:
+
+- every pixel comes from rendering the GDS with the PDK's own layer colours and patterns, on all four templates;
+- the same micrometres per pixel across and down;
+- zooming re-renders the region from the geometry and never enlarges a picture;
+- a test proves it, including against the layout render CI publishes for the same commit.
+
+Facts this rests on, read on 2026-11-27.
+
+### Pi's TUI and images (Pi 1.6.1, `node_modules/@earendil-works/pi-tui`)
+
+1. **Protocols.** pi-tui's `Image` component and `renderImage` speak Kitty's graphics protocol and iTerm2's inline images (`dist/terminal-image.js`).
+2. **Detection is by name.** `detectCapabilitiesFromEnvironment` looks at environment variables only (`TERM_PROGRAM`, `KITTY_WINDOW_ID`, `GHOSTTY_RESOURCES_DIR`, `WEZTERM_PANE`, `ITERM_SESSION_ID` and others). It never shows images under tmux or screen. `PI_IMAGE_PROTOCOL` overrides it.
+3. **Cell size.** pi-tui asks for the cell size (`CSI 16 t`, `dist/tui.js`, `queryCellSize`) only when it has already decided that images work. Without an answer it keeps a 9×18 default, which callers cannot tell apart from a real answer (`getCellDimensions`).
+4. **Sizing.** With Kitty's protocol an image is placed on `c` columns by `r` rows and scaled to them. It is shown at its own resolution only when it is exactly `c × cell width` by `r × cell height` pixels.
+5. **Fullscreen and iTerm2.** In fullscreen mode, Pi's default, the alternate-screen renderer turns iTerm2 images into text placeholders, because that protocol cannot delete or crop a placement (`dist/tui-alt-screen.js`, README "Alternate-screen image compatibility").
+6. **Overlays.** Pi draws images only in the conversation, never in an overlay. Overlay compositing passes image lines through paths nothing exercises (`compositeTuiLine`, `hideImagesUnderOverlay`).
+
+### Kitty's protocol
+
+Read at kitty `a82dac6a`, `docs/graphics-protocol.rst`:
+
+7. **Detection.** A terminal supports the protocol if it answers the query action (`a=q`, a 1×1 test image) before it answers a device-attributes request (`CSI c`). A feature query (`e=T,U=1`) asks about Unicode placeholders.
+8. **Unicode placeholders.** An image transmitted once with a virtual placement is drawn by ordinary text:
+   - one U+10EEEE per cell;
+   - the image id in the foreground colour;
+   - the row and column as combining diacritics, from a list derived from UnicodeData.txt 6.0.0.
+   A cell may leave its diacritics out and continue the run to its left. Ghostty implements that continuation (`src/terminal/kitty/graphics_unicode.zig` at `19da8d4c`).
+   The diacritic list in `packages/shared/src/view/kitty.ts` was derived here from Unicode's own file with the protocol's command, and is identical to kitty's `gen/rowcolumn-diacritics.txt`. No kitty file (GPL-3.0) was copied.
+
+### The renderers
+
+9. **`tt_render`** is tt-support-tools' `--create-png` (`render_utils.py` at `7d2d2ef`). It is not faithful in any of the senses above:
+   - gdstk's `write_svg` with no `shape_style`, so gdstk's own colours, not the PDK's;
+   - text removed;
+   - on IHP and GF, the standard cells' polygons shuffled by layer (`scramble_cells`);
+   - the lowest ("buried") layers dropped when rsvg-convert finds the SVG too complex;
+   - colours reduced by pngquant to a palette;
+   - always the whole chip, at 10 px/µm.
+   CI publishes this picture as the `gds_render` artifact.
+10. **KLayout's Python module** (`klayout` on PyPI) has KLayout's own drawing engine (`klayout.lay.LayoutView`) and needs no display:
+    - `save_image_with_options` draws a given region at a given pixel size.
+    - Every template's PDK ships a KLayout layer properties file in TapeLoop's managed PDK roots: sky130A (both roots), gf180mcuD and ihp-sg13cmos5l.
+    - 0.30.8 is the KLayout CI's precheck runs (ADR 0004, fact 10) and has wheels for macOS and Linux on arm64 and x86_64; 0.29.12, tt-support-tools' pin, has no Linux arm64 wheel.
+    - 0.29.12 and 0.30.8 drew the same picture pixel for pixel.
+11. **The LibreLane images** carry KLayout and its Python module: 0.30.7 in `3.0.14`, 0.30.12 in `3.1.0.dev4`. Starting a container adds 0.35 to 0.86 s.
+12. **KLayout's pixel conventions,** measured:
+    - It snaps a region to whole pixels: a region moved by half a pixel draws the same picture.
+    - It draws a shape's outline on the pixels at both edges, so a 10 µm square at 10 px/µm spans 101 pixels.
+    - Vertically it is one pixel off the exact arithmetic.
+    - It fits a region whose shape differs from the picture's inside it, keeping its proportions.
+13. **Times on the development machine** (macOS, arm64) are in the table below.
+
+| | KLayout module | `tt_render` |
+|---|---|---|
+| 1-tile sky, whole chip, 1200×800 | 0.17 s per process, 0.06 s drawing | 0.9 s |
+| 8×2 proxy (real tiles arrayed), 1200×800 | 0.13 s | 10.1 s (12880×2231 px) |
+| Dense 8×4 proxy, 2400×1600 | 0.28 s | — |
+| The same, flattened to 409 MB | 1.3 s | — |
+| A zoomed region | 0.03–0.07 s drawing | not possible |
+| First run after installing the module | 8.6 s, once | — |
+
+- **Through the panel's renderer** (one process kept running, 1080×560 px, a 10×20 cell grid of 108×28):
+
+  | | First view (start, open, draw) | Each zoom step |
+  |---|---|---|
+  | 1-tile sky (the CI fixture) | 0.17 s | 0.03–0.06 s |
+  | 8×2 proxy | 0.23 s | 0.06–0.21 s |
+  | Dense 8×4 proxy | 0.28 s | 0.08–0.30 s |
+
+  In the LibreLane image, starting adds 0.35 s; a render takes the same time.
+- A cached view is read back without drawing.
+- A picture is 50 to 380 KB.
+- No 8-tile harden existed to measure; the proxies are real hardened tiles copied into a grid, keeping a harden's hierarchy.
+
+14. **A broken environment.** `python3.12 -m venv` run through uv's link in `~/.local/bin` makes an environment whose `home` is the link's directory. Its Python cannot find its standard library ("No module named 'encodings'"). The owner hit this on the prototype's first run.
+
+## Options
+
+- **Renderer:** tt-support-tools' `--create-png`; a local KLayout application (its version varies); KLayout's Python module in a managed environment; KLayout in a container.
+- **Picture transport:** pi-tui's `Image` component in an overlay (untested there, fact 6); Kitty Unicode placeholders, written by TapeLoop; iTerm2's protocol (not in fullscreen, fact 5).
+- **Detection:** Pi's name-based detection (fact 2); asking the terminal (fact 7).
+
+## Decision
+
+The owner's decisions of 2026-11-27, after the investigation above:
+
+1. **The renderer is KLayout's Python module, pinned** (`viewer.klayout` = 0.30.8 in `data/versions.json`).
+   - It lives in a TapeLoop-managed environment, `~/.tapeloop/toolchain/venvs/klayout-<version>`, made with uv when uv is installed (as doctor makes TapeLoop's other environments), otherwise with a local Python 3.11 or 3.12 named by its real path. This is the arrangement already accepted for tt-support-tools' requirements (ADR 0004), not an exception to it.
+   - The commands are shown in a dialog before they run.
+   - An environment whose Python cannot start (fact 14) is removed and made again, with the `rm -rf` in the same dialog.
+   - **Fallback.** When the environment cannot be made (the install failed, the machine is offline, or print and JSON modes cannot ask), the renderer runs in a pinned LibreLane image, but only one Docker already has, checked to hold the module. TapeLoop never pulls one to draw a picture.
+   - When neither is available, it says what is missing and the commands that would fix it.
+2. **One renderer process while the panel is open.**
+   - It starts in the project's directory and reads one JSON request per line on stdin (`packages/shared/src/view/renderer.ts`).
+   - It ends when its stdin closes, so it ends with TapeLoop however TapeLoop ends, a crash or SIGKILL included. Closing the panel also sends SIGTERM.
+   - In the image it runs as `docker run --rm -i`, so the container goes with it.
+3. **Every picture is KLayout's drawing of exactly the region asked for, at exactly the drawing area's pixel size.**
+   - The PDK's layer file, one sample per pixel, no grid, a black background.
+   - The region's edges lie on whole pixels from the die's corner (fact 12).
+   - Zoom steps are √2; a pan is a quarter of the picture in whole pixels; the view keeps its centre on a resize.
+4. **Kitty protocol only, found by asking, drawn as Unicode placeholders.**
+   - On opening, the panel sends the query, the feature query, `CSI 16 t`, `CSI 14 t` and `CSI c`.
+   - A terminal that answers the query with OK, and does not refuse placeholders, gets the picture. Any other terminal gets a message saying why and naming the terminals seen working, plus two alternatives:
+     - save the whole chip as a PNG and open it in the system's image viewer;
+     - open the layout in KLayout through `tt_view`'s path (`extensions/eda/klayout-window.ts`).
+   - Terminal names are never consulted.
+   - The picture is text, so it composites, clips and disappears like text. Only the first cell of each row carries diacritics. Closing deletes every image the panel sent.
+5. **The panel** uses the shared frame (`panel()`, `card()`):
+   - **Spacing.** One blank row above and below the drawing area (`PANEL_PAD_Y`), and two columns between it and each border (`PANEL_PAD_X`), in the panel's own background.
+   - **Size.** Fixed while it is open; a resize makes it again. Below 32×16 it says what size it needs.
+   - **Text under the picture:**
+     - a scale bar in eighths of a cell, so a round length is drawn to within a sixteenth of a cell;
+     - micrometres per pixel, the centre and the die size;
+     - the file and the harden or export it came from;
+     - whether the layout is current or stale;
+     - the keys, and the mouse where it reaches the panel.
+   - **Estimated cell size.** When the terminal did not report it, a row of its own says so (the owner's decision 6).
+   - **Layer list** (`l`): each used layer's colour and name; hiding one renders again without it.
+   - **Information view** (`i`, F1): says what the picture is, and why CI's picture looks different (the owner's decision 2).
+   - **Save** (`s`): copies the view on screen to `.tapeloop/views/saved/`.
+6. **Which layout.**
+   - **Digital:** `runs/wokwi/final/gds/<top>.gds`, attributed to the latest local harden when the file was written during that run, and stale when the project model says that result is stale (ADR 0003).
+   - **Analog:** `gds/<top>.gds`, stale when a Magic file changed after the export.
+   - Without a layout it says how to get one and opens nothing. It never needs the project to be ready.
+7. **Other modes.** Print, JSON and RPC render the whole chip, 2048 pixels on its long side, to `.tapeloop/views/<top>.png` and give the path.
+8. **Cache and records.**
+   - Pictures are cached in `.tapeloop/views/cache/` (git-ignored), named by a hash of everything that decides their pixels: the layout's content, the layer file's content, the renderer's version, the region, the size and the hidden layers.
+   - The cache holds at most 200 MB; the pictures used longest ago go first.
+   - Nothing records stage evidence or changes a project file.
+9. **`tt_render` stays as it is,** because it makes CI's picture. Its description now says it is CI's picture in gdstk's colours, not a faithful view. `/view-chip`'s saved images use KLayout.
+
+## What faithful means here, and what it cannot cover
+
+- **Colour against CI.** CI's picture cannot be matched for colour (fact 9). The CI comparison proves size and geometry. Colour is proven separately against each PDK's layer file.
+- **Edges.** Edges agree with CI's picture to within one pixel, not exactly. KLayout draws an outline on both edge pixels; rsvg fills up to an edge without it; and CI's image height rounds 1115.2 pixels up to 1116 (fact 12). The comparison's best alignment lies within one pixel of zero and is 1.4 times better than any unrelated offset.
+- **Shapes smaller than a pixel** are drawn as KLayout draws them. The scale line says what a pixel covers; zooming in renders them from the geometry.
+- **Estimated cell size.** When the terminal does not report its cell size, the picture is rendered for an estimate and the terminal fits it to the drawing area. It is never stretched (the protocol keeps proportions), but a rendered pixel may not be one screen pixel. The panel says so.
+- **Unchecked terminals.** Whether a terminal reports its cell size in device pixels on a high-density display has not been checked outside Ghostty. If one reported logical pixels, it would enlarge the picture.
+
+## Consequences
+
+- **Tests:**
+  - **Unit tests:** the geometry and scale bars, the probe and its replies, the placeholder text, the cache, the environment and its repair, provenance, the renderer process, and the panel's rows at many sizes. These include the drawing area being exactly one row from the title border and from the scale line, at seven terminal sizes and in both themes.
+  - **PTY tests with a stand-in renderer** (`packages/cli/test/fixtures/fake-klayout.cjs`):
+    - the panel opens and keeps its rectangle through zoom, pan, the layer list and the information view;
+    - the gap rows never hold a picture;
+    - it follows a resize;
+    - it closes with every image deleted, no placeholder on screen, no renderer left and no project file changed;
+    - a terminal without the protocol gets the message and the alternatives, never a picture;
+    - no layout means a message and nothing opened;
+    - print and JSON modes write the file.
+  - **The opt-in fidelity test** (`packages/shared/test/integration/view-fidelity.test.ts`; `pdk`, with `github` for CI):
+    - every layer of each PDK's layer file is drawn in its colour, stipple and frame: sky130A 276 layers (both roots), gf180mcuD 100, ihp-sg13cmos5l 123;
+    - the panel's renderer is pixel-identical to a plain KLayout render for four regions and zoom levels, and with a layer hidden;
+    - squares stay square;
+    - the CI fixture's own layout, the template's example design, matches CI's `gds_render.png` for the same commit in size and geometry.
+  - **The live check** `view-chip-smoke.test.ts` runs the panel on a real project with the real renderer when `VIEW_CHIP_SMOKE_PROJECT` is set.
+- **Checked by hand.** The owner confirmed the prototype in Ghostty: the panel shows the chip, zooms, pans and closes. The full panel still needs the owner's check (`docs/terminal-checklist.md`, "/view-chip").
+- **To maintain:**
+  - the KLayout pin, which is not yet in `doctor --check-pins` or the weekly report (a follow-up: compare it with CI precheck's KLayout);
+  - the placeholder diacritic list, which is fixed by the protocol.
+- **Doctor.** Doctor now makes every managed environment with a Python's real path when uv is not installed (fact 14).
+- **Supersedes** ADR 0006's "Inline images: not built".

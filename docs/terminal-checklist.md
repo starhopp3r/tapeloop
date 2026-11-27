@@ -49,6 +49,22 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 - [ ] On the form's pin names step, i with the field empty and F1 at any time (fn+F1 on a Mac laptop keyboard with default settings) open the information view in the same panel; it scrolls with the arrow keys and says so; esc, i or F1 return with what was typed. `/pins` opens the same view with i.
 - [ ] After the template, the Shuttle step lists the shuttles open for the PDK with a box of the highlighted one's details under the list, then the Tile step says what the answer means for that shuttle; i or F1 opens the shuttle information view on both, in the same panel. `/shuttle` in a project opens the same two steps. (Added 2026-11-27; not yet checked by hand in any terminal.)
 
+## /view-chip
+
+Open a project with a harden (or an analog project with `gds/` exported) and run `/view-chip`. The first run asks to install KLayout's Python module; agree.
+
+- [ ] The panel shows the chip, not text: inside the box, with one blank row between the title border and the picture and one between the picture and the scale bar, and the same gap (two columns) at the left and right of the picture.
+- [ ] The picture is sharp, not soft or blocky, and not stretched: a 1×1 sky tile (161 × 111.52 µm) is about 1.44 times wider than tall.
+- [ ] `+` three times: each step shows new detail rather than bigger pixels; "rendering…" appears at the bottom right, and the previous picture stays until the new one arrives. The panel never goes blank, moves or changes size.
+- [ ] The arrow keys pan by a quarter of the picture; `f` fits the whole chip again.
+- [ ] In fullscreen mode (the default), the mouse wheel over the picture zooms about the pointer and dragging pans. Record whether the terminal passes them.
+- [ ] `l` lists the layers with a colour swatch each; space hides the highlighted layer; esc shows the picture without it; `a` in the list shows all again.
+- [ ] `i` explains the picture, including why CI's picture looks different; esc returns.
+- [ ] The scale bar's label is a round length, and the bottom lines show the file, the harden it came from, and either "The design has not changed since this harden." or a stale message. No "Cell size estimated" row.
+- [ ] Resize the window with the panel open: the panel follows, with the same spacing; make it very small and it says what size it needs; make it large again and the picture comes back.
+- [ ] `q` closes it, and nothing of the picture is left on screen, before or after scrolling.
+- [ ] In tmux, or in a terminal without Kitty's protocol (Terminal.app): `/view-chip` says the terminal cannot display images and offers the two alternatives, with no picture and no block characters drawn instead.
+
 ## Results
 
 | Terminal | Version | Checked by | Date | Result |
@@ -56,3 +72,4 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 | Terminal.app | | | | not yet confirmed |
 | iTerm2 | | | | not yet confirmed |
 | Ghostty | 1.4.0 | the owner | 2026-11-26 | every check above confirmed, including clicks on the activity view (it passes them) |
+| Ghostty | 1.4.0 | the owner | 2026-11-27 | `/view-chip` prototype: the panel shows the chip, zooms, pans and closes. The full panel's checks above are not yet confirmed |

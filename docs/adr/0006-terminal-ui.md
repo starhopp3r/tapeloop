@@ -270,3 +270,8 @@ The owner ran every item of `docs/terminal-checklist.md` in Ghostty 1.4.0 and co
 ### 2026-11-27: live shuttle information on the cards
 
 Under ADR 0011, the template card and the project card show the shuttle as read from Tiny Tapeout at startup ("Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC), no tiles left"), "as of <day>" when not fresh, and change in place when fresh values arrive. The project card gains that line, in the warning colour when the shuttle has closed or a week or less is left; it wraps rather than cut the time or the tiles. The template card adds a newer shuttle and a moved template, and leaves out its summary, then those lines, when rows are short; the shuttle line is never left out, and the form keeps the panel width it had, so fresh values never move it. One-line notices (`ctx.ui.notify`, once per session) say when a project's shuttle closed, when a template's shuttle closed or the template moved at creation, and when a newer TapeLoop is out.
+
+### 2026-11-27: the layout panel (/view-chip)
+
+ADR 0012 adds `/view-chip`, a panel in the shared frame that shows the GDS layout as a picture. It supersedes this ADR's "Inline images: not built" (Decision). Pictures are Kitty Unicode placeholder text written by TapeLoop, not pi-tui's `Image` component, which Pi never uses in an overlay; support is found by asking the terminal, not from Pi's name-based detection (ADR 0012, Context, facts 1 to 8).
+

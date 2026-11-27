@@ -38,7 +38,14 @@ export { INTEGRATION_KINDS, type IntegrationKind, integrationEnabled } from "./i
 export * from "./live/live.js";
 export * from "./live/sources.js";
 export * from "./live/words.js";
-export { loadPins, type Pins, type PiPin, parsePins, type TemplatePin } from "./pins.js";
+export {
+  loadPins,
+  type Pins,
+  type PiPin,
+  parsePins,
+  type TemplatePin,
+  type ViewerPin,
+} from "./pins.js";
 export {
   joinArgs,
   missingFlags,
@@ -292,4 +299,5 @@ export {
   type WorkflowArtifact,
   type WorkflowJob,
 } from "./templates.js";
+export * from "./view/index.js";
 export * from "./wording.js";

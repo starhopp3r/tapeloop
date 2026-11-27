@@ -267,3 +267,10 @@ Starting in the home directory remains supported (for example to run `/new-proje
 ### 2026-11-27: `--check-pins` reads through the live readers
 
 `tapeloop doctor --check-pins` now reads each template's HEAD through git's smart HTTP (`packages/shared/src/live/sources.ts`, `readRepoHead`) rather than running `git ls-remote`, and the shuttles through Tiny Tapeout's shuttle API and the chips page, as the startup check does (ADR 0011). A shuttle that differs from the recorded `shuttleStatus` is reported as information, since users see the live value; the record is only the offline fallback. Each finding carries a topic (`template`, `tool`, `shuttle`, `source`) for the weekly report's sections. The tags of tt-gds-action are still listed with `git ls-remote`.
+
+### 2026-11-27: tt_render's description, and environments made through a link
+
+- `tt_render`'s description now says it makes CI's picture (gdstk's drawing in gdstk's colours, no labels, IHP and GF standard cells in a shuffled layer order, colours reduced by pngquant), not a faithful view of the layout; `/view-chip` (ADR 0012) draws the layout with the PDK's colours.
+- An environment made by `python3.12 -m venv` through uv's `~/.local/bin` link cannot find its standard library (ADR 0012, fact 14). Without uv, doctor now makes every managed environment with the real path of the Python it found.
+- `/view-chip`'s renderer environment, `venvs/klayout-<version>`, is one more managed environment in `~/.tapeloop/toolchain` (ADR 0012).
+

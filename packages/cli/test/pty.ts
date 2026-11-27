@@ -38,6 +38,11 @@ export class PtySession {
     this.exited = new Promise((resolve) => this.pty.onExit(({ exitCode }) => resolve(exitCode)));
   }
 
+  /** The launcher's process id. */
+  get pid(): number {
+    return this.pty.pid;
+  }
+
   /** Screen output with escape sequences removed. */
   text(): string {
     return this.raw.replace(OSC, "").replace(CSI, "").replace(ESC, "");
@@ -50,6 +55,11 @@ export class PtySession {
 
   write(data: string): void {
     this.pty.write(data);
+  }
+
+  /** Resizes the terminal, as dragging the window's edge would. */
+  resize(cols: number, rows: number): void {
+    this.pty.resize(cols, rows);
   }
 
   async waitForText(needle: string, timeoutMs = 20_000): Promise<void> {

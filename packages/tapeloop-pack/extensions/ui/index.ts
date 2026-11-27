@@ -54,6 +54,7 @@ import { registerQuestionTool } from "./question.ts";
 import { renderRail } from "./rail.ts";
 import { isTapeloopTool, parseProgress, registerToolRenderers } from "./renderers.ts";
 import { readUiSettings, type UiSettings } from "./settings.ts";
+import { registerViewChip } from "./view-chip-command.ts";
 
 export const FLOW_WIDGET = "tapeloop-flow";
 
@@ -542,6 +543,8 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
     description: "Close every group and item of the agent's activity",
     handler: async (_args, ctx) => activityCommand(ctx, "close"),
   });
+
+  registerViewChip(pi, model, caps);
 
   pi.registerCommand("pins", {
     description: "Plan the project's pins: label them in a table that writes back to info.yaml",

@@ -12,9 +12,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
-  canSubmit,
   dayMonth,
   httpFetch,
+  isFull,
   type LiveFetch,
   liveCachePath,
   liveInfo,
@@ -22,7 +22,6 @@ import {
   liveSources,
   loadTemplates,
   movedTemplateWords,
-  newerWords,
   readLiveCache,
   refreshSources,
   setLiveClock,
@@ -89,11 +88,10 @@ export function liveNotices(
     const t = templates.find((x) => x.id === place.templateId);
     const live = t ? info.templates[t.id] : undefined;
     if (t && live && live.shuttle.value.state === "closed") {
-      const also = live.newer.filter(canSubmit);
       out.push({
         key: `shuttle-closed:${t.pin.shuttle}`,
         level: "warning",
-        text: `This project's shuttle ${t.pin.shuttle} ${shuttleWords(live.shuttle.value, now)}; it can no longer be submitted.${also.length ? ` Tiny Tapeout lists ${newerWords(also, now)}.` : ""}`,
+        text: `This project's shuttle ${t.pin.shuttle} ${shuttleWords(live.shuttle.value, now)}; it can no longer be submitted.`,
       });
     }
   }
@@ -101,11 +99,18 @@ export function liveNotices(
     for (const t of templates) {
       const live = info.templates[t.id];
       if (!live) continue;
-      if (live.shuttle.value.state === "closed")
+      const s = live.shuttle.value;
+      if (s.state === "closed")
         out.push({
           key: `closed-at-creation:${t.id}`,
           level: "warning",
-          text: `The ${t.id} template targets ${t.pin.shuttle}, which ${shuttleWords(live.shuttle.value, now)}: a project made from it now cannot be submitted to that shuttle.`,
+          text: `The ${t.id} template targets ${t.pin.shuttle}, which ${shuttleWords(s, now)}: a project made from it now cannot be submitted to that shuttle.`,
+        });
+      else if (isFull(s))
+        out.push({
+          key: `full-at-creation:${t.id}`,
+          level: "warning",
+          text: `The ${t.id} template targets ${t.pin.shuttle}, which ${shuttleWords(s, now)}: no tiles are left for a new project on it.`,
         });
       const moved = movedTemplateWords(t, live);
       if (moved) out.push({ key: `template-moved:${t.id}`, level: "info", text: moved });

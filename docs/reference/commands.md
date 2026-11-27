@@ -54,9 +54,9 @@ home directory itself, the file system root or ~/.tapeloop.
 
 Templates (tile sizes from each template's info.yaml; shuttles as last read from Tiny Tapeout):
   ihp         IHP, digital Verilog, PDK ihp-sg13cmos5l, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2 3x4 4x4 5x4 6x4 8x4; shuttle ttihp27a not open yet, expected March 2027 · as of 27 November
-  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; shuttle ttsky26d closes in 3 days (30 November) · as of 27 November
-  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; shuttle ttsky26d closes in 3 days (30 November) · as of 27 November
-  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; shuttle ttgf26c closes in 10 days (7 December) · as of 27 November
+  sky         SkyWater 130, digital Verilog, PDK sky130A, tiles 1x1 1x2 2x2 3x2 4x2 6x2 8x2; shuttle ttsky26d closes in 3 days, 30 November · as of 27 November
+  sky-analog  SkyWater 130, analog and mixed signal, PDK sky130A, tiles 1x2 2x2; shuttle ttsky26d closes in 3 days, 30 November · as of 27 November
+  gf          GlobalFoundries 180, digital Verilog, PDK gf180mcuD, tiles 1x1 1x2 2x2 3x2 4x2 3x4 4x4; shuttle ttgf26c closes in 10 days, 7 December · as of 27 November
 ```
 
 ### `tapeloop doctor`

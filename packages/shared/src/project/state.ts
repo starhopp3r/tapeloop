@@ -25,7 +25,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { liveNow, templateLive } from "../live/live.js";
-import { canSubmit, newerWords, shuttleFacts, shuttleLine } from "../live/words.js";
+import { canSubmit, newerLine, shuttleFacts, shuttleLine } from "../live/words.js";
 import type { Template, TemplateStage } from "../templates.js";
 import { type CheckResult, runCheck } from "./checks.js";
 import type { ProjectIdentity } from "./detect.js";
@@ -188,7 +188,7 @@ export interface Readiness {
     text: string;
     /** For the model: exact dates and where they came from (shuttleFacts). */
     facts: string;
-    /** Later shuttles in the series that are open or coming, for the model (newerWords). */
+    /** Later shuttles on the same PDK, open with tiles left or coming (newerLine). */
     newer?: string;
   };
 }
@@ -582,6 +582,7 @@ export function projectStatus(
       const tl = templateLive(template);
       const live = tl.shuttle;
       const now = liveNow();
+      const newer = newerLine(template.pin.pdk, tl.newer, now);
       readiness = {
         ready: blockers.length === 0,
         blockers,
@@ -591,7 +592,7 @@ export function projectStatus(
           open: canSubmit(live.value),
           text: shuttleLine(template.pin.shuttle, live, now).replace(/^Shuttle /, ""),
           facts: shuttleFacts(template.pin.shuttle, live, now),
-          ...(tl.newer.length ? { newer: newerWords(tl.newer, now) } : {}),
+          ...(newer ? { newer } : {}),
         },
       };
       view.reasons =

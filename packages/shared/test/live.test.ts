@@ -34,10 +34,12 @@ import {
   asOfWords,
   daysLeft,
   movedTemplateWords,
-  newerWords,
+  newerLine,
   shuttleFacts,
   shuttleLine,
   shuttleWords,
+  warnAtCreation,
+  zoneName,
 } from "../src/live/words.ts";
 import { loadTemplates } from "../src/templates.ts";
 import { LIVE_TEST_NOW } from "./live-clock.setup.ts";
@@ -161,18 +163,20 @@ describe("the sources", () => {
 });
 
 describe("the live view", () => {
-  it("fresh: the shuttle's exact closing time, its tiles and a newer shuttle in the series", () => {
+  it("fresh: a full shuttle says so first, then a newer one on the same PDK with tiles", () => {
     const info = deriveLive(templates, sourcesAt(hoursAgo(1)), now);
     const s = info.templates.sky?.shuttle;
     expect(s).toMatchObject({ source: "live", fresh: true });
     expect(shuttleLine("ttsky26d", s as NonNullable<typeof s>, now)).toBe(
-      "Shuttle ttsky26d closes in 3 days (30 November, 20:00 UTC), no tiles left",
+      "Shuttle ttsky26d is full (closes 30 November)",
     );
-    expect(newerWords(info.templates.sky?.newer ?? [], now)).toBe(
-      "ttsky26e, closes in 3 days (30 November), 89 tiles left",
+    expect(warnAtCreation(s?.value as never)).toBe(true);
+    expect(newerLine("sky130A", info.templates.sky?.newer ?? [], now)).toBe(
+      "Also open on sky130A: ttsky26e, 89 tiles left, closes in 3 days, Monday 30 November, 20:00 UTC",
     );
-    // gf: two later shuttles are open (one only in the API); ihp: the future one is the template's own.
-    expect(info.templates.gf?.newer.map((x) => x.id)).toEqual(["ttgf26d", "ttgf26e"]);
+    // gf: of the two later open shuttles only ttgf26e has tiles left (ttgf26d is full);
+    // ihp: the future one is the template's own.
+    expect(info.templates.gf?.newer.map((x) => x.id)).toEqual(["ttgf26e"]);
     expect(info.templates.ihp?.shuttle.value).toEqual({
       id: "ttihp27a",
       state: "future",
@@ -187,9 +191,8 @@ describe("the live view", () => {
     expect(s).toMatchObject({ source: "live", fresh: false });
     expect(asOfWords(s as NonNullable<typeof s>, now)).toBe("as of 25 November");
     // Days left are counted from today, not from the day the values were read.
-    expect(shuttleWords(s?.value as NonNullable<typeof s>["value"], now)).toMatch(
-      /^closes in 3 days/,
-    );
+    const e = deriveLive(templates, old, now).templates.sky?.newer[0];
+    expect(shuttleWords(e as never, now)).toMatch(/^closes in 3 days/);
   });
 
   it("offline with nothing cached: the values recorded in data/versions.json, dated", () => {
@@ -205,6 +208,10 @@ describe("the live view", () => {
     const live = deriveLive(templates, sourcesAt("2026-12-01T08:00:00.000Z"), after).templates.sky;
     expect(live?.shuttle.value.state).toBe("closed");
     expect(shuttleWords(live?.shuttle.value as never, after)).toBe("closed on 30 November");
+    // With the template's own shuttle closed and nothing open with tiles, the next one coming.
+    expect(newerLine("sky130A", live?.newer ?? [], after)).toBe(
+      "Next on sky130A: ttsky27a, not open yet, expected May 2027",
+    );
     const recorded = deriveLive(templates, emptySources(), after).templates.sky;
     expect(recorded?.shuttle.value).toMatchObject({ state: "closed", closesAt: "2026-11-30" });
   });
@@ -260,7 +267,10 @@ describe("the live view", () => {
   it("gives the model exact dates and where they came from", () => {
     const fresh = deriveLive(templates, sourcesAt(hoursAgo(1)), now).templates.sky?.shuttle;
     expect(shuttleFacts("ttsky26d", fresh as never, now)).toBe(
-      "ttsky26d open, closes 2026-11-30 20:00 UTC (3 days left), 0 tiles left; read 2026-11-27",
+      "ttsky26d open, full (0 tiles left); closes 2026-11-30 20:00 UTC user's local time (UTC, UTC+00:00) = 2026-11-30 20:00 UTC; 3 days left by the user's local date; read 2026-11-27",
+    );
+    expect(shuttleFacts("ttsky26d", fresh as never, now, "Asia/Singapore")).toBe(
+      "ttsky26d open, full (0 tiles left); closes 2026-12-01 04:00 SGT user's local time (Asia/Singapore, UTC+08:00) = 2026-11-30 20:00 UTC; 4 days left by the user's local date; read 2026-11-27",
     );
     const rec = deriveLive(templates, emptySources(), now).templates.ihp?.shuttle;
     expect(shuttleFacts("ttihp27a", rec as never, now)).toBe(
@@ -270,14 +280,94 @@ describe("the live view", () => {
 
   it("says today, tomorrow and other years plainly", () => {
     const s = (closesAt: string) => ({ id: "x", state: "open" as const, closesAt });
-    expect(shuttleWords(s("2026-11-27T20:00:00Z"), now)).toBe("closes today (20:00 UTC)");
+    expect(shuttleWords(s("2026-11-27T20:00:00Z"), now)).toBe("closes today, 20:00 UTC");
     expect(shuttleWords(s("2026-11-28T20:00:00Z"), now)).toBe(
-      "closes tomorrow (28 November, 20:00 UTC)",
+      "closes tomorrow, Saturday 28 November, 20:00 UTC",
     );
     expect(shuttleWords(s("2027-01-05T20:00:00Z"), now, { short: true })).toBe(
-      "closes in 39 days (5 January 2027)",
+      "closes in 39 days, Tuesday 5 January 2027, 20:00 UTC",
     );
     expect(daysLeft("2026-11-30", now)).toBe(3);
+  });
+});
+
+describe("in the user's time zone", () => {
+  // 27 November 2026, 09:00 UTC; ttsky26e closes 30 November, 20:00 UTC.
+  const e = {
+    id: "ttsky26e",
+    state: "open" as const,
+    closesAt: "2026-11-30T20:00:00.000Z",
+    tilesLeft: 89,
+  };
+  const cases: [string, string, number, string][] = [
+    // zone, the words, days left by local date, the zone's name
+    ["UTC", "closes in 3 days, Monday 30 November, 20:00 UTC", 3, "UTC"],
+    // Singapore: the deadline falls on the next local day.
+    [
+      "Asia/Singapore",
+      "closes in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)",
+      4,
+      "SGT",
+    ],
+    [
+      "America/Los_Angeles",
+      "closes in 3 days, Monday 30 November, 12:00 PST (30 November, 20:00 UTC)",
+      3,
+      "PST",
+    ],
+    [
+      "Europe/Berlin",
+      "closes in 3 days, Monday 30 November, 21:00 CET (30 November, 20:00 UTC)",
+      3,
+      "CET",
+    ],
+    // Auckland: already 27 November, 22:00 there, and the deadline is on 1 December local.
+    [
+      "Pacific/Auckland",
+      "closes in 4 days, Tuesday 1 December, 09:00 NZDT (30 November, 20:00 UTC)",
+      4,
+      "NZDT",
+    ],
+  ];
+  for (const [zone, words, days, name] of cases) {
+    it(`${zone}: local time named, UTC beside it, days from the local date`, () => {
+      expect(shuttleWords(e, now, { zone })).toBe(words);
+      expect(daysLeft(e.closesAt, now, zone)).toBe(days);
+      expect(zoneName(Date.parse(e.closesAt), zone)).toBe(name);
+    });
+  }
+
+  it("keeps only the local time where there is no room for both", () => {
+    expect(shuttleWords(e, now, { zone: "Asia/Singapore", short: true })).toBe(
+      "closes in 4 days, Tuesday 1 December, 04:00 SGT",
+    );
+  });
+
+  it("counts from the local date when it differs from the UTC date", () => {
+    // 30 November, 18:00 UTC is already 1 December, 02:00 in Singapore, where the deadline
+    // (04:00) falls on that same local day: it closes today there, as it does in UTC.
+    const late = new Date("2026-11-30T18:00:00Z");
+    expect(shuttleWords(e, late, { zone: "Asia/Singapore" })).toBe(
+      "closes today, 04:00 SGT (20:00 UTC)",
+    );
+    expect(shuttleWords(e, late, { zone: "UTC" })).toBe("closes today, 20:00 UTC");
+    expect(shuttleWords(e, late, { zone: "America/Los_Angeles" })).toBe(
+      "closes today, 12:00 PST (20:00 UTC)",
+    );
+  });
+
+  it("names a zone ICU has no abbreviation for by its offset", () => {
+    expect(zoneName(Date.parse(e.closesAt), "Asia/Tokyo")).toBe("GMT+9");
+  });
+
+  it("says a full shuttle and a closed one by the local date", () => {
+    const full = { ...e, id: "ttsky26d", tilesLeft: 0 };
+    expect(shuttleWords(full, now, { zone: "Asia/Singapore" })).toBe("is full (closes 1 December)");
+    expect(shuttleWords(full, now, { zone: "UTC" })).toBe("is full (closes 30 November)");
+    const after = new Date("2026-12-02T00:00:00Z");
+    expect(shuttleWords({ ...e, state: "closed" }, after, { zone: "Asia/Singapore" })).toBe(
+      "closed on 1 December",
+    );
   });
 });
 

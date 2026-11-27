@@ -20,7 +20,7 @@ The user submits on Tiny Tapeout's website; TapeLoop never acts there. This skil
 
 ## 2. The shuttle and the deadline
 
-The template targets one shuttle. `tt_status`'s "Shuttle:" line gives whether it is open, its closing time (UTC) and the days left, and the tiles left, as TapeLoop read them from Tiny Tapeout when it started, with the date; a "Newer shuttles" line names an open one later in the series. The submit line says when no shuttle is open. Use these, never another page, and say the date they are from.
+The template targets one shuttle. `tt_status`'s "Shuttle:" line gives whether it is open or full, its closing time in the user's local time and in UTC (both labelled; never mix them), the days left by the user's local date, and the tiles left, as TapeLoop read them from Tiny Tapeout when it started, with the date. An "Also open on <PDK>" line names a later shuttle on the same PDK with tiles left: give it as a fact only, since Tiny Tapeout's documentation does not say a project from this template can be submitted there. A full shuttle comes first in the reply. The submit line says when no shuttle is open. Use these, never another page, and say the date they are from.
 
 **No shuttle open for this template** (by `tt_status`): say so plainly at the top of the reply, before any checklist: the project is ready, but nothing can be submitted until a shuttle for this template opens; give Tiny Tapeout's estimate if `tt_status` has one. The choices are to wait, or to move the design to a template whose shuttle is open (`/pdk-port`, digital designs only). Then give the checklist as what to do once it opens.
 

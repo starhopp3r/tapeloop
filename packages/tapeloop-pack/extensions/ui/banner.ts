@@ -68,11 +68,17 @@ function stageWord(status: string): string {
   return status === "in-progress" ? "running" : status.replace("-", " ");
 }
 
-/** The shuttle row, wrapped in the card so the closing time and the tiles are never cut. */
+/**
+ * The shuttle row, wrapped in the card: the user's time with UTC beside it when that fits in two
+ * rows, else the user's time alone (ADR 0011, amended 2026-11-27).
+ */
 function shuttleRow(view: FlowView, inner: number, ink: Ink): string[] {
   const s = view.shuttle;
   if (!s) return [];
-  return wrapTextWithAnsi(s.line, Math.max(10, inner)).map((l) => ink.fg(s.tone, l));
+  const width = Math.max(10, inner);
+  const long = wrapTextWithAnsi(s.line, width);
+  const rows = long.length <= 2 ? long : wrapTextWithAnsi(s.short, width);
+  return rows.map((l) => ink.fg(s.tone, l));
 }
 
 /** The project card's rows: top module, progress, the next stage and the shuttle. */

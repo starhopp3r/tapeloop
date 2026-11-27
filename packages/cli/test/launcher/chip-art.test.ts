@@ -301,6 +301,10 @@ describe("/chip-art in a terminal", () => {
         [140, 44],
         [120, 40],
       ] as const) {
+        // What was drawn for the old size is read at the old size first (a slow runner may still be
+        // sending the last sharp picture), as view-chip.test.ts does.
+        await settle(400);
+        await check(`before ${c}×${r}`);
         live.resize(c, r);
         term.resize(c, r);
         await settle(900);

@@ -118,7 +118,11 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"Stale: the design changed since this harden".** The picture is the last harden's layout, and something it was built from changed since (the reason names it). Harden again to see the current design. On the analog template, a Magic file changed after `gds/` was exported: export again.
 
-**"Cell size estimated".** The terminal did not report its cell size in pixels, so the picture was rendered for an estimate. It is never stretched, but it may be scaled slightly by the terminal; the scale bar stays right for the picture as drawn.
+**"Cell size estimated".** The terminal did not report its cell size in pixels, so the picture was rendered for an estimate. It is never stretched, but it may be scaled slightly by the terminal. `i` says what one pixel covers.
+
+**A panel says "This needs more room".** The window is smaller than the panel can be drawn in usefully (it names the size it needs). Make the window larger, or the font smaller; the panel comes back where it was, with what you typed or chose. Esc still closes it.
+
+**The picture looks soft for a moment after a resize or a font size change.** While you are still resizing, `/view-chip` keeps the last picture on screen, fitted to the new drawing area; once the size has been still for a quarter of a second it asks the terminal for its new cell size and renders the picture sharp at the new size. If it stays soft, the terminal did not report its new cell size (in-band resize reports, mode 2048, or `CSI 16 t`); `i` says which cell size it used.
 
 **The setup fails, or the machine is offline.** `/view-chip` installs KLayout's Python module (pinned in `data/versions.json`, `viewer.klayout`) into `~/.tapeloop/toolchain/venvs/klayout-<version>` after showing the commands; the log is `.tapeloop/views/setup.log`. When that fails, it uses a LibreLane image Docker already has (never pulling one). An environment whose Python cannot start ("No module named 'encodings'", seen when it was made through uv's `~/.local/bin/python3.12` link) is removed and made again in the same dialog.
 

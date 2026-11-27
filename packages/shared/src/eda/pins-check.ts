@@ -26,6 +26,7 @@
 
 import { type LiveSources, liveShuttleFor, type Read } from "../live/live.js";
 import {
+  compareRelease,
   parseShuttleApi,
   readChips,
   readRepoHead,
@@ -33,7 +34,7 @@ import {
   shuttleApiShape,
 } from "../live/sources.js";
 import { shuttleWords, tilesWords } from "../live/words.js";
-import type { AnalogPin, SimulationPin } from "../pins.js";
+import type { AnalogPin, SimulationPin, ViewerPin } from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
 import { CHIPS_URL, describeShuttle } from "../shuttle.js";
 import type { Template } from "../templates.js";
@@ -194,6 +195,8 @@ export interface PinsCheckDeps {
   analog?: AnalogPin;
   /** The simulation image's pins, for the comparison with CI's gate-level Icarus Verilog. */
   simulation?: SimulationPin;
+  /** /view-chip's KLayout pin, compared with the newest release on PyPI (ADR 0012). */
+  viewer?: ViewerPin;
   /** Today, for the shuttle status's checked date and closing dates. */
   today?: Date;
 }
@@ -524,7 +527,41 @@ export async function checkPins(
         );
     }
   }
+  // /view-chip's renderer: the pinned KLayout Python module against the newest on PyPI.
+  if (deps.viewer) {
+    const json = await tryFetch(deps.fetchText, PYPI_KLAYOUT_URL);
+    const latest = json instanceof Error ? json : pypiLatest(json);
+    if (latest instanceof Error)
+      warn(null, `Could not read ${PYPI_KLAYOUT_URL}: ${latest.message}`);
+    else if (compareRelease(latest, deps.viewer.klayout) > 0)
+      warn(null, klayoutNewerWords(deps.viewer.klayout, latest));
+    else
+      ok(
+        null,
+        `KLayout's Python module ${deps.viewer.klayout}, /view-chip's renderer, is the newest on PyPI.`,
+      );
+  }
   return findings;
+}
+
+/** PyPI's JSON for KLayout's Python module. */
+export const PYPI_KLAYOUT_URL = "https://pypi.org/pypi/klayout/json";
+
+/** The newest release in PyPI's JSON for a project (`info.version`). */
+export function pypiLatest(json: string): string | Error {
+  try {
+    const v = (JSON.parse(json) as { info?: { version?: unknown } }).info?.version;
+    return typeof v === "string" && /^\d+(\.\d+)*$/.test(v)
+      ? v
+      : new Error("no release version in PyPI's answer");
+  } catch (e) {
+    return e instanceof Error ? e : new Error(String(e));
+  }
+}
+
+/** What the pins check says when PyPI has a newer KLayout than /view-chip's pin. */
+export function klayoutNewerWords(pinned: string, latest: string): string {
+  return `KLayout's Python module ${latest} is on PyPI; /view-chip's renderer is pinned at ${pinned} (viewer.klayout in data/versions.json, the KLayout CI's precheck runs). Before the pin moves, run the fidelity test with the PDKs installed: TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts (ADR 0012).`;
 }
 
 export function formatPinFindings(findings: readonly PinFinding[]): string[] {

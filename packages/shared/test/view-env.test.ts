@@ -2,6 +2,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  checkPins,
+  klayoutNewerWords,
+  PYPI_KLAYOUT_URL,
+  pypiLatest,
+} from "../src/eda/pins-check.js";
 import { toolDirs } from "../src/eda/toolenv.js";
 import type { RunOptions, RunResult } from "../src/project/run.js";
 import {
@@ -311,5 +317,50 @@ describe("the fallback renderer", () => {
     expect(calls.some((c) => c.includes("pull"))).toBe(false);
     const none = runner(() => ({ code: 1 }));
     expect(await presentRendererImage(none.run, "/p", pins)).toBeUndefined();
+  });
+});
+
+describe("the KLayout pin in the pins check (ADR 0012)", () => {
+  const none = async () => ({ code: 0, stdout: "", stderr: "" });
+  const pypi = (version: string) => async (url: string) => {
+    if (url === PYPI_KLAYOUT_URL) return JSON.stringify({ info: { version } });
+    throw new Error(`HTTP 404 ${url}`);
+  };
+  const viewer = { klayout: "0.30.8", verified: "2026-11-27" };
+
+  it("warns when PyPI has a newer release, and says to re-run the fidelity test before the pin moves", async () => {
+    const f = (await checkPins([], { fetchText: pypi("0.30.14"), run: none, viewer })).find((x) =>
+      x.message.includes("KLayout"),
+    );
+    expect(f).toMatchObject({ status: "warn", topic: "tool", template: null });
+    expect(f?.message).toContain("KLayout's Python module 0.30.14 is on PyPI");
+    expect(f?.message).toContain("pinned at 0.30.8");
+    expect(f?.message).toContain(
+      "TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts",
+    );
+  });
+
+  it("is ok when the pin is the newest, and says when PyPI cannot be read", async () => {
+    const same = await checkPins([], { fetchText: pypi("0.30.8"), run: none, viewer });
+    expect(same.find((x) => x.message.includes("KLayout"))?.status).toBe("ok");
+    const down = await checkPins([], {
+      fetchText: async () => {
+        throw new Error("offline");
+      },
+      run: none,
+      viewer,
+    });
+    expect(down.find((x) => x.message.includes("pypi.org"))).toMatchObject({
+      status: "warn",
+      topic: "source",
+    });
+  });
+
+  it("reads the newest release from PyPI's answer", () => {
+    expect(pypiLatest('{"info":{"version":"0.30.14"}}')).toBe("0.30.14");
+    expect(pypiLatest("{}")).toBeInstanceOf(Error);
+    expect(klayoutNewerWords("0.30.8", "0.31.0")).toMatch(
+      /^KLayout's Python module 0\.31\.0 is on PyPI/,
+    );
   });
 });

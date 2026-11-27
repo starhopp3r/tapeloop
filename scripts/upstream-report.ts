@@ -565,6 +565,7 @@ async function gather(): Promise<UpstreamInput> {
       mattpocockSkills: { commit: string };
       analog: unknown;
       simulation: unknown;
+      viewer: unknown;
     };
     defaultRunner: unknown;
     runIn: (run: unknown, cwd: string) => unknown;
@@ -587,6 +588,7 @@ async function gather(): Promise<UpstreamInput> {
     run: shared.runIn(shared.defaultRunner, ROOT),
     analog: pins.analog,
     simulation: pins.simulation,
+    viewer: pins.viewer,
   });
 
   const piMeta = await attempt(

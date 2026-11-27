@@ -53,17 +53,28 @@ Start `tapeloop` in the project, in a window at least 100 columns wide.
 
 Open a project with a harden (or an analog project with `gds/` exported) and run `/view-chip`. The first run asks to install KLayout's Python module; agree.
 
-- [ ] The panel shows the chip, not text: inside the box, with one blank row between the title border and the picture and one between the picture and the scale bar, and the same gap (two columns) at the left and right of the picture.
+- [ ] The panel shows the chip, not text: inside the box, with one blank row between the title border and the picture and one between the picture and the key hints, and the same gap (two columns) at the left and right of the picture.
 - [ ] The picture is sharp, not soft or blocky, and not stretched: a 1×1 sky tile (161 × 111.52 µm) is about 1.44 times wider than tall.
 - [ ] `+` three times: each step shows new detail rather than bigger pixels; "rendering…" appears at the bottom right, and the previous picture stays until the new one arrives. The panel never goes blank, moves or changes size.
 - [ ] The arrow keys pan by a quarter of the picture; `f` fits the whole chip again.
 - [ ] In fullscreen mode (the default), the mouse wheel over the picture zooms about the pointer and dragging pans. Record whether the terminal passes them.
 - [ ] `l` lists the layers with a colour swatch each; space hides the highlighted layer; esc shows the picture without it; `a` in the list shows all again.
 - [ ] `i` explains the picture, including why CI's picture looks different; esc returns.
-- [ ] The scale bar's label is a round length, and the bottom lines show the file, the harden it came from, and either "The design has not changed since this harden." or a stale message. No "Cell size estimated" row.
+- [ ] Under the picture there are only the key hints (no scale bar, no file line). The title shows the PDK and, when it fits, the die size. After editing `src/project.v` (without hardening again), reopening shows one warning line, "Stale: …", above the keys. `i` shows the file, the harden, the die size and what one pixel covers. No "Cell size estimated" row.
+- [ ] Change the font size (cmd+plus and cmd+minus in Ghostty) several times, quickly, with the panel open: every border, the title and the key hints stay on screen and centred; a picture stays visible and never spills outside the drawing area or leaves fragments; after you stop, the picture becomes sharp, the same part of the chip at the same zoom.
+- [ ] Do the same by dragging the window's edge, larger and smaller.
 - [ ] Resize the window with the panel open: the panel follows, with the same spacing; make it very small and it says what size it needs; make it large again and the picture comes back.
 - [ ] `q` closes it, and nothing of the picture is left on screen, before or after scrolling.
 - [ ] In tmux, or in a terminal without Kitty's protocol (Terminal.app): `/view-chip` says the terminal cannot display images and offers the two alternatives, with no picture and no block characters drawn instead.
+
+## Every panel fits the window
+
+Open each of these and, with it open, change the font size (cmd+plus, cmd+minus) and drag the window's edge, larger and smaller, quickly, and once to a window too small for it: `/new-project` (at a few steps, with text typed, and its i or F1 information view), `/dash` (with a stage selected and opened), `/pins` (with a label being typed, and its information view), `/shuttle` (and its information view), a guard confirmation (ask the agent to commit), a question from the agent, and `/view-chip` (its picture, its layer list and its information view).
+
+- [ ] Every border, the title, the content and the key hints stay on screen, centred, with the panel's padding; nothing is cut at the right or bottom.
+- [ ] Content that does not fit scrolls inside the panel with "↑ N more" or "↓ N more"; the selected row and the key hints stay in view.
+- [ ] Too small: "This needs more room" (or a shorter form) appears, wholly on screen; larger again, the panel comes back with the same step, selection and typed text.
+- [ ] The footer at a narrow width drops whole parts (the branch, tokens, context, sub-agents, the model, then the harden's figures, then CI) and never cuts one mid-word while another could go.
 
 ## Results
 

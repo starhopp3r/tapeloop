@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
+  type ArtModel,
   analogSpace,
   artGds,
   artLef,
@@ -368,7 +369,7 @@ describe("the instant check and placing", () => {
     ".#....#.",
     "..####..",
   ]);
-  const model = () => ({
+  const model = (): ArtModel => ({
     raster: pic,
     conversion: defaultConversion(sky),
     placement: { x: 0, y: 0, columns: 40, angle: 0, fit: "gap" as const },

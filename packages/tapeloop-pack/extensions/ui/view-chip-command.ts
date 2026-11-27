@@ -38,7 +38,6 @@ import {
   RenderServer,
   regionOf,
   runStep,
-  scaleAt,
   shellQuote,
   type Template,
   toolEnv,
@@ -47,12 +46,12 @@ import {
 import { openLayoutWindow } from "../eda/klayout-window.ts";
 import { card } from "./box.ts";
 import type { UiCaps } from "./caps.ts";
-import { type ChipGeometry, chipGeometry, MIN_TERMINAL, tooSmallPanel } from "./chip-panel.ts";
+import { CHIP_SIZING } from "./chip-panel.ts";
 import { cacheDir, chipViewComponent, probeTerminal, type TuiLike } from "./chip-view.ts";
-import { confirmDialog } from "./dialogs.ts";
-import { live } from "./exit.ts";
+import { confirmDialog, selectDialog } from "./dialogs.ts";
 import { ink } from "./ink.ts";
 import { PANEL_PAD_Y, panel } from "./panel.ts";
+import { openPanel, type Size } from "./panel-host.ts";
 
 interface ModelLike {
   status(cwd: string): ProjectStatus;
@@ -248,7 +247,7 @@ async function renderWholeChip(
   }
   const path = join(ensureIgnoredDir(root, "views"), `${opened.top}.png`);
   copyFileSync(cached, path);
-  return { path, size, umPerPx: scaleAt(opened.die, size, view.level) };
+  return { path, size, umPerPx: view.scale };
 }
 
 /** The system's command to open a file in its default application. */
@@ -328,7 +327,7 @@ async function viewChip(ctx: ExtensionCommandContext, model: ModelLike, caps: Ui
     const SAVE = "Save the whole chip as an image and open it in the image viewer";
     const KLAYOUT = "Open the layout in KLayout";
     const CLOSE = "Close";
-    const choice = await ctx.ui.select(cannotShowMessage(refused), [SAVE, KLAYOUT, CLOSE]);
+    const choice = await selectDialog(ctx, cannotShowMessage(refused), [SAVE, KLAYOUT, CLOSE]);
     if (choice === SAVE) {
       const r = await renderWholeChip(server, root, opened, hashes, renderer.label);
       const argv = openCommand(r.path);
@@ -373,16 +372,15 @@ async function showPanel(
   base: Omit<Parameters<typeof chipViewComponent>[0], "support" | "mouse">,
 ): Promise<GraphicsSupport | undefined> {
   let refused: GraphicsSupport | undefined;
-  let current: () => ChipGeometry | undefined = () => undefined;
-  let terminal = { columns: 100, rows: 30 };
-  await ctx.ui.custom<void>(
+  await openPanel<void>(
+    ctx,
+    "view-chip",
+    CHIP_SIZING,
     (tui, theme, _keys, done) => {
       const t = tui as unknown as TuiLike;
       const k = () => ink(theme, caps);
-      terminal = t.terminal;
-      const first = chipGeometry(t.terminal.columns, t.terminal.rows);
-      current = () => chipGeometry(t.terminal.columns, t.terminal.rows) ?? first;
       let inner: ReturnType<typeof chipViewComponent> | undefined;
+      let support: GraphicsSupport | undefined;
       let finished = false;
       const finish = () => {
         if (finished) return;
@@ -391,71 +389,55 @@ async function showPanel(
         base.server.stop();
         done();
       };
-      // Until the terminal has answered, the panel is drawn at its final size with a note.
-      const waiting = (): string[] => {
-        const g = chipGeometry(t.terminal.columns, t.terminal.rows);
-        if (!g) return tooSmallPanel(t.terminal.columns, t.terminal.rows, k());
-        return panel({ width: g.width, maxRows: g.height, fill: k().fill }, (w) =>
+      // Until the terminal has answered, the panel is drawn in its box with a note.
+      const waiting = (box: Size): string[] =>
+        panel({ width: box.width, maxRows: box.height, fill: k().fill }, (w) =>
           card(
             k(),
             w,
             `Chip · ${base.opened.top}`,
             base.layout.pdk,
-            // The card fills the panel exactly as the picture's will: no jump when it arrives.
-            Array.from({ length: g.height - 2 * PANEL_PAD_Y - 2 }, (_, i) =>
-              i === Math.floor((g.height - 2 * PANEL_PAD_Y - 2) / 2)
+            Array.from({ length: box.height - 2 * PANEL_PAD_Y - 2 }, (_, i) =>
+              i === Math.floor((box.height - 2 * PANEL_PAD_Y - 2) / 2)
                 ? k().fg("dim", "  Asking the terminal about images…")
                 : "",
             ),
           ),
         );
-      };
-      void probeTerminal(t).then((support) => {
+      void probeTerminal(t).then((s) => {
         if (finished) return;
-        if (!canShow(support)) {
-          refused = support;
+        if (!canShow(s)) {
+          refused = s;
           finished = true;
           done();
           return;
         }
-        const g =
-          chipGeometry(t.terminal.columns, t.terminal.rows) ??
-          (chipGeometry(MIN_TERMINAL.columns, MIN_TERMINAL.rows) as ChipGeometry);
-        inner = chipViewComponent({ ...base, support, mouse: isViewportTUI(tui) }, t, k, finish, g);
-        t.requestRender();
+        support = s;
+        tui.requestRender();
       });
-      return live({
-        render(width: number): string[] {
-          return inner ? inner.render(width) : waiting();
+      return {
+        render(box: Size): string[] {
+          if (!inner && support)
+            inner = chipViewComponent(
+              { ...base, support, mouse: isViewportTUI(tui as never) },
+              t,
+              k,
+              finish,
+              box,
+            );
+          return inner ? inner.render(box) : waiting(box);
         },
         handleInput(data: string): void {
           if (inner) inner.handleInput(data);
           else if (data === "q" || data === "\x1b") finish();
         },
-        handleMouse(
-          e: Parameters<NonNullable<ReturnType<typeof chipViewComponent>["handleMouse"]>>[0],
-        ) {
+        handleMouse(e: never) {
           return inner?.handleMouse(e);
         },
-        invalidate() {},
         dispose: finish,
-      });
+      };
     },
-    {
-      overlay: true,
-      // The panel's size follows the terminal and nothing else: it never changes while it is open
-      // unless the terminal is resized.
-      overlayOptions: () => {
-        const g = current();
-        return g
-          ? { anchor: "center", width: g.width, minWidth: g.width, maxHeight: g.height }
-          : {
-              anchor: "center",
-              width: Math.max(1, terminal.columns - 2),
-              maxHeight: Math.max(1, terminal.rows - 2),
-            };
-      },
-    },
+    { caps },
   );
   return refused;
 }

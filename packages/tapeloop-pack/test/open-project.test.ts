@@ -17,7 +17,8 @@ import {
   resumeCommand,
   trustAnswer,
 } from "../extensions/core/open-project.ts";
-import { creationCover, formRect } from "../extensions/ui/project-form.ts";
+import { hostedOverlay } from "../extensions/ui/panel-host.ts";
+import { creationCover, formRect, formSizing } from "../extensions/ui/project-form.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
 
 let tmp: ReturnType<typeof tempDir>;
@@ -140,7 +141,24 @@ describe("the creation cover", () => {
         caps: { color: "none", glyphs: "unicode" },
       });
       cover.setLines(["Fetching the template"]);
-      const lines = cover.render(cols);
+      // Shown as the host shows it: the form's box, centred on a blank screen (hostedOverlay).
+      let shown: { render(w: number): string[] } | undefined;
+      hostedOverlay(
+        "creation-cover",
+        formSizing(form),
+        cover,
+        {
+          terminal: { columns: cols, rows },
+          requestRender() {},
+          showOverlay(c: unknown) {
+            shown = c as typeof shown;
+            return { hide() {} };
+          },
+        },
+        loadTheme("tapeloop-dark"),
+        { color: "none", glyphs: "unicode" },
+      );
+      const lines = shown?.render(cols) ?? [];
       expect(lines).toHaveLength(rows);
       const rect = formRect(form, cols, rows);
       const at = lines.findIndex((l) => l.includes("New project · creating"));

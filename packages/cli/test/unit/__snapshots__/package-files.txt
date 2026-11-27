@@ -67,6 +67,7 @@ node_modules/@tapeloop/pack/extensions/ui/index.ts
 node_modules/@tapeloop/pack/extensions/ui/info-view.ts
 node_modules/@tapeloop/pack/extensions/ui/ink.ts
 node_modules/@tapeloop/pack/extensions/ui/palette.ts
+node_modules/@tapeloop/pack/extensions/ui/panel-host.ts
 node_modules/@tapeloop/pack/extensions/ui/panel.ts
 node_modules/@tapeloop/pack/extensions/ui/pins.ts
 node_modules/@tapeloop/pack/extensions/ui/project-form.ts

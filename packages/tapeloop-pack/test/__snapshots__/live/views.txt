@@ -68,7 +68,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === live data: the gf template card, 100 columns
 |                                                                                                    |
@@ -140,7 +140,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === live data: the gf tile step, no tile yet, 100 columns
 |                                                                                                    |
@@ -176,7 +176,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === live data: the gf tile step, a workshop tile, 100 columns
 |                                                                                                    |
@@ -212,7 +212,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === live data: the ihp template card, 100 columns
 |                                                                                                    |
@@ -284,7 +284,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === live data: the project card, no choice recorded (sky), 100 columns
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
@@ -437,7 +437,7 @@
 | │ app.tinytapeout.com/shuttles/ttsky26e.                 │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === live data: the gf template card, 60 columns
 |                                                            |
@@ -509,7 +509,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === live data: the gf tile step, no tile yet, 60 columns
 |                                                            |
@@ -545,7 +545,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === live data: the gf tile step, a workshop tile, 60 columns
 |                                                            |
@@ -581,7 +581,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === live data: the ihp template card, 60 columns
 |                                                            |
@@ -653,7 +653,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === live data: the project card, no choice recorded (sky), 60 columns
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
@@ -1273,7 +1273,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === two reservations and a new mark (made-up chips page): the gf shuttle step at ttgf26c, 100 columns
 |                                                                                                    |
@@ -1309,7 +1309,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === two reservations and a new mark (made-up chips page): the project card, no choice recorded (sky), 100 columns
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
@@ -1401,7 +1401,7 @@
 | │ December, 20:00 UTC)                                   │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === two reservations and a new mark (made-up chips page): the gf shuttle step at ttgf26c, 60 columns
 |                                                            |
@@ -1437,7 +1437,7 @@
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === two reservations and a new mark (made-up chips page): the project card, no choice recorded (sky), 60 columns
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|

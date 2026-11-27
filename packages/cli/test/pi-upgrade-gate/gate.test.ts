@@ -730,6 +730,35 @@ describe("pi-upgrade-gate", () => {
     });
   });
 
+  describe("what keeping every panel on screen relies on (ADR 0006, Amendments, 2026-11-27)", () => {
+    const piDist = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", PI, "dist", f), "utf8");
+    const tuiDist = (f: string) =>
+      readFileSync(join(REPO_ROOT, "node_modules", "@earendil-works", "pi-tui", "dist", f), "utf8");
+
+    it("Pi calls an overlayOptions function once, when the overlay opens, and passes its object on", () => {
+      const src = piDist("modes/interactive/interactive-mode.js");
+      expect(src).toContain('typeof options.overlayOptions === "function"');
+      expect(src).toContain("this.ui.showOverlay(c, resolveOptions())");
+    });
+
+    it("pi-tui keeps the options object and reads its width and maxHeight on every frame", () => {
+      const src = tuiDist("tui.js");
+      expect(src).toMatch(/\.\.\.\(options === undefined \? \{\} : \{ options \}\)/);
+      expect(src).toContain("this.resolveOverlayLayout(options, 0, termWidth, termHeight)");
+      expect(src).toContain("parseSizeValue(opt.width, termWidth)");
+      expect(src).toContain("parseSizeValue(opt.maxHeight, termHeight)");
+    });
+
+    it("pi-tui passes a cell size reply on to extensions first, and queries it with CSI 16 t", () => {
+      const src = tuiDist("tui.js");
+      expect(src).toContain('this.terminal.write("\\x1b[16t")');
+      expect(src.indexOf("this.inputListeners.size > 0")).toBeLessThan(
+        src.indexOf("if (this.consumeCellSizeResponse(data))"),
+      );
+    });
+  });
+
   describe("control: the checks can see Pi's own self-update", () => {
     it("Pi's own bin asks pi.dev for the latest version on `update`", async () => {
       const sb = makeSandbox();

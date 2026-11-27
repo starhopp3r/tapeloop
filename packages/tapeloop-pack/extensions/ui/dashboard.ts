@@ -12,6 +12,7 @@ import { type FlowStage, type FlowView, runLog } from "./flow.ts";
 import { drcTotal, percent, slack } from "./footer.ts";
 import { finish, type Ink, type InkColor } from "./ink.ts";
 import { panel } from "./panel.ts";
+import type { PanelSizing } from "./panel-host.ts";
 import { nodeGlyph } from "./rail.ts";
 
 export const DASH_TITLE = "Dashboard";
@@ -499,4 +500,21 @@ export function renderDashboard(
     shown,
   );
   return { lines: finish(lines, ink), focus, bodyLength: body.length };
+}
+
+/**
+ * The dashboard's size: as wide as its content needs and most of the screen's width, as tall as
+ * the room (panel-host.ts). Below 40 by 10 it says it needs more room.
+ */
+export function dashboardSizing(
+  view: () => FlowView | undefined,
+  state: DashState,
+  ink: () => Ink,
+): PanelSizing {
+  return {
+    want: (screen) => ({
+      width: Math.max(dashboardNeed(view(), state, ink()) + 4, Math.floor(screen.width * 0.94)),
+    }),
+    min: { width: 40, height: 10 },
+  };
 }

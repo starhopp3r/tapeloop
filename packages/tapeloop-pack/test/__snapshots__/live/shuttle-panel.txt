@@ -58,7 +58,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter save · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter save · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === /shuttle: the tile step, a workshop tile, 100 columns
 |                                                                                                    |
@@ -89,7 +89,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter save · shift+tab back · i info · esc cancel                                     |
+|  ↑↓ choose · enter save · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === /shuttle: the information view, 100 columns
 |                                                                                                    |
@@ -213,7 +213,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter save · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter save · i info · esc cancel               |
 |                                                            |
 === /shuttle: the tile step, a workshop tile, 60 columns
 |                                                            |
@@ -244,7 +244,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter save · shift+tab back · i info · esc ca… |
+| ↑↓ choose · enter save · i info · esc cancel               |
 |                                                            |
 === /shuttle: the information view, 60 columns
 |                                                            |

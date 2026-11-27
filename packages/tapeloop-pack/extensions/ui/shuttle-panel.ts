@@ -5,7 +5,7 @@
 // says what the answer means for that shuttle. i (or F1) opens the shuttle information view in the
 // same panel (data/shuttle-help.json, place "shuttle"); esc, i or F1 returns. The answers are
 // written to .tapeloop/project.json by the command (core/shuttle.ts), never by this panel.
-import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { Key, matchesKey, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   type InfoDoc,
   type ShuttleChoice,
@@ -21,6 +21,7 @@ import { card } from "./box.ts";
 import { type InfoState, infoInput, infoView } from "./info-view.ts";
 import { finish, type Ink } from "./ink.ts";
 import { layout, panel } from "./panel.ts";
+import { type PanelSizing, shortenHint } from "./panel-host.ts";
 
 export interface ShuttlePanelState {
   step: "shuttle" | "tile";
@@ -51,7 +52,7 @@ export function startState(input: ShuttlePanelInput): ShuttlePanelState {
 }
 
 const KEYS = "↑↓ choose · enter next · i info · esc cancel";
-const KEYS_TILE = "↑↓ choose · enter save · shift+tab back · i info · esc cancel";
+const KEYS_TILE = "↑↓ choose · enter save · i info · shift+tab back · esc cancel";
 
 /** The panel's content rows at `width` by `rows`. */
 export function shuttlePanelRows(
@@ -86,7 +87,7 @@ export function shuttlePanelRows(
         detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), inner)),
       )
     : [];
-  const keys = [k.fg("dim", truncateToWidth(shuttleStep ? KEYS : KEYS_TILE, width, "…"))];
+  const keys = [k.fg("dim", shortenHint(shuttleStep ? KEYS : KEYS_TILE, width))];
   const field = [
     k.bold(k.fg("text", label)),
     ...wrapTextWithAnsi(k.fg("muted", hint), width).slice(0, 3),
@@ -155,6 +156,15 @@ export function shuttlePanelInput(
 }
 
 /** The panel in its box: `width` columns, at most `height` rows. */
+/**
+ * The shuttle panel's size: most of the screen's width, as tall as the room (panel-host.ts). Below
+ * 40 by 12 it says it needs more room.
+ */
+export const SHUTTLE_SIZING: PanelSizing = {
+  want: (screen) => ({ width: Math.floor(screen.width * 0.8) }),
+  min: { width: 40, height: 12 },
+};
+
 export function shuttlePanel(
   input: ShuttlePanelInput,
   state: ShuttlePanelState,

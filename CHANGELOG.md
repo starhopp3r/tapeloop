@@ -4,7 +4,7 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
-## 0.1.0 - 2026-11-26
+## 0.1.0 - 2026-11-27
 
 The first release: `tapeloop`, a chip design agent for Tiny Tapeout in your terminal, built on Pi (`@earendil-works/pi-coding-agent` 1.6.1, pinned exactly). It takes a design from an idea to readiness for a shuttle. It never submits one: you do that on tinytapeout.com.
 

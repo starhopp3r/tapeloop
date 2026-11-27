@@ -4,7 +4,7 @@ import type { Template } from "../templates.js";
 import { type ProjectRequest, targetProblems } from "./create.js";
 import { resolveLocation } from "./location.js";
 import { suggestDirName, suggestTopModule } from "./naming.js";
-import { parsePinList } from "./pinout.js";
+import { parsePinList, pinoutProblems } from "./pinout.js";
 import { choiceFromAnswers } from "./shuttle-choice.js";
 
 /** Options of `tapeloop new` and the in-session `/new-project` command. */
@@ -16,7 +16,10 @@ export interface NewArgs {
   description?: string;
   tiles?: string;
   topModule?: string;
-  /** Pin labels as text, e.g. "ui[0]=start, uo[0]=done" (see pinout.ts). */
+  /**
+   * Pin labels as text, e.g. "ui[0]=start, uo[0]=done" (see pinout.ts). Left out, the pins are
+   * planned later: no label is written (ADR 0002, Amendments, 2026-11-27).
+   */
   pins?: string;
   /** The shuttle the user aims for, or "later" (recorded in project.json; ADR 0002, Amendments). */
   shuttle?: string;
@@ -56,8 +59,8 @@ export function newUsage(
 
 Creates a Tiny Tapeout project from a template. Prompts for anything missing when run in a
 terminal, then opens the new project there (--no-open to stay); otherwise --template, --title,
---author, --description, --top-module and --pins are required, and it creates the project,
-prints where and exits.
+--author, --description and --top-module are required, and it creates the project, prints
+where and exits.
 
 Options:
   --template <id>       Template: ${templateIds.join(", ")}
@@ -67,7 +70,10 @@ Options:
   --tiles <WxH>         Tile size; must be one the template allows (default: the template's)
   --top-module <name>   Top module name; must start with tt_um_
   --pins <list>         Labels for info.yaml's pinout, at least one, as pin=label pairs
-                        separated by commas: "ui[0]=start, uo[0]=done"
+                        separated by commas: "ui[0]=start, uo[0]=done". Optional: without
+                        it the pins are planned later, with TapeLoop's help when the spec is
+                        written or by hand in /pins; no label is written until then, and
+                        Tiny Tapeout's info check fails until a pin is named.
   --shuttle <id|later>  The shuttle you aim for: one tinytapeout.com/chips shows as open for
                         the template's PDK, or "later". Recorded in .tapeloop/project.json as
                         your intention; no template file changes. Optional.
@@ -165,7 +171,7 @@ export function missingFlags(args: NewArgs): string[] {
   if (args.author === undefined) missing.push("--author");
   if (args.description === undefined) missing.push("--description");
   if (args.topModule === undefined) missing.push("--top-module");
-  if (args.pins === undefined) missing.push("--pins");
+  // --pins is optional: left out, the pins are planned later.
   return missing;
 }
 
@@ -201,8 +207,18 @@ export function requestFromArgs(
       ],
     };
   }
-  const pins = parsePinList(args.pins as string);
+  // Without --pins the pins are planned later; given, it names at least one, as before.
+  const pins =
+    args.pins === undefined ? { pins: {}, problems: [] } : parsePinList(args.pins as string);
   if (pins.problems.length > 0) return { errors: pins.problems };
+  // An empty --pins is not "later": it names nothing. Other problems are createProject's, as before.
+  if (args.pins !== undefined && Object.keys(pins.pins).length === 0)
+    return {
+      errors: [
+        ...pinoutProblems(pins.pins, template.pinout),
+        "Or leave out --pins to plan them later.",
+      ],
+    };
   const title = args.title as string;
   const where = resolveLocation(args.dir ?? suggestDirName(title), {
     cwd,

@@ -9,6 +9,7 @@ import {
   finishStage,
   formatProjectStatus,
   loadTemplates,
+  PINS_NOT_NAMED,
   type ProjectIdentity,
   type ProjectStatus,
   projectStatus,
@@ -151,7 +152,10 @@ describe("check stages", () => {
     editInfo(dir, { project: { title: "Half done" } });
     const info = stage(dir, "info");
     expect(info.status).toBe("in-progress");
-    expect(info.reasons[0]).toMatch(/^info\.yaml:\d+: Project author cannot be empty$/);
+    // The template ships no pin named: said first, in plain words, then the other errors.
+    expect(info.reasons[0]).toBe(PINS_NOT_NAMED);
+    expect(info.reasons[1]).toMatch(/^info\.yaml:\d+: Project author cannot be empty$/);
+    expect(info.pinsUnnamed).toEqual({ only: false });
   });
 
   it("rtl passes once src/ changes, and is in progress when the top module is missing", () => {

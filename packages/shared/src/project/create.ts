@@ -9,6 +9,7 @@ import { digest, Fingerprinter } from "./fingerprint.js";
 import { checkLocation, parentsQuestion, repoQuestion, shellPath } from "./location.js";
 import { type ProjectManifest, type ShuttleChoice, writeManifest } from "./manifest.js";
 import { githubRepoProblems } from "./naming.js";
+import { PINS_TODO } from "./pinout.js";
 import { defaultRunner, type Runner } from "./run.js";
 
 export interface GithubTarget {
@@ -81,6 +82,8 @@ export interface CreatedProject {
   githubMode?: GithubMode;
   /** Template mode was asked for, but the template had moved past the pin, so it is empty. */
   upstreamMoved?: boolean;
+  /** No pin was named: they are planned later (ADR 0002, Amendments, 2026-11-27). */
+  pinsLater?: boolean;
   warnings: string[];
 }
 
@@ -390,6 +393,7 @@ export async function createProject(
       committed,
       ...(githubUrl === undefined ? {} : { githubUrl, githubMode: mode }),
       ...(upstreamMoved ? { upstreamMoved } : {}),
+      ...(Object.keys(req.fields.pins).length === 0 ? { pinsLater: true } : {}),
       warnings,
     };
   } finally {
@@ -469,7 +473,15 @@ export async function pushProject(dir: string, run: Runner = defaultRunner): Pro
   throw new ProjectError(noGitLoginHint(out) ?? `git push failed: ${out}`);
 }
 
-/** What to tell the user after createProject, one line per entry. */
+/** Said once a project is created with its pins planned later. */
+export const PINS_LATER_NOTE = `Pins: not named yet, so the info stage stays in progress until they are; ${PINS_TODO}.`;
+
+/**
+ * Said before a push while no pin is named (/ship, and /new-project's first push): Tiny Tapeout's
+ * docs check fails on such a commit.
+ */
+export const PINS_PUSH_WARNING = `No pin is named in info.yaml yet, so the template's docs job will fail on this push (Tiny Tapeout's check needs at least one). To avoid it, stop here and ${PINS_TODO}; or push anyway and name them later.`;
+
 /**
  * What to say once a project exists: its absolute path, and the exact command to start working
  * there. Inside a session the session stays where it was started, so it says that too.
@@ -484,6 +496,7 @@ export function createdSummary(
     `Created ${created.dir} from ${created.templateId} at ${short(created.commit)}; top module ${created.previousTopModule} renamed in ${created.changedFiles.join(", ")}.`,
   ];
   for (const w of created.warnings) lines.push(`Warning: ${w}`);
+  if (created.pinsLater) lines.push(PINS_LATER_NOTE);
   const cd = `cd ${shellPath(created.dir)}`;
   if (created.githubUrl) {
     lines.push(

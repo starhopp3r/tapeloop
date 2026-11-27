@@ -33,6 +33,7 @@ export const PANEL_IDS = [
   "input",
   "typed-confirm",
   "view-chip",
+  "chip-art",
 ] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 

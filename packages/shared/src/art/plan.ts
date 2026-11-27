@@ -4,7 +4,7 @@
  * exactly that is written. Nothing is written when the art is not legal (the caller checks).
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { writeFileAtomic } from "../project/manifest.js";
 import type { ArtShapes, NmBox } from "./convert.js";
@@ -328,6 +328,10 @@ export function applyPlan(root: string, plan: ArtPlan): void {
   }
   for (const e of plan.edits) writeFileAtomic(join(root, e.path), e.after);
   for (const d of plan.deletes) rmSync(join(root, d.path), { force: true });
+  // A directory the art's files were in and that is empty now goes too (macros/ when the art made it).
+  for (const dir of new Set(plan.deletes.map((d) => dirname(d.path))))
+    if (dir !== "." && existsSync(join(root, dir)) && readdirSync(join(root, dir)).length === 0)
+      rmSync(join(root, dir), { recursive: true });
 }
 
 /** The files a plan writes, with their hashes, for project.json. */

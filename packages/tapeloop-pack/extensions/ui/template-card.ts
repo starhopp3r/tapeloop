@@ -7,11 +7,13 @@
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   asOfWords,
+  isFull,
   liveNow,
-  newerWords,
+  newerLine,
   shuttleWords,
   type Template,
   templateLive,
+  warnAtCreation,
 } from "@tapeloop/shared";
 import { box, boxNeed, type Frame, frameChars, MIN_BOX_WIDTH } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
@@ -41,22 +43,32 @@ export function cardFrame(): Frame {
 
 /**
  * A card's fact lines. Whether the shuttle is open never makes a template unchoosable, but a closed
- * one is said before the user commits to it (ADR 0011).
+ * or full one is said first, in the warning colour, before the user commits to it (ADR 0011).
  */
 export function cardFacts(t: Template, now: Date = liveNow()) {
   const live = templateLive(t, now);
   const s = live.shuttle;
-  const closed = s.value.state === "closed";
-  const words = `Shuttle ${shuttleWords(s.value, now)}${closed ? ": a project made now cannot be submitted to it" : ""}`;
   const asOf = asOfWords(s, now);
+  const dated = (text: string) => (asOf ? `${text} · ${asOf}` : text);
+  const said = (short: boolean) => {
+    const words = shuttleWords(s.value, now, { short });
+    if (s.value.state === "closed")
+      return `Shuttle ${words}: a project made now cannot be submitted to it`;
+    if (isFull(s.value))
+      return `Shuttle ${t.pin.shuttle} ${words}: no tiles are left for a new project`;
+    return `Shuttle ${words}`;
+  };
   return {
     facts: `PDK ${t.pin.pdk} · ${t.kind} · shuttle ${t.pin.shuttle}`,
-    shuttleLine: asOf ? `${words} · ${asOf}` : words,
-    tone: (closed ? "warning" : s.value.state === "open" ? "muted" : "text") as
+    /** In the user's time with UTC beside it. */
+    shuttleLine: dated(said(false)),
+    /** The user's time alone, where there is no room for both. */
+    shuttleShort: dated(said(true)),
+    tone: (warnAtCreation(s.value) ? "warning" : s.value.state === "open" ? "muted" : "text") as
       | "warning"
       | "muted"
       | "text",
-    newer: live.newer.length ? `Newer shuttle: ${newerWords(live.newer, now)}` : undefined,
+    newer: newerLine(t.pin.pdk, live.newer, now),
     moved: live.head?.value.moved
       ? `A newer ${t.id} template is upstream; new projects use the version this TapeLoop was tested with`
       : undefined,
@@ -100,13 +112,15 @@ export function renderCard(
 ): string[] {
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
-  const { facts, shuttleLine, tone, newer, moved } = cardFacts(t);
+  const { facts, shuttleLine, shuttleShort, tone, newer, moved } = cardFacts(t);
   const wrap = (text: string, color: "muted" | "text" | "warning" | "dim") =>
     wrapTextWithAnsi(text, inner).map((l) => theme.fg(color, pad(l, inner)));
+  // UTC beside the user's time when both fit in two rows; else the user's time alone.
+  const shuttle = wrapTextWithAnsi(shuttleLine, inner).length <= 2 ? shuttleLine : shuttleShort;
   const body = [
     theme.fg("muted", pad(facts, inner)),
-    ...wrap(shuttleLine, tone),
-    ...(newer && compact < 2 ? wrap(newer, "dim") : []),
+    ...wrap(shuttle, tone),
+    ...(newer && compact < 2 ? wrap(newer, tone === "warning" ? "text" : "dim") : []),
     ...(moved && compact < 3 ? wrap(moved, "dim") : []),
     ...(compact < 1 ? wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)) : []),
   ];

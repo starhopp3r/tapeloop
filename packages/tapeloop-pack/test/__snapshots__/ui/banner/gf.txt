@@ -54,7 +54,7 @@
 | ╰──────────────────────────────────────────────────────────────╯
 |
 | /new-project  create a project    /doctor       check the tools
-=== fresh · 50 columns · dark/truecolor=1de726e9bfa5 dark/256=b7876a9f5c51 light/truecolor=42d7a6175790 light/256=b5c9f98e127f
+=== fresh · 50 columns · dark/truecolor=c32bba44a831 dark/256=9d56a8f324b1 light/truecolor=fce0a28c63eb light/256=05d5a516f620
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -63,8 +63,8 @@
 | ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 1 of 9 stages passed · next: RTL design      │
-| │ Shuttle ttgf26c closes in 10 days (7         │
-| │ December) · as of 27 November                │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -75,7 +75,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 60 columns · dark/truecolor=d8762ea93dfb dark/256=41db17021b8b light/truecolor=93ff63b8cd18 light/256=fb6066a83f20
+=== fresh · 60 columns · dark/truecolor=8eafc5fee8fa dark/256=69853418707a light/truecolor=de470c9655bf light/256=5886224639e0
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -84,7 +84,7 @@
 | ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 1 of 9 stages passed · next: RTL design                │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
 | │ 27 November                                            │
 | ╰────────────────────────────────────────────────────────╯
 |
@@ -96,7 +96,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== fresh · 80 columns · dark/truecolor=95cc22d61441 dark/256=78482ad93b40 light/truecolor=59971b6c376d light/256=3bdba75ccd0f
+=== fresh · 80 columns · dark/truecolor=8b244093c430 dark/256=6893ff580358 light/truecolor=67ff40f6082e light/256=bec5a3678dde
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -108,7 +108,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -116,7 +116,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== fresh · 100 columns · dark/truecolor=95cc22d61441 dark/256=78482ad93b40 light/truecolor=59971b6c376d light/256=3bdba75ccd0f
+=== fresh · 100 columns · dark/truecolor=8b244093c430 dark/256=6893ff580358 light/truecolor=67ff40f6082e light/256=bec5a3678dde
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -128,7 +128,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 1 of 9 stages passed · next: RTL design                      │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -136,7 +136,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 50 columns · dark/truecolor=886c9e84e9d2 dark/256=fd17b8d0b46c light/truecolor=f0356a597964 light/256=1285943e5ab5
+=== progress · 50 columns · dark/truecolor=ea8d861ddd34 dark/256=d2a098ed0daf light/truecolor=d1d1dccc517a light/256=f4ba8130f26b
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -145,8 +145,8 @@
 | ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: Harden to GDS … │
-| │ Shuttle ttgf26c closes in 10 days (7         │
-| │ December) · as of 27 November                │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -157,7 +157,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 60 columns · dark/truecolor=29029671074e dark/256=b3ac24fc7ed1 light/truecolor=86b045c3c7b2 light/256=8f947777eea7
+=== progress · 60 columns · dark/truecolor=b4eaeaeb67fd dark/256=c62ca52ef421 light/truecolor=8bcb639ebeb8 light/256=728b354acf70
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -166,7 +166,7 @@
 | ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)   │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
 | │ 27 November                                            │
 | ╰────────────────────────────────────────────────────────╯
 |
@@ -178,7 +178,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== progress · 80 columns · dark/truecolor=a64938089444 dark/256=54eb02f1f733 light/truecolor=7bf267ebdd34 light/256=e17e863fe3ad
+=== progress · 80 columns · dark/truecolor=26027a7370f3 dark/256=71a54f640bdc light/truecolor=f0719d7ec015 light/256=c826ff5ab9c1
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -190,7 +190,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -198,7 +198,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== progress · 100 columns · dark/truecolor=a64938089444 dark/256=54eb02f1f733 light/truecolor=7bf267ebdd34 light/256=e17e863fe3ad
+=== progress · 100 columns · dark/truecolor=26027a7370f3 dark/256=71a54f640bdc light/truecolor=f0719d7ec015 light/256=c826ff5ab9c1
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -210,7 +210,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: Harden to GDS (running)         │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -218,7 +218,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 50 columns · dark/truecolor=b1c1baa195f0 dark/256=02011be4e2e1 light/truecolor=457011debd49 light/256=dda12f8efe8f
+=== failed · 50 columns · dark/truecolor=2ea4af54a994 dark/256=2cb1d4c9f74b light/truecolor=c029a08b8cd5 light/256=1cc599a09116
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -227,8 +227,8 @@
 | ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
-| │ Shuttle ttgf26c closes in 10 days (7         │
-| │ December) · as of 27 November                │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -239,7 +239,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 60 columns · dark/truecolor=aa5cfbd62eb1 dark/256=efe7c1581d34 light/truecolor=704f1bfc8034 light/256=0d3be1705b95
+=== failed · 60 columns · dark/truecolor=67204d7e53fc dark/256=05de16bfb374 light/truecolor=f9dfda11af28 light/256=592baaa8bf9b
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -248,7 +248,7 @@
 | ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
 | │ 27 November                                            │
 | ╰────────────────────────────────────────────────────────╯
 |
@@ -260,7 +260,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== failed · 80 columns · dark/truecolor=2fce03764cfb dark/256=e18e09c85938 light/truecolor=1737b5be6af8 light/256=922dc43e7e92
+=== failed · 80 columns · dark/truecolor=4b5f8e47529f dark/256=c9c7fa7d34b4 light/truecolor=c8c0b977a587 light/256=15199587f4f3
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -272,7 +272,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -280,7 +280,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== failed · 100 columns · dark/truecolor=2fce03764cfb dark/256=e18e09c85938 light/truecolor=1737b5be6af8 light/256=922dc43e7e92
+=== failed · 100 columns · dark/truecolor=4b5f8e47529f dark/256=c9c7fa7d34b4 light/truecolor=c8c0b977a587 light/256=15199587f4f3
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -292,7 +292,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -300,7 +300,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 50 columns · dark/truecolor=f07ca6eb41c7 dark/256=815d0ad99462 light/truecolor=4b6c6d3ea83e light/256=03a8a017467f
+=== stale · 50 columns · dark/truecolor=6f2b793bab5c dark/256=64d95d7d1183 light/truecolor=12b1d3d978c0 light/256=8644fe057a63
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -309,8 +309,8 @@
 | ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 3 of 9 stages passed · next: RTL simulation… │
-| │ Shuttle ttgf26c closes in 10 days (7         │
-| │ December) · as of 27 November                │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -321,7 +321,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 60 columns · dark/truecolor=3b3d304a34b2 dark/256=e3b9a1b9cd91 light/truecolor=8954d2e8ea5c light/256=d98a3db1e3cb
+=== stale · 60 columns · dark/truecolor=823e8a19dfbe dark/256=2a7cff464df3 light/truecolor=4ab5f96cef34 light/256=b407f49df6f9
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -330,7 +330,7 @@
 | ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)    │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
 | │ 27 November                                            │
 | ╰────────────────────────────────────────────────────────╯
 |
@@ -342,7 +342,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== stale · 80 columns · dark/truecolor=72494c73e3af dark/256=79f770f5bb5f light/truecolor=c7eaf15a0c1b light/256=26c122fa2177
+=== stale · 80 columns · dark/truecolor=e0fa6d5a5243 dark/256=50950dfcfd19 light/truecolor=c434442289da light/256=822f8e16b953
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -354,7 +354,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -362,7 +362,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== stale · 100 columns · dark/truecolor=72494c73e3af dark/256=79f770f5bb5f light/truecolor=c7eaf15a0c1b light/256=26c122fa2177
+=== stale · 100 columns · dark/truecolor=e0fa6d5a5243 dark/256=50950dfcfd19 light/truecolor=c434442289da light/256=822f8e16b953
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -374,7 +374,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 3 of 9 stages passed · next: RTL simulation (stale)          │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -382,7 +382,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 50 columns · dark/truecolor=b1c1baa195f0 dark/256=02011be4e2e1 light/truecolor=457011debd49 light/256=dda12f8efe8f
+=== disagreement · 50 columns · dark/truecolor=2ea4af54a994 dark/256=2cb1d4c9f74b light/truecolor=c029a08b8cd5 light/256=1cc599a09116
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -391,8 +391,8 @@
 | ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 4 of 9 stages passed · next: Harden to GDS … │
-| │ Shuttle ttgf26c closes in 10 days (7         │
-| │ December) · as of 27 November                │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -403,7 +403,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 60 columns · dark/truecolor=aa5cfbd62eb1 dark/256=efe7c1581d34 light/truecolor=704f1bfc8034 light/256=0d3be1705b95
+=== disagreement · 60 columns · dark/truecolor=67204d7e53fc dark/256=05de16bfb374 light/truecolor=f9dfda11af28 light/256=592baaa8bf9b
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -412,7 +412,7 @@
 | ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)    │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
 | │ 27 November                                            │
 | ╰────────────────────────────────────────────────────────╯
 |
@@ -424,7 +424,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== disagreement · 80 columns · dark/truecolor=2fce03764cfb dark/256=e18e09c85938 light/truecolor=1737b5be6af8 light/256=922dc43e7e92
+=== disagreement · 80 columns · dark/truecolor=4b5f8e47529f dark/256=c9c7fa7d34b4 light/truecolor=c8c0b977a587 light/256=15199587f4f3
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -436,7 +436,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -444,7 +444,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== disagreement · 100 columns · dark/truecolor=2fce03764cfb dark/256=e18e09c85938 light/truecolor=1737b5be6af8 light/256=922dc43e7e92
+=== disagreement · 100 columns · dark/truecolor=4b5f8e47529f dark/256=c9c7fa7d34b4 light/truecolor=c8c0b977a587 light/256=15199587f4f3
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -456,7 +456,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 4 of 9 stages passed · next: Harden to GDS (failed)          │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -464,7 +464,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 50 columns · dark/truecolor=42221a127d80 dark/256=8d4e718ad825 light/truecolor=fae8a414097b light/256=d855fca35d70
+=== viewer-failure · 50 columns · dark/truecolor=689d51ff2854 dark/256=c363b45c927f light/truecolor=929631452b53 light/256=1d337e8d4a50
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -473,8 +473,8 @@
 | ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 8 of 9 stages passed · next: GDS viewer pag… │
-| │ Shuttle ttgf26c closes in 10 days (7         │
-| │ December) · as of 27 November                │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -485,7 +485,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 60 columns · dark/truecolor=e2b3973331b7 dark/256=5a4901b25fb5 light/truecolor=dd9b6eda5c59 light/256=1a8d37d777f9
+=== viewer-failure · 60 columns · dark/truecolor=a8fb89ee4dd5 dark/256=945d37a4960f light/truecolor=e48b76294092 light/256=151afb72fca6
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -494,7 +494,7 @@
 | ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)  │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
 | │ 27 November                                            │
 | ╰────────────────────────────────────────────────────────╯
 |
@@ -506,7 +506,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== viewer-failure · 80 columns · dark/truecolor=6599de3623f5 dark/256=c832e7f9fb37 light/truecolor=8491bdb89e5c light/256=db914aab3892
+=== viewer-failure · 80 columns · dark/truecolor=09ed50fb0065 dark/256=c657bd0ce22a light/truecolor=64c80ce796c8 light/256=8ef1c53dee16
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -518,7 +518,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -526,7 +526,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== viewer-failure · 100 columns · dark/truecolor=6599de3623f5 dark/256=c832e7f9fb37 light/truecolor=8491bdb89e5c light/256=db914aab3892
+=== viewer-failure · 100 columns · dark/truecolor=09ed50fb0065 dark/256=c657bd0ce22a light/truecolor=64c80ce796c8 light/256=8ef1c53dee16
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -538,7 +538,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 8 of 9 stages passed · next: GDS viewer page (failed)        │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -546,7 +546,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 50 columns · dark/truecolor=a10ba75386bf dark/256=e9cb36849473 light/truecolor=eb11fcd58616 light/256=7f2ebeef1866
+=== ready · 50 columns · dark/truecolor=283ad64f2936 dark/256=a3017f2d78cd light/truecolor=82d76202c44d light/256=cf66e82fbeee
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -555,8 +555,8 @@
 | ╭─ Adder ──────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                          │
 | │ 9 of 9 stages passed · ready to submit       │
-| │ Shuttle ttgf26c closes in 10 days (7         │
-| │ December) · as of 27 November                │
+| │ Shuttle ttgf26c closes in 10 days, 7         │
+| │ December · as of 27 November                 │
 | ╰──────────────────────────────────────────────╯
 |
 | /grill-with-docs  plan the chip
@@ -567,7 +567,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 60 columns · dark/truecolor=4e8ac6b844d1 dark/256=3fbe98702051 light/truecolor=8778c94ead9c light/256=e9652d0a8f8f
+=== ready · 60 columns · dark/truecolor=816b0ba196e5 dark/256=8c54879c0d0e light/truecolor=6a1ddff72675 light/256=0b43dd30b0df
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  
@@ -576,7 +576,7 @@
 | ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                    │
 | │ 9 of 9 stages passed · ready to submit                 │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of  │
 | │ 27 November                                            │
 | ╰────────────────────────────────────────────────────────╯
 |
@@ -588,7 +588,7 @@
 | /pins             pin planner
 | /doctor           check the tools
 | /ship             push and watch CI
-=== ready · 80 columns · dark/truecolor=ac01bf96a1f4 dark/256=b5a71a4dde7a light/truecolor=500082a260a8 light/256=3e970ef34998
+=== ready · 80 columns · dark/truecolor=20187cf584d1 dark/256=c31a6f1e01a6 light/truecolor=f85dbd7e5ea9 light/256=e3117484143a
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -600,7 +600,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |
@@ -608,7 +608,7 @@
 | /implement        build test-first     /ask-tapeloop     what next?
 | /dash             dashboard            /pins             pin planner
 | /doctor           check the tools      /ship             push and watch CI
-=== ready · 100 columns · dark/truecolor=ac01bf96a1f4 dark/256=b5a71a4dde7a light/truecolor=500082a260a8 light/256=3e970ef34998
+=== ready · 100 columns · dark/truecolor=20187cf584d1 dark/256=c31a6f1e01a6 light/truecolor=f85dbd7e5ea9 light/256=e3117484143a
 | ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ 
 | ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
 |    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝
@@ -620,7 +620,7 @@
 | ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮
 | │ tt_um_octocat_adder                                          │
 | │ 9 of 9 stages passed · ready to submit                       │
-| │ Shuttle ttgf26c closes in 10 days (7 December) · as of 27    │
+| │ Shuttle ttgf26c closes in 10 days, 7 December · as of 27     │
 | │ November                                                     │
 | ╰──────────────────────────────────────────────────────────────╯
 |

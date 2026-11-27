@@ -109,7 +109,7 @@ describe("tt_status in the core extension", () => {
       ?.execute("1", {}, undefined, undefined, printCtx(join(dir, "src")));
     const text = r?.content[0]?.text ?? "";
     const lines = text.split("\n");
-    expect(lines[2]).toMatch(/^Shuttle: ttgf26c open, closes 2026-12-07/);
+    expect(lines[2]).toMatch(/^Shuttle: ttgf26c open; closes 2026-12-07/);
     expect([...lines.slice(0, 2), lines[3]]).toEqual([
       "(untitled) (tt_um_example, 1x1 tiles), gf template (digital), PDK gf180mcuD, shuttle ttgf26c",
       "Identity: inferred from info.yaml and the workflows (not created by TapeLoop)",
@@ -222,7 +222,9 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
     const model = projectModel(createEventBus(), { templates: [template] });
     const text = model.summary(join(work, "adder"));
     const all = text.split("\n");
-    expect(all[2]).toMatch(/^Shuttle: ttsky26d open, closes 2026-11-30 \(3 days left\)/);
+    expect(all[2]).toMatch(
+      /^Shuttle: ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
+    );
     expect(all.filter((_, i) => i !== 2)).toEqual([
       '"Adder" (tt_um_octo_adder, 1x2 tiles), sky template (digital), PDK sky130A, shuttle ttsky26d',
       `Identity: .tapeloop/project.json (created by TapeLoop from ${template.pin.commit.slice(0, 12)})`,

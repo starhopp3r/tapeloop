@@ -203,7 +203,9 @@ export async function handleNewProject(
   if (ctx.hasUI) deps.liveNotices?.(ctx);
   else if (args.template) {
     const closed = liveNotices(templates, { kind: "new-project" }).find(
-      (n) => n.key === `closed-at-creation:${args.template}`,
+      (n) =>
+        n.key === `closed-at-creation:${args.template}` ||
+        n.key === `full-at-creation:${args.template}`,
     );
     if (closed) report(closed.text, "warning");
   }

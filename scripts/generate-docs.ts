@@ -502,6 +502,7 @@ const check = process.argv.includes("--check");
     pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
   )) as {
     setLiveClock: (f: () => Date) => void;
+    setLiveZone: (zone?: string) => void;
     loadPins: () => { templates: Record<string, { shuttleStatus: { checked: string } }> };
   };
   const checked = Object.values(shared.loadPins().templates)
@@ -509,6 +510,8 @@ const check = process.argv.includes("--check");
     .sort()
     .at(-1);
   shared.setLiveClock(() => new Date(`${checked}T12:00:00Z`));
+  // And in UTC, so a page generated in Singapore matches one generated on CI.
+  shared.setLiveZone("UTC");
 }
 const regs = await loadRegistrations();
 const skills = loadSkills();

@@ -29,7 +29,8 @@ Each template targets one shuttle: `tt_status` outside a project lists it with i
 
 - A template whose shuttle is open can be submitted before that run closes. Say how many days are left: designing, testing and the GitHub Actions all take time before the deadline.
 - A template whose shuttle is not open yet cannot be submitted yet. Say so plainly, with Tiny Tapeout's estimate and that the dates may change. The user may still create the project: TapeLoop never refuses a template for it, and the work carries over when the shuttle opens.
-- A run that is open but reserved, or has no tiles left, is not for the user now; `tt_status` says so, and names a newer shuttle in the series when one is open.
+- A run that is open but full (no tiles left) or reserved is not for a new project now; say so first. `tt_status` names any later shuttle on the same PDK that is open with tiles left. Give that as a fact only: Tiny Tapeout's documentation does not say a project from this template can be submitted to another shuttle, so never promise it; the submission app at https://app.tinytapeout.com decides.
+- Quote deadlines in the user's local time, with UTC beside it, as `tt_status` labels them; never mix the two.
 
 ## 4. What differs
 

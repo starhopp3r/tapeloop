@@ -58,6 +58,14 @@ describe("published package contents", () => {
     }
   });
 
+  it("has every data file packages/shared reads", () => {
+    const source = readFileSync(join(ROOT, "packages/shared/src/data.ts"), "utf8");
+    const union = source.match(/export function readDataJson\(\s*name: ([^,)]+)/)?.[1] ?? "";
+    const names = [...union.matchAll(/"([a-z-]+\.json)"/g)].map((m) => m[1]);
+    expect(names).toContain("art.json");
+    for (const n of names) expect(files).toContain(`data/${n}`);
+  });
+
   it("packs no test, fixture, development tool, plan, scratch file, map or declaration", () => {
     const bad = files.filter(
       (f) =>

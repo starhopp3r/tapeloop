@@ -99,6 +99,7 @@ export interface ArtPanelOptions {
   tui?: { columns: number; rows: number; written?: string[] };
   target?: Partial<ArtTarget>;
   decode?: ArtPanelSession["decode"];
+  exportCommands?: ArtPanelSession["exportCommands"];
 }
 
 /** A /chip-art panel on the sky fixture's free space. */
@@ -181,6 +182,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     gridNm: 5,
     pictures: o.pictures !== false,
     ...(o.decode ? { decode: o.decode } : {}),
+    ...(o.exportCommands ? { exportCommands: o.exportCommands } : {}),
     pillow: "13.0.0",
     run: async () => ({ code: 0, stdout: "", stderr: "" }),
     check: o.check ?? { why: "the precheck tools image is not installed" },

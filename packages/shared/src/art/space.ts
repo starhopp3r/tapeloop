@@ -139,12 +139,17 @@ export function digitalSpace(
   opts: { spacingNm: number; marginNm: number; pinBandNm: number; source: string },
 ): FreeSpace {
   const edge = opts.spacingNm + opts.marginNm;
+  // The power generator bloats both a stripe and each obstruction by the layer's spacing and cuts
+  // the stripe where the two meet (OpenROAD openroad/pdn/src/shape.cpp, Shape::generateObstruction,
+  // at 789ca298), and a cut stripe fails precheck's pin check. So a stripe's corridor leaves twice
+  // the largest spacing: on gf180mcuD one spacing (0.5 µm with the margin) was cut, ADR 0013.
+  const corridor = 2 * opts.spacingNm + opts.marginNm;
   const band = opts.pinBandNm;
   const pinBand: NmBox = { x0: def.die.x0, y0: def.die.y1 - band, x1: def.die.x1, y1: def.die.y1 };
   return {
     die: def.die,
     room: { x0: def.die.x0 + edge, y0: def.die.y0 + edge, x1: def.die.x1 - edge, y1: pinBand.y0 },
-    keepouts: [...def.stripes, ...def.pins].map((s) => grow(s, edge)),
+    keepouts: [...def.stripes.map((s) => grow(s, corridor)), ...def.pins.map((s) => grow(s, edge))],
     keepoutKind: "power",
     pinBand,
     source: opts.source,

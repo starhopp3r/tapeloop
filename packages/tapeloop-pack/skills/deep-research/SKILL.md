@@ -7,7 +7,7 @@ metadata:
   upstream-skill: deep-research
   upstream-commit: 6a5e364114af46a31afd64f833a41e3d83271da6
   upstream-author: Google Gemini
-  changes: "Modified for TapeLoop (2026-11-29): the method kept (orient, gather in parallel within a budget, primary evidence, gaps and stragglers, one follow-up pass, verification, a cited report with a two-sentence summary and Unresolved), rewritten for Tiny Tapeout chip design: hardware angles, TapeLoop's tools (tt_research, tt_web_search, tt_web_read, subagent), the plan dialog, the credit cap, documents parsed locally, the report at docs/research.md with a brief, conflicts put to the user, research never counted as evidence. Licence: LICENSE beside this file."
+  changes: "Modified for TapeLoop (2026-11-29): the method kept (orient, gather in parallel within a budget, primary evidence, gaps and stragglers, one follow-up pass, verification, a cited report with a two-sentence summary and Unresolved), rewritten for Tiny Tapeout chip design: hardware angles, angles left out listed with reasons, steps spent first on what a decision depends on, a follow-up pass with its own budget, TapeLoop's tools (tt_research, tt_web_search, tt_web_read, subagent), the plan dialog, the credit cap, documents parsed locally, the report at docs/research.md with a brief, conflicts put to the user, research never counted as evidence. Licence: LICENSE beside this file."
 ---
 
 # Deep research
@@ -35,7 +35,7 @@ Split the topic into sub-questions that do not overlap: two or three in light pr
 - **Verification**: how others tested it, reference models, test vectors.
 - **Pitfalls**: problems others hit.
 
-Call `tt_research` with `action: plan`, the question and the sub-questions, each with its angle and kind of source. It shows the one dialog (go, edit the list, or skip) with the credits it may cost and the balance. Ask nothing else before or after it.
+Call `tt_research` with `action: plan`, the question, the sub-questions (each with its angle and kind of source) and `anglesLeftOut`: every angle of the six that no sub-question covers, each with a one-line reason ("limits: TapeLoop's files already give the tile and pins"). It shows the one dialog (go, edit the list, or skip) with the angles left out, the credits it may cost and the balance, so the user can add an angle before the run. Ask nothing else before or after it.
 
 - **Skip**, or no dialog possible: write nothing; say in one line that research was skipped and hand back.
 - **Go** or an edited list: run the approved list without further questions. Say once, before the first search, the line the result gives about Firecrawl and local parsing.
@@ -43,20 +43,22 @@ Call `tt_research` with `action: plan`, the question and the sub-questions, each
 
 ## 3. Gather in parallel
 
-Start one `researcher` per sub-question in one `subagent` call: `budget` 10, `cancelStragglersAfterSeconds` 120. At most `subagents.maxConcurrent` run at once; the rest wait. Each task follows the brief in [TRACKS.md](TRACKS.md): the question, its angle and kind of source, the project facts it needs, the values agreed, and what is out of scope. Give pointers, not pasted files.
+Start one `researcher` per sub-question in one `subagent` call, with `cancelStragglersAfterSeconds` 120 and no `budget`: each track gets the setting `research.trackSteps` (12). At most `subagents.maxConcurrent` run at once; the rest wait. Each task follows the brief in [TRACKS.md](TRACKS.md): the question, its angle and kind of source, the project facts it needs, the values agreed, the decisions waiting on this track, and what is out of scope. Give pointers, not pasted files.
+
+**Steps go first to what a spec decision depends on and is not yet known.** A fact that is standard knowledge (8N1 sends the least significant bit first; I2C's start condition) gets one primary source and one step, then the track moves on. Say so in every brief.
 
 Without the `subagent` tool (plain Pi, or inside a sub-agent), run the tracks yourself one after another, each within the same budget, and say so in the report.
 
 ## 4. Gaps and checks
 
 - Read the reports as a whole. A track cancelled at the straggler limit keeps what it wrote along the way; use it.
-- At most one follow-up pass, only for gaps that matter to the spec. Documents a researcher could not read because the parser image was missing: read the important ones yourself here (TapeLoop offers the image once).
+- **The follow-up pass**, once, after the tracks return. List the unresolved items a spec decision depends on, most important first, each with the decision it settles, and call `tt_research` with `action: followup` and those `items`. With none, call it with an empty list: the pass is skipped. Otherwise it has its own budget, `research.followupSteps` (6) steps in all: start one `researcher` with `pass: followup` and the items in that order, or read yourself (your searches and reads now count against the same steps). Nothing else is researched in it. Documents a researcher could not read because the parser image was missing are read here when a decision depends on them (TapeLoop offers the image once). The report's "Follow-up pass" says what it tried and what it settled.
 - One fresh researcher re-checks only the numbers the spec will depend on (a clock, an area, a protocol timing) against their primary sources. Nothing else is re-checked.
 - Credits running out or the cap reached: carry on with the free sources and documents; never offer to buy credits.
 
 ## 5. Write docs/research.md
 
-Write it from [REPORT.md](REPORT.md) in plain technical English: the date and question, a two-sentence summary, a brief of at most one page, findings by sub-question, each with an id (`**F2.1**`) and marked "(claim)" or "(read by OCR)" where its figure is one, with inline links, "Conflicts with what we agreed", "Unresolved", "Documents not read" and the sources with the date each was read. Every number that matters carries its quote, link, page for a document and date read; one read by OCR says so. Then call `tt_research` with `action: finish`, fix anything it says is missing, and tell the user the credits line it gives.
+Write it from [REPORT.md](REPORT.md) in plain technical English: the date and question, a two-sentence summary, a brief of at most one page, findings by sub-question, each with an id (`**F2.1**`) and marked "(claim)" or "(read by OCR)" where its figure is one, with inline links, "Follow-up pass" (what it tried and what it settled, or why it was skipped), "Conflicts with what we agreed", "Unresolved", "Angles left out" (one line each, with the reason, as in the plan), "Documents not read" and the sources with the date each was read. Every number that matters carries its quote, link, page for a document and date read; one read by OCR says so. Then call `tt_research` with `action: finish`, fix anything it says is missing, and tell the user the credits line it gives.
 
 The report is committed only through the guard's commit dialog, in the next commit (usually to-spec's).
 

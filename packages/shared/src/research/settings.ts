@@ -35,6 +35,10 @@ export interface ResearchSettings {
   cacheMB: number;
   /** Parsed documents not read for this many days are removed. */
   cacheDays: number;
+  /** Searches and reads each researcher's track may make (ADR 0014; 12 since 2026-11-29). */
+  trackSteps: number;
+  /** Searches and reads the follow-up pass may make in all, across the lead and its researcher. */
+  followupSteps: number;
 }
 
 export const DEFAULT_RESEARCH_SETTINGS: ResearchSettings = {
@@ -45,6 +49,8 @@ export const DEFAULT_RESEARCH_SETTINGS: ResearchSettings = {
   parseMemoryMB: 2048,
   cacheMB: 500,
   cacheDays: 90,
+  trackSteps: 12,
+  followupSteps: 6,
 };
 
 /** Bounds for each number; a value outside them falls back to the default. */
@@ -55,6 +61,8 @@ const BOUNDS: Record<Exclude<keyof ResearchSettings, "ocrLanguage">, [number, nu
   parseMemoryMB: [512, 16384],
   cacheMB: [50, 20000],
   cacheDays: [1, 3650],
+  trackSteps: [4, 30],
+  followupSteps: [1, 20],
 };
 
 /** ~/.tapeloop/tapeloop.json. */

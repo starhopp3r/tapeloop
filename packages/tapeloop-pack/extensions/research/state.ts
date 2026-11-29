@@ -2,7 +2,7 @@
 // and read by the agents extension, which hands its id, a step budget and the key's source to
 // researcher sub-agents. A lone search outside a plan spends against one implicit run per session,
 // so every Firecrawl request still has a credit cap.
-import { RUN_ENV } from "@tapeloop/shared";
+import { PASS_FILE_ENV, PASS_STEPS_ENV, RUN_ENV } from "@tapeloop/shared";
 
 export interface ActiveRun {
   id: string;
@@ -10,10 +10,22 @@ export interface ActiveRun {
   question: string;
   questions: string[];
   startedAt: string;
+  /** Angles no sub-question covers, with the reason the lead gave (shown in the plan dialog). */
+  anglesLeftOut?: { angle: string; reason: string }[];
+}
+
+/** The run's one follow-up pass, opened by tt_research followup after the tracks return. */
+export interface FollowupPass {
+  /** The file counting the pass's steps across the lead and its researcher ("" when skipped). */
+  file: string;
+  steps: number;
+  items: { item: string; decision: string }[];
+  skipped: boolean;
 }
 
 export interface ResearchProcessState {
   active?: ActiveRun;
+  followup?: FollowupPass;
   sessionRun?: string;
   /** The third-party notice has been given this session. */
   noticeGiven: boolean;
@@ -57,6 +69,13 @@ export function researcherEnv(steps: number): Record<string, string> {
     [RUN_ENV]: currentRun({}),
     TAPELOOP_RESEARCH_STEPS: String(steps),
   };
+}
+
+/** The follow-up pass's shared step count, for the lead's tools and its researcher; else none. */
+export function followupEnv(): Record<string, string> | undefined {
+  const f = researchState.followup;
+  if (!f || f.skipped || !f.file) return undefined;
+  return { [PASS_FILE_ENV]: f.file, [PASS_STEPS_ENV]: String(f.steps) };
 }
 
 export const SAY_ONCE =

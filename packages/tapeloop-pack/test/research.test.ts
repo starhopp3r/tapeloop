@@ -11,18 +11,21 @@ import {
   DEFAULT_RESEARCH_SETTINGS,
   loadPins,
   loadTemplates,
+  PASS_FILE_ENV,
+  PASS_STEPS_ENV,
   parserImage,
   readLedger,
   readResearchRecord,
   researchDirs,
   type ServiceDeps,
+  takeStep,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { createAgents, researchEnvFor } from "../extensions/agents/index.ts";
 import { projectModel } from "../extensions/core/project.ts";
 import { createGuard, KEY_REDACTED } from "../extensions/guard/index.ts";
-import { createResearch, estimateCredits } from "../extensions/research/index.ts";
+import { createResearch, estimateCredits, TRACK_STEPS } from "../extensions/research/index.ts";
 import { currentRun, researchState } from "../extensions/research/state.ts";
 import { listEditorComponent } from "../extensions/ui/dialogs.ts";
 
@@ -129,6 +132,14 @@ const SUBS = [
   },
 ];
 
+/** The four angles SUBS leaves out, each with its reason. */
+const LEFT_OUT = [
+  { angle: "architecture", reason: "a transmitter has one shape worth building at this size" },
+  { angle: "limits", reason: "TapeLoop's own files give the tile and pins" },
+  { angle: "verification", reason: "the template's cocotb test is the starting point" },
+  { angle: "pitfalls", reason: "no shuttle has a reported UART failure to look for" },
+];
+
 describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
   function setup() {
     const home = join(tmp.path, `h${++n}`);
@@ -144,7 +155,12 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     delete researchState.active;
     const r = await tool.execute(
       "1",
-      { action: "plan", question: "a UART transmitter", subQuestions: SUBS },
+      {
+        action: "plan",
+        question: "a UART transmitter",
+        subQuestions: SUBS,
+        anglesLeftOut: LEFT_OUT,
+      },
       undefined,
       undefined,
       ctx,
@@ -153,7 +169,7 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     const title = asked.selects[0]?.title ?? "";
     expect(title).toContain("1. What UART transmitters");
     expect(title).toContain(
-      `About ${estimateCredits(2, 150, true)} credits, within this run's cap of 150`,
+      `About ${estimateCredits(2, 150, true, 12, 6)} credits, within this run's cap of 150`,
     );
     expect(title).toContain("1000 credits left this month");
     expect(title).toContain("Firecrawl, a third-party service");
@@ -167,7 +183,8 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     expect((researchState.active as { id: string } | undefined)?.id).toBe(run);
     expect(readLedger(researchDirs(home).runs, run)).toMatchObject({ cap: 150, used: 0 });
     expect(r.content[0]?.text).toContain("Run it without further questions");
-    expect(r.content[0]?.text).toContain("budget 10, cancelStragglersAfterSeconds 120");
+    expect(r.content[0]?.text).toContain("each has 12 steps, research.trackSteps");
+    expect(r.content[0]?.text).toContain("tt_research followup");
   });
 
   it("runs the edited list without asking again", async () => {
@@ -178,7 +195,12 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     });
     const r = await tool.execute(
       "1",
-      { action: "plan", question: "a UART transmitter", subQuestions: SUBS },
+      {
+        action: "plan",
+        question: "a UART transmitter",
+        subQuestions: SUBS,
+        anglesLeftOut: LEFT_OUT,
+      },
       undefined,
       undefined,
       ctx,
@@ -198,7 +220,7 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     const { ctx } = ctxWith(home, { select: "Skip" });
     const r = await tool.execute(
       "1",
-      { action: "plan", question: "q", subQuestions: SUBS },
+      { action: "plan", question: "q", subQuestions: SUBS, anglesLeftOut: LEFT_OUT },
       undefined,
       undefined,
       ctx,
@@ -213,7 +235,7 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     const { ctx, asked } = ctxWith(home, {}, "print");
     const r = await tool.execute(
       "1",
-      { action: "plan", question: "q", subQuestions: SUBS },
+      { action: "plan", question: "q", subQuestions: SUBS, anglesLeftOut: LEFT_OUT },
       undefined,
       undefined,
       ctx,
@@ -226,7 +248,7 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
       createResearch(f.pi, { deps: () => serviceDeps(home) });
       const sub = await (f.tools.get("tt_research") as Tool).execute(
         "1",
-        { action: "plan", question: "q", subQuestions: SUBS },
+        { action: "plan", question: "q", subQuestions: SUBS, anglesLeftOut: LEFT_OUT },
         undefined,
         undefined,
         ctx,
@@ -251,7 +273,7 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     const { ctx, asked } = ctxWith(home, {});
     const r = await (f.tools.get("tt_research") as Tool).execute(
       "1",
-      { action: "plan", question: "q", subQuestions: SUBS },
+      { action: "plan", question: "q", subQuestions: SUBS, anglesLeftOut: LEFT_OUT },
       undefined,
       undefined,
       ctx,
@@ -272,7 +294,12 @@ describe("tt_research's finish", () => {
     const { ctx } = ctxWith(root, {});
     await tool.execute(
       "1",
-      { action: "plan", question: "a UART transmitter", subQuestions: SUBS },
+      {
+        action: "plan",
+        question: "a UART transmitter",
+        subQuestions: SUBS,
+        anglesLeftOut: LEFT_OUT,
+      },
       undefined,
       undefined,
       ctx,
@@ -324,7 +351,7 @@ const args = process.argv.slice(2);
 const say = (e) => process.stdout.write(JSON.stringify(e) + "\\n");
 const msg = (text) => say({ type: "message_end", message: { role: "assistant", model: "fake", content: [{ type: "text", text }], usage: { input: 10, output: 5, cacheRead: 0, cost: { total: 0.0001 } } } });
 const task = args.at(-1);
-fs.appendFileSync(process.env.FAKE_RECORD, JSON.stringify({ role: process.env.TAPELOOP_SUBAGENT, run: process.env.TAPELOOP_RESEARCH_RUN, steps: process.env.TAPELOOP_RESEARCH_STEPS, key: process.env.FIRECRAWL_API_KEY ?? null, start: Date.now(), task: task.slice(0, 80) }) + "\\n");
+fs.appendFileSync(process.env.FAKE_RECORD, JSON.stringify({ role: process.env.TAPELOOP_SUBAGENT, run: process.env.TAPELOOP_RESEARCH_RUN, steps: process.env.TAPELOOP_RESEARCH_STEPS, key: process.env.FIRECRAWL_API_KEY ?? null, pass: process.env.TAPELOOP_RESEARCH_PASS_FILE ?? null, passSteps: process.env.TAPELOOP_RESEARCH_PASS_STEPS ?? null, start: Date.now(), task: task.slice(0, 80) }) + "\\n");
 msg("Verified so far: claim A, quote, link, 2026-11-29.");
 if (task.includes("HANG")) { setInterval(() => {}, 1000); return; }
 setTimeout(() => { msg("Final report for " + task.split("\\n")[0]); }, 250);
@@ -334,7 +361,7 @@ describe("researcher sub-agents", () => {
   const bin = join(tmp.path, "fake-researcher.cjs");
   writeFileSync(bin, FAKE_BIN);
 
-  it("get the run, a budget of 8 to 12 and an environment key; no other role sees the key", () => {
+  it("get the run, a budget of 12 by default (the setting) and an environment key; no other role sees the key", () => {
     researchState.active = {
       id: "research-20261129-aaaa",
       cap: 150,
@@ -343,13 +370,18 @@ describe("researcher sub-agents", () => {
       startedAt: "x",
     };
     try {
-      expect(researchEnvFor(3, { FIRECRAWL_API_KEY: KEY })).toEqual({
+      expect(researchEnvFor(3, { FIRECRAWL_API_KEY: KEY }, "track", 12)).toEqual({
         TAPELOOP_RESEARCH_RUN: "research-20261129-aaaa",
-        TAPELOOP_RESEARCH_STEPS: "8",
+        TAPELOOP_RESEARCH_STEPS: "4",
         FIRECRAWL_API_KEY: KEY,
       });
-      expect(researchEnvFor(undefined, {}).TAPELOOP_RESEARCH_STEPS).toBe("10");
-      expect(researchEnvFor(99, {}).TAPELOOP_RESEARCH_STEPS).toBe("12");
+      // The default is the setting, 12 since 2026-11-29; a task may ask for fewer, never more.
+      const steps = (e: Record<string, string> | string) =>
+        typeof e === "string" ? e : e.TAPELOOP_RESEARCH_STEPS;
+      expect(steps(researchEnvFor(undefined, {}, "track", 12))).toBe("12");
+      expect(steps(researchEnvFor(10, {}, "track", 12))).toBe("10");
+      expect(steps(researchEnvFor(99, {}, "track", 12))).toBe("12");
+      expect(steps(researchEnvFor(undefined, {}, "track", 8))).toBe("8");
       expect(childEnv({ FIRECRAWL_API_KEY: KEY, PATH: "/bin" })).toEqual({ PATH: "/bin" });
     } finally {
       delete researchState.active;
@@ -613,5 +645,275 @@ describe("the list editor", () => {
     );
     d.handleInput("\x1b");
     expect(out).toBeUndefined();
+  });
+});
+
+// Deep-research tuning (ADR 0014, Amendments, 2026-11-29): 12 steps a track, a follow-up pass with
+// its own budget, and the angles left out listed in the dialog and the report.
+describe("deep-research tuning", () => {
+  const PACK = join(import.meta.dirname, "..");
+
+  it("gives each track 12 steps by default, a setting, and the dialog's estimate follows it", () => {
+    expect(TRACK_STEPS).toBe(12);
+    expect(DEFAULT_RESEARCH_SETTINGS.trackSteps).toBe(12);
+    expect(DEFAULT_RESEARCH_SETTINGS.followupSteps).toBe(6);
+    // Two tracks of 12 and a pass of 6: 30 steps at about 1.4 credits each.
+    expect(estimateCredits(2, 150, true, 12, 6)).toBe(42);
+    expect(estimateCredits(2, 150, true, 8, 6)).toBeLessThan(estimateCredits(2, 150, true, 12, 6));
+    expect(estimateCredits(5, 40, true, 12, 6)).toBe(40);
+    expect(estimateCredits(2, 150, false, 12, 6)).toBe(0);
+  });
+
+  it("tells every researcher and every brief to spend one step on a textbook fact", () => {
+    const role = readFileSync(join(PACK, "agents", "researcher.md"), "utf8");
+    const tracks = readFileSync(join(PACK, "skills", "deep-research", "TRACKS.md"), "utf8");
+    const skill = readFileSync(join(PACK, "skills", "deep-research", "SKILL.md"), "utf8");
+    for (const t of [role, tracks, skill]) {
+      expect(t).toMatch(/first (on|to) what a spec decision depends on and is not yet known/);
+      expect(t).toMatch(/one primary source and one step/);
+    }
+    expect(tracks).toContain("Decisions waiting on this track");
+  });
+
+  function planSetup() {
+    const root = createdFixture("sky", join(tmp.path, `p${++n}`));
+    const home = join(tmp.path, `h${++n}`);
+    mkdirSync(join(root, "docs"), { recursive: true });
+    const f = fakePi();
+    createResearch(f.pi, { deps: () => serviceDeps(home, { cwd: root }) });
+    const { ctx, asked } = ctxWith(root, {});
+    return { root, home, f, ctx, asked, tool: f.tools.get("tt_research") as Tool };
+  }
+
+  it("lists the angles left out in the plan dialog, each with its reason", async () => {
+    const { tool, ctx, asked } = planSetup();
+    delete researchState.active;
+    const r = await tool.execute(
+      "1",
+      {
+        action: "plan",
+        question: "a UART transmitter",
+        subQuestions: SUBS,
+        anglesLeftOut: LEFT_OUT,
+      },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const title = asked.selects[0]?.title ?? "";
+    expect(title).toContain("Not researched (edit the list to add one):");
+    for (const l of LEFT_OUT) expect(title).toContain(`- ${l.angle}: ${l.reason}`);
+    // A covered angle is not listed as left out.
+    expect(title).not.toContain("- prior art:");
+    expect(title).not.toContain("- standards:");
+    expect(r.details.anglesLeftOut).toHaveLength(4);
+    expect(r.content[0]?.text).toContain('for the report\'s "Angles left out"');
+    delete researchState.active;
+  });
+
+  it("refuses a plan that leaves an angle out without a reason, before any dialog", async () => {
+    const { tool, ctx, asked } = planSetup();
+    const r = await tool.execute(
+      "1",
+      { action: "plan", question: "q", subQuestions: SUBS, anglesLeftOut: LEFT_OUT.slice(1) },
+      undefined,
+      undefined,
+      ctx,
+    );
+    expect(r.isError).toBe(true);
+    expect(r.content[0]?.text).toContain("No sub-question covers architecture");
+    expect(asked.selects).toHaveLength(0);
+  });
+
+  it("refuses a report that does not list an angle the plan left out", async () => {
+    const { root, tool, ctx } = planSetup();
+    await tool.execute(
+      "1",
+      {
+        action: "plan",
+        question: "a UART transmitter",
+        subQuestions: SUBS,
+        anglesLeftOut: LEFT_OUT,
+      },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const good =
+      readFileSync(join(PACK, "..", "shared", "test", "research.test.ts"), "utf8")
+        .split("const GOOD_REPORT = `")[1]
+        ?.split("`;")[0] ?? "";
+    writeFileSync(join(root, "docs", "research.md"), good.replace(/- pitfalls:[^\n]*\n/, ""));
+    const bad = await tool.execute(
+      "2",
+      { action: "finish", question: "q" },
+      undefined,
+      undefined,
+      ctx,
+    );
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0]?.text).toContain('"## Angles left out" does not name pitfalls');
+    writeFileSync(join(root, "docs", "research.md"), good);
+    const ok = await tool.execute(
+      "3",
+      { action: "finish", question: "q" },
+      undefined,
+      undefined,
+      ctx,
+    );
+    expect(ok.isError).toBeUndefined();
+  });
+
+  it("skips the follow-up pass when no unresolved item has a decision depending on it", async () => {
+    const { tool, ctx } = planSetup();
+    await tool.execute(
+      "1",
+      { action: "plan", question: "q", subQuestions: SUBS, anglesLeftOut: LEFT_OUT },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const r = await tool.execute(
+      "2",
+      {
+        action: "followup",
+        question: "q",
+        items: [{ item: "who sells UART chips", decision: "" }],
+      },
+      undefined,
+      undefined,
+      ctx,
+    );
+    expect(r.details.skipped).toBe(true);
+    expect(r.content[0]?.text).toContain("skip the follow-up pass");
+    // Skipped: the lead's reads are not counted against a pass.
+    expect(researchEnvFor(undefined, {}, "followup", 12)).toContain("No follow-up pass is open");
+    const again = await tool.execute(
+      "3",
+      { action: "followup", question: "q", items: [] },
+      undefined,
+      undefined,
+      ctx,
+    );
+    expect(again.isError).toBe(true);
+    delete researchState.active;
+    delete researchState.followup;
+  });
+
+  it("gives the follow-up pass its own 6 steps in all, shared by the lead and its researcher, for the decisions' items in order", async () => {
+    const { tool, ctx, f } = planSetup();
+    await tool.execute(
+      "1",
+      { action: "plan", question: "q", subQuestions: SUBS, anglesLeftOut: LEFT_OUT },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const items = [
+      { item: "the demo board's RP2040 UART input level", decision: "TX output level" },
+      { item: "a taped-out UART's measured baud error", decision: "CLKS_PER_BIT rounding" },
+    ];
+    const r = await tool.execute(
+      "2",
+      { action: "followup", question: "q", items },
+      undefined,
+      undefined,
+      ctx,
+    );
+    const text = r.content[0]?.text ?? "";
+    expect(text).toContain("6 steps in all");
+    expect(text.indexOf("RP2040 UART input level")).toBeLessThan(
+      text.indexOf("measured baud error"),
+    );
+    expect(text).toContain("(decision: TX output level)");
+    // The researcher of the pass gets the pass's shared counter, not a track budget of its own.
+    const env = researchEnvFor(undefined, {}, "followup", 12) as Record<string, string>;
+    const file = env[PASS_FILE_ENV] as string;
+    expect(env[PASS_STEPS_ENV]).toBe("6");
+    // Two steps by the lead through its own tool, four by the researcher (another process).
+    const search = f.tools.get("tt_web_search") as Tool;
+    for (const q of ["RP2040 UART", "UART baud error"]) {
+      const out = await search.execute(
+        "s",
+        { source: "tinytapeout", query: q },
+        undefined,
+        undefined,
+        ctx,
+      );
+      expect(out.content[0]?.text).not.toContain("steps are spent");
+    }
+    for (let i = 0; i < 4; i++) expect(takeStep({ ...env })).toBeUndefined();
+    // Spent in all: both the researcher and the lead are refused now.
+    expect(takeStep({ ...env })).toContain("The follow-up pass's 6 steps are spent");
+    const refused = await search.execute(
+      "s",
+      { source: "tinytapeout", query: "UART" },
+      undefined,
+      undefined,
+      ctx,
+    );
+    expect(refused.content[0]?.text).toContain("The follow-up pass's 6 steps are spent");
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ used: 6, max: 6 });
+    delete researchState.active;
+    delete researchState.followup;
+  });
+
+  it("starts the pass's researcher on the shared counter, and refuses one before the pass is open", async () => {
+    const root = createdFixture("sky", join(tmp.path, `p${++n}`));
+    const record = join(tmp.path, `rec-${n}.jsonl`);
+    process.env.FAKE_RECORD = record;
+    const bin = join(tmp.path, "fake-researcher-pass.cjs");
+    writeFileSync(bin, FAKE_BIN);
+    researchState.active = {
+      id: "research-20261129-cccc",
+      cap: 150,
+      question: "q",
+      questions: [],
+      startedAt: "x",
+    };
+    delete researchState.followup;
+    try {
+      const f = fakePi();
+      createAgents(f.pi, { settings: () => ({ maxConcurrent: 2 }), bin: () => bin });
+      const agent = f.tools.get("subagent") as Tool;
+      const call = () =>
+        agent.execute(
+          "1",
+          {
+            tasks: [
+              {
+                role: "researcher",
+                title: "Follow-up",
+                task: "Follow-up pass: item 1",
+                pass: "followup",
+              },
+            ],
+          },
+          undefined,
+          undefined,
+          { cwd: root, model: { provider: "p", id: "m" } },
+        );
+      const early = (await call()) as unknown as { details: { error?: string } };
+      expect(early.details.error).toContain("No follow-up pass is open");
+      const passFile = join(tmp.path, "pass.json");
+      writeFileSync(passFile, JSON.stringify({ used: 0, max: 6 }));
+      researchState.followup = {
+        file: passFile,
+        steps: 6,
+        items: [{ item: "i", decision: "d" }],
+        skipped: false,
+      };
+      await call();
+      const row = JSON.parse(readFileSync(record, "utf8").trim().split("\n").at(-1) as string);
+      expect(row).toMatchObject({
+        role: "researcher",
+        run: "research-20261129-cccc",
+        pass: passFile,
+        passSteps: "6",
+      });
+    } finally {
+      delete researchState.active;
+      delete researchState.followup;
+    }
   });
 });

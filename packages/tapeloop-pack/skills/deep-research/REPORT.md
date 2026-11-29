@@ -28,6 +28,10 @@ Claims, not evidence: <the figures above that only the web or a document says, u
 
 …
 
+## Follow-up pass
+
+<What it tried (each item, the decision it settles, the searches and reads) and what it settled, with the finding ids it added; "Skipped: no unresolved item a decision depends on."; or "None: the run was stopped first.">
+
 ## Conflicts with what we agreed
 
 <Each conflict with an agreed value, the source's quote, and the user's answer once asked; or "None.">
@@ -35,6 +39,12 @@ Claims, not evidence: <the figures above that only the web or a document says, u
 ## Unresolved
 
 <Where sources disagree (both quoted) or data is missing, and what would settle it; or "None.">
+
+## Angles left out
+
+- <angle>: <the one-line reason, as in the plan dialog>
+
+<Every angle of the six (prior art, architecture, standards, limits, verification, pitfalls) that no sub-question covered; "None." when all six were researched.>
 
 ## Documents not read
 

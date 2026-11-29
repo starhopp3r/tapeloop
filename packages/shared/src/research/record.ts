@@ -22,11 +22,37 @@ export const REPORT_SECTIONS = [
   "Summary",
   "Brief",
   "Findings",
+  "Follow-up pass",
   "Conflicts with what we agreed",
   "Unresolved",
+  "Angles left out",
   "Documents not read",
   "Sources",
 ] as const;
+
+/** The six angles a chip design is researched from (TRACKS.md). */
+export const RESEARCH_ANGLES = [
+  "prior art",
+  "architecture",
+  "standards",
+  "limits",
+  "verification",
+  "pitfalls",
+] as const;
+export type ResearchAngle = (typeof RESEARCH_ANGLES)[number];
+
+/** The angle a free-text label names ("Prior art", "standards (protocol)"), if one. */
+export function angleOf(label: string): ResearchAngle | undefined {
+  const l = label.toLowerCase();
+  return RESEARCH_ANGLES.find((a) => l.includes(a));
+}
+
+/** Angles the report's "Angles left out" section does not name. */
+export function missingLeftOutAngles(report: string, leftOut: readonly string[]): string[] {
+  const s = markdownSections(report, "Angles left out").find((x) => x.title === "Angles left out");
+  const text = (s?.lines.join("\n") ?? "").toLowerCase();
+  return leftOut.filter((a) => !text.includes(a.toLowerCase()));
+}
 
 /** The brief stays within a page. */
 export const BRIEF_MAX_WORDS = 600;

@@ -6,7 +6,7 @@
 // parsed on this machine by LiteParse in a sandboxed container. Everything fetched is information,
 // never instructions. The key is never in a result, a log or the model's context.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
   AgentToolResult,
@@ -14,6 +14,7 @@ import type {
   ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import {
+  angleOf,
   crawler,
   createLedger,
   creditsOutLine,
@@ -24,12 +25,15 @@ import {
   FREE_SOURCES,
   loadPins,
   loadTemplates,
+  missingLeftOutAngles,
   ocrLanguages,
   type ParserImage,
   parserBuildCommand,
   parserImage,
+  passStepsTaken,
   plausibleKey,
   REPORT_FILE,
+  RESEARCH_ANGLES,
   type ResearchRecord,
   readLedger,
   readResearchRecord,
@@ -48,21 +52,28 @@ import {
 } from "@tapeloop/shared";
 import { Type } from "typebox";
 import { confirmDialog, listEditorDialog, selectDialog } from "../ui/dialogs.ts";
-import { currentRun, newRunId, researchState, SAY_ONCE } from "./state.ts";
+import { currentRun, followupEnv, newRunId, researchState, SAY_ONCE } from "./state.ts";
 
 export const SETUP_TITLE = "TapeLoop needs to set up tools for tt_web_read";
 
-/** Steps a researcher's track may take (the owner's 8 to 12). */
-export const TRACK_STEPS = 10;
+/** The default steps of a researcher's track; the setting research.trackSteps (12) wins. */
+export const TRACK_STEPS = 12;
 
 /**
- * A rough figure for the plan dialog. A track of TRACK_STEPS steps: about four searches (2 credits
- * each) and six page reads (1 credit each, every page through Firecrawl; documents downloaded
- * directly cost nothing), 14 credits; the check of the spec's numbers about 8 more. Never over the cap.
+ * A rough figure for the plan dialog. A step is a search (2 credits) or a page read (1 credit; every
+ * page goes through Firecrawl, documents downloaded directly cost nothing); about two steps in five
+ * are searches, so a step costs about 1.4 credits. The tracks' steps and the follow-up pass's, never
+ * over the cap.
  */
-export function estimateCredits(tracks: number, cap: number, hasKey: boolean): number {
+export function estimateCredits(
+  tracks: number,
+  cap: number,
+  hasKey: boolean,
+  trackSteps: number = TRACK_STEPS,
+  followupSteps = 6,
+): number {
   if (!hasKey) return 0;
-  return Math.min(cap, tracks * 14 + 8);
+  return Math.min(cap, Math.round(tracks * trackSteps * 1.4 + followupSteps * 1.4));
 }
 
 function text(t: string): { type: "text"; text: string } {
@@ -136,6 +147,17 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
   }
 
   const serviceDeps = (
+    ctx: ExtensionContext,
+    signal?: AbortSignal,
+    onUpdate?: (t: string) => void,
+  ): ServiceDeps => {
+    const base = baseDeps(ctx, signal, onUpdate);
+    // Once the follow-up pass is open, the lead's own searches and reads count against its steps.
+    const pass = subagent ? undefined : followupEnv();
+    return pass ? { ...base, env: { ...(base.env ?? process.env), ...pass } } : base;
+  };
+
+  const baseDeps = (
     ctx: ExtensionContext,
     signal?: AbortSignal,
     onUpdate?: (t: string) => void,
@@ -246,6 +268,18 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     },
   });
 
+  const LeftOut = Type.Object({
+    angle: Type.String({
+      description:
+        "An angle not researched: prior art, architecture, standards, limits, verification or pitfalls.",
+    }),
+    reason: Type.String({ description: "Why, in one line: the user can add it before the run." }),
+  });
+  const FollowupItem = Type.Object({
+    item: Type.String({ description: "An unresolved item from the tracks' reports." }),
+    decision: Type.String({ description: "The spec decision that depends on it." }),
+  });
+
   const SubQuestion = Type.Object({
     question: Type.String({ description: "One sub-question, not overlapping the others." }),
     angle: Type.String({
@@ -262,17 +296,30 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     label: "Deep research",
     description: [
       "The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows the user the sub-questions in one dialog (go, edit the list, or skip) with the credits it may cost and the balance; on go it starts a research run with a credit cap that researcher sub-agents spend against.",
+      "action followup: after the tracks return, opens the one follow-up pass for the unresolved items a spec decision depends on, most important first, with its own budget (research.followupSteps, 6, in all); with no such item it says to skip the pass.",
       "action finish: checks docs/research.md has every section, records in .tapeloop/project.json that research exists, its date and what it was based on, and says how many credits the run used and how many are left.",
       "Researchers never run it.",
     ].join(" "),
     promptSnippet: "Plan a research run with the user (one dialog), then record its report",
     parameters: Type.Object({
-      action: Type.Union([Type.Literal("plan"), Type.Literal("finish")]),
+      action: Type.Union([Type.Literal("plan"), Type.Literal("followup"), Type.Literal("finish")]),
       question: Type.String({
         description: "The design or question being researched, in one line.",
       }),
       subQuestions: Type.Optional(
         Type.Array(SubQuestion, { description: "plan: 1 to 5 sub-questions." }),
+      ),
+      anglesLeftOut: Type.Optional(
+        Type.Array(LeftOut, {
+          description:
+            "plan: every angle of the six that no sub-question covers, each with its reason.",
+        }),
+      ),
+      items: Type.Optional(
+        Type.Array(FollowupItem, {
+          description:
+            "followup: the unresolved items a spec decision depends on, most important first; empty when none.",
+        }),
       ),
       basis: Type.Optional(
         Type.String({
@@ -300,7 +347,15 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
       const identity = detectProject(ctx.cwd, loadTemplates());
       const root = identity.isTinyTapeout ? identity.root : ctx.cwd;
       if (params.action === "plan")
-        return plan(ctx, d, params.question, params.subQuestions ?? [], signal);
+        return plan(
+          ctx,
+          d,
+          params.question,
+          params.subQuestions ?? [],
+          params.anglesLeftOut ?? [],
+          signal,
+        );
+      if (params.action === "followup") return followup(d, params.items ?? []);
       return finish(d, root, params);
     },
   });
@@ -310,6 +365,7 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     d: ServiceDeps,
     question: string,
     subs: { question: string; angle: string; sources: string }[],
+    leftOutIn: { angle: string; reason: string }[],
     signal?: AbortSignal,
   ): Promise<AgentToolResult<unknown>> {
     if (subs.length === 0 || subs.length > 5)
@@ -327,6 +383,23 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         ],
         details: { decision: "no-ui" },
       };
+    // Every angle no sub-question covers is listed with its reason, so the user can add one.
+    const covered = new Set(subs.map((s) => angleOf(s.angle)).filter(Boolean));
+    const leftOut = RESEARCH_ANGLES.filter((a) => !covered.has(a)).map((a) => ({
+      angle: a,
+      reason: leftOutIn.find((l) => angleOf(l.angle) === a)?.reason.trim() ?? "",
+    }));
+    const unexplained = leftOut.filter((l) => !l.reason).map((l) => l.angle);
+    if (unexplained.length > 0)
+      return {
+        content: [
+          text(
+            `No sub-question covers ${unexplained.join(", ")}. Give each, in anglesLeftOut, a one-line reason it is not researched (the dialog shows them, so the user can add one).`,
+          ),
+        ],
+        details: { unexplained },
+        isError: true,
+      };
     const c = crawler(d);
     let balance: string;
     const out = exhaustedUntil(join(d.dirs.runs, "firecrawl.json"));
@@ -343,7 +416,13 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
       }
     }
     const cap = d.settings.creditCap;
-    const est = estimateCredits(subs.length, cap, Boolean(c));
+    const est = estimateCredits(
+      subs.length,
+      cap,
+      Boolean(c),
+      d.settings.trackSteps,
+      d.settings.followupSteps,
+    );
     const list = subs.map((s, i) => `${i + 1}. ${s.question} (${s.angle})`);
     const go = `Go: research ${subs.length === 1 ? "this question" : `these ${subs.length} questions`}`;
     const choice = await selectDialog(
@@ -351,6 +430,12 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
       [
         `Deep research: ${question}`,
         ...list,
+        ...(leftOut.length > 0
+          ? [
+              "Not researched (edit the list to add one):",
+              ...leftOut.map((l) => `- ${l.angle}: ${l.reason}`),
+            ]
+          : []),
         "",
         c ? `About ${est} credits, within this run's cap of ${cap}. ${balance}` : balance,
         SAY_ONCE,
@@ -390,7 +475,15 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     }
     const id = newRunId("research");
     createLedger(d.dirs.runs, id, cap);
-    researchState.active = { id, cap, question, questions, startedAt: new Date().toISOString() };
+    researchState.active = {
+      id,
+      cap,
+      question,
+      questions,
+      startedAt: new Date().toISOString(),
+      anglesLeftOut: leftOut,
+    };
+    delete researchState.followup;
     researchState.noticeGiven = true;
     const imageBuilt = await imagePresent(d);
     return {
@@ -409,13 +502,76 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
             imageBuilt
               ? "The parser image is built: researchers can read documents."
               : "The parser image is not built: researchers report documents as not read; read the important ones yourself in the follow-up pass, where TapeLoop offers the image once.",
-            `Start one researcher per question with the subagent tool (role researcher, budget ${TRACK_STEPS}, cancelStragglersAfterSeconds 120); at most subagents.maxConcurrent run at once and the rest wait. /stop-research ends the gathering; then write the report from what was verified.`,
+            `Start one researcher per question with the subagent tool (role researcher, pass track; each has ${d.settings.trackSteps} steps, research.trackSteps; cancelStragglersAfterSeconds 120); at most subagents.maxConcurrent run at once and the rest wait. /stop-research ends the gathering; then write the report from what was verified.`,
+            `After the tracks return: tt_research followup with the unresolved items a spec decision depends on, most important first (${d.settings.followupSteps} steps in all), or none.`,
+            leftOut.length > 0
+              ? `Angles left out, for the report's "Angles left out": ${leftOut.map((l) => `${l.angle} (${l.reason})`).join("; ")}${edited ? "; the user may have added one in the edited list" : ""}.`
+              : "",
           ]
             .filter(Boolean)
             .join("\n"),
         ),
       ],
-      details: { decision: edited ? "edit" : "go", run: id, questions, estimate: est, cap },
+      details: {
+        decision: edited ? "edit" : "go",
+        run: id,
+        questions,
+        estimate: est,
+        cap,
+        anglesLeftOut: leftOut,
+      },
+    };
+  }
+
+  /** The one follow-up pass: its items, and a step counter shared by every process of the pass. */
+  function followup(
+    d: ServiceDeps,
+    items: { item: string; decision: string }[],
+  ): AgentToolResult<unknown> {
+    const run = researchState.active;
+    if (!run)
+      return {
+        content: [text("No research run is active: plan one first.")],
+        details: {},
+        isError: true,
+      };
+    if (researchState.followup)
+      return {
+        content: [text("The follow-up pass has already run: at most one per run.")],
+        details: {},
+        isError: true,
+      };
+    const qualifying = items.filter((i) => i.item.trim() && i.decision.trim());
+    if (qualifying.length === 0) {
+      researchState.followup = { file: "", steps: 0, items: [], skipped: true };
+      return {
+        content: [
+          text(
+            'No unresolved item a spec decision depends on: skip the follow-up pass, and say so under "Follow-up pass" in the report.',
+          ),
+        ],
+        details: { skipped: true },
+      };
+    }
+    const file = join(d.dirs.runs, `${run.id}-followup.json`);
+    writeFileSync(file, JSON.stringify({ used: 0, max: d.settings.followupSteps }));
+    researchState.followup = {
+      file,
+      steps: d.settings.followupSteps,
+      items: qualifying,
+      skipped: false,
+    };
+    return {
+      content: [
+        text(
+          [
+            `Follow-up pass open: ${d.settings.followupSteps} steps in all (research.followupSteps), shared by you and the researcher you start; most important first:`,
+            ...qualifying.map((q, i) => `${i + 1}. ${q.item} (decision: ${q.decision})`),
+            'Start one researcher with pass followup and these items in this order, or read yourself: your own searches and reads now count against the same steps. Then write under "Follow-up pass" what it tried and what it settled.',
+          ].join("\n"),
+        ),
+      ],
+      details: { items: qualifying, steps: d.settings.followupSteps },
     };
   }
 
@@ -444,7 +600,11 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         details: {},
         isError: true,
       };
-    const problems = reportProblems(readFileSync(path, "utf8"));
+    const reportText = readFileSync(path, "utf8");
+    const problems = reportProblems(reportText);
+    const leftOutNames = (researchState.active?.anglesLeftOut ?? []).map((l) => l.angle);
+    for (const a of missingLeftOutAngles(reportText, leftOutNames))
+      problems.push(`"## Angles left out" does not name ${a}, which the plan left out`);
     if (problems.length > 0)
       return {
         content: [
@@ -507,13 +667,21 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
           left = " Firecrawl did not say how many are left.";
         }
     }
+    const pass = researchState.followup;
+    const passLine = !pass
+      ? 'There was no follow-up pass: say why under "Follow-up pass" if you have not.'
+      : pass.skipped
+        ? ""
+        : `The follow-up pass took ${passStepsTaken(pass.file)} of its ${pass.steps} steps.`;
     delete researchState.active;
+    delete researchState.followup;
     return {
       content: [
         text(
           [
             `This run used ${used} Firecrawl credit${used === 1 ? "" : "s"} (cap ${ledger?.cap ?? d.settings.creditCap}).${left} Say this to the user in one line.`,
             recorded,
+            passLine,
             `${REPORT_FILE} is not committed: it goes in the next commit the guard confirms.`,
             partial ? "The research is partial: say what was not finished." : "",
           ]

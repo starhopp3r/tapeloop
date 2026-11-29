@@ -26,6 +26,7 @@ for (const f of readdirSync(join(here, "docs")).sort()) {
     s.parseRunArgs({ image: img.tag, name, staged, type: kind.type, language: "eng", limits }),
     name,
     300_000,
+    here,
   );
   if (r.code !== 0) {
     console.log(`${f}: failed: ${r.stderr.trim().split("\n").at(-1)}`);

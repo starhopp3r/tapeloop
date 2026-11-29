@@ -16,6 +16,8 @@ import { dirname, isAbsolute, join, relative } from "node:path";
 import { precheckImage } from "../art/precheck.js";
 import { loadPins, type Pins } from "../pins.js";
 import { type BoundRunner, type Runner, runIn } from "../project/run.js";
+import { parserImage } from "../research/parser.js";
+import { ocrLanguages, readResearchSettings, researchDirs } from "../research/settings.js";
 import type { Template } from "../templates.js";
 import { linkPdk } from "./analog.js";
 import {
@@ -425,6 +427,12 @@ export function tapeloopImages(pins: Pins): string[] {
     analogImage(pins.analog).tag,
     // Optional: /chip-art's real check offers it (ADR 0013).
     precheckImage(pins.precheck, toolDirs()).tag,
+    // Optional: deep research's document parser, offered on first use (ADR 0014).
+    parserImage(
+      pins.research.parser,
+      ocrLanguages(readResearchSettings().ocrLanguage),
+      researchDirs().parser,
+    ).tag,
   ];
 }
 

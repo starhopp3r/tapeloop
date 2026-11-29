@@ -1,12 +1,12 @@
 # Skill map
 
-TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude-plugin/plugin.json`) of https://github.com/mattpocock/skills (MIT), at the commit pinned in `data/versions.json` (`mattpocockSkills`). Each port keeps the upstream skill's structure, intent and invocation, and is rewritten for chip design. ADR 0008 (`docs/adr/0008-skills.md`) records how.
+TapeLoop's skills are ported from the 27 skills in the plugin manifest (`.claude-plugin/plugin.json`) of https://github.com/mattpocock/skills (MIT), at the commit pinned in `data/versions.json` (`mattpocockSkills`). Each port keeps the upstream skill's structure, intent and invocation, and is rewritten for chip design. ADR 0008 (`docs/adr/0008-skills.md`) records how. Twelve chip skills have no upstream, and one skill is adapted from another repository under its own licence (ADR 0014): 40 in all.
 
 **Invoked by.** *User* skills run only when the user types them (`disable-model-invocation: true`); each has a short command in `packages/tapeloop-pack/extensions/ui/skill-aliases.json`. *Model* skills are listed in the agent's prompt and loaded when a task fits; the user can still type `/skill:<name>`. A user skill may load model skills, never another user skill.
 
 **Voice.** `docs/skill-voice.md` says how skills are written: light and full process, when to ask and when to decide, the vocabulary, and length.
 
-**Status.** *ported*: an upstream skill, rewritten in `packages/tapeloop-pack/skills/<name>/`. *written*: a chip skill with no upstream, in the same place. *not started*: listed for the next session; nothing may refer to it yet. `npm run check` (`check:skills`) reads these tables.
+**Status.** *ported*: an upstream skill, rewritten in `packages/tapeloop-pack/skills/<name>/`. *written*: a chip skill with no upstream, in the same place. *adapted*: a skill from a repository other than mattpocock/skills, kept under that repository's licence with its text beside the skill (`LICENSE`). *not started*: listed for the next session; nothing may refer to it yet. `npm run check` (`check:skills`) reads these tables.
 
 ## Batch A (ported 2026-11-24)
 
@@ -63,3 +63,12 @@ Skills with no upstream, written for Tiny Tapeout. Their metadata says `origin: 
 | `(none)` -> `project-docs` | Writes `docs/info.md` from the spec so the docs check passes and the datasheet agrees with the spec and `info.yaml`; to-spec now loads it. Sources: `FACTS.md`. | model | written |
 | `(none)` -> `precheck` | Before `/ship`, what precheck will run and which local stage covers each check; after, reads the precheck job per check through `tt_ci_status` and `tt_ci_logs` and explains each failure (`CHECKS.md`). | model | written |
 | `(none)` -> `shuttle-submission` | At readiness: the blockers if not ready, else the shuttle's closing date read from tinytapeout.com/chips, the checklist with this project's values, and the link. TapeLoop never submits. | user | written |
+
+## Adapted from other repositories (2026-11-29)
+
+Skills taken from a repository other than mattpocock/skills, pinned in `data/versions.json` (`adaptedSkills`). Each keeps its upstream's licence (`license:` in the frontmatter), carries that licence's text beside it as `LICENSE` (checked byte for byte), names the upstream repository, skill, commit and author in its metadata, and says in `metadata.changes` that it was modified and how (Apache-2.0, section 4(b)). `NOTICE` records the same. ADR 0014 records why.
+
+| Upstream -> TapeLoop | What was taken, what changed | Invoked by | Status |
+|---|---|---|---|
+| `deep-research` -> `deep-research` | From google-gemini/demolab `skills/deep-research/SKILL.md` at `6a5e364` (Apache-2.0, author Google Gemini). **Taken**: the method: a lead researcher that orients first, decomposes a broad topic into 3 to 5 non-overlapping sub-questions (2 to 3 on slower runs), answers a narrow one directly, gathers in parallel sub-agents each with its own angle, source scope and a budget of 8 to 12 searches or tool steps, runs the tracks itself without sub-agents, checks claims against primary sources with exact quotes for key numbers, returns partial findings and gaps at the budget instead of looping, cancels a stalled track once the others finish, runs at most one follow-up pass and a fresh verification sub-agent for the data that matters, and writes a cited report with a two-sentence summary and an Unresolved section. **Changed**: rewritten in TapeLoop's voice for Tiny Tapeout chip design; light (2 to 3 sub-questions) and full (3 to 5) process; six hardware angles (prior art, architecture, standards, limits, verification, pitfalls) chosen per design, limits from TapeLoop's own data first; one plan dialog (`tt_research`: go, edit the list, skip) with the credits and balance; `researcher` sub-agents with `tt_web_search` (free sources first: Tiny Tapeout's project index, GitHub, arXiv; Firecrawl for the web) and `tt_web_read` (documents parsed locally by LiteParse), a credit cap per run and `/stop-research`; verification only of the numbers the spec depends on; the report at `docs/research.md` with a one-page brief, "Conflicts with what we agreed", "Documents not read" and dated sources, recorded in `.tapeloop/project.json`; conflicts put to the user before the spec; research never counted as evidence; later questions as dated sections. The upstream's `browser` sub-agent, its artifact directory and "Simplified Technical English" are not used. Reference files: `REPORT.md`, `TRACKS.md`. | model | adapted |
+

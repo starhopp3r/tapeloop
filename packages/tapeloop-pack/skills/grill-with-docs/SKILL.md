@@ -50,8 +50,12 @@ An analog design is a reason to suggest full process (SETTINGS.md), in one line,
 
 When the shared understanding is reached:
 
-- **Light**: write a draft `docs/spec.md`, or add to the one there: the project title as its heading, a one-line summary, and a `## Decisions and assumptions` section with one line per decision, marked "agreed" (the user chose it) or "assumed" (a default you chose), each with a short reason, as to-spec's template has it. Write nothing else: the spec stage stays in progress until `/to-spec` writes the other sections. Suggest running `/to-spec` next.
+- **Light**: write a draft `docs/spec.md`, or add to the one there: the project title as its heading, a one-line summary, and a `## Decisions and assumptions` section with one line per decision, marked "agreed" (the user chose it) or "assumed" (a default you chose), each with a short reason, as to-spec's template has it. Write nothing else: the spec stage stays in progress until `/to-spec` writes the other sections.
 - **Full**: write `GLOSSARY.md` once, now, with every term the interview settled, and an ADR for each decision the user agreed to record (domain-modeling has the formats).
 - In both: nothing in `src/`, `test/` or `info.yaml` has changed, and `docs/spec.md` holds no section but the decisions. This skill plans; it does not build.
 
-Finish with a short list: the decisions the user made, the assumptions you made (one line each, with the reason), and the files you wrote. Suggest `/to-spec`. Say that nothing has been built or checked yet.
+Finish with a short list: the decisions the user made, the assumptions you made (one line each, with the reason), and the files you wrote. Say that nothing has been built or checked yet.
+
+## Hand over to research
+
+Then load the deep-research skill (`skill:deep-research`) on the design just agreed, in this same turn. Its plan dialog is the only question it asks: the user can go, edit the list or skip. After it (or after a skip), suggest `/to-spec`. A design that already has a current `docs/research.md` (`tt_status` says "Research: done") goes straight to `/to-spec`.

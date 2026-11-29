@@ -309,18 +309,19 @@ export function runParseContainer(
   argv: string[],
   name: string,
   timeoutMs: number,
+  cwd: string,
   signal?: AbortSignal,
   maxOutput = 256 * 1024 * 1024,
 ): Promise<ContainerRun> {
   return new Promise((resolve) => {
     const [cmd, ...args] = argv as [string, ...string[]];
-    const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
     const out: Buffer[] = [];
     let outBytes = 0;
     let stderr = "";
     let timedOut = false;
     const kill = () => {
-      spawn("docker", ["kill", name], { stdio: "ignore" }).on("error", () => {});
+      spawn("docker", ["kill", name], { cwd, stdio: "ignore" }).on("error", () => {});
       child.kill("SIGKILL");
     };
     const timer = setTimeout(() => {

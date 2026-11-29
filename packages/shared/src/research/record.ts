@@ -159,7 +159,7 @@ export function researchState(root: string): ResearchState {
   if (!record)
     return {
       status: "none",
-      line: "none (/skill:deep-research researches a design or a question)",
+      line: "none (/skill:deep-research)",
     };
   const latest = [record.date, ...record.sections.map((s) => s.date)].sort().at(-1) ?? record.date;
   const reportThere = existsSync(join(root, record.report));

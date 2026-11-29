@@ -299,7 +299,9 @@ Start TapeLoop sub-agents, each a separate TapeLoop process with a fresh context
 | `tasks[].role` | string | yes | implementer (builds one item test-first in its own working copy), reviewer, designer or researcher (read-only, in the project). |
 | `tasks[].title` | string | yes | A short name the user sees, such as the checklist item. |
 | `tasks[].task` | string | yes | What to do, with pointers (the spec section, checklist item, files, base commit) rather than copied text. |
+| `tasks[].budget` | number | no | researcher only: the most searches and page reads this track may make (8 to 12); at the budget its web tools stop and it reports what it verified and what is missing. |
 | `base` | string | no | The commit or branch implementer working copies start from. Default HEAD. |
 | `allow` | array of string | no | Guard actions granted to implementer tasks: only "git-commit", for commits in their own working copy. |
 | `cleanup` | string | no | Instead of tasks: a run id whose working copies and branches to remove, or "all". |
 | `discard` | boolean | no | With cleanup: also remove copies with uncommitted changes. |
+| `cancelStragglersAfterSeconds` | number | no | Once every other task has finished, cancel any still running after this many seconds; a cancelled task's report keeps what it wrote along the way. |

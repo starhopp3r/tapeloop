@@ -14,7 +14,7 @@
 |╭─ Dashboard ────────────────────────────────────────────────────────────────────────── esc close ─╮
 |│ No TapeLoop project here. Start one with /new-project.                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 50 columns · dark/truecolor=0fd2e0fb0419 dark/256=01e8574b0b6a light/truecolor=72b66bab8c91 light/256=bbbeee408a62
+=== fresh · 50 columns · dark/truecolor=29e735253209 dark/256=d827b27bac1a light/truecolor=4d93a1dbdacc light/256=80ae20e7471b
 |╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │
 |│ LVS      not run (tt_analog_lvs)               │
@@ -29,6 +29,7 @@
 |│          (not started), docs (not started),    │
 |│          precheck (not started), viewer (not   │
 |│          started)                              │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     none yet                              │
 |│                                                │
 |│ Stages                                         │
@@ -53,10 +54,9 @@
 |│  ☐ Undriven, floating pins are tied to GND or  │
 |│     use conb cells.                            │
 |│  ☐ The path from each used ua pin into your    │
-|│     circuit stays within the sky130A limits:   │
 |╰────────────────────────────────────────────────╯
-=== fresh · 60 columns · dark/truecolor=4d9a8ad61ca1 dark/256=075090cd1e09 light/truecolor=ff136e196485 light/256=7f455bb07fde
-|╭─ Dashboard · Bandgap reference ──────── 38/46 esc close ─╮
+=== fresh · 60 columns · dark/truecolor=e39b3fc04f75 dark/256=fc428599aaf8 light/truecolor=b78eac841ecc light/256=b96f29fe05f3
+|╭─ Dashboard · Bandgap reference ──────── 38/47 esc close ─╮
 |│ DRC      not run (tt_analog_drc)                         │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout not run · post-layout not run        │
@@ -68,6 +68,7 @@
 |│          post-layout-sim (not started), export (not      │
 |│          started), docs (not started), precheck (not     │
 |│          started), viewer (not started)                  │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     none yet                                        │
 |│                                                          │
 |│ Stages                                                   │
@@ -94,10 +95,9 @@
 |│     stays within the sky130A limits: resistance < 500    │
 |│     ohm, capacitance < 5 pF, current < 4 mA.             │
 |│  ☐ Your design tolerates the supply drop: about 20 mA    │
-|│     from the supply gives 0.1 V through the power        │
 |╰──────────────────────────────────────────────────────────╯
-=== fresh · 80 columns · dark/truecolor=eb22903b9dc9 dark/256=295665965741 light/truecolor=b2c03645a7aa light/256=4ac8c593f5f7
-|╭─ Dashboard · Bandgap reference ── 38/40 ↑↓ stage · enter detail · esc close ─╮
+=== fresh · 80 columns · dark/truecolor=33d49deae225 dark/256=a52bb3070891 light/truecolor=15c6e25e7b17 light/256=d3da81ed24f2
+|╭─ Dashboard · Bandgap reference ── 38/41 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                             │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout not run · post-layout not run                            │
@@ -107,6 +107,7 @@
 |│          layout (not started), drc (not started), lvs (not started),         │
 |│          post-layout-sim (not started), export (not started), docs (not      │
 |│          started), precheck (not started), viewer (not started)              │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     none yet                                                            │
 |│                                                                              │
 |│ Stages                                                                       │
@@ -135,10 +136,9 @@
 |│  ☐ The version of Magic you used matches the PDK ("Make sure the version of  │
 |│     Magic matches the PDK.").                                                │
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
-|│     touches metal (precheck's Analog pin check verifies this in CI).         │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== fresh · 100 columns · dark/truecolor=4c52b0ad48f7 dark/256=e8a8a4234ebb light/truecolor=999144de42a1 light/256=5c944ecb076d
-|╭─ Dashboard · Bandgap reference ──────────────────────────── ↑↓ stage · enter detail · esc close ─╮
+=== fresh · 100 columns · dark/truecolor=9f5bde73374b dark/256=9c653e976826 light/truecolor=c1135e2abdd5 light/256=240a7380602c
+|╭─ Dashboard · Bandgap reference ────────────────────── 38/39 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                                                 │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout not run · post-layout not run                                                │
@@ -147,6 +147,7 @@
 |│ Ready    no · blocked by schematic (not started), simulation (not started), layout (not          │
 |│          started), drc (not started), lvs (not started), post-layout-sim (not started), export   │
 |│          (not started), docs (not started), precheck (not started), viewer (not started)         │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     none yet                                                                                │
 |│                                                                                                  │
 |│ Stages                                                                                           │
@@ -176,9 +177,8 @@
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin touches metal         │
 |│     (precheck's Analog pin check verifies this in CI).                                           │
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
-|│     simulation).                                                                                 │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== pins-later · 50 columns · dark/truecolor=f5e84c429f64 dark/256=ef52223a55ca light/truecolor=67b2aa16dad2 light/256=c6b7162e0bde
+=== pins-later · 50 columns · dark/truecolor=c8cfd339aeaf dark/256=1f2e087ccb7e light/truecolor=c34ab929dcb2 light/256=462dbfb996df
 |╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │
 |│ LVS      not run (tt_analog_lvs)               │
@@ -193,6 +193,7 @@
 |│          (not started), docs (not started),    │
 |│          precheck (not started), viewer (not   │
 |│          started)                              │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     none yet                              │
 |│                                                │
 |│ Stages                                         │
@@ -217,10 +218,9 @@
 |│  ☐ Undriven, floating pins are tied to GND or  │
 |│     use conb cells.                            │
 |│  ☐ The path from each used ua pin into your    │
-|│     circuit stays within the sky130A limits:   │
 |╰────────────────────────────────────────────────╯
-=== pins-later · 60 columns · dark/truecolor=ea00f76f72d3 dark/256=472d709982e9 light/truecolor=c80a11e50841 light/256=a75b60e99848
-|╭─ Dashboard · Bandgap reference ──────── 38/46 esc close ─╮
+=== pins-later · 60 columns · dark/truecolor=f97df0c20125 dark/256=49ad4e074fcf light/truecolor=d8ad3ebc9859 light/256=2aa510585efd
+|╭─ Dashboard · Bandgap reference ──────── 38/47 esc close ─╮
 |│ DRC      not run (tt_analog_drc)                         │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout not run · post-layout not run        │
@@ -232,6 +232,7 @@
 |│          started), post-layout-sim (not started), export │
 |│          (not started), docs (not started), precheck     │
 |│          (not started), viewer (not started)             │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     none yet                                        │
 |│                                                          │
 |│ Stages                                                   │
@@ -258,10 +259,9 @@
 |│     stays within the sky130A limits: resistance < 500    │
 |│     ohm, capacitance < 5 pF, current < 4 mA.             │
 |│  ☐ Your design tolerates the supply drop: about 20 mA    │
-|│     from the supply gives 0.1 V through the power        │
 |╰──────────────────────────────────────────────────────────╯
-=== pins-later · 80 columns · dark/truecolor=f9507f0edd63 dark/256=c42ace28cefb light/truecolor=f0e352dce735 light/256=31fda7ae775b
-|╭─ Dashboard · Bandgap reference ── 38/41 ↑↓ stage · enter detail · esc close ─╮
+=== pins-later · 80 columns · dark/truecolor=513cbbcb47b9 dark/256=6c0acb77d28b light/truecolor=e5c7b1870036 light/256=4c06427b6614
+|╭─ Dashboard · Bandgap reference ── 38/42 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                             │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout not run · post-layout not run                            │
@@ -272,6 +272,7 @@
 |│          lvs (not started), post-layout-sim (not started), export (not       │
 |│          started), docs (not started), precheck (not started), viewer (not   │
 |│          started)                                                            │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     none yet                                                            │
 |│                                                                              │
 |│ Stages                                                                       │
@@ -299,10 +300,9 @@
 |│     0.1 V through the power network.                                         │
 |│  ☐ The version of Magic you used matches the PDK ("Make sure the version of  │
 |│     Magic matches the PDK.").                                                │
-|│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== pins-later · 100 columns · dark/truecolor=4f71196a84cb dark/256=dff1aa4a203a light/truecolor=60d8c53f33cc light/256=eb725f21dae1
-|╭─ Dashboard · Bandgap reference ────────────────────── 38/39 ↑↓ stage · enter detail · esc close ─╮
+=== pins-later · 100 columns · dark/truecolor=ba4e5751a4ae dark/256=fc4984d50366 light/truecolor=ff77cf539a1d light/256=f71ff092512c
+|╭─ Dashboard · Bandgap reference ────────────────────── 38/40 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                                                 │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
 |│ Sim      pre-layout not run · post-layout not run                                                │
@@ -312,6 +312,7 @@
 |│          layout (not started), drc (not started), lvs (not started), post-layout-sim (not        │
 |│          started), export (not started), docs (not started), precheck (not started), viewer (not │
 |│          started)                                                                                │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     none yet                                                                                │
 |│                                                                                                  │
 |│ Stages                                                                                           │
@@ -340,9 +341,8 @@
 |│     PDK.").                                                                                      │
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin touches metal         │
 |│     (precheck's Analog pin check verifies this in CI).                                           │
-|│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== progress · 50 columns · dark/truecolor=dfddd7bd4d84 dark/256=94037b2a9f3e light/truecolor=00349b79505c light/256=497ce888806f
+=== progress · 50 columns · dark/truecolor=7bf5971f2522 dark/256=4086d1e3d1b5 light/truecolor=06bc950f7d0c light/256=1bb9858b5d69
 |╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      not run (tt_analog_drc)               │
 |│ LVS      not run (tt_analog_lvs)               │
@@ -354,6 +354,7 @@
 |│          (not started), export (not started),  │
 |│          docs (not started), precheck (not     │
 |│          started), viewer (not started)        │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
 |│ Stages                                         │
@@ -381,10 +382,9 @@
 |│     circuit stays within the sky130A limits:   │
 |│     resistance < 500 ohm, capacitance < 5 pF,  │
 |│     current < 4 mA.                            │
-|│  ☐ Your design tolerates the supply drop:      │
 |╰────────────────────────────────────────────────╯
-=== progress · 60 columns · dark/truecolor=71abcf2235f0 dark/256=03e4f1ab14c5 light/truecolor=b4fcdffd8122 light/256=34168d183908
-|╭─ Dashboard · Bandgap reference ──────── 38/44 esc close ─╮
+=== progress · 60 columns · dark/truecolor=d156814c4f7c dark/256=046a83a0b43d light/truecolor=a3149f3bd027 light/256=e0a5347eec8b
+|╭─ Dashboard · Bandgap reference ──────── 38/45 esc close ─╮
 |│ DRC      not run (tt_analog_drc)                         │
 |│ LVS      not run (tt_analog_lvs)                         │
 |│ Sim      pre-layout 0 errors · post-layout not run       │
@@ -394,6 +394,7 @@
 |│          started), post-layout-sim (not started), export │
 |│          (not started), docs (not started), precheck     │
 |│          (not started), viewer (not started)             │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
 |│ Stages                                                   │
@@ -422,10 +423,9 @@
 |│  ☐ Your design tolerates the supply drop: about 20 mA    │
 |│     from the supply gives 0.1 V through the power        │
 |│     network.                                             │
-|│  ☐ The version of Magic you used matches the PDK ("Make  │
 |╰──────────────────────────────────────────────────────────╯
-=== progress · 80 columns · dark/truecolor=30635abee784 dark/256=e4c3c0337c89 light/truecolor=5fb093d3f96a light/256=3d480b20f2a1
-|╭─ Dashboard · Bandgap reference ── 38/39 ↑↓ stage · enter detail · esc close ─╮
+=== progress · 80 columns · dark/truecolor=61548d90204a dark/256=f7a5e1467d65 light/truecolor=e0bdd5d6773b light/256=1b6eb872c83f
+|╭─ Dashboard · Bandgap reference ── 38/40 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                             │
 |│ LVS      not run (tt_analog_lvs)                                             │
 |│ Sim      pre-layout 0 errors · post-layout not run                           │
@@ -434,6 +434,7 @@
 |│ Ready    no · blocked by drc (in progress), lvs (not started),               │
 |│          post-layout-sim (not started), export (not started), docs (not      │
 |│          started), precheck (not started), viewer (not started)              │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
 |│ Stages                                                                       │
@@ -463,9 +464,8 @@
 |│     Magic matches the PDK.").                                                │
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
 |│     touches metal (precheck's Analog pin check verifies this in CI).         │
-|│  ☐ You simulated with the correct PDK for the shuttle, after layout          │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== progress · 100 columns · dark/truecolor=6118813fb2e4 dark/256=1c293b2871d8 light/truecolor=b2e74cc7450b light/256=fc85eed528e0
+=== progress · 100 columns · dark/truecolor=7ee02e3d784b dark/256=05d7f94bf173 light/truecolor=19c4032b9366 light/256=e14d8c2f0e25
 |╭─ Dashboard · Bandgap reference ──────────────────────────── ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      not run (tt_analog_drc)                                                                 │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
@@ -474,6 +474,7 @@
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
 |│ Ready    no · blocked by drc (in progress), lvs (not started), post-layout-sim (not started),    │
 |│          export (not started), docs (not started), precheck (not started), viewer (not started)  │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │
 |│ Stages                                                                                           │
@@ -505,7 +506,7 @@
 |│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |│     simulation).                                                                                 │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== failed · 50 columns · dark/truecolor=1cab502ab8de dark/256=d0c3daa7aceb light/truecolor=8d03c2e29a9c light/256=a399187fe0da
+=== failed · 50 columns · dark/truecolor=7cf611539159 dark/256=09e5d35d1b52 light/truecolor=ba7b4853da5a light/256=fdcfebcafef8
 |╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      3 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
@@ -517,6 +518,7 @@
 |│          started), export (not started), docs  │
 |│          (not started), precheck (not          │
 |│          started), viewer (not started)        │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs… │
 |│          09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
@@ -527,7 +529,7 @@
 |│          .tapeloop/runs/20261124T090300Z-anal… │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== failed · 60 columns · dark/truecolor=b807e224de0e dark/256=5cd790d62f40 light/truecolor=65a8e7d8751c light/256=36b574e7e16e
+=== failed · 60 columns · dark/truecolor=5c51f33cdcd2 dark/256=995f4ebfca10 light/truecolor=6605a4e8405f light/256=ce69352032d5
 |╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      3 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
@@ -538,6 +540,7 @@
 |│          started), post-layout-sim (not started), export │
 |│          (not started), docs (not started), precheck     │
 |│          (not started), viewer (not started)             │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -548,7 +551,7 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-… │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== failed · 80 columns · dark/truecolor=826be67d0755 dark/256=24b09d09468a light/truecolor=4a9528b4fe54 light/256=cba2559422df
+=== failed · 80 columns · dark/truecolor=6917635519a4 dark/256=6a9f3860c612 light/truecolor=7e0108131e12 light/256=9975b13feaf5
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      3 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
@@ -558,6 +561,7 @@
 |│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim    │
 |│          (not started), export (not started), docs (not started), precheck   │
 |│          (not started), viewer (not started)                                 │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
@@ -568,7 +572,7 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log        │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== failed · 100 columns · dark/truecolor=0f971d040ed1 dark/256=2b1140359a70 light/truecolor=c210cde58a85 light/256=0d7749b4978f
+=== failed · 100 columns · dark/truecolor=3cc356e812a3 dark/256=652a2dfb2dd7 light/truecolor=71356ed37c83 light/256=a5d499c4af74
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      3 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
@@ -577,6 +581,7 @@
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
 |│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export  │
 |│          (not started), docs (not started), precheck (not started), viewer (not started)         │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     09:03 analog-drc   ✗  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │
@@ -587,7 +592,7 @@
 |│          .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log                            │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== stale · 50 columns · dark/truecolor=5845323fbef6 dark/256=12a51a39423b light/truecolor=00e9af3516e6 light/256=3bff9919c324
+=== stale · 50 columns · dark/truecolor=de03d8262423 dark/256=950d4aa64e57 light/truecolor=23f471c07c5b light/256=7cc6657ae14b
 |╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      0 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
@@ -599,6 +604,7 @@
 |│          started), export (not started), docs  │
 |│          (not started), precheck (not          │
 |│          started), viewer (not started)        │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs… │
 |│          09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
@@ -610,7 +616,7 @@
 |│          mag/tt_um_octocat_bandgap.mag changed │
 |│ CI       no result yet                         │
 |╰────────────────────────────────────────────────╯
-=== stale · 60 columns · dark/truecolor=9fb9abd84b7e dark/256=a7f08e794a49 light/truecolor=db31585f63ba light/256=0f0088ded0b1
+=== stale · 60 columns · dark/truecolor=e4968e490064 dark/256=b00677e31242 light/truecolor=a4e06c6284ac light/256=1d06136b1345
 |╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
@@ -621,6 +627,7 @@
 |│          post-layout-sim (not started), export (not      │
 |│          started), docs (not started), precheck (not     │
 |│          started), viewer (not started)                  │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -632,7 +639,7 @@
 |│          mag/tt_um_octocat_bandgap.mag changed           │
 |│ CI       no result yet                                   │
 |╰──────────────────────────────────────────────────────────╯
-=== stale · 80 columns · dark/truecolor=07db1716dbed dark/256=d0b065e84b6a light/truecolor=5477c800de10 light/256=2c078ab97c18
+=== stale · 80 columns · dark/truecolor=d2bf590061a2 dark/256=16c6a9a439f4 light/truecolor=86065a5ce582 light/256=d246fbbe30ea
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
@@ -642,6 +649,7 @@
 |│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim     │
 |│          (not started), export (not started), docs (not started), precheck   │
 |│          (not started), viewer (not started)                                 │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
@@ -653,7 +661,7 @@
 |│          mag/tt_um_octocat_bandgap.mag changed                               │
 |│ CI       no result yet                                                       │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== stale · 100 columns · dark/truecolor=cbe1ed66d61e dark/256=1729535762e0 light/truecolor=03ef58c12d90 light/256=d58defacb4fe
+=== stale · 100 columns · dark/truecolor=4dcd46f5555e dark/256=b8e73951d5c2 light/truecolor=5b0fc2ccdcaf light/256=be07a1c45af9
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
@@ -662,6 +670,7 @@
 |│ CI       drc ○  export ○  docs ○  check ○  viewer ○                                              │
 |│ Ready    no · blocked by drc (stale), lvs (not started), post-layout-sim (not started), export   │
 |│          (not started), docs (not started), precheck (not started), viewer (not started)         │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │
@@ -673,7 +682,7 @@
 |│          mag/tt_um_octocat_bandgap.mag changed                                                   │
 |│ CI       no result yet                                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 50 columns · dark/truecolor=4757579966bb dark/256=edbccfd997e5 light/truecolor=6ebd45bdb380 light/256=2efefadc0a4a
+=== disagreement · 50 columns · dark/truecolor=de8d62e63795 dark/256=aea8310b3dea light/truecolor=70a2341b8f71 light/256=17613935571f
 |╭─ Dashboard · Bandgap reference ───── esc back ─╮
 |│ DRC      0 errors                              │
 |│ LVS      not run (tt_analog_lvs)               │
@@ -685,6 +694,7 @@
 |│          started), export (not started), docs  │
 |│          (not started), precheck (not          │
 |│          started), viewer (not started)        │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs… │
 |│          09:01 analog-sim   ●  .tapeloop/runs… │
 |│                                                │
@@ -699,7 +709,7 @@
 |│          precheck failed in CI: Magic DRC (3 … │
 |│          https://github.com/octocat/tt-demo/a… │
 |╰────────────────────────────────────────────────╯
-=== disagreement · 60 columns · dark/truecolor=8207f4b17265 dark/256=8a1ec4f3f23f light/truecolor=937f572476f0 light/256=438a5bab48bf
+=== disagreement · 60 columns · dark/truecolor=d68a8e517ed4 dark/256=ebd877f0941c light/truecolor=5f7ee5b8fa06 light/256=de85804c7227
 |╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      not run (tt_analog_lvs)                         │
@@ -710,6 +720,7 @@
 |│          started), post-layout-sim (not started), export │
 |│          (not started), docs (not started), precheck     │
 |│          (not started), viewer (not started)             │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T… │
 |│                                                          │
@@ -724,7 +735,7 @@
 |│          precheck failed in CI: Magic DRC (3 errors)     │
 |│          https://github.com/octocat/tt-demo/actions/run… │
 |╰──────────────────────────────────────────────────────────╯
-=== disagreement · 80 columns · dark/truecolor=57e0dd5eec89 dark/256=e7c3e4b1f8a5 light/truecolor=6e373c2a4d81 light/256=5b358885c28e
+=== disagreement · 80 columns · dark/truecolor=dd54a40a545d dark/256=379f49b8fcdb light/truecolor=3dee900f5730 light/256=a6f3f019ee48
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      not run (tt_analog_lvs)                                             │
@@ -734,6 +745,7 @@
 |│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim    │
 |│          (not started), export (not started), docs (not started), precheck   │
 |│          (not started), viewer (not started)                                 │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/0… │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/0… │
 |│                                                                              │
@@ -747,7 +759,7 @@
 |│          precheck failed in CI: Magic DRC (3 errors)                         │
 |│          https://github.com/octocat/tt-demo/actions/runs/9105/job/105        │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== disagreement · 100 columns · dark/truecolor=5a63573c24f6 dark/256=d1951cc5d4e9 light/truecolor=c709b104a019 light/256=378472dccd16
+=== disagreement · 100 columns · dark/truecolor=9fb7e3bb8b7f dark/256=7ea9eb062240 light/truecolor=d058a89aa038 light/256=94dcce03e5fd
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      not run (tt_analog_lvs)                                                                 │
@@ -756,6 +768,7 @@
 |│ CI       drc ✗  export ○  docs ○  check ○  viewer ○                                              │
 |│ Ready    no · blocked by drc (failed), lvs (not started), post-layout-sim (not started), export  │
 |│          (not started), docs (not started), precheck (not started), viewer (not started)         │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     09:03 analog-drc   ●  .tapeloop/runs/20261124T090300Z-analog-drc/01-analog-drc.log      │
 |│          09:01 analog-sim   ●  .tapeloop/runs/20261124T090100Z-analog-sim/01-analog-sim.log      │
 |│                                                                                                  │
@@ -769,10 +782,10 @@
 |│          precheck failed in CI: Magic DRC (3 errors)                                             │
 |│          https://github.com/octocat/tt-demo/actions/runs/9105/job/105                            │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 50 columns · dark/truecolor=13a18b6802a2 dark/256=7589576b1449 light/truecolor=f1b5f925edbd light/256=cd467a520ae6
+=== viewer-failure · 50 columns · dark/truecolor=e01598d328ed dark/256=69d4baf6dd6b light/truecolor=408b5cf37df9 light/256=432c80075a99
 |╭─ Dashboard · Bandgap reference ───── esc back ─╮
-|│ CI       drc ●  export ●  docs ●  check ●  vi… │
 |│ Ready    no · blocked by viewer (failed)       │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs… │
 |│          09:09 analog-check ●  .tapeloop/runs… │
 |│          09:07 analog-sim   ●  .tapeloop/runs… │
@@ -810,7 +823,7 @@
 |│          agent (tt_ci_recover) or run /ship;   │
 |│          it asks before running anything.      │
 |╰────────────────────────────────────────────────╯
-=== viewer-failure · 60 columns · dark/truecolor=b367060f87b3 dark/256=e9736f6c8e7f light/truecolor=99158e3dd471 light/256=b4249e954e63
+=== viewer-failure · 60 columns · dark/truecolor=181716b866ac dark/256=587882b2553e light/truecolor=d874efada08e light/256=787afd987d62
 |╭─ Dashboard · Bandgap reference ─────────────── esc back ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      netlists match                                  │
@@ -818,6 +831,7 @@
 |│                                                          │
 |│ CI       drc ●  export ●  docs ●  check ●  viewer ✗      │
 |│ Ready    no · blocked by viewer (failed)                 │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T… │
 |│          09:09 analog-check ●  .tapeloop/runs/20261124T… │
 |│          09:07 analog-sim   ●  .tapeloop/runs/20261124T… │
@@ -849,7 +863,7 @@
 |│          gds workflow. Ask the agent (tt_ci_recover) or  │
 |│          run /ship; it asks before running anything.     │
 |╰──────────────────────────────────────────────────────────╯
-=== viewer-failure · 80 columns · dark/truecolor=f42803484864 dark/256=fc4102e48fe5 light/truecolor=2f95e8ac732c light/256=a7f17a3dd4e5
+=== viewer-failure · 80 columns · dark/truecolor=8d029a6e8088 dark/256=a6ad891c34f6 light/truecolor=19d09eed953b light/256=7f35cf88b1a6
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      netlists match                                                      │
@@ -857,6 +871,7 @@
 |│                                                                              │
 |│ CI       drc ●  export ●  docs ●  check ●  viewer ✗                          │
 |│ Ready    no · blocked by viewer (failed)                                     │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/0… │
 |│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check… │
 |│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/0… │
@@ -885,7 +900,7 @@
 |│          the agent (tt_ci_recover) or run /ship; it asks before running      │
 |│          anything.                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 100 columns · dark/truecolor=d5a58c6c13b3 dark/256=da5559630721 light/truecolor=60762fccd7ea light/256=1edfe512b970
+=== viewer-failure · 100 columns · dark/truecolor=5692eea1dcf0 dark/256=a95385fd1491 light/truecolor=7bd6b83cb999 light/256=4d229948e43d
 |╭─ Dashboard · Bandgap reference ─────────────────────────────────────────────────────── esc back ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      netlists match                                                                          │
@@ -893,6 +908,7 @@
 |│                                                                                                  │
 |│ CI       drc ●  export ●  docs ●  check ●  viewer ✗                                              │
 |│ Ready    no · blocked by viewer (failed)                                                         │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/01-docs-check.log      │
 |│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check/01-analog-check.log  │
 |│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/01-analog-sim.log      │
@@ -918,7 +934,7 @@
 |│ offer    TapeLoop can start a fresh run of the gds workflow. Ask the agent                       │
 |│          (tt_ci_recover) or run /ship; it asks before running anything.                          │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== ready · 50 columns · dark/truecolor=6f30a659f275 dark/256=6832c8ef3120 light/truecolor=277b6e28440a light/256=694b7b111e7e
+=== ready · 50 columns · dark/truecolor=09ae67b5c6bc dark/256=20a9d3bfb157 light/truecolor=8a1c35b30763 light/256=97652de3c676
 |╭─ Dashboard · Bandgap reference ──── esc close ─╮
 |│ DRC      0 errors                              │
 |│ LVS      netlists match                        │
@@ -926,6 +942,7 @@
 |│                                                │
 |│ CI       drc ●  export ●  docs ●  check ●  vi… │
 |│ Ready    yes · submit on the Tiny Tapeout web… │
+|│ Research none (/skill:deep-research)           │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs… │
 |│          09:09 analog-check ●  .tapeloop/runs… │
 |│          09:07 analog-sim   ●  .tapeloop/runs… │
@@ -957,16 +974,16 @@
 |│     resistance < 500 ohm, capacitance < 5 pF,  │
 |│     current < 4 mA.                            │
 |│  ☐ Your design tolerates the supply drop:      │
-|│     about 20 mA from the supply gives 0.1 V    │
 |╰────────────────────────────────────────────────╯
-=== ready · 60 columns · dark/truecolor=5681f3037e25 dark/256=25cc613e58b4 light/truecolor=a14055492f04 light/256=69f4b6d19926
-|╭─ Dashboard · Bandgap reference ──────── 38/44 esc close ─╮
+=== ready · 60 columns · dark/truecolor=6b8d2778c6aa dark/256=e9ee0fb4dc2b light/truecolor=3686f8433cbb light/256=7ffb66b786cf
+|╭─ Dashboard · Bandgap reference ──────── 38/45 esc close ─╮
 |│ DRC      0 errors                                        │
 |│ LVS      netlists match                                  │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors      │
 |│                                                          │
 |│ CI       drc ●  export ●  docs ●  check ●  viewer ●      │
 |│ Ready    yes · submit on the Tiny Tapeout website when … │
+|│ Research none (/skill:deep-research)                     │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T… │
 |│          09:09 analog-check ●  .tapeloop/runs/20261124T… │
 |│          09:07 analog-sim   ●  .tapeloop/runs/20261124T… │
@@ -998,16 +1015,16 @@
 |│  ☐ Your design tolerates the supply drop: about 20 mA    │
 |│     from the supply gives 0.1 V through the power        │
 |│     network.                                             │
-|│  ☐ The version of Magic you used matches the PDK ("Make  │
 |╰──────────────────────────────────────────────────────────╯
-=== ready · 80 columns · dark/truecolor=26de1f29d0fe dark/256=80e8b041ffe2 light/truecolor=37895dc9c120 light/256=c13ba0c16c98
-|╭─ Dashboard · Bandgap reference ── 38/40 ↑↓ stage · enter detail · esc close ─╮
+=== ready · 80 columns · dark/truecolor=5e2cc9610825 dark/256=b6774951b97c light/truecolor=a587494e0d4e light/256=554456a9d445
+|╭─ Dashboard · Bandgap reference ── 38/41 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      0 errors                                                            │
 |│ LVS      netlists match                                                      │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors                          │
 |│                                                                              │
 |│ CI       drc ●  export ●  docs ●  check ●  viewer ●                          │
 |│ Ready    yes · submit on the Tiny Tapeout website when you like              │
+|│ Research none (/skill:deep-research)                                         │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/0… │
 |│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check… │
 |│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/0… │
@@ -1039,16 +1056,16 @@
 |│  ☐ The version of Magic you used matches the PDK ("Make sure the version of  │
 |│     Magic matches the PDK.").                                                │
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin   │
-|│     touches metal (precheck's Analog pin check verifies this in CI).         │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== ready · 100 columns · dark/truecolor=e67ac36cbb7b dark/256=be3c4bf438d6 light/truecolor=34d263468d25 light/256=fa6e8bc20155
-|╭─ Dashboard · Bandgap reference ────────────────────── 38/39 ↑↓ stage · enter detail · esc close ─╮
+=== ready · 100 columns · dark/truecolor=3e9f0f95256d dark/256=2ad53190dce9 light/truecolor=b25d978e71ba light/256=c028a4dbc76a
+|╭─ Dashboard · Bandgap reference ────────────────────── 38/40 ↑↓ stage · enter detail · esc close ─╮
 |│ DRC      0 errors                                                                                │
 |│ LVS      netlists match                                                                          │
 |│ Sim      pre-layout 0 errors · post-layout 0 errors                                              │
 |│                                                                                                  │
 |│ CI       drc ●  export ●  docs ●  check ●  viewer ●                                              │
 |│ Ready    yes · submit on the Tiny Tapeout website when you like                                  │
+|│ Research none (/skill:deep-research)                                                             │
 |│ Runs     09:11 docs-check   ●  .tapeloop/runs/20261124T091100Z-docs-check/01-docs-check.log      │
 |│          09:09 analog-check ●  .tapeloop/runs/20261124T090900Z-analog-check/01-analog-check.log  │
 |│          09:07 analog-sim   ●  .tapeloop/runs/20261124T090700Z-analog-sim/01-analog-sim.log      │
@@ -1080,5 +1097,4 @@
 |│     PDK.").                                                                                      │
 |│  ☐ Every ua pin you paid for is wired to your circuit, and no other ua pin touches metal         │
 |│     (precheck's Analog pin check verifies this in CI).                                           │
-|│  ☐ You simulated with the correct PDK for the shuttle, after layout extraction (post-layout      │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -14,7 +14,7 @@ metadata:
 ## 1. Where things stand
 
 1. Call `tt_status`: the docs stage's status and, when failed, the last `tt_docs_check` run's problems.
-2. Read `docs/info.md`, `info.yaml` (title, author, description, `clock_hz`, pinout labels) and `docs/spec.md` (Pinout, Interface, Timing or Operating conditions, Verification). In full process, also the glossary ([SETTINGS.md](../setup-tapeloop/SETTINGS.md)).
+2. Read `docs/info.md`, `info.yaml` (title, author, description, `clock_hz`, pinout labels) and `docs/spec.md` (Pinout, Interface, Timing or Operating conditions, Verification). When there is research, the standard the design meets may be named and linked in "How it works" from the brief's sources; no figure from research goes in as a measured result. In full process, also the glossary ([SETTINGS.md](../setup-tapeloop/SETTINGS.md)).
 
 ## 2. Write it
 

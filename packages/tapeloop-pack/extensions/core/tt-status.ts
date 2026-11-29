@@ -8,6 +8,7 @@ import {
   liveNow,
   loadTemplates,
   type ProjectStatus,
+  researchState,
   stateStore,
   type Template,
   templateShuttleFacts,
@@ -69,7 +70,11 @@ export function statusText(status: ProjectStatus): string {
     ? formatProjectStatus(status)
     : `${formatProjectStatus(status)}\n${templateOffer(loadTemplates())}`;
   // Silicon art (ADR 0013): whether there is any, and whether it has been hardened since.
-  const text = art?.has ? `${base}\nArt: ${art.line}.` : base;
+  const withArt = art?.has ? `${base}\nArt: ${art.line}.` : base;
+  // Deep research (ADR 0014): advisory, never a stage.
+  const text = status.identity.manifest
+    ? `${withArt}\nResearch: ${researchState(status.identity.root).line}.`
+    : withArt;
   const store = stateStore();
   if (store.persistent) return text;
   const mine = store.unrecorded?.(status.identity.root) ?? [];

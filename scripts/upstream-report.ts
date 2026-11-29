@@ -568,6 +568,7 @@ async function gather(): Promise<UpstreamInput> {
       viewer: unknown;
       precheck: unknown;
       art: unknown;
+      research: unknown;
     };
     defaultRunner: unknown;
     runIn: (run: unknown, cwd: string) => unknown;
@@ -593,6 +594,7 @@ async function gather(): Promise<UpstreamInput> {
     viewer: pins.viewer,
     precheck: pins.precheck,
     art: pins.art,
+    research: pins.research,
   });
 
   const piMeta = await attempt(

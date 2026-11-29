@@ -14,7 +14,7 @@ Scale the effort to the bug. Most bugs show their cause in the first look at the
 
 ## 1. A failing test, then the waveform
 
-1. Call `tt_status`: which stage failed, on which inputs, and the run that is its evidence. Read that run's summary and the log lines it cites, not the whole log.
+1. Call `tt_status`: which stage failed, on which inputs, and the run that is its evidence. Read that run's summary and the log lines it cites, not the whole log. When it shows research, check the report's "Pitfalls" finding for the symptom before hypothesising; a match is a hypothesis to test, not a cause.
 2. Get one failing test: the one that failed, run alone with `tt_test` and `tests` (a narrowed run records no stage), with `waves: "vcd"`. If no test shows the user's symptom, write one at the top module's pins first, the way the project's `test/` files add tests.
 3. Read the waveform at once with `tt_wave`: the pins and the registers that drive them, in a window around the failure the test reports.
 

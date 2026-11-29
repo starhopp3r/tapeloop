@@ -32,6 +32,7 @@ export const PANEL_IDS = [
   "confirm",
   "input",
   "typed-confirm",
+  "list-editor",
   "view-chip",
   "chip-art",
 ] as const;

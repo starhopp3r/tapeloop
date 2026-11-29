@@ -34,6 +34,11 @@ export interface TaskState {
   model?: string;
   /** The last assistant text: the report. */
   output: string;
+  /**
+   * Every assistant text, in order. A researcher writes what it verified as it goes, so a track that
+   * is cancelled or stopped still returns its findings (ADR 0014).
+   */
+  notes?: string[];
   error?: string;
   stderr: string;
   /** Where its JSON events were saved, project-relative. */
@@ -123,7 +128,12 @@ export function applyEvent(state: TaskState, event: Record<string, unknown>): bo
       state.usage.cost += num((u.cost as Record<string, unknown> | undefined)?.total);
       if (typeof m.model === "string") state.model ??= m.model;
       const text = textOf(m.content);
-      if (text.trim()) state.output = text;
+      if (text.trim()) {
+        state.output = text;
+        state.notes ??= [];
+        state.notes.push(text);
+        if (state.notes.length > 40) state.notes.shift();
+      }
       if (m.stopReason === "error" && typeof m.errorMessage === "string") {
         state.error = m.errorMessage;
       }

@@ -20,7 +20,8 @@ This skill owns the **spec stage**. Its evidence is `docs/spec.md` with every se
 1. Call `tt_status`: the template, kind (digital or analog), PDK, tile size, and the spec stage's status. If the spec stage is in progress, its reasons name the missing sections.
 2. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. In full process read the glossary and the ADRs, use the glossary's terms throughout and respect the ADRs.
 3. Read any existing `docs/spec.md`. In light process `/grill-with-docs` leaves a draft with only "Decisions and assumptions": those lines are what the conversation agreed. Keep them, and complete the spec around them.
-4. Read the project's real files, not your memory of the template: `info.yaml` (pinout, `clock_hz`, `tiles` and the comment listing valid sizes), the top module in `src/` (the fixed port list), and on digital templates `src/config.json` (the harden's timing target, `CLOCK_PERIOD`) and `test/` (how the template's cocotb tests are set up). On analog projects, also `xschem/`, `sim/` and `mag/` if they exist.
+4. Read the research brief when `tt_status` says "Research: done" or "older than the spec": the top of `docs/research.md` down to its "Findings" heading (the summary and brief). Read a finding or a source only when a decision rests on it. Conflicts with agreed values were put to the user by deep-research; their answers are in the report's "Conflicts with what we agreed" and are binding like any agreed value.
+5. Read the project's real files, not your memory of the template: `info.yaml` (pinout, `clock_hz`, `tiles` and the comment listing valid sizes), the top module in `src/` (the fixed port list), and on digital templates `src/config.json` (the harden's timing target, `CLOCK_PERIOD`) and `test/` (how the template's cocotb tests are set up). On analog projects, also `xschem/`, `sim/` and `mag/` if they exist.
 
 ## 2. Fill the gaps
 
@@ -56,6 +57,8 @@ The spec's Timing section names both, with their values and where each lives.
 The path is fixed: the spec stage reads `docs/spec.md`. Write it with the template in [TEMPLATE.md](TEMPLATE.md). The five sections the stage requires must keep these headings (a heading may continue, as in "Timing assumptions"): **Pinout**, **Interface**, **Timing** (analog: **Operating conditions**), **Tile budget**, **Verification**. Without them the stage stays in progress.
 
 Keep only the timing section that fits the project's kind, and drop the "(digital)" or "(analog)" from its heading. Write no RTL, no testbench code and no file paths inside `src/` or `test/` into the spec: they go stale. Describe behaviour.
+
+Research, when there is a report: a decision that rests on it says so in its line ("assumed: 16x oversampling, as the prior designs do (research, 2026-11-29)"), and the "Research" section names the brief's date; each item under the report's "Unresolved" becomes an open question or a risk there. Do not copy the report's findings into the spec: point to them. A figure from research stays a claim until TapeLoop's tools confirm it. When research was skipped, that section says so in one line ("Research: skipped by the user, 2026-11-29").
 
 ## 5. Bring info.yaml and docs/info.md in step
 

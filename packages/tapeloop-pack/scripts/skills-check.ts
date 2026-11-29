@@ -3,9 +3,12 @@
 //
 // - Frontmatter: Pi's validation rules (Pi docs/skills.md and dist/core/skills.js at the pinned
 //   version), only the Agent Skills spec's fields, the name equal to the directory, the licence,
-//   and metadata of one of two kinds. A ported skill names its upstream repository, skill and the
+//   and metadata of one of three kinds. A ported skill names its upstream repository, skill and the
 //   pinned mattpocock/skills commit. A chip skill, which has no upstream, says
-//   `origin: tapeloop` and `upstream-skill: (none)` and names no upstream repository or commit.
+//   `origin: tapeloop` and `upstream-skill: (none)` and names no upstream repository or commit. An
+//   adapted skill (ADR 0014) comes from another repository pinned in data/versions.json
+//   (adaptedSkills): it names that repository, skill and commit, keeps that repository's licence,
+//   and carries the licence's text beside it as LICENSE, byte for byte (its sha256 is pinned).
 // - The skill map (docs/skill-map.md): every ported skill is a "ported" row with the same upstream
 //   skill and invocation, outside the chip section; every chip skill is a "written" row
 //   `(none)` -> `<name>` in the "Chip-specific skills" section; every such row has a skill.
@@ -22,6 +25,7 @@
 // - Voice (docs/skill-voice.md): no software term from the guide's Vocabulary table; every
 //   user-invoked skill links the shared settings file (setup-tapeloop/SETTINGS.md), and only
 //   setup-tapeloop names the settings file's path; a SKILL.md body is at most MAX_BODY_WORDS.
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -97,11 +101,14 @@ export interface MapRow {
 
 /** The skill map's section for skills with no upstream, and their status there. */
 export const CHIP_SECTION = "Chip-specific skills";
+/** The skill map's section for skills adapted from repositories other than mattpocock/skills. */
+export const ADAPTED_SECTION = "Adapted from other repositories";
+const STATUS_ADAPTED = "adapted";
 export const NO_UPSTREAM = "(none)";
 const STATUS_PORTED = "ported";
 const STATUS_WRITTEN = "written";
 /** Installed rows: a port of an upstream skill, or a chip skill written for TapeLoop. */
-const INSTALLED_STATUSES = [STATUS_PORTED, STATUS_WRITTEN];
+const INSTALLED_STATUSES = [STATUS_PORTED, STATUS_WRITTEN, STATUS_ADAPTED];
 
 /** Pi's frontmatter split (dist/utils/frontmatter.js): `---` first, then up to `\n---`. */
 export function splitFrontmatter(text: string): { yaml: string | null; body: string } {
@@ -283,6 +290,7 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
   const rel = (p: string) => relative(REPO_DIR, p);
   const pins = loadPins().mattpocockSkills;
   if (!pins) problems.push("data/versions.json has no mattpocockSkills pin");
+  const adaptedPins = Object.values(loadPins().adaptedSkills);
 
   const map = parseSkillMap(readFileSync(paths.skillMap, "utf8"));
   if (map.length === 0) problems.push(`${rel(paths.skillMap)}: no rows found`);
@@ -331,8 +339,39 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
     if (dmi !== undefined && dmi !== true) {
       problems.push(`${where}: disable-model-invocation must be true or absent`);
     }
-    if (fm.license !== "MIT") problems.push(`${where}: license must be MIT, as upstream`);
     const meta = fm.metadata as Record<string, unknown> | undefined;
+    const adaptedPin =
+      meta && typeof meta === "object" && !Array.isArray(meta)
+        ? adaptedPins.find((a) => a.repository === meta["upstream-repository"])
+        : undefined;
+    const adapted = adaptedPin !== undefined;
+    if (adapted) {
+      if (fm.license !== adaptedPin.license)
+        problems.push(
+          `${where}: license must be ${adaptedPin.license}, as its upstream ${adaptedPin.repository}`,
+        );
+      if (!adaptedPin.skills.includes(d))
+        problems.push(
+          `${where}: data/versions.json's adaptedSkills entry for ${adaptedPin.repository} does not list ${d}`,
+        );
+      if (meta?.["upstream-commit"] !== adaptedPin.commit)
+        problems.push(`${where}: metadata.upstream-commit must be the pinned ${adaptedPin.commit}`);
+      if (typeof meta?.changes !== "string" || !/modified/i.test(meta.changes as string))
+        problems.push(
+          `${where}: metadata.changes must say the file was modified and how (Apache-2.0, section 4(b))`,
+        );
+      const lic = join(dir, "LICENSE");
+      if (!existsSync(lic))
+        problems.push(
+          `${rel(dir)}: no LICENSE: an adapted skill carries its upstream licence's text`,
+        );
+      else if (
+        createHash("sha256").update(readFileSync(lic)).digest("hex") !== adaptedPin.licenseSha256
+      )
+        problems.push(
+          `${rel(lic)}: differs from ${adaptedPin.repository}'s LICENSE at the pinned commit`,
+        );
+    } else if (fm.license !== "MIT") problems.push(`${where}: license must be MIT, as upstream`);
     let chip = false;
     if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
       problems.push(`${where}: metadata must name the upstream skill, or (none) for a chip skill`);
@@ -350,6 +389,8 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
           if (k in meta)
             problems.push(`${where}: a chip skill has no upstream, so no metadata.${k}`);
         }
+      } else if (adapted) {
+        if ("origin" in meta) problems.push(`${where}: metadata.origin is only for chip skills`);
       } else {
         if ("origin" in meta)
           problems.push(
@@ -376,12 +417,19 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
     if (!row) {
       problems.push(`${where}: not in ${rel(paths.skillMap)}`);
     } else {
-      const want = chip ? STATUS_WRITTEN : STATUS_PORTED;
+      const want = chip ? STATUS_WRITTEN : adapted ? STATUS_ADAPTED : STATUS_PORTED;
       if (row.status !== want)
         problems.push(`${where}: the skill map says "${row.status}", not "${want}"`);
       if (row.upstream !== (upstream ?? NO_UPSTREAM)) {
         problems.push(
           `${where}: metadata.upstream-skill is "${upstream}", the skill map says "${row.upstream}"`,
+        );
+      }
+      if (adapted !== row.section.startsWith(ADAPTED_SECTION)) {
+        problems.push(
+          adapted
+            ? `${where}: an adapted skill's row belongs in the "${ADAPTED_SECTION}" section`
+            : `${where}: only adapted skills' rows belong in the "${ADAPTED_SECTION}" section`,
         );
       }
       if (chip !== row.section.startsWith(CHIP_SECTION)) {

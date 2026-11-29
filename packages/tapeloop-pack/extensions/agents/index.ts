@@ -5,8 +5,16 @@
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
-import { childEnv, detectProject, loadTemplates, RUNS_DIR } from "@tapeloop/shared";
+import {
+  childEnv,
+  detectProject,
+  KEY_ENV,
+  loadTemplates,
+  RUNS_DIR,
+  resolveKey,
+} from "@tapeloop/shared";
 import { Type } from "typebox";
+import { researcherEnv } from "../research/state.ts";
 import { selectDialog } from "../ui/dialogs.ts";
 import { loadRoles, type Role } from "./roles.ts";
 import {
@@ -139,7 +147,12 @@ export function resultText(d: SubagentDetails, git: Git = runGit): string {
     if (s.error) lines.push(`Error: ${s.error}`);
     if (s.status !== "done" && s.stderr.trim())
       lines.push(`stderr: ${s.stderr.trim().slice(-1_000)}`);
-    const report = s.output.trim();
+    // A track that did not finish keeps what it wrote along the way: its verified findings so far.
+    const notes = (s.notes ?? []).map((n) => n.trim()).filter(Boolean);
+    const report =
+      s.status !== "done" && notes.length > 1
+        ? `What it reported before it ${s.status === "cancelled" ? "was cancelled" : "stopped"} (every message, in order):\n\n${notes.join("\n\n---\n\n")}`
+        : s.output.trim();
     lines.push(
       "",
       report
@@ -181,6 +194,12 @@ const TaskSchema = Type.Object({
     description:
       "What to do, with pointers (the spec section, checklist item, files, base commit) rather than copied text.",
   }),
+  budget: Type.Optional(
+    Type.Number({
+      description:
+        "researcher only: the most searches and page reads this track may make (8 to 12); at the budget its web tools stop and it reports what it verified and what is missing.",
+    }),
+  ),
 });
 
 const Params = Type.Object({
@@ -207,6 +226,12 @@ const Params = Type.Object({
   discard: Type.Optional(
     Type.Boolean({ description: "With cleanup: also remove copies with uncommitted changes." }),
   ),
+  cancelStragglersAfterSeconds: Type.Optional(
+    Type.Number({
+      description:
+        "Once every other task has finished, cancel any still running after this many seconds; a cancelled task's report keeps what it wrote along the way.",
+    }),
+  ),
 });
 
 function fail(
@@ -216,6 +241,20 @@ function fail(
   return {
     content: [{ type: "text", text: message }],
     details: { run, maxConcurrent: 0, tasks: [], error: message },
+  };
+}
+
+/** A researcher's environment: the run, its budget (8 to 12, default 10) and an environment key. */
+export function researchEnvFor(
+  budget: number | undefined,
+  env: Record<string, string | undefined> = process.env,
+): Record<string, string> {
+  const steps =
+    typeof budget === "number" && budget >= 1 ? Math.min(12, Math.max(8, Math.round(budget))) : 10;
+  const key = resolveKey(env);
+  return {
+    ...researcherEnv(steps),
+    ...(key?.source === "env" ? { [KEY_ENV]: key.key } : {}),
   };
 }
 
@@ -371,6 +410,26 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
       };
       update();
 
+      // Stragglers: once all but the running ones are finished, give them a last few seconds.
+      const stragglerMs =
+        typeof params.cancelStragglersAfterSeconds === "number" &&
+        params.cancelStragglersAfterSeconds > 0
+          ? params.cancelStragglersAfterSeconds * 1000
+          : undefined;
+      let stragglerTimer: ReturnType<typeof setTimeout> | undefined;
+      const watchStragglers = () => {
+        if (!stragglerMs || stragglerTimer) return;
+        const open = states.filter((s) => s.status === "running" || s.status === "pending");
+        if (open.length === 0 || open.some((s) => s.status === "pending")) return;
+        if (open.length === states.length) return;
+        stragglerTimer = setTimeout(() => {
+          for (const s of states) {
+            if (s.status !== "running") continue;
+            running.get(`${run}#${s.n}`)?.cancel();
+            s.error = `Cancelled: still running ${Math.round(stragglerMs / 1000)} s after the other tasks finished.`;
+          }
+        }, stragglerMs);
+      };
       const model = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined;
       const thinking = (ctx as { thinkingLevel?: string }).thinkingLevel;
       await mapLimit(tasks, maxConcurrent, async (t, i) => {
@@ -393,16 +452,23 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
             ...childEnv({ ...process.env }),
             TAPELOOP_SUBAGENT: role.name,
             TAPELOOP_SUBAGENT_LOG_DIR: join(root, RUNS_DIR, `${run}-subagents`),
+            // A researcher shares the lead's research run, has its own step budget, and gets the
+            // key back when it came from the environment (ADR 0014); no other role sees it.
+            ...(role.name === "researcher" ? researchEnvFor(t.budget) : {}),
           },
           signal,
           logPath: join(root, logRel),
-          onChange: update,
+          onChange: () => {
+            update();
+            watchStragglers();
+          },
           onStart: (cancel) => running.set(key, { state: s, cancel }),
           ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
         });
         running.delete(key);
       });
 
+      if (stragglerTimer) clearTimeout(stragglerTimer);
       // From here the session's tool result carries this run's usage (usage.ts).
       announce(emptyTotals());
       const d = details();

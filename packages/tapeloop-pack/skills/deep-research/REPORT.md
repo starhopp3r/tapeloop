@@ -19,11 +19,12 @@ Claims, not evidence: <the figures above that only the web or a document says, u
 
 ## Findings
 
-### <Sub-question 1>
+### F1. <Sub-question 1>
 
-<Findings with inline links: "the reference build used 212 cells ([TL-UART-1 datasheet, p. 6](https://example.com/tl-uart-1.pdf), read 2026-11-29: "used 212 cells")". A number read by OCR: "(read by OCR)".>
+- <a id="f1-1"></a>**F1.1** (claim) The reference build used 212 cells ([TL-UART-1 datasheet, p. 6](https://example.com/tl-uart-1.pdf), read 2026-11-29: "used 212 cells").
+- <a id="f1-2"></a>**F1.2** The line idles high between frames ([source](https://example.com/framing), read 2026-11-29: "idles high").
 
-### <Sub-question 2>
+### F2. <Sub-question 2>
 
 …
 
@@ -44,12 +45,14 @@ Claims, not evidence: <the figures above that only the web or a document says, u
 - <Title> — <address>, read <YYYY-MM-DD><, pages read>
 ```
 
+**Every finding has an id** (`F<sub-question>.<n>`, with the anchor `<a id="f<q>-<n>"></a>` so `research.md#f1-2` reaches it): `/to-spec` cites a decision's finding by it. Mark a finding **(claim)** when it carries a figure from the web or a document that TapeLoop's tools have not confirmed, and **(read by OCR)** when its figure came from OCR text; both may apply. A finding with no figure (a fact about framing, a pitfall) carries no mark. `tt_research` refuses a report whose findings have no ids.
+
 A later question adds, before "Conflicts with what we agreed":
 
 ```markdown
 ## Added <YYYY-MM-DD>: <the question>
 
-<Its findings, with inline links.>
+<Its findings, numbered on from the last sub-question (`**F5.1**` …), with inline links.>
 ```
 
 and the brief is rewritten to include it, and its sources join the list.

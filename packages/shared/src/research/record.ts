@@ -45,6 +45,10 @@ export function reportProblems(text: string): string[] {
     else if (!sectionHasText(s))
       problems.push(`"## ${name}" is empty (write "None." when there is nothing)`);
   }
+  if (reportFindings(text).length === 0)
+    problems.push(
+      'the findings carry no ids: number each one "**F1.1**", with an anchor, as REPORT.md shows',
+    );
   const brief = markdownSections(text, "Brief").find((x) => x.title === "Brief");
   if (brief) {
     const n = brief.lines.join(" ").split(/\s+/).filter(Boolean).length;
@@ -59,6 +63,68 @@ export function reportProblems(text: string): string[] {
       .filter((s) => s.trim().length > 2);
     if (sentences.length > 3)
       problems.push(`the summary has ${sentences.length} sentences; it should have two`);
+  }
+  return problems;
+}
+
+/** A finding's id in the report, `**F2.1**`: sub-question 2, finding 1. */
+const FINDING = /\*\*F(\d+)\.(\d+)\*\*([^\n]*)/g;
+
+export interface ResearchFinding {
+  id: string;
+  /** Its figure is a claim: from the web or a document, not yet confirmed by TapeLoop's tools. */
+  claim: boolean;
+  /** Its figure was read by OCR. */
+  ocr: boolean;
+}
+
+/** The findings the report numbers, with their marks. */
+export function reportFindings(text: string): ResearchFinding[] {
+  const out: ResearchFinding[] = [];
+  for (const m of text.matchAll(FINDING)) {
+    const rest = (m[3] ?? "").slice(0, 60).toLowerCase();
+    out.push({
+      id: `F${m[1]}.${m[2]}`,
+      claim: /\(claim\b|claim\)/.test(rest),
+      ocr: /read by ocr/.test(rest),
+    });
+  }
+  return out;
+}
+
+/** The spec's citations of findings: `research [F2.1](research.md#f2-1)`, each with its line. */
+export function specCitations(spec: string): { id: string; line: string; lineNumber: number }[] {
+  const out: { id: string; line: string; lineNumber: number }[] = [];
+  spec.split("\n").forEach((line, i) => {
+    for (const m of line.matchAll(/research,?\s*\[?F(\d+)\.(\d+)\]?/gi))
+      out.push({ id: `F${m[1]}.${m[2]}`, line, lineNumber: i + 1 });
+  });
+  return out;
+}
+
+/**
+ * What is wrong with the spec's citations of the report: a finding that does not exist, or a
+ * finding marked as a claim or as read by OCR whose citation does not say so.
+ */
+export function citationProblems(spec: string, report: string): string[] {
+  const findings = new Map(reportFindings(report).map((f) => [f.id, f]));
+  const problems: string[] = [];
+  for (const c of specCitations(spec)) {
+    const f = findings.get(c.id);
+    if (!f) {
+      problems.push(
+        `docs/spec.md:${c.lineNumber} cites ${c.id}, which docs/research.md does not have`,
+      );
+      continue;
+    }
+    const at = c.line.indexOf(c.id);
+    const near = c.line.slice(at, at + 90).toLowerCase();
+    if (f.claim && !near.includes("claim"))
+      problems.push(`docs/spec.md:${c.lineNumber} rests on ${c.id}, a claim, without saying so`);
+    if (f.ocr && !near.includes("ocr"))
+      problems.push(
+        `docs/spec.md:${c.lineNumber} rests on ${c.id}, read by OCR, without saying so`,
+      );
   }
   return problems;
 }
@@ -181,9 +247,20 @@ export function researchState(root: string): ResearchState {
       record,
       line: `older than the spec (${record.report}, ${latest}${partial}): the spec's decisions changed since; /skill:deep-research can look again`,
     };
+  const citeCount = spec !== undefined ? specCitations(spec).length : 0;
+  const problems =
+    spec !== undefined
+      ? citationProblems(spec, readFileSync(join(root, record.report), "utf8"))
+      : [];
+  const citing =
+    spec === undefined
+      ? ""
+      : citeCount === 0
+        ? "; the spec cites no finding"
+        : `; the spec cites ${citeCount} finding${citeCount === 1 ? "" : "s"}${problems.length ? ` (${problems.length} to fix: ${problems.slice(0, 2).join("; ")})` : ""}`;
   return {
     status: "done",
     record,
-    line: `done (${record.report}, brief of ${latest}${partial}); advisory, never a gate`,
+    line: `done (${record.report}, brief of ${latest}${partial}${citing}); advisory, never a gate`,
   };
 }

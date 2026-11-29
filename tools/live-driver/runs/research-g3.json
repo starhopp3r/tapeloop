@@ -1,0 +1,37 @@
+{
+  "name": "research-g3",
+  "title": "Deep research G: the run's credit cap (6 credits; stubbed web and parser, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/g3",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-g3",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 6
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "G1 /skill:deep-research under a 6-credit cap",
+      "prompt": "/skill:deep-research What does a UART transmitter need to meet at its pins, and what pitfalls did others hit?",
+      "timeoutMin": 25,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

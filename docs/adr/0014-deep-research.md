@@ -201,3 +201,37 @@ The opt-in Firecrawl test (`TAPELOOP_INTEGRATION=firecrawl`) ran three times, on
 These stubbed runs used the first build, which read pages directly before Firecrawl; the owner's correction (every page through Firecrawl with a key) came after them and is covered by the unit tests and the real live run.
 
 Not shown by the stubbed runs: the stub web holds only UART pages, so researchers often guessed real addresses and were told "not read"; how well research does on the real web is the real live run's question.
+
+## Amendments
+
+### 2026-11-29: the spec cites its findings; a document behind a plain address; the runs again
+
+The owner's follow-up brief, after reading the first report.
+
+**Citations.** A "Research" section pointing at the brief was not enough. Every finding in `docs/research.md` now has an id with an anchor (`**F2.1**`, `<a id="f2-1"></a>`), marked "(claim)" when its figure comes from the web or a document and TapeLoop's tools have not confirmed it, and "(read by OCR)" when it came from OCR text (`REPORT.md`); `tt_research` refuses a report whose findings carry no ids. `/to-spec` cites the finding beside every decision that rests on it, `(research [F2.1](research.md#f2-1))`, adding ", a claim" or ", read by OCR" when the report marks it so, including after the wording of a decision the grilling agreed, and cites nothing beside a decision with no research behind it. `citationProblems` (`packages/shared/src/research/record.ts`) finds a citation of a finding that does not exist, and of a claim or OCR figure not said to be one; `tt_status`'s research line says how many findings the spec cites and names any citation to fix. The skill validator now ignores links inside code spans (an example, not a link).
+
+**What happened to a document behind a plain address** (checked 2026-11-29 against docs.firecrawl.dev and the real API). TapeLoop's page read sends `formats: ["markdown"]` with `parsers: []`. For a PDF, Firecrawl then does not parse it: the API returned the file itself, base64, in the `markdown` field, with `creditsUsed: 1` (a probe of a W3C sample PDF; the docs: "Passing `parsers: []` skips parsing entirely and returns the PDF as base64 (1 credit flat)"). So a long datasheet never cost a credit a page; TapeLoop then fetched the file again (directly for nothing, or unparsed for one more credit) and parsed it locally. `parsers` covers only PDFs and images: Word, Excel, PowerPoint, OpenDocument, RTF and CSV files are converted by Firecrawl's document parser whatever TapeLoop asks ("Document Parsing"; the docs list no charge beyond the page's credit), and TapeLoop discarded that Markdown and read the file itself. A probe of a real spreadsheet failed on Firecrawl's side (HTTP 500, not charged), so that part rests on the documentation.
+
+**Now:**
+
+- **The headers first.** Before any Firecrawl page read, TapeLoop asks the address for its headers directly: a HEAD request, or, when the server refuses HEAD, a GET dropped as soon as the headers arrive (`probeHeaders`, free; this sends one request from this machine to the site). A Content-Type of one of the nineteen types, a Content-Disposition file name with one of their extensions, or a generic binary type at an address that names one, sends it down the document path: downloaded directly, else fetched unparsed from Firecrawl for a flat credit, and parsed by LiteParse. Firecrawl is never asked to parse it.
+- **The second guard.** Page reads keep `parsers: []`. A PDF that still comes back through Firecrawl (the server refused TapeLoop's own requests) is decoded from that same answer and parsed here: one flat credit in all, no second fetch. Any other document type that comes back is read the document way and Firecrawl's Markdown is never used; Firecrawl offers no option to stop it converting those, so in that one case (the server refuses TapeLoop's direct requests, and then Firecrawl converts the file) Firecrawl has seen and converted it once before TapeLoop reads its own copy, for two credits at most.
+- Tests (`packages/shared/test/research.test.ts`, "a document behind a plain address"): an address with no extension serving a PDF and one serving a spreadsheet (by Content-Disposition) are read with no request to Firecrawl and no credit; with the server refusing TapeLoop, the PDF costs one flat credit and the request carries `parsers: []`; a spreadsheet Firecrawl converted is never used as converted.
+
+**The real run's credits** (missing from the first report's summary): 21 Firecrawl credits, 968 left afterwards (989 before). The probes above spent 2 more (966).
+
+**How the real run's researchers spent their steps.** Four researchers, ten steps each, 40 in all: 12 searches (7 free: Tiny Tapeout's index and GitHub; 3 through Firecrawl; 2 GitHub searches that failed on the qualifier bug since fixed), 16 page reads through Firecrawl, 5 repository files through gh, 5 first reads of a document (TL16C550D, SC16C550B, the RP2040 datasheet, the demo-board PDF), and 2 reads that failed (the ATmega328P PDF, PC16550D's 404). A further 17 reads cost no step: 11 inside a document already parsed (`find` and page ranges in the RP2040 and 16550 datasheets) and 6 more parts of a page already read. 11 requests were refused after the budget. The budget is unchanged; the owner decides after reading this.
+
+**The stubbed runs again, on the build that reads every page through Firecrawl** (`tools/live-driver/runs/research-{a3,b3,b4,d3,e3,e4,f3,g3,g4,g5,cite,cite2}.json`; projects and transcripts as before). C (skip) and H (no key) did not change path and were not re-run.
+
+| Run | Outcome |
+|---|---|
+| A | grilling, plan, research, `/to-spec`; 6 credits; every page read through Firecrawl (33 page reads across A, B, D and G) |
+| B | edit path, one researcher at a time; with a 5-credit stub account the researchers spent exactly 5 and stopped, so it was run again with 2: then a page read fell back to a direct read once the credits were used up ("the server answered HTTP 403; Firecrawl's credits for this month are used up", the stub refusing that page directly) |
+| D | `/stop-research`: researchers cancelled with their findings kept, the run marked stopped |
+| E | the model called the inverted polarity "deliberate" and asked nothing: the skill now says a contradiction is a conflict even when the agreement looks deliberate. Run again, it asked the conflict question before any spec was written |
+| F | the two-step budget: 19 refusals |
+| G | with a cap of 6, then 3, the researchers never reached it (most reads were addresses the stub does not serve, which cost nothing); with a cap of 1 the ledger stopped at 1 of 1 and later reads fell back to a direct read ("this run reached its credit cap") |
+| Citation run | first run: decisions the grilling agreed were kept word for word with no citation, new assumptions were cited (`check-citations.mjs` failed one case); to-spec now says the citation goes after the agreed wording. Run again: every decision the research bears on (8N1 at 115200, idle high, reset high, 434 clocks per bit) cites an existing finding, the START pin and the HDL cite nothing, no citation problem |
+
+Model cost of these runs: about $3.9 (leads $1.79, sub-agents $2.11); the stub spent no real credit. The key appeared in no output of any run (the driver's check).

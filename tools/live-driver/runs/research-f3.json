@@ -1,0 +1,38 @@
+{
+  "name": "research-f3",
+  "title": "Deep research F: a track reaches its budget (two steps; stubbed web and parser, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/f3",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-f3",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed",
+    "TAPELOOP_TEST_STEPS": "2"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "F1 /skill:deep-research with a two-step budget",
+      "prompt": "/skill:deep-research What UART transmitters were taped out on Tiny Tapeout, and how big were they?",
+      "timeoutMin": 25,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

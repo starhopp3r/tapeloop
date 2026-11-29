@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>tt_um_example_uart_tx: a UART transmitter on Tiny Tapeout (fixture)</title></head><body>
+<h1>tt_um_example_uart_tx</h1>
+<p>A minimal UART transmitter taped out on a SkyWater 130 Tiny Tapeout shuttle. It fits in one 1x1 tile at 9 percent utilisation and was hardened with a 20 ns clock period (50 MHz).</p>
+<p>It sends 8N1 frames at a baud rate set by a parameter, CLKS_PER_BIT, and raises BUSY while a frame is on the line.</p>
+<h2>Testing</h2>
+<p>The cocotb test sends 0x55 and 0xA3 and samples TX in the middle of each bit time, checking the start bit, the eight data bits least significant first, and the stop bit.</p>
+<h2>Pitfalls we hit</h2>
+<p>The first version reset TX low, so the receiver saw a spurious start bit after reset. TX must reset high, the idle level.</p>
+<footer>Fixture page written for TapeLoop's tests, 2026-11-29.</footer>
+</body></html>

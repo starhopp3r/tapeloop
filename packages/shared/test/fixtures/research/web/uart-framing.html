@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>UART framing explained (fixture)</title></head><body>
+<nav>Home | About | Contact</nav>
+<h1>UART framing explained</h1>
+<p>An asynchronous serial line idles high (the mark state). A frame starts with one start bit, which is low, followed by the data bits, least significant bit first, and ends with one or more stop bits, which are high.</p>
+<p>The common setting is 8N1: 8 data bits, no parity, 1 stop bit, so a frame is 10 bit times long.</p>
+<h2>Baud rates</h2>
+<p>Standard rates are 9600, 19200, 38400, 57600 and 115200 baud. At 115200 baud one bit lasts 8.68 microseconds.</p>
+<h2>Clocking a transmitter</h2>
+<p>A transmitter only needs a counter that divides the system clock down to the bit time: CLKS_PER_BIT = f_clk / baud. At 50 MHz and 115200 baud that is 434 clock cycles per bit, an error of 0.06 percent. A receiver usually oversamples by 16; a transmitter does not need to.</p>
+<p>See the <a href="https://fixtures.tapeloop.test/tl-uart-1.pdf">TL-UART-1 datasheet</a> for a reference design.</p>
+<footer>Fixture page written for TapeLoop's tests, 2026-11-29.</footer>
+</body></html>

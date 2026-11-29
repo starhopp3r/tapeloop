@@ -11,10 +11,11 @@ import {
   KEY_ENV,
   loadTemplates,
   RUNS_DIR,
+  readResearchSettings,
   resolveKey,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
-import { researcherEnv } from "../research/state.ts";
+import { followupEnv, researcherEnv } from "../research/state.ts";
 import { selectDialog } from "../ui/dialogs.ts";
 import { loadRoles, type Role } from "./roles.ts";
 import {
@@ -204,7 +205,13 @@ const TaskSchema = Type.Object({
   budget: Type.Optional(
     Type.Number({
       description:
-        "researcher only: the most searches and page reads this track may make (8 to 12); at the budget its web tools stop and it reports what it verified and what is missing.",
+        "researcher only: fewer searches and reads than the setting research.trackSteps (12) for this track; never more. At the budget its web tools stop and it reports what it verified and what is missing.",
+    }),
+  ),
+  pass: Type.Optional(
+    Type.Union([Type.Literal("track"), Type.Literal("followup")], {
+      description:
+        "researcher only: track (default), or followup for the one follow-up pass tt_research followup opened, which shares that pass's steps with the lead.",
     }),
   ),
 });
@@ -251,25 +258,35 @@ function fail(
   };
 }
 
-/** A researcher's environment: the run, its budget (8 to 12, default 10) and an environment key. */
+/**
+ * A researcher's environment: the run, its step budget and an environment key. A track gets the
+ * setting research.trackSteps (12), or less when the lead asks; the follow-up pass's researcher
+ * shares that pass's steps with the lead instead (ADR 0014, Amendments, deep-research tuning).
+ */
 export function researchEnvFor(
   budget: number | undefined,
   env: Record<string, string | undefined> = process.env,
-): Record<string, string> {
+  pass: "track" | "followup" = "track",
+  trackSteps: number = readResearchSettings().trackSteps,
+): Record<string, string> | string {
+  const key = resolveKey(env);
+  const keyEnv = key?.source === "env" ? { [KEY_ENV]: key.key } : {};
+  if (pass === "followup") {
+    const f = followupEnv();
+    if (!f)
+      return "No follow-up pass is open: call tt_research followup first, with the unresolved items a decision depends on.";
+    return { ...researcherEnv(trackSteps), ...f, ...keyEnv };
+  }
   // Development only: TAPELOOP_TEST_STEPS sets a smaller budget for the live-driver test of a
-  // track reaching it (ADR 0014); otherwise the owner's 8 to 12, 10 by default.
+  // track reaching it (ADR 0014).
   const test = Number(env.TAPELOOP_TEST_STEPS);
   const steps =
     Number.isInteger(test) && test > 0
       ? test
       : typeof budget === "number" && budget >= 1
-        ? Math.min(12, Math.max(8, Math.round(budget)))
-        : 10;
-  const key = resolveKey(env);
-  return {
-    ...researcherEnv(steps),
-    ...(key?.source === "env" ? { [KEY_ENV]: key.key } : {}),
-  };
+        ? Math.min(trackSteps, Math.max(4, Math.round(budget)))
+        : trackSteps;
+  return { ...researcherEnv(steps), ...keyEnv };
 }
 
 export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
@@ -342,6 +359,14 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
       const unknown = tasks.filter((t) => !known.has(t.role)).map((t) => t.role);
       if (unknown.length > 0) {
         return fail(`Unknown role ${unknown.join(", ")}. Roles: ${[...known.keys()].join(", ")}.`);
+      }
+      // Each researcher's environment, made before anything starts so a refusal starts nothing.
+      const researchEnvs = new Map<number, Record<string, string>>();
+      for (const [i, t] of tasks.entries()) {
+        if (t.role !== "researcher") continue;
+        const e = researchEnvFor(t.budget, process.env, t.pass ?? "track");
+        if (typeof e === "string") return fail(e);
+        researchEnvs.set(i, e);
       }
       const allow = params.allow ?? [];
       const refused = allow.filter((a) => !(GRANTABLE as readonly string[]).includes(a));
@@ -468,7 +493,7 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
             TAPELOOP_SUBAGENT_LOG_DIR: join(root, RUNS_DIR, `${run}-subagents`),
             // A researcher shares the lead's research run, has its own step budget, and gets the
             // key back when it came from the environment (ADR 0014); no other role sees it.
-            ...(role.name === "researcher" ? researchEnvFor(t.budget) : {}),
+            ...(researchEnvs.get(i) ?? {}),
           },
           signal,
           logPath: join(root, logRel),

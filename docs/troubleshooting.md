@@ -166,6 +166,8 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"Research: older than the spec".** The spec's decisions changed since the research was done and the spec does not cite it. Run `/skill:deep-research` again, or carry on: research is advisory and never blocks anything.
 
+**"This track's budget of 12 searches and reads is spent".** Each researcher's track has `research.trackSteps` (12) steps; the one follow-up pass after the tracks has `research.followupSteps` (6) in all, for the unresolved items a spec decision depends on. Raise either in `~/.tapeloop/tapeloop.json`; the plan dialog's credit estimate follows.
+
 **Stopping research.** `/stop-research` ends the gathering and keeps what was verified; the report is written from it and marked partial. Esc stops everything; ask for the report afterwards.
 
 ## GitHub and CI

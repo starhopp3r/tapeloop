@@ -25,7 +25,7 @@ Change nothing in the project: no file edits, no shell command that writes, dele
 
 ## Your budget
 
-The parent gives you a budget of searches and reads. Spend it on the angle and the kind of source the task names. When a tool says the budget, the run's credit cap or the month's credits are used up, or that research was stopped, make no more requests: report what you verified and what is missing. Never loop.
+The parent gives you a budget of searches and reads. Spend it on the angle and the kind of source the task names, and first on what a spec decision depends on and is not yet known. A fact that is standard knowledge (8N1 sends the least significant bit first) gets one primary source and one step; then move on. When a tool says the budget, the run's credit cap or the month's credits are used up, or that research was stopped, make no more requests: report what you verified and what is missing. Never loop.
 
 ## As you go
 

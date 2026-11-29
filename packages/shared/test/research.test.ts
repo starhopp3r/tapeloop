@@ -103,6 +103,16 @@ describe("settings and the key", () => {
     expect(ocrLanguages("deu")).toEqual(["eng", "deu"]);
   });
 
+  it("gives a track 12 steps and the follow-up pass 6 by default; both are settings", () => {
+    const p = join(t.path, "steps.json");
+    expect(DEFAULT_RESEARCH_SETTINGS.trackSteps).toBe(12);
+    expect(DEFAULT_RESEARCH_SETTINGS.followupSteps).toBe(6);
+    writeFileSync(p, JSON.stringify({ research: { trackSteps: 8, followupSteps: 3 } }));
+    expect(readResearchSettings(p)).toMatchObject({ trackSteps: 8, followupSteps: 3 });
+    writeFileSync(p, JSON.stringify({ research: { trackSteps: 500, followupSteps: 0 } }));
+    expect(readResearchSettings(p)).toMatchObject({ trackSteps: 12, followupSteps: 6 });
+  });
+
   it("reads the key from the environment first, then the settings file, and writes it owner-only", () => {
     const p = join(t.path, "tapeloop.json");
     writeFileSync(p, JSON.stringify({ ui: { exit: "keep" } }), { mode: 0o644 });
@@ -555,6 +565,10 @@ Prior designs fit in a 1x1 tile.
 - <a id="f1-2"></a>**F1.2** TX must reset high, the idle level ([page](https://fixtures.tapeloop.test/tt-uart-project), read 2026-11-29).
 - <a id="f1-3"></a>**F1.3** (claim, read by OCR) The scanned page gives 66 MHz.
 
+## Follow-up pass
+
+Skipped: no unresolved item a decision depends on.
+
 ## Conflicts with what we agreed
 
 None.
@@ -562,6 +576,13 @@ None.
 ## Unresolved
 
 None.
+
+## Angles left out
+
+- architecture: a transmitter has one shape worth building at this size.
+- limits: TapeLoop's own files give the tile and pins.
+- verification: the template's cocotb test is the starting point.
+- pitfalls: no shuttle has a reported UART failure to look for.
 
 ## Documents not read
 

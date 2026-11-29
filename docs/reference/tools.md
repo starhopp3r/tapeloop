@@ -302,7 +302,8 @@ Start TapeLoop sub-agents, each a separate TapeLoop process with a fresh context
 | `tasks[].role` | string | yes | implementer (builds one item test-first in its own working copy), reviewer, designer or researcher (read-only, in the project). |
 | `tasks[].title` | string | yes | A short name the user sees, such as the checklist item. |
 | `tasks[].task` | string | yes | What to do, with pointers (the spec section, checklist item, files, base commit) rather than copied text. |
-| `tasks[].budget` | number | no | researcher only: the most searches and page reads this track may make (8 to 12); at the budget its web tools stop and it reports what it verified and what is missing. |
+| `tasks[].budget` | number | no | researcher only: fewer searches and reads than the setting research.trackSteps (12) for this track; never more. At the budget its web tools stop and it reports what it verified and what is missing. |
+| `tasks[].pass` | "track" \| "followup" | no | researcher only: track (default), or followup for the one follow-up pass tt_research followup opened, which shares that pass's steps with the lead. |
 | `base` | string | no | The commit or branch implementer working copies start from. Default HEAD. |
 | `allow` | array of string | no | Guard actions granted to implementer tasks: only "git-commit", for commits in their own working copy. |
 | `cleanup` | string | no | Instead of tasks: a run id whose working copies and branches to remove, or "all". |
@@ -338,16 +339,22 @@ Read a web page, a document at an address, or a document file on this machine (A
 
 *Deep research*
 
-The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows the user the sub-questions in one dialog (go, edit the list, or skip) with the credits it may cost and the balance; on go it starts a research run with a credit cap that researcher sub-agents spend against. action finish: checks docs/research.md has every section, records in .tapeloop/project.json that research exists, its date and what it was based on, and says how many credits the run used and how many are left. Researchers never run it.
+The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows the user the sub-questions in one dialog (go, edit the list, or skip) with the credits it may cost and the balance; on go it starts a research run with a credit cap that researcher sub-agents spend against. action followup: after the tracks return, opens the one follow-up pass for the unresolved items a spec decision depends on, most important first, with its own budget (research.followupSteps, 6, in all); with no such item it says to skip the pass. action finish: checks docs/research.md has every section, records in .tapeloop/project.json that research exists, its date and what it was based on, and says how many credits the run used and how many are left. Researchers never run it.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `action` | "plan" \| "finish" | yes |  |
+| `action` | "plan" \| "followup" \| "finish" | yes |  |
 | `question` | string | yes | The design or question being researched, in one line. |
 | `subQuestions` | array of object | no | plan: 1 to 5 sub-questions. |
 | `subQuestions[].question` | string | yes | One sub-question, not overlapping the others. |
 | `subQuestions[].angle` | string | yes | prior art, architecture, standards, limits, verification or pitfalls |
 | `subQuestions[].sources` | string | yes | The kind of source this track reads: Tiny Tapeout projects, GitHub, a datasheet, a standard, papers… |
+| `anglesLeftOut` | array of object | no | plan: every angle of the six that no sub-question covers, each with its reason. |
+| `anglesLeftOut[].angle` | string | yes | An angle not researched: prior art, architecture, standards, limits, verification or pitfalls. |
+| `anglesLeftOut[].reason` | string | yes | Why, in one line: the user can add it before the run. |
+| `items` | array of object | no | followup: the unresolved items a spec decision depends on, most important first; empty when none. |
+| `items[].item` | string | yes | An unresolved item from the tracks' reports. |
+| `items[].decision` | string | yes | The spec decision that depends on it. |
 | `basis` | string | no | finish: what it was based on, e.g. the decisions grill-with-docs recorded in docs/spec.md. |
 | `completeness` | "complete" \| "partial" | no |  |
 | `added` | boolean | no | finish: this run added a dated section to an existing report. |

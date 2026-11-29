@@ -28,7 +28,7 @@ describe.skipIf(!on || !key)("Firecrawl, for real, at most 10 credits", () => {
     expect(s.credits).toBe(CREDIT_COST.search(SEARCH_LIMIT));
     spent.push(s.credits);
     const p = await fc.page("https://example.com/");
-    expect(p.markdown).toContain("Example Domain");
+    expect(p.markdown).toContain("for use in documentation examples");
     spent.push(p.credits);
     const r = await fc.raw(
       "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",

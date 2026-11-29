@@ -984,6 +984,44 @@ describe("the parser image and its sandbox", () => {
   });
 });
 
+describe("doctor's research checks", () => {
+  it("say a key is set without showing it, and write nothing until the build is agreed", async () => {
+    const t = tempDir("tapeloop-doctor-");
+    try {
+      const { researchChecks } = await import("../src/index.ts");
+      const pin = loadPins().research;
+      const image = parserImage(pin.parser, ["eng"], join(t.path, "parser"));
+      const run = async (_c: string, args: string[]) =>
+        args[0] === "info"
+          ? { code: 0, stdout: "29", stderr: "" }
+          : { code: 1, stdout: "", stderr: "no such image" };
+      const checks = await researchChecks({
+        run,
+        key: { key: KEY, source: "env" },
+        pin,
+        image,
+        fetchFn: (async () =>
+          new Response(
+            JSON.stringify({ success: true, data: { remainingCredits: 42 } }),
+          )) as unknown as typeof fetch,
+      });
+      const text = JSON.stringify(checks);
+      expect(text).not.toContain(KEY);
+      expect(checks.find((c) => c.id === "research-key")?.detail).toMatch(
+        /set in FIRECRAWL_API_KEY \(fc-…[0-9a-f]{8}\)/,
+      );
+      expect(checks.find((c) => c.id === "research-credits")?.detail).toContain("42 left");
+      const parser = checks.find((c) => c.id === "research-parser");
+      expect(parser?.status).toBe("warn");
+      expect(() => statSync(image.dir)).toThrow();
+      parser?.fix?.prepare?.();
+      expect(statSync(join(image.dir, "Dockerfile")).isFile()).toBe(true);
+    } finally {
+      t.cleanup();
+    }
+  });
+});
+
 describe("the pins against upstream", () => {
   it("compares Debian versions and reads madison", () => {
     expect(compareDebian("4:25.2.3-2+deb13u12", "4:25.2.3-2+deb13u9")).toBe(1);

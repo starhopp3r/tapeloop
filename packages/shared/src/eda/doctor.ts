@@ -66,6 +66,11 @@ export interface Fix {
   preview?: string[];
   /** Said with a failure, such as what a failed image build leaves behind. */
   onFailure?: string;
+  /**
+   * Runs just before the commands, once the user has agreed: writes files the commands need (the
+   * parser image's build context, ADR 0014). A check itself never writes anything.
+   */
+  prepare?: () => void;
 }
 
 export type CheckStatus = "ok" | "warn" | "fail" | "skip";

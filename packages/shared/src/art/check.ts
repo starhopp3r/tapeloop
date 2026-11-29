@@ -171,3 +171,99 @@ export function checkArt(
     );
   return status("fits", "Fits: clear of the power lines and the pins.", true);
 }
+
+/** The real check as the status line needs it. */
+export interface RealCheckState {
+  /** "none": not set up or not run yet; "running"; "clean"; "dirty": it found problems. */
+  state: "none" | "running" | "clean" | "dirty";
+  line?: string;
+}
+
+export interface PlacementStatus {
+  okay: boolean;
+  level: "success" | "warning" | "error";
+  line: string;
+}
+
+const µm1 = (n: number) => `${(Math.ceil(n / 10) / 100).toFixed(2)} µm`;
+
+/**
+ * Whether the placement is okay, said plainly after every change (ADR 0013, Amendments,
+ * 2026-11-30). Okay is unchanged: inside the free space, clear of the pins, and clean in the checks
+ * (the instant check; the real check too once it has run). When it is not, what is wrong and which
+ * way to go.
+ */
+export function placementStatus(
+  s: ArtShapes,
+  pdk: ArtPdk,
+  space: FreeSpace | undefined,
+  real: RealCheckState = { state: "none" },
+  gridNm: number = Math.round(pdk.grid * 1000),
+): PlacementStatus {
+  const st = checkArt(s, pdk, space, gridNm);
+  const no = (line: string): PlacementStatus => ({
+    okay: false,
+    level: "error",
+    line: `Not okay: ${line}`,
+  });
+  if (st.state === "empty")
+    return no(
+      "no square is metal. Move the cut-off (← →), swap black and white (n), or change the style (t).",
+    );
+  if (st.state === "unknown")
+    return {
+      okay: false,
+      level: "warning",
+      line: "Not okay yet: the free space is unknown until the design is hardened. Harden it, then open /chip-art again.",
+    };
+  if (st.state === "rule")
+    return no(`${st.line.replace(/^Breaks a rule: /, "it breaks a rule: ")}`);
+  if (space && (st.state === "outside" || st.state === "covers")) {
+    const room = space.room;
+    const mb =
+      s.rects.reduce<NmBox | undefined>(
+        (m, r) =>
+          m
+            ? {
+                x0: Math.min(m.x0, r.x0),
+                y0: Math.min(m.y0, r.y0),
+                x1: Math.max(m.x1, r.x1),
+                y1: Math.max(m.y1, r.y1),
+              }
+            : { ...r },
+        undefined,
+      ) ?? s.box;
+    const left = room.x0 - mb.x0;
+    const right = mb.x1 - room.x1;
+    const below = room.y0 - mb.y0;
+    const above = mb.y1 - room.y1;
+    const tooWide = s.box.x1 - s.box.x0 > room.x1 - room.x0;
+    const tooTall = s.box.y1 - s.box.y0 > room.y1 - room.y0;
+    if (tooWide || tooTall || (left > 0 && right > 0) || (below > 0 && above > 0))
+      return no(
+        "the art is larger than the free space. Make it smaller ([, or { for ten squares).",
+      );
+    const ways: string[] = [];
+    if (left > 0) ways.push(`right ${µm1(left)} (→)`);
+    if (right > 0) ways.push(`left ${µm1(right)} (←)`);
+    if (below > 0) ways.push(`up ${µm1(below)} (↑)`);
+    if (above > 0) ways.push(`down ${µm1(above)} (↓)`);
+    const what =
+      st.state === "covers"
+        ? `it covers the pin band (${(space.pinBand ? space.pinBand.y1 - space.pinBand.y0 : 0) / 1000} µm below the top edge, where the router reaches the pins)`
+        : "it reaches outside the free space";
+    return no(`${what}. Move it ${ways.join(" and ")}, or make it smaller ([).`);
+  }
+  if (real.state === "dirty")
+    return no(
+      `the real check found problems: ${real.line ?? "see its report"}. Change the art and it runs again.`,
+    );
+  const where = "inside the free space, clear of the pins";
+  const checks =
+    real.state === "clean"
+      ? "instant and real checks clean"
+      : real.state === "running"
+        ? "instant check clean, real check running"
+        : "instant check clean";
+  return { okay: true, level: "success", line: `Placement okay: ${where}, ${checks}.` };
+}

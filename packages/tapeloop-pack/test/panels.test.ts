@@ -665,7 +665,25 @@ function chipArtCases(): Case[] {
   const panning = at({ root, initial: true }, ["\t"]);
   const convert = at({ root, initial: true }, ["c"]);
   const exactForm = at({ root, initial: true }, ["e", "\t"]);
-  const review = at({ root, initial: true }, ["\r"]);
+  const reviewArt = at({ root, initial: true }, ["\r"]);
+  const review = at({ root, initial: true }, ["\r", "n"]);
+  const keyList = at({ root, initial: true }, ["?"]);
+  const offer = artPanel(
+    {
+      root,
+      initial: true,
+      offer: {
+        title: "Check the art with CI's own precheck rules?",
+        text: ["It needs a Docker image of about 1.5 GB."],
+        commands: ["docker build -t tapeloop-precheck:x ."],
+        declined: true,
+        decline() {},
+        run: async () => ({ ok: true, line: "" }),
+      },
+    },
+    k,
+  ).c;
+  offer.handleInput("R");
   for (let i = 0; i < 30; i++) review.handleInput("\x1b[B");
   const info = at({ root, initial: true }, ["i"]);
   const layers = at({ root, initial: true }, ["l"]);
@@ -677,7 +695,10 @@ function chipArtCases(): Case[] {
     ["panning", panning, /tab move|pan/, undefined],
     ["the conversion", convert, /enter place|enter|esc/, /cut-off 128/],
     ["exact values", exactForm, /esc cancel/, /y, the bottom edge/],
+    ["the art before writing", reviewArt, /esc back/, /This is what will be written/],
     ["the change review", review, /esc back/, /↑ \d+ more|Apply the art/],
+    ["every key", keyList, /esc back/, /All keys/],
+    ["the real check's offer", offer, /not now|n /, /Check the art/],
     ["the information view", info, /esc back/, undefined],
     ["the layer list", layers, /esc back/, /›/],
     ["no pictures: the numbers", numbers, /q close|q\b/, /numbers/],

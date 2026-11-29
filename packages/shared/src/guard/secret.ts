@@ -27,6 +27,7 @@
 import { statSync } from "node:fs";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { absolutePath } from "../project/location.js";
 import type { Word } from "./shell.js";
 import { type Finding, resolveReal } from "./targets.js";
 
@@ -118,9 +119,14 @@ function within(path: string, dir: string): boolean {
   return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep);
 }
 
+/** An absolute path with `.` and `..` taken out; anything else as it is. */
+function norm(p: string): string {
+  return isAbsolute(p) ? absolutePath(p) : p;
+}
+
 /** The lexical and the link-resolved forms of a path. */
 function forms(path: string): string[] {
-  const lexical = resolve(path);
+  const lexical = norm(path);
   return [...new Set([lexical, resolveReal(lexical)])];
 }
 
@@ -247,7 +253,7 @@ export function toolPath(raw: string, cwd: string, home: string): string | undef
       return undefined;
     }
   }
-  return isAbsolute(p) ? resolve(p) : resolve(cwd, p);
+  return isAbsolute(p) ? absolutePath(p) : resolve(cwd, p);
 }
 
 /** A leading `~`, `$HOME` or `${HOME}` as the home directory. */
@@ -291,7 +297,7 @@ export function wordReach(
       p = join(cwd, p);
     }
     // Lexical `..`, as the shell does for most commands; links are resolved by the checks.
-    const abs = GLOB.test(p) ? normalizeGlob(p) : resolve(p);
+    const abs = GLOB.test(p) ? normalizeGlob(p) : absolutePath(p);
     const reach = GLOB.test(abs)
       ? globReach(abs, s)
       : isSecretPath(abs, s)

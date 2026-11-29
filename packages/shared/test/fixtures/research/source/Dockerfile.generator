@@ -1,0 +1,8 @@
+# Throwaway image that makes the research fixtures (make-fixtures.sh). Not used by TapeLoop.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+ && printf "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261129T000000Z trixie main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261129T000000Z trixie-security main\n" > /etc/apt/sources.list \
+ && apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui libreoffice-draw-nogui \
+      python3-uno fonts-dejavu-core fonts-liberation \
+ && rm -rf /var/lib/apt/lists/*

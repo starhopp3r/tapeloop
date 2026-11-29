@@ -2,7 +2,7 @@
 
 # Skills
 
-40 skills: 28 ported from [mattpocock/skills](https://github.com/mattpocock/skills) and rewritten for chip design, and 12 written for TapeLoop. A **user** skill is one you start, with its short command; the model never loads it on its own. A **model** skill is loaded by the agent when the description fits, or by you with `/skill:<name>`. `docs/skill-map.md` maps each ported skill to its upstream, and the per-project settings every skill reads are described in `skills/setup-tapeloop/SETTINGS.md`.
+40 skills: 27 ported from [mattpocock/skills](https://github.com/mattpocock/skills) and rewritten for chip design, 1 adapted from another repository under its own licence, and 12 written for TapeLoop. A **user** skill is one you start, with its short command; the model never loads it on its own. A **model** skill is loaded by the agent when the description fits, or by you with `/skill:<name>`. `docs/skill-map.md` maps each ported skill to its upstream, and the per-project settings every skill reads are described in `skills/setup-tapeloop/SETTINGS.md`.
 
 | Skill | Started by | Command | Origin |
 |---|---|---|---|
@@ -10,7 +10,7 @@
 | [analog-layout-review](#analog-layout-review) | model |  | TapeLoop |
 | [area-fit](#area-fit) | model |  | TapeLoop |
 | [ask-tapeloop](#ask-tapeloop) | user | `/ask-tapeloop` | mattpocock/skills `ask-matt` |
-| [deep-research](#deep-research) | model |  | mattpocock/skills `deep-research` |
+| [deep-research](#deep-research) | model |  | google-gemini/demolab `deep-research` |
 | [design-review](#design-review) | model |  | mattpocock/skills `code-review` |
 | [diagnosing-bugs](#diagnosing-bugs) | model |  | mattpocock/skills `diagnosing-bugs` |
 | [domain-modeling](#domain-modeling) | model |  | mattpocock/skills `domain-modeling` |
@@ -85,7 +85,7 @@ Ask which TapeLoop skill or tool fits where your chip project stands now. A rout
 Research the design just agreed, or one question at any time, as a lead researcher: plan non-overlapping sub-questions (prior art, architecture, standards, limits, verification, pitfalls), approve them with the user in one dialog, send researcher sub-agents to gather from primary sources, check the numbers the spec will rest on, and write docs/research.md with a one-page brief later skills read. Use after /grill-with-docs, or when a decision (a clock, an area, a protocol timing) needs sources beyond the project's files.
 
 - Started by: the model, or the user with `/skill:deep-research`
-- Origin: mattpocock/skills `deep-research` at `6a5e364114af`, rewritten for chip design
+- Origin: google-gemini/demolab `deep-research` at `6a5e364114af`, rewritten for chip design (licence: Apache-2.0, with its text in `LICENSE`)
 - Source: `packages/tapeloop-pack/skills/deep-research/SKILL.md` (with `LICENSE`, `REPORT.md`, `TRACKS.md`)
 
 ## design-review

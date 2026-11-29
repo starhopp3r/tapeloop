@@ -1,13 +1,17 @@
 // `tapeloop web-key` (ADR 0014): sets the Firecrawl key deep research uses, with hidden input, in
-// ~/.tapeloop/tapeloop.json, readable by its owner only. The key is never printed; only its first
-// characters and a short hash are, so the user can tell which key is set.
+// its own file, ~/.tapeloop/secrets/firecrawl-api-key, readable by its owner only (ADR 0014,
+// Amendments, 2026-11-29). The key is never printed; only its first characters and a short hash
+// are, so the user can tell which key is set.
 import {
   Firecrawl,
+  keyFileExposure,
+  keyFilePath,
   keyFingerprint,
+  keyMigrationMessage,
   loadPins,
+  migrateLegacyKey,
   plausibleKey,
   resolveKey,
-  settingsFilePrivate,
   tapeloopSettingsPath,
   writeKey,
 } from "@tapeloop/shared";
@@ -15,19 +19,23 @@ import {
 export const WEB_KEY_USAGE = `Usage: tapeloop web-key [--status | --remove]
 
 Sets the Firecrawl API key deep research uses for web search and page reads. You type or paste it
-at a hidden prompt; it is saved in ~/.tapeloop/tapeloop.json, readable by you only, and never shown
-again, written into a project, logged or given to the model. FIRECRAWL_API_KEY, when set, is used
-instead. A free Firecrawl account has 1,000 credits a month; TapeLoop never uses an option that
+at a hidden prompt; it is saved in ~/.tapeloop/secrets/firecrawl-api-key, readable by you only, and
+never shown again, written into a project, logged or given to the model. TapeLoop's agent may not
+read that file. FIRECRAWL_API_KEY, when set, is used instead. A free Firecrawl account has 1,000 credits a month; TapeLoop never uses an option that
 costs extra and stops each research run at its credit cap (research.creditCap, 150 by default).
 
   --status   Say whether a key is set and where, and Firecrawl's balance.
-  --remove   Remove the key from ~/.tapeloop/tapeloop.json.`;
+  --remove   Remove the key file.`;
 
 export interface WebKeyIO {
   out: (line: string) => void;
   /** Reads one line without echoing it. Undefined when there is no terminal. */
   readHidden?: (prompt: string) => Promise<string | undefined>;
-  settingsPath?: string;
+  /**
+   * The home directory whose ~/.tapeloop holds the key file. Required, with no default, so a caller
+   * (a test above all) never writes the user's real key file by leaving it out.
+   */
+  home: string;
   env?: Record<string, string | undefined>;
   fetchFn?: typeof fetch;
 }
@@ -76,7 +84,8 @@ async function balance(key: string, io: WebKeyIO): Promise<string> {
 }
 
 export async function runWebKey(args: string[], io: WebKeyIO): Promise<number> {
-  const path = io.settingsPath ?? tapeloopSettingsPath();
+  const home = io.home;
+  const path = keyFilePath(home);
   if (args.includes("-h") || args.includes("--help")) {
     io.out(WEB_KEY_USAGE);
     return 0;
@@ -86,15 +95,18 @@ export async function runWebKey(args: string[], io: WebKeyIO): Promise<number> {
     io.out(`Unknown option: ${unknown.join(" ")}\n\n${WEB_KEY_USAGE}`);
     return 2;
   }
+  // A key still in tapeloop.json (before 2026-11-29) moves to the key file first.
+  const moved = keyMigrationMessage(migrateLegacyKey(home));
+  if (moved) io.out(moved.replace(/^tapeloop: /, ""));
   if (args.includes("--remove")) {
-    writeKey(undefined, path);
-    io.out(`Removed the Firecrawl key from ${path}.`);
-    if (resolveKey(io.env ?? process.env, path)?.source === "env")
+    writeKey(undefined, home);
+    io.out(`Removed the Firecrawl key (${path}).`);
+    if (resolveKey(io.env ?? process.env, home)?.source === "env")
       io.out("FIRECRAWL_API_KEY is still set in this shell's environment, and TapeLoop uses it.");
     return 0;
   }
   if (args.includes("--status")) {
-    const k = resolveKey(io.env ?? process.env, path);
+    const k = resolveKey(io.env ?? process.env, home);
     if (!k) {
       io.out(
         "No Firecrawl key: deep research uses the free sources only. Run `tapeloop web-key` to set one.",
@@ -102,10 +114,10 @@ export async function runWebKey(args: string[], io: WebKeyIO): Promise<number> {
       return 0;
     }
     io.out(
-      `A Firecrawl key is set in ${k.source === "env" ? "FIRECRAWL_API_KEY" : path} (${keyFingerprint(k.key)}).`,
+      `A Firecrawl key is set in ${k.source === "env" ? "FIRECRAWL_API_KEY" : k.source === "file" ? path : tapeloopSettingsPath(home)} (${keyFingerprint(k.key)}).`,
     );
-    if (k.source === "settings" && settingsFilePrivate(path) === false)
-      io.out(`${path} is readable by others: chmod 600 ${path}`);
+    const exposed = k.source === "file" ? keyFileExposure(home) : undefined;
+    if (exposed) io.out(`But ${exposed}`);
     io.out(await balance(k.key, io));
     return 0;
   }
@@ -119,7 +131,7 @@ export async function runWebKey(args: string[], io: WebKeyIO): Promise<number> {
     io.out("That does not look like a Firecrawl key (it starts with fc-). Nothing saved.");
     return 1;
   }
-  writeKey(key, path);
+  writeKey(key, home);
   io.out(`Saved in ${path}, readable by you only (${keyFingerprint(key)}).`);
   io.out(await balance(key, io));
   return 0;

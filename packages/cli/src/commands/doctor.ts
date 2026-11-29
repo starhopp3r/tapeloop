@@ -187,14 +187,14 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   const settings = readResearchSettings(tapeloopSettingsPath(io.home));
   const research = await researchChecks({
     run: runIn(run, io.cwd),
-    key: resolveKey(process.env, tapeloopSettingsPath(io.home)),
+    key: resolveKey(process.env, io.home),
     pin: pins.research,
     image: parserImage(
       pins.research.parser,
       ocrLanguages(settings.ocrLanguage),
       researchDirs(io.home).parser,
     ),
-    settingsPath: tapeloopSettingsPath(io.home),
+    ...(io.home ? { home: io.home } : {}),
   });
   for (const line of formatDoctor(research)) out(line);
   const parserFix = research.find((c) => c.id === "research-parser" && c.fix)?.fix;

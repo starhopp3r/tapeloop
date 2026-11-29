@@ -97,7 +97,6 @@ export async function researchChecks(d: ResearchDoctorDeps): Promise<DoctorCheck
       detail: `${d.image.tag} built (LiteParse ${d.pin.parser.liteparse.version}, LibreOffice ${d.pin.parser.libreoffice}${Number.isFinite(mb) ? `, ${mb} MB` : ""}); remove with: docker image rm ${d.image.tag}`,
     });
   } else {
-    writeParserContext(d.image);
     out.push({
       id: "research-parser",
       name: "Document parser",
@@ -106,6 +105,9 @@ export async function researchChecks(d: ResearchDoctorDeps): Promise<DoctorCheck
       fix: {
         summary: `Build the document parser image (about ${d.pin.parser.imageSize}: LiteParse, LibreOffice, Tesseract's English data)`,
         commands: [{ argv: parserBuildCommand(d.image), cwd: d.image.dir }],
+        prepare: () => {
+          writeParserContext(d.image);
+        },
       },
     });
   }

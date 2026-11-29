@@ -205,6 +205,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
     out(`Document parser: ${parserFix.summary}. TapeLoop will run:`);
     for (const cmd of parserFix.commands) out(`  $ ${formatFixCommand(cmd)}`);
     if (await ask("Run these commands?")) {
+      parserFix.prepare?.();
       for (const cmd of parserFix.commands) {
         const code = await runFix(cmd, cmd.cwd ?? io.cwd);
         out(

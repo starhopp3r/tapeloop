@@ -148,6 +148,7 @@ export async function handleDoctor(
       `${preview}TapeLoop will run:\n\n${commands}`,
     );
     if (!ok) continue;
+    c.fix.prepare?.();
     const runDir = createRunDir(identity.root, "doctor");
     let n = 0;
     let failure: string | undefined;

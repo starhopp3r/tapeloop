@@ -8,11 +8,11 @@ import { Text } from "@earendil-works/pi-tui";
 import {
   childEnv,
   detectProject,
+  envKey,
   KEY_ENV,
   loadTemplates,
   RUNS_DIR,
   readResearchSettings,
-  resolveKey,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
 import { followupEnv, researcherEnv } from "../research/state.ts";
@@ -269,8 +269,10 @@ export function researchEnvFor(
   pass: "track" | "followup" = "track",
   trackSteps: number = readResearchSettings().trackSteps,
 ): Record<string, string> | string {
-  const key = resolveKey(env);
-  const keyEnv = key?.source === "env" ? { [KEY_ENV]: key.key } : {};
+  // Only a key that came from the environment is passed on: the parent's own environment already
+  // holds it. A researcher reads a key file itself; that key is never put in any environment.
+  const fromEnv = env[KEY_ENV]?.trim() || envKey();
+  const keyEnv = fromEnv ? { [KEY_ENV]: fromEnv } : {};
   if (pass === "followup") {
     const f = followupEnv();
     if (!f)

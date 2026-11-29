@@ -20,7 +20,9 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { homedir } from "node:os";
+import { basename, join, resolve } from "node:path";
+import { isSecretPath, secretPaths, toolPath } from "../guard/secret.js";
 import type { ResearchPin } from "../pins.js";
 import { defaultRunner, type Runner } from "../project/run.js";
 import {
@@ -109,6 +111,8 @@ export interface ServiceDeps {
   /** Asks to build the image when there is a UI; resolves true once it is built. */
   offerImage?: (image: ParserImage, signal?: AbortSignal) => Promise<boolean>;
   now?: () => Date;
+  /** The home directory whose ~/.tapeloop/secrets holds the key file; default the user's. */
+  home?: string;
 }
 
 /** Steps this process has taken: one track's budget, counted by the tools. */
@@ -538,9 +542,19 @@ export async function webRead(
   const today = (d.now?.() ?? new Date()).toISOString().slice(0, 10);
   const target = req.target.trim();
   const isUrl = /^https?:\/\//i.test(target);
-  // A local path is the session's: relative to the project, never the process's directory.
-  if (!isUrl)
-    return readLocal(d, isAbsolute(target) ? target : resolve(d.cwd, target), req, signal);
+  // A local path is the session's: relative to the project, never the process's directory. A
+  // file:// address and a leading ~ are local paths too.
+  if (!isUrl) {
+    const home = d.home ?? homedir();
+    const path = toolPath(target, d.cwd, home) ?? resolve(d.cwd, target);
+    // The Firecrawl key file is never read, whatever the guard let through (ADR 0014, Amendments).
+    if (isSecretPath(path, secretPaths(home)))
+      return notRead(
+        target,
+        "it is TapeLoop's Firecrawl key file, which is never read for the model",
+      );
+    return readLocal(d, path, req, signal);
+  }
   const known = memo.get(target);
   if (known) {
     return known.parser.liteparse === "-"

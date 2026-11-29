@@ -13,6 +13,7 @@
  */
 import { existsSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { secretCommandFindings, secretScriptFindings, secretWordFindings } from "./secret.js";
 import { parseItems, type ScriptItem, type SimpleCommand, type Word } from "./shell.js";
 import {
   type Finding,
@@ -279,8 +280,11 @@ class Analyzer {
   /** Inside `find ... -exec`: paths are places some files under them are changed in. */
   location = false;
   readonly ctx: GuardContext;
-  constructor(ctx: GuardContext) {
+  /** The whole script, for checks that look across its commands (a find piped to xargs). */
+  readonly script: string;
+  constructor(ctx: GuardContext, script = "") {
     this.ctx = ctx;
+    this.script = script;
   }
 
   add(f: Finding | Finding[]) {
@@ -306,11 +310,23 @@ class Analyzer {
   walk(items: readonly ScriptItem[], st: State) {
     for (const item of items) {
       if (item.kind === "subshell") this.walk(item.items, { ...st });
-      else this.command(item, st);
+      else if (item.kind === "words") {
+        if (this.ctx.secret)
+          this.add(secretWordFindings(this.ctx.secret, item.words, st.cwd, this.script));
+      } else this.command(item, st);
     }
   }
 
   command(cmd: SimpleCommand, st: State) {
+    // The Firecrawl key file (ADR 0014): every word, redirection and assigned value.
+    if (this.ctx.secret) {
+      const words = [
+        ...cmd.argv,
+        ...cmd.redirects.map((r) => r.target),
+        ...cmd.assigns.map((a) => a.value),
+      ];
+      this.add(secretWordFindings(this.ctx.secret, words, st.cwd, cmd.source));
+    }
     for (const r of cmd.redirects) {
       if ([">", ">>", ">|", "&>", "&>>", "<>"].includes(r.op)) this.write(r.target, st);
     }
@@ -356,6 +372,9 @@ class Analyzer {
   }
 
   argv(argv: readonly Word[], st: State, source: string) {
+    // Checked at each level of wrappers (sudo, env, xargs, …), so the command they run is seen.
+    if (this.ctx.secret)
+      this.add(secretCommandFindings(this.ctx.secret, argv, st.cwd, source, this.script));
     if (this.scope(argv, st)) return;
     const first = argv[0] as Word;
     const n = name(first);
@@ -1225,7 +1244,8 @@ export function analyzeCommandDetailed(
   ctx: GuardContext,
   cwd: string,
 ): { findings: Finding[]; gitOps: GitOp[] } {
-  const a = new Analyzer(ctx);
+  const a = new Analyzer(ctx, script);
+  if (ctx.secret) a.add(secretScriptFindings(script));
   a.walk(parseItems(script, { HOME: ctx.home }), { cwd });
   return { findings: a.findings, gitOps: a.gitOps };
 }

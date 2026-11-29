@@ -44,6 +44,8 @@ export const TAPELOOP_HOME_ENTRIES: readonly string[] = [
   "tapeloop.json",
   // The startup check's cache of upstream answers (live/live.ts, ADR 0011).
   "live-info.json",
+  // The Firecrawl key's directory, 0700, holding firecrawl-api-key (research/settings.ts, ADR 0014).
+  "secrets",
   TOOL_DIR_NAME,
   "tmp",
 ];

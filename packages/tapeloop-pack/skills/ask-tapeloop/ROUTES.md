@@ -9,7 +9,7 @@ The tables ask-tapeloop routes from. Read the one that fits: the current stage (
 | Current stage or state | Next step |
 |---|---|
 | info | "Pins not named yet" (planned later at creation): `/to-spec` names them with the spec, or `/skill:pin-planning` now; by hand, `/pins`. Otherwise fix the problems `tt_status` lists in `info.yaml`. |
-| spec (advisory) not started or in progress | `/grill-with-docs`, then `/to-spec`. A spec is advisory, but every later skill reads it. |
+| spec (advisory) not started or in progress | `/grill-with-docs` (which ends with deep research on the agreed design, unless the user skips it), then `/to-spec`. A spec is advisory, but every later skill reads it. |
 | rtl, rtl-test | `/implement` (or `/to-tickets` first for a large design). A failed rtl-test: `/skill:diagnosing-bugs`. |
 | harden | `/implement` hardens once the tests pass; `/harden` hardens the design as it is now (again after a change). Too big for the tile: area-fit. Negative slack: timing-closure. Both lay out the options and ask. |
 | gl-test | `tt_gl_test` after a passing harden. Failing where rtl-test passes: `/skill:gate-level-debug`, which compares the two runs' waves. |
@@ -50,7 +50,8 @@ User commands, by situation:
 Model skills the agent loads when a task fits; the user can run any of them with `/skill:<name>`:
 
 - **diagnosing-bugs**: a failing test, X on the outputs, a measurement out of bounds. **gate-level-debug**: a gate-level test failing where the RTL test passes.
-- **research**: a fact outside the project (a spec page, a tool's limit, a datasheet), fetched and cited by a researcher sub-agent.
+- **research**: one fact outside the project (a spec page, a tool's limit, a datasheet), fetched and cited by a researcher sub-agent.
+- **deep-research**: the design just agreed, or a broad question at any time (`/skill:deep-research <question>`): prior art, architecture, standards, limits, verification and pitfalls, gathered by researcher sub-agents into `docs/research.md` and its one-page brief. "Research: older than the spec" in `tt_status` is a reason to run it again.
 - **prototype**: a throwaway answer to one question: a Python model of the logic, or a synthesis to see what fits a tile.
 - **wizard**: a script that walks the user through a step only they can do: installing a tool TapeLoop never installs, or bench bring-up.
 - **grilling**, **domain-modeling**, **module-design**: the interview, the project's terms and ADRs, and the vocabulary for splitting RTL into modules.

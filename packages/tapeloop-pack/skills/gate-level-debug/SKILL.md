@@ -14,7 +14,7 @@ The gate-level test runs the project's own testbench against the netlist the har
 ## 1. The netlist and the failure
 
 1. Call `tt_status`. This skill fits when rtl-test is passed and gl-test failed. If harden is stale, the netlist is older than the RTL and the failure may be old: say so, and ask with the `question` tool before hardening again ("Harden now" recommended; several minutes).
-2. Read the failing `tt_gl_test` run's summary: which tests failed and the assertion lines it cites.
+2. Read the failing `tt_gl_test` run's summary: which tests failed and the assertion lines it cites. When research has a pitfalls finding, look there for this failure first ([CAUSES.md](CAUSES.md) is checked either way).
 
 ## 2. The same test, both ways, with waves
 

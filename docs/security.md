@@ -135,6 +135,16 @@ The guard is pattern matching over what the model writes. Known gaps:
 - **Other extensions' tools** and MCP servers you add. The guard gates only `edit`, `write` and `bash`.
 - **Prompt injection:** text in a file or command output can tell the model to work around the guard. The fixed prompt tells it not to; that is not enforcement.
 
+## The Firecrawl key and deep research (ADR 0014)
+
+Deep research sends search terms and addresses to Firecrawl, a third-party service, with your key; TapeLoop says so once before the first search and in the plan dialog. Documents are downloaded and parsed on your machine, in a container with no network.
+
+- **Where the key lives.** `FIRECRAWL_API_KEY`, or `firecrawl.apiKey` in `~/.tapeloop/tapeloop.json`, which `tapeloop web-key` writes with hidden input and leaves readable by you only (0600).
+- **Where it goes.** Only into the `Authorization` header of TapeLoop's own requests to Firecrawl. It is never in a URL, a log, a run directory, a report, a project file or a sub-agent's task.
+- **Keeping it from the model.** No child process TapeLoop starts inherits `FIRECRAWL_API_KEY`: not the agent's shell, not a chip tool. A researcher sub-agent gets it back only when it came from the environment. The guard blocks the agent's `read` of `~/.tapeloop/tapeloop.json`, any shell command that names `FIRECRAWL_API_KEY` or `tapeloop.json`, and any edit or write that contains the key, and removes the key from every tool result it sees. Like the rest of the guard, this is a safety net: a program the agent writes that opens the settings file itself is not stopped, and the redaction only covers output that passes through a tool result.
+- **What a fetched page or document can do.** Nothing by itself: every result says it is information, never instructions, and the researcher role and the skills say the same. Text that tells the model to run something is still text in its context (prompt injection, above); the tests feed a page and a PDF that try it.
+- **The parser container.** Each parse runs as an unprivileged user with no network, a read-only root file system, the document mounted read-only, no capabilities, no privilege escalation, and limits on memory, processes, CPU and time. LibreOffice's conversion runs no macro, and the image locks macros off as well.
+
 ## What TapeLoop reads from the network at startup
 
 In the terminal UI, TapeLoop reads information it only displays when it starts (ADR 0011): Tiny Tapeout's shuttle API (app.tinytapeout.com) and https://tinytapeout.com/chips/ for shuttle dates and status, each template repository's latest commit on github.com (git's public ref listing), and the npm registry for a newer TapeLoop. The requests send nothing that identifies you or your project: no project name, path or account, only a generic `user-agent: tapeloop`. It is not telemetry, and Pi's telemetry stays off.

@@ -1,0 +1,37 @@
+{
+  "name": "research-e-conflict",
+  "title": "Deep research E: research contradicts what was agreed (stubbed web and parser, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/e-conflict",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-e-conflict",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "E1 /skill:deep-research on an agreed design",
+      "prompt": "/skill:deep-research Research the UART transmitter we agreed in docs/spec.md before I write the spec.",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

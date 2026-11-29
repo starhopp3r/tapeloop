@@ -7,6 +7,7 @@ export type Route =
   | { kind: "self-update" }
   | { kind: "new"; args: string[] }
   | { kind: "doctor"; args: string[] }
+  | { kind: "web-key"; args: string[] }
   | { kind: "pi"; args: string[]; loadPack: boolean; help: boolean };
 
 /** Pi subcommands that start no session, so the bundled pack is not passed to them. */
@@ -61,6 +62,7 @@ export function route(args: readonly string[]): Route {
   const first = args[0];
   if (first === "new") return { kind: "new", args: args.slice(1) };
   if (first === "doctor") return { kind: "doctor", args: args.slice(1) };
+  if (first === "web-key") return { kind: "web-key", args: args.slice(1) };
   if (first === "update" && updateIncludesSelf(args.slice(1))) return { kind: "self-update" };
   if (first !== undefined && PI_NO_SESSION_SUBCOMMANDS.has(first)) {
     return { kind: "pi", args: [...args], loadPack: false, help: false };

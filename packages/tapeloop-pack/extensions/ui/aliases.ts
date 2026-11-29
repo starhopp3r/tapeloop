@@ -59,6 +59,7 @@ export const TAPELOOP_COMMANDS: readonly string[] = [
   "shuttle",
   "view-chip",
   "chip-art",
+  "stop-research",
 ];
 
 const NAME = /^[a-z][a-z0-9-]{0,39}$/;

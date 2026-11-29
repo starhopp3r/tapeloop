@@ -231,6 +231,16 @@ function artRows(view: FlowView, ink: Ink, width: number): string[] {
   );
 }
 
+/** Deep research (ADR 0014): advisory, never a gate. */
+function researchRows(view: FlowView, ink: Ink, width: number): string[] {
+  if (!view.research) return [];
+  const colour =
+    view.research.status === "done" ? "text" : view.research.status === "older" ? "warning" : "dim";
+  return wrapTextWithAnsi(view.research.line, Math.max(10, width - 9)).map((l, i) =>
+    row(i === 0 ? "Research" : "", ink.fg(colour, l), ink),
+  );
+}
+
 function runRows(view: FlowView, ink: Ink, max: number): string[] {
   if (view.runs.length === 0) return [row("Runs", ink.fg("dim", "none yet"), ink)];
   return view.runs.slice(0, max).map((r, i) => {
@@ -467,6 +477,7 @@ export function renderDashboard(
     ciRow(view, ink),
     ...readyRow(view, ink, inner - leftW),
     ...artRows(view, ink, inner - leftW),
+    ...researchRows(view, ink, inner - leftW),
     ...runRows(view, ink, 4),
   ];
   if (sideBy) {

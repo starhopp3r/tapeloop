@@ -26,7 +26,7 @@ The context that wrote the code does not review it: it reads its own intent into
   1. Pin the base commit (step 1) and confirm the diff is not empty with `git diff --stat <base>`. Read nothing else of the change: the reading is the reviewer's.
   2. On digital projects, call `tt_status`; run `tt_lint` unless a lint run is newer than the last change to `src/`, because reviewers cannot run it.
   3. Light process: one reviewer for both axes, Spec first. Full process: two reviewers in parallel, one per axis.
-  4. Each task gives pointers, never your conclusions: "Load the design-review skill. Review the change from <base> to the working tree on the <axis or axes> axis. Process: <light or full>. The spec is docs/spec.md<, ticket …>." Add the agreed values the user settled in this session that are not yet in the spec.
+  4. Each task gives pointers, never your conclusions: "Load the design-review skill. Review the change from <base> to the working tree on the <axis or axes> axis. Process: <light or full>. The spec is docs/spec.md<, ticket …>." Add the agreed values the user settled in this session that are not yet in the spec, and point to `docs/research.md`'s brief when there is one.
   5. Quote each report verbatim, under `## Spec` and `## Hardware`: no rewording, merging or dropped lines. Then one line with the sub-agents' token use, and, marked as yours, anything you disagree with and why.
 - **If the `subagent` tool is not available** (TapeLoop's launcher is not running the session, or you are another kind of sub-agent), run steps 1 to 5 here, the Spec axis completely before the Hardware axis, and say in the report's first line that the review ran in the context that wrote the code.
 

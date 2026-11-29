@@ -129,6 +129,7 @@ async function runFixes(
   const run = createRunDir(root, "setup");
   let n = 0;
   for (const fix of fixes) {
+    fix.prepare?.();
     for (const c of fix.commands) {
       n++;
       const shown = formatFixCommand(c, root);

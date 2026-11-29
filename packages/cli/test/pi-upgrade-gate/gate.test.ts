@@ -148,7 +148,7 @@ describe("pi-upgrade-gate", () => {
       expect(r.code, r.stderr).toBe(0);
       // Pi sends extension output to stderr outside the TUI.
       expect(r.stderr).toMatch(/^TapeLoop pack \S+$/m);
-      expect(r.stderr).toMatch(/^Extensions: agents, ci, core, eda, guard, ui$/m);
+      expect(r.stderr).toMatch(/^Extensions: agents, ci, core, eda, guard, research, ui$/m);
       const answer = await runLauncher(sb, [...FAUX_ARGS, "-p", "hello"]);
       expect(answer.code, answer.stderr).toBe(0);
       expect(answer.stdout).toContain("pong from faux model");
@@ -197,7 +197,7 @@ describe("pi-upgrade-gate", () => {
         await tui.command("/tapeloop");
         await tui.waitForText("TapeLoop pack ");
         // The pack's extensions loaded; Pi's startup listing is hidden (ADR 0006, Amendments).
-        await tui.waitForText("Extensions: agents, ci, core, eda, guard, ui");
+        await tui.waitForText("Extensions: agents, ci, core, eda, guard, research, ui");
         await tui.waitForText(`Skills: ${PACK_SKILLS} (/tapeloop skills lists them)`);
         expect(tui.text()).not.toMatch(/\[(Context|Skills|Prompts|Extensions)\]/);
         expect(tui.titles().length).toBeGreaterThan(0);
@@ -313,7 +313,7 @@ describe("pi-upgrade-gate", () => {
       writeFile(join(sb.home, ".tapeloop/agent/settings.json"), '{ "quietStartup": false }\n');
       const text = await startup("[Extensions]");
       expect(text).toMatch(/\[Skills\]/);
-      expect(text).toMatch(/ci, core, eda, faux-model\.ts, guard, ui/);
+      expect(text).toMatch(/ci, core, eda, faux-model\.ts, guard, research, ui/);
     });
 
     it("shows when ui.startupListing is on in tapeloop.json", async () => {

@@ -38,6 +38,10 @@ Analog: end the section with the limits table, one row per measured quantity, as
 
 What this chip deliberately does not do.
 
+## Research
+
+One line: "Brief of <date> in docs/research.md", or "skipped by the user, <date>", or "none". Then the open questions and risks from the report's "Unresolved", one line each. Findings are not copied here.
+
 ## Decisions and assumptions
 
 One line each: the decision, "agreed" (the user chose it) or "assumed" (a default you chose), and a short reason. In full process, link the ADR where there is one.

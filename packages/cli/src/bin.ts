@@ -5,6 +5,7 @@ import { runDoctor } from "./commands/doctor.js";
 import { runNew } from "./commands/new.js";
 import { SELF_UPDATE_MESSAGE } from "./commands/self-update.js";
 import { versionLine } from "./commands/version.js";
+import { runWebKey } from "./commands/web-key.js";
 import { launchPi } from "./launch.js";
 import { STARTUP_DIRECTORY } from "./startup.js";
 
@@ -41,6 +42,9 @@ switch (r.kind) {
       cwd: STARTUP_DIRECTORY,
       interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
     });
+    break;
+  case "web-key":
+    process.exitCode = await runWebKey(r.args, { out });
     break;
   case "pi":
     await launchPi(r.args, { loadPack: r.loadPack, help: r.help });

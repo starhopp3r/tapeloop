@@ -16,7 +16,7 @@ Use the spec's names for pins, signals and modes in test names (in full process,
 
 ## Where it starts and what it leaves
 
-- **Starts from**: a behaviour in `docs/spec.md`, a ticket or a build checklist item. Call `tt_status` first; if the spec stage is not passed, say so and work from what the user has agreed.
+- **Starts from**: a behaviour in `docs/spec.md`, a ticket or a build checklist item. Call `tt_status` first; if the spec stage is not passed, say so and work from what the user has agreed. When the research brief names reference test vectors or a reference model, read that finding in `docs/research.md` and use it as a test's expected values, citing it; a vector from research is a claim until the test runs against it.
 - **Leaves**: a recorded test result. On digital templates, a passing `tt_test` (the rtl-test stage). On analog projects, a passing `tt_analog_sim` run of the declared testbenches (the simulation stage), every measurement judged inside its limits.
 - **Stops and asks** (with the `question` tool) when the spec does not decide what a test should expect, when a test fails for a reason the spec does not explain, or before changing anything outside `src/`, `test/`, `sim/` and `xschem/`.
 

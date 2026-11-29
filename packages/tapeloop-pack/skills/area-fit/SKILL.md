@@ -13,7 +13,7 @@ A digital Tiny Tapeout design gets the tile size in `info.yaml`, and the die is 
 
 ## 1. Measure first, always
 
-1. Call `tt_status`. Read `info.yaml` (`tiles`), the spec's Tile budget (an agreed value) and `src/config.json` (`PL_TARGET_DENSITY_PCT`). Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says.
+1. Call `tt_status`. Read `info.yaml` (`tiles`), the spec's Tile budget (an agreed value), `src/config.json` (`PL_TARGET_DENSITY_PCT`), and, when there is research, its brief's sizes of prior designs and its architecture finding: an option there with its cited area is worth naming, as a claim beside `tt_synth`'s measured share. Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says.
 2. Run `tt_synth`, even when a harden already failed: it gives the cell area as a share of the die for every tile size the template offers (`bySize`), the placer's target density, and the cells that take the most area (`topCells`). It records no stage.
 3. If a harden ran, read its summary too: `utilisationPct` (cited at its `GPL-0019` line) and, if it stopped, `failedAt` and the error.
 

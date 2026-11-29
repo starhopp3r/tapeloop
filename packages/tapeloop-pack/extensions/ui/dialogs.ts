@@ -100,6 +100,7 @@ export interface DialogContext {
     select(title: string, options: string[], opts?: DialogOptions): Promise<string | undefined>;
     confirm(title: string, message: string, opts?: DialogOptions): Promise<boolean>;
     input(title: string, placeholder?: string, opts?: DialogOptions): Promise<string | undefined>;
+    editor?(title: string, prefill?: string): Promise<string | undefined>;
     custom?: unknown;
   };
 }
@@ -292,6 +293,161 @@ export function typedConfirmComponent(
     },
     invalidate(): void {},
   };
+}
+
+const LIST_HINT = "↑↓ move · enter edit · a add · d delete · s save · esc keep as it was";
+const LIST_EDIT_HINT = "enter keep this line · esc undo the change";
+
+/**
+ * A list editor's component (ADR 0014, deep research's plan): the title, the numbered items, and a
+ * one-line input for the item being edited. Saving with no items answers an empty list.
+ */
+export function listEditorComponent(
+  title: string,
+  items: readonly string[],
+  theme: ThemeLike,
+  keys: Keys,
+  done: Done<string[] | undefined>,
+  caps: UiCaps = detectCaps(),
+) {
+  const k = ink(theme, caps);
+  const list = [...items];
+  let at = 0;
+  let editing: { input: Input; index: number; added: boolean } | undefined;
+  const state = { scroll: 0, cut: false };
+  let focused = false;
+  return {
+    get focused() {
+      return focused;
+    },
+    set focused(value: boolean) {
+      focused = value;
+      if (editing) editing.input.focused = value;
+    },
+    get items() {
+      return [...list];
+    },
+    render(b: number | Size): string[] {
+      const hint = editing ? LIST_EDIT_HINT : LIST_HINT;
+      return dialogPanel(
+        boxOf(b),
+        visibleWidth(hint),
+        k,
+        (w) => ({
+          message: titleLines(title, w, k),
+          keys: hint,
+          foot: (room: number) => {
+            if (list.length === 0)
+              return [k.fg("muted", "(no questions: a adds one, s saves an empty list)")];
+            const rows = list.map((item, i) => {
+              if (editing && editing.index === i) return editing.input.render(w);
+              const line = `${i + 1}. ${item}`;
+              return wrapTextWithAnsi(
+                i === at ? k.bold(k.fg("accent", `> ${line}`)) : k.fg("text", `  ${line}`),
+                w,
+              );
+            });
+            // A window of items around the selected one, so it is always in view.
+            const fits = (a: number, b: number) =>
+              rows.slice(a, b + 1).reduce((n, r) => n + r.length, 0) +
+                (a > 0 ? 1 : 0) +
+                (b < rows.length - 1 ? 1 : 0) <=
+              Math.max(1, room);
+            let lo = at;
+            let hi = at;
+            for (let grew = true; grew; ) {
+              grew = false;
+              if (hi + 1 < rows.length && fits(lo, hi + 1)) {
+                hi++;
+                grew = true;
+              }
+              if (lo > 0 && fits(lo - 1, hi)) {
+                lo--;
+                grew = true;
+              }
+            }
+            const sel = rows[at] ?? [];
+            const body = fits(lo, hi)
+              ? rows.slice(lo, hi + 1).flat()
+              : sel.slice(0, Math.max(1, room));
+            return [
+              ...(lo > 0 ? [k.fg("dim", `↑ ${lo} more`)] : []),
+              ...body,
+              ...(hi < rows.length - 1 ? [k.fg("dim", `↓ ${rows.length - 1 - hi} more`)] : []),
+            ];
+          },
+        }),
+        state,
+      );
+    },
+    handleInput(data: string): void {
+      if (editing) {
+        if (keys.matches(data, "tui.select.confirm") || data === "\n") {
+          const v = editing.input.getValue().trim();
+          if (v) list[editing.index] = v;
+          else list.splice(editing.index, 1);
+          at = Math.min(at, Math.max(0, list.length - 1));
+          editing = undefined;
+        } else if (keys.matches(data, "tui.select.cancel")) {
+          if (editing.added) list.splice(editing.index, 1);
+          at = Math.min(at, Math.max(0, list.length - 1));
+          editing = undefined;
+        } else editing.input.handleInput(data);
+        return;
+      }
+      if (keys.matches(data, "tui.select.cancel")) done(undefined);
+      else if (keys.matches(data, "tui.select.up")) at = Math.max(0, at - 1);
+      else if (keys.matches(data, "tui.select.down")) at = Math.min(list.length - 1, at + 1);
+      else if (keys.matches(data, "tui.select.confirm") || data === "\n") {
+        if (list.length === 0) return;
+        const input = new Input();
+        input.setValue(list[at] as string);
+        input.focused = focused;
+        editing = { input, index: at, added: false };
+      } else if (data === "a") {
+        list.push("");
+        at = list.length - 1;
+        const input = new Input();
+        input.focused = focused;
+        editing = { input, index: at, added: true };
+      } else if (data === "d" && list.length > 0) {
+        list.splice(at, 1);
+        at = Math.min(at, Math.max(0, list.length - 1));
+      } else if (data === "s") done([...list]);
+      else if (keys.matches(data, "tui.select.pageUp"))
+        state.scroll = Math.max(0, state.scroll - 5);
+      else if (keys.matches(data, "tui.select.pageDown")) state.scroll += 5;
+    },
+    invalidate(): void {},
+  };
+}
+
+/**
+ * Edits a list of one-line items: TapeLoop's panel in the TUI; elsewhere Pi's editor with one item
+ * per line (RPC's `editor`). Undefined when the user keeps the list as it was.
+ */
+export async function listEditorDialog(
+  ctx: DialogContext,
+  title: string,
+  items: readonly string[],
+  opts?: DialogOptions,
+): Promise<string[] | undefined> {
+  if (!framed(ctx, opts)) {
+    if (!ctx.ui.editor) return undefined;
+    const text = await ctx.ui.editor(`${title}\nOne item per line.`, items.join("\n"));
+    if (text === undefined) return undefined;
+    return text
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\s*\d+[.)]\s*/, "").trim())
+      .filter(Boolean);
+  }
+  return show<string[]>(
+    ctx,
+    "list-editor",
+    (_tui, theme, keys, done) => listEditorComponent(title, items, theme, keys, done),
+    { kind: "question", message: title },
+    opts,
+  );
 }
 
 /** True when the dialog is TapeLoop's: in the TUI, with ctx.ui.custom, and no timeout. */

@@ -22,6 +22,7 @@ import {
   type RunRecordFile,
   readRunRecord,
   readViewerFindings,
+  researchState,
   runDirOf,
   type SavedViewerFinding,
   type ShuttleChoice,
@@ -113,6 +114,8 @@ export interface FlowView {
   shuttle?: ShuttleView;
   /** Silicon art (ADR 0013): whether there is any and whether it has been hardened (or exported) since. */
   art?: { line: string; done: boolean };
+  /** Deep research (ADR 0014), advisory: done, none, or older than the spec. */
+  research?: { status: "none" | "done" | "older"; line: string };
 }
 
 /** The shuttle on the project card: a long and a short line, and how loudly to show it. */
@@ -273,7 +276,14 @@ export function flowView(status: ProjectStatus, running?: RunningTool): FlowView
     runs: listRunDirs(root, 6),
     shuttle: shuttleView(t, identity.manifest?.shuttleChoice),
     ...artView(status),
+    ...researchView(root, identity.manifest !== undefined),
   };
+}
+
+function researchView(root: string, inProject: boolean): Pick<FlowView, "research"> {
+  if (!inProject) return {};
+  const r = researchState(root);
+  return { research: { status: r.status, line: r.line } };
 }
 
 function artView(status: ProjectStatus): Pick<FlowView, "art"> {

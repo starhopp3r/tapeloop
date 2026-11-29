@@ -30,15 +30,19 @@ describe("the shipped skills", () => {
 
   it("are the ported rows of the skill map", () => {
     const map = parseSkillMap(readFileSync(DEFAULT_PATHS.skillMap, "utf8"));
-    expect(map).toHaveLength(39);
+    expect(map).toHaveLength(40);
     expect(map.filter((r) => r.upstream === "(none)")).toHaveLength(12);
+    // ADR 0014: one skill adapted from google-gemini/demolab, under Apache-2.0.
+    expect(map.filter((r) => r.status === "adapted").map((r) => r.tapeloop)).toEqual([
+      "deep-research",
+    ]);
     expect(
       map
-        .filter((r) => r.status === "ported" || r.status === "written")
+        .filter((r) => r.status === "ported" || r.status === "written" || r.status === "adapted")
         .map((r) => r.tapeloop)
         .sort(),
     ).toEqual(result.skills.map((s) => s.name).sort());
-    expect(result.skills).toHaveLength(39);
+    expect(result.skills).toHaveLength(40);
     expect(map.filter((r) => r.status === "not started")).toHaveLength(0);
   });
 

@@ -13,6 +13,7 @@ dist/commands/doctor.js
 dist/commands/new.js
 dist/commands/self-update.js
 dist/commands/version.js
+dist/commands/web-key.js
 dist/env.js
 dist/identity.js
 dist/launch.js
@@ -53,6 +54,8 @@ node_modules/@tapeloop/pack/extensions/eda/wave-tool.ts
 node_modules/@tapeloop/pack/extensions/guard/claims.ts
 node_modules/@tapeloop/pack/extensions/guard/index.ts
 node_modules/@tapeloop/pack/extensions/guard/prompt.ts
+node_modules/@tapeloop/pack/extensions/research/index.ts
+node_modules/@tapeloop/pack/extensions/research/state.ts
 node_modules/@tapeloop/pack/extensions/ui/activity.ts
 node_modules/@tapeloop/pack/extensions/ui/aliases.ts
 node_modules/@tapeloop/pack/extensions/ui/banner.ts
@@ -98,6 +101,10 @@ node_modules/@tapeloop/pack/skills/area-fit/SKILL.md
 node_modules/@tapeloop/pack/skills/ask-tapeloop/PHASE-BOUNDARIES.md
 node_modules/@tapeloop/pack/skills/ask-tapeloop/ROUTES.md
 node_modules/@tapeloop/pack/skills/ask-tapeloop/SKILL.md
+node_modules/@tapeloop/pack/skills/deep-research/LICENSE
+node_modules/@tapeloop/pack/skills/deep-research/REPORT.md
+node_modules/@tapeloop/pack/skills/deep-research/SKILL.md
+node_modules/@tapeloop/pack/skills/deep-research/TRACKS.md
 node_modules/@tapeloop/pack/skills/design-review/SKILL.md
 node_modules/@tapeloop/pack/skills/diagnosing-bugs/SKILL.md
 node_modules/@tapeloop/pack/skills/domain-modeling/ADR-FORMAT.md
@@ -253,6 +260,18 @@ node_modules/@tapeloop/shared/dist/project/state.js
 node_modules/@tapeloop/shared/dist/project/summary.js
 node_modules/@tapeloop/shared/dist/project/verilog.js
 node_modules/@tapeloop/shared/dist/project/wizard.js
+node_modules/@tapeloop/shared/dist/research/budget.js
+node_modules/@tapeloop/shared/dist/research/doctor.js
+node_modules/@tapeloop/shared/dist/research/documents.js
+node_modules/@tapeloop/shared/dist/research/fetch.js
+node_modules/@tapeloop/shared/dist/research/firecrawl.js
+node_modules/@tapeloop/shared/dist/research/free.js
+node_modules/@tapeloop/shared/dist/research/index.js
+node_modules/@tapeloop/shared/dist/research/parser.js
+node_modules/@tapeloop/shared/dist/research/pins-check.js
+node_modules/@tapeloop/shared/dist/research/record.js
+node_modules/@tapeloop/shared/dist/research/service.js
+node_modules/@tapeloop/shared/dist/research/settings.js
 node_modules/@tapeloop/shared/dist/shuttle.js
 node_modules/@tapeloop/shared/dist/templates.js
 node_modules/@tapeloop/shared/dist/view/cache.js

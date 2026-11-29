@@ -57,7 +57,7 @@ export class DownloadError extends Error {
   }
 }
 
-const UA = "TapeLoop-research/1 (+https://github.com/starhopp3r/tapeloop)";
+const UA = "TapeLoop-research/1";
 
 /**
  * Downloads `url` directly, refusing anything larger than `maxBytes` (by Content-Length, and while

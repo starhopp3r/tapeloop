@@ -13,10 +13,17 @@ import {
   formatPinFindings,
   loadPins,
   loadTemplates,
+  ocrLanguages,
+  parserImage,
   type Runner,
+  readResearchSettings,
+  researchChecks,
+  researchDirs,
+  resolveKey,
   runIn,
   runStep,
   type StepRunner,
+  tapeloopSettingsPath,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
 import { confirmDialog } from "../ui/dialogs.ts";
@@ -62,24 +69,47 @@ export async function handleDoctor(
       viewer: loadPins().viewer,
       precheck: loadPins().precheck,
       art: loadPins().art,
+      research: loadPins().research,
     });
     const warn = findings.some((f) => f.status === "warn");
     await say(ctx, formatPinFindings(findings).join("\n"), warn ? "warning" : "info");
     return;
   }
+  // Deep research (ADR 0014): the key (never shown), the balance and the parser image.
+  const research = async () => {
+    const pins = loadPins();
+    const settingsPath = tapeloopSettingsPath(deps.home);
+    return researchChecks({
+      run: runIn(run, ctx.cwd),
+      key: resolveKey(process.env, settingsPath),
+      pin: pins.research,
+      image: parserImage(
+        pins.research.parser,
+        ocrLanguages(readResearchSettings(settingsPath).ocrLanguage),
+        researchDirs(deps.home).parser,
+      ),
+      settingsPath,
+    });
+  };
   const identity = deps.model.status(ctx.cwd).identity;
   if (!identity.template) {
     await say(
       ctx,
-      `No TapeLoop project here, so there are no chip tools to check. ${identity.notes.join(" ")}`,
+      [
+        `No TapeLoop project here, so there are no chip tools to check. ${identity.notes.join(" ")}`,
+        ...formatDoctor(await research()),
+      ].join("\n"),
       "warning",
     );
     return;
   }
-  let checks = await doctorChecks(identity.root, identity.template, {
-    run,
-    ...(deps.home ? { home: deps.home } : {}),
-  });
+  let checks = [
+    ...(await doctorChecks(identity.root, identity.template, {
+      run,
+      ...(deps.home ? { home: deps.home } : {}),
+    })),
+    ...(await research()),
+  ];
   const failed = checks.filter((c) => c.status === "fail");
   await say(
     ctx,
@@ -148,10 +178,13 @@ export async function handleDoctor(
       failure ? "error" : "info",
     );
     if (failure) break;
-    checks = await doctorChecks(identity.root, identity.template, {
-      run,
-      ...(deps.home ? { home: deps.home } : {}),
-    });
+    checks = [
+      ...(await doctorChecks(identity.root, identity.template, {
+        run,
+        ...(deps.home ? { home: deps.home } : {}),
+      })),
+      ...(await research()),
+    ];
   }
 }
 

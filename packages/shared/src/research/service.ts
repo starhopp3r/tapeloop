@@ -20,7 +20,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import type { ResearchPin } from "../pins.js";
 import { defaultRunner, type Runner } from "../project/run.js";
 import {
@@ -473,7 +473,9 @@ export async function webRead(
   const today = (d.now?.() ?? new Date()).toISOString().slice(0, 10);
   const target = req.target.trim();
   const isUrl = /^https?:\/\//i.test(target);
-  if (!isUrl) return readLocal(d, target, req, signal);
+  // A local path is the session's: relative to the project, never the process's directory.
+  if (!isUrl)
+    return readLocal(d, isAbsolute(target) ? target : resolve(d.cwd, target), req, signal);
   const known = memo.get(target);
   if (known) {
     return known.parser.liteparse === "-"
@@ -771,6 +773,7 @@ export async function parseDocument(
         }),
         name_,
         limits.timeoutSeconds * 1000,
+        d.cwd,
         signal,
       );
       if (r.code !== 0 || r.timedOut)

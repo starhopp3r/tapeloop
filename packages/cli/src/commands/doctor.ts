@@ -14,9 +14,16 @@ import {
   hostChecks,
   loadPins,
   loadTemplates,
+  ocrLanguages,
+  parserImage,
   planLegacyMove,
   type Runner,
+  readResearchSettings,
+  researchChecks,
+  researchDirs,
+  resolveKey,
   runIn,
+  tapeloopSettingsPath,
   toolDirs,
 } from "@tapeloop/shared";
 import { cliRoot, piRoot, readPackageJson, tapeloopDir } from "../paths.js";
@@ -160,6 +167,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
       viewer: loadPins().viewer,
       precheck: loadPins().precheck,
       art: loadPins().art,
+      research: loadPins().research,
     });
     for (const line of formatPinFindings(findings)) out(line);
     const moved = findings.filter((f) => f.status === "warn").length;
@@ -174,6 +182,38 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   for (const c of core) out(`${c.ok ? "ok  " : "FAIL"} ${c.name}: ${c.detail}`);
   const host = await hostChecks(runIn(run, io.cwd));
   for (const line of formatDoctor(host)) out(line);
+  // Deep research (ADR 0014): the key (never shown), the balance and the parser image.
+  const pins = loadPins();
+  const settings = readResearchSettings(tapeloopSettingsPath(io.home));
+  const research = await researchChecks({
+    run: runIn(run, io.cwd),
+    key: resolveKey(process.env, tapeloopSettingsPath(io.home)),
+    pin: pins.research,
+    image: parserImage(
+      pins.research.parser,
+      ocrLanguages(settings.ocrLanguage),
+      researchDirs(io.home).parser,
+    ),
+    settingsPath: tapeloopSettingsPath(io.home),
+  });
+  for (const line of formatDoctor(research)) out(line);
+  const parserFix = research.find((c) => c.id === "research-parser" && c.fix)?.fix;
+  if (parserFix && io.interactive) {
+    const ask = io.ask ?? askYesNo;
+    const runFix = io.runFix ?? runInherited;
+    out("");
+    out(`Document parser: ${parserFix.summary}. TapeLoop will run:`);
+    for (const cmd of parserFix.commands) out(`  $ ${formatFixCommand(cmd)}`);
+    if (await ask("Run these commands?")) {
+      for (const cmd of parserFix.commands) {
+        const code = await runFix(cmd, cmd.cwd ?? io.cwd);
+        out(
+          code === 0 ? "Document parser: built." : `${formatFixCommand(cmd)} exited with ${code}.`,
+        );
+        if (code !== 0) break;
+      }
+    }
+  }
   let failed = !core.every((c) => c.ok) || host.some((c) => c.status === "fail");
 
   const identity = detectProject(io.cwd, loadTemplates());

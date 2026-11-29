@@ -81,14 +81,14 @@ export async function handleDoctor(
     const settingsPath = tapeloopSettingsPath(deps.home);
     return researchChecks({
       run: runIn(run, ctx.cwd),
-      key: resolveKey(process.env, settingsPath),
+      key: resolveKey(process.env, deps.home),
       pin: pins.research,
       image: parserImage(
         pins.research.parser,
         ocrLanguages(readResearchSettings(settingsPath).ocrLanguage),
         researchDirs(deps.home).parser,
       ),
-      settingsPath,
+      ...(deps.home ? { home: deps.home } : {}),
     });
   };
   const identity = deps.model.status(ctx.cwd).identity;

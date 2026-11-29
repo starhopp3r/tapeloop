@@ -15,6 +15,7 @@ import type { Pins } from "../pins.js";
 import type { Runner } from "../project/run.js";
 import type { SetupCommand } from "../view/env.js";
 import type { Raster } from "./convert.js";
+import { pngText } from "./png.js";
 
 export const ACCEPTED = "PNG, JPEG or BMP";
 
@@ -155,6 +156,8 @@ export type Decoded =
       format: string;
       original: [number, number];
       reduced: number;
+      /** A PNG's tEXt chunks (TapeLoop's drawing sheets say where they belong). */
+      text: Record<string, string>;
     }
   | { ok: false; why: string };
 
@@ -168,9 +171,12 @@ export async function decodePicture(
   cache: string,
 ): Promise<Decoded> {
   let head: Uint8Array;
+  let text: Record<string, string> = {};
   try {
     if (!statSync(path).isFile()) return { ok: false, why: `${path} is not a file` };
-    head = readFileSync(path).subarray(0, 8);
+    const bytes = readFileSync(path);
+    head = bytes.subarray(0, 8);
+    if (pictureFormat(head) === "png") text = pngText(bytes);
   } catch (e) {
     return { ok: false, why: `cannot read ${path}: ${e instanceof Error ? e.message : String(e)}` };
   }
@@ -206,5 +212,6 @@ export async function decodePicture(
     format: meta.format,
     original: meta.original,
     reduced: meta.reduced,
+    text,
   };
 }

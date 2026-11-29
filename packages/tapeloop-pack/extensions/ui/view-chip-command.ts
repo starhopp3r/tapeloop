@@ -13,9 +13,14 @@ import { join, relative } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { isViewportTUI } from "@earendil-works/pi-tui";
 import {
+  ART_VIEWS,
+  type ArtView,
+  appliedArtRects,
+  artTarget,
   type ChipLayout,
   canShow,
   chipLayout,
+  composeArt,
   containerLaunch,
   defaultRunner,
   ensureIgnoredDir,
@@ -27,6 +32,7 @@ import {
   hardenProvenance,
   loadPins,
   localLaunch,
+  type NmBox,
   type OpenedLayout,
   type PixelSize,
   type ProjectStatus,
@@ -36,6 +42,7 @@ import {
   pruneCache,
   type RenderLaunch,
   RenderServer,
+  readAppliedArt,
   regionOf,
   runStep,
   shellQuote,
@@ -46,10 +53,16 @@ import {
 import { openLayoutWindow } from "../eda/klayout-window.ts";
 import { card } from "./box.ts";
 import type { UiCaps } from "./caps.ts";
-import { CHIP_SIZING } from "./chip-panel.ts";
-import { cacheDir, chipViewComponent, probeTerminal, type TuiLike } from "./chip-view.ts";
+import { CHIP_SIZING, KEYS_LONG, KEYS_SHORT, KEYS_TINY } from "./chip-panel.ts";
+import {
+  type ChipHooks,
+  cacheDir,
+  chipViewComponent,
+  probeTerminal,
+  type TuiLike,
+} from "./chip-view.ts";
 import { confirmDialog, selectDialog } from "./dialogs.ts";
-import { ink } from "./ink.ts";
+import { type Ink, ink } from "./ink.ts";
 import { PANEL_PAD_Y, panel } from "./panel.ts";
 import { openPanel, type Size } from "./panel-host.ts";
 
@@ -312,16 +325,25 @@ async function viewChip(ctx: ExtensionCommandContext, model: ModelLike, caps: Ui
       return;
     }
 
-    const refused = await showPanel(ctx, caps, {
-      root,
-      layout,
-      provenance,
-      server,
-      renderer: renderer.label,
-      opened,
-      gdsHash: hashes.gds,
-      lypHash: hashes.lyp,
-    });
+    // Art the project has applied: /view-chip offers it as TapeLoop's overlay (v), labelled.
+    const applied = readAppliedArt(root)[0];
+    const target = applied ? artTarget(root, template) : undefined;
+    const art = applied && target?.ok ? appliedArtRects(root, applied, target.target) : undefined;
+    const refused = await showPanel(
+      ctx,
+      caps,
+      art ? { rects: art, cell: applied?.cell ?? "" } : undefined,
+      {
+        root,
+        layout,
+        provenance,
+        server,
+        renderer: renderer.label,
+        opened,
+        gdsHash: hashes.gds,
+        lypHash: hashes.lyp,
+      },
+    );
     if (!refused) return;
 
     const SAVE = "Save the whole chip as an image and open it in the image viewer";
@@ -369,6 +391,7 @@ async function viewChip(ctx: ExtensionCommandContext, model: ModelLike, caps: Ui
 async function showPanel(
   ctx: ExtensionCommandContext,
   caps: UiCaps,
+  art: { rects: NmBox[]; cell: string } | undefined,
   base: Omit<Parameters<typeof chipViewComponent>[0], "support" | "mouse">,
 ): Promise<GraphicsSupport | undefined> {
   let refused: GraphicsSupport | undefined;
@@ -424,6 +447,7 @@ async function showPanel(
               k,
               finish,
               box,
+              art ? artViewHooks(art, base.opened.top, base.layout.pdk, k, () => inner) : {},
             );
           return inner ? inner.render(box) : waiting(box);
         },
@@ -440,4 +464,63 @@ async function showPanel(
     { caps },
   );
   return refused;
+}
+
+/** /view-chip's views when the project has art: the layout as drawn (the default), then the art. */
+export type ViewChipMode = "layout" | ArtView;
+export const VIEW_CHIP_MODES: readonly ViewChipMode[] = ["layout", ...ART_VIEWS];
+
+/**
+ * The art view in /view-chip (ADR 0012, Amendments, 2026-11-30): the faithful drawing stays the
+ * default; v cycles to TapeLoop's overlay of the applied art (over the layout dimmed, over it as
+ * drawn, alone), labelled on screen as TapeLoop's drawing.
+ */
+export function artViewHooks(
+  art: { rects: NmBox[]; cell: string },
+  top: string,
+  pdk: string,
+  k: () => Ink,
+  inner: () => { refresh(): void } | undefined,
+): ChipHooks {
+  let mode: ViewChipMode = "layout";
+  const words: Record<ViewChipMode, string> = {
+    layout: "the layout as drawn with the PDK's layer file",
+    dimmed: "art view: the art drawn by TapeLoop over the layout, dimmed",
+    full: "art view: the art drawn by TapeLoop over the layout",
+    alone: "art view: the art drawn by TapeLoop, alone",
+  };
+  return {
+    compose: () => {
+      if (mode === "layout") return undefined;
+      const appearance = k().appearance;
+      const m = mode;
+      return {
+        key: JSON.stringify(["art", art.cell, m, appearance]),
+        layout: m !== "alone",
+        draw: (layout, region) =>
+          composeArt(layout, region, { rects: art.rects }, m, appearance).image,
+      };
+    },
+    onKey: (data, m) => {
+      if (m !== "picture" || data !== "v") return false;
+      mode = VIEW_CHIP_MODES[
+        (VIEW_CHIP_MODES.indexOf(mode) + 1) % VIEW_CHIP_MODES.length
+      ] as ViewChipMode;
+      inner()?.refresh();
+      return true;
+    },
+    extra: () => ({
+      title: `Chip · ${top}`,
+      hint: [`${pdk} · ${mode === "layout" ? "layout" : "art view"}`, pdk],
+      rows: [
+        k().fg(
+          mode === "layout" ? "muted" : "accent",
+          mode === "layout"
+            ? `This project has art (${art.cell}): v shows it as TapeLoop draws it.`
+            : `${words[mode].replace(/^./, (c) => c.toUpperCase())}, not the PDK's colours. v: next view.`,
+        ),
+      ],
+      keys: [`v art view · ${KEYS_LONG}`, `v art · ${KEYS_SHORT}`, `v ${KEYS_TINY}`],
+    }),
+  };
 }

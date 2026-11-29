@@ -69,21 +69,28 @@ Open a project with a harden (or an analog project with `gds/` exported) and run
 
 ## /chip-art
 
-Open a project with a harden (sky, ihp or gf) and run `/chip-art`. The first run offers the check image (about 1.5 GB); decline it once to see the panel without it, then run `/chip-art` again in another project and accept, to see the real check. Have a PNG ready in Finder.
+Open a project with a harden (sky, ihp or gf) and run `/chip-art`. Have ready in Finder a black-and-white logo, a coloured drawing, a photograph and a small pixel-art PNG. (Checklist rewritten 2026-11-30, ADR 0013, Amendments; not yet checked by the owner.)
 
+- [ ] The picture step says what kind of picture works and how many squares the space holds. Nothing is offered before a picture.
 - [ ] Drag the picture from Finder onto the terminal at the picture step: the path appears (escaped as the terminal pastes it) and enter opens it. A JPEG and a BMP open too; a text file is refused in plain words.
-- [ ] "Keep a copy" asks once, and says the copy goes into the repository, which may be public.
-- [ ] Conversion: ← and → change the cut-off and the preview follows while the key is held, without flashing; `n` swaps black and white; `d` turns dithering on and off; `[` never goes below the smallest square, and the status says so.
-- [ ] Placing: the power stripes and their corridors are drawn over the layout. Hold an arrow: the art moves smoothly over the last sharp picture, and the picture is sharp again a moment after you let go. shift+arrows move ten squares.
-- [ ] `]` and `[` make the art larger and smaller, keeping its proportions; the squares stay the same size. `,` and `.` turn it by 1°, `<` and `>` by 15°; the art is re-made, never stretched.
-- [ ] Make it large enough to cross a stripe: the status line says "Power lines pass through the art here; the picture is cleared around them." `p` toggles between the largest gap and the whole free space, and the status says which; `r` puts it back where it started.
-- [ ] `e` takes exact x, y, width and angle; the art goes exactly there.
-- [ ] The position, size, angle, metal share and status are always shown under the picture; `tab` makes the arrows pan the view; `+`/`-`, `l` and `i` work as in `/view-chip`. `i` says how TapeLoop's method differs from the guide, that logic can sit under the art (and, on analog, the capacitance caution).
-- [ ] With the check image: "Real check" runs a second or so after the art stops, and says clean or names the problem. Without it, the panel says the real check has not run.
-- [ ] Enter shows the changes as one diff; enter again writes them. The panel says what to do next (harden, gate-level test, precheck). Nothing is committed (`git status`).
-- [ ] `/chip-art` again opens the art where it was left; `x` removes it after showing what will be undone, and `git status` is clean again.
+- [ ] The conversion step shows the picture beside its squares, solid, and a line saying what it was taken for: the logo starts with brightness and keep lines, the coloured drawing with outline, the photograph shaded, the pixel art as pixel art.
+- [ ] **The art is the clearest thing on screen** in the default view (the art over the layout dimmed), for each picture, at the whole free space and small; it looks the same while a key is held and after you let go.
+- [ ] `v` cycles over the layout dimmed, over the layout as drawn, and alone, and the title says which; `b` shows the picture view in the place step.
+- [ ] ← → move the cut-off; `n` swaps; `t` cycles the four styles; `k` turns keep lines on and off; `(` `)` make lines thinner and thicker; `P` turns pixel art on and off; `[` never goes below the smallest square.
+- [ ] The line under the picture says what survived (the share of the dark parts, the thinnest stroke, strokes lost); on a damaged picture it is in the warning colour.
+- [ ] Placing: the art starts on the whole free space, centred. The power lines' corridors are a thin outline and tint, never brighter than the art; "Power lines clear N% of the picture" is shown, and `g` moves the art to where they clear least.
+- [ ] Move the art off the edge or into the pin band: the status says "Not okay", what is wrong, and which way to go.
+- [ ] Pixel art: `]` `[` change the size by whole multiples, `,` `.` turn by quarter turns, `m` mirrors; squares added at corners are orange and counted.
+- [ ] `w` saves a blank sheet one pixel per square (open it in an image editor: the power lines are transparent); draw on it and open it in `/chip-art`: it lands where the sheet was. `W` saves the art; open it unchanged: the same squares in the same place.
+- [ ] Hold an arrow: the art moves without flashing. Then press `i`: "Picture timing" gives the time from the last key to the picture on screen (write the figure here: ____ s; the terminal's part: ____ s).
+- [ ] The first time the art stops changing with no check image, the panel offers it (about 1.5 GB); "not now" goes back to the art; `R` offers it again; accepted, the real check runs and says clean or names the problem.
+- [ ] Narrow the window: the key line ends with `? all keys` before `q close`; `?` lists every key.
+- [ ] Enter shows the art as it will be written and asks whether to keep a copy of the picture; then the diff; enter writes it. The panel says what to do next, says once that CI's picture will not show the art, and `y` saves TapeLoop's picture to `docs/`. Nothing is committed (`git status`).
+- [ ] `s` saves a picture identical to what is on screen.
+- [ ] `/chip-art` again opens the art where it was left; `x` removes it (the docs picture too) after showing what will be undone, and `git status` is clean again.
 - [ ] Change the font size and drag the window's edge with the panel open, at each step: as for `/view-chip`, everything stays on screen, and the art keeps its position, size and angle.
 - [ ] In Terminal.app: the same controls, with the numbers in place of the picture; `s` saves a picture of the art on the layout and says where.
+- [ ] `/view-chip` in a project with art: the layout as drawn first, a row saying the project has art; `v` shows TapeLoop's art view, labelled; the layer list's `o` and `h` work.
 
 ## Every panel fits the window
 

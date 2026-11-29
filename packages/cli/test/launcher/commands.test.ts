@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeSandbox, runLauncher, type Sandbox } from "../helpers.ts";
@@ -94,5 +94,37 @@ describe("TapeLoop's own subcommands", () => {
     expect(r.code).toBe(0);
     expect(r.stdout.startsWith("TapeLoop commands:")).toBe(true);
     expect(r.stdout).toContain("tapeloop doctor");
+  });
+
+  it("moves a Firecrawl key from tapeloop.json to its own file when it starts, and never prints it", async () => {
+    const own = makeSandbox();
+    try {
+      const KEY = "fc-TESTKEY0000aaaabbbbccccdddd";
+      const settings = join(own.home, ".tapeloop", "tapeloop.json");
+      mkdirSync(join(own.home, ".tapeloop"), { recursive: true });
+      writeFileSync(
+        settings,
+        JSON.stringify({ ui: { exit: "keep" }, firecrawl: { apiKey: KEY } }),
+        {
+          mode: 0o600,
+        },
+      );
+      const r = await runLauncher(own, ["new", "--help"], {
+        FIRECRAWL_API_KEY: "fc-ENVKEY000011112222",
+      });
+      const keyFile = join(own.home, ".tapeloop", "secrets", "firecrawl-api-key");
+      expect(r.stderr).toContain(`moved the Firecrawl key from ${settings} to ${keyFile}`);
+      expect(readFileSync(keyFile, "utf8")).toBe(`${KEY}\n`);
+      expect(statSync(keyFile).mode & 0o777).toBe(0o600);
+      expect(statSync(join(own.home, ".tapeloop", "secrets")).mode & 0o777).toBe(0o700);
+      expect(JSON.parse(readFileSync(settings, "utf8"))).toEqual({ ui: { exit: "keep" } });
+      expect(statSync(settings).mode & 0o777).toBe(0o600);
+      for (const out of [r.stdout, r.stderr]) {
+        expect(out).not.toContain(KEY);
+        expect(out).not.toContain("fc-ENVKEY000011112222");
+      }
+    } finally {
+      own.cleanup();
+    }
   });
 });

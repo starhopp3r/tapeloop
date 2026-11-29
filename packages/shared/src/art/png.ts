@@ -121,21 +121,79 @@ function chunk(kind: string, body: Uint8Array): Buffer {
   return Buffer.concat([head, body, crc]);
 }
 
-/** RGBA to PNG (filter 0, fast deflate): a preview frame, not an archive. */
-export function encodePng(img: Rgba, level = 1): Buffer {
+export interface PngOptions {
+  /** zlib level (1 fastest). */
+  level?: number;
+  /** "rgba" (default), "rgb" (opaque pictures: a quarter smaller), or "grey" (black and white). */
+  channels?: "rgba" | "rgb" | "grey";
+  /** PNG filter for every row: 0 none, 1 sub (the panel's frames: smaller for the same time). */
+  filter?: 0 | 1;
+  /** tEXt chunks: keyword to Latin-1 text (TapeLoop's drawing sheets carry where they belong). */
+  text?: Record<string, string>;
+}
+
+/** RGBA to PNG. With a number, the zlib level, RGBA and no filter, as before. */
+export function encodePng(img: Rgba, options: number | PngOptions = 1): Buffer {
+  const o: PngOptions = typeof options === "number" ? { level: options } : options;
+  const kind = o.channels ?? "rgba";
+  const ch = kind === "rgba" ? 4 : kind === "rgb" ? 3 : 1;
+  const filter = o.filter ?? 0;
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(img.width, 0);
   ihdr.writeUInt32BE(img.height, 4);
   ihdr[8] = 8;
-  ihdr[9] = 6;
-  const stride = img.width * 4;
+  ihdr[9] = kind === "rgba" ? 6 : kind === "rgb" ? 2 : 0;
+  const stride = img.width * ch;
   const raw = Buffer.alloc((stride + 1) * img.height);
-  for (let y = 0; y < img.height; y++)
-    raw.set(img.data.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  for (let y = 0; y < img.height; y++) {
+    const at = y * (stride + 1);
+    raw[at] = filter;
+    for (let x = 0; x < img.width; x++) {
+      const src = (y * img.width + x) * 4;
+      const dst = at + 1 + x * ch;
+      if (ch === 1) {
+        const r = img.data[src] ?? 0;
+        const g = img.data[src + 1] ?? 0;
+        const b = img.data[src + 2] ?? 0;
+        raw[dst] = Math.round((2126 * r + 7152 * g + 722 * b) / 10000);
+      } else for (let c = 0; c < ch; c++) raw[dst + c] = img.data[src + c] ?? 0;
+    }
+    if (filter === 1)
+      for (let i = stride - 1; i >= ch; i--)
+        raw[at + 1 + i] = ((raw[at + 1 + i] ?? 0) - (raw[at + 1 + i - ch] ?? 0)) & 0xff;
+  }
+  const text = Object.entries(o.text ?? {}).map(([k, v]) =>
+    chunk(
+      "tEXt",
+      Buffer.concat([Buffer.from(k, "latin1"), Buffer.from([0]), Buffer.from(v, "latin1")]),
+    ),
+  );
   return Buffer.concat([
     Buffer.from(SIGNATURE),
     chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw, { level })),
+    ...text,
+    chunk("IDAT", deflateSync(raw, { level: o.level ?? 1 })),
     chunk("IEND", new Uint8Array(0)),
   ]);
+}
+
+/** A PNG's tEXt chunks, keyword to text. */
+export function pngText(file: Uint8Array): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < 8; i++) if (file[i] !== SIGNATURE[i]) return out;
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  let pos = 8;
+  while (pos + 8 <= file.length) {
+    const len = view.getUint32(pos);
+    const kind = String.fromCharCode(...file.subarray(pos + 4, pos + 8));
+    if (kind === "tEXt") {
+      const body = Buffer.from(file.subarray(pos + 8, pos + 8 + len));
+      const z = body.indexOf(0);
+      if (z > 0)
+        out[body.subarray(0, z).toString("latin1")] = body.subarray(z + 1).toString("latin1");
+    }
+    if (kind === "IEND") break;
+    pos += 12 + len;
+  }
+  return out;
 }

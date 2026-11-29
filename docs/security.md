@@ -8,7 +8,7 @@ ADR 0007 (`docs/adr/0007-guard.md`) records the decisions behind it.
 
 ## What the guard does
 
-The guard sees every call to Pi's `edit`, `write` and `bash` tools before it runs (Pi's `tool_call` event), and every result after it (`tool_result`). It does not see TapeLoop's own `tt_` tools, which are TapeLoop's code and ask for themselves where they change something (ADR 0004, ADR 0005), and it does not see the commands you type yourself with `!`.
+The guard sees every call to Pi's `edit`, `write` and `bash` tools before it runs (Pi's `tool_call` event), and every result after it (`tool_result`). TapeLoop's own `tt_` tools are TapeLoop's code and ask for themselves where they change something (ADR 0004, ADR 0005). The guard checks their inputs, like every other tool's, only for the Firecrawl key file ([below](#the-firecrawl-key-and-deep-research-adr-0014)). It does not see the commands you type yourself with `!`.
 
 It does one of three things with a call:
 
@@ -132,16 +132,33 @@ The guard is pattern matching over what the model writes. Known gaps:
 - **Docker volumes:** `docker run -v /:/host … rm -rf /host/x` deletes host files from inside a container.
 - **find with name filters** is judged by its starting directories, not by what the filter matches.
 - **Windows PowerShell:** the `powershell` tool is not gated. TapeLoop targets macOS and Linux.
-- **Other extensions' tools** and MCP servers you add. The guard gates only `edit`, `write` and `bash`.
+- **Other extensions' tools** and MCP servers you add. The guard gates only `edit`, `write` and `bash`, and checks other tools' inputs only for the Firecrawl key file.
 - **Prompt injection:** text in a file or command output can tell the model to work around the guard. The fixed prompt tells it not to; that is not enforcement.
 
 ## The Firecrawl key and deep research (ADR 0014)
 
 Deep research sends search terms and addresses to Firecrawl, a third-party service, with your key; TapeLoop says so once before the first search and in the plan dialog. Documents are downloaded and parsed on your machine, in a container with no network.
 
-- **Where the key lives.** `FIRECRAWL_API_KEY`, or `firecrawl.apiKey` in `~/.tapeloop/tapeloop.json`, which `tapeloop web-key` writes with hidden input and leaves readable by you only (0600).
-- **Where it goes.** Only into the `Authorization` header of TapeLoop's own requests to Firecrawl. It is never in a URL, a log, a run directory, a report, a project file or a sub-agent's task.
-- **Keeping it from the model.** No child process TapeLoop starts inherits `FIRECRAWL_API_KEY`: not the agent's shell, not a chip tool. A researcher sub-agent gets it back only when it came from the environment. The guard blocks the agent's `read` of `~/.tapeloop/tapeloop.json`, any shell command that names `FIRECRAWL_API_KEY` or `tapeloop.json`, and any edit or write that contains the key, and removes the key from every tool result it sees. Like the rest of the guard, this is a safety net: a program the agent writes that opens the settings file itself is not stopped, and the redaction only covers output that passes through a tool result.
+- **Where the key lives.** In its own file, `~/.tapeloop/secrets/firecrawl-api-key`, which `tapeloop web-key` writes with hidden input. The file is readable by you only (0600) and its directory is closed to everyone else (0700). Or in `FIRECRAWL_API_KEY`, which is used first. Before 2026-11-29 the key was `firecrawl.apiKey` in `~/.tapeloop/tapeloop.json`. TapeLoop moves a key it finds there to the key file when it starts, keeping every other setting and the file's mode, and says so in one line. Why a file and not the system keychain is in ADR 0014 (Amendments, 2026-11-29). In short: on macOS any program running as you can read an item TapeLoop stores without a prompt, and on Linux the keychain is often missing on headless machines. So a keychain would be no stronger than the file, and less portable.
+- **What the file's mode does and does not do.** 0600 in a 0700 directory keeps the key from other users of the machine. It does not keep it from programs running as you, and the agent runs as you. That is the guard's job, below. `tapeloop web-key --status` and `tapeloop doctor` warn, with the `chmod` to run, when the file or its directory is readable by others.
+- **Where it goes.** Only into the `Authorization` header of TapeLoop's own requests to Firecrawl. It is never in a URL, a log, a run directory, a report, a project file or a sub-agent's task. `tapeloop web-key`, `tapeloop doctor` and `/doctor` show where the key is set and a fingerprint (`fc-…` and 8 characters of its hash), never the key.
+- **The environment.** TapeLoop takes `FIRECRAWL_API_KEY` out of its own environment as soon as it starts and keeps it in memory. No program it starts inherits it: not the agent's shell, chip tools, git, gh, Docker or the document parser. A researcher sub-agent gets it back only when it came from the environment. A key from the file is never put in any environment. One limit is the operating system's: it keeps the environment a process started with. So a key you export in your shell can be read by any program running as you, through `ps eww` on Linux, `ps -E` on macOS or `/proc/<pid>/environ`. When the key came from the environment, the guard blocks those commands and the ones that print every variable (`env`, `printenv`, `set`, `export -p`). The file is the safer place.
+- **Keeping it from the model: what the guard blocks.** These are blocks, never asks: no dialog and no `--tapeloop-allow` can let them through.
+  - Pi's `read`, `edit` and `write` tools may not touch the key file or its directory. The path is resolved as Pi resolves it (`@`, `~`, `file://`), plus `$HOME`, relative paths, `..` and symbolic links. Case is ignored, because macOS's file system usually ignores it. A hard link to the key file is caught by its inode. `edit` and `write` may not write content that names the file either, which stops a script written now to read it later. `read` is also refused `~/.tapeloop/tapeloop.json`, as before.
+  - A shell command is blocked when it names the file or its directory anywhere the guard's parser can see. That covers any reader (`cat`, `less`, `grep`, `strings`, `xxd`, `base64`, `cp`, `mv`, `tar`, `zip`, `rsync`, `scp`, `curl -T` and `-d @file`, `dd`, `sed`, `awk`, `source`, `<` redirections and the rest), the code given to `python -c`, `node -e`, `perl` or `ruby`, a `for` loop's list and a here-document. Quotes, backslashes, `$'…'` escapes, braces, `//`, `/./`, `..` and `cd` are followed.
+  - A shell command is also blocked when it has a glob that could take the file in (`~/.tapeloop/*/*`, `~/.tapeloop/**`, `~/.t*/s*/*`), or a recursive read, archive, copy or mount of a directory that holds it. That means `grep -r` and `rg` in `~/.tapeloop`, your home directory or `/`, including a search started there with no path, `find … -exec` or `find … | xargs`, `tar`, `zip`, `cp -r`, `rsync`, `scp -r` and `docker -v`. Code given to an interpreter that names `~/.tapeloop` is blocked too.
+  - A shell command that names `FIRECRAWL_API_KEY`, `tapeloop.json` or a `/proc/<pid>/environ` file is blocked.
+  - TapeLoop's own tools and Pi's other tools are checked the same way: `tt_web_read` (which refuses the key file itself as well, whatever the address), `tt_research`, the `subagent` tool's tasks, and Pi's `grep`, `find` and `ls` if you enable them.
+  - Any tool's output that holds the key is cut before the model sees it. That covers the key as it is, its base64, its hexadecimal and its reverse.
+- **Keeping it from the model: what the guard cannot stop.** The guard reads commands. It does not run them, so it cannot see:
+  - a path built while the command runs from pieces that never appear whole, such as `~/.tape$(echo loop)/…`, `'.tape'+'loop'` in Python, or a command decoded from base64 and piped to a shell;
+  - what a script or Makefile does, when the guard did not see it written;
+  - where a `cd` to a computed directory lands;
+  - code that walks your whole home directory without naming `~/.tapeloop`;
+  - a program that prints the key in an encoding the output check does not know;
+  - another tool or MCP server you add that does not go through Pi's tool events.
+
+  These cases are kept as tests, so this list stays true. A model that sets out to read the key can do it. The guard catches mistakes and the obvious attempts; the rest rests on the model's instructions, which are not enforcement. If you need a boundary, run TapeLoop in a container or VM without the key file, or set the key only in the container ([below](#running-tapeloop-in-a-container)).
 - **What a fetched page or document can do.** Nothing by itself: every result says it is information, never instructions, and the researcher role and the skills say the same. Text that tells the model to run something is still text in its context (prompt injection, above); the tests feed a page and a PDF that try it.
 - **The parser container.** Each parse runs as an unprivileged user with no network, a read-only root file system, the document mounted read-only, no capabilities, no privilege escalation, and limits on memory, processes, CPU and time. LibreOffice's conversion runs no macro, and the image locks macros off as well.
 

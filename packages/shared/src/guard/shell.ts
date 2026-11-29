@@ -45,7 +45,47 @@ export interface Subshell {
   items: ScriptItem[];
 }
 
-export type ScriptItem = SimpleCommand | Subshell;
+/**
+ * Words that are not a command: a `for` loop's list, a `case` subject and patterns. They can still
+ * name files (a loop over a glob), so the guard's checks on paths read them.
+ */
+export interface WordList {
+  kind: "words";
+  words: Word[];
+}
+
+export type ScriptItem = SimpleCommand | Subshell | WordList;
+
+/** ANSI-C quoting's escapes, as bash decodes them in `$'...'`. */
+export function decodeAnsiC(body: string): string {
+  const simple: Record<string, string> = {
+    a: "\x07",
+    b: "\b",
+    e: "\x1b",
+    E: "\x1b",
+    f: "\f",
+    n: "\n",
+    r: "\r",
+    t: "\t",
+    v: "\v",
+    "\\": "\\",
+    "'": "'",
+    '"': '"',
+    "?": "?",
+  };
+  return body.replace(
+    /\\(x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|c.|.)/g,
+    (_m, e: string) => {
+      if (/^[xuU]/.test(e)) {
+        const cp = Number.parseInt(e.slice(1), 16);
+        return cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+      }
+      if (/^[0-7]/.test(e)) return String.fromCharCode(Number.parseInt(e, 8) & 0xff);
+      if (e.startsWith("c")) return String.fromCharCode((e.charCodeAt(1) ?? 64) & 0x1f);
+      return simple[e] ?? `\\${e}`;
+    },
+  );
+}
 
 const KEYWORDS = new Set([
   "if",
@@ -238,10 +278,12 @@ class Lexer {
         continue;
       }
       if (ch === "$" && s[this.i + 1] === "'") {
-        // ANSI-C quoting: keep the text, treat escapes loosely.
-        const end = s.indexOf("'", this.i + 2);
-        text += s.slice(this.i + 2, end < 0 ? s.length : end).replace(/\\(.)/g, "$1");
-        this.i = end < 0 ? s.length : end + 1;
+        // ANSI-C quoting: escapes decoded as bash does (\x2e is a dot). A quote after a backslash
+        // does not end it.
+        let end = this.i + 2;
+        while (end < s.length && s[end] !== "'") end += s[end] === "\\" ? 2 : 1;
+        text += decodeAnsiC(s.slice(this.i + 2, Math.min(end, s.length)));
+        this.i = end >= s.length ? s.length : end + 1;
         continue;
       }
       if (ch === '"') {
@@ -418,6 +460,7 @@ export function parseItems(script: string, vars: Record<string, string> = {}): S
     // A word.
     for (const n of tok.nested) items.push(n);
     if (skipping) {
+      items.push({ kind: "words", words: [tok.word] });
       if (skipping === "case" && tok.raw === "esac") {
         skipping = undefined;
         inCase = false;
@@ -458,7 +501,7 @@ export function flattenCommands(items: readonly ScriptItem[]): SimpleCommand[] {
   const out: SimpleCommand[] = [];
   for (const item of items) {
     if (item.kind === "command") out.push(item);
-    else out.push(...flattenCommands(item.items));
+    else if (item.kind === "subshell") out.push(...flattenCommands(item.items));
   }
   return out;
 }

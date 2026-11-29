@@ -3,16 +3,19 @@
  * set (never the key), Firecrawl's balance when it gives one, and whether the document parser image
  * is built, with the command that builds it.
  */
+
+import { homedir } from "node:os";
 import type { DoctorCheck } from "../eda/doctor.js";
 import type { ResearchPin } from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
 import { Firecrawl } from "./firecrawl.js";
 import { type ParserImage, parserBuildCommand, writeParserContext } from "./parser.js";
 import {
+  keyFileExposure,
+  keyFilePath,
   keyFingerprint,
   plausibleKey,
   type ResolvedKey,
-  settingsFilePrivate,
   tapeloopSettingsPath,
 } from "./settings.js";
 
@@ -21,13 +24,14 @@ export interface ResearchDoctorDeps {
   key: ResolvedKey | undefined;
   pin: ResearchPin;
   image: ParserImage;
-  settingsPath?: string;
+  /** The home directory whose ~/.tapeloop holds the key file. */
+  home?: string;
   fetchFn?: typeof fetch;
 }
 
 export async function researchChecks(d: ResearchDoctorDeps): Promise<DoctorCheck[]> {
   const out: DoctorCheck[] = [];
-  const path = d.settingsPath ?? tapeloopSettingsPath();
+  const home = d.home ?? homedir();
   if (!d.key) {
     out.push({
       id: "research-key",
@@ -37,16 +41,27 @@ export async function researchChecks(d: ResearchDoctorDeps): Promise<DoctorCheck
         "not set: deep research uses the free sources only (Tiny Tapeout's projects, GitHub, arXiv) and plain page reads. `tapeloop web-key` sets a Firecrawl key with hidden input.",
     });
   } else {
-    const where = d.key.source === "env" ? "FIRECRAWL_API_KEY" : path;
-    const priv = d.key.source === "settings" ? settingsFilePrivate(path) : true;
+    const where =
+      d.key.source === "env"
+        ? "FIRECRAWL_API_KEY"
+        : d.key.source === "file"
+          ? keyFilePath(home)
+          : tapeloopSettingsPath(home);
+    // A key still in tapeloop.json means the launcher's move to the key file did not happen.
+    const problem =
+      d.key.source === "file"
+        ? keyFileExposure(home)
+        : d.key.source === "settings"
+          ? `it is still in TapeLoop's settings file: the launcher moves it to ${keyFilePath(home)} when it starts, and did not; \`tapeloop web-key\` sets it there`
+          : undefined;
     out.push({
       id: "research-key",
       name: "Web research key",
-      status: !plausibleKey(d.key.key) ? "fail" : priv === false ? "warn" : "ok",
+      status: !plausibleKey(d.key.key) ? "fail" : problem ? "warn" : "ok",
       detail: !plausibleKey(d.key.key)
         ? `set in ${where}, but it does not look like a Firecrawl key (fc-…); \`tapeloop web-key\` sets it again`
-        : priv === false
-          ? `set in ${where} (${keyFingerprint(d.key.key)}), but the file is readable by others: chmod 600 ${path}`
+        : problem
+          ? `set in ${where} (${keyFingerprint(d.key.key)}), but ${problem}`
           : `set in ${where} (${keyFingerprint(d.key.key)})`,
     });
     if (plausibleKey(d.key.key)) {

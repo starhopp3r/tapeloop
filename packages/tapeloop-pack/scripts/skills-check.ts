@@ -572,8 +572,8 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
             );
           }
         }
-        // Relative links.
-        for (const m of line.matchAll(/\]\(([^)\s]+)\)/g)) {
+        // Relative links (not inside a code span, where a link is only an example).
+        for (const m of line.replace(/`[^`]*`/g, "").matchAll(/\]\(([^)\s]+)\)/g)) {
           const target = m[1] as string;
           if (/^(https?:|mailto:|#)/.test(target)) continue;
           if (!existsSync(join(dirname(file), target.split("#")[0] as string))) {

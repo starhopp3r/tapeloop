@@ -42,11 +42,14 @@ import {
   type DocumentType,
   DownloadError,
   detectKind,
+  documentFromHeaders,
   download,
   extensionOf,
+  type HeaderProbe,
   htmlToText,
   type Kind,
   namedDocument,
+  probeHeaders,
   tooLarge,
 } from "./fetch.js";
 import { CREDIT_COST, type FetchFn, Firecrawl, FirecrawlError, SEARCH_LIMIT } from "./firecrawl.js";
@@ -143,6 +146,9 @@ export function ensureRun(dirs: ResearchDirs, run: string, cap: number): void {
 
 // ---------------------------------------------------------------- the stubbed web (tests only)
 
+/** What the stub Firecrawl was asked in this process (tests). */
+export const stubCalls: { pages: string[]; parsed: string[] } = { pages: [], parsed: [] };
+
 interface StubWeb {
   dir: string;
   search: { match: string; source?: string; hits: FreeHit[] }[];
@@ -182,6 +188,9 @@ function stubBalance(dirs: ResearchDirs, web: StubWeb, spend = 0): number {
 
 /** A Firecrawl that reads the stub folder: same costs, same 402 when the stub account is empty. */
 class StubFirecrawl {
+  /** Addresses asked for as pages, and documents Firecrawl would have parsed (tests). */
+  readonly pageCalls: string[] = stubCalls.pages;
+  readonly parsedByFirecrawl: string[] = stubCalls.parsed;
   private readonly web: StubWeb;
   private readonly dirs: ResearchDirs;
   constructor(web: StubWeb, dirs: ResearchDirs) {
@@ -211,8 +220,28 @@ class StubFirecrawl {
     if (!u || u.firecrawl === false)
       throw new FirecrawlError("other", "Firecrawl could not read the page", 404);
     this.spend(CREDIT_COST.page);
-    const raw = readFileSync(resolve(this.web.dir, u.firecrawlFile ?? u.file), "utf8");
-    const { title, text } = htmlToText(raw, url);
+    this.pageCalls.push(url);
+    const bytes = readFileSync(resolve(this.web.dir, u.firecrawlFile ?? u.file));
+    const kind = detectKind(bytes, url, u.contentType ?? "");
+    // As Firecrawl answers with `parsers: []`: a PDF unparsed, as base64 in markdown; any other
+    // document parsed to Markdown by Firecrawl (which TapeLoop must then discard).
+    if (kind.kind === "document" && kind.type === "pdf")
+      return {
+        markdown: bytes.toString("base64"),
+        url,
+        credits: CREDIT_COST.page,
+        contentType: "application/pdf",
+      };
+    if (kind.kind === "document") {
+      this.parsedByFirecrawl.push(url);
+      return {
+        markdown: "(parsed by Firecrawl)",
+        url,
+        credits: CREDIT_COST.page,
+        contentType: u.contentType ?? "application/octet-stream",
+      };
+    }
+    const { title, text } = htmlToText(bytes.toString("utf8"), url);
     return {
       markdown: text,
       title,
@@ -501,11 +530,35 @@ export async function webRead(
   // cap reached.
   let why = "no Firecrawl key is set";
   if (c) {
+    // Before any Firecrawl page read, the address's own headers (free) say whether it serves a
+    // document; a document goes the document way and Firecrawl never parses it (ADR 0014,
+    // Amendments). A plain address such as /download?id=7 can serve a datasheet.
+    const probe = await headerProbe(d, target, signal);
+    if (probe?.document) return readDocumentAt(d, c, target, req, signal);
     const r = await firecrawlPage(d, c, target, req, today, signal, isImageAddress(target));
     if (r.done) return r.text;
     why = r.text;
   }
   return directPage(d, target, req, today, why, signal);
+}
+
+async function headerProbe(
+  d: ServiceDeps,
+  url: string,
+  signal?: AbortSignal,
+): Promise<HeaderProbe | undefined> {
+  const web = stubWeb(d.env ?? process.env);
+  if (web) {
+    const u = web.urls[url];
+    if (!u || u.direct === false) return undefined;
+    const contentType = u.contentType ?? "";
+    const document = documentFromHeaders(contentType, "", url);
+    return { ...(document ? { document } : {}), contentType, url, status: 200 };
+  }
+  return probeHeaders(url, {
+    ...(d.fetchFn ? { fetchFn: d.fetchFn } : {}),
+    ...(signal ? { signal } : {}),
+  });
 }
 
 function isImageAddress(url: string): boolean {
@@ -635,8 +688,26 @@ async function firecrawlPage(
     return { done: true, text: r.reason === "error" ? notRead(target, r.message) : r.message };
   }
   const ct = (r.value.contentType ?? "").toLowerCase();
-  // Firecrawl never parses a document for TapeLoop: a page that turns out to be a document is read
-  // the document way (directly, else Firecrawl unparsed) and parsed here.
+  // The second guard: a document that still arrives through Firecrawl is never used as Firecrawl
+  // read it. With `parsers: []` a PDF comes back unparsed, base64 in the markdown field, for a flat
+  // credit (checked 2026-11-29): its bytes are decoded and parsed here at no further cost.
+  const sent = decodeBase64Document(r.value.markdown, target, ct);
+  if (sent)
+    return {
+      done: true,
+      text: await readFetchedDocument(
+        d,
+        sent.bytes,
+        sent.kind,
+        target,
+        target,
+        req,
+        `fetched by Firecrawl unparsed, ${r.credits} credit`,
+        signal,
+      ),
+    };
+  // Any other document type Firecrawl parses whatever TapeLoop asks; its Markdown is discarded and
+  // the file read the document way (directly, else unparsed) and parsed here.
   if (
     /pdf|msword|officedocument|opendocument|rtf|ms-excel|ms-powerpoint|spreadsheet|presentation|csv|tab-separated|iwork|keynote|numbers|pages/.test(
       ct,
@@ -663,6 +734,19 @@ async function firecrawlPage(
       `${image ? "Image" : "Page"} ${target}, read ${today} by Firecrawl (${r.credits} credit${r.credits === 1 ? "" : "s"}${image ? ", text by Firecrawl's OCR: flag any number from it as read by OCR" : ""}).`,
     ),
   };
+}
+
+/** A document Firecrawl returned unparsed: base64 whose bytes are one of the document types. */
+function decodeBase64Document(
+  text: string,
+  url: string,
+  contentType: string,
+): { bytes: Buffer; kind: Extract<Kind, { kind: "document" }> } | undefined {
+  const t = text.trim();
+  if (t.length < 16 || !/^[A-Za-z0-9+/=\s]+$/.test(t.slice(0, 4096))) return undefined;
+  const bytes = Buffer.from(t.replace(/\s+/g, ""), "base64");
+  const kind = detectKind(bytes, url, contentType);
+  return kind.kind === "document" ? { bytes, kind } : undefined;
 }
 
 /** A repository file at a commit, through gh (free): github.com/<o>/<r>/blob/<ref>/<path>. */

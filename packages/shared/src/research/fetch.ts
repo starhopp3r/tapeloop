@@ -124,6 +124,100 @@ export function tooLarge(bytes: number, max: number, partial = false): string {
   return `${partial ? "more than " : ""}${mb(bytes)}, over the ${mb(max)} limit (research.maxDownloadMB)`;
 }
 
+/** Content types of the nineteen document types (IANA names and the ones servers commonly send). */
+export const DOCUMENT_CONTENT_TYPES: Readonly<Record<string, DocumentType>> = {
+  "application/pdf": "pdf",
+  "application/x-pdf": "pdf",
+  "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.ms-word.document.macroenabled.12": "docm",
+  "application/vnd.oasis.opendocument.text": "odt",
+  "application/rtf": "rtf",
+  "text/rtf": "rtf",
+  "application/vnd.apple.pages": "pages",
+  "application/x-iwork-pages-sffpages": "pages",
+  "application/vnd.ms-powerpoint": "ppt",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+  "application/vnd.ms-powerpoint.presentation.macroenabled.12": "pptm",
+  "application/vnd.oasis.opendocument.presentation": "odp",
+  "application/vnd.apple.keynote": "key",
+  "application/x-iwork-keynote-sffkey": "key",
+  "application/vnd.ms-excel": "xls",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.ms-excel.sheet.macroenabled.12": "xlsm",
+  "application/vnd.oasis.opendocument.spreadsheet": "ods",
+  "text/csv": "csv",
+  "application/csv": "csv",
+  "text/tab-separated-values": "tsv",
+  "application/vnd.apple.numbers": "numbers",
+  "application/x-iwork-numbers-sffnumbers": "numbers",
+};
+
+/** The document type a response's headers say, from Content-Type or Content-Disposition's name. */
+export function documentFromHeaders(
+  contentType: string,
+  disposition: string,
+  url: string,
+): DocumentType | undefined {
+  const ct = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  const byType = DOCUMENT_CONTENT_TYPES[ct];
+  if (byType) return byType;
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
+  if (name) {
+    const ext = extname(decodeURIComponent(name)).slice(1).toLowerCase();
+    if ((DOCUMENT_TYPES as readonly string[]).includes(ext)) return ext as DocumentType;
+  }
+  // A generic binary type at an address that names a document.
+  if (ct === "application/octet-stream" || ct === "binary/octet-stream") return namedDocument(url);
+  return undefined;
+}
+
+export interface HeaderProbe {
+  /** The document type the headers say, when they say one. */
+  document?: DocumentType;
+  contentType: string;
+  url: string;
+  status: number;
+}
+
+/**
+ * What an address serves, from its headers alone (free): a HEAD request, or, when the server
+ * refuses HEAD, a GET whose body is dropped as soon as the headers arrive. Undefined when the
+ * address cannot be reached directly.
+ */
+export async function probeHeaders(
+  url: string,
+  o: { fetchFn?: FetchFn; timeoutMs?: number; signal?: AbortSignal } = {},
+): Promise<HeaderProbe | undefined> {
+  const f = o.fetchFn ?? fetch;
+  const once = async (method: "HEAD" | "GET") => {
+    const timeout = AbortSignal.timeout(o.timeoutMs ?? 15_000);
+    const res = await f(url, {
+      method,
+      redirect: "follow",
+      headers: { "User-Agent": UA, Accept: "*/*" },
+      signal: o.signal ? AbortSignal.any([o.signal, timeout]) : timeout,
+    });
+    if (method === "GET") await res.body?.cancel().catch(() => {});
+    return res;
+  };
+  try {
+    let res = await once("HEAD");
+    if ([400, 403, 405, 501].includes(res.status)) res = await once("GET");
+    if (!res.ok) return undefined;
+    const contentType = res.headers.get("content-type") ?? "";
+    const finalUrl = res.url || url;
+    const document = documentFromHeaders(
+      contentType,
+      res.headers.get("content-disposition") ?? "",
+      finalUrl,
+    );
+    return { ...(document ? { document } : {}), contentType, url: finalUrl, status: res.status };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The file name's extension, lower case, from a path or an address. */
 export function extensionOf(name: string): string {
   let path = name;

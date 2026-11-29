@@ -44,6 +44,6 @@ One line: "Brief of <date> in docs/research.md", or "skipped by the user, <date>
 
 ## Decisions and assumptions
 
-One line each: the decision, "agreed" (the user chose it) or "assumed" (a default you chose), and a short reason. In full process, link the ADR where there is one.
+One line each: the decision, "agreed" (the user chose it) or "assumed" (a default you chose), and a short reason. In full process, link the ADR where there is one. A decision that rests on a research finding ends with `(research [F<q>.<n>](research.md#f<q>-<n>))`, adding ", a claim" or ", read by OCR" when the report marks the finding so; a decision with none cites nothing.
 
 </spec-template>

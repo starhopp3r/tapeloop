@@ -34,8 +34,16 @@ import {
   shuttleApiShape,
 } from "../live/sources.js";
 import { shuttleWords, tilesWords } from "../live/words.js";
-import type { AnalogPin, ArtPin, PrecheckPin, SimulationPin, ViewerPin } from "../pins.js";
+import type {
+  AnalogPin,
+  ArtPin,
+  PrecheckPin,
+  ResearchPin,
+  SimulationPin,
+  ViewerPin,
+} from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
+import { checkResearchPins } from "../research/pins-check.js";
 import { CHIPS_URL, describeShuttle } from "../shuttle.js";
 import type { Template } from "../templates.js";
 
@@ -201,6 +209,8 @@ export interface PinsCheckDeps {
   precheck?: PrecheckPin;
   /** /chip-art's picture reader, Pillow, compared with the newest release on PyPI (ADR 0013). */
   art?: ArtPin;
+  /** Deep research's Firecrawl API and document parser (ADR 0014). */
+  research?: ResearchPin;
   /** Today, for the shuttle status's checked date and closing dates. */
   today?: Date;
 }
@@ -624,6 +634,13 @@ export async function checkPins(
         `Pillow ${latest} is on PyPI; /chip-art reads pictures with ${deps.art.pillow} (art.pillow in data/versions.json). A new version can decode a JPEG to slightly different pixels, so art made again from the same picture may differ: each art records the Pillow it was made with. Before the pin moves, run the art tests.`,
       );
     else ok(null, `Pillow ${deps.art.pillow}, /chip-art's picture reader, is the newest on PyPI.`);
+  }
+  if (deps.research) {
+    for (const f of await checkResearchPins(deps.research, deps.fetchText)) {
+      if (f.status === "warn") warn(null, f.message);
+      else if (f.status === "ok") ok(null, f.message);
+      else info(null, f.message, "tool");
+    }
   }
   return findings;
 }

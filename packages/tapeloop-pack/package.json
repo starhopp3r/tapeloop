@@ -25,7 +25,8 @@
       "./extensions/eda/index.ts",
       "./extensions/ci/index.ts",
       "./extensions/guard/index.ts",
-      "./extensions/agents/index.ts"
+      "./extensions/agents/index.ts",
+      "./extensions/research/index.ts"
     ],
     "skills": [
       "./skills"

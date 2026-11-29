@@ -15,7 +15,7 @@ Build the whole design the spec describes: every open item of its Build checklis
 
 ## 1. Start
 
-1. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. Call `tt_status`.
+1. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. Call `tt_status`. Read the research brief (`docs/research.md` down to "Findings") when `tt_status` shows research; an implementer's task points to it, never copies it.
 2. Read `docs/spec.md` and its Build checklist (light), or fetch the tickets from the tracker (full). With neither, stop and suggest `/to-tickets`. Take the items in dependency order: an item is ready when every item blocking it is done.
 3. Note the current commit: it is the review's base commit.
 4. Load the tdd skill (`skill:tdd`). Take each item's DUT and expected behaviour from the spec; what the spec settled is settled.

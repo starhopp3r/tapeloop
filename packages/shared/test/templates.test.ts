@@ -131,6 +131,46 @@ const pins = parsePins({
     verified: "2026-01-01",
   },
   art: { pillow: "1.0.0", verified: "2026-01-01" },
+  research: {
+    firecrawl: {
+      api: "v2",
+      baseUrl: "https://api.firecrawl.dev/v2",
+      openapi: "https://docs.firecrawl.dev/api-reference/v2-openapi.json",
+      verified: "2026-11-29",
+    },
+    parser: {
+      image:
+        "debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+      snapshot: "20261129T000000Z",
+      libreoffice: "4:25.2.3-2+deb13u12",
+      liteparse: {
+        version: "2.21.4",
+        repository: "https://github.com/run-llama/liteparse",
+        commit: "ca9eed0bb09a62df9cc7e8aaf7176b27289c780c",
+        wheels: {
+          aarch64: "c4a5947c6cdfe76847822cebf528e4b5c77964367849491b68ef9e2bc4958a8d",
+          x86_64: "23671d8f9daf1feaf97f85a32c79f4dc81baa77526a210f80318b20228bb3fc0",
+        },
+      },
+      tessdata: {
+        repository: "https://github.com/tesseract-ocr/tessdata_best",
+        commit: "e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        eng: "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba",
+      },
+      imageSize: "930 MB",
+      verified: "2026-11-29",
+    },
+  },
+  adaptedSkills: {
+    demolab: {
+      repository: "https://github.com/google-gemini/demolab",
+      commit: "6a5e364114af46a31afd64f833a41e3d83271da6",
+      license: "Apache-2.0",
+      licenseSha256: "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c",
+      skills: ["deep-research"],
+      verified: "2026-11-29",
+    },
+  },
   pi: {
     package: "@example/agent",
     version: "1.2.3",

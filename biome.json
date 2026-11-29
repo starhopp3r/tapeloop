@@ -15,6 +15,7 @@
       "!packages/shared/test/fixtures/analog",
       "!packages/shared/test/fixtures/ci",
       "!packages/shared/test/fixtures/live",
+      "!packages/shared/test/fixtures/research",
       "!docs/design"
     ]
   },

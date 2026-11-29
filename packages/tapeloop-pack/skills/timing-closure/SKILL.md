@@ -18,7 +18,7 @@ Slack is how much time a path has left against the target; negative slack is a v
 
 ## 1. Read the violation
 
-1. Call `tt_status`. Read the last harden's summary: `setupWorstSlackNs`, `holdWorstSlackNs`, `setupViolations`, `holdViolations`, and the warnings ("Setup violations found in the following corners: …").
+1. Call `tt_status`. When it shows research, read the brief, and the architecture or pitfalls finding when the slow path is one research discussed (a known critical path, a pipelining choice). Read the last harden's summary: `setupWorstSlackNs`, `holdWorstSlackNs`, `setupViolations`, `holdViolations`, and the warnings ("Setup violations found in the following corners: …").
 2. Read `src/config.json` (`CLOCK_PERIOD`, the hold margins), `info.yaml` (`clock_hz`), and the spec's Timing section: both values may be agreed.
 3. Find the worst paths in the run's kept copy of the post-route timing step, `reports/*-openroad-stapostpnr/`: `summary.rpt` has one row per corner with its worst setup and hold slack and violation counts; each corner's folder has `checks.rpt`, which lists the violating paths. For the worst path, note its start and end (a register, or an input or output port), the corner, and the logic between. Read these two files, not the harden's working directory.
 

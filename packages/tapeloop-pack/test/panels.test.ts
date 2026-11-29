@@ -32,6 +32,7 @@ import { dashboardPanel, dashboardSizing } from "../extensions/ui/dashboard.ts";
 import {
   DIALOG_SIZING,
   inputComponent,
+  listEditorComponent,
   selectComponent,
   typedConfirmComponent,
 } from "../extensions/ui/dialogs.ts";
@@ -219,6 +220,19 @@ function dialogCases(): Case[] {
     caps,
   );
   for (const ch of "octo/ad") typed.handleInput(ch);
+  // Deep research's plan (ADR 0014): five questions, the third selected.
+  const list = listEditorComponent(
+    `Edit the research questions: a UART transmitter\n${LONG}`,
+    Array.from(
+      { length: 5 },
+      (_, i) => `Question ${i + 1}: ${"what others built and how big it was. ".repeat(2)}`,
+    ),
+    theme,
+    keys,
+    () => {},
+    caps,
+  );
+  for (let i = 0; i < 2; i++) list.handleInput("\x1b[B");
   return [
     {
       id: "select",
@@ -264,6 +278,15 @@ function dialogCases(): Case[] {
       keys: /esc cancel/,
       selected: /octo\/ad/,
       state: () => "typed",
+    },
+    {
+      id: "list-editor",
+      name: "five research questions",
+      sizing: DIALOG_SIZING,
+      panel: list,
+      keys: /esc/,
+      selected: /> 3\. Question 3/,
+      state: () => list.items.join("|"),
     },
   ];
 }

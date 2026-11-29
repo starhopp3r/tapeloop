@@ -33,6 +33,27 @@ mattpocock/skills (https://github.com/mattpocock/skills)
   show-me: MIT License. Copyright (c) 2026 HumanLayer. Checked 2026-11-24 at humanlayer/skills
   commit 4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329 (the plugin has no licence file of its own).
 
+google-gemini/demolab (https://github.com/google-gemini/demolab)
+  packages/tapeloop-pack/skills/deep-research/ is adapted from skills/deep-research/SKILL.md of this
+  repository at commit 6a5e364114af46a31afd64f833a41e3d83271da6 (author: Google Gemini), and
+  remains under the Apache License 2.0, whose text is in packages/tapeloop-pack/skills/deep-research/LICENSE.
+  Taken: its research method (a lead researcher that orients, splits a topic into non-overlapping
+  sub-questions, gathers in parallel sub-agents within a budget of searches, checks claims against
+  primary sources with exact quotes, cancels a stalled track, runs one follow-up pass and a
+  verification pass, and writes a cited report with a two-sentence summary and an Unresolved
+  section). Changed: rewritten for Tiny Tapeout chip design and TapeLoop's tools, process settings,
+  plan dialog, credit cap, local document parsing and report; the skill's frontmatter
+  (metadata.changes) and docs/skill-map.md say what was changed. The upstream repository has no
+  NOTICE file. TapeLoop's own code stays under the MIT License.
+
+LiteParse (https://github.com/run-llama/liteparse), LibreOffice, Tesseract's language data
+  Deep research parses documents with LiteParse (Apache License 2.0), LibreOffice (Mozilla Public
+  License 2.0) and Tesseract's tessdata_best English data (Apache License 2.0), installed on the
+  user's machine into a Docker image TapeLoop builds after showing the command
+  (data/versions.json, research.parser). None of them is bundled in or modified by the published
+  TapeLoop package. Firecrawl (https://firecrawl.dev) is a third-party web service TapeLoop calls with
+  the user's own key; none of its code is used.
+
 yaml (https://github.com/eemeli/yaml)
   Used as a runtime npm dependency of packages/shared, to read info.yaml and workflow files.
   TapeLoop does not bundle or modify it. The same version Pi depends on.

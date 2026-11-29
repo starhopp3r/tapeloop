@@ -31,7 +31,7 @@ import { TOOL_DIR_NAME, type ToolDirs, toolDirs } from "./toolenv.js";
 export const LEGACY_TOOL_DIR_NAME = "tools";
 
 /** What TapeLoop keeps in its managed directory (toolenv.ts, sim.ts, analog-container.ts). */
-export const TOOL_DIR_ENTRIES: readonly string[] = ["venvs", "pdk", "sim", "analog"];
+export const TOOL_DIR_ENTRIES: readonly string[] = ["venvs", "pdk", "sim", "analog", "research"];
 
 /**
  * What TapeLoop keeps directly in ~/.tapeloop: Pi's agent directory, the identity directory the

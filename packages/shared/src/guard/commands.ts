@@ -96,6 +96,62 @@ function optionValue(args: readonly Word[], short: string[], long: string[]): Wo
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh", "mksh", "fish"]);
 
 /** Wrappers whose own options come first, with the options that take a value. */
+/**
+ * Programs that simulate, synthesise, lint, harden or draw a chip, and the build tools that start
+ * them: a read-only sub-agent runs none of them by shell (ADR 0014).
+ */
+export const CHIP_COMMANDS: ReadonlySet<string> = new Set([
+  "iverilog",
+  "vvp",
+  "verilator",
+  "yosys",
+  "sby",
+  "make",
+  "gmake",
+  "magic",
+  "netgen",
+  "ngspice",
+  "xschem",
+  "klayout",
+  "openroad",
+  "librelane",
+  "openlane",
+  "flow.tcl",
+  "tt_tool.py",
+  "cocotb-config",
+  "docker",
+  "podman",
+]);
+
+/** Programs that fetch from the network, which a researcher replaces with tt_web_read (ADR 0014). */
+export const FETCH_COMMANDS: ReadonlySet<string> = new Set([
+  "curl",
+  "wget",
+  "http",
+  "https",
+  "aria2c",
+  "lynx",
+  "w3m",
+  "links",
+]);
+
+export const FETCH_REASON =
+  "A researcher fetches pages and files only with tt_web_read, which counts your budget, marks what you read as information and parses documents here. Use tt_web_read (or tt_web_search) instead.";
+
+export const CHIP_TOOL_REASON =
+  "A read-only sub-agent runs no chip tool or build (simulation, synthesis, lint, harden, containers). Only the parent session does, through its tt_ tools. Report what you found and stop.";
+
+/** `python … tt_tool.py`, `python -m cocotb…`, `pytest` on a testbench: chip tools through an interpreter. */
+function chipScript(args: readonly Word[]): boolean {
+  return args.some(
+    (a) =>
+      /(^|\/)tt_tool\.py$/.test(a.text) ||
+      /^cocotb/.test(a.text) ||
+      /(^|\/)test_?\w*\.py$/.test(a.text) ||
+      a.text === "librelane",
+  );
+}
+
 const WRAPPERS: Record<string, Set<string>> = {
   nice: new Set(["-n"]),
   nohup: new Set(),
@@ -332,6 +388,19 @@ class Analyzer {
     if (n === "timeout" || n === "gtimeout") {
       const rest = this.afterOptions(args, new Set(["-s", "-k", "--signal", "--kill-after"]));
       if (rest.length > 1) this.argv(rest.slice(1), st, source);
+      return;
+    }
+    // A read-only sub-agent runs no chip tool by shell either (ADR 0009, ADR 0014): only the
+    // parent simulates, synthesises, lints and hardens, through its tt_ tools.
+    if (this.ctx.noFetch && FETCH_COMMANDS.has(n)) {
+      this.add({ id: "fetch", decision: "block", reason: FETCH_REASON, detail: source });
+      return;
+    }
+    if (
+      this.ctx.readOnly &&
+      (CHIP_COMMANDS.has(n) || (/^(python[0-9.]*|pytest|uv|uvx)$/.test(n) && chipScript(args)))
+    ) {
+      this.add({ id: "chip-tool", decision: "block", reason: CHIP_TOOL_REASON, detail: source });
       return;
     }
     if (WRAPPERS[n]) {

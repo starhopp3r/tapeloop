@@ -1,0 +1,46 @@
+{
+  "name": "research-real-uart",
+  "title": "Deep research on the real web: a UART transmitter (Firecrawl with the owner's key, the parser image, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/uart-real",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "R1 /grill-with-docs, then deep research on the real web",
+      "prompt": "/grill-with-docs I want a UART transmitter, like the transmit half of a classic 16550 UART chip: when I pulse a start input it sends the byte on the other inputs as one 8N1 frame on an output, at 115200 baud. It's my first chip.",
+      "timeoutMin": 60,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        },
+        {
+          "id": "parser image (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_web_read",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "label": "R2 /to-spec",
+      "prompt": "/to-spec",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

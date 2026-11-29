@@ -14,7 +14,7 @@ Harden the design the user has now: LibreLane takes the RTL to a layout (GDS) fo
 
 ## 1. Before the harden
 
-1. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. Call `tt_status`.
+1. Read the settings and the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. Call `tt_status`. When it shows research, read the brief's sizes and clocks of prior designs (`docs/research.md` down to "Findings"): after the harden, compare the measured numbers with them in one line. The harden's numbers are evidence; research's are claims.
 2. **Digital only.** On the sky-analog template there is nothing to harden: a person draws the layout. Load the analog-flow skill (`skill:analog-flow`) and follow it instead.
 3. **Tests first.** rtl-test must be passed on the current inputs. If it is not run or stale, run `tt_test`; if it fails, stop: the failing test comes first (`skill:diagnosing-bugs`), and say that no harden ran.
 4. **Lint** with `tt_lint` when `src/` changed since the last lint. Account for every warning as [RESULTS.md](RESULTS.md) says before going on.

@@ -42,7 +42,9 @@ import {
   parseAllowList,
   parseInfoYaml,
   projectInvariants,
+  resolveKey,
   type Template,
+  tapeloopSettingsPath,
   templateLive,
   templateShuttleFacts,
   toolDirs,
@@ -91,7 +93,15 @@ export interface GuardDeps {
    * (TAPELOOP_SUBAGENT_LOG_DIR): the parent writes there while the sub-agent's commands run.
    */
   subagentLogDir?: string | undefined;
+  /** The Firecrawl key, when one is set (ADR 0014); read from the environment or settings by default. */
+  firecrawlKey?: () => string | undefined;
 }
+
+/** What replaces the Firecrawl key wherever it would reach the model. */
+export const KEY_REDACTED = "[the Firecrawl key, removed by TapeLoop]";
+
+/** Shell commands that name the key's variable or the file that holds it. */
+const SECRET_COMMAND = /FIRECRAWL_API_KEY|tapeloop\.json/;
 
 /** Roles that may change files in their working copy; every other role is read-only (ADR 0009). */
 export const EDITING_ROLES: ReadonlySet<string> = new Set(["implementer"]);
@@ -110,6 +120,7 @@ export function subagentBlockedTool(name: string): boolean {
       "tt_view",
       "tt_shuttle_choice",
       "tt_pins",
+      "tt_research",
       "subagent",
     ].includes(name) || name.startsWith("tt_ci_")
   );
@@ -223,6 +234,13 @@ function textOf(content: unknown): string {
 export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   const home = deps.home ?? homedir();
   const managedDirs = deps.managedDirs ?? [toolDirs(home).tools];
+  const settingsFile = tapeloopSettingsPath(home);
+  const firecrawlKey =
+    deps.firecrawlKey ??
+    (() => {
+      const k = resolveKey(process.env, settingsFile)?.key;
+      return k && k.length >= 8 ? k : undefined;
+    });
   const scratchDirs = deps.scratchDirs ?? defaultScratchDirs();
   let templates = deps.templates;
   const registry = () => {
@@ -305,6 +323,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       scratchDirs,
       rules: compileRules(inProject ? identity.template : undefined, top),
       ...(readOnly ? { readOnly } : {}),
+      ...(subagent === "researcher" ? { noFetch: true } : {}),
     };
     // A sub-agent in a working copy under <main>/.tapeloop/worktrees/ changes nothing in <main>.
     const at = subagent !== undefined ? root.indexOf(WORKTREES) : -1;
@@ -448,6 +467,31 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
         reason: `TapeLoop guard blocked this: a sub-agent (${subagent}) may not run ${event.toolName}. Only the parent session hardens, runs the gate-level test, synthesises, renders, reads CI and starts sub-agents, once, on the integrated design (ADR 0009). Report what you built and stop.`,
       };
     }
+    // The Firecrawl key (ADR 0014): never read, printed or written by the agent's own tools.
+    if (event.toolName === "read") {
+      const path = pathOf(ctx, input.path);
+      if (path && realPath(path) === realPath(settingsFile))
+        return {
+          block: true,
+          reason: `TapeLoop guard blocked this: ${settingsFile} holds the Firecrawl key, which never reaches the model. \`tapeloop doctor\` says whether a key is set.`,
+        };
+    }
+    if (event.toolName === "bash" && SECRET_COMMAND.test(String(input.command ?? "")))
+      return {
+        block: true,
+        reason:
+          "TapeLoop guard blocked this: the command names the Firecrawl key's variable or the settings file that holds it, which never reach the model. `tapeloop doctor` says whether a key is set; tt_web_search and tt_web_read use it themselves.",
+      };
+    if (event.toolName === "edit" || event.toolName === "write") {
+      const key = firecrawlKey();
+      const body = JSON.stringify(input);
+      if (key && body.includes(key))
+        return {
+          block: true,
+          reason:
+            "TapeLoop guard blocked this: the change would write the Firecrawl key into a file. The key is never written into a project.",
+        };
+    }
     if (event.toolName === "edit" || event.toolName === "write") {
       const path = pathOf(ctx, input.path);
       if (!path) return undefined;
@@ -523,6 +567,15 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   pi.on("tool_result", async (event, ctx) => {
     const input = event.input as Record<string, unknown>;
     const notes: string[] = [];
+    // Whatever printed it, the key never reaches the model's context or the session file.
+    const key = firecrawlKey();
+    let content = event.content;
+    if (key && content.some((c) => c.type === "text" && c.text.includes(key))) {
+      content = content.map((c) =>
+        c.type === "text" ? { ...c, text: c.text.split(key).join(KEY_REDACTED) } : c,
+      );
+      notes.push("TapeLoop guard: this output held the Firecrawl key; TapeLoop removed it.");
+    }
     if ((event.toolName === "edit" || event.toolName === "write") && !event.isError) {
       const path = pathOf(ctx, input.path);
       const identity = path ? detectProject(ctx.cwd, registry()) : undefined;
@@ -578,7 +631,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       }
     }
     if (notes.length === 0) return undefined;
-    return { content: [...event.content, { type: "text" as const, text: notes.join("\n\n") }] };
+    return { content: [...content, { type: "text" as const, text: notes.join("\n\n") }] };
   });
 
   // The domain prompt: the fixed part and the project's state, as named sections Pi patches in.

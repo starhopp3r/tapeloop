@@ -12,6 +12,13 @@
 /** Variables the launcher sets for Pi that child processes should not inherit. */
 export const LAUNCH_ENV_VARS = ["PI_SKIP_VERSION_CHECK", "PI_TELEMETRY"] as const;
 
+/**
+ * Secrets no child process inherits: the agent's shell and every tool TapeLoop runs (ADR 0014). The
+ * Firecrawl key is read in-process by tt_web_search and tt_web_read; a researcher sub-agent gets it
+ * back explicitly (agents/index.ts), so a command the model writes can never print it.
+ */
+export const SECRET_ENV_VARS = ["FIRECRAWL_API_KEY"] as const;
+
 const KEY = Symbol.for("tapeloop.launch-env");
 
 type Originals = Partial<Record<(typeof LAUNCH_ENV_VARS)[number], string | undefined>>;
@@ -38,12 +45,14 @@ export function launchEnvRecorded(): boolean {
 
 /**
  * The environment for a child process: the launcher's values replaced by the user's own, or
- * removed when the user had none. Without a record (the pack loaded by plain Pi) it is unchanged.
+ * removed when the user had none, and the secrets removed. Without a record (the pack loaded by
+ * plain Pi) only the secrets are removed.
  */
 export function childEnv<E extends Record<string, string | undefined>>(env: E): E {
   const originals = store().originals;
-  if (!originals) return env;
   const out: Record<string, string | undefined> = { ...env };
+  for (const name of SECRET_ENV_VARS) delete out[name];
+  if (!originals) return out as E;
   for (const name of LAUNCH_ENV_VARS) {
     const value = originals[name];
     if (value === undefined) delete out[name];

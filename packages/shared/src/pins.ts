@@ -125,6 +125,58 @@ export interface ArtPin {
   verified: string;
 }
 
+/**
+ * Deep research (ADR 0014): Firecrawl's REST API, which tt_web_search and tt_web_read call with the
+ * user's key, and the document parser image: LiteParse with LibreOffice and Tesseract's English data,
+ * built on the user's agreement from a Debian snapshot so every build gets the same packages.
+ */
+export interface ResearchPin {
+  firecrawl: {
+    /** The API version TapeLoop's requests are written for (the OpenAPI document's info.version). */
+    api: string;
+    baseUrl: string;
+    /** The OpenAPI document the weekly report reads to see the version and the fields still exist. */
+    openapi: string;
+    verified: string;
+  };
+  parser: {
+    /** The Debian image, by digest. */
+    image: string;
+    /** snapshot.debian.org's timestamp the image's packages come from. */
+    snapshot: string;
+    /** The exact version of LibreOffice's writer, calc and impress packages in that snapshot. */
+    libreoffice: string;
+    liteparse: {
+      version: string;
+      repository: string;
+      /** The repository's commit at the release, for reading its source. */
+      commit: string;
+      /** The manylinux wheels' sha256 on PyPI, by machine. */
+      wheels: { aarch64: string; x86_64: string };
+    };
+    /** Tesseract's language data (tessdata_best), English always in the image. */
+    tessdata: { repository: string; commit: string; eng: string };
+    /** Measured when pinned. */
+    imageSize: string;
+    verified: string;
+  };
+}
+
+/**
+ * A skill adapted from a repository other than mattpocock/skills (ADR 0014): kept under its
+ * upstream's licence, with that licence's text beside it.
+ */
+export interface AdaptedSkillsPin {
+  repository: string;
+  commit: string;
+  /** SPDX id of the upstream licence. */
+  license: string;
+  /** sha256 of the upstream LICENSE file at the commit; the copy beside each skill must match. */
+  licenseSha256: string;
+  skills: string[];
+  verified: string;
+}
+
 export interface Pins {
   pi: PiPin;
   simulation: SimulationPin;
@@ -132,6 +184,8 @@ export interface Pins {
   viewer: ViewerPin;
   precheck: PrecheckPin;
   art: ArtPin;
+  research: ResearchPin;
+  adaptedSkills: Record<string, AdaptedSkillsPin>;
   mattpocockSkills: { repository: string; commit: string; verified: string } | null;
   templates: Record<string, TemplatePin>;
 }
@@ -291,6 +345,76 @@ export function parsePins(json: unknown): Pins {
     pillow: requireString(ar, "pillow", "pins.art", /^\d+\.\d+\.\d+$/),
     verified: requireString(ar, "verified", "pins.art", DATE),
   };
+  const rs = json.research;
+  if (!isRecord(rs)) throw new Error("pins.research must be an object");
+  const fc = rs.firecrawl;
+  const pa = rs.parser;
+  if (!isRecord(fc)) throw new Error("pins.research.firecrawl must be an object");
+  if (!isRecord(pa)) throw new Error("pins.research.parser must be an object");
+  const lp = pa.liteparse;
+  const td = pa.tessdata;
+  if (!isRecord(lp)) throw new Error("pins.research.parser.liteparse must be an object");
+  if (!isRecord(td)) throw new Error("pins.research.parser.tessdata must be an object");
+  const wheels = lp.wheels;
+  if (!isRecord(wheels)) throw new Error("pins.research.parser.liteparse.wheels must be an object");
+  const SHA256 = /^[0-9a-f]{64}$/;
+  const research: ResearchPin = {
+    firecrawl: {
+      api: requireString(fc, "api", "pins.research.firecrawl", /^v\d+$/),
+      baseUrl: requireString(fc, "baseUrl", "pins.research.firecrawl", /^https:\/\/[^\s]+[^/]$/),
+      openapi: requireString(fc, "openapi", "pins.research.firecrawl", /^https:\/\//),
+      verified: requireString(fc, "verified", "pins.research.firecrawl", DATE),
+    },
+    parser: {
+      image: requireString(pa, "image", "pins.research.parser", IMAGE),
+      snapshot: requireString(pa, "snapshot", "pins.research.parser", /^\d{8}T\d{6}Z$/),
+      libreoffice: requireString(pa, "libreoffice", "pins.research.parser", /^[0-9A-Za-z.+~:-]+$/),
+      liteparse: {
+        version: requireString(lp, "version", "pins.research.parser.liteparse", /^\d+\.\d+\.\d+$/),
+        repository: requireString(
+          lp,
+          "repository",
+          "pins.research.parser.liteparse",
+          /^https:\/\//,
+        ),
+        commit: requireString(lp, "commit", "pins.research.parser.liteparse", COMMIT),
+        wheels: {
+          aarch64: requireString(
+            wheels,
+            "aarch64",
+            "pins.research.parser.liteparse.wheels",
+            SHA256,
+          ),
+          x86_64: requireString(wheels, "x86_64", "pins.research.parser.liteparse.wheels", SHA256),
+        },
+      },
+      tessdata: {
+        repository: requireString(td, "repository", "pins.research.parser.tessdata", /^https:\/\//),
+        commit: requireString(td, "commit", "pins.research.parser.tessdata", COMMIT),
+        eng: requireString(td, "eng", "pins.research.parser.tessdata", SHA256),
+      },
+      imageSize: requireString(pa, "imageSize", "pins.research.parser", /^[\d.]+ [GM]B$/),
+      verified: requireString(pa, "verified", "pins.research.parser", DATE),
+    },
+  };
+  const ad = json.adaptedSkills;
+  if (!isRecord(ad)) throw new Error("pins.adaptedSkills must be an object");
+  const adaptedSkills: Record<string, AdaptedSkillsPin> = {};
+  for (const [id, raw] of Object.entries(ad)) {
+    const where = `pins.adaptedSkills.${id}`;
+    if (!isRecord(raw)) throw new Error(`${where} must be an object`);
+    const list = raw.skills;
+    if (!Array.isArray(list) || list.length === 0 || !list.every((x) => typeof x === "string"))
+      throw new Error(`${where}.skills must list the skills taken from it`);
+    adaptedSkills[id] = {
+      repository: requireString(raw, "repository", where, /^https:\/\/github\.com\/[^/]+\/[^/]+$/),
+      commit: requireString(raw, "commit", where, COMMIT),
+      license: requireString(raw, "license", where, /^[A-Za-z0-9.-]+$/),
+      licenseSha256: requireString(raw, "licenseSha256", where, SHA256),
+      skills: list as string[],
+      verified: requireString(raw, "verified", where, DATE),
+    };
+  }
   return {
     pi: piPin,
     simulation,
@@ -298,6 +422,8 @@ export function parsePins(json: unknown): Pins {
     viewer,
     precheck,
     art,
+    research,
+    adaptedSkills,
     mattpocockSkills: skills,
     templates,
   };

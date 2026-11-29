@@ -13,7 +13,7 @@ The analog flow, one stage at a time: what TapeLoop runs, what a person does by 
 
 ## Start
 
-1. Call `tt_status`. Its stages are the map; work on the first one not passed, and say which stages are stale.
+1. Call `tt_status`. Its stages are the map; work on the first one not passed, and say which stages are stale. When it shows research, read the brief: prior circuits and their measured figures are claims, and a limit in the spec's table is written only as the user agreed it.
 2. Read `docs/spec.md` (Operating conditions and the Verification section's limits table), `info.yaml` (`tiles`, `analog_pins`, `uses_vapwr`, the `ua` labels), `src/project.v`, and what exists in `netlist/`, `sim/`, `xschem/`, `mag/`, `gds/` and `lef/`.
 3. Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. An analog project is a reason to suggest full process, once.
 

@@ -130,13 +130,21 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 ## Silicon art (/chip-art)
 
-**"Power lines pass through the art here; the picture is cleared around them".** Not an error. The tile's power stripes run through the art layer, and TapeLoop never moves or cuts them (a cut stripe fails precheck), so the picture is left out in a narrow corridor around each one. `p` fits the art into the largest gap between stripes instead.
+**"Power lines clear 27% of the picture".** Not an error. The tile's power stripes run through the art layer, and TapeLoop never moves or cuts them (a cut stripe fails precheck), so the picture is left out in a corridor around each one; the line says how much of the picture that takes. `g` moves the art to the nearest place where they take the least; `p` fits it into the largest gap between stripes, where they take nothing.
 
-**"Too much metal" or "too little metal".** The status line says what share of the art's area is metal and how to change it: the cut-off (← →), swapping black and white (`n`) or dithering (`d`).
+**"Not okay: …".** The status says what is wrong and which way to go: move it (the arrow to press and how far), make it smaller (`[`), or move the cut-off when no square is metal. Nothing is written while the placement is not okay.
+
+**"Only 61% of the picture's dark parts survived" (in the warning colour).** Fine detail was lost at this size: strokes thinner than the size the line names, or strokes cleared by power lines. Make the art larger (`]`, or `p` for the whole free space), turn on keep lines (`k`, in the conversion step) or make them heavier (`)`), try another style (`t`), or draw the picture at the chip's own size: `w` saves a blank sheet one pixel per square.
+
+**The art is hard to see.** `v` cycles the views: the art over the layout dimmed (the default), over the layout as drawn, and alone; `b` shows the picture beside its squares. The art is always TapeLoop's solid white over the layout, never the art layer's own colour.
+
+**Pictures arrive slowly.** `i` gives the time from your last key to the picture on screen and its parts. Most of it is usually the terminal taking the picture (a picture is about 1 MB); a terminal over SSH or tmux takes longer. `TAPELOOP_PICTURE_TRACE=/tmp/trace.txt tapeloop` writes every step with its time.
 
 **The art is placed in the pin band, or outside the free space.** The top 5 µm of a digital tile hold the signal pins the router must reach, and nothing may come within a rule spacing of the die's edge. Move the art down or make it smaller. On analog, the free space also leaves out your own met4.
 
-**"The real check has not run".** You declined the check image, or Docker is not running. The art is legal by construction and the instant check ran; the harden and CI's precheck are the judges. To be offered the image again, remove `"checkImage": "declined"` from `art` in `~/.tapeloop/tapeloop.json` and open `/chip-art`. The image is built from tt-support-tools' own `precheck/default.nix`, about 1.5 GB once built and about 3 GB of Docker's space while building; `tapeloop doctor` shows it and the command that removes it.
+**"Real check not set up".** You said not now to the check image, or Docker is not running. The art is legal by construction and the instant check ran; the harden and CI's precheck are the judges. `R` offers the image again whenever you want it. The image is built from tt-support-tools' own `precheck/default.nix`, about 1.5 GB once built and about 3 GB of Docker's space while building; `tapeloop doctor` shows it and the command that removes it.
+
+**A drawing does not go back where it came from.** A sheet saved with `w` or the art saved with `W` carries where it belongs on the chip (a text chunk in the PNG). An editor that drops PNG text chunks on saving loses it; the picture is then placed like any other, still one pixel per square if it is small or has few colours.
 
 **"Add these lines by hand".** TapeLoop edits `src/config.json`, `src/project.v` and `test/Makefile` only where it can find the place with certainty. When it cannot (a top module it cannot find, a Makefile without the template's gate-level line), the review shows the lines to add and where; removal then tells you to take them out.
 

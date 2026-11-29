@@ -10,7 +10,7 @@
 // - What you see is what is written: the panel's preview (the overlay's rectangles) and the
 //   written GDS drawn by /view-chip's renderer give the same picture, within one pixel.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";

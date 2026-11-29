@@ -304,3 +304,7 @@ Decided by the owner after `/view-chip` was clipped when the terminal's font siz
 ### 2026-11-27: the chip art panel (ADR 0013)
 
 `/chip-art` is a panel of the host (`chip-art` in `PANEL_IDS`, so `test/panels.test.ts` checks it at every size). It is `/view-chip`'s picture panel with three rows of its own under the picture (the art's position and size, the conversion or the status, and the real check) and its own key hints, which shorten as the other hints do. Its steps (picture, keep a copy, conversion, placing, exact values, review, export, message) replace the drawing area with text where they need to; the art, the view and the step survive a resize or a font size change.
+
+### 2026-11-30: the chip panels' key hints never drop keys silently
+
+Decided by the owner (chip-art diagnosis, first-time path): when /view-chip's or /chip-art's key line is too narrow for every key, the shorter line names `? all keys` (or `? keys`) just before its way out, and `?` lists every key of the step in the drawing area (`esc` back). The way out always stays on the line (`keysWithMore` in `chip-panel.ts`). The other panels keep the panel host's shortening (`shortenHint`), which already keeps the way out; they were not part of this change.

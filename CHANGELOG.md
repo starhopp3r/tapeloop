@@ -12,6 +12,8 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 - Documents (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, TSV and Apple iWork files) are parsed by LiteParse in a container with no network, offered the first time a document needs it (about 930 MB). Text read by OCR is marked; macros never run; protected files are reported, never guessed.
 - `tapeloop web-key` sets your Firecrawl key with hidden input; it is never shown, logged, written into a project or given to the model. Each research run stops at a credit cap (150 by default); TapeLoop stays inside the free plan's limits and never buys credits. `/stop-research` ends the gathering and keeps what was verified. `tapeloop doctor` shows whether a key is set and your balance.
 - The skill is adapted from google-gemini/demolab's `deep-research` under the Apache License 2.0 (NOTICE).
+- The spec cites the research finding beside each decision that rests on it (and says when the figure is a claim or read by OCR); `tt_status` counts the citations and names any to fix.
+- An address that serves a document without saying so in its name is recognised from its headers before Firecrawl is asked, so Firecrawl never parses a datasheet; a PDF that still comes back through Firecrawl arrives unparsed for one flat credit and is read on your machine.
 
 **Silicon art** (ADR 0013, 2026-11-27)
 

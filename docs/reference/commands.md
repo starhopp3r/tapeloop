@@ -84,6 +84,21 @@ get them.
                  defaults it points to, and warn where upstream has moved. Needs the network.
 ```
 
+### `tapeloop web-key`
+
+```text
+Usage: tapeloop web-key [--status | --remove]
+
+Sets the Firecrawl API key deep research uses for web search and page reads. You type or paste it
+at a hidden prompt; it is saved in ~/.tapeloop/tapeloop.json, readable by you only, and never shown
+again, written into a project, logged or given to the model. FIRECRAWL_API_KEY, when set, is used
+instead. A free Firecrawl account has 1,000 credits a month; TapeLoop never uses an option that
+costs extra and stops each research run at its credit cap (research.creditCap, 150 by default).
+
+  --status   Say whether a key is set and where, and Firecrawl's balance.
+  --remove   Remove the key from ~/.tapeloop/tapeloop.json.
+```
+
 ### `tapeloop --version`
 
 Prints `tapeloop <version> (pi <version>)`.
@@ -123,6 +138,7 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 | `/ship` | ci | Push the current branch for the template's GitHub Actions (asks first), then watch the runs and report by stage |
 | `/ci-setup` | ci | Check that GitHub Actions and Pages are set up for the template's CI, offering each fix |
 | `/agents` | agents | List the running sub-agents and cancel one |
+| `/stop-research` | research | Stop the research gathering and keep what was verified so far |
 
 Keyboard shortcuts (the default key; `ui.dashboardKey` in `~/.tapeloop/tapeloop.json` changes the dashboard's):
 

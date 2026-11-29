@@ -1,5 +1,12 @@
 #!/usr/bin/env node
-import { moveLegacyToolDir, moveMessage } from "@tapeloop/shared";
+import { homedir } from "node:os";
+import {
+  keyMigrationMessage,
+  migrateLegacyKey,
+  moveLegacyToolDir,
+  moveMessage,
+  takeEnvKey,
+} from "@tapeloop/shared";
 import { route } from "./args.js";
 import { runDoctor } from "./commands/doctor.js";
 import { runNew } from "./commands/new.js";
@@ -9,6 +16,11 @@ import { runWebKey } from "./commands/web-key.js";
 import { launchPi } from "./launch.js";
 import { STARTUP_DIRECTORY } from "./startup.js";
 
+// FIRECRAWL_API_KEY leaves the process's environment before anything else runs, and is kept in
+// memory: no program TapeLoop starts (the agent's shell, chip tools, git, Docker) inherits it
+// (ADR 0014, Amendments, 2026-11-29).
+takeEnvKey(process.env);
+
 const out = (line: string) => process.stdout.write(`${line}\n`);
 const r = route(process.argv.slice(2));
 
@@ -17,6 +29,9 @@ const r = route(process.argv.slice(2));
 if (r.kind === "pi" || r.kind === "new" || r.kind === "doctor") {
   const note = moveMessage(moveLegacyToolDir());
   if (note) process.stderr.write(`${note}\n`);
+  // A Firecrawl key in tapeloop.json (where it was kept before 2026-11-29) moves to its own file.
+  const keyNote = keyMigrationMessage(migrateLegacyKey());
+  if (keyNote) process.stderr.write(`${keyNote}\n`);
 }
 
 switch (r.kind) {
@@ -44,7 +59,7 @@ switch (r.kind) {
     });
     break;
   case "web-key":
-    process.exitCode = await runWebKey(r.args, { out });
+    process.exitCode = await runWebKey(r.args, { out, home: homedir() });
     break;
   case "pi":
     await launchPi(r.args, { loadPack: r.loadPack, help: r.help });

@@ -15,7 +15,7 @@ Hand the reading to a `researcher` sub-agent in a fresh context, and keep workin
 ## What TapeLoop can fetch
 
 - `tt_web_search`: Tiny Tapeout's project index, GitHub and arXiv for free; the web and PDFs through Firecrawl when a key is set (2 credits for 5 results).
-- `tt_web_read`: a page (directly first, Firecrawl only when that fails), a repository file at a commit (through gh), or a document (a datasheet, a standard, a spreadsheet), parsed on this machine and read a few pages at a time.
+- `tt_web_read`: a page (through Firecrawl with a key, 1 credit; directly only without one, or when the credits or the run's cap are used up), a repository file at a commit (through gh), or a document (a datasheet, a standard, a spreadsheet), parsed on this machine and read a few pages at a time.
 
 Starting addresses still help: the tinytapeout.com page, the template repository and the commit in `.tapeloop/project.json`, the tool's manual. A question with several angles (prior art, architecture, standards, pitfalls) is for the deep-research skill (`skill:deep-research`).
 

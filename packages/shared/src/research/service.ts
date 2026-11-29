@@ -211,7 +211,7 @@ class StubFirecrawl {
     if (!u || u.firecrawl === false)
       throw new FirecrawlError("other", "Firecrawl could not read the page", 404);
     this.spend(CREDIT_COST.page);
-    const raw = readFileSync(join(this.web.dir, u.firecrawlFile ?? u.file), "utf8");
+    const raw = readFileSync(resolve(this.web.dir, u.firecrawlFile ?? u.file), "utf8");
     const { title, text } = htmlToText(raw, url);
     return {
       markdown: text,
@@ -226,7 +226,7 @@ class StubFirecrawl {
     if (!u) throw new FirecrawlError("other", "Firecrawl could not fetch the file", 404);
     this.spend(CREDIT_COST.raw);
     return {
-      bytes: readFileSync(join(this.web.dir, u.file)),
+      bytes: readFileSync(resolve(this.web.dir, u.file)),
       url,
       credits: CREDIT_COST.raw,
       ...(u.contentType ? { contentType: u.contentType } : {}),
@@ -260,7 +260,7 @@ async function directDownload(d: ServiceDeps, url: string, signal?: AbortSignal)
     const u = web.urls[url];
     if (!u || u.direct === false)
       throw new DownloadError("the server answered HTTP 403", "status", 403);
-    const bytes = readFileSync(join(web.dir, u.file));
+    const bytes = readFileSync(resolve(web.dir, u.file));
     if (bytes.length > maxBytes)
       throw new DownloadError(tooLarge(bytes.length, maxBytes), "too-large");
     return { bytes, url, contentType: u.contentType ?? "", status: 200 };
@@ -492,16 +492,37 @@ export async function webRead(
   if (refused) return refused;
   const gh = await githubFile(d, target);
   if (gh) return gh;
-  let got: { bytes: Buffer; url: string; contentType: string } | undefined;
+  const c = crawler(d);
+  // A document (named by its address): downloaded directly first, Firecrawl's raw fetch as the
+  // fallback, parsed here by LiteParse. Never parsed by Firecrawl.
+  if (namedDocument(target)) return readDocumentAt(d, c, target, req, signal);
+  // A page, with a key: always through Firecrawl (the owner's rule, ADR 0014). A direct read is
+  // only for when there is no Firecrawl to use: no key, the month's credits used up, or the run's
+  // cap reached.
+  let why = "no Firecrawl key is set";
+  if (c) {
+    const r = await firecrawlPage(d, c, target, req, today, signal, isImageAddress(target));
+    if (r.done) return r.text;
+    why = r.text;
+  }
+  return directPage(d, target, req, today, why, signal);
+}
+
+function isImageAddress(url: string): boolean {
+  return /^(png|jpe?g|gif|webp|bmp|tiff?)$/.test(extensionOf(url));
+}
+
+/** A document at an address: direct first, then Firecrawl unparsed, then LiteParse. */
+async function readDocumentAt(
+  d: ServiceDeps,
+  c: Crawler | undefined,
+  target: string,
+  req: ReadRequest,
+  signal?: AbortSignal,
+): Promise<string> {
   let directWhy = "";
   try {
-    got = await directDownload(d, target, signal);
-  } catch (err) {
-    if (err instanceof DownloadError && err.reason === "too-large")
-      return notRead(target, `the file is ${err.message}`);
-    directWhy = err instanceof Error ? err.message : String(err);
-  }
-  if (got) {
+    const got = await directDownload(d, target, signal);
     const kind = detectKind(got.bytes, got.url, got.contentType);
     if (kind.kind === "document")
       return readFetchedDocument(
@@ -514,67 +535,87 @@ export async function webRead(
         "downloaded directly, no credits",
         signal,
       );
-    if (kind.kind === "html") {
-      const { title, text } = htmlToText(got.bytes.toString("utf8"), got.url);
-      const c = crawler(d);
-      // A page that gives almost no text read plainly is usually drawn by scripts: worth a credit.
-      if (text.length < 400 && c) return firecrawlPage(d, c, target, req, today, signal, false);
-      const doc = textDocument(
-        basename(target),
-        target,
-        title,
-        text,
-        today,
-        "read directly, no credits",
-      );
-      memo.set(target, doc);
-      return pageAnswer(doc, req, `Page ${target}, read ${today} directly (no credits).`);
-    }
-    if (kind.kind === "text") {
-      const doc = textDocument(
-        basename(target),
-        target,
-        "",
-        got.bytes.toString("utf8"),
-        today,
-        "read directly, no credits",
-      );
-      memo.set(target, doc);
-      return pageAnswer(doc, req, `File ${target}, read ${today} directly (no credits).`);
-    }
-    if (kind.kind === "image") {
-      const c = crawler(d);
-      if (!c) return notRead(target, "it is an image, and reading images needs a Firecrawl key");
-      return firecrawlPage(d, c, target, req, today, signal, true);
-    }
-    return notRead(target, kind.why);
+    directWhy = `the address gave ${kind.kind === "unknown" ? kind.why : `a ${kind.kind} page`}, not the document`;
+  } catch (err) {
+    if (err instanceof DownloadError && err.reason === "too-large")
+      return notRead(target, `the file is ${err.message}`);
+    directWhy = err instanceof Error ? err.message : String(err);
   }
-  // The direct download failed: Firecrawl may still reach it.
-  const c = crawler(d);
   if (!c)
     return notRead(target, `${directWhy}; with no Firecrawl key there is no other way to fetch it`);
-  const doc = namedDocument(target);
-  if (doc) {
-    const r = await spend(d, CREDIT_COST.raw, () => c.raw(target, signal ? { signal } : {}));
-    if (!r.ok)
-      return r.reason === "error" ? notRead(target, `${directWhy}; ${r.message}`) : r.message;
-    const kind = detectKind(r.value.bytes, target, r.value.contentType ?? "");
-    if (kind.kind !== "document")
-      return notRead(target, "Firecrawl's copy is not a document of the named type");
-    return readFetchedDocument(
-      d,
-      r.value.bytes,
-      kind,
-      target,
-      target,
-      req,
-      `fetched by Firecrawl unparsed, ${r.credits} credit`,
-      signal,
-    );
-  }
-  return firecrawlPage(d, c, target, req, today, signal, false, directWhy);
+  const r = await spend(d, CREDIT_COST.raw, () => c.raw(target, signal ? { signal } : {}));
+  if (!r.ok)
+    return r.reason === "error" || r.reason === "exhausted" || r.reason === "cap"
+      ? notRead(target, `${directWhy}; ${r.message}`)
+      : r.message;
+  const kind = detectKind(r.value.bytes, target, r.value.contentType ?? "");
+  if (kind.kind !== "document")
+    return notRead(target, "Firecrawl's copy is not a document TapeLoop reads");
+  return readFetchedDocument(
+    d,
+    r.value.bytes,
+    kind,
+    target,
+    target,
+    req,
+    `fetched by Firecrawl unparsed, ${r.credits} credit`,
+    signal,
+  );
 }
 
+/** A page read without Firecrawl: only when there is none to use (`why` says which). */
+async function directPage(
+  d: ServiceDeps,
+  target: string,
+  req: ReadRequest,
+  today: string,
+  why: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  let got: { bytes: Buffer; url: string; contentType: string };
+  try {
+    got = await directDownload(d, target, signal);
+  } catch (err) {
+    if (err instanceof DownloadError && err.reason === "too-large")
+      return notRead(target, `the file is ${err.message}`);
+    return notRead(target, `${err instanceof Error ? err.message : String(err)}; ${why}`);
+  }
+  const kind = detectKind(got.bytes, got.url, got.contentType);
+  const how = `read directly (no credits; ${why})`;
+  if (kind.kind === "document")
+    return readFetchedDocument(
+      d,
+      got.bytes,
+      kind,
+      got.url,
+      target,
+      req,
+      "downloaded directly, no credits",
+      signal,
+    );
+  if (kind.kind === "html" || kind.kind === "text") {
+    const { title, text } =
+      kind.kind === "html"
+        ? htmlToText(got.bytes.toString("utf8"), got.url)
+        : { title: "", text: got.bytes.toString("utf8") };
+    const doc = textDocument(basename(target), target, title, text, today, how);
+    memo.set(target, doc);
+    return pageAnswer(
+      doc,
+      req,
+      `${kind.kind === "html" ? "Page" : "File"} ${target}, read ${today} directly (no credits: ${why}).`,
+    );
+  }
+  if (kind.kind === "image")
+    return notRead(target, `it is an image, and images are read only through Firecrawl (${why})`);
+  return notRead(target, kind.why);
+}
+
+/**
+ * A page through Firecrawl. `done: false` when there is no Firecrawl to use (credits used up, the
+ * run's cap reached), with the reason, so the caller reads the page directly; any other outcome is
+ * the answer.
+ */
 async function firecrawlPage(
   d: ServiceDeps,
   c: Crawler,
@@ -583,40 +624,28 @@ async function firecrawlPage(
   today: string,
   signal: AbortSignal | undefined,
   image: boolean,
-  directWhy = "",
-): Promise<string> {
+): Promise<{ done: true; text: string } | { done: false; text: string }> {
   const r = await spend(d, CREDIT_COST.page, () =>
     c.page(target, { image, ...(signal ? { signal } : {}) }),
   );
-  if (!r.ok)
-    return r.reason === "error"
-      ? notRead(target, [directWhy, r.message].filter(Boolean).join("; "))
-      : r.message;
-  const ct = (r.value.contentType ?? "").toLowerCase();
-  // Firecrawl never parses a document for TapeLoop: a document that came back as Markdown is fetched
-  // again unparsed and read by LiteParse here.
-  const docType =
-    namedDocument(target) ??
-    (/pdf|msword|officedocument|opendocument|rtf|ms-excel|ms-powerpoint/.test(ct)
-      ? "pdf"
-      : undefined);
-  if (docType) {
-    const raw = await spend(d, CREDIT_COST.raw, () => c.raw(target, signal ? { signal } : {}));
-    if (!raw.ok) return raw.reason === "error" ? notRead(target, raw.message) : raw.message;
-    const kind = detectKind(raw.value.bytes, target, raw.value.contentType ?? "");
-    if (kind.kind !== "document")
-      return notRead(target, "Firecrawl's copy is not a document TapeLoop reads");
-    return readFetchedDocument(
-      d,
-      raw.value.bytes,
-      kind,
-      target,
-      target,
-      req,
-      "fetched by Firecrawl unparsed",
-      signal,
-    );
+  if (!r.ok) {
+    if (r.reason === "exhausted")
+      return { done: false, text: r.message.replace(/: carrying on.*$/, "") };
+    if (r.reason === "cap") return { done: false, text: "this run reached its credit cap" };
+    return { done: true, text: r.reason === "error" ? notRead(target, r.message) : r.message };
   }
+  const ct = (r.value.contentType ?? "").toLowerCase();
+  // Firecrawl never parses a document for TapeLoop: a page that turns out to be a document is read
+  // the document way (directly, else Firecrawl unparsed) and parsed here.
+  if (
+    /pdf|msword|officedocument|opendocument|rtf|ms-excel|ms-powerpoint|spreadsheet|presentation|csv|tab-separated|iwork|keynote|numbers|pages/.test(
+      ct,
+    )
+  )
+    return { done: true, text: await readDocumentAt(d, c, target, req, signal) };
+  // An image with no text came back: read it again with Firecrawl's image parser.
+  if (!image && ct.startsWith("image/") && !r.value.markdown.trim())
+    return firecrawlPage(d, c, target, req, today, signal, true);
   const doc = textDocument(
     basename(target),
     target,
@@ -626,11 +655,14 @@ async function firecrawlPage(
     `read by Firecrawl, ${r.credits} credit${r.credits === 1 ? "" : "s"}`,
   );
   memo.set(target, doc);
-  return pageAnswer(
-    doc,
-    req,
-    `${image ? "Image" : "Page"} ${target}, read ${today} by Firecrawl (${r.credits} credit${r.credits === 1 ? "" : "s"}${image ? ", text by Firecrawl's OCR: flag any number from it as read by OCR" : ""}).`,
-  );
+  return {
+    done: true,
+    text: pageAnswer(
+      doc,
+      req,
+      `${image ? "Image" : "Page"} ${target}, read ${today} by Firecrawl (${r.credits} credit${r.credits === 1 ? "" : "s"}${image ? ", text by Firecrawl's OCR: flag any number from it as read by OCR" : ""}).`,
+    ),
+  };
 }
 
 /** A repository file at a commit, through gh (free): github.com/<o>/<r>/blob/<ref>/<path>. */

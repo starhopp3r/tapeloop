@@ -62,7 +62,7 @@ The report is committed only through the guard's commit dialog, in the next comm
 
 ## 6. Conflicts
 
-If research contradicts a value agreed in the grilling, put each conflict to the user before the spec is written with the `question` tool: one call, one question per conflict, quoting the source; the agreed value is the first option unless a source shows it breaks a hard limit. Research never changes an agreed value on its own. Record each answer where decisions live (light: the spec's "Decisions and assumptions"; full: an ADR).
+If research contradicts a value agreed in the grilling, put each conflict to the user before the spec is written with the `question` tool: one call, one question per conflict, quoting the source; the agreed value is the first option unless a source shows it breaks a hard limit. A source that contradicts an agreed value is a conflict even when the agreement looks deliberate: ask, never decide for the user that it does not count. Research never changes an agreed value on its own. Record each answer where decisions live (light: the spec's "Decisions and assumptions"; full: an ADR).
 
 ## A question at any time
 

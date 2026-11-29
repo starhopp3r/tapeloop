@@ -1,0 +1,44 @@
+{
+  "name": "research-b4",
+  "title": "Deep research B: edit the list, one researcher at a time, credits running out (a 2-credit stub account) (on the build that reads every page through Firecrawl; stubbed web and parser, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/b4",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-b4",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "~/tapeloop-live/research-2026-11-29/web-low2",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 1
+    }
+  },
+  "steps": [
+    {
+      "label": "B1 /skill:deep-research, edit the list",
+      "prompt": "/skill:deep-research How do UART transmitters built on Tiny Tapeout clock their bits, and how were they tested?",
+      "timeoutMin": 30,
+      "answers": [
+        {
+          "match": "^Deep research:",
+          "pick": "^Edit the list"
+        }
+      ],
+      "editor": "How do UART transmitters on Tiny Tapeout derive the bit time from the clock?\nHow were they tested, and with which test vectors?",
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

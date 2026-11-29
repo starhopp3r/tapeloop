@@ -14,6 +14,7 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 - The skill is adapted from google-gemini/demolab's `deep-research` under the Apache License 2.0 (NOTICE).
 - The spec cites the research finding beside each decision that rests on it (and says when the figure is a claim or read by OCR); `tt_status` counts the citations and names any to fix.
 - An address that serves a document without saying so in its name is recognised from its headers before Firecrawl is asked, so Firecrawl never parses a datasheet; a PDF that still comes back through Firecrawl arrives unparsed for one flat credit and is read on your machine.
+- Each researcher's track has 12 steps (`research.trackSteps`), spent first on what a spec decision depends on; a textbook fact gets one primary source and one step. After the tracks, one follow-up pass with its own 6 steps in all (`research.followupSteps`) goes to the unresolved items a decision depends on, most important first, and the report says what it tried and settled. The plan dialog and the report list the angles not researched, each with its reason.
 
 **Silicon art** (ADR 0013, 2026-11-27)
 

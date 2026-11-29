@@ -22,11 +22,24 @@ Research question: <the sub-question>
 Angle: <angle>. Sources: <the kind of source, free first: …>.
 Project: <top module> on <PDK>, <tiles> tile(s), run clock <clock>; timing target CLOCK_PERIOD <ns>.
 Agreed in the grilling (do not argue with these; report a source that contradicts one as a conflict, with its quote): <values>.
+Decisions waiting on this track, most important first: <the open spec decisions and the facts they need>.
+Priorities: spend steps first on what a spec decision depends on and is not yet known (the decisions above). A standard fact (<one from this question, e.g. 8N1 sends the least significant bit first>) gets one primary source and one step, then move on.
 Out of scope: <the other sub-questions, so tracks do not overlap>.
 Budget: the tools stop you at it. Write each verified claim as you go. End with the report your role describes.
 ```
 
 Never put a key, a settings file, or anything from `~/.tapeloop` in a brief.
+
+## The follow-up pass's brief
+
+One researcher, `pass: followup`, after `tt_research followup` opened the pass:
+
+```text
+Follow-up pass: these unresolved items, in this order, and nothing else. Steps are shared with the lead (the tools stop you).
+1. <item> — settles <the decision>. Known so far: <what the tracks found, with links>.
+…
+For each: settled (with the quote, link, page and date), or still open (what you tried and what would settle it).
+```
 
 ## The check of the spec's numbers
 

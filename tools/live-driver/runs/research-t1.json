@@ -1,0 +1,37 @@
+{
+  "name": "research-t1",
+  "title": "Deep research tuning: 12-step tracks, one step on a textbook fact, the follow-up pass with its own budget, angles left out in the dialog and the report (stubbed web and parser, ADR 0014, Amendments, 2026-11-29)",
+  "project": "~/tapeloop-live/research-2026-11-29/t1",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-t1",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web-tuning",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "T1 /grill-with-docs, then deep research",
+      "prompt": "/grill-with-docs I want a UART transmitter: when I pulse a start input it sends the byte on the other inputs as one 8N1 frame on an output, at 115200 baud, and I want to read it over USB on the demo board. It's my first chip.",
+      "timeoutMin": 40,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

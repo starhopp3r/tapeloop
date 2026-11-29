@@ -30,6 +30,7 @@ import {
   markExhausted,
   readLedger,
   reserveCredits,
+  withFileLock,
 } from "./budget.js";
 import {
   cacheAddSource,
@@ -124,10 +125,39 @@ function budget(env: Record<string, string | undefined>): number | undefined {
   return Number.isInteger(n) && n > 0 ? n : undefined;
 }
 
+export const PASS_FILE_ENV = "TAPELOOP_RESEARCH_PASS_FILE";
+export const PASS_STEPS_ENV = "TAPELOOP_RESEARCH_PASS_STEPS";
+
+/**
+ * The follow-up pass's steps, counted in a file every process of the pass shares (the lead and the
+ * researcher it starts), so its budget is "in all" (ADR 0014, Amendments, deep-research tuning).
+ */
+function takePassStep(file: string, max: number): string | undefined {
+  return withFileLock(file, () => {
+    const used = passStepsTaken(file);
+    if (used >= max)
+      return `The follow-up pass's ${max} steps are spent. Stop: report what the pass settled and what is still open.`;
+    writeFileSync(file, JSON.stringify({ used: used + 1, max }));
+    return undefined;
+  });
+}
+
+/** Steps the follow-up pass has taken, from its shared file. */
+export function passStepsTaken(file: string): number {
+  try {
+    return (JSON.parse(readFileSync(file, "utf8")) as { used?: number }).used ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Before a step: refuses when the track's budget is spent. Returns the refusal, or undefined. */
 export function takeStep(
   env: Record<string, string | undefined> = process.env,
 ): string | undefined {
+  const passFile = env[PASS_FILE_ENV];
+  const passMax = Number(env[PASS_STEPS_ENV]);
+  if (passFile && Number.isInteger(passMax) && passMax > 0) return takePassStep(passFile, passMax);
   const max = budget(env);
   if (max !== undefined && counter.steps >= max)
     return `This track's budget of ${max} searches and reads is spent. Stop searching: report what you verified, with quotes, links and dates, and list what is still missing.`;

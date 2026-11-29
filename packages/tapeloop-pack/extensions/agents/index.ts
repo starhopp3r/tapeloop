@@ -57,7 +57,14 @@ interface Running {
 }
 
 /** Sub-agents running now, for /agents. */
-export const running = new Map<string, Running>();
+export const running: Map<string, Running> = (() => {
+  // Shared by every extension in the process (Pi loads each on its own): /stop-research, in the
+  // research extension, cancels researchers through this map (ADR 0014).
+  const key = Symbol.for("tapeloop.subagents-running");
+  const g = globalThis as unknown as Record<symbol, Map<string, Running> | undefined>;
+  g[key] ??= new Map<string, Running>();
+  return g[key];
+})();
 
 export interface AgentsDeps {
   roles?: Map<string, Role>;

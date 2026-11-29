@@ -39,6 +39,7 @@ Call `tt_research` with `action: plan`, the question and the sub-questions, each
 
 - **Skip**, or no dialog possible: write nothing; say in one line that research was skipped and hand back.
 - **Go** or an edited list: run the approved list without further questions. Say once, before the first search, the line the result gives about Firecrawl and local parsing.
+- **No Firecrawl key** (the dialog says so): research runs on the free sources. Say in your first reply which angles cannot be searched (usually standards and datasheets, unless you know their addresses), and list them under "Unresolved".
 
 ## 3. Gather in parallel
 

@@ -56,7 +56,7 @@ Without the `subagent` tool (plain Pi, or inside a sub-agent), run the tracks yo
 
 ## 5. Write docs/research.md
 
-Write it from [REPORT.md](REPORT.md) in plain technical English: the date and question, a two-sentence summary, a brief of at most one page, findings by sub-question with inline links, "Conflicts with what we agreed", "Unresolved", "Documents not read" and the sources with the date each was read. Every number that matters carries its quote, link, page for a document and date read; one read by OCR says so. Then call `tt_research` with `action: finish`, fix anything it says is missing, and tell the user the credits line it gives.
+Write it from [REPORT.md](REPORT.md) in plain technical English: the date and question, a two-sentence summary, a brief of at most one page, findings by sub-question, each with an id (`**F2.1**`) and marked "(claim)" or "(read by OCR)" where its figure is one, with inline links, "Conflicts with what we agreed", "Unresolved", "Documents not read" and the sources with the date each was read. Every number that matters carries its quote, link, page for a document and date read; one read by OCR says so. Then call `tt_research` with `action: finish`, fix anything it says is missing, and tell the user the credits line it gives.
 
 The report is committed only through the guard's commit dialog, in the next commit (usually to-spec's).
 

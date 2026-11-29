@@ -769,23 +769,56 @@ describe("the service, against the stubbed web", () => {
     expect(readLedger(d.dirs.runs, run)).toMatchObject({ used: 4, cap: 5, capReached: true });
   });
 
-  it("reads a page directly for free, and through Firecrawl when it needs a browser", async () => {
+  it("reads every page through Firecrawl when there is a key", async () => {
     const d = deps();
-    const direct = await webRead(d, { target: "https://fixtures.tapeloop.test/uart-framing" });
-    expect(direct).toContain("directly (no credits)");
-    expect(direct).toContain("idles high");
+    const framing = await webRead(d, { target: "https://fixtures.tapeloop.test/uart-framing" });
+    expect(framing).toContain("by Firecrawl (1 credit)");
+    expect(framing).toContain("idles high");
     const rendered = await webRead(d, { target: "https://fixtures.tapeloop.test/needs-browser" });
     expect(rendered).toContain("by Firecrawl (1 credit)");
-    expect(rendered).toContain("idles high");
     const blocked = await webRead(d, { target: "https://fixtures.tapeloop.test/tt-uart-project" });
     expect(blocked).toContain("by Firecrawl");
-    expect(readLedger(d.dirs.runs, run)?.used).toBe(2);
+    expect(readLedger(d.dirs.runs, run)?.used).toBe(3);
     // Another part of a page already read is free and takes no step.
     const again = await webRead(d, {
       target: "https://fixtures.tapeloop.test/uart-framing",
       find: "434",
     });
     expect(again).toContain("again, at no cost");
+    expect(readLedger(d.dirs.runs, run)?.used).toBe(3);
+  });
+
+  it("reads a page directly only when there is no Firecrawl to use", async () => {
+    // No key.
+    const noKey = deps();
+    delete (noKey as { key?: string }).key;
+    const a = await webRead(noKey, { target: "https://fixtures.tapeloop.test/uart-framing" });
+    expect(a).toContain("directly (no credits: no Firecrawl key is set)");
+    forgetPages();
+    // The run's cap reached.
+    run = `research-cap-${Math.random().toString(36).slice(2)}`;
+    const capped = deps({ settings: { ...DEFAULT_RESEARCH_SETTINGS, creditCap: 2 } });
+    await webSearch(capped, "uart", "web");
+    const b = await webRead(capped, { target: "https://fixtures.tapeloop.test/uart-framing" });
+    expect(b).toContain("directly (no credits: this run reached its credit cap)");
+    forgetPages();
+    // The month's credits used up.
+    run = `research-out-${Math.random().toString(36).slice(2)}`;
+    const webDir = join(t.path, "web0");
+    mkdirSync(webDir);
+    const j = JSON.parse(readFileSync(join(FIX, "web", "web.json"), "utf8"));
+    j.balance = 0;
+    for (const u of Object.values(j.urls) as { file: string }[]) u.file = join(FIX, "web", u.file);
+    writeFileSync(join(webDir, "web.json"), JSON.stringify(j));
+    const out = deps({
+      env: { ...env, TAPELOOP_TEST_WEB: webDir },
+      dirs: researchDirs(join(t.path, "home-out")),
+    });
+    const c = await webRead(out, { target: "https://fixtures.tapeloop.test/uart-framing" });
+    expect(c).toContain("directly (no credits: Firecrawl's credits for this month are used up");
+    // A page that only Firecrawl could reach is not read when Firecrawl cannot be used.
+    const d = await webRead(noKey, { target: "https://fixtures.tapeloop.test/tt-uart-project" });
+    expect(d).toMatch(/^Not read: .*no Firecrawl key is set/);
   });
 
   it("downloads a document directly and parses it here, never through Firecrawl", async () => {

@@ -34,7 +34,7 @@ Facts this rests on, each read on 2026-11-29:
 - **Where LiteParse runs.** On the host (LibreOffice and Tesseract installed by the user), or in a pinned container. The owner chose one image, offered on first use, with every parse sandboxed.
 - **The image's base.** Ubuntu 24.04, which TapeLoop's other images use, pins `-updates` versions that disappear when a security update lands, and its snapshot service has no arm64 (fact 6). Chosen: Debian trixie at a digest with every package from snapshot.debian.org at a fixed time.
 - **What a parse returns.** LiteParse's text output (simple, but OCR is not marked) or its JSON (marked, but large). Chosen: JSON, reduced inside the container by a short script to each page's text and its OCR items.
-- **Reading pages with a key.** Firecrawl for every page (1 credit each) or a direct download first, which is free, and Firecrawl when that fails or the page is drawn by scripts. Chosen: direct first; see "Where this differs from the brief".
+- **Reading pages with a key.** Firecrawl for every page (1 credit each), or a direct download first, which is free, and Firecrawl only when that fails. First built direct-first to save credits; **the owner chose Firecrawl for every page** (2026-11-29, before the real live run): Firecrawl for everything except the listed document types.
 - **Research as a stage or a record.** A stage would put web claims beside tool evidence. Chosen: an advisory record in `project.json`, never a gate, shown as done, none or older than the spec.
 - **Cancelling.** Esc stops the whole turn, as everywhere in Pi. Chosen: Esc stays that, and `/stop-research` ends only the gathering, so the lead writes the report from what was verified.
 
@@ -43,7 +43,7 @@ Facts this rests on, each read on 2026-11-29:
 ### The tools (packages/tapeloop-pack/extensions/research, packages/shared/src/research)
 
 - **`tt_web_search`** with a `source`: `tinytapeout` (the project index, by the project's PDK, kept a day), `github`, `github-code`, `github-issues` (through the user's `gh`), `arxiv` (export.arxiv.org), all free; `web` and `pdf` (Firecrawl `/v2/search`: 5 results, nothing scraped, 2 credits). The description and the skill say free sources first.
-- **`tt_web_read`**: an https address or a document file on this machine. An address is downloaded directly first (no credits; at most `research.maxDownloadMB`, **50 MB**, checked by `Content-Length` and while reading; 60 s). What came back is decided from its bytes first and its name second: PDF, RTF, OLE2 (Word 97, Excel 97, PowerPoint 97, and Office's password-protected OOXML), ZIP (OpenDocument by its `mimetype`, OOXML by its parts, iWork by `Index/*.iwa` and the name), images, HTML and text; CSV and TSV by name. A document goes to the parser; HTML is read as text (scripts, navigation, headers, footers and forms dropped; headings, lists, tables and links kept); a page that gives under 400 characters that way is read by Firecrawl (1 credit, `formats: ["markdown"]`, `onlyMainContent`, `parsers: []`); an image is read by Firecrawl's image parser (OCR as one page, 1 credit). When the direct download fails, a document is fetched by Firecrawl unparsed (`formats: ["rawBase64"]`, `parsers: []`, a flat 1 credit) and parsed here; anything else is read by Firecrawl as a page, and if Firecrawl reports a document type, its Markdown is discarded and the file is fetched raw instead. A repository file at a commit (a github.com blob address) is read through `gh api`. Another part of a page already read in the process is free and takes no step.
+- **`tt_web_read`**: an https address or a document file on this machine. **A document** (an address whose name is one of the nineteen types) is downloaded directly first (no credits; at most `research.maxDownloadMB`, **50 MB**, checked by `Content-Length` and while reading; 60 s); when that fails, Firecrawl fetches it unparsed (`formats: ["rawBase64"]`, `parsers: []`, a flat 1 credit); either way LiteParse parses it here. **A page, with a key, is always read through Firecrawl** (1 credit, `formats: ["markdown"]`, `onlyMainContent`, `parsers: []`; an image address with the image parser, OCR as one page). A page is read directly only when there is no Firecrawl to use: no key, the month's credits used up, or the run's cap reached; the answer says which. What came back from a direct read is decided from its bytes first and its name second: PDF, RTF, OLE2 (Word 97, Excel 97, PowerPoint 97, and Office's password-protected OOXML), ZIP (OpenDocument by its `mimetype`, OOXML by its parts, iWork by `Index/*.iwa` and the name), images, HTML and text; CSV and TSV by name. HTML read directly is turned into text (scripts, navigation, headers, footers and forms dropped; headings, lists, tables and links kept). An address that does not name a document type but serves one is found only from Firecrawl's answer: its Markdown is discarded and the file is read the document way. A repository file at a commit (a github.com blob address) is read through `gh api`. Another part of a page already read in the process is free and takes no step.
 - **Never an option that costs extra**: no JSON, summary, question, query, highlights, audio, video or screenshot format, no prompt-injection check, PII redaction, zero data retention, lockdown, crawl, map, batch, interact or agent call. A test fails if a request carries one.
 - **Researchers get `tt_web_search` and `tt_web_read` and nothing else new**; the lead also has `tt_research`. Documents are read through `tt_web_read`, so no third tool was added.
 
@@ -67,7 +67,7 @@ Facts this rests on, each read on 2026-11-29:
 
 - **A credit cap per run**, `research.creditCap`, **150** by default: a run's ledger (`~/.tapeloop/toolchain/research/runs/<run>.json`) is shared by the lead and every researcher process; each request reserves its cost first (search 2, page 1, raw 1) and settles to what Firecrawl reports; a reservation past the cap is refused, so parallel researchers can never spend past it together. A search outside a plan spends against one implicit run per session, with the same cap.
 - **Firecrawl's free-plan limits across processes** (`runs/firecrawl.json`): at most 2 requests at once and 10 starting in any minute; the rest wait. A 429's `Retry-After` pauses every process; up to two retries. A 402 is remembered until Firecrawl's billing period ends (or a day): every tool then says once "Firecrawl's credits for this month are used up: carrying on with the free sources and documents." and never offers to buy credits.
-- **The plan dialog** shows the estimate (13 credits a track plus 8 for the check, within the cap) and the balance; `tt_research`'s finish says how many credits the run used and how many are left, and the skill has the lead say it.
+- **The plan dialog** shows the estimate (14 credits a track, about four searches and six page reads, plus 8 for the check, within the cap) and the balance; `tt_research`'s finish says how many credits the run used and how many are left, and the skill has the lead say it.
 
 ### The skill: deep-research
 
@@ -117,16 +117,17 @@ Facts this rests on, each read on 2026-11-29:
 
 ## Where this differs from the brief
 
-1. **Pages are read directly first.** With a key, a page is read by Firecrawl only when the free download fails, is refused, or gives under 400 characters of text (a page drawn by scripts). Item 2 says Firecrawl reads web pages; item 19 says to save credits and read the free way where it fits. Saving credits won.
-2. **No separate document tool.** Item 3 gives researchers two tools and nothing else; documents (and local files) are read through `tt_web_read`.
-3. **TSV is parsed as CSV** (above): LibreOffice through LiteParse ran its cells together.
-4. **The macro test's positive control calls the macro.** A headless LibreOffice load with macros allowed did not fire `OnLoad` (checked 2026-11-29), so the control (`source/macro-fixture.py control`, run when the fixtures are made) loads the file with macros allowed and calls the macro bound to `OnLoad`, which writes its marker; the parser test then shows no marker. LiteParse's conversion also ran no macro with TapeLoop's lock replaced by an empty layer (fact 5).
-5. **The key's setup step is a terminal command**, `tapeloop web-key`: hidden input needs the terminal, which Pi's dialogs do not give. Inside a session, the setup is pointed to by `/doctor` and the no-key messages.
-6. **Research's files are in `~/.tapeloop/toolchain/research/`**, not elsewhere in `~/.tapeloop`: CLAUDE.md allows writes outside a project only there.
-7. **Esc keeps its meaning.** "Cancel and keep what was verified" is `/stop-research`; after Esc, the findings are in the session and the next message can ask for the report.
-8. **Search highlights stay on**: Firecrawl documents no cost for them on `/search`; they replace the snippet text only.
-9. **The research line appears only in projects with a `project.json`**: the record lives there, and an imported project without one cannot record research.
-10. **The live runs' budget case uses a development override**, `TAPELOOP_TEST_STEPS=2`; the real budget stays 8 to 12, enforced by the tools.
+A first build read pages directly before Firecrawl, to save credits; the owner corrected that before the real live run, and pages now go through Firecrawl whenever there is a key (above).
+
+1. **No separate document tool.** Item 3 gives researchers two tools and nothing else; documents (and local files) are read through `tt_web_read`.
+2. **TSV is parsed as CSV** (above): LibreOffice through LiteParse ran its cells together.
+3. **The macro test's positive control calls the macro.** A headless LibreOffice load with macros allowed did not fire `OnLoad` (checked 2026-11-29), so the control (`source/macro-fixture.py control`, run when the fixtures are made) loads the file with macros allowed and calls the macro bound to `OnLoad`, which writes its marker; the parser test then shows no marker. LiteParse's conversion also ran no macro with TapeLoop's lock replaced by an empty layer (fact 5).
+4. **The key's setup step is a terminal command**, `tapeloop web-key`: hidden input needs the terminal, which Pi's dialogs do not give. Inside a session, the setup is pointed to by `/doctor` and the no-key messages.
+5. **Research's files are in `~/.tapeloop/toolchain/research/`**, not elsewhere in `~/.tapeloop`: CLAUDE.md allows writes outside a project only there.
+6. **Esc keeps its meaning.** "Cancel and keep what was verified" is `/stop-research`; after Esc, the findings are in the session and the next message can ask for the report.
+7. **Search highlights stay on**: Firecrawl documents no cost for them on `/search`; they replace the snippet text only.
+8. **The research line appears only in projects with a `project.json`**: the record lives there, and an imported project without one cannot record research.
+9. **The live runs' budget case uses a development override**, `TAPELOOP_TEST_STEPS=2`; the real budget stays 8 to 12, enforced by the tools.
 
 ## Consequences
 
@@ -181,5 +182,7 @@ Total about $3.53 (lead $1.49, sub-agents $2.04). No unexpected dialog in any ru
 1. **Researchers spent against the wrong run.** Pi loads each extension on its own, so the agents extension had its own copy of the research state and handed researchers a per-session run instead of the lead's (run A: the lead's ledger said 0, a session ledger 4). `/stop-research` read an empty copy of the running sub-agents (run D). Both now live on `globalThis` under a `Symbol.for` key, as the guard's launch environment does; the re-runs show one ledger per run and the stop cancelling researchers.
 2. **A researcher fetched with `curl`** (run A, researcher 2), outside the budget, the labelling and, in tests, the stub. The guard now blocks `curl`, `wget` and their kind in the researcher role, pointing to `tt_web_read`; other roles keep them.
 3. **No-key runs did not say which angles went unsearched** in the reply (run H; the report noted it). The skill now says to, in the first reply and under "Unresolved".
+
+These stubbed runs used the first build, which read pages directly before Firecrawl; the owner's correction (every page through Firecrawl with a key) came after them and is covered by the unit tests and the real live run.
 
 Not shown by the stubbed runs: the stub web holds only UART pages, so researchers often guessed real addresses and were told "not read"; how well research does on the real web is the real live run's question.

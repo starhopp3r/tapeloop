@@ -1,15 +1,17 @@
 // /chip-art's panel (ADR 0013): /view-chip's picture (chip-view.ts) with the art drawn over the
-// layout, and four steps: the picture, its conversion to squares, placing it, and applying it.
+// layout, and its steps: the picture, its conversion to squares, placing it, and applying it.
 //
-// While a key is held, each step draws a quick frame: the art's squares painted onto the last
-// picture KLayout rendered without the art. Once the keys stop, KLayout renders the sharp picture
-// with the art. Both are placed as one image in the same drawing area, so nothing flashes and no
-// fragment of an earlier frame stays. The real check runs when the art stops changing.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// The art is TapeLoop's own overlay (ADR 0012 and ADR 0013, Amendments, 2026-11-30): KLayout draws
+// the layout once per view, TapeLoop paints the art over it in a solid bright fill. A change of the
+// art is one new frame, drawn at once; there is no separate quick and sharp picture, so nothing
+// changes when the keys stop. The real check runs when the art stops changing.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { matchesKey } from "@earendil-works/pi-tui";
 import {
   type AppliedArt,
+  ART_STYLES,
+  ART_VIEWS,
   type ArtCheckResult,
   type ArtDraft,
   type ArtModel,
@@ -18,33 +20,61 @@ import {
   type ArtShapes,
   type ArtStatus,
   type ArtTarget,
+  type ArtView,
+  analysePicture,
   applyPlan,
+  artDir,
   artGds,
+  blankSheet,
   type Conversion,
   checkArt,
   clearDraft,
+  composeArt,
   type Decoded,
+  DRAWING_KEY,
   decodePng,
   defaultConversion,
   describePlan,
+  drawingPath,
   encodePng,
   exact,
+  exportedArt,
   type FitMode,
+  fileSha256,
+  fitRect,
   fitted,
   keptImagePath,
+  LINE_WEIGHT_MAX,
+  LINE_WEIGHT_MIN,
+  leastCleared,
+  mirrored,
   moved as movedBy,
   type NmBox,
+  nativeSize,
+  type Overlay,
+  type PictureKind,
   type Placement,
+  type PlacementStatus,
+  parseDrawingMeta,
+  pictureView,
+  pixelMultiple,
+  placementStatus,
   planApply,
   planRemove,
   type Raster,
+  type RealCheckState,
   type Rgba,
   type Runner,
+  repairedBoxes,
   resized,
   resolveDroppedFile,
   runRealCheck,
+  type Survival,
   shapesOf,
   squareStep,
+  startingThreshold,
+  styleOf,
+  survival,
   turned,
   writeAppliedArt,
   writeDraft,
@@ -62,19 +92,47 @@ import {
   fieldRows,
   numbersArea,
   paragraphs,
+  pictureAdvice,
+  powerRow,
   scrolled,
+  sizeRow,
   statusRow,
+  survivalRow,
   valuesRow,
 } from "./chip-art-panel.ts";
 import type { ChipExtra } from "./chip-panel.ts";
-import { type ChipViewSession, chipViewComponent, type TuiLike } from "./chip-view.ts";
+import {
+  type ChipViewSession,
+  type ComposeSpec,
+  chipViewComponent,
+  type TuiLike,
+  trace,
+} from "./chip-view.ts";
 import type { Ink } from "./ink.ts";
 import type { Size } from "./panel-host.ts";
 
-/** How long the keys must be still before the sharp picture is rendered. */
-export const ART_SETTLE_MS = 150;
 /** How long the art must be still before the real check runs. */
 export const CHECK_SETTLE_MS = 1200;
+/** Where the picture of the art on the layout goes, when the person asks for it after applying. */
+export const DOCS_PICTURE = (cell: string) => `docs/${cell}.png`;
+/** The long side of that picture, in pixels. */
+export const DOCS_PICTURE_SIDE = 2048;
+
+/**
+ * The real check's setup, offered when the first real check is needed (ADR 0013, Amendments,
+ * 2026-11-30): the precheck tools image and, if missing, the PDK at precheck's version.
+ */
+export interface CheckOffer {
+  title: string;
+  text: string[];
+  /** The commands, as shown. */
+  commands: string[];
+  /** Declined before: not offered by itself again, only with R. */
+  declined: boolean;
+  decline(): void;
+  /** Runs the setup; resolves with what is ready now. */
+  run(): Promise<{ ok: boolean; line: string; image?: string; pdkRoot?: string }>;
+}
 
 export interface ArtPanelSession extends ChipViewSession {
   target: ArtTarget;
@@ -92,7 +150,7 @@ export interface ArtPanelSession extends ChipViewSession {
   decode?: (path: string) => Promise<Decoded>;
   pillow: string;
   run: Runner;
-  check: { image?: string; pdkRoot?: string; why?: string };
+  check: { image?: string; pdkRoot?: string; why?: string; offer?: CheckOffer };
   applied?: AppliedArt;
   draft?: ArtDraft;
   /** Runs the analog export after applying; undefined for digital or when Magic cannot run. */
@@ -115,6 +173,8 @@ export interface ArtWork {
   raster: Raster;
   conversion: Conversion;
   placement: Placement & { fit: FitMode };
+  /** What the picture was taken for, and the conversion it suggested. */
+  kind?: PictureKind;
 }
 
 export function artKey(w: Pick<ArtWork, "sha256" | "conversion" | "placement">): string {
@@ -124,7 +184,7 @@ export function artKey(w: Pick<ArtWork, "sha256" | "conversion" | "placement">):
 type Field = "x" | "y" | "width" | "angle";
 const FIELDS: Field[] = ["x", "y", "width", "angle"];
 
-/** The art panel's component, inside the panel host. */
+/** The panel's component, inside the panel host. */
 export function chipArtComponent(
   session: ArtPanelSession,
   tui: TuiLike,
@@ -139,16 +199,27 @@ export function chipArtComponent(
   let work: ArtWork | undefined;
   let shapes: ArtShapes | undefined;
   let status: ArtStatus | undefined;
+  let placeStatus: PlacementStatus | undefined;
+  let survived: Survival | undefined;
+  let least: { now: number; best: number; placement: Placement & { fit: FitMode } } | undefined;
   let applied = s.applied;
   let input = "";
   let inputError = "";
   let reading = false;
   let panning = false;
+  /** The layout view (v) and whether the picture view (b) is shown instead. */
+  let artView: ArtView = "dimmed";
+  let showPicture = false;
   let review: { plan: ArtPlan; removal: boolean; text: string[]; scroll: number } | undefined;
-  let message: { lines: string[]; level: "info" | "warning" | "error"; after: ArtStep } | undefined;
+  let message:
+    | { lines: string[]; level: "info" | "warning" | "error"; after: ArtStep; offerDocs?: boolean }
+    | undefined;
   let exactForm: { values: Record<Field, string>; field: Field; error: string } | undefined;
+  /** Where the offer step returns to. */
+  let offerFrom: ArtStep = "place";
+  let offeredThisSession = false;
   let check: {
-    state: "absent" | "pdk" | "idle" | "running" | "done" | "stale";
+    state: "absent" | "pdk" | "setup" | "idle" | "running" | "done" | "stale";
     result?: ArtCheckResult;
     forKey?: string;
     why?: string;
@@ -157,13 +228,9 @@ export function chipArtComponent(
     : !s.check.pdkRoot
       ? { state: "pdk", ...(s.check.why ? { why: s.check.why } : {}) }
       : { state: "idle" };
-  let settleTimer: NodeJS.Timeout | undefined;
   let checkTimer: NodeJS.Timeout | undefined;
   let draftTimer: NodeJS.Timeout | undefined;
   let closed = false;
-  /** The picture without the art, for quick frames. */
-  let bg: { key: string; img: Rgba; box: NmBox; scaleNm: number; height: number } | undefined;
-  let bgPending = false;
 
   const model = (): ArtModel | undefined =>
     work
@@ -178,17 +245,32 @@ export function chipArtComponent(
         }
       : undefined;
 
+  const realState = (): RealCheckState => {
+    if (!work) return { state: "none" };
+    if (check.state === "running") return { state: "running" };
+    if (check.state === "done" && check.forKey === artKey(work) && check.result?.ran)
+      return check.result.clean ? { state: "clean" } : { state: "dirty", line: check.result.line };
+    return { state: "none" };
+  };
+
   const recompute = () => {
     const m = model();
-    if (!m) {
+    if (!m || !work) {
       shapes = undefined;
       status = undefined;
+      placeStatus = undefined;
+      survived = undefined;
+      least = undefined;
       return;
     }
+    const t = Date.now();
     shapes = shapesOf(m);
     status = checkArt(shapes, s.pdk, s.space, s.gridNm);
-    if (check.state === "done" && check.forKey !== artKey(m as unknown as ArtWork))
-      check = { state: "stale" };
+    survived = survival(work.raster, work.conversion, work.placement, shapes);
+    least = shapes.cleared > 0 && step === "place" ? leastCleared(m) : undefined;
+    if (check.state === "done" && check.forKey !== artKey(work)) check = { state: "stale" };
+    placeStatus = placementStatus(shapes, s.pdk, s.space, realState(), s.gridNm);
+    trace("recomputed", `${Date.now() - t} ms`);
   };
 
   const settingsOf = (w: ArtWork) => ({
@@ -225,34 +307,50 @@ export function chipArtComponent(
 
   // ---- the picture -----------------------------------------------------------------------------
 
-  const overlayRequest = (withArt: boolean) => {
-    const toUm = (b: NmBox): [number, number, number, number] => [
-      b.x0 / 1000,
-      b.y0 / 1000,
-      b.x1 / 1000,
-      b.y1 / 1000,
-    ];
+  const clipToDie = (b: NmBox): NmBox | undefined => {
     const die = s.space?.die ?? s.outline;
-    const clip = (b: NmBox): NmBox | undefined => {
-      if (!die) return b;
-      const c = {
-        x0: Math.max(b.x0, die.x0),
-        y0: Math.max(b.y0, die.y0),
-        x1: Math.min(b.x1, die.x1),
-        y1: Math.min(b.y1, die.y1),
-      };
-      return c.x1 > c.x0 && c.y1 > c.y0 ? c : undefined;
+    if (!die) return b;
+    const c = {
+      x0: Math.max(b.x0, die.x0),
+      y0: Math.max(b.y0, die.y0),
+      x1: Math.min(b.x1, die.x1),
+      y1: Math.min(b.y1, die.y1),
     };
-    const corridors =
-      s.space?.keepoutKind === "power"
-        ? s.space.keepouts.flatMap((k) => (clip(k) ? [toUm(clip(k) as NmBox)] : []))
-        : [];
+    return c.x1 > c.x0 && c.y1 > c.y0 ? c : undefined;
+  };
+
+  const overlay = (withArt: boolean): Overlay => ({
+    rects: withArt && shapes ? shapes.rects : [],
+    ...(withArt && shapes && work?.conversion.pixel ? { repaired: repairedBoxes(shapes) } : {}),
+    corridors: (s.space?.keepouts ?? []).flatMap((k) => {
+      const c = clipToDie(k);
+      return c ? [c] : [];
+    }),
+    ...(s.space ? { room: s.space.room } : {}),
+    ...(!s.space && s.outline ? { tile: s.outline } : {}),
+  });
+
+  /** The art panel draws every picture itself, over KLayout's layout (or the picture view). */
+  const compose = (): ComposeSpec => {
+    const appearance = ink().appearance;
+    const picture = work && shapes && (showPicture || step === "reviewArt");
+    if (picture && work && shapes) {
+      const w = work;
+      const sh = shapes;
+      return {
+        key: JSON.stringify(["picture", artKey(w), appearance]),
+        layout: false,
+        draw: (_layout, region) =>
+          pictureView(w.raster, sh, region, appearance, Boolean(w.conversion.pixel)).image,
+      };
+    }
+    const withArt = Boolean(work && shapes && step !== "picture");
+    const o = overlay(withArt);
+    const v = artView;
     return {
-      layer: s.pdk.layer.gds,
-      rects: withArt && shapes ? shapes.rects.map(toUm) : [],
-      corridors,
-      outline: !s.space && s.outline ? [toUm(s.outline)] : [],
-      room: s.space ? [toUm(s.space.room)] : [],
+      key: JSON.stringify([withArt && work ? artKey(work) : "none", v, appearance]),
+      layout: v !== "alone",
+      draw: (layout, region) => composeArt(layout, region, o, v, appearance).image,
     };
   };
 
@@ -267,110 +365,17 @@ export function chipArtComponent(
     first,
     {
       pictures: s.pictures,
-      key: () => (work && step !== "picture" ? artKey(work) : "no-art"),
-      prepare: async () => {
-        await s.server.overlay(overlayRequest(step !== "picture"));
-      },
+      compose,
       extra: () => extra(),
       onKey: (data, mode) => onKey(data, mode),
     },
   );
 
-  const hiddenKey = () => [...view.state.hidden].sort().join(",");
-
-  /** Renders the layout without the art, once per view, for quick frames. */
-  const ensureBackground = () => {
-    if (!s.pictures || bgPending || closed) return;
-    const r = view.region();
-    const key = JSON.stringify([r.box, r.px, hiddenKey()]);
-    if (bg?.key === key) return;
-    bgPending = true;
-    const dir = join(root, ".tapeloop", "views", "cache");
-    mkdirSync(dir, { recursive: true });
-    const out = join(dir, "chip-art-background.png");
-    const hidden = s.opened.layers
-      .filter((l) => view.state.hidden.has(`${l.layer}/${l.datatype}`))
-      .map((l) => l.index);
-    void view
-      .exclusive(async () => {
-        await s.server.overlay(overlayRequest(false));
-        await s.server.render({ box: r.box, ...r.px, hidden, out });
-      })
-      .then(() => {
-        if (closed) return;
-        const img = decodePng(readFileSync(out));
-        bg = {
-          key,
-          img,
-          box: {
-            x0: r.box.left * 1000,
-            y0: r.box.bottom * 1000,
-            x1: r.box.right * 1000,
-            y1: r.box.top * 1000,
-          },
-          scaleNm: r.view.scale * 1000,
-          height: img.height,
-        };
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        bgPending = false;
-      });
-  };
-
-  /** The art layer's colour in the PDK's layer file, for quick frames. */
-  const artColour = (() => {
-    const l = s.opened.layers.find(
-      (x) => x.layer === s.pdk.layer.gds[0] && x.datatype === s.pdk.layer.gds[1],
-    );
-    const n = Number.parseInt((l?.fill ?? "#ffd34d").replace("#", ""), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const;
-  })();
-
-  /** Paints the art's squares onto the background and shows that now. */
-  const quickFrame = () => {
-    if (!s.pictures || !shapes) return;
-    const r = view.region();
-    const key = JSON.stringify([r.box, r.px, hiddenKey()]);
-    if (!bg || bg.key !== key) {
-      ensureBackground();
-      return;
-    }
-    const img: Rgba = {
-      width: bg.img.width,
-      height: bg.img.height,
-      data: Uint8Array.from(bg.img.data),
-    };
-    const [cr, cg, cb] = artColour;
-    for (const rect of shapes.rects) {
-      const x0 = Math.max(0, Math.floor((rect.x0 - bg.box.x0) / bg.scaleNm));
-      const x1 = Math.min(img.width, Math.ceil((rect.x1 - bg.box.x0) / bg.scaleNm));
-      const y0 = Math.max(0, Math.floor((bg.box.y1 - rect.y1) / bg.scaleNm));
-      const y1 = Math.min(img.height, Math.ceil((bg.box.y1 - rect.y0) / bg.scaleNm));
-      for (let y = y0; y < y1; y++)
-        for (let x = x0; x < x1; x++) {
-          const o = (y * img.width + x) * 4;
-          img.data[o] = (cr * 3 + (img.data[o] ?? 0)) >> 2;
-          img.data[o + 1] = (cg * 3 + (img.data[o + 1] ?? 0)) >> 2;
-          img.data[o + 2] = (cb * 3 + (img.data[o + 2] ?? 0)) >> 2;
-          img.data[o + 3] = 255;
-        }
-    }
-    view.showFrame(encodePng(img));
-  };
-
-  /** After a change of the art: the quick frame now, the sharp picture and the real check later. */
+  /** After a change of the art: one new frame now, the real check once the art is still. */
   const changed = () => {
     recompute();
     saveDraftSoon();
-    quickFrame();
-    if (settleTimer) clearTimeout(settleTimer);
-    settleTimer = setTimeout(() => {
-      settleTimer = undefined;
-      view.refresh();
-      ensureBackground();
-    }, ART_SETTLE_MS);
-    settleTimer.unref?.();
+    view.refresh();
     scheduleCheck();
   };
 
@@ -384,7 +389,9 @@ export function chipArtComponent(
     const gds = join(dir, `${s.cell}.gds`);
     writeFileSync(gds, artGds(s.cell, shapes, s.pdk, s.target.kind === "digital"));
     check = { state: "running", forKey: key };
+    recompute();
     tui.requestRender();
+    trace("check-start");
     const result = await runRealCheck({
       run: s.run,
       image: s.check.image,
@@ -395,16 +402,47 @@ export function chipArtComponent(
       out: join(dir, "reports"),
       root,
     });
+    trace("check-end", result.line);
     if (closed) return result;
     check =
       work && artKey(work) === key ? { state: "done", result, forKey: key } : { state: "stale" };
+    recompute();
     tui.requestRender();
     return result;
   };
 
+  const checkReady = () => Boolean(s.check.image && s.check.pdkRoot);
+
+  /** Offers the real check's setup: the first time it is needed, or with R. */
+  const offerCheck = (from: ArtStep) => {
+    if (!s.check.offer) return false;
+    offerFrom = from;
+    offeredThisSession = true;
+    step = "offer";
+    tui.requestRender();
+    return true;
+  };
+
   const scheduleCheck = () => {
-    if (!s.check.image || !s.check.pdkRoot) return;
     if (checkTimer) clearTimeout(checkTimer);
+    checkTimer = undefined;
+    if (!checkReady()) {
+      // The first real check is needed now: offer its setup once the art is still, unless the
+      // person said no before (then only R offers it).
+      if (
+        s.check.offer &&
+        !s.check.offer.declined &&
+        !offeredThisSession &&
+        check.state !== "setup"
+      ) {
+        checkTimer = setTimeout(() => {
+          checkTimer = undefined;
+          if (step === "convert" || step === "place") offerCheck(step);
+        }, CHECK_SETTLE_MS);
+        checkTimer.unref?.();
+      }
+      return;
+    }
     if (check.state !== "running") check = { state: "idle" };
     checkTimer = setTimeout(() => {
       checkTimer = undefined;
@@ -413,7 +451,44 @@ export function chipArtComponent(
     checkTimer.unref?.();
   };
 
+  const acceptOffer = async () => {
+    const offer = s.check.offer;
+    step = offerFrom;
+    view.refresh();
+    if (!offer) return;
+    check = { state: "setup" };
+    tui.requestRender();
+    const r = await offer.run();
+    if (closed) return;
+    if (r.image) s.check.image = r.image;
+    if (r.pdkRoot) s.check.pdkRoot = r.pdkRoot;
+    if (checkReady()) {
+      check = { state: "idle" };
+      scheduleCheck();
+    } else check = { state: s.check.image ? "pdk" : "absent", why: r.line };
+    view.state.note = { text: r.line, level: r.ok ? "info" : "error" };
+    tui.requestRender();
+  };
+
   // ---- steps ------------------------------------------------------------------------------------
+
+  /** Whether a picture fits the free space at one square per picture pixel. */
+  const fitsAtOne = (width: number, height: number) => {
+    const rect = s.space?.room ?? s.outline;
+    if (!rect) return true;
+    const sq = Math.round(defaultConversion(s.pdk).square * 1000);
+    return width * sq <= rect.x1 - rect.x0 && height * sq <= rect.y1 - rect.y0;
+  };
+
+  /** The starting conversion for a picture: what it was taken for (ADR 0013, Amendments). */
+  const startConversion = (kind: PictureKind): Conversion => ({
+    ...defaultConversion(s.pdk),
+    threshold: kind.threshold,
+    dither: kind.style === "shaded",
+    style: kind.style,
+    ...(kind.keepLines ? { keepLines: true } : {}),
+    ...(kind.kind === "pixel" ? { pixel: { block: kind.block } } : {}),
+  });
 
   const loadPicture = async (
     path: string,
@@ -435,7 +510,28 @@ export function chipArtComponent(
       tui.requestRender();
       return;
     }
-    const conversion = settings?.conversion ?? defaultConversion(s.pdk);
+    const kind = analysePicture(d.raster, fitsAtOne);
+    // A drawing TapeLoop saved (w or W) goes back on the squares it came from.
+    const meta = parseDrawingMeta(d.text?.[DRAWING_KEY]);
+    const sqNm = Math.round(defaultConversion(s.pdk).square * 1000);
+    const drawing =
+      meta &&
+      meta.pdk === s.target.pdkName &&
+      meta.square === sqNm &&
+      meta.columns === d.raster.width &&
+      meta.rows === d.raster.height
+        ? meta
+        : undefined;
+    const conversion: Conversion =
+      settings?.conversion ??
+      (drawing
+        ? {
+            ...defaultConversion(s.pdk),
+            threshold: 128,
+            style: "brightness",
+            pixel: { block: 1 },
+          }
+        : startConversion(kind));
     work = {
       imagePath: path,
       imageName: basename(path),
@@ -443,14 +539,30 @@ export function chipArtComponent(
       keepCopy: keepCopy ?? false,
       raster: d.raster,
       conversion,
-      placement: settings?.placement ?? { x: 0, y: 0, columns: 1, angle: 0, fit: "gap" },
+      placement: settings?.placement ?? { x: 0, y: 0, columns: 1, angle: 0, fit: "whole" },
+      kind,
     };
     if (!settings) {
-      const m = model() as ArtModel;
-      work.placement = fitted(m, "gap");
+      if (drawing)
+        work.placement = {
+          x: drawing.x / 1000,
+          y: drawing.y / 1000,
+          columns: drawing.columns,
+          angle: 0,
+          fit: "whole",
+        };
+      // No clever first placement: fitted to the whole free space, centred (ADR 0013, Amendments).
+      else work.placement = fitted(model() as ArtModel, "whole");
+      view.state.note = {
+        text: drawing
+          ? "A drawing TapeLoop saved: every pixel goes back on the square it came from."
+          : `Taken for ${kind.why}: started ${conversion.pixel ? "as pixel art, one pixel per square (P turns it off)" : `with the ${styleOf(conversion)} style${conversion.keepLines ? " and keep lines" : ""} (t and k change them)`}.`,
+        level: "info",
+      };
     }
     inputError = "";
-    step = keepCopy === undefined ? "keep" : "place";
+    step = "convert";
+    showPicture = true;
     changed();
   };
 
@@ -458,6 +570,7 @@ export function chipArtComponent(
   const reopen = () => {
     if (s.initial) {
       work = s.initial;
+      if (!work.kind) work.kind = analysePicture(work.raster, fitsAtOne);
       input = work.imagePath;
       step = "place";
       recompute();
@@ -469,6 +582,15 @@ export function chipArtComponent(
         `The art's picture (${applied.image.name}) is not in the project and not where it was on this computer: give it again to change the art, or press x to remove it.`;
   };
 
+  const removalWords = (removal: boolean) =>
+    removal ? "Removing the art changes" : "Applying the art writes";
+  const checkWords = () =>
+    check.state === "done" && check.result?.clean
+      ? check.result.line
+      : check.state === "absent" || check.state === "pdk"
+        ? "The real check has not run (its tools are not set up): the instant check passed; the harden and CI are the judges."
+        : "The real check has not finished for this art: the instant check passed; the harden and CI are the judges.";
+
   const openReview = (removal: boolean) => {
     if (removal) {
       if (!applied) return;
@@ -478,20 +600,6 @@ export function chipArtComponent(
       return;
     }
     if (!work || !shapes || !status) return;
-    if (!status.legal) {
-      message = { lines: [`Nothing is written: ${status.line}`], level: "error", after: "place" };
-      step = "message";
-      return;
-    }
-    if (check.state === "done" && check.result?.ran && !check.result.clean) {
-      message = {
-        lines: [`Nothing is written: ${check.result.line}`],
-        level: "error",
-        after: "place",
-      };
-      step = "message";
-      return;
-    }
     const settings = settingsOf(work);
     const plan = planApply(s.target, settings, shapes, s.space?.keepouts ?? [], {
       ...(work.keepCopy
@@ -518,17 +626,48 @@ export function chipArtComponent(
     step = "review";
   };
 
-  const removalWords = (removal: boolean) =>
-    removal ? "Removing the art changes" : "Applying the art writes";
-  const checkWords = () =>
-    check.state === "done" && check.result?.clean
-      ? check.result.line
-      : check.state === "absent" || check.state === "pdk"
-        ? "The real check has not run (its tools are not installed): the instant check passed; the harden and CI are the judges."
-        : "The real check has not finished for this art: the instant check passed; the harden and CI are the judges.";
+  /** Apply: legal art only, then the art itself (and whether to keep a copy), then the files. */
+  const startApply = () => {
+    if (!work || !shapes || !status) return;
+    if (!status.legal) {
+      message = {
+        lines: [`Nothing is written: ${placeStatus?.line ?? status.line}`],
+        level: "error",
+        after: "place",
+      };
+      step = "message";
+      return;
+    }
+    if (check.state === "done" && check.result?.ran && !check.result.clean) {
+      message = {
+        lines: [`Nothing is written: ${check.result.line}`],
+        level: "error",
+        after: "place",
+      };
+      step = "message";
+      return;
+    }
+    step = "reviewArt";
+    view.refresh();
+  };
 
   /** The export offer follows a removal: the exported files still hold the art. */
   let exportRemoves = false;
+
+  /** Said once per project: CI's picture will not show the art. */
+  const ciNotice = (): string[] => {
+    if (s.target.kind !== "digital") return [];
+    const mark = join(artDir(root), "ci-picture-notice");
+    if (existsSync(mark)) return [];
+    try {
+      writeFileSync(mark, `${now().toISOString()}\n`);
+    } catch {
+      // Then it is said again next time.
+    }
+    return [
+      "The picture CI renders (gds_render.png) will not show the art: Tiny Tapeout's renderer draws the standard cells over it. That comes from Tiny Tapeout's tools, not from your art.",
+    ];
+  };
 
   const writeReview = () => {
     if (!review) return;
@@ -597,13 +736,14 @@ export function chipArtComponent(
           lines: [
             "Applied.",
             ...manual,
-            s.target.kind === "digital"
-              ? "The harden's evidence is now stale, as after any design change. Next: harden, then the gate-level test, then the precheck (CI runs it when you push)."
-              : "The art is not yet in the exported files: export the layout from Magic (gds/ and lef/), then the precheck.",
+            "The harden's evidence is now stale, as after any design change. Next: harden, then the gate-level test, then the precheck (CI runs it when you push).",
             "Nothing was committed.",
+            ...ciNotice(),
+            `y saves TapeLoop's picture of the art on your layout to ${DOCS_PICTURE(s.cell)}, for your README or datasheet; removing the art removes it too.`,
           ],
           level: "info",
           after: "place",
+          offerDocs: true,
         };
       }
       step = "message";
@@ -616,6 +756,54 @@ export function chipArtComponent(
       };
       step = "message";
     }
+  };
+
+  /** TapeLoop's picture of the art over the whole layout (dimmed), saved into the project. */
+  const saveDocsPicture = async () => {
+    if (!applied || !shapes) return;
+    const die = s.opened.die;
+    const w = die.right - die.left;
+    const h = die.top - die.bottom;
+    const scale = Math.max(w, h) / DOCS_PICTURE_SIDE;
+    const px = {
+      width: Math.max(1, Math.round(w / scale)),
+      height: Math.max(1, Math.round(h / scale)),
+    };
+    const dir = join(root, ".tapeloop", "views", "cache");
+    mkdirSync(dir, { recursive: true });
+    const out = join(dir, "chip-art-docs-layout.png");
+    try {
+      await view.exclusive(() => s.server.render({ box: die, ...px, hidden: [], out }));
+      const layout = decodePng(readFileSync(out));
+      const region = { ...die, width: px.width, height: px.height };
+      const img = composeArt(layout, region, { rects: shapes.rects }, "dimmed", "dark").image;
+      const rel = DOCS_PICTURE(s.cell);
+      mkdirSync(join(root, "docs"), { recursive: true });
+      writeFileSync(join(root, rel), encodePng(img, { channels: "rgb", filter: 1, level: 9 }));
+      const rec: AppliedArt = {
+        ...applied,
+        files: [
+          ...applied.files.filter((f) => f.path !== rel),
+          { path: rel, sha256: fileSha256(join(root, rel)) },
+        ],
+      };
+      writeAppliedArt(root, [rec]);
+      applied = rec;
+      message = {
+        lines: [
+          `Saved ${rel} (${px.width} × ${px.height} px): the art over your layout, drawn by TapeLoop. Removing the art removes it too, unless you change it.`,
+        ],
+        level: "info",
+        after: "place",
+      };
+    } catch (e) {
+      message = {
+        lines: [`The picture could not be saved: ${e instanceof Error ? e.message : String(e)}`],
+        level: "error",
+        after: "place",
+      };
+    }
+    tui.requestRender();
   };
 
   const runExport = async () => {
@@ -640,6 +828,76 @@ export function chipArtComponent(
     tui.requestRender();
   };
 
+  // ---- drawings ---------------------------------------------------------------------------------
+
+  const saveDrawing = (kind: "sheet" | "art") => {
+    const m = model();
+    if (!m || !shapes) return;
+    const dir = artDir(root);
+    try {
+      if (kind === "sheet") {
+        const rect = fitRect(m, m.placement.fit) ?? shapes.box;
+        const sq = Math.round(m.conversion.square * 1000);
+        const sheet = blankSheet(rect, sq, s.space, s.target.pdkName);
+        const path = drawingPath(dir, "sheet", s.cell, sheet.meta);
+        writeFileSync(path, sheet.png);
+        view.state.note = {
+          text: `Saved ${relative(root, path)}: ${sheet.columns} × ${sheet.rows} pixels, one per square of ${m.placement.fit === "gap" ? "the largest gap" : "the free space"}, transparent where power lines run. Draw on it and open it here.`,
+          level: "info",
+        };
+      } else {
+        const e = exportedArt(shapes, s.target.pdkName);
+        const path = drawingPath(dir, "art", s.cell, e.meta);
+        writeFileSync(path, e.png);
+        view.state.note = {
+          text: `Saved ${relative(root, path)}: the art at one pixel per square (${shapes.columns} × ${shapes.rows}). Touch it up and open it here: it goes back exactly where it was.`,
+          level: "info",
+        };
+      }
+    } catch (e) {
+      view.state.note = {
+        text: `Could not save: ${e instanceof Error ? e.message : String(e)}`,
+        level: "error",
+      };
+    }
+  };
+
+  /** Pixel art on or off (P). */
+  const togglePixel = (): boolean => {
+    if (!work) return false;
+    const kind = work.kind ?? analysePicture(work.raster, fitsAtOne);
+    if (work.conversion.pixel) {
+      const style = kind.kind === "pixel" ? "brightness" : kind.style;
+      const { pixel: _pixel, ...rest } = work.conversion;
+      work.conversion = {
+        ...rest,
+        style,
+        dither: style === "shaded",
+        threshold: startingThreshold(work.raster, style),
+        ...(kind.keepLines || kind.kind === "pixel" ? { keepLines: true } : {}),
+      };
+    } else {
+      const n = nativeSize(work.raster, { pixel: { block: kind.block } });
+      if (!fitsAtOne(n.width, n.height)) {
+        view.state.note = {
+          text: `Too large for one square per pixel: ${n.width} × ${n.height} squares; the free space holds less. Draw it smaller, or use w for a blank sheet the size of the space.`,
+          level: "error",
+        };
+        return true;
+      }
+      const style = styleOf(work.conversion) === "colour" ? "colour" : "brightness";
+      work.conversion = {
+        ...defaultConversion(s.pdk),
+        threshold: startingThreshold(work.raster, style),
+        style,
+        pixel: { block: kind.block },
+      };
+    }
+    work.placement = fitted(model() as ArtModel, "whole");
+    changed();
+    return true;
+  };
+
   // ---- keys --------------------------------------------------------------------------------------
 
   const typing = (data: string): boolean => {
@@ -659,6 +917,41 @@ export function chipArtComponent(
     return false;
   };
 
+  /** Keys the convert and place steps share: views, drawings, the real check. */
+  const commonKey = (data: string): boolean => {
+    if (data === "v") {
+      artView = ART_VIEWS[(ART_VIEWS.indexOf(artView) + 1) % ART_VIEWS.length] as ArtView;
+      showPicture = false;
+      view.refresh();
+      return true;
+    }
+    if (data === "b") {
+      showPicture = !showPicture;
+      view.refresh();
+      return true;
+    }
+    if (data === "w") {
+      saveDrawing("sheet");
+      return true;
+    }
+    if (data === "W") {
+      saveDrawing("art");
+      return true;
+    }
+    if (data === "R") {
+      if (checkReady()) {
+        if (checkTimer) clearTimeout(checkTimer);
+        void runCheck();
+      } else if (!offerCheck(step))
+        view.state.note = {
+          text: `The real check cannot be set up here: ${s.check.why ?? "its tools are missing"}.`,
+          level: "error",
+        };
+      return true;
+    }
+    return false;
+  };
+
   const onKey = (data: string, mode: string): boolean | "close" => {
     if (mode !== "picture") return false;
     const shift = (k: string) => matchesKey(data, `shift+${k}` as never);
@@ -668,6 +961,7 @@ export function chipArtComponent(
         if (matchesKey(data, "escape")) {
           if (!work) return "close";
           step = "place";
+          view.refresh();
           return true;
         }
         if (matchesKey(data, "enter")) {
@@ -683,17 +977,22 @@ export function chipArtComponent(
         inputError = "";
         return typing(data) || true;
       }
-      case "keep":
-        if (data === "y" || data === "n") {
-          if (work) work.keepCopy = data === "y";
-          step = "convert";
-          saveDraftSoon();
+      case "offer":
+        if (data === "y" || matchesKey(data, "enter")) {
+          void acceptOffer();
           return true;
         }
-        if (matchesKey(data, "escape")) step = "picture";
+        if (data === "n" || matchesKey(data, "escape")) {
+          s.check.offer?.decline();
+          if (s.check.offer) s.check.offer.declined = true;
+          step = offerFrom;
+          view.refresh();
+          return true;
+        }
         return true;
       case "convert": {
         if (!work) return false;
+        if (commonKey(data)) return true;
         const c = work.conversion;
         let next: Conversion | undefined;
         if (shift("left")) next = { ...c, threshold: Math.max(0, c.threshold - 10) };
@@ -702,11 +1001,33 @@ export function chipArtComponent(
         else if (matchesKey(data, "right"))
           next = { ...c, threshold: Math.min(255, c.threshold + 1) };
         else if (data === "n") next = { ...c, invert: !c.invert };
-        else if (data === "d") next = { ...c, dither: !c.dither };
+        else if (data === "t" && !c.pixel) {
+          const st =
+            ART_STYLES[(ART_STYLES.indexOf(styleOf(c)) + 1) % ART_STYLES.length] ?? "brightness";
+          next = {
+            ...c,
+            style: st,
+            dither: st === "shaded",
+            threshold: startingThreshold(work.raster, st),
+          };
+        } else if (data === "d" && !c.pixel) {
+          // d, dithering's key before styles, still switches to and from "shaded".
+          const st = styleOf(c) === "shaded" ? "brightness" : "shaded";
+          next = { ...c, style: st, dither: st === "shaded" };
+        } else if (data === "k" && !c.pixel) next = { ...c, keepLines: !c.keepLines };
+        else if ((data === "(" || data === ")") && !c.pixel) {
+          const w = Math.max(
+            LINE_WEIGHT_MIN,
+            Math.min(LINE_WEIGHT_MAX, (c.weight ?? 0) + (data === ")" ? 1 : -1)),
+          );
+          next = { ...c, keepLines: true, weight: w };
+        } else if (data === "P") return togglePixel();
         else if (data === "]") next = squareStep(model() as ArtModel, 1);
         else if (data === "[") next = squareStep(model() as ArtModel, -1);
         else if (matchesKey(data, "enter")) {
           step = "place";
+          showPicture = false;
+          changed();
           return true;
         } else if (matchesKey(data, "escape")) {
           step = "picture";
@@ -738,6 +1059,7 @@ export function chipArtComponent(
           }
           return false;
         }
+        if (commonKey(data)) return true;
         const arrows: [string, number, number][] = [
           ["left", -1, 0],
           ["right", 1, 0],
@@ -756,20 +1078,34 @@ export function chipArtComponent(
         if (data === ",") return set(turned(m(), -1));
         if (data === ">") return set(turned(m(), 15));
         if (data === "<") return set(turned(m(), -15));
+        if (data === "m" && work.conversion.pixel) return set(mirrored(m()));
+        if (data === "g") {
+          const l = leastCleared(m());
+          if (l.best < l.now) return set(l.placement);
+          view.state.note = {
+            text:
+              l.now === 0
+                ? "The power lines clear none of the picture here."
+                : "No position nearby clears less of the picture at this size.",
+            level: "info",
+          };
+          return true;
+        }
         if (data === "p") {
           const mode2: FitMode = work.placement.fit === "gap" ? "whole" : "gap";
           return set(fitted({ ...m(), placement: { ...work.placement, fit: mode2 } }, mode2));
         }
         if (data === "r") {
-          work.conversion = defaultConversion(s.pdk);
+          const kind = work.kind ?? analysePicture(work.raster, fitsAtOne);
+          work.conversion = startConversion(kind);
           return set(
             fitted(
               {
                 ...m(),
                 conversion: work.conversion,
-                placement: { ...work.placement, angle: 0, fit: "gap" },
+                placement: { x: 0, y: 0, columns: 1, angle: 0, fit: "whole" },
               },
-              "gap",
+              "whole",
             ),
           );
         }
@@ -790,6 +1126,8 @@ export function chipArtComponent(
         }
         if (data === "c" || matchesKey(data, "escape")) {
           step = "convert";
+          showPicture = true;
+          view.refresh();
           return true;
         }
         if (data === "x" && applied) {
@@ -797,20 +1135,17 @@ export function chipArtComponent(
           return true;
         }
         if (matchesKey(data, "enter")) {
-          if (
-            s.check.image &&
-            s.check.pdkRoot &&
-            !(check.state === "done" && check.forKey === artKey(work))
-          ) {
+          if (checkReady() && !(check.state === "done" && check.forKey === artKey(work))) {
+            if (checkTimer) clearTimeout(checkTimer);
             void runCheck().then(() => {
               if (!closed && step === "place") {
-                openReview(false);
+                startApply();
                 tui.requestRender();
               }
             });
             return true;
           }
-          openReview(false);
+          startApply();
           return true;
         }
         return false;
@@ -859,12 +1194,31 @@ export function chipArtComponent(
         }
         return true;
       }
+      case "reviewArt": {
+        if (!work) return true;
+        if (data === "v") {
+          commonKey("b");
+          return commonKey("v");
+        }
+        if (data === "y" || data === "n") {
+          work.keepCopy = data === "y";
+          saveDraftSoon();
+          openReview(false);
+          return true;
+        }
+        if (matchesKey(data, "escape")) {
+          step = "place";
+          view.refresh();
+        }
+        return true;
+      }
       case "review": {
         const r = review;
         if (!r) return true;
         if (matchesKey(data, "escape")) {
-          step = r.removal && !work ? "picture" : "place";
+          step = r.removal ? (work ? "place" : "picture") : "reviewArt";
           review = undefined;
+          view.refresh();
           return true;
         }
         if (matchesKey(data, "up")) r.scroll = Math.max(0, r.scroll - 1);
@@ -891,10 +1245,16 @@ export function chipArtComponent(
         }
         return true;
       case "message":
+        if (data === "y" && message?.offerDocs) {
+          message = { lines: ["Saving the picture…"], level: "info", after: "place" };
+          void saveDocsPicture();
+          return true;
+        }
         if (matchesKey(data, "enter") || matchesKey(data, "escape")) {
           step = message?.after ?? "place";
           if (step === "place" && !work) step = "picture";
           message = undefined;
+          view.refresh();
         }
         return true;
     }
@@ -903,31 +1263,40 @@ export function chipArtComponent(
 
   // ---- drawing -----------------------------------------------------------------------------------
 
-  const info = artInfo({
-    pdk: s.pdk,
-    pdkName: s.target.pdkName,
-    kind: s.target.kind,
-    checkImage: Boolean(s.check.image),
-  });
-
   const extra = (): ChipExtra => {
     const k = ink();
     const rows: string[] = [];
-    if (work && shapes && status && step !== "picture" && step !== "keep") {
+    const pixel = Boolean(work?.conversion.pixel);
+    const ready = work && shapes && status && placeStatus && survived;
+    if (ready && work && shapes && placeStatus && survived && step === "convert") {
+      rows.push(k.fg("text", conversionRow(work.conversion, s.pdk)));
+      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k));
+      rows.push(k.fg("muted", sizeRow(shapes, s.space)));
+      rows.push(statusRow(placeStatus, work.placement.fit, k));
+      rows.push(checkRow(check, k));
+    } else if (ready && work && shapes && placeStatus && survived && step === "reviewArt") {
+      rows.push(
+        k.fg(
+          "accent",
+          `This is what will be written: ${shapes.columns} × ${shapes.rows} squares, ${shapes.rects.length} rectangles on ${s.pdk.layer.name}.`,
+        ),
+      );
+      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k));
       rows.push(
         k.fg(
           "text",
-          step === "convert"
-            ? conversionRow(work.conversion, s.pdk)
-            : valuesRow(shapes, work.placement),
+          "Keep a copy of the picture in the project? With a copy the art can be made again later; the repository is usually public. Without one, only its name and a fingerprint are recorded.",
         ),
       );
-      rows.push(statusRow(status, work.placement.fit, k));
-      rows.push(
-        status.densityNote && step === "convert"
-          ? k.fg("warning", status.densityNote)
-          : checkRow(check, k),
-      );
+      rows.push(statusRow(placeStatus, work.placement.fit, k));
+      rows.push(checkRow(check, k));
+    } else if (ready && work && shapes && placeStatus && survived && step !== "picture") {
+      const mult = pixel ? pixelMultiple(model() as ArtModel, work.placement) : undefined;
+      rows.push(k.fg("text", valuesRow(shapes, work.placement, mult)));
+      rows.push(statusRow(placeStatus, work.placement.fit, k));
+      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k));
+      rows.push(powerRow(s.space?.keepoutKind, survived.power, least?.best, k));
+      rows.push(checkRow(check, k));
     } else {
       rows.push(k.fg("dim", s.space ? `Free space from ${s.space.source}.` : (s.spaceWhy ?? "")));
       rows.push(
@@ -942,13 +1311,39 @@ export function chipArtComponent(
     }
     while (rows.length < ART_ROWS) rows.push("");
     const area = areaFor(step);
+    const viewWord =
+      showPicture || step === "reviewArt"
+        ? "the picture"
+        : artView === "dimmed"
+          ? "art over the layout, dimmed"
+          : artView === "full"
+            ? "art over the layout"
+            : "art alone";
     return {
       title: `Chip art · ${s.target.top}`,
-      hint: [`${s.target.pdkName} · ${s.pdk.layer.name}`, s.target.pdkName],
+      hint: [
+        `${s.target.pdkName} · ${s.pdk.layer.name} · ${viewWord}`,
+        `${s.target.pdkName} · ${s.pdk.layer.name}`,
+        s.target.pdkName,
+      ],
       rows: rows.slice(0, ART_ROWS),
-      keys: artKeys(step, { panning, applied: Boolean(applied), pictures: s.pictures }),
+      keys: artKeys(step, {
+        panning,
+        applied: Boolean(applied),
+        pictures: s.pictures,
+        pixel,
+        offerDocs: Boolean(message?.offerDocs),
+      }),
       ...(area ? { area } : {}),
-      info,
+      info: artInfo({
+        pdk: s.pdk,
+        pdkName: s.target.pdkName,
+        kind: s.target.kind,
+        checkImage: Boolean(s.check.image),
+        ...(work ? { square: work.conversion.square } : {}),
+        ...(work?.kind ? { picture: work.kind } : {}),
+        view: artView,
+      }),
     };
   };
 
@@ -958,16 +1353,17 @@ export function chipArtComponent(
         scrolled(
           [
             k.fg("accent", "The picture"),
+            ...fieldRows("Path", input, true, k, w),
             ...paragraphs(
               ["Type its path, or drop the file onto the terminal. PNG, JPEG or BMP."],
               k,
               w,
               "muted",
             ),
-            "",
-            ...fieldRows("Path", input, true, k, w),
             ...(reading ? ["", k.fg("dim", "Reading the picture…")] : []),
             ...(inputError ? ["", ...paragraphs([inputError], k, w, "error")] : []),
+            "",
+            ...paragraphs(pictureAdvice(s.space, defaultConversion(s.pdk).square), k, w, "muted"),
             ...(applied
               ? [
                   "",
@@ -987,19 +1383,23 @@ export function chipArtComponent(
           w,
           k,
         );
-    if (st === "keep")
+    if (st === "offer" && s.check.offer) {
+      const o = s.check.offer;
       return (w, h, k) =>
         scrolled(
           [
-            k.fg("accent", "Keep a copy of the picture in the project?"),
+            k.fg("accent", o.title),
+            "",
+            ...paragraphs(o.text, k, w),
+            "",
+            k.fg("muted", "It will run these commands:"),
+            ...o.commands.map((c) => k.fg("accent", `  $ ${c}`)),
             "",
             ...paragraphs(
-              [
-                "With a copy in the project, the art can be made again later, here or on another computer.",
-                "The project's repository is usually public: the picture will be in it for anyone to see. Without a copy, only its name and a fingerprint are recorded.",
-              ],
+              ["Not now keeps the instant check; R offers this again whenever you want it."],
               k,
               w,
+              "muted",
             ),
           ],
           0,
@@ -1007,13 +1407,18 @@ export function chipArtComponent(
           w,
           k,
         );
+    }
     if (st === "exact" && exactForm) {
       const f = exactForm;
       const labels: Record<Field, string> = {
         x: "x, the left edge (µm)",
         y: "y, the bottom edge (µm)",
-        width: "Width (µm): the height follows the picture",
-        angle: "Angle (degrees, clockwise; negative is anticlockwise)",
+        width: work?.conversion.pixel
+          ? "Width (µm): rounded to a whole multiple of the picture's pixels"
+          : "Width (µm): the height follows the picture",
+        angle: work?.conversion.pixel
+          ? "Angle (degrees): rounded to a quarter turn"
+          : "Angle (degrees, clockwise; negative is anticlockwise)",
       };
       return (w, h, k) => {
         const head = [
@@ -1121,13 +1526,14 @@ export function chipArtComponent(
   const closeArt = () => {
     if (closed) return;
     closed = true;
-    for (const t of [settleTimer, checkTimer]) if (t) clearTimeout(t);
+    if (checkTimer) clearTimeout(checkTimer);
     if (draftTimer) {
       clearTimeout(draftTimer);
       saveDraft();
     }
   };
 
+  /** s in a terminal without pictures: the picture the panel would show, saved to a file. */
   const saveNumbers = async () => {
     const dir = join(root, ".tapeloop", "views", "saved");
     mkdirSync(dir, { recursive: true });
@@ -1137,7 +1543,18 @@ export function chipArtComponent(
       dir,
       `${s.target.top}-art-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`,
     );
-    const r = await view.renderTo(out);
+    const r = view.region();
+    const spec = compose();
+    let layout: Rgba | undefined;
+    if (spec.layout) {
+      const cache = join(root, ".tapeloop", "views", "cache");
+      mkdirSync(cache, { recursive: true });
+      const tmp = join(cache, "chip-art-numbers-layout.png");
+      await view.renderTo(tmp);
+      layout = decodePng(readFileSync(tmp));
+    }
+    const img = spec.draw(layout, { ...r.box, width: r.px.width, height: r.px.height });
+    writeFileSync(out, encodePng(img, { channels: "rgb", filter: 1, level: 6 }));
     view.state.note = {
       text: `Saved ${relative(root, out)} (${r.px.width}×${r.px.height} px)`,
       level: "info",
@@ -1160,16 +1577,26 @@ export function chipArtComponent(
     get status() {
       return status;
     },
+    get placement() {
+      return placeStatus;
+    },
+    get survival() {
+      return survived;
+    },
     get check() {
       return check;
     },
+    get artView() {
+      return artView;
+    },
+    get showPicture() {
+      return showPicture;
+    },
+    /** The picture the panel draws now (its spec), for tests. */
+    compose,
     view,
     render(box: Size) {
-      const rows = view.render(box);
-      // Once the sharp picture is idle, the picture without the art is made ready for quick frames.
-      if (work && (step === "place" || step === "convert") && !view.state.rendering)
-        ensureBackground();
-      return rows;
+      return view.render(box);
     },
     handleInput(data: string) {
       if (
@@ -1192,17 +1619,13 @@ export function chipArtComponent(
       closeArt();
       view.close();
     },
-    /** For tests: a full settle, the sharp picture and the check now. */
+    /** For tests: what waits for the art to be still happens now (the real check, or its offer). */
     async settleNow() {
-      if (settleTimer) {
-        clearTimeout(settleTimer);
-        settleTimer = undefined;
-        view.refresh();
-      }
       if (checkTimer) {
         clearTimeout(checkTimer);
         checkTimer = undefined;
-        await runCheck();
+        if (checkReady()) await runCheck();
+        else if (s.check.offer && !s.check.offer.declined && !offeredThisSession) offerCheck(step);
       }
     },
   };

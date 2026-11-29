@@ -3,7 +3,14 @@
 //
 // The last picture stays on screen while the next renders; zooming renders the new region from the
 // geometry. Closing deletes every image this panel transmitted; the caller stops the renderer.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import { join, relative } from "node:path";
 import { getCellDimensions, matchesKey, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import {
@@ -11,7 +18,9 @@ import {
   type ChipLayout,
   cellFromResize,
   clampCentre,
+  decodePng,
   deleteImage,
+  encodePng,
   ensureIgnoredDir,
   fitView,
   type GraphicsSupport,
@@ -28,7 +37,9 @@ import {
   picturePath,
   probeSequence,
   pruneCache,
+  type Region,
   type RenderServer,
+  type Rgba,
   regionOf,
   supportFrom,
   touch,
@@ -123,6 +134,21 @@ export interface ChipViewSession {
   mouse: boolean;
 }
 
+/**
+ * A trace of the picture pipeline for troubleshooting (docs/troubleshooting.md): with
+ * TAPELOOP_PICTURE_TRACE set to a file, each step appends "milliseconds event detail".
+ */
+const TRACE_FILE = process.env.TAPELOOP_PICTURE_TRACE;
+const TRACE_T0 = Date.now();
+export function trace(event: string, detail = ""): void {
+  if (!TRACE_FILE) return;
+  try {
+    appendFileSync(TRACE_FILE, `${Date.now() - TRACE_T0} ${event} ${detail}\n`);
+  } catch {
+    // A trace that cannot be written is no reason to stop drawing.
+  }
+}
+
 /** Every image id this process transmitted and has not deleted: freed at exit. */
 const transmitted = new Set<number>();
 /** In-band resize reports are on while a panel is open: turned off at exit. */
@@ -161,10 +187,24 @@ export function cacheDir(root: string): string {
 const sameView = (a: View, b: View) => a.scale === b.scale && a.cx === b.cx && a.cy === b.cy;
 
 /**
+ * A picture TapeLoop draws itself over KLayout's (ADR 0012, Amendments, 2026-11-30): the art as its
+ * own overlay, or the picture view. `key` decides its pixels besides the view; with `layout`,
+ * KLayout's drawing of the layout for the view is passed to `draw` (cached, so changing the art
+ * never renders the layout again).
+ */
+export interface ComposeSpec {
+  key: string;
+  layout: boolean;
+  draw(layout: Rgba | undefined, region: Region): Rgba;
+}
+
+/**
  * What another panel built on this one adds (/chip-art, ADR 0013). Without hooks the panel is
  * /view-chip exactly.
  */
 export interface ChipHooks {
+  /** A picture drawn by TapeLoop instead of KLayout's alone; undefined for KLayout's picture. */
+  compose?: () => ComposeSpec | undefined;
   /** Title, rows, keys, drawing-area text and information view, read on every frame. */
   extra?: () => ChipExtra | undefined;
   /** Part of what decides a picture's pixels besides the view (the art's state). */
@@ -230,8 +270,12 @@ export function chipViewComponent(
   let fitted = true;
   /** The view, hidden layers and pixel size the shown picture was rendered for. */
   let shownKey = "";
-  /** The shown picture's file, for placing it again on a new area. */
-  let shownFile = "";
+  /** The shown picture's bytes, for placing it again on a new area and for saving. */
+  let shownPng: Buffer | undefined;
+  /** The last decoded layout picture, by its cache file. */
+  let layoutPicture: { file: string; img: Rgba } | undefined;
+  /** When the last key arrived that has not yet reached the screen. */
+  let lastKeyAt: number | undefined;
   /** Until the size has been still for SETTLE_MS, nothing is rendered sharp. */
   let settling = false;
   let settleTimer: NodeJS.Timeout | undefined;
@@ -249,6 +293,7 @@ export function chipViewComponent(
       state.geometry.imageColumns,
       state.geometry.imageRows,
       hooks.key?.() ?? "",
+      hooks.compose?.()?.key ?? "",
     ]);
   /** The renderer is used by one request pair at a time (an overlay and its render). */
   let lock: Promise<unknown> = Promise.resolve();
@@ -261,8 +306,13 @@ export function chipViewComponent(
     session.opened.layers
       .filter((l) => state.hidden.has(`${l.layer}/${l.datatype}`))
       .map((l) => l.index);
-  const key = (box: ReturnType<typeof regionOf>, px: ReturnType<typeof size>): PictureKey => ({
-    gds: hooks.key ? `${session.gdsHash}:${hooks.key()}` : session.gdsHash,
+  const key = (
+    box: ReturnType<typeof regionOf>,
+    px: ReturnType<typeof size>,
+    composed = false,
+  ): PictureKey => ({
+    // A composed picture's layout is the layout alone: the art never re-renders it.
+    gds: hooks.key && !composed ? `${session.gdsHash}:${hooks.key()}` : session.gdsHash,
     lyp: session.lypHash,
     klayout: session.renderer,
     box,
@@ -273,7 +323,11 @@ export function chipViewComponent(
   const send = (file: string | Buffer, columns: number, rows: number): number => {
     const id = newImageId();
     const data = typeof file === "string" ? readFileSync(file) : file;
+    const t = Date.now();
+    trace("send-start", String(data.length));
     tui.terminal.write(transmitPng(data.toString("base64"), id, columns, rows));
+    trace("send-end");
+    state.lastSend = { bytes: data.length, ms: Date.now() - t };
     transmitted.add(id);
     mine.add(id);
     return id;
@@ -289,6 +343,27 @@ export function chipViewComponent(
     }, 250).unref?.();
   };
 
+  /** KLayout's picture of the layout for a view (cached on disk and the last one in memory). */
+  const layoutFor = async (
+    box: ReturnType<typeof regionOf>,
+    px: ReturnType<typeof size>,
+    composed: boolean,
+  ): Promise<{ file: string; ms: number }> => {
+    const out = picturePath(dir, key(box, px, composed));
+    const t = Date.now();
+    if (existsSync(out)) touch(out);
+    else {
+      await exclusive(async () => {
+        trace("layout-render-start");
+        if (!composed) await hooks.prepare?.();
+        await session.server.render({ box, ...px, hidden: hiddenIndices(), out });
+        trace("layout-render-end");
+      });
+      pruneCache(dir);
+    }
+    return { file: out, ms: Date.now() - t };
+  };
+
   const pump = async () => {
     if (busy || closed || settling || !pictures) return;
     const target = wantKey();
@@ -298,30 +373,58 @@ export function chipViewComponent(
       return;
     }
     busy = true;
+    trace("pump", target.length > 200 ? `${target.slice(0, 200)}…` : target);
     state.rendering = true;
     tui.requestRender();
     const view = state.view;
     const g = state.geometry;
     const px = size();
+    const spec = hooks.compose?.();
     try {
       const box = regionOf(die, px, view);
-      const out = picturePath(dir, key(box, px));
-      if (existsSync(out)) touch(out);
-      else {
-        await exclusive(async () => {
-          await hooks.prepare?.();
-          await session.server.render({ box, ...px, hidden: hiddenIndices(), out });
-        });
-        pruneCache(dir);
+      let png: Buffer;
+      let layoutMs = 0;
+      let composeMs = 0;
+      if (spec) {
+        let layout: Rgba | undefined;
+        if (spec.layout) {
+          const l = await layoutFor(box, px, true);
+          layoutMs = l.ms;
+          if (layoutPicture?.file !== l.file)
+            layoutPicture = { file: l.file, img: decodePng(readFileSync(l.file)) };
+          layout = layoutPicture.img;
+        }
+        if (closed) return;
+        const t = Date.now();
+        const region: Region = { ...box, width: px.width, height: px.height };
+        const img = spec.draw(layout, region);
+        png = encodePng(img, { channels: "rgb", filter: 1, level: 3 });
+        composeMs = Date.now() - t;
+        trace("composed", `${composeMs} ms, ${png.length} bytes`);
+      } else {
+        const l = await layoutFor(box, px, false);
+        layoutMs = l.ms;
+        png = readFileSync(l.file);
       }
       if (closed) return;
       // A resize while it rendered: this picture is for the old area; render again once settled.
       if (g !== state.geometry || settling) return;
-      const id = send(out, g.imageColumns, g.imageRows);
+      const id = send(png, g.imageColumns, g.imageRows);
       const old = state.shown?.id;
       state.shown = { id, view, columns: g.imageColumns, rows: g.imageRows, size: px };
       shownKey = target;
-      shownFile = out;
+      shownPng = png;
+      if (lastKeyAt !== undefined) {
+        state.timing = {
+          keyToPicture: Date.now() - lastKeyAt,
+          layoutMs,
+          composeMs,
+          sendMs: state.lastSend?.ms ?? 0,
+          bytes: png.length,
+        };
+        trace("key-to-picture", `${state.timing.keyToPicture} ms`);
+        lastKeyAt = undefined;
+      }
       if (state.note?.level === "error") delete state.note;
       tui.requestRender();
       dropLater(old);
@@ -346,10 +449,10 @@ export function chipViewComponent(
   const placeAgain = () => {
     placeTimer = undefined;
     const g = state.geometry;
-    if (closed || !state.shown || !shownFile || !existsSync(shownFile)) return;
+    if (closed || !state.shown || !shownPng) return;
     if (state.shown.columns === g.imageColumns && state.shown.rows === g.imageRows) return;
     const old = state.shown.id;
-    const id = send(shownFile, g.imageColumns, g.imageRows);
+    const id = send(shownPng, g.imageColumns, g.imageRows);
     state.shown = { ...state.shown, id, columns: g.imageColumns, rows: g.imageRows };
     tui.requestRender();
     dropLater(old);
@@ -463,14 +566,15 @@ export function chipViewComponent(
     tui.requestRender();
   };
 
+  /** Saves the picture on screen, exactly as it is shown. */
   const save = () => {
-    if (!state.shown || !shownFile || !existsSync(shownFile)) return;
+    if (!state.shown || !shownPng) return;
     const savedDir = join(ensureIgnoredDir(session.root, "views"), "saved");
     mkdirSync(savedDir, { recursive: true });
     const p = (n: number) => String(n).padStart(2, "0");
     const d = new Date();
     const name = `${session.opened.top}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
-    copyFileSync(shownFile, join(savedDir, name));
+    writeFileSync(join(savedDir, name), shownPng);
     state.note = {
       text: `Saved ${relative(session.root, join(savedDir, name))} (${state.shown.size.width}×${state.shown.size.height} px)`,
       level: "info",
@@ -486,6 +590,7 @@ export function chipViewComponent(
     const g = state.geometry;
     const old = state.shown?.id;
     const id = send(png, g.imageColumns, g.imageRows);
+    shownPng = png;
     state.shown = {
       id,
       view: state.view,
@@ -548,6 +653,8 @@ export function chipViewComponent(
       return chipPanel(state, ink());
     },
     handleInput(data: string): void {
+      trace("key", JSON.stringify(data));
+      lastKeyAt = Date.now();
       const close1 = () => {
         close();
         done();
@@ -577,10 +684,28 @@ export function chipViewComponent(
         } else if (data === "a") {
           state.hidden.clear();
           void pump();
+        } else if (data === "o") {
+          // Only this layer: every other listed layer hidden.
+          const l = state.layers[state.cursor];
+          if (l) {
+            state.hidden = new Set(state.layers.filter((x) => x.key !== l.key).map((x) => x.key));
+            void pump();
+          }
+        } else if (data === "h") {
+          state.hidden = new Set(state.layers.map((x) => x.key));
+          void pump();
         } else if (data === "q") {
           close1();
           return;
         }
+        tui.requestRender();
+        return;
+      }
+      if (state.mode === "keys") {
+        if (matchesKey(data, "escape") || data === "?" || data === "q") state.mode = "picture";
+        else if (matchesKey(data, "up") || data === "k")
+          state.infoScroll = Math.max(0, state.infoScroll - 1);
+        else if (matchesKey(data, "down") || data === "j") state.infoScroll++;
         tui.requestRender();
         return;
       }
@@ -620,7 +745,10 @@ export function chipViewComponent(
       else if (matchesKey(data, "up")) go(panPixels(die, px, state.view, 0, step.y));
       else if (matchesKey(data, "down")) go(panPixels(die, px, state.view, 0, -step.y));
       else if (data === "l") state.mode = "layers";
-      else if (data === "i" || matchesKey(data, "f1")) {
+      else if (data === "?") {
+        state.mode = "keys";
+        state.infoScroll = 0;
+      } else if (data === "i" || matchesKey(data, "f1")) {
         state.mode = "info";
         state.infoScroll = 0;
       } else if (data === "s") save();

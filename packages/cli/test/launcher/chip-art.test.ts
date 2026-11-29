@@ -105,7 +105,7 @@ describe("/chip-art in a terminal", () => {
   });
   afterEach(() => sb.cleanup());
 
-  it("declines the check image once, takes a dropped path, every key, typed values, applies, reopens as left and removes exactly", async () => {
+  it("takes a dropped path, offers the check image only when the first real check is needed, every key, typed values, shows the art before writing, applies, reopens as left and removes exactly", async () => {
     const p = project(sb);
     const original = ["src/config.json", "src/project.v", "test/Makefile"].map((f) =>
       readFileSync(join(p.dir, f), "utf8"),
@@ -117,30 +117,44 @@ describe("/chip-art in a terminal", () => {
     try {
       await s.waitForText("Chip design harness for Tiny Tapeout");
       await s.command("/chip-art");
-      await s.waitForText("Check art with CI's own precheck rules?", 30_000);
-      expect(s.text()).toContain("about 1.5 GB once built");
-      await keys(s, ["\x1b[B", "\r"]);
       await s.waitForText("Chip art · tt_um_octocat_adder", 30_000);
-      expect(
-        JSON.parse(readFileSync(join(sb.home, ".tapeloop", "tapeloop.json"), "utf8")).art
-          .checkImage,
-      ).toBe("declined");
       await s.waitForText("The picture");
+      // Nothing is offered before there is a picture.
+      expect(s.text()).not.toContain("Check the art with CI's own precheck rules?");
+      expect(s.text()).toContain("strokes at least two squares thick");
       // A path as a terminal pastes a dropped file: spaces and brackets escaped.
       const dropped = p.picture.replace(/([ ()])/g, "\\$1");
       s.write(dropped);
       await settle();
       await keys(s, ["\r"]);
-      await s.waitForText("Keep a copy of the picture in the project?");
+      await s.waitForText("pixel art · cut-off 128");
       expect(readFileSync(p.log, "utf8")).toContain(`decode ${p.picture}`);
-      await keys(s, ["y"]);
-      await s.waitForText("cut-off 128 · dark is metal");
+      expect(s.text()).toContain("Taken for pixel art");
+      // The first real check is needed once the art is still: its setup is offered now.
+      await s.waitForText("Check the art with CI's own precheck rules?", 10_000);
+      expect(s.text()).toContain("about 1.5 GB once built");
+      await keys(s, ["n"]);
+      await settle(300);
+      expect(
+        JSON.parse(readFileSync(join(sb.home, ".tapeloop", "tapeloop.json"), "utf8")).art
+          .checkImage,
+      ).toBe("declined");
       await keys(s, ["\x1b[C", "\x1b[1;2C"]);
       await s.waitForText("cut-off 139");
-      await keys(s, ["n", "n", "d", "d", "]", "["]);
+      // Pixel art off: the styles, keep lines and its weight, square size.
+      await keys(s, ["P"]);
+      await s.waitForText("keep lines");
+      await keys(s, ["t", "t", "t", "t", "k", "k", ")", "(", "n", "n", "d", "d", "]", "["]);
+      await keys(s, ["b", "b", "v", "v", "v"]);
+      // Not offered by itself again; R offers it.
+      await settle(1500);
+      const offered = fresh(s, "Check the art with CI's own precheck rules?");
+      await keys(s, ["R"]);
+      await offered;
+      await keys(s, ["\x1b"]);
       await keys(s, ["\r"]);
       await s.waitForText("squares of 0.49 µm");
-      // Moving, resizing, turning, fitting, resetting, panning.
+      // Moving, resizing, turning, fitting, resetting, panning, the least power-line cost.
       await keys(s, [
         "\x1b[C",
         "\x1b[1;2C",
@@ -155,13 +169,26 @@ describe("/chip-art in a terminal", () => {
         ">",
         "<",
       ]);
-      const toWhole = fresh(s, "Power lines pass through the art here");
+      const toGap = fresh(s, "(fit: largest gap)");
       await keys(s, ["p"]);
-      await toWhole;
-      const back = fresh(s, "fitted to the largest unbroken gap");
+      await toGap;
+      const back = fresh(s, "(fit: whole free space)");
       await keys(s, ["p", "r"]);
       await back;
-      await keys(s, ["\t", "\x1b[C", "\t"]);
+      expect(s.text()).toMatch(/Power lines clear \d+% of the picture/);
+      await keys(s, ["g", "\t", "\x1b[C", "\t"]);
+      // r started again as pixel art (the picture's own start): off again for any angle.
+      await keys(s, ["c", "P", "\r"]);
+      await s.waitForText("keep lines");
+      // Drawings: a blank sheet and the art at one pixel per square.
+      const sheet = fresh(s, "Saved .tapeloop/art/");
+      await keys(s, ["w"]);
+      await sheet;
+      await keys(s, ["W"]);
+      // Every key, in the drawing area.
+      await keys(s, ["?"]);
+      await s.waitForText("All keys");
+      await keys(s, ["\x1b"]);
       // Exact values: x, y, width and angle.
       await keys(s, ["e"]);
       await s.waitForText("Exact values");
@@ -187,8 +214,10 @@ describe("/chip-art in a terminal", () => {
       await keys(s, ["\r"]);
       await typed;
       expect(s.text()).toContain("15° anticlockwise");
-      // Apply: the review, then writing.
+      // Apply: the art itself and the copy question first, then the changes, then writing.
       await keys(s, ["\r"]);
+      await s.waitForText("This is what will be written");
+      await keys(s, ["y"]);
       await s.waitForText("Apply the art: these changes");
       expect(s.text()).toContain("macros/tt_um_octocat_adder_art.gds");
       expect(s.text()).toContain("real check has not run");
@@ -196,6 +225,10 @@ describe("/chip-art in a terminal", () => {
       await keys(s, ["\r"]);
       await applied;
       expect(s.text()).toContain("Nothing was committed");
+      expect(s.text()).toContain("will not show the art");
+      const docs = fresh(s, "Saved docs/tt_um_octocat_adder_art.png");
+      await keys(s, ["y"]);
+      await docs;
       await keys(s, ["\r", "q"]);
       await settle(800);
       for (const f of [
@@ -203,6 +236,7 @@ describe("/chip-art in a terminal", () => {
         `macros/${CELL}.lef`,
         `macros/${CELL}.source.png`,
         `test/${CELL}_blackbox.v`,
+        `docs/${CELL}.png`,
       ])
         expect(existsSync(join(p.dir, f)), f).toBe(true);
       expect(readFileSync(join(p.dir, "src/config.json"), "utf8")).toMatch(
@@ -212,12 +246,9 @@ describe("/chip-art in a terminal", () => {
       expect(art[0].placement).toMatchObject({ x: 30, y: 40, angle: -15 });
       expect(JSON.stringify(art)).not.toContain(sb.root); // no path from this computer in the project
 
-      // Reopened as left; then removed.
+      // Reopened as left; then removed, the docs picture too.
       await s.command("/chip-art");
       await fresh(s, "x 30.00 y 40.00 µm", 30_000);
-      expect(s.text()).not.toMatch(
-        /Check art with CI's own precheck rules\?[\s\S]*Check art with CI's own precheck rules\?/,
-      );
       await keys(s, ["x"]);
       await s.waitForText("Remove the art: these changes");
       const removed = fresh(s, "Removed:");
@@ -231,6 +262,7 @@ describe("/chip-art in a terminal", () => {
         ),
       ).toEqual(original);
       expect(existsSync(join(p.dir, "macros"))).toBe(false);
+      expect(existsSync(join(p.dir, `docs/${CELL}.png`))).toBe(false);
       expect(
         JSON.parse(readFileSync(join(p.dir, ".tapeloop/project.json"), "utf8")).art,
       ).toBeUndefined();
@@ -249,6 +281,38 @@ describe("/chip-art in a terminal", () => {
       await s.quit();
     }
   }, 180_000);
+
+  it("keeps the key hints whole in a narrow terminal: the way out and ? for every key", async () => {
+    const p = project(sb);
+    mkdirSync(join(sb.home, ".tapeloop"), { recursive: true });
+    writeFileSync(
+      join(sb.home, ".tapeloop", "tapeloop.json"),
+      JSON.stringify({ art: { checkImage: "declined" } }),
+    );
+    const s = new PtySession({ ...sb, cwd: p.dir }, [], p.env, { cols: 70, rows: 34 });
+    const stop = answerKitty(s);
+    try {
+      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.command("/chip-art");
+      await s.waitForText("The picture", 30_000);
+      s.write(p.picture);
+      await keys(s, ["\r"]);
+      await s.waitForText("cut-off 128");
+      await keys(s, ["\r"]);
+      await s.waitForText("squares of 0.49 µm");
+      await settle(400);
+      const sc = (await frames(s.raw, 70, 34)).at(-1);
+      const keysRow = sc?.rows.find((r) => r.includes("? ")) ?? "";
+      expect(keysRow).toMatch(/\? (all )?keys/);
+      expect(keysRow).toMatch(/q( close)?/);
+      await keys(s, ["?"]);
+      await s.waitForText("All keys");
+      await keys(s, ["\x1b", "q"]);
+    } finally {
+      stop();
+      await s.quit();
+    }
+  }, 120_000);
 
   it("stays wholly on screen through a series of sizes and keeps the art as it was", async () => {
     const p = project(sb);
@@ -287,8 +351,8 @@ describe("/chip-art in a terminal", () => {
       await s.waitForText("The picture", 30_000);
       s.write(p.picture);
       await keys(s, ["\r"]);
-      await s.waitForText("Keep a copy");
-      await keys(s, ["n", "\r"]);
+      await s.waitForText("cut-off 128");
+      await keys(s, ["\r"]);
       await s.waitForText("squares of 0.49 µm");
       await keys(s, ["\x1b[1;2C", "]"]);
       await check("opened");
@@ -335,8 +399,8 @@ describe("/chip-art in a terminal", () => {
       await s.waitForText("The picture", 30_000);
       s.write(p.picture);
       await keys(s, ["\r"]);
-      await s.waitForText("Keep a copy");
-      await keys(s, ["n", "\r"]);
+      await s.waitForText("cut-off 128");
+      await keys(s, ["\r"]);
       await s.waitForText("cannot show pictures");
       await keys(s, ["\x1b[C"]);
       const saved = fresh(s, "Saved .tapeloop/views/saved/");

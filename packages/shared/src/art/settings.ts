@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ensureIgnoredDir, PROJECT_FILE, writeFileAtomic } from "../project/manifest.js";
-import type { Conversion, Placement } from "./convert.js";
+import { ART_STYLES, type ArtStyle, type Conversion, type Placement } from "./convert.js";
 import type { Insertion, ManualEdit } from "./edits.js";
 
 export type FitMode = "gap" | "whole";
@@ -95,12 +95,21 @@ export function parseArtSettings(v: unknown): ArtSettings | undefined {
       invert: c.invert,
       dither: c.dither,
       square: c.square as number,
+      ...(typeof c.style === "string" && (ART_STYLES as readonly string[]).includes(c.style)
+        ? { style: c.style as ArtStyle }
+        : {}),
+      ...(c.keepLines === true ? { keepLines: true } : {}),
+      ...(num(c.weight) && c.weight !== 0 ? { weight: Math.round(c.weight as number) } : {}),
+      ...(isRecord(c.pixel) && num(c.pixel.block) && (c.pixel.block as number) >= 1
+        ? { pixel: { block: Math.floor(c.pixel.block as number) } }
+        : {}),
     },
     placement: {
       x: p.x as number,
       y: p.y as number,
       columns: Math.max(1, Math.floor(p.columns as number)),
       angle: p.angle as number,
+      ...(p.mirror === true ? { mirror: true } : {}),
       fit,
     },
     pillow: typeof v.pillow === "string" ? v.pillow : "",

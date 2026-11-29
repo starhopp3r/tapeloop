@@ -2,17 +2,28 @@
  * Picture to squares (ADR 0013). Written for TapeLoop from the idea of turning pixels into squares;
  * no code from any other project.
  *
- * 1. The picture is turned by the angle about its centre and sampled onto a grid `columns` squares
- *    wide (rows follow from the turned picture's proportions): each square averages 4×4 samples.
- * 2. A square is metal when it is opaque (at least half its samples) and dark: its luminance below
- *    the cut-off, or above it when black and white are swapped. With dithering, the error is spread
- *    to the neighbours (Floyd–Steinberg). Transparent squares are never metal.
- * 3. Squares that would come within the keep-outs (a power stripe and its spacing) are cleared.
- * 4. No two squares may touch only at a corner: one of the two empty squares between them is filled
- *    (one outside a keep-out; there always is one for a stripe's corridor), else one is cleared.
- * 5. Where a rule limits solid metal (GF's slotting rule), a regular pattern of one-square holes is
- *    opened inside solid areas.
- * 6. Runs of squares become rectangles: each row's runs, stacked while the run below is the same.
+ * 1. Each pixel gets a darkness value for the conversion's style (`metricOf`): its brightness; or
+ *    with "colour", brightness lowered by how colourful it is, so coloured areas count as dark; or
+ *    with "outline", brightness with the edges between regions made dark.
+ * 2. The picture is turned by the angle about its centre (mirrored first, when asked) and sampled
+ *    onto a grid `columns` squares wide (rows follow from the turned picture's proportions). Each
+ *    square takes n × n samples, n growing with how many picture pixels a square covers, so every
+ *    pixel is looked at: the square's mean value, its opaque share, and the share of its area that
+ *    is dark (its coverage).
+ * 3. A square is metal when it is opaque (at least half its samples) and its mean value is below
+ *    the cut-off (above it when black and white are swapped), or with "shaded", by Floyd–Steinberg
+ *    dithering. With "keep lines", a square whose dark coverage reaches the line weight's share is
+ *    metal too, so a stroke narrower than a square becomes one square wide instead of vanishing;
+ *    heavier weights widen those strokes by whole squares. Transparent pixels are never dark.
+ * 4. Pixel art (`pixel`): one picture pixel is `columns / native width` squares a side, a whole
+ *    number; only quarter turns and mirroring.
+ * 5. Squares that would come within the keep-outs (a power stripe and its spacing) are cleared.
+ * 6. No two squares may touch only at a corner: one of the two empty squares between them is filled,
+ *    the one the picture is darker over (so the stroke keeps its direction), then the one with more
+ *    metal next to it; else one is cleared. The filled squares are listed (`repaired`).
+ * 7. Where a rule limits solid metal (sky130A's 3 µm, GF's slotting rule), a regular pattern of
+ *    one-square holes is opened inside solid areas, no closer than the rule needs (`holePeriod`).
+ * 8. Runs of squares become rectangles: each row's runs, stacked while the run below is the same.
  *
  * Everything is in whole nanometres and the trigonometry is a fixed polynomial, so the same picture
  * and settings give the same squares on every machine.
@@ -25,14 +36,27 @@ export interface Raster {
   rgba: Uint8Array;
 }
 
+/** How a picture's pixels become dark or light (ADR 0013, Amendments, 2026-11-30). */
+export type ArtStyle = "brightness" | "colour" | "outline" | "shaded";
+export const ART_STYLES: readonly ArtStyle[] = ["brightness", "colour", "outline", "shaded"];
+
 export interface Conversion {
   /** The cut-off between black and white, 0 to 255. */
   threshold: number;
   /** Swap which of the two becomes metal. */
   invert: boolean;
+  /** Dithering; kept for settings written before styles: true means the "shaded" style. */
   dither: boolean;
   /** The square's side in µm. */
   square: number;
+  /** The conversion style; "brightness" (or "shaded" when `dither`) when absent. */
+  style?: ArtStyle;
+  /** Strokes narrower than a square are kept one square wide instead of dropped. */
+  keepLines?: boolean;
+  /** Line weight with keep lines: 0 the default, below thinner, above thicker (LINE_WEIGHTS). */
+  weight?: number;
+  /** Pixel art: one picture pixel per `block` source pixels a side (an enlarged picture's block). */
+  pixel?: { block: number };
 }
 
 export interface Placement {
@@ -43,6 +67,8 @@ export interface Placement {
   columns: number;
   /** Degrees clockwise, as seen on the chip. */
   angle: number;
+  /** Mirrored left to right before turning. */
+  mirror?: boolean;
 }
 
 /** A rectangle in whole nanometres. */
@@ -73,12 +99,18 @@ export interface ArtShapes {
   runs: Run[];
   /** The runs as rectangles in die coordinates (nm). */
   rects: NmBox[];
-  /** Squares the picture wanted that were cleared for a keep-out. */
+  /** Squares the picture wanted that were cleared for a keep-out (and for corner repairs there). */
   cleared: number;
   /** One-square holes opened for a solid-metal limit. */
   holes: number;
   /** Squares filled to avoid corner-only contacts. */
   filled: number;
+  /** Which squares the corner repairs filled (indices into `bits`). */
+  repaired: number[];
+  /** The squares a keep-out reaches (1), row-major. */
+  forbidden: Uint8Array;
+  /** Metal the picture gave before keep-outs, repairs and holes. */
+  wanted: number;
   metal: number;
   opaque: number;
 }
@@ -123,111 +155,332 @@ export function sinCosDeg(deg: number): [number, number] {
   }
 }
 
+// ---- the picture's darkness ------------------------------------------------------------------
+
+/** The style a conversion uses (settings written before styles say only `dither`). */
+export function styleOf(c: Pick<Conversion, "style" | "dither">): ArtStyle {
+  return c.style ?? (c.dither ? "shaded" : "brightness");
+}
+
+const luminance = (r: number, g: number, b: number) => (2126 * r + 7152 * g + 722 * b) / 10000;
+
+/** How much more than its brightness a colourful pixel counts as dark with "colour". */
+export const COLOUR_WEIGHT = 1.5;
+/** The colour step between neighbours (largest channel, two pixels apart) that makes an edge. */
+export const EDGE_STEP = 64;
+
+const metricCache = new WeakMap<Raster, Map<ArtStyle, Uint8Array>>();
+
+/**
+ * Each pixel's value for a style, 0 (dark) to 255 (light). Transparent pixels are 255. Computed
+ * once per picture and style.
+ */
+export function metricOf(raster: Raster, style: ArtStyle): Uint8Array {
+  let per = metricCache.get(raster);
+  if (!per) {
+    per = new Map();
+    metricCache.set(raster, per);
+  }
+  const hit = per.get(style);
+  if (hit) return hit;
+  const { width: W, height: H, rgba } = raster;
+  const out = new Uint8Array(W * H);
+  for (let k = 0; k < W * H; k++) {
+    const o = k * 4;
+    const r = rgba[o] ?? 0;
+    const g = rgba[o + 1] ?? 0;
+    const b = rgba[o + 2] ?? 0;
+    let v = luminance(r, g, b);
+    if (style === "colour") {
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      v -= COLOUR_WEIGHT * chroma;
+    }
+    out[k] = Math.max(0, Math.min(255, Math.round(v)));
+  }
+  if (style === "outline") {
+    // An edge is a colour step of at least EDGE_STEP between the pixels on either side of a pixel,
+    // across or down (transparency counts as a colour). Edge pixels become black.
+    const ch = (x: number, y: number, c: number) => rgba[(y * W + x) * 4 + c] ?? 0;
+    const edge = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        let d = 0;
+        if (x > 0 && x + 1 < W)
+          for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(ch(x + 1, y, c) - ch(x - 1, y, c)));
+        if (y > 0 && y + 1 < H)
+          for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(ch(x, y + 1, c) - ch(x, y - 1, c)));
+        if (d >= EDGE_STEP) edge[y * W + x] = 1;
+      }
+    for (let k = 0; k < W * H; k++) if (edge[k]) out[k] = 0;
+  }
+  per.set(style, out);
+  return out;
+}
+
+/** An edge pixel can be transparent itself: with "outline" it still counts as an opaque dark pixel. */
+function opacityOf(raster: Raster, style: ArtStyle, metric: Uint8Array, k: number): number {
+  const a = (raster.rgba[k * 4 + 3] ?? 0) / 255;
+  if (style === "outline" && metric[k] === 0 && a < 1) return 1;
+  return a;
+}
+
 // ---- sampling ---------------------------------------------------------------------------------
+
+/** The picture's own size, or its pixel-art grid (an enlarged picture's blocks). */
+export function nativeSize(
+  raster: Pick<Raster, "width" | "height">,
+  conv?: Pick<Conversion, "pixel">,
+): { width: number; height: number } {
+  const b = Math.max(1, Math.floor(conv?.pixel?.block ?? 1));
+  if (!conv?.pixel) return { width: raster.width, height: raster.height };
+  return {
+    width: Math.max(1, Math.floor(raster.width / b)),
+    height: Math.max(1, Math.floor(raster.height / b)),
+  };
+}
 
 /** The grid a picture gives at a width in squares and an angle: rows from the turned box. */
 export function gridSize(
   raster: Pick<Raster, "width" | "height">,
   columns: number,
   angle: number,
+  conv?: Pick<Conversion, "pixel">,
 ): { columns: number; rows: number } {
+  const n = nativeSize(raster, conv);
   const [s, c] = sinCosDeg(angle);
-  const w = Math.abs(raster.width * c) + Math.abs(raster.height * s);
-  const h = Math.abs(raster.width * s) + Math.abs(raster.height * c);
+  const w = Math.abs(n.width * c) + Math.abs(n.height * s);
+  const h = Math.abs(n.width * s) + Math.abs(n.height * c);
   const cols = Math.max(1, Math.floor(columns));
   return { columns: cols, rows: Math.max(1, Math.round((cols * h) / w)) };
 }
 
-const SAMPLES = 4;
+/** Samples a square takes across and down: at least 4, enough to see every pixel, at most 24. */
+export function samplesPerSide(pixelsPerSquare: number, squares: number): number {
+  const want = Math.max(4, Math.min(24, Math.ceil(pixelsPerSquare)));
+  // About 4 million samples at most, so a very large picture at many squares stays quick.
+  const cap = Math.max(4, Math.floor(Math.sqrt(4_000_000 / Math.max(1, squares))));
+  return Math.min(want, cap);
+}
 
-/** Each square's mean luminance (0–255) over its opaque samples, and its opaque share (0–1). */
+export interface Sampled {
+  columns: number;
+  rows: number;
+  /** Mean value (0–255) over the opaque samples; 255 when there are none. */
+  lum: Float64Array;
+  /** Opaque share, 0–1. */
+  alpha: Float64Array;
+  /** Share of the square that is opaque and darker than the cut-off, 0–1. */
+  dark: Float64Array;
+}
+
+/**
+ * Each square's mean value over its opaque samples, its opaque share and its dark coverage at the
+ * cut-off. Without a conversion the value is brightness and the coverage uses 128.
+ */
 export function sample(
   raster: Raster,
   columns: number,
   angle: number,
-): { columns: number; rows: number; lum: Float64Array; alpha: Float64Array } {
+  conv?: Partial<Conversion>,
+  mirror = false,
+): Sampled {
+  const style = styleOf({
+    dither: conv?.dither ?? false,
+    ...(conv?.style ? { style: conv.style } : {}),
+  });
+  const metric = metricOf(raster, style);
+  const cut = conv?.threshold ?? 128;
   const { columns: cols, rows } = gridSize(raster, columns, angle);
   const [s, c] = sinCosDeg(angle);
-  const w = Math.abs(raster.width * c) + Math.abs(raster.height * s);
-  const h = Math.abs(raster.width * s) + Math.abs(raster.height * c);
+  const { width: W, height: H } = raster;
+  const w = Math.abs(W * c) + Math.abs(H * s);
+  const h = Math.abs(W * s) + Math.abs(H * c);
   const stepX = w / cols;
   const stepY = h / rows;
+  const n = samplesPerSide(Math.max(stepX, stepY), cols * rows);
   const lum = new Float64Array(cols * rows);
   const alpha = new Float64Array(cols * rows);
-  const { width: W, height: H, rgba } = raster;
+  const dark = new Float64Array(cols * rows);
   for (let r = 0; r < rows; r++) {
     for (let q = 0; q < cols; q++) {
       let a = 0;
       let l = 0;
-      for (let j = 0; j < SAMPLES; j++) {
+      let d = 0;
+      for (let j = 0; j < n; j++) {
         // Turned picture coordinates, centre at the origin, y down as in the picture.
-        const Y = -h / 2 + (r + (j + 0.5) / SAMPLES) * stepY;
-        for (let i = 0; i < SAMPLES; i++) {
-          const X = -w / 2 + (q + (i + 0.5) / SAMPLES) * stepX;
+        const Y = -h / 2 + (r + (j + 0.5) / n) * stepY;
+        for (let i = 0; i < n; i++) {
+          const X = -w / 2 + (q + (i + 0.5) / n) * stepX;
           // Back to the source. With y down, turning the picture clockwise by the angle is the
           // usual rotation matrix; its inverse turns the sample point back.
-          const sx = X * c + Y * s + W / 2;
+          let sx = X * c + Y * s + W / 2;
           const sy = -X * s + Y * c + H / 2;
+          if (mirror) sx = W - sx;
           const ix = Math.floor(sx);
           const iy = Math.floor(sy);
           if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
-          const o = (iy * W + ix) * 4;
-          const pa = (rgba[o + 3] ?? 0) / 255;
+          const k = iy * W + ix;
+          const v = metric[k] ?? 255;
+          const pa = opacityOf(raster, style, metric, k);
           if (pa <= 0) continue;
-          const y =
-            (2126 * (rgba[o] ?? 0) + 7152 * (rgba[o + 1] ?? 0) + 722 * (rgba[o + 2] ?? 0)) / 10000;
           a += pa;
-          l += pa * y;
+          l += pa * v;
+          if (v < cut) d += pa;
         }
       }
       const k = r * cols + q;
-      alpha[k] = a / (SAMPLES * SAMPLES);
+      alpha[k] = a / (n * n);
       lum[k] = a > 0 ? l / a : 255;
+      dark[k] = d / (n * n);
     }
   }
-  return { columns: cols, rows, lum, alpha };
+  return { columns: cols, rows, lum, alpha, dark };
 }
 
-/** Metal or not, before keep-outs: threshold or dithering, never on transparent squares. */
+/**
+ * The line weights with keep lines, thinnest first: the dark share of a square that keeps it, and
+ * how many squares kept strokes are widened by. Index LINE_WEIGHT_DEFAULT is weight 0.
+ */
+export const LINE_WEIGHTS: readonly { share: number; grow: number }[] = [
+  { share: 0.35, grow: 0 },
+  { share: 0.2, grow: 0 },
+  { share: 0.08, grow: 0 },
+  { share: 0.03, grow: 0 },
+  { share: 0.03, grow: 1 },
+  { share: 0.03, grow: 2 },
+];
+export const LINE_WEIGHT_DEFAULT = 2;
+export const LINE_WEIGHT_MIN = -LINE_WEIGHT_DEFAULT;
+export const LINE_WEIGHT_MAX = LINE_WEIGHTS.length - 1 - LINE_WEIGHT_DEFAULT;
+
+export function lineWeight(weight = 0): { share: number; grow: number } {
+  const i = Math.max(
+    0,
+    Math.min(LINE_WEIGHTS.length - 1, LINE_WEIGHT_DEFAULT + Math.round(weight)),
+  );
+  return LINE_WEIGHTS[i] as { share: number; grow: number };
+}
+
+/** Metal or not, before keep-outs: the cut, dithering or keep lines; never on transparent squares. */
 export function toBits(
-  s: { columns: number; rows: number; lum: Float64Array; alpha: Float64Array },
-  conv: Pick<Conversion, "threshold" | "invert" | "dither">,
+  s: Sampled | Omit<Sampled, "dark">,
+  conv: Pick<Conversion, "threshold" | "invert" | "dither"> & Partial<Conversion>,
 ): Uint8Array {
   const { columns: cols, rows } = s;
   const bits = new Uint8Array(cols * rows);
   const t = conv.threshold;
-  if (!conv.dither) {
-    for (let k = 0; k < bits.length; k++) {
-      if ((s.alpha[k] ?? 0) < 0.5) continue;
-      const dark = (s.lum[k] ?? 255) < t;
-      bits[k] = dark !== conv.invert ? 1 : 0;
-    }
-    return bits;
-  }
-  const v = Float64Array.from(s.lum);
+  const style = styleOf(conv);
   const opaque = (k: number) => (s.alpha[k] ?? 0) >= 0.5;
-  for (let r = 0; r < rows; r++) {
-    for (let q = 0; q < cols; q++) {
-      const k = r * cols + q;
+  if (style !== "shaded") {
+    for (let k = 0; k < bits.length; k++) {
       if (!opaque(k)) continue;
-      const old = v[k] ?? 255;
-      const out = old < t ? 0 : 255;
-      bits[k] = (out === 0) !== conv.invert ? 1 : 0;
-      const err = old - out;
-      const spread = (dq: number, dr: number, f: number) => {
-        const qq = q + dq;
-        const rr = r + dr;
-        if (qq < 0 || qq >= cols || rr >= rows) return;
-        const kk = rr * cols + qq;
-        if (opaque(kk)) v[kk] = (v[kk] ?? 0) + (err * f) / 16;
-      };
-      spread(1, 0, 7);
-      spread(-1, 1, 3);
-      spread(0, 1, 5);
-      spread(1, 1, 1);
+      const darkSq = (s.lum[k] ?? 255) < t;
+      bits[k] = darkSq !== conv.invert ? 1 : 0;
     }
+  } else {
+    const v = Float64Array.from(s.lum);
+    for (let r = 0; r < rows; r++) {
+      for (let q = 0; q < cols; q++) {
+        const k = r * cols + q;
+        if (!opaque(k)) continue;
+        const old = v[k] ?? 255;
+        const out = old < t ? 0 : 255;
+        bits[k] = (out === 0) !== conv.invert ? 1 : 0;
+        const err = old - out;
+        const spread = (dq: number, dr: number, f: number) => {
+          const qq = q + dq;
+          const rr = r + dr;
+          if (qq < 0 || qq >= cols || rr >= rows) return;
+          const kk = rr * cols + qq;
+          if (opaque(kk)) v[kk] = (v[kk] ?? 0) + (err * f) / 16;
+        };
+        spread(1, 0, 7);
+        spread(-1, 1, 3);
+        spread(0, 1, 5);
+        spread(1, 1, 1);
+      }
+    }
+  }
+  const dark = (s as Sampled).dark;
+  if (conv.keepLines && dark) {
+    const wgt = lineWeight(conv.weight);
+    // The share of the square that is the colour becoming metal: dark, or with swap the opaque rest.
+    const lit = (k: number) => (conv.invert ? (s.alpha[k] ?? 0) - (dark[k] ?? 0) : (dark[k] ?? 0));
+    let added = new Uint8Array(cols * rows);
+    for (let k = 0; k < bits.length; k++) if (!bits[k] && lit(k) >= wgt.share - 1e-12) added[k] = 1;
+    for (let g = 0; g < wgt.grow; g++) {
+      const next = Uint8Array.from(added);
+      for (let r = 0; r < rows; r++)
+        for (let q = 0; q < cols; q++) {
+          const k = r * cols + q;
+          if (!added[k]) continue;
+          for (const [dr, dq] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ] as const) {
+            const rr = r + dr;
+            const qq = q + dq;
+            if (rr < 0 || qq < 0 || rr >= rows || qq >= cols) continue;
+            const kk = rr * cols + qq;
+            // Only over the picture itself: transparent margins stay empty.
+            if ((s.alpha[kk] ?? 0) > 0) next[kk] = 1;
+          }
+        }
+      added = next;
+    }
+    for (let k = 0; k < bits.length; k++) if (added[k]) bits[k] = 1;
   }
   return bits;
+}
+
+// ---- pixel art -------------------------------------------------------------------------------
+
+/**
+ * Pixel art: every picture pixel is a square of `multiple` × `multiple` squares; quarter turns and
+ * mirroring only. Returns the grid and, per square, its value (for the cut) and opacity.
+ */
+export function samplePixels(
+  raster: Raster,
+  conv: Pick<Conversion, "pixel" | "style" | "dither">,
+  place: Pick<Placement, "columns" | "angle" | "mirror">,
+): Sampled & { multiple: number } {
+  const style = styleOf(conv) === "shaded" ? "brightness" : styleOf(conv);
+  const metric = metricOf(raster, style);
+  const block = Math.max(1, Math.floor(conv.pixel?.block ?? 1));
+  const nat = nativeSize(raster, conv);
+  const quarter = ((Math.round(place.angle / 90) % 4) + 4) % 4;
+  const turnedW = quarter % 2 ? nat.height : nat.width;
+  const turnedH = quarter % 2 ? nat.width : nat.height;
+  const multiple = Math.max(1, Math.floor(place.columns / turnedW));
+  const cols = turnedW * multiple;
+  const rows = turnedH * multiple;
+  const lum = new Float64Array(cols * rows);
+  const alpha = new Float64Array(cols * rows);
+  const dark = new Float64Array(cols * rows);
+  for (let r = 0; r < rows; r++)
+    for (let q = 0; q < cols; q++) {
+      // The turned picture pixel, then back to the picture's own pixel.
+      const tx = Math.floor(q / multiple);
+      const ty = Math.floor(r / multiple);
+      let nx: number;
+      let ny: number;
+      if (quarter === 0) [nx, ny] = [tx, ty];
+      else if (quarter === 1) [nx, ny] = [ty, nat.height - 1 - tx];
+      else if (quarter === 2) [nx, ny] = [nat.width - 1 - tx, nat.height - 1 - ty];
+      else [nx, ny] = [nat.width - 1 - ty, tx];
+      if (place.mirror) nx = nat.width - 1 - nx;
+      const sx = Math.min(raster.width - 1, nx * block + Math.floor(block / 2));
+      const sy = Math.min(raster.height - 1, ny * block + Math.floor(block / 2));
+      const k = sy * raster.width + sx;
+      const a = opacityOf(raster, style, metric, k);
+      const kk = r * cols + q;
+      alpha[kk] = a;
+      lum[kk] = a > 0 ? (metric[k] ?? 255) : 255;
+      dark[kk] = 0;
+    }
+  return { columns: cols, rows, lum, alpha, dark, multiple };
 }
 
 // ---- keep-outs, corners, slots, runs -----------------------------------------------------------
@@ -267,17 +520,30 @@ export function forbiddenSquares(
   return out;
 }
 
-/** Fills (or, when both are forbidden, clears) so no two squares touch only at a corner. */
+/**
+ * Fills (or, when both are forbidden, clears) so no two squares touch only at a corner. Of the two
+ * empty squares that would join a diagonal pair, the one the picture is darker over (`weight`, a
+ * square's dark coverage) is filled, so a stroke keeps its direction; on a tie the one with more
+ * metal beside it; then the upper one. The filled squares are returned.
+ */
 export function fixCorners(
   bits: Uint8Array,
   cols: number,
   rows: number,
   forbidden: Uint8Array,
-): { filled: number; cleared: number } {
+  weight?: Float64Array,
+): { filled: number; cleared: number; repaired: number[] } {
   let filled = 0;
   let cleared = 0;
-  const at = (r: number, c: number) => bits[r * cols + c] === 1;
+  const repaired: number[] = [];
+  const at = (r: number, c: number) =>
+    r >= 0 && c >= 0 && r < rows && c < cols && bits[r * cols + c] === 1;
   const free = (r: number, c: number) => forbidden[r * cols + c] !== 1;
+  const beside = (r: number, c: number) =>
+    (at(r - 1, c) ? 1 : 0) +
+    (at(r + 1, c) ? 1 : 0) +
+    (at(r, c - 1) ? 1 : 0) +
+    (at(r, c + 1) ? 1 : 0);
   for (let pass = 0; pass < 64; pass++) {
     let changed = false;
     for (let r = 0; r + 1 < rows; r++) {
@@ -298,9 +564,16 @@ export function fixCorners(
             [r + 1, c + 1],
           ];
         if (!fix) continue;
-        const ok = fix.find(([rr, cc]) => free(rr, cc));
-        if (ok) {
-          bits[ok[0] * cols + ok[1]] = 1;
+        const ok = fix.filter(([rr, cc]) => free(rr, cc));
+        if (ok.length > 0) {
+          const score = ([rr, cc]: [number, number]) =>
+            (weight ? (weight[rr * cols + cc] ?? 0) * 1000 : 0) + beside(rr, cc);
+          const pick =
+            ok.length === 1
+              ? (ok[0] as [number, number])
+              : ok.reduce((x, y) => (score(y) > score(x) ? y : x));
+          bits[pick[0] * cols + pick[1]] = 1;
+          repaired.push(pick[0] * cols + pick[1]);
           filled++;
         } else {
           // Both gaps forbidden: clear the lower right of the two squares.
@@ -313,18 +586,18 @@ export function fixCorners(
     }
     if (!changed) break;
   }
-  return { filled, cleared };
+  return { filled, cleared, repaired };
 }
 
 /**
- * The hole pattern's period in squares for a solid-metal limit. A solid window as wide as the
- * limit is k squares; a hole is opened only where all eight neighbours are metal, so every such
- * window must hold a lattice point away from its edge: at most k - 2 apart. GF's 30 µm rule passed
- * the real check with holes half the limit apart, so never further than that either.
+ * The hole pattern's period in squares for a solid-metal limit. A solid window as wide as the limit
+ * is k squares; a hole is opened only where all eight neighbours are metal, so every such window
+ * must hold a lattice point away from its edge: holes at most k - 2 squares apart, and no closer
+ * (ADR 0013, Amendments, 2026-11-30: sky130A 5 squares at 0.49 µm, gf180mcuD 77 at 0.38 µm).
  */
 export function holePeriod(limitUm: number, squareUm: number): number {
   const k = Math.ceil(limitUm / squareUm - 1e-9);
-  return Math.max(2, Math.min(k - 2, Math.floor(limitUm / 2 / squareUm)));
+  return Math.max(2, k - 2);
 }
 
 /** Opens one-square holes on a lattice inside solid areas (all eight neighbours metal). */
@@ -384,8 +657,27 @@ export const nm = (um: number) => Math.round(um * 1000);
 export interface ConvertOptions {
   /** Keep-outs in die coordinates (nm): the squares touching them are cleared. */
   keepouts?: readonly NmBox[];
-  /** The widest solid metal a rule allows, µm (GF's slotting rule). */
+  /** The widest solid metal a rule allows, µm (sky130A's 3 µm, GF's slotting rule). */
   slotLimit?: number;
+}
+
+/** The squares before keep-outs: sampled and cut, or a pixel-art grid. */
+export function pictureBits(
+  raster: Raster,
+  conv: Conversion,
+  place: Placement,
+): { sampled: Sampled; bits: Uint8Array; columns: number; rows: number } {
+  if (conv.pixel) {
+    const p = samplePixels(raster, conv, place);
+    const bits = new Uint8Array(p.columns * p.rows);
+    for (let k = 0; k < bits.length; k++) {
+      if ((p.alpha[k] ?? 0) < 0.5) continue;
+      bits[k] = (p.lum[k] ?? 255) < conv.threshold !== conv.invert ? 1 : 0;
+    }
+    return { sampled: p, bits, columns: p.columns, rows: p.rows };
+  }
+  const s = sample(raster, place.columns, place.angle, conv, place.mirror === true);
+  return { sampled: s, bits: toBits(s, conv), columns: s.columns, rows: s.rows };
 }
 
 /** The whole pipeline: picture and settings to squares and rectangles. */
@@ -395,9 +687,7 @@ export function convert(
   place: Placement,
   options: ConvertOptions = {},
 ): ArtShapes {
-  const s = sample(raster, place.columns, place.angle);
-  const cols = s.columns;
-  const rows = s.rows;
+  const { sampled: s, bits, columns: cols, rows } = pictureBits(raster, conv, place);
   const sq = nm(conv.square);
   const box: NmBox = {
     x0: nm(place.x),
@@ -405,8 +695,8 @@ export function convert(
     x1: nm(place.x) + cols * sq,
     y1: nm(place.y) + rows * sq,
   };
-  const bits = toBits(s, conv);
   const opaque = s.alpha.reduce((n, a) => n + (a >= 0.5 ? 1 : 0), 0);
+  const wanted = bits.reduce((n, b) => n + b, 0);
   const forbidden = forbiddenSquares(box, cols, rows, sq, options.keepouts ?? []);
   let cleared = 0;
   for (let k = 0; k < bits.length; k++)
@@ -414,12 +704,15 @@ export function convert(
       bits[k] = 0;
       cleared++;
     }
-  const corners = fixCorners(bits, cols, rows, forbidden);
+  const corners = fixCorners(bits, cols, rows, forbidden, s.dark);
   cleared += corners.cleared;
   const holes =
     options.slotLimit !== undefined
       ? openHoles(bits, cols, rows, holePeriod(options.slotLimit, conv.square))
       : 0;
+  // A hole can never fall on a repaired square's neighbourhood without all eight being metal, so
+  // the repaired list stays the squares that were filled and are still metal.
+  const repaired = corners.repaired.filter((k) => bits[k] === 1);
   const runs = mergeRuns(bits, cols, rows);
   const rects = runs.map((u) => ({
     x0: box.x0 + u.c0 * sq,
@@ -439,6 +732,9 @@ export function convert(
     cleared,
     holes,
     filled: corners.filled,
+    repaired,
+    forbidden,
+    wanted,
     metal,
     opaque,
   };

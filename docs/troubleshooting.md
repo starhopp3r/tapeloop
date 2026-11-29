@@ -146,6 +146,28 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **The picture does not open.** TapeLoop reads PNG, JPEG and BMP with Pillow, installed in `~/.tapeloop/toolchain/venvs/pillow-<version>` after showing the command; a picture larger than 4096 pixels on a side is reduced first.
 
+## Deep research (/skill:deep-research)
+
+**"No general web search: no Firecrawl key is set".** Research then uses the free sources only: Tiny Tapeout's project index, GitHub (through your `gh`), arXiv, and pages read directly. Run `tapeloop web-key` in a terminal and paste your key at the hidden prompt (a free Firecrawl account has 1,000 credits a month); `tapeloop web-key --status` says where it is set without showing it. `FIRECRAWL_API_KEY` in the environment is used instead when set.
+
+**"Firecrawl refused the key (401)".** The key was revoked or mistyped: run `tapeloop web-key` again.
+
+**"This run has reached its credit cap".** Each research run stops at `research.creditCap` credits (150 by default) in `~/.tapeloop/tapeloop.json`; the researchers report what they verified and the report lists what is missing. Raise the cap there for a bigger question, or narrow the question.
+
+**"Firecrawl's credits for this month are used up".** The free plan answered 402. Research carries on with the free sources and documents until Firecrawl's month restarts (`tapeloop doctor` shows the balance and the date). TapeLoop never buys credits.
+
+**"Not read: … the parser image (tapeloop-parser:…) is not built".** Documents (PDF datasheets, Word, Excel, PowerPoint, OpenDocument, RTF, CSV and iWork files) are parsed only in TapeLoop's parser container. It is offered, with its size (about 930 MB) and command, the first time a document needs parsing in the main session; declined, it is not offered again until TapeLoop restarts. `tapeloop doctor` offers the build too, and lists the command that removes it.
+
+**"Not read: … Docker is not running".** Start Docker Desktop or colima, then ask again; a researcher reports such documents and the lead reads the important ones in its follow-up pass.
+
+**"Not read: … password-protected".** TapeLoop never guesses a protected document's contents; open it yourself, or find an unprotected copy.
+
+**"Not read: … over the 50.0 MB limit".** The download limit is `research.maxDownloadMB` (50 MB). A very long scanned document can also hit the parse limit, `research.parseTimeoutSeconds` (300 s), or memory, `research.parseMemoryMB` (2048).
+
+**"Research: older than the spec".** The spec's decisions changed since the research was done and the spec does not cite it. Run `/skill:deep-research` again, or carry on: research is advisory and never blocks anything.
+
+**Stopping research.** `/stop-research` ends the gathering and keeps what was verified; the report is written from it and marked partial. Esc stops everything; ask for the report afterwards.
+
 ## GitHub and CI
 
 **`gh` is not installed or not logged in.** Only GitHub repositories and the CI tools need it. Install it from https://cli.github.com and run `gh auth login`.

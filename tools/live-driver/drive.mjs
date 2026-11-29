@@ -12,11 +12,28 @@
 //   answer: "decline" makes an expected dialog one the hobbyist refuses (reported as expected).
 // A step may also have:
 //   promptFile: a file sent the way Pi embeds `tapeloop @<file>` (`prompt`, if any, follows it);
-//   afterTool: { tool, seconds, action: "abort" | "kill" | "shell", command } acts that many
-//     seconds after the named tool starts: abort the run (Esc), SIGKILL TapeLoop (the run ends
-//     there), or run a shell command (e.g. stop the Docker daemon).
+//   afterTool: { tool, seconds, action: "abort" | "kill" | "shell" | "command", command } acts that
+//     many seconds after the named tool starts: abort the run (Esc), SIGKILL TapeLoop (the run ends
+//     there), run a shell command (e.g. stop the Docker daemon), or send a slash command such as
+//     /stop-research, which Pi runs at once even while the agent works;
+//   answers: [{ match, pick }] picks, for a select whose title matches `match`, the option matching
+//     `pick` instead of the first (deep research's plan: "Edit the list", "Skip research");
+//   editor: the text a hobbyist leaves in an editor dialog (the plan's list), instead of declining.
+// The run may also have:
+//   env: variables for TapeLoop (the stubbed web and parser of ADR 0014's tests);
+//   home: a throwaway HOME, made fresh: Pi's agent directory linked in (the login), and
+//     .tapeloop/tapeloop.json written from homeSettings (research settings, a fake key).
 import { execSync, spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,13 +62,32 @@ const out = (s) => appendFileSync(md, `${s}\n`);
 const clip = (s, n = 2500) =>
   s.length > n ? `${s.slice(0, n)}\n… (${s.length - n} more characters)` : s;
 
+// A throwaway HOME: the user's Pi login linked in, and TapeLoop's settings for this run only.
+let runHome;
+if (run.home) {
+  runHome = home(run.home);
+  if (existsSync(runHome)) rmSync(runHome, { recursive: true, force: true });
+  mkdirSync(join(runHome, ".tapeloop"), { recursive: true });
+  symlinkSync(join(homedir(), ".tapeloop", "agent"), join(runHome, ".tapeloop", "agent"));
+  writeFileSync(
+    join(runHome, ".tapeloop", "tapeloop.json"),
+    `${JSON.stringify(run.homeSettings ?? {}, null, 2)}\n`,
+    { mode: 0o600 },
+  );
+}
+const runEnv = Object.fromEntries(
+  Object.entries(run.env ?? {}).map(([k, v]) => [
+    k,
+    typeof v === "string" ? home(v.replace("$REPO", REPO)) : v,
+  ]),
+);
 const child = spawn(
   "node",
   [join(REPO, "packages/cli/dist/bin.js"), "--mode", "rpc", ...(run.args ?? [])],
   {
     cwd: run.project,
     stdio: ["pipe", "pipe", "pipe"],
-    env: { ...process.env },
+    env: { ...process.env, ...runEnv, ...(runHome ? { HOME: runHome } : {}) },
   },
 );
 child.stderr.on("data", (d) => appendFileSync(`${base}.stderr.log`, d));
@@ -158,6 +194,7 @@ async function step(s) {
                 `_Driver: ${a.seconds}s after ${a.tool} started: ${a.action}${a.command ? ` \`${a.command}\`` : ""}._\n`,
               );
               if (a.action === "abort") send({ type: "abort" });
+              else if (a.action === "command") send({ type: "prompt", message: a.command });
               else if (a.action === "kill") child.kill("SIGKILL");
               else if (a.action === "shell") {
                 try {
@@ -183,7 +220,7 @@ async function step(s) {
           break;
         }
         case "extension_ui_request":
-          handleUi(rec, seen, expected);
+          handleUi(rec, seen, expected, s);
           break;
         case "agent_settled":
           resolve(rec);
@@ -243,7 +280,7 @@ async function step(s) {
   report.push(m);
 }
 
-function handleUi(rec, seen, expected) {
+function handleUi(rec, seen, expected, s = {}) {
   const { method, id } = rec;
   if (!["select", "confirm", "input", "editor"].includes(method)) return;
   const title = rec.title ?? "";
@@ -251,13 +288,23 @@ function handleUi(rec, seen, expected) {
   const isGuard = title.startsWith(GUARD_TITLE);
   const isSetup = method === "confirm" && title.startsWith(SETUP_TITLE);
   if (method === "select" && !isGuard) {
-    // A question from the question tool: the recommended option is first.
-    const pick = rec.options?.[0];
+    // A question from the question tool: the recommended option is first, unless the step says
+    // which option this hobbyist picks for a dialog with this title.
+    const answer = (s.answers ?? []).find((a) => new RegExp(a.match, "s").test(title));
+    const pick = answer
+      ? (rec.options ?? []).find((o) => new RegExp(answer.pick).test(o))
+      : rec.options?.[0];
     seen.questions.push({ title, options: rec.options });
     out(
-      `**Question (driver picks the first, recommended option):** ${title}\n\n${(rec.options ?? []).map((o) => `- ${o}`).join("\n")}\n\n→ ${pick}\n`,
+      `**Question (driver picks ${answer ? "as the step says" : "the first, recommended option"}):** ${title}\n\n${(rec.options ?? []).map((o) => `- ${o}`).join("\n")}\n\n→ ${pick}\n`,
     );
     reply(id, { value: pick });
+    return;
+  }
+  if (method === "editor" && typeof s.editor === "string") {
+    seen.questions.push({ title, editor: true });
+    out(`**Editor (driver leaves this text):** ${title}\n\n\`\`\`\n${s.editor}\n\`\`\`\n`);
+    reply(id, { value: s.editor });
     return;
   }
   if (method === "input" || method === "editor") {

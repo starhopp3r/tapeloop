@@ -484,6 +484,39 @@ describe("the guard and the key", () => {
     expect(text).toContain(KEY_REDACTED);
   });
 
+  it("makes a researcher fetch through tt_web_read only; other roles keep curl", async () => {
+    const researcher = harness("researcher");
+    for (const command of [
+      "curl -sL https://example.com",
+      "wget https://example.com/x.pdf",
+      "cd /tmp && curl https://x",
+    ])
+      expect(
+        (await researcher("tool_call", { toolName: "bash", input: { command }, toolCallId: "1" }))
+          ?.block,
+        command,
+      ).toBe(true);
+    expect(
+      (
+        await researcher("tool_call", {
+          toolName: "bash",
+          input: { command: "git log --oneline -3" },
+          toolCallId: "2",
+        })
+      )?.block,
+    ).toBeUndefined();
+    const reviewer = harness("reviewer");
+    expect(
+      (
+        await reviewer("tool_call", {
+          toolName: "bash",
+          input: { command: "curl -sL https://example.com" },
+          toolCallId: "3",
+        })
+      )?.block,
+    ).toBeUndefined();
+  });
+
   it("lets only the lead plan research", async () => {
     const fire = harness("researcher");
     expect(

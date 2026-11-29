@@ -1,0 +1,34 @@
+{
+  "name": "research-h-nokey",
+  "title": "Deep research H: no Firecrawl key (stubbed web and parser, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/h-nokey",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-h-nokey",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "H1 /skill:deep-research without a key",
+      "prompt": "/skill:deep-research What does a UART transmitter need to meet at its pins, and what designs exist on Tiny Tapeout?",
+      "timeoutMin": 25,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

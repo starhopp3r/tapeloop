@@ -323,6 +323,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       scratchDirs,
       rules: compileRules(inProject ? identity.template : undefined, top),
       ...(readOnly ? { readOnly } : {}),
+      ...(subagent === "researcher" ? { noFetch: true } : {}),
     };
     // A sub-agent in a working copy under <main>/.tapeloop/worktrees/ changes nothing in <main>.
     const at = subagent !== undefined ? root.indexOf(WORKTREES) : -1;

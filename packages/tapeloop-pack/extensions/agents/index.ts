@@ -249,8 +249,15 @@ export function researchEnvFor(
   budget: number | undefined,
   env: Record<string, string | undefined> = process.env,
 ): Record<string, string> {
+  // Development only: TAPELOOP_TEST_STEPS sets a smaller budget for the live-driver test of a
+  // track reaching it (ADR 0014); otherwise the owner's 8 to 12, 10 by default.
+  const test = Number(env.TAPELOOP_TEST_STEPS);
   const steps =
-    typeof budget === "number" && budget >= 1 ? Math.min(12, Math.max(8, Math.round(budget))) : 10;
+    Number.isInteger(test) && test > 0
+      ? test
+      : typeof budget === "number" && budget >= 1
+        ? Math.min(12, Math.max(8, Math.round(budget)))
+        : 10;
   const key = resolveKey(env);
   return {
     ...researcherEnv(steps),

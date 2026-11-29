@@ -87,6 +87,11 @@ export interface GuardContext {
   mainProject?: { root: string; rules: CompiledRule[] };
   /** A read-only sub-agent role (ADR 0009): every write or delete in the project is blocked. */
   readOnly?: boolean;
+  /**
+   * A researcher (ADR 0014): it fetches only through tt_web_read, which counts its budget, labels
+   * what it read as information and caches documents; curl, wget and the like are blocked.
+   */
+  noFetch?: boolean;
 }
 
 /** Why a read-only sub-agent may not change project files. */

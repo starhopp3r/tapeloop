@@ -12,14 +12,27 @@ export interface ActiveRun {
   startedAt: string;
 }
 
-export const researchState: {
+export interface ResearchProcessState {
   active?: ActiveRun;
   sessionRun?: string;
   /** The third-party notice has been given this session. */
   noticeGiven: boolean;
   /** The parser image was offered and declined this session: not offered again until restart. */
   imageDeclined: boolean;
-} = { noticeGiven: false, imageDeclined: false };
+}
+
+/**
+ * One state per process, shared by every extension: Pi loads each extension on its own, so a
+ * module-level object here would be one copy for the research extension and another for the agents
+ * extension, which hands the run to researchers (found in live run A, 2026-11-29). Kept on
+ * globalThis, as the guard's launch environment is (guard/env.ts).
+ */
+const STATE_KEY = Symbol.for("tapeloop.research-state");
+export const researchState: ResearchProcessState = (() => {
+  const g = globalThis as unknown as Record<symbol, ResearchProcessState | undefined>;
+  g[STATE_KEY] ??= { noticeGiven: false, imageDeclined: false };
+  return g[STATE_KEY];
+})();
 
 function stamp(d: Date): string {
   return d.toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");

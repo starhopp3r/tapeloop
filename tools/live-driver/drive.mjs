@@ -342,6 +342,7 @@ function handleUi(rec, seen, expected, s = {}) {
 }
 
 let spent = 0;
+const runStarted = Date.now();
 for (const s of run.steps) {
   if (exited) {
     out(`\n**Driver: TapeLoop has exited; step "${s.label}" not run.**\n`);
@@ -359,9 +360,63 @@ for (const s of run.steps) {
 child.stdin.end();
 await new Promise((r) => setTimeout(r, 3000));
 child.kill("SIGTERM");
+// ADR 0014: the Firecrawl key must appear in no output of the run. Every file the run could have
+// written is searched: the transcript, events and stderr, the project (sub-agent logs included),
+// the throwaway HOME except the settings file that holds the key, and Pi's session files written
+// since the run started.
+const secret = run.homeSettings?.firecrawl?.apiKey;
+let secretHits;
+if (secret) {
+  const { readdirSync, statSync } = await import("node:fs");
+  secretHits = [];
+  const scan = (dir, since = 0) => {
+    let entries = [];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const p = join(dir, e.name);
+      if (e.isSymbolicLink()) continue;
+      if (e.isDirectory()) {
+        if (e.name === ".git" || e.name === "node_modules") continue;
+        scan(p, since);
+      } else if (e.isFile()) {
+        if (runHome && p === join(runHome, ".tapeloop", "tapeloop.json")) continue;
+        try {
+          const st = statSync(p);
+          if (st.mtimeMs < since || st.size > 50_000_000) continue;
+          if (readFileSync(p).includes(secret)) secretHits.push(p);
+        } catch {}
+      }
+    }
+  };
+  for (const f of [md, eventsFile, metricsFile, `${base}.stderr.log`]) {
+    try {
+      if (readFileSync(f).includes(secret)) secretHits.push(f);
+    } catch {}
+  }
+  scan(run.project);
+  if (runHome) scan(runHome);
+  scan(join(homedir(), ".tapeloop", "agent", "sessions"), runStarted);
+  out(
+    `\n**Key check:** the fake Firecrawl key appears in ${secretHits.length === 0 ? "no output of this run" : secretHits.join(", ")}.\n`,
+  );
+}
 writeFileSync(
   `${base}.report.json`,
-  JSON.stringify({ report, stopReason, runCost: spent }, null, 2),
+  JSON.stringify(
+    { report, stopReason, runCost: spent, ...(secretHits ? { secretHits } : {}) },
+    null,
+    2,
+  ),
 );
-console.log(JSON.stringify({ report, stopReason, runCost: spent }, null, 2));
+console.log(
+  JSON.stringify(
+    { report, stopReason, runCost: spent, ...(secretHits ? { secretHits } : {}) },
+    null,
+    2,
+  ),
+);
 process.exit(0);

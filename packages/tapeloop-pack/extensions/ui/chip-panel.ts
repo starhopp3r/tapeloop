@@ -453,7 +453,8 @@ export function timingBlock(
 function infoLines(s: ChipViewState, ink: Ink, width: number): string[] {
   const lines: string[] = [];
   const timing = timingBlock(s);
-  for (const block of [...infoText(s), ...(timing ? [timing] : [])]) {
+  // The timing first, so it is in view without scrolling (ADR 0012, Amendments, 2026-11-30).
+  for (const block of [...(timing ? [timing] : []), ...infoText(s)]) {
     if (lines.length > 0) lines.push("");
     lines.push(ink.fg("accent", block.heading));
     for (const p of block.text) lines.push(...wrapTextWithAnsi(p, width));
@@ -472,7 +473,7 @@ function infoRows(s: ChipViewState, ink: Ink, width: number, height: number): st
 /** Lines in the information view, for scrolling. */
 export function infoLength(s: ChipViewState, width: number): number {
   const timing = timingBlock(s);
-  return [...infoText(s), ...(timing ? [timing] : [])].reduce(
+  return [...(timing ? [timing] : []), ...infoText(s)].reduce(
     (n, b) => n + 2 + b.text.reduce((m, p) => m + wrapTextWithAnsi(p, width).length, 0),
     -1,
   );

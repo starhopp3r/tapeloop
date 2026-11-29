@@ -1093,7 +1093,17 @@ export function chipArtComponent(
         }
         if (data === "p") {
           const mode2: FitMode = work.placement.fit === "gap" ? "whole" : "gap";
-          return set(fitted({ ...m(), placement: { ...work.placement, fit: mode2 } }, mode2));
+          const next = fitted({ ...m(), placement: { ...work.placement, fit: mode2 } }, mode2);
+          if (
+            work.conversion.pixel &&
+            next.columns === work.placement.columns &&
+            next.x === work.placement.x
+          )
+            view.state.note = {
+              text: `Pixel art at one square per pixel does not fit ${mode2 === "gap" ? "the largest gap" : "the free space"} any larger or smaller than this: it stays as it is.`,
+              level: "info",
+            };
+          return set(next);
         }
         if (data === "r") {
           const kind = work.kind ?? analysePicture(work.raster, fitsAtOne);

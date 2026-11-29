@@ -1,0 +1,189 @@
+/**
+ * The research record (ADR 0014): `docs/research.md` in the project, and what `.tapeloop/project.json`
+ * says about it. Research is advisory and never a stage: it shows in tt_status and the dashboard as
+ * done, none, or older than the spec, and never counts towards readiness.
+ *
+ * The report's shape is fixed so later skills can read just its brief: a title and date, a two-sentence
+ * summary, a brief of at most one page, findings by sub-question, "Conflicts with what we agreed",
+ * "Unresolved", "Documents not read" and the sources with the date each was read. A later question
+ * adds a dated section ("## Added <date>: <question>") and the brief is rewritten.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { PROJECT_FILE, parseManifest, writeFileAtomic } from "../project/manifest.js";
+import { markdownSections, sectionHasText } from "../project/markdown.js";
+
+export const REPORT_FILE = "docs/research.md";
+export const SPEC_FILE = "docs/spec.md";
+
+/** The report's sections, in order, as level-2 headings. */
+export const REPORT_SECTIONS = [
+  "Summary",
+  "Brief",
+  "Findings",
+  "Conflicts with what we agreed",
+  "Unresolved",
+  "Documents not read",
+  "Sources",
+] as const;
+
+/** The brief stays within a page. */
+export const BRIEF_MAX_WORDS = 600;
+
+/** What is wrong with a report's shape; empty when it has every section and a dated title. */
+export function reportProblems(text: string): string[] {
+  const problems: string[] = [];
+  if (!/^# .+/m.test(text)) problems.push('no title ("# Research: <the question>")');
+  if (!/\b(20\d\d-\d\d-\d\d)\b/.test(text.split("\n").slice(0, 6).join("\n")))
+    problems.push("no date (YYYY-MM-DD) in the first lines");
+  for (const name of REPORT_SECTIONS) {
+    const s = markdownSections(text, name).find(
+      (x) => x.title.toLowerCase() === name.toLowerCase(),
+    );
+    if (!s) problems.push(`no "## ${name}" section`);
+    else if (!sectionHasText(s))
+      problems.push(`"## ${name}" is empty (write "None." when there is nothing)`);
+  }
+  const brief = markdownSections(text, "Brief").find((x) => x.title === "Brief");
+  if (brief) {
+    const n = brief.lines.join(" ").split(/\s+/).filter(Boolean).length;
+    if (n > BRIEF_MAX_WORDS)
+      problems.push(`the brief has ${n} words; keep it under ${BRIEF_MAX_WORDS}`);
+  }
+  const summary = markdownSections(text, "Summary").find((x) => x.title === "Summary");
+  if (summary) {
+    const sentences = summary.lines
+      .join(" ")
+      .split(/(?<=[.!?])\s+/)
+      .filter((s) => s.trim().length > 2);
+    if (sentences.length > 3)
+      problems.push(`the summary has ${sentences.length} sentences; it should have two`);
+  }
+  return problems;
+}
+
+/** The brief's text, which later skills read instead of the whole report. */
+export function reportBrief(text: string): string | undefined {
+  const s = markdownSections(text, "Brief").find((x) => x.title === "Brief");
+  return s ? s.lines.join("\n").trim() : undefined;
+}
+
+export interface ResearchSection {
+  date: string;
+  question: string;
+}
+
+export interface ResearchRecord {
+  report: string;
+  /** The first research's date, YYYY-MM-DD. */
+  date: string;
+  question: string;
+  /** What it was based on: the spec's decisions at the time. */
+  basedOn: { spec: string; decisions: string | null; note: string };
+  /** Later questions, each a dated section of the report. */
+  sections: ResearchSection[];
+  /** "partial" when gathering was cancelled or stopped at the credit cap. */
+  completeness: "complete" | "partial";
+  /** Firecrawl credits the research spent in all. */
+  credits: number;
+}
+
+/** sha256 of the spec's "Decisions" section: what the research was based on. */
+export function decisionsDigest(root: string): string | null {
+  const p = join(root, SPEC_FILE);
+  if (!existsSync(p)) return null;
+  const s = markdownSections(readFileSync(p, "utf8"), "Decisions")[0];
+  if (!s) return null;
+  return createHash("sha256").update(s.lines.join("\n").trim()).digest("hex").slice(0, 16);
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** The record from project.json, or undefined when there is none or it cannot be read. */
+export function readResearchRecord(root: string): ResearchRecord | undefined {
+  const path = join(root, PROJECT_FILE);
+  if (!existsSync(path)) return undefined;
+  try {
+    const r = (JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>).research;
+    if (!isRecord(r) || typeof r.date !== "string" || typeof r.report !== "string")
+      return undefined;
+    const b = isRecord(r.basedOn) ? r.basedOn : {};
+    return {
+      report: r.report,
+      date: r.date,
+      question: typeof r.question === "string" ? r.question : "",
+      basedOn: {
+        spec: typeof b.spec === "string" ? b.spec : SPEC_FILE,
+        decisions: typeof b.decisions === "string" ? b.decisions : null,
+        note: typeof b.note === "string" ? b.note : "",
+      },
+      sections: Array.isArray(r.sections)
+        ? (r.sections as unknown[]).filter(isRecord).map((s) => ({
+            date: String(s.date ?? ""),
+            question: String(s.question ?? ""),
+          }))
+        : [],
+      completeness: r.completeness === "partial" ? "partial" : "complete",
+      credits: typeof r.credits === "number" ? r.credits : 0,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Writes the record into project.json, keeping every other key. Throws without a usable project.json. */
+export function writeResearchRecord(root: string, record: ResearchRecord): void {
+  const path = join(root, PROJECT_FILE);
+  const raw = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+  parseManifest(raw);
+  writeFileAtomic(path, `${JSON.stringify({ ...raw, research: record }, null, 2)}\n`);
+}
+
+export interface ResearchState {
+  status: "none" | "done" | "older";
+  record?: ResearchRecord;
+  /** One line for tt_status and the dashboard. */
+  line: string;
+}
+
+/**
+ * Done, none, or older than the spec. Older: the spec's decisions changed since the research was
+ * based on them, and the spec does not cite the research's latest brief (to-spec cites it when it
+ * uses the research, so a spec written from it is not "newer").
+ */
+export function researchState(root: string): ResearchState {
+  const record = readResearchRecord(root);
+  if (!record)
+    return {
+      status: "none",
+      line: "none (/skill:deep-research researches a design or a question)",
+    };
+  const latest = [record.date, ...record.sections.map((s) => s.date)].sort().at(-1) ?? record.date;
+  const reportThere = existsSync(join(root, record.report));
+  const partial = record.completeness === "partial" ? ", partial" : "";
+  if (!reportThere)
+    return {
+      status: "none",
+      record,
+      line: `none: ${record.report} is missing (project.json says research of ${latest})`,
+    };
+  const specPath = join(root, SPEC_FILE);
+  const spec = existsSync(specPath) ? readFileSync(specPath, "utf8") : undefined;
+  const now = decisionsDigest(root);
+  const cites = spec?.includes("research.md") === true && spec.includes(latest);
+  const changed = spec !== undefined && now !== record.basedOn.decisions;
+  if (changed && !cites)
+    return {
+      status: "older",
+      record,
+      line: `older than the spec (${record.report}, ${latest}${partial}): the spec's decisions changed since; /skill:deep-research can look again`,
+    };
+  return {
+    status: "done",
+    record,
+    line: `done (${record.report}, brief of ${latest}${partial}); advisory, never a gate`,
+  };
+}

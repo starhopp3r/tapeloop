@@ -282,6 +282,7 @@ export {
   type WizardOptions,
   type WizardUI,
 } from "./project/wizard.js";
+export * from "./research/index.js";
 export * from "./shuttle.js";
 export {
   ARTIFACT_KINDS,

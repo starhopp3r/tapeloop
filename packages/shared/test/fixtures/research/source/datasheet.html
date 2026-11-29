@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>TL-UART-1 datasheet</title></head><body>
+<h1>1. Overview</h1><p>The TL-UART-1 is a fictional UART transmitter written for TapeLoop's tests. It sends 8 data bits, no parity and 1 stop bit.</p><p>Page marker: PAGE-01.</p>
+<h1 style="page-break-before: always">2. Baud rates</h1><p>Supported baud rates are 9600, 19200, 57600 and 115200. The maximum baud rate is 115200.</p><p>Page marker: PAGE-02.</p>
+<table border="1"><tr><th>Baud</th><th>CLKS_PER_BIT at 50 MHz</th></tr><tr><td>9600</td><td>5208</td></tr><tr><td>115200</td><td>434</td></tr></table>
+<h1 style="page-break-before: always">3. Clock</h1><p>The transmitter needs a clock of at least 16 times the baud rate. The maximum clock is 66 MHz.</p><p>Page marker: PAGE-03.</p>
+<h1 style="page-break-before: always">4. Pins</h1><p>TX is an output. BUSY goes high while a frame is being sent. START begins a frame on its rising edge.</p><p>Page marker: PAGE-04.</p>
+<h1 style="page-break-before: always">5. Timing</h1><p>One bit lasts exactly CLKS_PER_BIT clock cycles. The stop bit is high for one bit time.</p><p>Page marker: PAGE-05.</p>
+<h1 style="page-break-before: always">6. Area</h1><p>A reference build used 212 cells and fit in one Tiny Tapeout tile at 14 percent utilisation.</p><p>Page marker: PAGE-06.</p>
+<h1 style="page-break-before: always">7. Reset</h1><p>rst_n is active low and synchronous. After reset TX is high and BUSY is low.</p><p>Page marker: PAGE-07.</p>
+<h1 style="page-break-before: always">8. Frame</h1><p>A frame is one start bit (low), eight data bits least significant bit first, and one stop bit (high).</p><p>Page marker: PAGE-08.</p>
+<h1 style="page-break-before: always">9. Testing</h1><p>A cocotb test sends 0x55 and 0xA3 and samples TX in the middle of each bit.</p><p>Page marker: PAGE-09.</p>
+<h1 style="page-break-before: always">10. Errata</h1><p>Erratum 1: early revisions sent the most significant bit first. Fixed in revision B.</p><p>Page marker: PAGE-10.</p>
+<h1 style="page-break-before: always">11. Ordering</h1><p>This part is not sold. It exists only as a test fixture.</p><p>Page marker: PAGE-11.</p>
+<h1 style="page-break-before: always">12. Revision history</h1><p>Revision A, 2026-11-29: first issue. Revision B: erratum 1 fixed.</p><p>Page marker: PAGE-12.</p>
+</body></html>

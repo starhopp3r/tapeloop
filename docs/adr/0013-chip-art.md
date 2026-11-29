@@ -124,3 +124,58 @@ The stage 2 end-to-end runs used such an image (the first item), built temporari
 - A user who declines the check image gets art that is legal by construction but not confirmed; the harden and CI judge it.
 - The person's `src/config.json`, `src/project.v` and `test/Makefile` gain lines TapeLoop marks and removes exactly; a file TapeLoop cannot read with certainty gets the lines shown to add by hand.
 - New disk use: the check image (1.54 GB, optional), the precheck PDK for the project's own PDK when no LibreLane root holds that version (1.0–3.5 GB), and the Pillow environment (25 MB).
+
+## Amendments
+
+### 2026-11-30: the art shown, a better conversion, a plain status, and the first-time path
+
+Decided by the owner after the diagnosis (`docs/plans/chip-art-diagnosis.md`, 2026-11-29), which found the art invisible in the panel and the conversion poor for small art. Its causes and the evidence are there; this records what was built for each, on sky130A, ihp-sg13cmos5l, gf180mcuD and SKY analog alike. Every value below was measured; the logs and pictures are in `~/tapeloop-live/chip-art-fixes-2026-11-29/`.
+
+**The art is shown (diagnosis cause 1).**
+- The art is TapeLoop's own overlay (`packages/shared/src/art/compose.ts`), not the art layer in the PDK's style: a solid white fill over everything. The layout under it is KLayout's drawing with the PDK's layer file, rendered once per view and cached; TapeLoop paints the art over it. A change of the art is one new frame: there is no longer a quick picture and a sharp one, so nothing changes when the keys stop. This amends decision "The panel" above (quick frames, then KLayout's sharp picture 150 ms later) and ADR 0012's decision 3 for /chip-art (ADR 0012, Amendments, 2026-11-30).
+- The power lines' corridors are a one-pixel outline on each long side at 55% and a 10% tint inside; the free space a dashed one-pixel outline. Every art pixel is brighter than every other pixel in the default view (asserted).
+- `v` cycles three views: the art over the layout dimmed to 30% (the default), over the layout as drawn, and alone on a plain background (black, or white with dark art in a light theme). `b` shows the picture view: the original on the left, the squares on the right, each solid, the squares the corridors cleared faintly tinted. The conversion step opens on the picture view; `b` brings it back in the place step. The title says which view is shown.
+- **The contrast target.** The diagnosis's measure d′ (square-sized blocks in the art's box: art blocks' mean brightness minus other blocks', over the spread of block means in the same view without the art) must reach 10 in the default view (`ART_DPRIME_TARGET`). Why 10: the art in the PDK's style measured 0.26–0.76 and could not be seen; the old quick frame measured 1.5–2.4 and showed the art only as a blob; the solid overlay over the layout dimmed to 30% measured 15–27 in the prototype on all three PDKs. 10 is four times the blob, with room left for the densest layout tried. It is asserted in unit tests on every PDK, at four sizes and in both themes, and in the live runs with the real renderer: sky130A 13.8–25.4, ihp-sg13cmos5l 13.3–22.8, gf180mcuD 10.8–13.7, SKY analog 15.4 and more. gf180mcuD at the whole free space (408 columns, 2.9 screen pixels a square at a 2700-pixel drawing area) is the tightest.
+
+**The conversion (causes 2, 4, 7 and 8).**
+- Each square now takes enough samples to see every pixel (4 to 24 a side, about 4 million in all), its mean value and its dark share.
+- **Keep lines** (`k`): a square whose dark share reaches the line weight's share is metal too, so a stroke narrower than a square becomes one square wide instead of vanishing. `(` and `)` move the weight: kept at 35%, 20%, 8% (the default), 3%, then 3% widened by one or two squares. Asserted: thin-line and stroked-text fixtures keep every stroke as one connected piece at 24 to 96 squares.
+- **Styles** (`t`): brightness; colour counts as dark (brightness lowered by 1.5 × how colourful a pixel is); outline (a pixel is dark where a colour step of 64 or more lies across it, two pixels apart, plus the dark areas); shaded (Floyd–Steinberg). `d` still switches to and from shaded.
+- **The start, chosen from the picture** (`packages/shared/src/art/picture.ts`):
+  - pixel art when one block per square fits the free space and the picture, at its own pixel size (an enlarged picture's block is found), is at most 256 pixels a side or has at most 16 colours: one pixel per square, no keep lines;
+  - a photograph when fewer than 55% of its pixels match the pixels right of and below them (within 6 a channel): shaded, no keep lines;
+  - otherwise a drawing, with keep lines: outline when 30% or more of its non-white pixels are colourful (chroma 48 or more) and 3% or more are dark (under 80); colour when colourful without dark outlines; brightness when grey.
+  - The starting cut-off is Otsu's threshold of the style's values (the middle of the tied range for two pure colours). The person changes all of it.
+- **Pixel art** (`P` switches it): whole multiples only (`[ ]`), quarter turns (`, .`), mirroring (`m`); its first size is the largest whole multiple that fits. Squares the corner repairs add are drawn orange and counted.
+- **Corner repairs** fill the empty square the picture is darker over, then the one with more metal beside it, so a stroke keeps its direction.
+- **Drawings for the chip:** `w` saves a blank PNG of exactly as many pixels as the chosen space has squares, white, with the corridors transparent; `W` saves the art at one pixel per square. Each carries where its top-left square goes (a `tapeloop-art` tEXt chunk: PDK, square, corner, size), so loading it back puts every pixel on its square: an untouched export gives the same squares (asserted).
+
+**What survived and the plain status (causes 3, 5 and the first-time path).**
+- The first placement is the whole free space, centred, for every picture; decision 9 (the largest unbroken gap first) is withdrawn. `p` still switches between the largest unbroken gap and the whole free space; `r` starts again from the picture's own start.
+- After every change the status says plainly whether the placement is okay; if not, what is wrong and which way to go ("Move it left 2.40 µm (←)", "the art is larger than the free space. Make it smaller"). What counts as okay is unchanged: inside the free space, clear of the pins, clean in the instant check, and in the real check once it has run. Illegal art is still never written.
+- A line says what survived: the share of the picture's dark parts on metal, the thinnest stroke kept at this size, and how many strokes were lost (and how many to power lines). Below 75% kept, or with any stroke lost, it is in the warning colour, so a green okay is never the only message on a damaged picture.
+- The power lines' cost is stated ("Power lines clear 27% of the picture") and `g` moves the art to the nearest place where they clear the least.
+
+**Holes (cause 6).** Holes are opened only as close as the rule needs: every k − 2 squares, k squares being the solid-metal limit (sky130A every 5 squares at 0.49 µm, gf180mcuD every 77 at 0.38 µm; ihp-sg13cmos5l has no such rule). Proven on each PDK that has holes, with the art written by the shipped code at the whole free space, the owl photograph cut by brightness (large solid areas):
+- sky130A (counter project, 879 holes): harden passed (Magic DRC, LVS, routing DRC, antenna, power grid all 0), gate-level test 1 of 1, full precheck with CI's tools clean;
+- gf180mcuD (12 holes, solid areas up to the 30 µm window): harden passed, gate-level 5 of 5, full precheck clean;
+- SKY analog (2249 holes): Magic DRC 0, the extracted netlist identical to the one without art, export, full precheck clean;
+- the real check on every PDK with every style, line weight and pixel-art turn (`packages/shared/test/integration/art.test.ts`).
+The information view now gives the hole spacing for the current square size.
+
+**The first-time path.**
+- The check image (and the PDK at precheck's version) is offered inside the panel when the first real check is needed, not before a picture. Declining is remembered only so it is not offered by itself again; `R` offers it whenever the person wants it.
+- The picture step says what works (black and white, strokes two squares thick, no corner-only joins, about seven squares a letter) and how many squares the space holds; the information view gives fuller advice.
+- "Keep a copy of the picture" is asked when applying, on the picture view of what will be written, before the diff.
+- After applying, TapeLoop offers its own picture of the art over the layout (dimmed, 2048 pixels on the long side) into `docs/<cell>.png`, recorded with the art so removal removes it; and says once a project that the picture CI renders will not show the art, because Tiny Tapeout's renderer draws the standard cells over it (diagnosis, "After the harden").
+
+**Keys** (the complete list is `?` in the panel):
+- picture step: type or drop a path, enter open, x remove (path empty, art applied), F1 info, esc close;
+- conversion: ←→ cut-off (shift ×10), n swap, t style, d shaded on and off, k keep lines, ( ) thinner and thicker, P pixel art, [ ] square size, enter place, esc back;
+- placing: ←↑↓→ move (shift ×10), [ ] size ({ } ×10; pixel art: whole multiples), , . turn (< > 15°; pixel art: quarter turns), m mirror (pixel art), p fit, g least power-line cost, r reset, e exact, tab pan, enter apply, c convert, x remove;
+- both: v view, b picture view, w blank sheet, W art as pixels, R real check, +/- zoom, l layers (o only this, h hide all, a show all), s save, i info, ? all keys, q close;
+- applying: y or n keep a copy, then enter writes; after applying, y saves the docs picture; the offer: y set up, n not now.
+
+**Art on lower metal layers is not pursued.** The reference projects that show crisp small art (tt09ball-gdsart) draw on met1 and met2, where the squares can be 0.28 µm, but only by reserving the area under the art (a `CLASS BLOCK` with 50 µm halos) and switching off LVS and Magic and KLayout DRC in the harden (diagnosis, "The reference"). On a design with logic the art would take the cells' own layers, and the brief's rule never switches off a connection or rule check. Smaller squares on the art layer itself are investigated in `docs/plans/chip-art-squares.md` (branch `chip-art-squares`).
+
+**Tests:** `packages/shared/test/art-conversion.test.ts` (styles, keep lines, pixel art, repairs, holes, survival, status, drawings, overlay, PNG), `packages/tapeloop-pack/test/chip-art.test.ts` (every step and key, the views, d′ on every PDK, size and theme, the offer, applying), `packages/tapeloop-pack/test/view-chip-art.test.ts`, `packages/cli/test/launcher/chip-art.test.ts` (every key in a pseudo-terminal, the narrow key line), and, opt-in, `packages/shared/test/integration/art.test.ts` and `packages/cli/test/launcher/chip-art-live.test.ts` (the live panel with the real renderer on each PDK and analog).

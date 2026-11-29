@@ -4,6 +4,16 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Silicon art you can see, and better small art** (ADR 0013 and ADR 0012, Amendments, 2026-11-30)
+
+- In `/chip-art` the art is now TapeLoop's own drawing over the layout: solid white over the layout dimmed, the clearest thing on screen on every PDK; `v` shows it over the layout as drawn or alone, `b` the picture beside its squares. It looks the same while you move it and after.
+- The conversion starts from what the picture is (a drawing, a coloured drawing, a photograph or pixel art) and offers four styles (`t`): brightness, colour counts as dark, outline and shaded. Keep lines (`k`) keeps strokes narrower than a square one square wide, and `(` `)` make them thinner or thicker. The starting cut-off is chosen from the picture.
+- Pixel art goes on one pixel per square (or whole multiples), turned by quarter turns and mirrored; squares added where pixels met only at a corner are shown and counted. `w` saves a blank sheet one pixel per square of the space, with the power lines left transparent, to draw on; `W` saves the art one pixel per square to touch up. Both go back exactly where they came from.
+- The art starts on the whole free space. After every change the panel says whether the placement is okay and, if not, which way to go; what of the picture survived; and how much the power lines clear, with `g` to move to where they clear least.
+- Holes in solid areas are opened only as close as the rules need (proven by hardens, gate-level tests and prechecks on sky130A, gf180mcuD and SKY analog).
+- The check image is offered when the first real check is needed, and `R` offers it again after a no. The copy of your picture is asked about when you apply, after you see the art. After applying, TapeLoop can save its own picture of the art on your layout into `docs/`, and says once that CI's picture will not show the art.
+- `s` saves exactly what is on screen; `i` shows how long the last key took to reach the screen; a narrow key line ends with `?`, which lists every key. `/view-chip` offers the art view with `v` when the project has art, and its layer list has `o` (only this layer) and `h` (hide all).
+
 **Deep research** (ADR 0014, 2026-11-29)
 
 - After `/grill-with-docs`, TapeLoop researches the design just agreed: it plans two to five non-overlapping questions (prior art, architecture, standards, limits, verification, pitfalls), shows them in one dialog (go, edit the list, or skip) with the credits it may cost, sends researcher sub-agents to gather from primary sources, checks the numbers the spec will rest on, and writes `docs/research.md` with a one-page brief. `/skill:deep-research <question>` works at any time and adds a dated section.

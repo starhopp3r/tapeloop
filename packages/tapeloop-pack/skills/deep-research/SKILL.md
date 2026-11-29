@@ -56,13 +56,13 @@ Without the `subagent` tool (plain Pi, or inside a sub-agent), run the tracks yo
 
 ## 5. Write docs/research.md
 
-Write it from [REPORT.md](REPORT.md) in plain technical English: the date and question, a two-sentence summary, a brief of at most one page, findings by sub-question with inline links, "Conflicts with what we agreed", "Unresolved", "Documents not read" and the sources with the date each was read. Every number that matters carries its quote, link, page for a document and date read; one read by OCR says so. Then call `tt_research` with `action: finish`, fix anything it says is missing, and tell the user the credits line it gives.
+Write it from [REPORT.md](REPORT.md) in plain technical English: the date and question, a two-sentence summary, a brief of at most one page, findings by sub-question, each with an id (`**F2.1**`) and marked "(claim)" or "(read by OCR)" where its figure is one, with inline links, "Conflicts with what we agreed", "Unresolved", "Documents not read" and the sources with the date each was read. Every number that matters carries its quote, link, page for a document and date read; one read by OCR says so. Then call `tt_research` with `action: finish`, fix anything it says is missing, and tell the user the credits line it gives.
 
 The report is committed only through the guard's commit dialog, in the next commit (usually to-spec's).
 
 ## 6. Conflicts
 
-If research contradicts a value agreed in the grilling, put each conflict to the user before the spec is written with the `question` tool: one call, one question per conflict, quoting the source; the agreed value is the first option unless a source shows it breaks a hard limit. Research never changes an agreed value on its own. Record each answer where decisions live (light: the spec's "Decisions and assumptions"; full: an ADR).
+If research contradicts a value agreed in the grilling, put each conflict to the user before the spec is written with the `question` tool: one call, one question per conflict, quoting the source; the agreed value is the first option unless a source shows it breaks a hard limit. A source that contradicts an agreed value is a conflict even when the agreement looks deliberate: ask, never decide for the user that it does not count. Research never changes an agreed value on its own. Record each answer where decisions live (light: the spec's "Decisions and assumptions"; full: an ADR).
 
 ## A question at any time
 

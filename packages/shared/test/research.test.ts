@@ -10,6 +10,7 @@ import {
   cachePrune,
   cachePut,
   checkResearchPins,
+  citationProblems,
   classifyParseFailure,
   compareDebian,
   createLedger,
@@ -43,6 +44,7 @@ import {
   readParseOutput,
   readResearchSettings,
   reportBrief,
+  reportFindings,
   reportProblems,
   researchDirs,
   researchState,
@@ -54,6 +56,7 @@ import {
   searchGithub,
   searchTinyTapeout,
   settingsFilePrivate,
+  specCitations,
   stopRun,
   takeStep,
   tsvToCsv,
@@ -546,9 +549,11 @@ Prior designs fit in a 1x1 tile.
 
 ## Findings
 
-### Prior art
+### F1. Prior art
 
-One design ([page](https://fixtures.tapeloop.test/tt-uart-project), read 2026-11-29).
+- <a id="f1-1"></a>**F1.1** (claim) One design fits in a 1x1 tile at 9 percent ([page](https://fixtures.tapeloop.test/tt-uart-project), read 2026-11-29).
+- <a id="f1-2"></a>**F1.2** TX must reset high, the idle level ([page](https://fixtures.tapeloop.test/tt-uart-project), read 2026-11-29).
+- <a id="f1-3"></a>**F1.3** (claim, read by OCR) The scanned page gives 66 MHz.
 
 ## Conflicts with what we agreed
 
@@ -630,6 +635,38 @@ describe("the research record", () => {
     } finally {
       t.cleanup();
     }
+  });
+});
+
+describe("the spec's citations of the research", () => {
+  it("reads the report's findings with their marks", () => {
+    expect(reportFindings(GOOD_REPORT)).toEqual([
+      { id: "F1.1", claim: true, ocr: false },
+      { id: "F1.2", claim: false, ocr: false },
+      { id: "F1.3", claim: true, ocr: true },
+    ]);
+    expect(reportProblems(GOOD_REPORT.replace(/\*\*F1\.\d\*\*/g, ""))).toContain(
+      'the findings carry no ids: number each one "**F1.1**", with an anchor, as REPORT.md shows',
+    );
+  });
+
+  it("finds a citation of a finding that does not exist, or of a claim or OCR figure not said to be one", () => {
+    const spec = [
+      "- agreed: TX resets high (research [F1.2](research.md#f1-2)).",
+      "- assumed: one tile (research [F1.1](research.md#f1-1), a claim).",
+      "- assumed: 66 MHz is possible (research [F1.3](research.md#f1-3)).",
+      "- agreed: START on uio[0].",
+      "- assumed: 16x oversampling (research [F4.2](research.md#f4-2)).",
+    ].join("\n");
+    expect(specCitations(spec).map((c) => c.id)).toEqual(["F1.2", "F1.1", "F1.3", "F4.2"]);
+    expect(citationProblems(spec, GOOD_REPORT)).toEqual([
+      "docs/spec.md:3 rests on F1.3, a claim, without saying so",
+      "docs/spec.md:3 rests on F1.3, read by OCR, without saying so",
+      "docs/spec.md:5 cites F4.2, which docs/research.md does not have",
+    ]);
+    expect(
+      citationProblems("- x (research [F1.3](research.md#f1-3), a claim read by OCR)", GOOD_REPORT),
+    ).toEqual([]);
   });
 });
 
@@ -916,6 +953,111 @@ describe("the service, against the stubbed web", () => {
     createLedger(d.dirs.runs, run, 150);
     stopRun(d.dirs.runs, run);
     expect(await webSearch(d, "uart", "web")).toMatch(/stopped by the user/);
+  });
+});
+
+describe("a document behind a plain address", () => {
+  let t: ReturnType<typeof tempDir>;
+  beforeEach(() => {
+    t = tempDir("tapeloop-plain-");
+    resetSteps();
+    forgetPages();
+  });
+  afterEach(() => t.cleanup());
+  const PDF = readFileSync(join(FIX, "docs", "fixture.pdf"));
+  const XLSX = readFileSync(join(FIX, "docs", "fixture.xlsx"));
+  const SHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  /** A fake network: two plain addresses serving documents, and Firecrawl's API, recorded. */
+  function network(direct: boolean) {
+    const scrapes: Record<string, unknown>[] = [];
+    const fetchFn = (async (url: string, init: RequestInit = {}) => {
+      if (url.startsWith("https://api.firecrawl.dev/v2/scrape")) {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        scrapes.push(body);
+        const isPdf = String(body.url).includes("download");
+        if (Array.isArray(body.formats) && (body.formats as unknown[]).includes("rawBase64"))
+          return fakeResponse(200, {
+            success: true,
+            data: {
+              rawBase64: (isPdf ? PDF : XLSX).toString("base64"),
+              metadata: { contentType: isPdf ? "application/pdf" : SHEET, creditsUsed: 1 },
+            },
+          });
+        return fakeResponse(200, {
+          success: true,
+          data: isPdf
+            ? {
+                markdown: PDF.toString("base64"),
+                metadata: { contentType: "application/pdf", creditsUsed: 1 },
+              }
+            : {
+                markdown: "| Baud | ... | (parsed by Firecrawl)",
+                metadata: { contentType: SHEET, creditsUsed: 1 },
+              },
+        });
+      }
+      if (url.startsWith("https://api.firecrawl.dev/v2/team"))
+        return fakeResponse(200, { success: true, data: { remainingCredits: 500 } });
+      if (!direct) return new Response("blocked", { status: 403 });
+      const isPdf = url.includes("download");
+      return new Response(init.method === "HEAD" ? null : new Uint8Array(isPdf ? PDF : XLSX), {
+        status: 200,
+        headers: isPdf
+          ? { "content-type": "application/pdf" }
+          : {
+              "content-type": "application/octet-stream",
+              "content-disposition": 'attachment; filename="rates.xlsx"',
+            },
+      });
+    }) as unknown as typeof fetch;
+    return { fetchFn, scrapes };
+  }
+  const deps = (fetchFn: typeof fetch, run: string): ServiceDeps => {
+    const pin = loadPins().research;
+    const dirs = researchDirs(t.path);
+    return {
+      dirs,
+      settings: { ...DEFAULT_RESEARCH_SETTINGS },
+      pin,
+      key: KEY,
+      run: () => run,
+      env: { TAPELOOP_TEST_PARSER: join(FIX, "parsed") },
+      fetchFn,
+      cwd: t.path,
+      image: parserImage(pin.parser, ["eng"], dirs.parser),
+    };
+  };
+
+  it("finds a PDF and a spreadsheet from their headers, so Firecrawl is never asked for either", async () => {
+    const n = network(true);
+    const d = deps(n.fetchFn, "research-plain-1");
+    const pdf = await webRead(d, { target: "https://example.test/download?id=7" });
+    expect(pdf).toContain("12 pages");
+    expect(pdf).toContain("downloaded directly, no credits");
+    const sheet = await webRead(d, { target: "https://example.test/export", find: "115200" });
+    expect(sheet).toContain("[page 1]");
+    expect(n.scrapes).toEqual([]);
+    expect(readLedger(d.dirs.runs, "research-plain-1")?.used ?? 0).toBe(0);
+  });
+
+  it("when the server refuses TapeLoop, takes the PDF unparsed from Firecrawl for one flat credit", async () => {
+    const n = network(false);
+    const d = deps(n.fetchFn, "research-plain-2");
+    const pdf = await webRead(d, { target: "https://example.test/download?id=7" });
+    expect(pdf).toContain("12 pages");
+    expect(pdf).toContain("fetched by Firecrawl unparsed, 1 credit");
+    expect(n.scrapes).toHaveLength(1);
+    expect(n.scrapes[0]?.parsers).toEqual([]);
+    expect(readLedger(d.dirs.runs, "research-plain-2")?.used).toBe(1);
+  });
+
+  it("never uses a spreadsheet as Firecrawl parsed it: the file is fetched unparsed and read here", async () => {
+    const n = network(false);
+    const d = deps(n.fetchFn, "research-plain-3");
+    const sheet = await webRead(d, { target: "https://example.test/export", find: "115200" });
+    expect(sheet).not.toContain("parsed by Firecrawl");
+    expect(sheet).toContain("[page 1]");
+    expect(n.scrapes.map((b) => b.formats)).toEqual([["markdown"], ["rawBase64"]]);
   });
 });
 

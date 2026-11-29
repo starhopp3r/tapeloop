@@ -1,0 +1,56 @@
+{
+  "name": "research-cite2",
+  "title": "Deep research: the spec cites the findings it rests on (stubbed web and parser, ADR 0014 follow-ups) (after the skill fix)",
+  "project": "~/tapeloop-live/research-2026-11-29/cite2",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-cite2",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "K1 /skill:deep-research on the agreed design",
+      "prompt": "/skill:deep-research Research the UART transmitter we agreed in docs/spec.md before I write the spec.",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "label": "K2 /to-spec",
+      "prompt": "/to-spec",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

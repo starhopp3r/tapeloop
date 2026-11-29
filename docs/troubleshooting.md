@@ -152,6 +152,12 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"Firecrawl refused the key (401)".** The key was revoked or mistyped: run `tapeloop web-key` again.
 
+**"tapeloop: moved the Firecrawl key from ~/.tapeloop/tapeloop.json to ~/.tapeloop/secrets/firecrawl-api-key".** Once, after an update: the key now has its own file, readable by you only, and `tapeloop.json` keeps everything else. Nothing to do.
+
+**"could not move the Firecrawl key".** The key stays in `tapeloop.json` and still works; the line gives the reason (a file where the `secrets` directory should be, or permissions). Fix it and start TapeLoop again, or run `tapeloop web-key` to set the key in its own file.
+
+**"Guard blocked: secret".** The agent tried to read, copy or name the key file, its directory, or a directory tree that holds it (a recursive search of your home directory, say). That is never allowed, whatever you answer. Search the project instead; `tapeloop web-key --status` in a terminal says whether a key is set.
+
 **"This run has reached its credit cap".** Each research run stops at `research.creditCap` credits (150 by default) in `~/.tapeloop/tapeloop.json`; the researchers report what they verified and the report lists what is missing. Raise the cap there for a bigger question, or narrow the question.
 
 **"Firecrawl's credits for this month are used up".** The free plan answered 402. Research carries on with the free sources and documents until Firecrawl's month restarts (`tapeloop doctor` shows the balance and the date). TapeLoop never buys credits.

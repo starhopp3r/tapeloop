@@ -19,11 +19,19 @@ for (const f of readdirSync(join(here, "docs")).sort()) {
     console.log(`${f}: skipped (${kind.kind}${kind.encrypted ? ", encrypted" : ""})`);
     continue;
   }
+  // As parseDocument does: a TSV is parsed as the same table in CSV (ADR 0014).
   const staged = s.stageFile(dirs, join(here, "docs", f));
+  const type = kind.type === "tsv" ? "csv" : kind.type;
+  if (kind.type === "tsv") {
+    const { writeFileSync: w, renameSync } = await import("node:fs");
+    const csv = staged.replace(/\.tsv$/, ".csv");
+    w(csv, s.tsvToCsv(bytes));
+    renameSync(csv, staged.replace(/\.tsv$/, ".csv"));
+  }
   const name = `tapeloop-record-${Date.now()}`;
   const limits = { memoryMB: 2048, timeoutSeconds: 300, maxPages: 1000 };
   const r = await s.runParseContainer(
-    s.parseRunArgs({ image: img.tag, name, staged, type: kind.type, language: "eng", limits }),
+    s.parseRunArgs({ image: img.tag, name, staged: kind.type === "tsv" ? staged.replace(/\.tsv$/, ".csv") : staged, type, language: "eng", limits }),
     name,
     300_000,
     here,

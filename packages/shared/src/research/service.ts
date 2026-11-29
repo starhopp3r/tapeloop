@@ -148,7 +148,13 @@ interface StubWeb {
   search: { match: string; source?: string; hits: FreeHit[] }[];
   urls: Record<
     string,
-    { file: string; contentType?: string; direct?: boolean; firecrawl?: boolean }
+    {
+      file: string;
+      firecrawlFile?: string;
+      contentType?: string;
+      direct?: boolean;
+      firecrawl?: boolean;
+    }
   >;
   /** Credits the stub account starts with. */
   balance?: number;
@@ -205,7 +211,7 @@ class StubFirecrawl {
     if (!u || u.firecrawl === false)
       throw new FirecrawlError("other", "Firecrawl could not read the page", 404);
     this.spend(CREDIT_COST.page);
-    const raw = readFileSync(join(this.web.dir, u.file), "utf8");
+    const raw = readFileSync(join(this.web.dir, u.firecrawlFile ?? u.file), "utf8");
     const { title, text } = htmlToText(raw, url);
     return {
       markdown: text,
@@ -753,8 +759,12 @@ export async function parseDocument(
     }
     const stageDir = join(d.dirs.staging, `${Date.now()}-${randomBytes(4).toString("hex")}`);
     mkdirSync(stageDir, { recursive: true });
-    const staged = join(stageDir, `document.${kind.type}`);
-    writeFileSync(staged, bytes, { mode: 0o644 });
+    // LibreOffice's conversion runs a TSV's cells together (checked 2026-11-29: "9600\t5208" read as
+    // "96005208"), because LiteParse passes no filter options; the same table as CSV parses well. So a
+    // TSV is rewritten as CSV here, on this machine, and LiteParse reads that.
+    const asType = kind.type === "tsv" ? "csv" : kind.type;
+    const staged = join(stageDir, `document.${asType}`);
+    writeFileSync(staged, kind.type === "tsv" ? tsvToCsv(bytes) : bytes, { mode: 0o644 });
     const limits = {
       memoryMB: d.settings.parseMemoryMB,
       timeoutSeconds: d.settings.parseTimeoutSeconds,
@@ -767,7 +777,7 @@ export async function parseDocument(
           image: d.image.tag,
           name: name_,
           staged,
-          type: kind.type,
+          type: asType,
           language: d.settings.ocrLanguage,
           limits,
         }),
@@ -799,6 +809,18 @@ export async function parseDocument(
   };
   cachePut(d.dirs.cache, doc, d.settings);
   return doc;
+}
+
+/** A tab-separated table as CSV: each field quoted when it holds a comma, a quote or a line break. */
+export function tsvToCsv(bytes: Buffer): Buffer {
+  const quote = (f: string) => (/[",\r\n]/.test(f) ? `"${f.replace(/"/g, '""')}"` : f);
+  const text = bytes.toString("utf8").replace(/^\uFEFF/, "");
+  return Buffer.from(
+    text
+      .split(/\r?\n/)
+      .map((line) => line.split("\t").map(quote).join(","))
+      .join("\n"),
+  );
 }
 
 /** Copies a local file into staging (exported for tests of the read-only mount). */

@@ -8,6 +8,10 @@
 //   Docker deletions, and writes or deletes outside the project.
 // - Without a UI (print and JSON modes) every ask is blocked, unless the run names it with
 //   --tapeloop-allow.
+// - The Firecrawl key file (~/.tapeloop/secrets/firecrawl-api-key, ADR 0014, Amendments,
+//   2026-11-29): blocked outright for the read, edit and write tools, for shell commands that name
+//   it, its directory, or a tree that holds it (shared guard/secret.ts), and for any other tool's
+//   input; the key is cut from every tool's output in the forms keyForms knows.
 // - Tamper detection: a shell command that changes .tapeloop/state.json is undone and reported.
 // - Child environment: the agent's shell gets the user's own PI_TELEMETRY and PI_SKIP_VERSION_CHECK.
 // - After an edit to src/ or info.yaml, the project model's invariants are reported to the model.
@@ -33,21 +37,30 @@ import {
   compileRules,
   defaultScratchDirs,
   detectProject,
+  envKey,
   type Finding,
   fileChangeFindings,
   type GuardContext,
+  holdsSecret,
+  isSecretPath,
+  KEY_ENV,
   launchEnvRecorded,
   liveNow,
   loadTemplates,
+  mentionsKeyLocation,
   parseAllowList,
   parseInfoYaml,
   projectInvariants,
   resolveKey,
+  SECRET_REASON,
+  type SecretPaths,
+  secretInToolInput,
+  secretPaths,
   type Template,
-  tapeloopSettingsPath,
   templateLive,
   templateShuttleFacts,
   toolDirs,
+  toolPath,
   writeFileAtomic,
 } from "@tapeloop/shared";
 import {
@@ -93,15 +106,39 @@ export interface GuardDeps {
    * (TAPELOOP_SUBAGENT_LOG_DIR): the parent writes there while the sub-agent's commands run.
    */
   subagentLogDir?: string | undefined;
-  /** The Firecrawl key, when one is set (ADR 0014); read from the environment or settings by default. */
+  /** The Firecrawl key, when one is set (ADR 0014); read from the environment or key file by default. */
   firecrawlKey?: () => string | undefined;
+  /**
+   * Whether FIRECRAWL_API_KEY was in this process's environment when it started, so commands that
+   * print environments are blocked too. Default: whether the launcher took a key from it.
+   */
+  envKey?: boolean;
 }
 
 /** What replaces the Firecrawl key wherever it would reach the model. */
 export const KEY_REDACTED = "[the Firecrawl key, removed by TapeLoop]";
 
-/** Shell commands that name the key's variable or the file that holds it. */
-const SECRET_COMMAND = /FIRECRAWL_API_KEY|tapeloop\.json/;
+/**
+ * The forms of the key the output check removes: the key itself, its base64 at each of the three
+ * alignments it can have in a longer text, reversed, and in hexadecimal. Any other encoding gets
+ * through (docs/security.md).
+ */
+export function keyForms(key: string): string[] {
+  const bytes = Buffer.from(key, "utf8");
+  const out = new Set<string>([key, [...key].reverse().join("")]);
+  for (let s = 0; s < 3; s++) {
+    const n = Math.floor((bytes.length - s) / 3) * 3;
+    const b64 = bytes.subarray(s, s + n).toString("base64");
+    if (b64.length >= 12) out.add(b64);
+  }
+  const hex = bytes.toString("hex");
+  out.add(hex);
+  out.add(hex.toUpperCase());
+  return [...out].sort((a, b) => b.length - a.length);
+}
+
+/** Pi's tools that search a directory tree's contents; their `path` may not hold the key file. */
+const TREE_TOOLS: Readonly<Record<string, readonly string[]>> = { grep: ["path"] };
 
 /** Roles that may change files in their working copy; every other role is read-only (ADR 0009). */
 export const EDITING_ROLES: ReadonlySet<string> = new Set(["implementer"]);
@@ -231,14 +268,31 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
+const SECRET_ID_LABEL = "secret";
+
+/** Whether two paths are the same file: by their resolved paths, or device and inode. */
+function sameFile(a: string, b: string): boolean {
+  if (realPath(a).toLowerCase() === realPath(b).toLowerCase()) return true;
+  try {
+    const x = statSync(a);
+    const y = statSync(b);
+    return x.dev === y.dev && x.ino === y.ino;
+  } catch {
+    return false;
+  }
+}
+
 export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
   const home = deps.home ?? homedir();
   const managedDirs = deps.managedDirs ?? [toolDirs(home).tools];
-  const settingsFile = tapeloopSettingsPath(home);
+  const secrets: SecretPaths = secretPaths(
+    home,
+    deps.envKey ?? (envKey() !== undefined || Boolean(process.env[KEY_ENV])),
+  );
   const firecrawlKey =
     deps.firecrawlKey ??
     (() => {
-      const k = resolveKey(process.env, settingsFile)?.key;
+      const k = resolveKey(process.env, home)?.key;
       return k && k.length >= 8 ? k : undefined;
     });
   const scratchDirs = deps.scratchDirs ?? defaultScratchDirs();
@@ -324,6 +378,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
       rules: compileRules(inProject ? identity.template : undefined, top),
       ...(readOnly ? { readOnly } : {}),
       ...(subagent === "researcher" ? { noFetch: true } : {}),
+      secret: secrets,
     };
     // A sub-agent in a working copy under <main>/.tapeloop/worktrees/ changes nothing in <main>.
     const at = subagent !== undefined ? root.indexOf(WORKTREES) : -1;
@@ -467,21 +522,26 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
         reason: `TapeLoop guard blocked this: a sub-agent (${subagent}) may not run ${event.toolName}. Only the parent session hardens, runs the gate-level test, synthesises, renders, reads CI and starts sub-agents, once, on the integrated design (ADR 0009). Report what you built and stop.`,
       };
     }
-    // The Firecrawl key (ADR 0014): never read, printed or written by the agent's own tools.
-    if (event.toolName === "read") {
-      const path = pathOf(ctx, input.path);
-      if (path && realPath(path) === realPath(settingsFile))
+    // The Firecrawl key (ADR 0014, Amendments, 2026-11-29): its file and directory are never read,
+    // written, named or searched by the agent's tools. Blocked outright: no dialog can allow it.
+    const secretBlock = (detail: string): ToolCallEventResult => {
+      if (ctx.hasUI) ctx.ui.notify(`Guard blocked: ${SECRET_ID_LABEL} (${detail})`, "warning");
+      return { block: true, reason: `TapeLoop guard blocked this.\n- [secret] ${SECRET_REASON}` };
+    };
+    if (event.toolName === "read" || event.toolName === "edit" || event.toolName === "write") {
+      const path = typeof input.path === "string" ? toolPath(input.path, ctx.cwd, home) : undefined;
+      if (
+        (path && isSecretPath(path, secrets)) ||
+        (typeof input.path === "string" && mentionsKeyLocation(input.path))
+      )
+        return secretBlock(event.toolName);
+      // tapeloop.json held the key before 2026-11-29, and still does until the launcher moves it.
+      if (path && event.toolName === "read" && sameFile(path, secrets.settings))
         return {
           block: true,
-          reason: `TapeLoop guard blocked this: ${settingsFile} holds the Firecrawl key, which never reaches the model. \`tapeloop doctor\` says whether a key is set.`,
+          reason: `TapeLoop guard blocked this: ${secrets.settings} may hold the Firecrawl key, which never reaches the model. \`tapeloop doctor\` says whether a key is set.`,
         };
     }
-    if (event.toolName === "bash" && SECRET_COMMAND.test(String(input.command ?? "")))
-      return {
-        block: true,
-        reason:
-          "TapeLoop guard blocked this: the command names the Firecrawl key's variable or the settings file that holds it, which never reach the model. `tapeloop doctor` says whether a key is set; tt_web_search and tt_web_read use it themselves.",
-      };
     if (event.toolName === "edit" || event.toolName === "write") {
       const key = firecrawlKey();
       const body = JSON.stringify(input);
@@ -491,6 +551,29 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
           reason:
             "TapeLoop guard blocked this: the change would write the Firecrawl key into a file. The key is never written into a project.",
         };
+      // A script that names the key file, written now and run later, would read it.
+      const content = [
+        input.content,
+        input.newText,
+        ...(Array.isArray(input.edits)
+          ? input.edits.map((e) => (e as { newText?: unknown }).newText)
+          : []),
+      ]
+        .filter((x): x is string => typeof x === "string")
+        .join("\n");
+      if (mentionsKeyLocation(content))
+        return secretBlock(`${event.toolName}: content names the key file`);
+    }
+    if (!["read", "edit", "write", "bash"].includes(event.toolName)) {
+      if (secretInToolInput(input, ctx.cwd, secrets, TREE_TOOLS[event.toolName] ?? []))
+        return secretBlock(event.toolName);
+      // Pi's grep with no path searches the working directory.
+      if (
+        TREE_TOOLS[event.toolName] &&
+        input.path === undefined &&
+        (isSecretPath(ctx.cwd, secrets) || holdsSecret(ctx.cwd, secrets))
+      )
+        return secretBlock(`${event.toolName} in ${ctx.cwd}`);
     }
     if (event.toolName === "edit" || event.toolName === "write") {
       const path = pathOf(ctx, input.path);
@@ -570,9 +653,15 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     // Whatever printed it, the key never reaches the model's context or the session file.
     const key = firecrawlKey();
     let content = event.content;
-    if (key && content.some((c) => c.type === "text" && c.text.includes(key))) {
+    const forms = key ? keyForms(key) : [];
+    if (
+      forms.length > 0 &&
+      content.some((c) => c.type === "text" && forms.some((f) => c.text.includes(f)))
+    ) {
       content = content.map((c) =>
-        c.type === "text" ? { ...c, text: c.text.split(key).join(KEY_REDACTED) } : c,
+        c.type === "text"
+          ? { ...c, text: forms.reduce((t, f) => t.split(f).join(KEY_REDACTED), c.text) }
+          : c,
       );
       notes.push("TapeLoop guard: this output held the Firecrawl key; TapeLoop removed it.");
     }

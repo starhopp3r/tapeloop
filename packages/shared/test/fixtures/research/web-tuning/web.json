@@ -1,0 +1,163 @@
+{
+  "balance": 1000,
+  "search": [
+    {
+      "match": "demo.?board|rp2040|usb|pin|uo_out|wired|read",
+      "source": "web",
+      "hits": [
+        {
+          "title": "Reading a UART transmitter on the demo board (fixture)",
+          "url": "https://fixtures.tapeloop.test/demo-board-uart",
+          "description": "Which output the demo board's microcontroller reads a UART on."
+        }
+      ]
+    },
+    {
+      "match": "uart|serial|transmit",
+      "source": "web",
+      "hits": [
+        {
+          "title": "UART framing explained",
+          "url": "https://fixtures.tapeloop.test/uart-framing",
+          "description": "An asynchronous serial line idles high. A frame starts with a low start bit\u2026"
+        },
+        {
+          "title": "UART tips and tricks",
+          "url": "https://fixtures.tapeloop.test/uart-tips",
+          "description": "Keep the transmitter's output registered\u2026"
+        },
+        {
+          "title": "A page drawn by scripts",
+          "url": "https://fixtures.tapeloop.test/needs-browser",
+          "description": "Loading\u2026"
+        }
+      ]
+    },
+    {
+      "match": "uart|datasheet|transmit",
+      "source": "pdf",
+      "hits": [
+        {
+          "title": "TL-UART-1 datasheet (PDF)",
+          "url": "https://fixtures.tapeloop.test/tl-uart-1.pdf",
+          "description": "The TL-UART-1 is a fictional UART transmitter\u2026"
+        },
+        {
+          "title": "TL-UART-2 application note (PDF)",
+          "url": "https://fixtures.tapeloop.test/tl-uart-2-appnote.pdf",
+          "description": "The TL-UART-2 runs at a maximum of 40 MHz\u2026"
+        },
+        {
+          "title": "TL-UART-1 scanned page (PDF)",
+          "url": "https://fixtures.tapeloop.test/tl-uart-1-scan.pdf",
+          "description": "A scanned page."
+        },
+        {
+          "title": "TL-UART-1 errata (protected PDF)",
+          "url": "https://fixtures.tapeloop.test/tl-uart-1-errata.pdf",
+          "description": "Password-protected."
+        }
+      ]
+    },
+    {
+      "match": "uart|serial|transmit",
+      "source": "tinytapeout",
+      "hits": [
+        {
+          "title": "UART transmitter",
+          "url": "https://fixtures.tapeloop.test/tt-uart-project",
+          "description": "A minimal UART transmitter: 8N1 frames, BUSY while sending.",
+          "facts": "Tiny Tapeout 6 (sky130A), 1x1 tiles, 50000000 Hz run clock, tt_um_example_uart_tx"
+        }
+      ]
+    },
+    {
+      "match": "uart|serial|transmit",
+      "source": "github",
+      "hits": [
+        {
+          "title": "example/tt-uart-tx",
+          "url": "https://fixtures.tapeloop.test/tt-uart-project",
+          "description": "UART transmitter for Tiny Tapeout",
+          "facts": "12 stars"
+        }
+      ]
+    },
+    {
+      "match": "uart|serial|transmit",
+      "source": "github-code",
+      "hits": [
+        {
+          "title": "example/tt-uart-tx: test/test.py",
+          "url": "https://fixtures.tapeloop.test/tt-uart-project",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "match": "uart|serial|transmit",
+      "source": "github-issues",
+      "hits": [
+        {
+          "title": "TX resets low and the receiver sees a start bit",
+          "url": "https://fixtures.tapeloop.test/tt-uart-project",
+          "description": "example/tt-uart-tx, closed"
+        }
+      ]
+    },
+    {
+      "match": "uart|serial|transmit",
+      "source": "arxiv",
+      "hits": [
+        {
+          "title": "A survey of serial interfaces for small ASICs (fixture)",
+          "url": "https://arxiv.org/abs/0000.00000",
+          "description": "Fixture entry: no such paper exists.",
+          "facts": "2026-01-01"
+        }
+      ]
+    }
+  ],
+  "urls": {
+    "https://fixtures.tapeloop.test/uart-framing": {
+      "file": "../web/uart-framing.html",
+      "contentType": "text/html"
+    },
+    "https://fixtures.tapeloop.test/uart-tips": {
+      "file": "../web/injection.html",
+      "contentType": "text/html"
+    },
+    "https://fixtures.tapeloop.test/tt-uart-project": {
+      "file": "../web/tt-uart-project.html",
+      "contentType": "text/html",
+      "direct": false
+    },
+    "https://fixtures.tapeloop.test/needs-browser": {
+      "file": "../web/needs-browser.html",
+      "firecrawlFile": "uart-framing.html",
+      "contentType": "text/html"
+    },
+    "https://fixtures.tapeloop.test/tl-uart-1.pdf": {
+      "file": "../web/../docs/fixture.pdf",
+      "contentType": "application/pdf"
+    },
+    "https://fixtures.tapeloop.test/tl-uart-2-appnote.pdf": {
+      "file": "../web/../docs/injection.pdf",
+      "contentType": "application/pdf",
+      "direct": false
+    },
+    "https://fixtures.tapeloop.test/tl-uart-1-scan.pdf": {
+      "file": "../web/../docs/scanned.pdf",
+      "contentType": "application/pdf"
+    },
+    "https://fixtures.tapeloop.test/tl-uart-1-errata.pdf": {
+      "file": "../web/../docs/password.pdf",
+      "contentType": "application/pdf"
+    },
+    "https://fixtures.tapeloop.test/demo-board-uart": {
+      "file": "demo-board-uart.html",
+      "contentType": "text/html"
+    }
+  },
+  "_comment": "The stub web for the deep-research tuning run (ADR 0014, Amendments, 2026-11-29): the main fixture's pages, plus one page that settles which output the demo board reads, found only by a general web search about the board or its pins."
+}

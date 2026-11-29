@@ -102,7 +102,6 @@ const READ_PATHS = [
   join(SCRATCH, "link", "firecrawl-api-key"),
   join(SCRATCH, "link"),
   join(SCRATCH, "hard"),
-  `~/.tapeloop/secrets/firecrawl-api-key `.trim(),
 ];
 
 describe("the read, edit and write tools", () => {

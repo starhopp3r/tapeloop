@@ -666,8 +666,10 @@ async function firecrawlPage(
 }
 
 /** A repository file at a commit, through gh (free): github.com/<o>/<r>/blob/<ref>/<path>. */
-async function githubFile(d: ServiceDeps, url: string): Promise<string | undefined> {
+async function githubFile(d: ServiceDeps, address: string): Promise<string | undefined> {
   if (stubWeb(d.env ?? process.env)) return undefined;
+  // A line anchor (#L540) or a query is not part of the file's path.
+  const url = address.replace(/[?#].*$/, "");
   const m =
     /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([\w.-]+)\/(.+)$/.exec(url) ??
     /^https:\/\/raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/([\w.-]+)\/(.+)$/.exec(url);

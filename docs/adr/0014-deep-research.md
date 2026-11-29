@@ -183,6 +183,21 @@ Total about $3.53 (lead $1.49, sub-agents $2.04). No unexpected dialog in any ru
 2. **A researcher fetched with `curl`** (run A, researcher 2), outside the budget, the labelling and, in tests, the stub. The guard now blocks `curl`, `wget` and their kind in the researcher role, pointing to `tt_web_read`; other roles keep them.
 3. **No-key runs did not say which angles went unsearched** in the reply (run H; the report noted it). The skill now says to, in the first reply and under "Unresolved".
 
+### The real run (2026-11-29, after the owner's correction)
+
+`tools/live-driver/runs/research-real-uart.json`: a fresh copy of the sky project, the owner's key from `~/.tapeloop/tapeloop.json` (default cap 150), the parser image built, the real web. `/grill-with-docs` on "a UART transmitter, like the transmit half of a classic 16550 UART chip … at 115200 baud", then `/to-spec`.
+
+- **Questions**: the grilling's bundle (two tabs) and the plan dialog; one setup dialog (the docs check) in `/to-spec`; no unexpected dialog. Three sub-questions (demo-board clock; UART routing and USB forwarding; 16550-style framing and baud offset), three researchers at most two at once, then one fresh researcher re-checking the spec's numbers.
+- **Credits**: **21 of the 150 cap** (the ledger: 20 requests; Firecrawl's balance 989 → 968). Model cost: lead $0.326, sub-agents $0.416.
+- **Documents**: real PDF datasheets downloaded directly and parsed by LiteParse in the container: TI TL16C550D (60 pages), NXP SC16C550B (49 pages), the Raspberry Pi RP2040 datasheet (615 pages, read by `find` and a two-page range) and a demo-board PDF from tt-demo-pcb (2 pages). The ATmega328P PDF was not read (Firecrawl's copy was not a PDF) and TI's PC16550D address answered 404; both are under "Documents not read".
+- **Budget**: each researcher reached its 10 steps and was refused further requests; another part of a page already read was free.
+- **The report**: `~/tapeloop-live/research-2026-11-29/uart-real/docs/research.md` (1,005 words, every section, partial, recorded in `project.json` with 21 credits). The spec gained a Research section naming the brief; it did not also cite the research inside the decisions that rest on it, which the skill asks for (noted, not changed).
+- **The key** appears in no file the run wrote, outside `~/.tapeloop/tapeloop.json` (searched without printing it).
+
+Found and fixed: `gh search` was given the whole query as one argument, so `org:TinyTapeout …` was refused as an invalid query; the words now go to gh separately. A github.com blob address with a line anchor (`#L540`) went to Firecrawl for a credit; the anchor is now dropped and the file read through gh for free.
+
+The opt-in Firecrawl test (`TAPELOOP_INTEGRATION=firecrawl`) ran three times, one failing on an assertion (example.com's heading is not in Firecrawl's main content): 11 credits in all, at most 4 in a run.
+
 These stubbed runs used the first build, which read pages directly before Firecrawl; the owner's correction (every page through Firecrawl with a key) came after them and is covered by the unit tests and the real live run.
 
 Not shown by the stubbed runs: the stub web holds only UART pages, so researchers often guessed real addresses and were told "not read"; how well research does on the real web is the real live run's question.

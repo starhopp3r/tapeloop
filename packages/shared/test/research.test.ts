@@ -715,6 +715,16 @@ describe("free sources", () => {
       ]),
       stderr: args.join(" "),
     });
+    // Qualifiers reach gh as separate words; a quoted phrase stays one.
+    let argv: string[] = [];
+    await searchGithub('org:TinyTapeout "demo board" uart', "repos", {
+      run: async (_c: string, args: string[]) => {
+        argv = args;
+        return { code: 0, stdout: "[]", stderr: "" };
+      },
+      cwd: "/tmp",
+    });
+    expect(argv.slice(0, 5)).toEqual(["search", "repos", "org:TinyTapeout", "demo board", "uart"]);
     expect(await searchGithub("uart", "repos", { run, cwd: "/tmp" })).toEqual([
       { title: "a/uart", url: "https://github.com/a/uart", description: "tx", facts: "3 stars" },
     ]);

@@ -152,9 +152,12 @@ export async function searchGithub(
       : kind === "code"
         ? "path,repository,url"
         : "title,url,repository,state";
+  // gh reads qualifiers (org:, repo:, language:) only as separate words: passed as one argument the
+  // whole query is quoted and `org:x y` is refused (live run, 2026-11-29). Quoted phrases stay whole.
+  const words = (query.match(/"[^"]*"|\S+/g) ?? []).map((w) => w.replace(/^"(.*)"$/, "$1"));
   const r = await o.run(
     "gh",
-    ["search", kind, query, "--limit", String(o.limit ?? 5), "--json", fields],
+    ["search", kind, ...words, "--limit", String(o.limit ?? 5), "--json", fields],
     {
       cwd: o.cwd,
       timeoutMs: 30_000,

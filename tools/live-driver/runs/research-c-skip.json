@@ -1,0 +1,43 @@
+{
+  "name": "research-c-skip",
+  "title": "Deep research C: the user skips (stubbed web, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/c-skip",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-c-skip",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "C1 /skill:deep-research, skip",
+      "prompt": "/skill:deep-research What do UART transmitters on Tiny Tapeout cost in tiles?",
+      "timeoutMin": 10,
+      "answers": [
+        {
+          "match": "^Deep research:",
+          "pick": "^Skip research"
+        }
+      ],
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

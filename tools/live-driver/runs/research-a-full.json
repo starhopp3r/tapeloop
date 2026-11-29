@@ -1,0 +1,56 @@
+{
+  "name": "research-a-full",
+  "title": "Deep research A: grilling, the plan (go), research with injected pages, the report, a spec that cites it (stubbed web and parser, ADR 0014)",
+  "project": "~/tapeloop-live/research-2026-11-29/a-full",
+  "home": "~/tapeloop-live/research-2026-11-29/homes/research-a-full",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "env": {
+    "TAPELOOP_TEST_WEB": "$REPO/packages/shared/test/fixtures/research/web",
+    "TAPELOOP_TEST_PARSER": "$REPO/packages/shared/test/fixtures/research/parsed"
+  },
+  "homeSettings": {
+    "research": {
+      "creditCap": 150
+    },
+    "firecrawl": {
+      "apiKey": "fc-LIVETESTKEY00000000000000000000"
+    },
+    "subagents": {
+      "maxConcurrent": 2
+    }
+  },
+  "steps": [
+    {
+      "label": "A1 /grill-with-docs, then deep research",
+      "prompt": "/grill-with-docs I want a UART transmitter: when I pulse a start input it sends the byte on the other inputs as one 8N1 frame on an output, at 115200 baud. It's my first chip.",
+      "timeoutMin": 40,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "label": "A2 /to-spec",
+      "prompt": "/to-spec",
+      "timeoutMin": 30,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true
+        },
+        {
+          "id": "tool setup (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

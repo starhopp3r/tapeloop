@@ -4,6 +4,15 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Deep research** (ADR 0014, 2026-11-29)
+
+- After `/grill-with-docs`, TapeLoop researches the design just agreed: it plans two to five non-overlapping questions (prior art, architecture, standards, limits, verification, pitfalls), shows them in one dialog (go, edit the list, or skip) with the credits it may cost, sends researcher sub-agents to gather from primary sources, checks the numbers the spec will rest on, and writes `docs/research.md` with a one-page brief. `/skill:deep-research <question>` works at any time and adds a dated section.
+- If research contradicts something you agreed, you are asked before the spec is written; research never changes an agreed value on its own. `/to-spec` cites the research and lists what is unresolved as open questions; the later skills read the brief when it helps. Research is advisory: `tt_status` and the dashboard show it as done, none, or older than the spec, and nothing waits on it.
+- New tools: `tt_web_search` (Tiny Tapeout's project index, GitHub and arXiv for free; the web through Firecrawl with your key) and `tt_web_read` (pages read directly first, documents parsed on your machine a few pages at a time).
+- Documents (PDF, Word, Excel, PowerPoint, OpenDocument, RTF, CSV, TSV and Apple iWork files) are parsed by LiteParse in a container with no network, offered the first time a document needs it (about 930 MB). Text read by OCR is marked; macros never run; protected files are reported, never guessed.
+- `tapeloop web-key` sets your Firecrawl key with hidden input; it is never shown, logged, written into a project or given to the model. Each research run stops at a credit cap (150 by default); TapeLoop stays inside the free plan's limits and never buys credits. `/stop-research` ends the gathering and keeps what was verified. `tapeloop doctor` shows whether a key is set and your balance.
+- The skill is adapted from google-gemini/demolab's `deep-research` under the Apache License 2.0 (NOTICE).
+
 **Silicon art** (ADR 0013, 2026-11-27)
 
 - `/chip-art` puts a picture on the chip: drop a PNG, JPEG or BMP onto the terminal, set the cut-off, black or white as metal and dithering, then move, resize and turn the art over the real layout, with the power stripes drawn. The squares are legal by construction on each template's PDK (met4 on sky130A, Metal4 on ihp-sg13cmos5l and gf180mcuD), and the picture is cleared around the power stripes so they are never cut.

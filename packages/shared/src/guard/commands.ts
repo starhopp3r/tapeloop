@@ -123,6 +123,21 @@ export const CHIP_COMMANDS: ReadonlySet<string> = new Set([
   "podman",
 ]);
 
+/** Programs that fetch from the network, which a researcher replaces with tt_web_read (ADR 0014). */
+export const FETCH_COMMANDS: ReadonlySet<string> = new Set([
+  "curl",
+  "wget",
+  "http",
+  "https",
+  "aria2c",
+  "lynx",
+  "w3m",
+  "links",
+]);
+
+export const FETCH_REASON =
+  "A researcher fetches pages and files only with tt_web_read, which counts your budget, marks what you read as information and parses documents here. Use tt_web_read (or tt_web_search) instead.";
+
 export const CHIP_TOOL_REASON =
   "A read-only sub-agent runs no chip tool or build (simulation, synthesis, lint, harden, containers). Only the parent session does, through its tt_ tools. Report what you found and stop.";
 
@@ -377,6 +392,10 @@ class Analyzer {
     }
     // A read-only sub-agent runs no chip tool by shell either (ADR 0009, ADR 0014): only the
     // parent simulates, synthesises, lints and hardens, through its tt_ tools.
+    if (this.ctx.noFetch && FETCH_COMMANDS.has(n)) {
+      this.add({ id: "fetch", decision: "block", reason: FETCH_REASON, detail: source });
+      return;
+    }
     if (
       this.ctx.readOnly &&
       (CHIP_COMMANDS.has(n) || (/^(python[0-9.]*|pytest|uv|uvx)$/.test(n) && chipScript(args)))

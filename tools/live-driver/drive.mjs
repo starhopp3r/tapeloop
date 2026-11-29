@@ -21,8 +21,10 @@
 //   editor: the text a hobbyist leaves in an editor dialog (the plan's list), instead of declining.
 // The run may also have:
 //   env: variables for TapeLoop (the stubbed web and parser of ADR 0014's tests);
-//   home: a throwaway HOME, made fresh: Pi's agent directory linked in (the login), and
-//     .tapeloop/tapeloop.json written from homeSettings (research settings, a fake key).
+//   home: a throwaway HOME, made fresh: Pi's agent directory linked in (the login),
+//     .tapeloop/tapeloop.json written from homeSettings (research settings), and a fake key given as
+//     homeSettings.firecrawl.apiKey written to .tapeloop/secrets/firecrawl-api-key, where
+//     `tapeloop web-key` keeps it (ADR 0014, Amendments, 2026-11-29).
 import { execSync, spawn } from "node:child_process";
 import {
   appendFileSync,
@@ -69,11 +71,19 @@ if (run.home) {
   if (existsSync(runHome)) rmSync(runHome, { recursive: true, force: true });
   mkdirSync(join(runHome, ".tapeloop"), { recursive: true });
   symlinkSync(join(homedir(), ".tapeloop", "agent"), join(runHome, ".tapeloop", "agent"));
+  const { firecrawl, ...settings } = run.homeSettings ?? {};
+  const { apiKey, ...firecrawlRest } = firecrawl ?? {};
   writeFileSync(
     join(runHome, ".tapeloop", "tapeloop.json"),
-    `${JSON.stringify(run.homeSettings ?? {}, null, 2)}\n`,
+    `${JSON.stringify(Object.keys(firecrawlRest).length > 0 ? { ...settings, firecrawl: firecrawlRest } : settings, null, 2)}\n`,
     { mode: 0o600 },
   );
+  if (apiKey) {
+    mkdirSync(join(runHome, ".tapeloop", "secrets"), { mode: 0o700 });
+    writeFileSync(join(runHome, ".tapeloop", "secrets", "firecrawl-api-key"), `${apiKey}\n`, {
+      mode: 0o600,
+    });
+  }
 }
 const runEnv = Object.fromEntries(
   Object.entries(run.env ?? {}).map(([k, v]) => [
@@ -362,7 +372,7 @@ await new Promise((r) => setTimeout(r, 3000));
 child.kill("SIGTERM");
 // ADR 0014: the Firecrawl key must appear in no output of the run. Every file the run could have
 // written is searched: the transcript, events and stderr, the project (sub-agent logs included),
-// the throwaway HOME except the settings file that holds the key, and Pi's session files written
+// the throwaway HOME except the key file, and Pi's session files written
 // since the run started.
 const secret = run.homeSettings?.firecrawl?.apiKey;
 let secretHits;
@@ -383,7 +393,7 @@ if (secret) {
         if (e.name === ".git" || e.name === "node_modules") continue;
         scan(p, since);
       } else if (e.isFile()) {
-        if (runHome && p === join(runHome, ".tapeloop", "tapeloop.json")) continue;
+        if (runHome && p === join(runHome, ".tapeloop", "secrets", "firecrawl-api-key")) continue;
         try {
           const st = statSync(p);
           if (st.mtimeMs < since || st.size > 50_000_000) continue;

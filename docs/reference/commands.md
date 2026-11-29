@@ -90,13 +90,13 @@ get them.
 Usage: tapeloop web-key [--status | --remove]
 
 Sets the Firecrawl API key deep research uses for web search and page reads. You type or paste it
-at a hidden prompt; it is saved in ~/.tapeloop/tapeloop.json, readable by you only, and never shown
-again, written into a project, logged or given to the model. FIRECRAWL_API_KEY, when set, is used
-instead. A free Firecrawl account has 1,000 credits a month; TapeLoop never uses an option that
+at a hidden prompt; it is saved in ~/.tapeloop/secrets/firecrawl-api-key, readable by you only, and
+never shown again, written into a project, logged or given to the model. TapeLoop's agent may not
+read that file. FIRECRAWL_API_KEY, when set, is used instead. A free Firecrawl account has 1,000 credits a month; TapeLoop never uses an option that
 costs extra and stops each research run at its credit cap (research.creditCap, 150 by default).
 
   --status   Say whether a key is set and where, and Firecrawl's balance.
-  --remove   Remove the key from ~/.tapeloop/tapeloop.json.
+  --remove   Remove the key file.
 ```
 
 ### `tapeloop --version`

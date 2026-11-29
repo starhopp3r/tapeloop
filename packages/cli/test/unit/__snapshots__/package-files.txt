@@ -232,6 +232,7 @@ node_modules/@tapeloop/shared/dist/guard/commands.js
 node_modules/@tapeloop/shared/dist/guard/commit.js
 node_modules/@tapeloop/shared/dist/guard/env.js
 node_modules/@tapeloop/shared/dist/guard/files.js
+node_modules/@tapeloop/shared/dist/guard/secret.js
 node_modules/@tapeloop/shared/dist/guard/shell.js
 node_modules/@tapeloop/shared/dist/guard/targets.js
 node_modules/@tapeloop/shared/dist/index.js

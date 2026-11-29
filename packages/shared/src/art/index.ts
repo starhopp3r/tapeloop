@@ -1,9 +1,12 @@
 export * from "./check.js";
+export * from "./compose.js";
 export * from "./convert.js";
 export * from "./decode.js";
+export * from "./drawing.js";
 export * from "./edits.js";
 export * from "./gds.js";
 export * from "./output.js";
+export * from "./picture.js";
 export * from "./plan.js";
 export * from "./png.js";
 export * from "./precheck.js";
@@ -13,3 +16,4 @@ export * from "./session.js";
 export * from "./settings.js";
 export * from "./space.js";
 export * from "./state.js";
+export * from "./survival.js";

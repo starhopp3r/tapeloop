@@ -10,13 +10,14 @@
 // - What you see is what is written: the panel's preview (the overlay's rectangles) and the
 //   written GDS drawn by /view-chip's renderer give the same picture, within one pixel.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   type ArtPdk,
   artGds,
+  artMask,
   type Conversion,
   checkPdkRoot,
   convert,
@@ -134,12 +135,13 @@ function variants(
     angle: number,
     keepouts: NmBox[] = [],
     at?: [number, number],
+    mirror = false,
   ) => {
     const pos = at ?? [x, y];
     const s = convert(
       r,
       conv,
-      { x: pos[0], y: pos[1], columns, angle },
+      { x: pos[0], y: pos[1], columns, angle, mirror },
       {
         keepouts,
         ...(limit !== undefined ? { slotLimit: limit } : {}),
@@ -152,7 +154,7 @@ function variants(
       const h = (s.box.y1 - s.box.y0) / 1000;
       x += w + 5;
       rowH = Math.max(rowH, h);
-      if (x > 800) {
+      if (x > 1500) {
         x = 0;
         y += rowH + 5;
         rowH = 0;
@@ -160,13 +162,47 @@ function variants(
     }
     return s;
   };
+  // Every picture at every size and angle, in every style, with keep lines at two weights; the
+  // small pictures also as pixel art, mirrored and turned (ADR 0013, Amendments, 2026-11-30).
+  const styles: Partial<Conversion>[] = [
+    {},
+    { style: "colour" },
+    { style: "outline", keepLines: true },
+    { style: "shaded", dither: true },
+    { keepLines: true },
+    { keepLines: true, weight: 2 },
+    { keepLines: true, weight: -2 },
+  ];
   for (const pic of PICTURES)
-    for (const [cols, angle] of SETTINGS)
+    for (const extraConv of styles)
+      for (const [cols, angle] of SETTINGS)
+        place(
+          pic.r,
+          {
+            threshold: 128,
+            invert: false,
+            dither: pic.dither === true,
+            square: sq,
+            ...extraConv,
+          },
+          cols,
+          angle,
+        );
+  for (const pic of PICTURES.filter((x) => x.r.width <= 64))
+    for (const [m, angle, mirror] of [
+      [1, 0, false],
+      [2, 90, true],
+      [3, 180, false],
+      [1, -90, true],
+    ] as const)
       place(
         pic.r,
-        { threshold: 128, invert: false, dither: pic.dither === true, square: sq },
-        cols,
+        { threshold: 128, invert: false, dither: false, square: sq, pixel: { block: 1 } },
+        (angle % 180 === 0 ? pic.r.width : pic.r.height) * m,
         angle,
+        [],
+        undefined,
+        mirror,
       );
   // Larger squares, swapped, and the art across real power stripes, cleared around them.
   for (const e of extra) {
@@ -360,22 +396,18 @@ describe.skipIf(!(pdkOn && dockerOn))("legal at any setting, by CI precheck's ow
 });
 
 describe.skipIf(!pdkOn)("what you see is what is written", () => {
-  it("draws the preview's rectangles and the written GDS the same, within one pixel", {
+  it("the panel's overlay and KLayout's drawing of the written GDS cover the same pixels, within one pixel", {
     timeout: 300_000,
   }, async () => {
     const v = await viewerSetup(defaultRunner, tmp.path, pins);
     if (!v.ready) throw new Error(`KLayout's environment is not ready: ${v.why}`);
     const sky = data.pdks.sky130A as ArtPdk;
-    const lyp = join(
-      toolDirs().pdks,
-      `precheck-${(pins.templates.sky?.precheckPdk ?? "").slice(0, 12)}`,
-      "sky130A",
-      "libs.tech",
-      "klayout",
-      "tech",
-      "sky130A.lyp",
+    const lyp = join(tmp.path, "solid.lyp");
+    // The art layer drawn solid white, so KLayout's pixels can be compared with the overlay's.
+    writeFileSync(
+      lyp,
+      `<?xml version="1.0" encoding="utf-8"?><layer-properties><properties><frame-color>#ffffff</frame-color><fill-color>#ffffff</fill-color><dither-pattern>I0</dither-pattern><visible>true</visible><width>0</width><name>art</name><source>${sky.layer.gds[0]}/${sky.layer.gds[1]}@1</source></properties></layer-properties>`,
     );
-    if (!existsSync(lyp)) throw new Error(`no sky130A layer file at ${lyp}`);
     const server = new RenderServer({
       launch: localLaunch(v.python),
       cwd: tmp.path,
@@ -383,66 +415,64 @@ describe.skipIf(!pdkOn)("what you see is what is written", () => {
     });
     try {
       await server.started();
-      await server.open("", lyp, {
-        editable: true,
-        blank: { left: 0, bottom: 0, right: 161, top: 111.52 },
-        blankLayer: sky.boundary.gds,
-        top: "tt_um_x",
-      });
       const r = PICTURES[3]?.r as Raster;
-      const s = convert(
-        r,
+      for (const [i, conv] of [
         { threshold: 128, invert: false, dither: true, square: 0.49 },
-        { x: 24.2, y: 30, columns: 64, angle: 12 },
-      );
-      const gds = join(tmp.path, "tt_um_x_art.gds");
-      writeFileSync(gds, artGds("tt_um_x_art", s, sky));
-      const um = (b: NmBox): [number, number, number, number] => [
-        b.x0 / 1000,
-        b.y0 / 1000,
-        b.x1 / 1000,
-        b.y1 / 1000,
-      ];
-      for (const [i, box] of [
-        { left: 0, bottom: 0, right: 161, top: 111.52 },
-        { left: 20, bottom: 25, right: 60, top: 55 },
+        { threshold: 128, invert: false, dither: false, square: 0.49, keepLines: true },
       ].entries()) {
-        const a = join(tmp.path, `preview-${i}.png`);
-        const b = join(tmp.path, `written-${i}.png`);
-        await server.overlay({ layer: sky.layer.gds, rects: s.rects.map(um) });
-        await server.render({ box, width: 800, height: 560, hidden: [], out: a });
-        await server.overlay({
-          layer: sky.layer.gds,
-          gds,
-          cell: "tt_um_x_art",
-          at: [s.box.x0 / 1000, s.box.y0 / 1000],
-        });
-        await server.render({ box, width: 800, height: 560, hidden: [], out: b });
-        const A = decodePng(readFileSync(a));
-        const B = decodePng(readFileSync(b));
-        expect([A.width, A.height]).toEqual([B.width, B.height]);
-        // Every pixel of one has its colour in the other within one pixel, both ways.
-        const near = (P: typeof A, Q: typeof A, x: number, y: number) => {
-          const o = (y * P.width + x) * 4;
-          for (let dy = -1; dy <= 1; dy++)
-            for (let dx = -1; dx <= 1; dx++) {
-              const xx = x + dx;
-              const yy = y + dy;
-              if (xx < 0 || yy < 0 || xx >= Q.width || yy >= Q.height) continue;
-              const q = (yy * Q.width + xx) * 4;
-              if (
-                P.data[o] === Q.data[q] &&
-                P.data[o + 1] === Q.data[q + 1] &&
-                P.data[o + 2] === Q.data[q + 2]
-              )
-                return true;
+        const s = convert(r, conv, { x: 24.2, y: 30, columns: 64, angle: 12 });
+        const gds = join(tmp.path, `tt_um_x_art_${i}.gds`);
+        writeFileSync(gds, artGds("tt_um_x_art", s, sky, false));
+        await server.open(gds, lyp);
+        for (const [j, box] of [
+          { left: 0, bottom: 0, right: 161, top: 111.52 },
+          { left: 20, bottom: 25, right: 60, top: 55 },
+        ].entries()) {
+          const px = { width: 800, height: 560 };
+          // The region at the panel's scale and pixel grid, as chip-view asks for it.
+          const scale = Math.max(
+            (box.right - box.left) / px.width,
+            (box.top - box.bottom) / px.height,
+          );
+          const region = {
+            left: box.left - 24.2,
+            bottom: box.bottom - 30,
+            right: box.left - 24.2 + px.width * scale,
+            top: box.bottom - 30 + px.height * scale,
+            ...px,
+          };
+          const out = join(tmp.path, `written-${i}-${j}.png`);
+          await server.render({ box: region, ...px, hidden: [], out });
+          const K = decodePng(readFileSync(out));
+          const local = s.rects.map((q) => ({
+            x0: q.x0 - s.box.x0,
+            y0: q.y0 - s.box.y0,
+            x1: q.x1 - s.box.x0,
+            y1: q.y1 - s.box.y0,
+          }));
+          const mask = artMask(region, local);
+          const lit = (x: number, y: number) => (K.data[(y * K.width + x) * 4] ?? 0) > 128;
+          const near = (f: (x: number, y: number) => boolean, x: number, y: number) => {
+            for (let dy = -1; dy <= 1; dy++)
+              for (let dx = -1; dx <= 1; dx++) {
+                const xx = x + dx;
+                const yy = y + dy;
+                if (xx >= 0 && yy >= 0 && xx < K.width && yy < K.height && f(xx, yy)) return true;
+              }
+            return false;
+          };
+          let bad = 0;
+          for (let y = 0; y < K.height; y++)
+            for (let x = 0; x < K.width; x++) {
+              const m = mask[y * K.width + x] === 1;
+              if (m && !near(lit, x, y)) bad++;
+              if (lit(x, y) && !near((a, b) => mask[b * K.width + a] === 1, x, y)) bad++;
             }
-          return false;
-        };
-        let bad = 0;
-        for (let y = 0; y < A.height; y++)
-          for (let x = 0; x < A.width; x++) if (!near(A, B, x, y) || !near(B, A, x, y)) bad++;
-        expect(bad, `view ${i}: ${bad} pixels differ by more than one pixel`).toBe(0);
+          expect(
+            bad,
+            `conversion ${i}, view ${j}: ${bad} pixels differ by more than one pixel`,
+          ).toBe(0);
+        }
       }
     } finally {
       server.stop();

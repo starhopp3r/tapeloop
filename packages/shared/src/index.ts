@@ -33,6 +33,7 @@ export * from "./guard/commands.js";
 export * from "./guard/commit.js";
 export * from "./guard/env.js";
 export * from "./guard/files.js";
+export * from "./guard/secret.js";
 export * from "./guard/shell.js";
 export * from "./guard/targets.js";
 export { INTEGRATION_KINDS, type IntegrationKind, integrationEnabled } from "./integration.js";

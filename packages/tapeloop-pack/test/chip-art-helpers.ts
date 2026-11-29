@@ -7,13 +7,20 @@ import {
   digitalSpace,
   encodePng,
   loadArtData,
+  maxSpacing,
+  minSquare,
   type OpenedLayout,
   parseDefLayer,
   type Raster,
+  type Rgba,
 } from "@tapeloop/shared";
 import { type ArtPanelSession, type ArtWork, chipArtComponent } from "../extensions/ui/chip-art.ts";
 import type { Ink } from "../extensions/ui/ink.ts";
 
+const FIXTURE_DEF = (id: string) =>
+  join(import.meta.dirname, "..", "..", "shared", "test", "fixtures", "art", "def", `${id}.def`);
+export const IHP_DEF = FIXTURE_DEF("ihp");
+export const GF_DEF = FIXTURE_DEF("gf");
 export const SKY_DEF = join(
   import.meta.dirname,
   "..",
@@ -38,6 +45,33 @@ export function testRaster(w = 32, h = 24): Raster {
   return { width: w, height: h, rgba };
 }
 
+/**
+ * A stand-in for KLayout's drawing of a dense layout: rails, wires and cells in the PDK colours the
+ * art competes with (magenta, blue, cyan, peach), structured as a layout is, not noise.
+ */
+export function busyLayout(width: number, height: number): Rgba {
+  const data = new Uint8Array(width * height * 4);
+  const colours = [
+    [255, 0, 255],
+    [0, 0, 255],
+    [0, 255, 255],
+    [255, 230, 191],
+    [94, 0, 230],
+    [0, 0, 0],
+  ] as const;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const rail = y % 23 < 3 ? 0 : -1;
+      const wire = x % 17 < 2 ? 1 : -1;
+      const cell = ((Math.floor(x / 9) * 7 + Math.floor(y / 11) * 13) % 5) + 1;
+      const stipple = (x + 2 * y) % 4 === 0;
+      const i = rail >= 0 ? rail : wire >= 0 ? wire : stipple ? cell % 4 : 5;
+      const c = colours[i] ?? colours[5];
+      data.set([c[0], c[1], c[2], 255], (y * width + x) * 4);
+    }
+  return { width, height, data };
+}
+
 export interface FakeServer {
   calls: { op: string; [k: string]: unknown }[];
   overlay(r: Record<string, unknown>): Promise<{ shapes: number }>;
@@ -56,8 +90,7 @@ export function fakeServer(): FakeServer {
     async render(r) {
       calls.push({ op: "render", ...r });
       mkdirSync(dirname(r.out), { recursive: true });
-      const data = new Uint8Array(r.width * r.height * 4).fill(40);
-      writeFileSync(r.out, encodePng({ width: r.width, height: r.height, data }));
+      writeFileSync(r.out, encodePng(busyLayout(r.width, r.height)));
       return { ms: 1 };
     },
     stop() {},
@@ -99,19 +132,24 @@ export interface ArtPanelOptions {
   tui?: { columns: number; rows: number; written?: string[] };
   target?: Partial<ArtTarget>;
   decode?: ArtPanelSession["decode"];
+  /** The real check's setup offer (/chip-art offers it when the first real check is needed). */
+  offer?: NonNullable<ArtPanelSession["check"]["offer"]>;
+  pdkName?: "sky130A" | "ihp-sg13cmos5l" | "gf180mcuD";
   exportCommands?: ArtPanelSession["exportCommands"];
 }
 
 /** A /chip-art panel on the sky fixture's free space. */
 export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = () => {}) {
   const data = loadArtData();
-  const pdk = data.pdks.sky130A;
-  if (!pdk) throw new Error("no sky130A art data");
-  const def = parseDefLayer(readFileSync(SKY_DEF, "utf8"), "met4");
+  const pdkName = o.pdkName ?? "sky130A";
+  const pdk = data.pdks[pdkName];
+  if (!pdk) throw new Error(`no ${pdkName} art data`);
+  const defFile = { sky130A: SKY_DEF, "ihp-sg13cmos5l": IHP_DEF, gf180mcuD: GF_DEF }[pdkName];
+  const def = parseDefLayer(readFileSync(defFile, "utf8"), pdk.layer.lef);
   const space = digitalSpace(def, {
-    spacingNm: 400,
+    spacingNm: Math.round(maxSpacing(pdk) * 1000),
     marginNm: 200,
-    pinBandNm: 10000,
+    pinBandNm: 5000,
     source: "runs/wokwi/final/def/tt_um_example.def",
   });
   const server = fakeServer();
@@ -132,7 +170,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     sha256: "c".repeat(64),
     keepCopy: false,
     raster,
-    conversion: { threshold: 128, invert: false, dither: false, square: 0.49 },
+    conversion: { threshold: 128, invert: false, dither: false, square: minSquare(pdk).size },
     placement: { x: 24.2, y: 30, columns: 32, angle: 0, fit: "gap" },
   };
   const target: ArtTarget = {
@@ -140,7 +178,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     kind: "digital",
     top: "tt_um_example",
     pdk,
-    pdkName: "sky130A",
+    pdkName,
     ...(o.target?.kind === "analog" ? {} : { verilog: "src/project.v" }),
     ...o.target,
   };
@@ -151,7 +189,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
       gds: "/p/a.gds",
       rel: "runs/wokwi/final/gds/tt_um_example.gds",
       top: "tt_um_example",
-      pdk: "sky130A",
+      pdk: pdkName,
       lyp: "/pdk/a.lyp",
       written: new Date(),
     },
@@ -162,7 +200,12 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
       top: "tt_um_example",
       tops: ["tt_um_example"],
       dbu: 0.001,
-      die: { left: 0, bottom: 0, right: 161, top: 111.52 },
+      die: {
+        left: def.die.x0 / 1000,
+        bottom: def.die.y0 / 1000,
+        right: def.die.x1 / 1000,
+        top: def.die.y1 / 1000,
+      },
       layers: SKY_LAYERS,
     },
     gdsHash: "a".repeat(64),
@@ -185,7 +228,10 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     ...(o.exportCommands ? { exportCommands: o.exportCommands } : {}),
     pillow: "13.0.0",
     run: async () => ({ code: 0, stdout: "", stderr: "" }),
-    check: o.check ?? { why: "the precheck tools image is not installed" },
+    check: o.check ?? {
+      why: "the precheck tools image is not installed",
+      ...(o.offer ? { offer: o.offer } : {}),
+    },
     ...(o.initial ? { initial: work } : {}),
     now: () => new Date("2026-11-28T10:00:00Z"),
   };

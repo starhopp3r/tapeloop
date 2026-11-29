@@ -114,7 +114,7 @@ export interface ListedLayer extends LayerInfo {
   key: string;
 }
 
-export type PanelMode = "picture" | "layers" | "info";
+export type PanelMode = "picture" | "layers" | "info" | "keys";
 
 /**
  * What another panel built on this one (/chip-art, ADR 0013) adds: its own title and keys, rows
@@ -158,22 +158,79 @@ export interface ChipViewState {
   note?: { text: string; level: "info" | "error" };
   /** Another panel's additions (/chip-art). */
   extra?: ChipExtra;
+  /** The last picture written to the terminal: its size and how long the write took. */
+  lastSend?: { bytes: number; ms: number };
+  /**
+   * The last key's way to the screen (ADR 0012, Amendments, 2026-11-30): from the key to the
+   * picture written, and its parts. Shown in the information view.
+   */
+  timing?: {
+    keyToPicture: number;
+    layoutMs: number;
+    composeMs: number;
+    sendMs: number;
+    bytes: number;
+  };
 }
 
 export const KEYS_LONG = "+/- zoom · ←↑↓→ pan · f fit · l layers · s save · i info · q close";
 export const KEYS_SHORT = "+- zoom ←↑↓→ pan f fit l layers s save i info q close";
 export const KEYS_TINY = "+- ←↑↓→ f l s i q";
 const KEYS_MOUSE = "scroll zoom · drag pan · ";
-const KEYS_LAYERS = "↑↓ move · space show/hide · a show all · esc back";
+const KEYS_LAYERS = "↑↓ move · space show/hide · o only this · h hide all · a show all · esc back";
 const KEYS_INFO = "↑↓ scroll · esc back";
+const KEYS_KEYS = "↑↓ scroll · esc back";
 
-/** The keys line for a mode and width: the longest form that fits. */
+/** What a shortened keys line adds before its way out: the key that lists every key. */
+export const MORE_KEYS = "? all keys";
+const MORE_KEYS_SHORT = "? keys";
+
+/** A keys form with the key list's key put before its last part (the way out). */
+function withMore(form: string, more: string): string {
+  const parts = form.split(" · ");
+  const out = parts.pop() ?? "";
+  return [...parts, more, out].filter((p) => p !== "").join(" · ");
+}
+
+/**
+ * A keys line from its forms, longest (complete) first: the complete form when it fits; otherwise
+ * the longest shorter form that fits with the key list's key ("? all keys", ADR 0006, Amendments)
+ * before its way out, so no key is dropped without a way to see it, and the way out always stays.
+ */
+export function keysWithMore(forms: readonly string[], width: number): string {
+  const full = forms[0] ?? "";
+  if (visibleWidth(full) <= width) return full;
+  for (const more of [MORE_KEYS, MORE_KEYS_SHORT])
+    for (const f of forms.slice(1)) {
+      const c = withMore(f, more);
+      if (visibleWidth(c) <= width) return c;
+    }
+  // The narrowest: the key list and the way out only.
+  const last = forms.at(-1) ?? full;
+  const out = last.split(" · ").pop() ?? last;
+  return shortenHint(`${MORE_KEYS_SHORT} · ${out}`, width);
+}
+
+/** The keys line for a mode and width: the complete form, or a shorter one with "? all keys". */
 export function keysLine(mode: PanelMode, mouse: boolean, width: number): string {
-  if (mode === "layers") return shortenHint(KEYS_LAYERS, width);
+  if (mode === "layers")
+    return keysWithMore([KEYS_LAYERS, "↑↓ space o h a · esc back", "esc back"], width);
   if (mode === "info") return shortenHint(KEYS_INFO, width);
-  for (const k of [mouse ? KEYS_MOUSE + KEYS_LONG : "", KEYS_LONG, KEYS_SHORT])
-    if (k && visibleWidth(k) <= width) return k;
-  return KEYS_TINY;
+  if (mode === "keys") return shortenHint(KEYS_KEYS, width);
+  return keysWithMore(
+    [mouse ? KEYS_MOUSE + KEYS_LONG : KEYS_LONG, KEYS_LONG, KEYS_SHORT, KEYS_TINY],
+    width,
+  );
+}
+
+/** Every key of the picture mode, one per row, for the key list (?). */
+export function allKeys(s: Pick<ChipViewState, "extra" | "mouse">): string[] {
+  const full = s.extra?.keys?.[0] ?? (s.mouse ? KEYS_MOUSE + KEYS_LONG : KEYS_LONG);
+  return [
+    ...full.split(" · ").map((k) => k.trim()),
+    `l, then: ${KEYS_LAYERS}`,
+    "i or F1 information",
+  ];
 }
 
 /** The longest of `forms` (longest first) that fits `width`; the last one otherwise. */
@@ -241,9 +298,7 @@ export function chipPanel(s: ChipViewState, ink: Ink): string[] {
   const mark = s.rendering ? ink.fg("warning", "rendering…") : "";
   const room = content - (mark ? visibleWidth("rendering…") + 2 : 0);
   const extraKeys = s.mode === "picture" ? s.extra?.keys : undefined;
-  const keyText = extraKeys
-    ? (extraKeys.find((k) => visibleWidth(k) <= room) ?? shortenHint(extraKeys.at(-1) ?? "", room))
-    : keysLine(s.mode, s.mouse, room);
+  const keyText = extraKeys ? keysWithMore(extraKeys, room) : keysLine(s.mode, s.mouse, room);
   const keys = spread(ink.fg("dim", keyText), mark, content);
   const text = finish([...notes, keys], ink).map(row);
   const blank = Array.from({ length: AREA_GAP_Y }, () => row(""));
@@ -260,6 +315,7 @@ function drawingArea(s: ChipViewState, ink: Ink, columns: number): string[] {
   const g = s.geometry;
   if (s.mode === "layers") return layerRows(s, ink, columns, g.imageRows);
   if (s.mode === "info") return infoRows(s, ink, columns, g.imageRows);
+  if (s.mode === "keys") return keyRows(s, ink, columns, g.imageRows);
   if (s.extra?.area) {
     const rows = s.extra.area(columns, g.imageRows, ink).map((l) => fit(l, columns));
     while (rows.length < g.imageRows) rows.push(" ".repeat(columns));
@@ -362,15 +418,43 @@ export function infoText(
     {
       heading: "Layers",
       text: [
-        "l lists the layers that have shapes, with their colour from the layer file. Hiding one renders the picture again without it.",
+        "l lists the layers that have shapes, with their colour from the layer file. Hiding one renders the picture again without it; o shows only the highlighted layer, h hides them all and a shows them all.",
       ],
     },
   ];
 }
 
+/** The key list (?): every key of the picture mode, scrolled. */
+function keyRows(s: ChipViewState, ink: Ink, width: number, height: number): string[] {
+  const lines = finish(
+    [ink.fg("accent", "All keys"), ...allKeys(s).flatMap((k) => wrapTextWithAnsi(k, width))],
+    ink,
+  );
+  const fitted = fitBlocks({ body: lines, scroll: s.infoScroll, height, width, ink });
+  const out = (fitted?.rows ?? []).map((l) => fit(l, width));
+  while (out.length < height) out.push(" ".repeat(width));
+  return out.slice(0, height);
+}
+
+/** The information view's block about how quickly pictures reach the screen. */
+export function timingBlock(
+  s: Pick<ChipViewState, "timing">,
+): { heading: string; text: string[] } | undefined {
+  const t = s.timing;
+  if (!t) return undefined;
+  return {
+    heading: "Picture timing",
+    text: [
+      `Last key to picture on screen: ${(t.keyToPicture / 1000).toFixed(2)} s. Of that: KLayout's layout ${(t.layoutMs / 1000).toFixed(2)} s (0 when it was already drawn), TapeLoop's drawing ${(t.composeMs / 1000).toFixed(2)} s, and writing the picture (${Math.round(t.bytes / 1024)} KB) to the terminal ${(t.sendMs / 1000).toFixed(2)} s. The write waits for the terminal to take the picture, so a slow terminal shows here.`,
+    ],
+  };
+}
+
 function infoLines(s: ChipViewState, ink: Ink, width: number): string[] {
   const lines: string[] = [];
-  for (const block of infoText(s)) {
+  const timing = timingBlock(s);
+  // The timing first, so it is in view without scrolling (ADR 0012, Amendments, 2026-11-30).
+  for (const block of [...(timing ? [timing] : []), ...infoText(s)]) {
     if (lines.length > 0) lines.push("");
     lines.push(ink.fg("accent", block.heading));
     for (const p of block.text) lines.push(...wrapTextWithAnsi(p, width));
@@ -388,7 +472,8 @@ function infoRows(s: ChipViewState, ink: Ink, width: number, height: number): st
 
 /** Lines in the information view, for scrolling. */
 export function infoLength(s: ChipViewState, width: number): number {
-  return infoText(s).reduce(
+  const timing = timingBlock(s);
+  return [...(timing ? [timing] : []), ...infoText(s)].reduce(
     (n, b) => n + 2 + b.text.reduce((m, p) => m + wrapTextWithAnsi(p, width).length, 0),
     -1,
   );

@@ -14,8 +14,10 @@ export const LAUNCH_ENV_VARS = ["PI_SKIP_VERSION_CHECK", "PI_TELEMETRY"] as cons
 
 /**
  * Secrets no child process inherits: the agent's shell and every tool TapeLoop runs (ADR 0014). The
- * Firecrawl key is read in-process by tt_web_search and tt_web_read; a researcher sub-agent gets it
- * back explicitly (agents/index.ts), so a command the model writes can never print it.
+ * launcher already takes FIRECRAWL_API_KEY out of the process's environment (takeEnvKey); this is
+ * the second line, for the pack run without it. The key is read in-process by tt_web_search and
+ * tt_web_read; a researcher sub-agent gets one from the environment back explicitly
+ * (agents/index.ts), so a command the model writes can never print it.
  */
 export const SECRET_ENV_VARS = ["FIRECRAWL_API_KEY"] as const;
 

@@ -50,19 +50,16 @@ import {
   researchState,
   reserveCredits,
   resetSteps,
-  resolveKey,
   type ServiceDeps,
   searchArxiv,
   searchGithub,
   searchTinyTapeout,
-  settingsFilePrivate,
   specCitations,
   stopRun,
   takeStep,
   tsvToCsv,
   webRead,
   webSearch,
-  writeKey,
   writeResearchRecord,
 } from "../src/index.ts";
 import { tempDir } from "./helpers.ts";
@@ -111,24 +108,6 @@ describe("settings and the key", () => {
     expect(readResearchSettings(p)).toMatchObject({ trackSteps: 8, followupSteps: 3 });
     writeFileSync(p, JSON.stringify({ research: { trackSteps: 500, followupSteps: 0 } }));
     expect(readResearchSettings(p)).toMatchObject({ trackSteps: 12, followupSteps: 6 });
-  });
-
-  it("reads the key from the environment first, then the settings file, and writes it owner-only", () => {
-    const p = join(t.path, "tapeloop.json");
-    writeFileSync(p, JSON.stringify({ ui: { exit: "keep" } }), { mode: 0o644 });
-    expect(resolveKey({}, p)).toBeUndefined();
-    writeKey(KEY, p);
-    expect(statSync(p).mode & 0o777).toBe(0o600);
-    expect(settingsFilePrivate(p)).toBe(true);
-    expect(JSON.parse(readFileSync(p, "utf8")).ui).toEqual({ exit: "keep" });
-    expect(resolveKey({}, p)).toEqual({ key: KEY, source: "settings" });
-    expect(resolveKey({ FIRECRAWL_API_KEY: "fc-fromenv12345" }, p)).toEqual({
-      key: "fc-fromenv12345",
-      source: "env",
-    });
-    writeKey(undefined, p);
-    expect(resolveKey({}, p)).toBeUndefined();
-    expect(JSON.parse(readFileSync(p, "utf8")).firecrawl).toBeUndefined();
   });
 
   it("shows only a fingerprint and refuses what is not a Firecrawl key", () => {

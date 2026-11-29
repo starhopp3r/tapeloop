@@ -10,7 +10,7 @@ import { declaredModules } from "../project/verilog.js";
 import type { Template } from "../templates.js";
 import type { NmBox } from "./convert.js";
 import { flattenLayer, polygonBox, readGds, topCells } from "./gds.js";
-import { ART_INSTANCE, artCell } from "./output.js";
+import { ART_INSTANCE, artCell, MACRO_DIR } from "./output.js";
 import type { ArtTarget } from "./plan.js";
 import { type ArtData, type ArtPdk, artPdk, loadArtData, maxSpacing } from "./rules.js";
 import { analogSpace, digitalSpace, type FreeSpace, parseDefLayer } from "./space.js";
@@ -175,4 +175,50 @@ export function exportHasArt(root: string, top: string): boolean | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Applied art's rectangles in die coordinates (nm), read from the art's own files: the macro's GDS
+ * (digital) or its Magic cell (analog), placed at the applied lower-left corner. /view-chip draws
+ * them as its art view (ADR 0012, Amendments, 2026-11-30). Undefined when the files are missing.
+ */
+export function appliedArtRects(
+  root: string,
+  applied: { cell: string; placement: { x: number; y: number } },
+  target: Pick<ArtTarget, "kind" | "pdk">,
+): NmBox[] | undefined {
+  const x = Math.round(applied.placement.x * 1000);
+  const y = Math.round(applied.placement.y * 1000);
+  if (target.kind === "digital") {
+    const file = join(root, MACRO_DIR, `${applied.cell}.gds`);
+    if (!existsSync(file)) return undefined;
+    try {
+      const lib = readGds(new Uint8Array(readFileSync(file)));
+      const [L, D] = target.pdk.layer.gds;
+      const s = lib.nmPerDbu;
+      return flattenLayer(lib, applied.cell, L, D).map((poly) => {
+        const b = polygonBox(poly);
+        return {
+          x0: Math.round(b.x0 * s) + x,
+          y0: Math.round(b.y0 * s) + y,
+          x1: Math.round(b.x1 * s) + x,
+          y1: Math.round(b.y1 * s) + y,
+        };
+      });
+    } catch {
+      return undefined;
+    }
+  }
+  const file = join(root, "mag", `${applied.cell}.mag`);
+  if (!existsSync(file)) return undefined;
+  // `magscale 1 2` cells: rect units are 5 nm (output.ts artMag).
+  const out: NmBox[] = [];
+  for (const m of readFileSync(file, "utf8").matchAll(/^rect (-?\d+) (-?\d+) (-?\d+) (-?\d+)$/gm))
+    out.push({
+      x0: Number(m[1]) * 5 + x,
+      y0: Number(m[2]) * 5 + y,
+      x1: Number(m[3]) * 5 + x,
+      y1: Number(m[4]) * 5 + y,
+    });
+  return out;
 }

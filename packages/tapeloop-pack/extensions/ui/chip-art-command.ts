@@ -49,7 +49,7 @@ import {
 } from "@tapeloop/shared";
 import { card } from "./box.ts";
 import type { UiCaps } from "./caps.ts";
-import { type ArtWork, chipArtComponent } from "./chip-art.ts";
+import { type ArtWork, type CheckOffer, chipArtComponent } from "./chip-art.ts";
 import { CHIP_ART_SIZING } from "./chip-art-panel.ts";
 import { artStateWords } from "./chip-art-state.ts";
 import { probeTerminal, type TuiLike } from "./chip-view.ts";
@@ -181,62 +181,90 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
       "warning",
     );
 
-  // The real check's image, offered the first time.
+  // The real check: ready when its image and the PDK at precheck's version are here. Otherwise its
+  // setup is offered inside the panel when the first real check is needed (ADR 0013, Amendments,
+  // 2026-11-30); declining is remembered only so it is not offered by itself again: R offers it.
   const img = precheckImage(pins.precheck, dirs);
   let image: string | undefined;
+  let pdkRoot: string | undefined;
   let checkWhy: string | undefined;
   if (await imagePresent(run, root, img.tag)) image = img.tag;
-  else if (!checkImageDeclined()) {
-    const nixPresent = await imagePresent(run, root, pins.precheck.nixImage);
-    const cmds = precheckBuildCommands(pins.precheck, img, !nixPresent);
-    const ok = await confirmDialog(
-      ctx,
-      "Check art with CI's own precheck rules?",
-      `${precheckOfferWords(pins, img)}\n\nIt will run these commands:\n\n${cmds.map((c) => `$ ${shellQuote(c)}`).join("\n")}\n\nDecline, and TapeLoop will not ask again (doctor lists the image).`,
-    );
-    if (ok) {
-      writePrecheckRecipe(img);
-      const failed = await runCommands(ctx, root, cmds, "Building the precheck tools image");
-      if (failed) {
-        say(`${failed}\nThe image was not made; the instant check still runs.`, "error");
-        checkWhy = "building its tools image failed";
-      } else {
-        rememberCheckImage("built");
-        image = img.tag;
-      }
-    } else {
-      rememberCheckImage("declined");
-      checkWhy = "you chose not to install its tools image";
-    }
-  } else
-    checkWhy =
-      "you chose not to install its tools image (run /chip-art after removing art.checkImage from ~/.tapeloop/tapeloop.json to be asked again)";
-  let pdkRoot: string | undefined;
-  if (image) {
-    const pdk = checkPdkRoot(dirs, template.pin);
-    if (pdk.ready) pdkRoot = pdk.root;
-    else {
-      const te = toolEnv(template.pin);
-      const ciel = venvBin(te.venv, "ciel");
-      const cmd = [ciel, "enable", "--pdk-root", pdk.root, "--pdk", template.pin.pdk, pdk.version];
-      const size = loadArtData().pdks[template.pin.pdk]?.checkPdkSize ?? "several GB";
-      if (!existsSync(ciel))
-        checkWhy = `the ${template.pin.pdk} PDK at precheck's version is not installed, and ciel is not set up yet: run /doctor first`;
-      else if (
-        await confirmDialog(
-          ctx,
-          `Download the ${template.pin.pdk} PDK for the real check?`,
-          `The real check uses ${template.pin.pdk} at the version CI's precheck installs (${pdk.version.slice(0, 12)}), about ${size} on disk, into ~/.tapeloop/toolchain. It will run:\n\n$ ${shellQuote(cmd)}`,
-        )
-      ) {
-        const failed = await runCommands(ctx, root, [cmd], "Downloading the PDK");
-        if (failed) say(failed, "error");
-        const again = checkPdkRoot(dirs, template.pin);
-        if (again.ready) pdkRoot = again.root;
-        else checkWhy = "the PDK at precheck's version could not be installed";
-      } else
-        checkWhy = `the ${template.pin.pdk} PDK at precheck's version (${size}) was not downloaded`;
-    }
+  const pdkNeed = checkPdkRoot(dirs, template.pin);
+  if (pdkNeed.ready) pdkRoot = pdkNeed.root;
+  const te = toolEnv(template.pin);
+  const ciel = venvBin(te.venv, "ciel");
+  const pdkCmd = [
+    ciel,
+    "enable",
+    "--pdk-root",
+    pdkNeed.root,
+    "--pdk",
+    template.pin.pdk,
+    pdkNeed.version,
+  ];
+  const pdkSize = loadArtData().pdks[template.pin.pdk]?.checkPdkSize ?? "several GB";
+  let offer: CheckOffer | undefined;
+  if (!image || !pdkRoot) {
+    const nixPresent = image ? true : await imagePresent(run, root, pins.precheck.nixImage);
+    const imageCmds = image ? [] : precheckBuildCommands(pins.precheck, img, !nixPresent);
+    const cielReady = existsSync(ciel);
+    const pdkCmds = pdkRoot || !cielReady ? [] : [pdkCmd];
+    if (!pdkRoot && !cielReady)
+      checkWhy = `the ${template.pin.pdk} PDK at precheck's version is not installed, and ciel is not set up yet: run /doctor first`;
+    const cmds = [...imageCmds, ...pdkCmds];
+    if (cmds.length > 0)
+      offer = {
+        title: "Check the art with CI's own precheck rules?",
+        text: [
+          ...(image ? [] : [precheckOfferWords(pins, img)]),
+          ...(pdkRoot
+            ? []
+            : cielReady
+              ? [
+                  `The real check also uses ${template.pin.pdk} at the version CI's precheck installs (${pdkNeed.version.slice(0, 12)}), about ${pdkSize} on disk, into ~/.tapeloop/toolchain.`,
+                ]
+              : [
+                  `The real check also needs ${template.pin.pdk} at the version CI's precheck installs (about ${pdkSize}); downloading it needs ciel, which /doctor sets up. After that, R offers the download here.`,
+                ]),
+        ],
+        commands: cmds.map((c) => shellQuote(c)),
+        declined: checkImageDeclined(),
+        decline: () => rememberCheckImage("declined"),
+        run: async () => {
+          if (!image) writePrecheckRecipe(img);
+          const log = join(ensureIgnoredDir(root, "art"), "setup.log");
+          for (const argv of cmds) {
+            const [command, ...args] = argv as [string, ...string[]];
+            const r = await runStep({
+              label: "Setting up the real check",
+              command,
+              args,
+              cwd: root,
+              env: process.env,
+              log,
+            });
+            if (r.code !== 0)
+              return {
+                ok: false,
+                line: `${shellQuote(argv)} failed (exit ${r.code}); log: ${relative(root, log)}`,
+              };
+          }
+          rememberCheckImage("built");
+          const again = checkPdkRoot(dirs, template.pin);
+          return {
+            ok: true,
+            line: again.ready
+              ? "The real check is set up: it runs when the art stops changing."
+              : `The check image is built; the ${template.pin.pdk} PDK at precheck's version is still missing: run /doctor, then R.`,
+            image: img.tag,
+            ...(again.ready ? { pdkRoot: again.root } : {}),
+          };
+        },
+      };
+    if (!checkWhy)
+      checkWhy = image
+        ? `the ${template.pin.pdk} PDK at precheck's version (${pdkSize}) is not installed`
+        : "its tools image is not installed";
   }
 
   // The renderer and the layout (or the tile's outline before a harden).
@@ -436,6 +464,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
                     ...(image ? { image } : {}),
                     ...(pdkRoot ? { pdkRoot } : {}),
                     ...(checkWhy ? { why: checkWhy } : {}),
+                    ...(offer ? { offer } : {}),
                   },
                   ...(applied ? { applied } : {}),
                   ...(draft ? { draft } : {}),

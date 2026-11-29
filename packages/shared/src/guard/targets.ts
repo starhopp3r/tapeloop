@@ -13,6 +13,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { globRegex } from "../project/glob.js";
 import { absolutePath } from "../project/location.js";
 import type { GuardAction, ProtectedRule, TemplateEntry } from "../templates.js";
+import type { SecretPaths } from "./secret.js";
 import type { Word } from "./shell.js";
 
 export type Decision = "block" | "ask";
@@ -92,6 +93,11 @@ export interface GuardContext {
    * what it read as information and caches documents; curl, wget and the like are blocked.
    */
   noFetch?: boolean;
+  /**
+   * The Firecrawl key file's places (ADR 0014, Amendments, 2026-11-29): any command that names
+   * them, or reads a tree that holds them, is blocked (secret.ts).
+   */
+  secret?: SecretPaths;
 }
 
 /** Why a read-only sub-agent may not change project files. */

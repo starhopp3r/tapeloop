@@ -547,6 +547,18 @@ export interface ReviewVerdict {
   summary: string;
 }
 
+/**
+ * Parts written after the rounds (the check pass's verdicts, the method's totals, the full source
+ * list): a draft's placeholder there is not a gap another round could fill. Found in the real run of
+ * 2026-11-30 (follow-ups), whose three reviews each counted the unfinished Checks as a gap.
+ */
+export const AFTER_ROUNDS_PARTS = /^\s*(checks|method|sources)\b/i;
+
+/** The reviewer's gaps that matter to a round: a decision depends on them and a round could fill them. */
+export function roundGaps(v: ReviewVerdict | undefined): ReviewGap[] {
+  return (v?.gaps ?? []).filter((g) => g.matters && !AFTER_ROUNDS_PARTS.test(g.part));
+}
+
 export function reviewPath(runsDir: string, run: string, round: number): string {
   return join(runsDir, `${run}-review-${round}.json`);
 }

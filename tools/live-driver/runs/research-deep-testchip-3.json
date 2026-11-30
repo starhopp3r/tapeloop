@@ -1,0 +1,29 @@
+{
+  "name": "research-deep-testchip-3",
+  "title": "Deep research on testchip after the follow-ups (a reviewer after each round, thin parts, every source listed, pages that are not sources, the every-PDK search): the 13 decisions of the 2026-11-30 Deep run's grilling, research only, the real web (ADR 0014, Amendments, 2026-11-30, follow-ups)",
+  "project": "~/tapeloop-live/research-depth-2026-11-30/testchip-deep2",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "ask": "~/tapeloop-live/transcripts/research-deep-testchip-3.ask",
+  "steps": [
+    {
+      "label": "R3 /skill:deep-research on the settled design",
+      "prompt": "/skill:deep-research Research the design settled in docs/spec.md and .tapeloop/grilling.json: the best and high performance CPU that can fit neatly on the 1x1 tile.",
+      "timeoutMin": 150,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true,
+          "answer": "decline"
+        },
+        {
+          "id": "parser image (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_web_read",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ Pick the ones that matter for this design.
 
 | Angle | Ask | Sources, free first |
 |---|---|---|
-| Prior art | Who built this already, how big, how fast? Tiles, cells, utilisation and clock where stated. | `tt_web_search` `tinytapeout` (this PDK's shuttles) and `tinytapeout-all` (every shuttle, ten results), with tiles and clock; `github` and `github-code` for their RTL and configuration; then `web` |
+| Prior art | Who built this already, how big, how fast? Tiles, cells, utilisation and clock where stated. | `tt_web_search` `tinytapeout` (every shuttle and PDK, ten results, this PDK first, each with its PDK, tiles and clock); `github` and `github-code` for their RTL and configuration; then `web` |
 | Architecture | Which ways to build it, and what each costs in area and timing? | Prior art's RTL through `github-code`, `arxiv`, then `web` |
 | Standards | What exactly must it meet? The protocol, datasheet or specification. | The primary document: `pdf` or `web` to find it, `tt_web_read` to read it a few pages at a time |
 | Limits | What do this PDK and Tiny Tapeout allow that bears on it? | TapeLoop first (`tt_status`, the template's files, the skills' reference files); the web only for what TapeLoop does not know |

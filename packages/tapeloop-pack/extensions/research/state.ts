@@ -28,6 +28,8 @@ export interface ActiveRun {
   rounds: { round: number; tracks: string[]; steps: number }[];
   /** Why a deep run stopped gathering, once it has. */
   stop?: StopReason;
+  /** Each round's review: the gaps that mattered and the reviewer's summary. */
+  reviews?: { round: number; gaps: number; summary: string }[];
 }
 
 /** The run's one follow-up pass, opened by tt_research followup after the tracks return. */

@@ -41,6 +41,7 @@ import {
   ROUND_ENV,
   readWhat,
   sourceOrigin,
+  TRACK_ENV,
 } from "./depth.js";
 import {
   cacheAddSource,
@@ -65,6 +66,7 @@ import {
 } from "./fetch.js";
 import { CREDIT_COST, type FetchFn, Firecrawl, FirecrawlError, SEARCH_LIMIT } from "./firecrawl.js";
 import { type FreeHit, searchArxiv, searchGithub, searchTinyTapeout } from "./free.js";
+import { pageVerdict } from "./pages.js";
 import {
   classifyParseFailure,
   type ParsedDocument,
@@ -93,11 +95,9 @@ export type SearchSource =
   | "github-code"
   | "github-issues"
   | "tinytapeout"
-  | "tinytapeout-all"
   | "arxiv";
 export const FREE_SOURCES: readonly SearchSource[] = [
   "tinytapeout",
-  "tinytapeout-all",
   "github",
   "github-code",
   "github-issues",
@@ -167,6 +167,45 @@ export function passStepsTaken(file: string): number {
   }
 }
 
+/**
+ * Gives back the step a read took when the page was not a source the researcher could have known
+ * about (an address that no longer exists, logs that expired): pages.ts says which.
+ */
+export function refundStep(env: Record<string, string | undefined> = process.env): void {
+  const passFile = env[PASS_FILE_ENV];
+  if (passFile && existsSync(passFile)) {
+    withFileLock(passFile, () => {
+      const used = passStepsTaken(passFile);
+      const max = Number(env[PASS_STEPS_ENV]);
+      writeFileSync(passFile, JSON.stringify({ used: Math.max(0, used - 1), max }));
+    });
+    return;
+  }
+  counter.steps = Math.max(0, counter.steps - 1);
+}
+
+/** Not read, as a page that is not a source; its step given back when that is fair. */
+function notASource(
+  d: ServiceDeps,
+  target: string,
+  v: Exclude<ReturnType<typeof pageVerdict>, { kind: "source" }>,
+  spent: string,
+): string {
+  if (v.refund) refundStep(d.env ?? process.env);
+  return [
+    notRead(target, `${v.why}${spent}`),
+    v.refund
+      ? "It cost no step and does not count as a source."
+      : "It cost a step and does not count as a source.",
+    ...(v.links?.length
+      ? [
+          "Its links, as leads (read the one that answers the question):",
+          ...v.links.map((l) => `- ${l}`),
+        ]
+      : []),
+  ].join("\n");
+}
+
 /** Before a step: refuses when the track's budget is spent. Returns the refusal, or undefined. */
 export function takeStep(
   env: Record<string, string | undefined> = process.env,
@@ -204,6 +243,7 @@ function logEntry(
       ...(what ? { what } : {}),
       round: Number.isInteger(round) && round > 0 ? round : 1,
       pass: env[PASS_NAME_ENV] || "track",
+      ...(env[TRACK_ENV] ? { track: String(env[TRACK_ENV]).slice(0, 160) } : {}),
     });
   } catch {
     // The log only counts; a failed append never fails a search or a read.
@@ -473,19 +513,22 @@ export async function webSearch(
   ];
   const web = stubWeb(env);
   try {
-    if (source === "tinytapeout" || source === "tinytapeout-all") {
-      // tinytapeout: the project's PDK; tinytapeout-all: every shuttle on every PDK, ten results.
-      const all = source === "tinytapeout-all" || !d.pdk;
+    if (source === "tinytapeout") {
+      // Every shuttle on every PDK, the project's own PDK first among equal matches, ten results,
+      // each with its shuttle and PDK (ADR 0014, Amendments, 2026-11-30, follow-ups).
       const hits = web
         ? (web.search.find((s) => s.source === source && new RegExp(s.match, "i").test(query))
             ?.hits ?? [])
         : await searchTinyTapeout(query, {
             indexDir: d.dirs.index,
             ...(d.fetchFn ? { fetchFn: d.fetchFn } : {}),
-            ...(all ? { limit: 10 } : { pdk: d.pdk as string }),
+            limit: 10,
+            ...(d.pdk ? { preferPdk: d.pdk } : {}),
           });
       return [
-        ...head(`Tiny Tapeout's project index, ${all ? "every PDK" : `${d.pdk} shuttles`}, free`),
+        ...head(
+          `Tiny Tapeout's project index, every shuttle and PDK${d.pdk ? `, ${d.pdk} first` : ""}, free`,
+        ),
         ...(hits.length ? hitLines(hits) : ["No project matched."]),
       ].join("\n");
     }
@@ -748,6 +791,8 @@ async function directPage(
       kind.kind === "html"
         ? htmlToText(got.bytes.toString("utf8"), got.url)
         : { title: "", text: got.bytes.toString("utf8") };
+    const verdict = pageVerdict(target, text, title);
+    if (verdict.kind !== "source") return notASource(d, target, verdict, "");
     const doc = textDocument(basename(target), target, title, text, today, how);
     memo.set(target, doc);
     return pageAnswer(
@@ -789,9 +834,15 @@ async function firecrawlPage(
   if (typeof r.value.statusCode === "number" && r.value.statusCode >= 400)
     return {
       done: true,
-      text: notRead(
+      text: notASource(
+        d,
         target,
-        `the address answered HTTP ${r.value.statusCode} through Firecrawl (${r.credits} credit spent); find the right address before reading again`,
+        {
+          kind: "not-found",
+          why: `the address answered HTTP ${r.value.statusCode} through Firecrawl; find the right address before reading again`,
+          refund: true,
+        },
+        ` (${r.credits} credit spent)`,
       ),
     };
   const ct = (r.value.contentType ?? "").toLowerCase();
@@ -824,6 +875,12 @@ async function firecrawlPage(
   // An image with no text came back: read it again with Firecrawl's image parser.
   if (!image && ct.startsWith("image/") && !r.value.markdown.trim())
     return firecrawlPage(d, c, target, req, today, signal, true);
+  // A page that is not a source: "page not found" answered 200, expired CI logs, a site index.
+  const verdict = image
+    ? { kind: "source" as const }
+    : pageVerdict(target, r.value.markdown, r.value.title ?? "");
+  if (verdict.kind !== "source")
+    return { done: true, text: notASource(d, target, verdict, ` (${r.credits} credit spent)`) };
   const doc = textDocument(
     basename(target),
     target,

@@ -78,7 +78,16 @@ interface TtProject {
  */
 export async function searchTinyTapeout(
   query: string,
-  o: { indexDir: string; fetchFn?: FetchFn; pdk?: string; limit?: number; now?: number },
+  o: {
+    indexDir: string;
+    fetchFn?: FetchFn;
+    /** Only shuttles on this PDK. */
+    pdk?: string;
+    /** Every PDK, this one first among equal matches. */
+    preferPdk?: string;
+    limit?: number;
+    now?: number;
+  },
 ): Promise<FreeHit[]> {
   const fetchFn = o.fetchFn ?? fetch;
   const now = o.now ?? Date.now();
@@ -90,7 +99,7 @@ export async function searchTinyTapeout(
   );
   const ws = words(query);
   if (ws.length === 0) return [];
-  const scored: { score: number; hit: FreeHit }[] = [];
+  const scored: { score: number; preferred: boolean; hit: FreeHit }[] = [];
   for (const s of shuttles) {
     let idx: { projects?: TtProject[] };
     try {
@@ -121,6 +130,7 @@ export async function searchTinyTapeout(
         typeof p.repo === "string" && /^https:\/\/github\.com\//.test(p.repo) ? p.repo : "";
       scored.push({
         score,
+        preferred: o.preferPdk !== undefined && s.pdk === o.preferPdk,
         hit: {
           title: (p.title ?? p.macro ?? "").slice(0, 120),
           url: repo
@@ -134,7 +144,7 @@ export async function searchTinyTapeout(
       });
     }
   }
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a, b) => b.score - a.score || Number(b.preferred) - Number(a.preferred));
   return scored.slice(0, o.limit ?? 5).map((x) => x.hit);
 }
 

@@ -1,0 +1,23 @@
+{
+  "name": "research-prior-standard",
+  "title": "Prior-design figures: the prior-art angle alone on a copy of testchip, Standard depth, the real web (ADR 0014, Amendments, 2026-11-30, prior-design figures)",
+  "project": "~/tapeloop-live/research-depth-2026-11-30/testchip-prior",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "ask": "~/tapeloop-live/transcripts/research-prior-standard.ask",
+  "steps": [
+    {
+      "label": "P1 /skill:deep-research, prior art only",
+      "prompt": "/skill:deep-research Research only the prior-art angle for the design in docs/spec.md: which Tiny Tapeout CPUs are the closest precedents, with their logic cells, utilisation, tile size and timing. Leave the other five angles out.",
+      "timeoutMin": 60,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
+    }
+  ]
+}

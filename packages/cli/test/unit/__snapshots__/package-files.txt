@@ -282,6 +282,8 @@ node_modules/@tapeloop/shared/dist/research/index.js
 node_modules/@tapeloop/shared/dist/research/pages.js
 node_modules/@tapeloop/shared/dist/research/parser.js
 node_modules/@tapeloop/shared/dist/research/pins-check.js
+node_modules/@tapeloop/shared/dist/research/prior-harden.js
+node_modules/@tapeloop/shared/dist/research/prior.js
 node_modules/@tapeloop/shared/dist/research/record.js
 node_modules/@tapeloop/shared/dist/research/service.js
 node_modules/@tapeloop/shared/dist/research/settings.js

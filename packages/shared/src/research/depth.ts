@@ -140,13 +140,17 @@ export function selectDepth(
   estimates: readonly DepthEstimate[],
   balance: number | undefined,
 ): { depth: Depth; short?: Depth } {
-  if (balance === undefined) return { depth: "deep" };
-  for (const d of DEPTHS) {
-    const e = estimates.find((x) => x.depth === d);
-    if (e && e.creditsMost <= balance)
-      return d === "deep" ? { depth: d } : { depth: d, short: "deep" };
+  // The deepest depth offered is the one wanted: Deep, or Standard when the list is too short for
+  // Deep (found in the real run of 2026-11-30, prior-design figures: "cannot cover Deep" was said
+  // of a Deep that was not offered).
+  const offered = DEPTHS.filter((d) => estimates.some((e) => e.depth === d));
+  const wanted = offered[0] ?? "deep";
+  if (balance === undefined) return { depth: wanted };
+  for (const d of offered) {
+    const e = estimates.find((x) => x.depth === d) as DepthEstimate;
+    if (e.creditsMost <= balance) return d === wanted ? { depth: d } : { depth: d, short: wanted };
   }
-  return { depth: "quick", short: "deep" };
+  return { depth: offered.at(-1) ?? "quick", short: wanted };
 }
 
 // ---------------------------------------------------------------- the source log
@@ -581,12 +585,74 @@ const NOT_STATED = /^\s*(not stated|n\/a|none|unknown|—|-|–|\?)?\s*$/i;
  * A part the report says cannot be filled from public sources: a line beginning "Not published"
  * that names what was tried, two addresses or more, and where else the figures could come from.
  */
-function documentedUnavailable(body: string): boolean {
+function documentedUnavailable(body: string, part = ""): boolean {
   return body.split(/\n\s*\n/).some((para) => {
-    if (!/^\s*(\*\*)?not published\b/i.test(para)) return false;
+    if (!/^\s*(#+\s*)?(\*\*)?not published\b/i.test(para)) return false;
     const tried = (para.match(/https?:\/\/|`[^`]+`/g) ?? []).length;
-    return tried >= 2 && /could come from|could be (had|read|measured)|other source/i.test(para);
+    if (!(tried >= 2 && /could come from|could be (had|read|measured)|other source/i.test(para)))
+      return false;
+    // For prior designs, only after the shuttle repository's stats and its layout were both
+    // checked, and it says so (ADR 0014, Amendments, 2026-11-30, prior-design figures).
+    if (part === "Prior designs")
+      return (
+        /\bstats\b/i.test(para) &&
+        /\blayout\b/i.test(para) &&
+        /tinytapeout-|TinyTapeout\/tinytapeout/i.test(para)
+      );
+    return true;
   });
+}
+
+/** The labels the prior-designs table's "Figures from" column may carry. */
+export const PRIOR_LABELS = [
+  "published in the shuttle repository's stats",
+  "measured from the published layout",
+  "hardened locally",
+  "a published claim",
+  "none found",
+];
+
+/**
+ * The prior-designs table's shape (ADR 0014, Amendments, 2026-11-30, prior-design figures): columns
+ * for the PDK, the tile size, logic cells, utilisation and where each row's figures came from, a
+ * label on every row, and the line offering /harden-prior somewhere in the report.
+ */
+export function priorTableProblems(report: string): string[] {
+  const sec = markdownSections(report, "Prior designs").find(
+    (x) => x.title.toLowerCase() === "prior designs",
+  );
+  if (!sec) return [];
+  const body = sec.lines.join("\n");
+  const rows = body.split("\n").filter((l) => /^\s*\|.*\|\s*$/.test(l));
+  const problems: string[] = [];
+  if (rows.length >= 2) {
+    const head = (rows[0] as string).toLowerCase();
+    for (const [want, re] of [
+      ["the PDK", /pdk/],
+      ["the tile size", /tile/],
+      ["logic cells", /\bcells\b/],
+      ["utilisation", /utili[sz]ation/],
+      ["where the figures came from", /figures from|source of|\bfrom\b/],
+    ] as const)
+      if (!re.test(head)) problems.push(`"## Prior designs": the table has no column for ${want}`);
+    const unlabelled = rows
+      .slice(2)
+      .filter((r) => !PRIOR_LABELS.some((l) => r.toLowerCase().includes(l)));
+    if (unlabelled.length > 0)
+      problems.push(
+        `"## Prior designs": ${unlabelled.length} row(s) do not say where their figures came from (${PRIOR_LABELS.slice(
+          0,
+          4,
+        )
+          .map((l) => `"${l}"`)
+          .join(", ")})`,
+      );
+  }
+  if (!/\/harden-prior\b/.test(report))
+    problems.push(
+      'the report has prior designs but no line offering "/harden-prior owner/repo@commit" for a like-for-like harden',
+    );
+  return problems;
 }
 
 /**
@@ -602,7 +668,7 @@ export function thinParts(report: string): ReviewGap[] {
       (x) => x.title.toLowerCase() === name.toLowerCase(),
     );
     const body = sec?.lines.join("\n").trim() ?? "";
-    if (documentedUnavailable(body)) continue;
+    if (documentedUnavailable(body, name)) continue;
     if (!body || /^none\.?$/i.test(body)) {
       gaps.push({ part: name, missing: "the part is empty", decision: "", matters: true });
       continue;
@@ -613,8 +679,8 @@ export function thinParts(report: string): ReviewGap[] {
     const head = (rows[0] as string).split("|").map((c) => c.trim().toLowerCase());
     const data = rows.slice(2).map((r) => r.split("|").map((c) => c.trim()));
     for (const want of ["cells", "utilisation"]) {
-      const col = head.findIndex(
-        (h) => h.startsWith(want.slice(0, 4)) || (want === "utilisation" && h.startsWith("utiliz")),
+      const col = head.findIndex((h) =>
+        want === "cells" ? /\bcells\b/.test(h) : /^utili[sz]ation/.test(h),
       );
       if (col < 0) {
         gaps.push({

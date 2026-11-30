@@ -28,7 +28,7 @@ export const ARXIV_API = "https://export.arxiv.org/api/query";
 
 const DAY = 86_400_000;
 
-async function cachedJson(
+export async function cachedJson(
   url: string,
   file: string,
   fetchFn: FetchFn,

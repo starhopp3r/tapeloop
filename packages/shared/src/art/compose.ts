@@ -20,7 +20,7 @@ import type { Rgba } from "./png.js";
 export type ArtView = "dimmed" | "full" | "alone";
 export const ART_VIEWS: readonly ArtView[] = ["dimmed", "full", "alone"];
 /** The layout's brightness under the art in the default view. */
-export const LAYOUT_DIM = 0.3;
+export const LAYOUT_DIM = 0.2;
 /**
  * The contrast the art must reach in the default view (d′, see `artContrast`), asserted on every
  * PDK, size and theme. The diagnosis measured 0.26–0.76 for the art drawn in the PDK's style (it

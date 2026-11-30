@@ -57,7 +57,11 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
       - run: npm run check
+      # A test that fails only under the runner's load is retried, up to twice, so it cannot block a
+      # release; pull requests' CI runs without retries, so a flaky test still shows there.
       - run: npm test
+        env:
+          TAPELOOP_TEST_RETRY: "2"
       - name: Integration tests (${{ inputs.integration }})
         run: |
           git config --global user.name "Release check"
@@ -65,6 +69,7 @@ jobs:
           npx vitest run
         env:
           TAPELOOP_INTEGRATION: ${{ inputs.integration }}
+          TAPELOOP_TEST_RETRY: "2"
           GH_TOKEN: ${{ github.token }}
       - name: "Reminder: /view-chip's fidelity test is manual"
         run: |

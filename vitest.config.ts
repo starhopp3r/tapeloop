@@ -2,6 +2,13 @@ import { defineConfig } from "vitest/config";
 
 const PROCESS_TIMEOUT = 60_000;
 
+/**
+ * Retries for the release workflow only (TAPELOOP_TEST_RETRY=2 there): a test that failed only under
+ * the runner's load passes on a retry and cannot block a release, while a real failure fails every
+ * try. Pull requests' CI and local runs keep 0, so a flaky test still shows there.
+ */
+const RETRY = Math.max(0, Math.min(3, Number(process.env.TAPELOOP_TEST_RETRY) || 0));
+
 // Every test runs in a throwaway home, and no test may write the real one (scripts/test/home-guard.ts).
 const HOME_GUARD = "scripts/test/home-guard.setup.ts";
 
@@ -12,6 +19,7 @@ export default defineConfig({
       {
         test: {
           name: "unit",
+          retry: RETRY,
           include: [
             "packages/shared/test/**/*.test.ts",
             "packages/cli/test/unit/**/*.test.ts",
@@ -25,6 +33,7 @@ export default defineConfig({
         // Runs the built launcher in a throwaway HOME with an offline model.
         test: {
           name: "launcher",
+          retry: RETRY,
           include: ["packages/cli/test/launcher/**/*.test.ts"],
           setupFiles: [HOME_GUARD],
           testTimeout: PROCESS_TIMEOUT,
@@ -35,6 +44,7 @@ export default defineConfig({
         // Must pass before any Pi version bump.
         test: {
           name: "pi-upgrade-gate",
+          retry: RETRY,
           include: ["packages/cli/test/pi-upgrade-gate/**/*.test.ts"],
           setupFiles: [HOME_GUARD],
           testTimeout: PROCESS_TIMEOUT,

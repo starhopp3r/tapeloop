@@ -4,6 +4,15 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Smaller squares for silicon art** (ADR 0013, Amendments, 2026-11-30, smaller squares)
+
+- `/chip-art` now uses the smallest squares the rules allow: 0.30 µm on sky130A and SKY analog, 0.24 µm on IHP and 0.28 µm on GF, 1.8 to 6.3 times as many squares in the same space, so small art and fine lines keep their detail. At that size a lone square is smaller than the rules' minimum area, so a clean-up grows or removes shapes and holes that are too small and opens holes in large solid areas; the line under the picture counts the squares it changed. Every case was checked by CI's own precheck rules, hardens, gate-level tests and CI runs on each template.
+- `z` switches between the smallest square and the whole square (0.49, 0.6 and 0.38 µm), where every square is legal on its own and nothing is cleaned up. Art you applied before keeps its square and its files exactly; `/chip-art` says once that `z` tries the smaller squares.
+- Pixel art starts at one square a pixel when the drawing is already legal there, and otherwise at two, saying how many pixels one would change; at one, the clean-up's additions are drawn orange and its removals red.
+- Shaded pictures use clustered dots, which keep more of the picture's tones after the clean-up than the dithering before (97.8% against 90.2% on average).
+- A row under the picture says how many screen pixels a square gets, and when that is too few to judge the art, points to the picture view and zoom.
+- The real check, the simulation container and the renderer work with a toolchain reached through a link (for example moved to another disk).
+
 **Silicon art you can see, and better small art** (ADR 0013 and ADR 0012, Amendments, 2026-11-30)
 
 - In `/chip-art` the art is now TapeLoop's own drawing over the layout: solid white over the layout dimmed, the clearest thing on screen on every PDK; `v` shows it over the layout as drawn or alone, `b` the picture beside its squares. It looks the same while you move it and after.

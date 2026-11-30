@@ -136,13 +136,21 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"Only 61% of the picture's dark parts survived" (in the warning colour).** Fine detail was lost at this size: strokes thinner than the size the line names, or strokes cleared by power lines. Make the art larger (`]`, or `p` for the whole free space), turn on keep lines (`k`, in the conversion step) or make them heavier (`)`), try another style (`t`), or draw the picture at the chip's own size: `w` saves a blank sheet one pixel per square.
 
+**"Each square is 0.6 screen pixels here, too small to judge the art".** At the smallest squares, a whole tile on a laptop screen gives a square less than one pixel, so the view cannot show the picture's detail. `b` shows the picture beside its squares, one or more pixels a square; `+` zooms in on the layout.
+
+**Lone dots or single pixels vanished; small holes were filled ("clean-up +A −R squares").** At the smallest squares one square alone is smaller than the rules' minimum area, so the clean-up grows a too-small shape where the picture is nearly dark there and removes it elsewhere, and does the same for holes. Dithered pictures and pixel art change most. `z` switches to the whole square (0.49 µm on sky130A, 0.6 on IHP, 0.38 on GF), where every square is legal on its own and nothing is cleaned up; pixel art also keeps every pixel at two squares a pixel (`]`).
+
+**Pixel art started at two squares a pixel.** At one square a pixel, the clean-up would have changed some pixels (the line says how many). `[` goes to one square a pixel, with what the clean-up added in orange and what it removed in red. A drawing with strokes two pixels wide and no lone pixels starts at one.
+
+**My applied art still has 0.49 µm squares.** Art keeps the square it was applied at, so its files stay exactly as they were. `z` tries the smaller squares; nothing changes until you apply again.
+
 **The art is hard to see.** `v` cycles the views: the art over the layout dimmed (the default), over the layout as drawn, and alone; `b` shows the picture beside its squares. The art is always TapeLoop's solid white over the layout, never the art layer's own colour.
 
 **Pictures arrive slowly.** `i` gives the time from your last key to the picture on screen and its parts. Most of it is usually the terminal taking the picture (a picture is about 1 MB); a terminal over SSH or tmux takes longer. `TAPELOOP_PICTURE_TRACE=/tmp/trace.txt tapeloop` writes every step with its time.
 
 **The art is placed in the pin band, or outside the free space.** The top 5 µm of a digital tile hold the signal pins the router must reach, and nothing may come within a rule spacing of the die's edge. Move the art down or make it smaller. On analog, the free space also leaves out your own met4.
 
-**"Real check not set up".** You said not now to the check image, or Docker is not running. The art is legal by construction and the instant check ran; the harden and CI's precheck are the judges. `R` offers the image again whenever you want it. The image is built from tt-support-tools' own `precheck/default.nix`, about 1.5 GB once built and about 3 GB of Docker's space while building; `tapeloop doctor` shows it and the command that removes it.
+**"Real check not set up".** You said not now to the check image, or Docker is not running. The instant check ran (it checks every rule the art's construction and clean-up rely on); the harden and CI's precheck are the judges. `R` offers the image again whenever you want it. The image is built from tt-support-tools' own `precheck/default.nix`, about 1.5 GB once built and about 3 GB of Docker's space while building; `tapeloop doctor` shows it and the command that removes it.
 
 **A drawing does not go back where it came from.** A sheet saved with `w` or the art saved with `W` carries where it belongs on the chip (a text chunk in the PNG). An editor that drops PNG text chunks on saving loses it; the picture is then placed like any other, still one pixel per square if it is small or has few colours.
 

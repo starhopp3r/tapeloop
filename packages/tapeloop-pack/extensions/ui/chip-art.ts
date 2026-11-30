@@ -47,6 +47,7 @@ import {
   LINE_WEIGHT_MAX,
   LINE_WEIGHT_MIN,
   leastCleared,
+  minSquare,
   mirrored,
   moved as movedBy,
   type NmBox,
@@ -58,6 +59,7 @@ import {
   parseDrawingMeta,
   pictureView,
   pixelMultiple,
+  pixelStart,
   placementStatus,
   planApply,
   planRemove,
@@ -76,6 +78,8 @@ import {
   styleOf,
   survival,
   turned,
+  wholeSquare,
+  withSquare,
   writeAppliedArt,
   writeDraft,
   writtenFiles,
@@ -94,6 +98,7 @@ import {
   paragraphs,
   pictureAdvice,
   powerRow,
+  screenRow,
   scrolled,
   sizeRow,
   statusRow,
@@ -321,7 +326,12 @@ export function chipArtComponent(
 
   const overlay = (withArt: boolean): Overlay => ({
     rects: withArt && shapes ? shapes.rects : [],
-    ...(withArt && shapes && work?.conversion.pixel ? { repaired: repairedBoxes(shapes) } : {}),
+    ...(withArt && shapes && work?.conversion.pixel
+      ? {
+          repaired: repairedBoxes(shapes),
+          ...(shapes.cleanup ? { removed: repairedBoxes(shapes, shapes.cleanup.removed) } : {}),
+        }
+      : {}),
     corridors: (s.space?.keepouts ?? []).flatMap((k) => {
       const c = clipToDie(k);
       return c ? [c] : [];
@@ -340,8 +350,11 @@ export function chipArtComponent(
       return {
         key: JSON.stringify(["picture", artKey(w), appearance]),
         layout: false,
-        draw: (_layout, region) =>
-          pictureView(w.raster, sh, region, appearance, Boolean(w.conversion.pixel)).image,
+        draw: (_layout, region) => {
+          const pv = pictureView(w.raster, sh, region, appearance, Boolean(w.conversion.pixel));
+          noteScreen(pv.squarePx);
+          return pv.image;
+        },
       };
     }
     const withArt = Boolean(work && shapes && step !== "picture");
@@ -350,8 +363,20 @@ export function chipArtComponent(
     return {
       key: JSON.stringify([withArt && work ? artKey(work) : "none", v, appearance]),
       layout: v !== "alone",
-      draw: (layout, region) => composeArt(layout, region, o, v, appearance).image,
+      draw: (layout, region) => {
+        if (shapes)
+          noteScreen((region.width * shapes.squareNm) / ((region.right - region.left) * 1000));
+        return composeArt(layout, region, o, v, appearance).image;
+      },
     };
+  };
+
+  /** Screen pixels a square gets in the frame just drawn (the screen row, ADR 0013, Amendments, 2026-11-30, smaller squares). */
+  let screenPx: number | undefined;
+  const noteScreen = (px: number) => {
+    const before = screenPx;
+    screenPx = px;
+    if (before === undefined || Math.abs(before - px) > 0.05) tui.requestRender();
   };
 
   const view = chipViewComponent(
@@ -490,6 +515,58 @@ export function chipArtComponent(
     ...(kind.kind === "pixel" ? { pixel: { block: kind.block } } : {}),
   });
 
+  /**
+   * The first placement for a conversion: pixel art by pixelStart (one square per pixel when that
+   * is already legal, else two, with a line saying why); anything else the whole free space.
+   */
+  const startPlacement = (
+    raster: ArtModel["raster"],
+    conversion: Conversion,
+  ): { placement: Placement & { fit: FitMode }; note?: string } => {
+    const base: ArtModel = {
+      raster,
+      conversion,
+      placement: { x: 0, y: 0, columns: 1, angle: 0, fit: "whole" },
+      pdk: s.pdk,
+      ...(s.space ? { space: s.space } : {}),
+      ...(s.outline ? { outline: s.outline } : {}),
+      gridNm: s.gridNm,
+    };
+    if (!conversion.pixel) return { placement: fitted(base, "whole") };
+    const st = pixelStart(base);
+    if (st.multiple === 2)
+      return {
+        placement: st.placement,
+        note: `Two squares a pixel: at one, the clean-up would change ${st.changedAtOne} pixels. [ goes to one, changes shown.`,
+      };
+    if (st.changedAtOne > 0)
+      return {
+        placement: st.placement,
+        note: `One square a pixel (two does not fit): the clean-up changes ${st.changedAtOne} pixels, shown in colour.`,
+      };
+    return { placement: st.placement };
+  };
+
+  /** z: the smallest square and the whole square, keeping the art's size (ADR 0013, Amendments, 2026-11-30, smaller squares). */
+  const switchSquare = (): boolean => {
+    if (!work) return false;
+    const min = minSquare(s.pdk).size;
+    const whole = wholeSquare(s.pdk).size;
+    const to = Math.abs(work.conversion.square - min) < 1e-9 ? whole : min;
+    const next = withSquare(model() as ArtModel, to);
+    work.conversion = next.conversion;
+    work.placement = next.placement;
+    view.state.note = {
+      text:
+        to === min
+          ? `${min} µm squares, the smallest: lone dots and small holes are cleaned up. z goes back to ${whole} µm.`
+          : `${whole} µm squares: every shape is legal on its own. z goes to ${min} µm.`,
+      level: "info",
+    };
+    changed();
+    return true;
+  };
+
   const loadPicture = async (
     path: string,
     keepCopy: boolean | undefined,
@@ -513,11 +590,12 @@ export function chipArtComponent(
     const kind = analysePicture(d.raster, fitsAtOne);
     // A drawing TapeLoop saved (w or W) goes back on the squares it came from.
     const meta = parseDrawingMeta(d.text?.[DRAWING_KEY]);
-    const sqNm = Math.round(defaultConversion(s.pdk).square * 1000);
+    const minNm = Math.round(minSquare(s.pdk).size * 1000);
     const drawing =
       meta &&
       meta.pdk === s.target.pdkName &&
-      meta.square === sqNm &&
+      meta.square >= minNm &&
+      meta.square % s.gridNm === 0 &&
       meta.columns === d.raster.width &&
       meta.rows === d.raster.height
         ? meta
@@ -527,6 +605,7 @@ export function chipArtComponent(
       (drawing
         ? {
             ...defaultConversion(s.pdk),
+            square: drawing.square / 1000,
             threshold: 128,
             style: "brightness",
             pixel: { block: 1 },
@@ -551,12 +630,15 @@ export function chipArtComponent(
           angle: 0,
           fit: "whole",
         };
-      // No clever first placement: fitted to the whole free space, centred (ADR 0013, Amendments).
-      else work.placement = fitted(model() as ArtModel, "whole");
+      // No clever first placement: the whole free space, centred; pixel art one or two squares a
+      // pixel (ADR 0013, Amendments, 2026-11-30, and 2026-11-30, smaller squares).
+      const start = drawing ? undefined : startPlacement(d.raster, conversion);
+      if (start) work.placement = start.placement;
       view.state.note = {
         text: drawing
           ? "A drawing TapeLoop saved: every pixel goes back on the square it came from."
-          : `Taken for ${kind.why}: started ${conversion.pixel ? "as pixel art, one pixel per square (P turns it off)" : `with the ${styleOf(conversion)} style${conversion.keepLines ? " and keep lines" : ""} (t and k change them)`}.`,
+          : (start?.note ??
+            `Taken for ${kind.why}: started ${conversion.pixel ? "as pixel art (P turns it off)" : `with the ${styleOf(conversion)} style${conversion.keepLines ? " and keep lines" : ""} (t and k change them)`}.`),
         level: "info",
       };
     }
@@ -573,6 +655,16 @@ export function chipArtComponent(
       if (!work.kind) work.kind = analysePicture(work.raster, fitsAtOne);
       input = work.imagePath;
       step = "place";
+      // Art keeps the square it was applied at; the smaller square is offered, never imposed.
+      const min = minSquare(s.pdk).size;
+      if (applied && work.conversion.square > min + 1e-9) {
+        const was = work.conversion.square;
+        const gain = (was / min) ** 2;
+        view.state.note = {
+          text: `Applied at ${was} µm squares. z tries ${min} µm (${gain.toFixed(1)}× as many); nothing changes until you apply again.`,
+          level: "info",
+        };
+      }
       recompute();
       return;
     }
@@ -893,7 +985,9 @@ export function chipArtComponent(
         pixel: { block: kind.block },
       };
     }
-    work.placement = fitted(model() as ArtModel, "whole");
+    const start = startPlacement(work.raster, work.conversion);
+    work.placement = start.placement;
+    if (start.note) view.state.note = { text: start.note, level: "info" };
     changed();
     return true;
   };
@@ -1022,6 +1116,7 @@ export function chipArtComponent(
           );
           next = { ...c, keepLines: true, weight: w };
         } else if (data === "P") return togglePixel();
+        else if (data === "z") return switchSquare();
         else if (data === "]") next = squareStep(model() as ArtModel, 1);
         else if (data === "[") next = squareStep(model() as ArtModel, -1);
         else if (matchesKey(data, "enter")) {
@@ -1079,6 +1174,7 @@ export function chipArtComponent(
         if (data === ">") return set(turned(m(), 15));
         if (data === "<") return set(turned(m(), -15));
         if (data === "m" && work.conversion.pixel) return set(mirrored(m()));
+        if (data === "z") return switchSquare();
         if (data === "g") {
           const l = leastCleared(m());
           if (l.best < l.now) return set(l.placement);
@@ -1108,16 +1204,7 @@ export function chipArtComponent(
         if (data === "r") {
           const kind = work.kind ?? analysePicture(work.raster, fitsAtOne);
           work.conversion = startConversion(kind);
-          return set(
-            fitted(
-              {
-                ...m(),
-                conversion: work.conversion,
-                placement: { x: 0, y: 0, columns: 1, angle: 0, fit: "whole" },
-              },
-              "whole",
-            ),
-          );
+          return set(startPlacement(work.raster, work.conversion).placement);
         }
         if (data === "e") {
           const box = shapes?.box;
@@ -1280,10 +1367,11 @@ export function chipArtComponent(
     const ready = work && shapes && status && placeStatus && survived;
     if (ready && work && shapes && placeStatus && survived && step === "convert") {
       rows.push(k.fg("text", conversionRow(work.conversion, s.pdk)));
-      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k));
+      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k, shapes.cleanup));
       rows.push(k.fg("muted", sizeRow(shapes, s.space)));
       rows.push(statusRow(placeStatus, work.placement.fit, k));
       rows.push(checkRow(check, k));
+      rows.push(screenRow(screenPx, k));
     } else if (ready && work && shapes && placeStatus && survived && step === "reviewArt") {
       rows.push(
         k.fg(
@@ -1291,7 +1379,7 @@ export function chipArtComponent(
           `This is what will be written: ${shapes.columns} × ${shapes.rows} squares, ${shapes.rects.length} rectangles on ${s.pdk.layer.name}.`,
         ),
       );
-      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k));
+      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k, shapes.cleanup));
       rows.push(
         k.fg(
           "text",
@@ -1300,13 +1388,15 @@ export function chipArtComponent(
       );
       rows.push(statusRow(placeStatus, work.placement.fit, k));
       rows.push(checkRow(check, k));
+      rows.push(screenRow(screenPx, k));
     } else if (ready && work && shapes && placeStatus && survived && step !== "picture") {
       const mult = pixel ? pixelMultiple(model() as ArtModel, work.placement) : undefined;
       rows.push(k.fg("text", valuesRow(shapes, work.placement, mult)));
       rows.push(statusRow(placeStatus, work.placement.fit, k));
-      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k));
+      rows.push(survivalRow(survived, work.conversion, shapes.repaired.length, k, shapes.cleanup));
       rows.push(powerRow(s.space?.keepoutKind, survived.power, least?.best, k));
       rows.push(checkRow(check, k));
+      rows.push(screenRow(screenPx, k));
     } else {
       rows.push(k.fg("dim", s.space ? `Free space from ${s.space.source}.` : (s.spaceWhy ?? "")));
       rows.push(

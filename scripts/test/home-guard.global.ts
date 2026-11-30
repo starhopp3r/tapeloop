@@ -1,0 +1,51 @@
+// Vitest's global setup (home-guard.ts): one throwaway HOME for the whole run, with the integration
+// tests' tools linked in; after the run, the real home's TapeLoop files compared by metadata.
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { homesDir, LINKED, REAL_HOME_ENV, realHomeChanges, snapshot } from "./home-guard.ts";
+
+export default function setup(): () => void {
+  const real = process.env[REAL_HOME_ENV] ?? homedir();
+  mkdirSync(homesDir(real), { recursive: true });
+  // Short, so paths under it stay readable in dialogs.
+  const home = mkdtempSync(join(homesDir(real), "h-"));
+  for (const parts of LINKED) {
+    const target = join(real, ...parts);
+    if (!existsSync(target)) continue;
+    const link = join(home, ...parts);
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(target, link);
+  }
+  const before = snapshot(real);
+  process.env[REAL_HOME_ENV] = real;
+  process.env.HOME = home;
+  process.env.USERPROFILE = home;
+  return () => {
+    process.env.HOME = real;
+    // The links go first, one by one, so removing the throwaway home can never reach what they
+    // point to (the toolchain, Docker's and gh's settings).
+    for (const parts of LINKED) {
+      const link = join(home, ...parts);
+      try {
+        if (lstatSync(link).isSymbolicLink()) unlinkSync(link);
+      } catch {
+        // not linked
+      }
+    }
+    rmSync(home, { recursive: true, force: true });
+    const changes = realHomeChanges(before, snapshot(real));
+    if (changes.length > 0)
+      throw new Error(
+        `The test run changed the real home directory's TapeLoop files (compared by metadata only; scripts/test/home-guard.ts):\n${changes.join("\n")}`,
+      );
+  };
+}

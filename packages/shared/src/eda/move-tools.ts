@@ -296,6 +296,15 @@ function readSmallText(path: string): string | undefined {
  * The managed Python environments whose scripts name a directory other than their own, as after a
  * move: their console scripts (cocotb-config, ciel, pip) would fail with "bad interpreter".
  */
+/** Whether two paths are the same directory once links are resolved. */
+function sameDir(a: string, b: string): boolean {
+  try {
+    return realpathSync(a) === realpathSync(b);
+  } catch {
+    return false;
+  }
+}
+
 export function movedVenvs(dirs: ToolDirs = toolDirs()): MovedVenv[] {
   let names: string[];
   try {
@@ -317,7 +326,9 @@ export function movedVenvs(dirs: ToolDirs = toolDirs()): MovedVenv[] {
     for (const f of scripts) {
       const text = readSmallText(f);
       const v = text ? shebangVenv(text) : undefined;
-      if (v && v !== venv) {
+      // A toolchain reached through a link (moved to another disk and linked back, or a test's
+      // throwaway home) names the same directory by another path: not moved.
+      if (v && v !== venv && !sameDir(v, venv)) {
         recorded = v;
         break;
       }

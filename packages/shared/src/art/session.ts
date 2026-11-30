@@ -16,7 +16,7 @@ import {
   pictureBits,
   type Raster,
 } from "./convert.js";
-import { type ArtPdk, maxSquare, minSquare, slotLimit } from "./rules.js";
+import { type ArtPdk, maxSquare, minSquare, slotLimit, squareRules } from "./rules.js";
 import type { FitMode } from "./settings.js";
 import { type FreeSpace, fitInside, largestGap, snapDown, snapUp } from "./space.js";
 
@@ -42,6 +42,7 @@ export function defaultConversion(pdk: ArtPdk): Conversion {
     invert: false,
     dither: false,
     square: minSquare(pdk).size,
+    halftone: "clustered",
   };
 }
 
@@ -51,6 +52,7 @@ export function shapesOf(m: ArtModel): ArtShapes {
   return convert(m.raster, m.conversion, m.placement, {
     keepouts: m.space?.keepouts ?? [],
     ...(limit !== undefined ? { slotLimit: limit } : {}),
+    rules: squareRules(m.pdk, m.conversion.square),
   });
 }
 
@@ -226,6 +228,90 @@ export function exact(
     angle,
     fit: m.placement.fit,
   };
+}
+
+/**
+ * The art at another square size, keeping its physical width and centre (`z`, ADR 0013,
+ * Amendments, 2026-11-30, smaller squares). Pixel art keeps whole multiples: the multiple nearest the old width.
+ */
+export function withSquare(
+  m: ArtModel,
+  square: number,
+): { conversion: Conversion; placement: Placement & { fit: FitMode } } {
+  const conversion = { ...m.conversion, square };
+  const old = placedBox(m, m.placement);
+  const widthNm = old.x1 - old.x0;
+  const next: ArtModel = { ...m, conversion };
+  let columns: number;
+  if (m.conversion.pixel) {
+    const tw = pixelTurned(m, m.placement.angle).width;
+    columns = tw * Math.max(1, Math.round(widthNm / (tw * sqNm(conversion))));
+  } else columns = Math.max(1, Math.min(MAX_COLUMNS, Math.round(widthNm / sqNm(conversion))));
+  const cx = (old.x0 + old.x1) / 2;
+  const cy = (old.y0 + old.y1) / 2;
+  const nb = placedBox(next, { ...m.placement, columns, x: 0, y: 0 });
+  return {
+    conversion,
+    placement: {
+      ...m.placement,
+      columns,
+      x: snapDown(Math.round(cx - (nb.x1 - nb.x0) / 2), m.gridNm) / 1000,
+      y: snapDown(Math.round(cy - (nb.y1 - nb.y0) / 2), m.gridNm) / 1000,
+    },
+  };
+}
+
+/** Pixel art at a given multiple, centred in a fit mode's rectangle (or where it is, without one). */
+export function atMultiple(
+  m: ArtModel,
+  multiple: number,
+  mode: FitMode,
+): Placement & { fit: FitMode } {
+  const t = pixelTurned(m, m.placement.angle);
+  const rect = fitRect(m, mode);
+  const sq = sqNm(m.conversion);
+  const w = t.width * multiple * sq;
+  const h = t.height * multiple * sq;
+  if (!rect) return { ...m.placement, columns: t.width * multiple, fit: mode };
+  const x = snapDown(rect.x0 + Math.floor((rect.x1 - rect.x0 - w) / 2), m.gridNm);
+  const y = snapDown(rect.y0 + Math.floor((rect.y1 - rect.y0 - h) / 2), m.gridNm);
+  return {
+    ...m.placement,
+    x: Math.max(x, snapUp(rect.x0, m.gridNm)) / 1000,
+    y: Math.max(y, snapUp(rect.y0, m.gridNm)) / 1000,
+    columns: t.width * multiple,
+    fit: mode,
+  };
+}
+
+/** Whether pixel art fits a fit mode's rectangle at a multiple. */
+export function fitsAtMultiple(m: ArtModel, multiple: number, mode: FitMode): boolean {
+  const t = pixelTurned(m, m.placement.angle);
+  const rect = fitRect(m, mode);
+  if (!rect) return true;
+  const sq = sqNm(m.conversion);
+  return (
+    t.width * multiple * sq <= rect.x1 - rect.x0 && t.height * multiple * sq <= rect.y1 - rect.y0
+  );
+}
+
+/**
+ * Pixel art's first size (ADR 0013, Amendments, 2026-11-30, smaller squares): one square per pixel when the drawing
+ * is already legal there, so the clean-up changes nothing (an artist's two-pixel strokes); otherwise
+ * two squares per pixel, which keeps every pixel, and `changedAtOne` says how many pixels one per
+ * pixel would change. When two does not fit, one, with the changes shown.
+ */
+export function pixelStart(m: ArtModel): {
+  multiple: number;
+  placement: Placement & { fit: FitMode };
+  changedAtOne: number;
+} {
+  const one = atMultiple(m, 1, "whole");
+  const s = shapesOf({ ...m, placement: one });
+  const changedAtOne = s.cleanup ? s.cleanup.added.length + s.cleanup.removed.length : 0;
+  if (changedAtOne === 0 || !fitsAtMultiple(m, 2, "whole"))
+    return { multiple: 1, placement: one, changedAtOne };
+  return { multiple: 2, placement: atMultiple(m, 2, "whole"), changedAtOne };
 }
 
 /** A larger or smaller square, never below the rules' smallest, in grid steps. */

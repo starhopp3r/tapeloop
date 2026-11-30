@@ -126,7 +126,7 @@
           "kind": "area",
           "value": 0.24,
           "precheck": true,
-          "words": "every shape at least 0.24 µm²",
+          "words": "every shape at least 0.24 µm²: below the whole square (0.49 µm) the clean-up keeps every shape at least that many squares",
           "cite": [
             {
               "file": "sky130A/libs.tech/magic/sky130A.tech",
@@ -147,7 +147,7 @@
           "kind": "holeArea",
           "value": 0.2,
           "precheck": true,
-          "words": "every hole at least 0.2 µm²",
+          "words": "every hole at least 0.2 µm²: below the whole square the clean-up keeps every enclosed hole at least that many squares",
           "cite": [
             {
               "file": "precheck/tech-files/sky130A_mr.drc",
@@ -162,7 +162,7 @@
           "kind": "slot",
           "value": 3.0,
           "precheck": true,
-          "words": "no solid metal 3 µm wide in both directions: Magic's rules for metal that wide (met4.5a, met4.5b) depend on what surrounds it, so TapeLoop opens one-square holes in solid areas, as far apart as keeps every 3 µm window holed (the spacing depends on the square size; the information view gives it), and those rules never apply",
+          "words": "no solid metal 3 µm wide in both directions: Magic's rules for metal that wide (met4.5a, met4.5b) depend on what surrounds it, so TapeLoop opens holes in solid areas (one square at the whole square, 2 × 2 below it), as far apart as keeps every 3 µm window holed (the spacing depends on the square size; the information view gives it), and those rules never apply",
           "cite": [
             {
               "file": "sky130A/libs.tech/magic/sky130A.tech",
@@ -313,7 +313,7 @@
           "value": 0.6,
           "over": 10.0,
           "precheck": true,
-          "words": "at least 0.6 µm next to metal wider than 10 µm",
+          "words": "at least 0.6 µm next to metal wider than 10 µm: below the whole square (0.6 µm) TapeLoop opens one-square holes so no metal is 10 µm wide, and the rule never applies",
           "cite": [
             {
               "file": "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/beol/5_17_metaln.drc",
@@ -328,7 +328,7 @@
           "kind": "area",
           "value": 0.144,
           "precheck": false,
-          "words": "every shape at least 0.144 µm² (a PDK rule precheck's deck does not run; TapeLoop keeps it)",
+          "words": "every shape at least 0.144 µm² (a PDK rule precheck's deck does not run; TapeLoop keeps it: below the whole square the clean-up keeps every shape at least that many squares)",
           "cite": [
             {
               "file": "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json",
@@ -447,7 +447,7 @@
           "value": 0.3,
           "over": 10.0,
           "precheck": true,
-          "words": "at least 0.3 µm next to metal wider and longer than 10 µm",
+          "words": "at least 0.3 µm next to metal wider and longer than 10 µm: below the whole square (0.38 µm) TapeLoop opens one-square holes so no metal is 10 µm wide, and the rule never applies",
           "cite": [
             {
               "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/metal.rb",
@@ -462,7 +462,7 @@
           "kind": "area",
           "value": 0.1444,
           "precheck": true,
-          "words": "every shape at least 0.1444 µm²",
+          "words": "every shape at least 0.1444 µm²: below the whole square the clean-up keeps every shape at least that many squares",
           "cite": [
             {
               "file": "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/metal.rb",

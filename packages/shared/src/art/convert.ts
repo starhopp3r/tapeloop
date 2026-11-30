@@ -11,10 +11,12 @@
  *    pixel is looked at: the square's mean value, its opaque share, and the share of its area that
  *    is dark (its coverage).
  * 3. A square is metal when it is opaque (at least half its samples) and its mean value is below
- *    the cut-off (above it when black and white are swapped), or with "shaded", by Floyd–Steinberg
- *    dithering. With "keep lines", a square whose dark coverage reaches the line weight's share is
- *    metal too, so a stroke narrower than a square becomes one square wide instead of vanishing;
- *    heavier weights widen those strokes by whole squares. Transparent pixels are never dark.
+ *    the cut-off (above it when black and white are swapped), or with "shaded", by a clustered-dot
+ *    screen (`halftone: "clustered"`, since the smaller squares) or Floyd–Steinberg dithering
+ *    (art made before). With "keep lines", a square whose dark coverage reaches the line weight's
+ *    share is metal too, so a stroke narrower than a square becomes one square wide instead of
+ *    vanishing; heavier weights widen those strokes by whole squares. Transparent pixels are never
+ *    dark.
  * 4. Pixel art (`pixel`): one picture pixel is `columns / native width` squares a side, a whole
  *    number; only quarter turns and mirroring.
  * 5. Squares that would come within the keep-outs (a power stripe and its spacing) are cleared.
@@ -23,11 +25,16 @@
  *    metal next to it; else one is cleared. The filled squares are listed (`repaired`).
  * 7. Where a rule limits solid metal (sky130A's 3 µm, GF's slotting rule), a regular pattern of
  *    one-square holes is opened inside solid areas, no closer than the rule needs (`holePeriod`).
+ *    Steps 6 and 7 are for squares at or above the whole square (rules.ts). Below it, the clean-up
+ *    (cleanup.ts) takes their place: corners, then shapes and holes large enough for the area
+ *    rules, repeated until stable, then a lattice of holes for every solid-metal limit.
  * 8. Runs of squares become rectangles: each row's runs, stacked while the run below is the same.
  *
  * Everything is in whole nanometres and the trigonometry is a fixed polynomial, so the same picture
  * and settings give the same squares on every machine.
  */
+import { type CleanupStats, cleanUp } from "./cleanup.js";
+import type { SquareRules } from "./rules.js";
 
 /** A decoded picture: RGBA, 4 bytes a pixel, rows top to bottom. */
 export interface Raster {
@@ -57,7 +64,23 @@ export interface Conversion {
   weight?: number;
   /** Pixel art: one picture pixel per `block` source pixels a side (an enlarged picture's block). */
   pixel?: { block: number };
+  /**
+   * How "shaded" makes tones: "clustered", a clustered-dot screen whose dots survive the clean-up
+   * (every picture since the smaller squares); absent, Floyd–Steinberg error diffusion, as art made before.
+   */
+  halftone?: "clustered";
 }
+
+/**
+ * The clustered-dot screen (4 × 4): each cell's dot grows from its centre as the picture darkens,
+ * so dots are whole shapes, not lone squares (ADR 0013, Amendments, 2026-11-30, smaller squares).
+ */
+export const CLUSTERED_SCREEN: readonly (readonly number[])[] = [
+  [12, 5, 6, 13],
+  [4, 0, 1, 7],
+  [11, 3, 2, 8],
+  [15, 10, 9, 14],
+];
 
 export interface Placement {
   /** Lower-left corner of the art's box in µm. */
@@ -105,8 +128,10 @@ export interface ArtShapes {
   holes: number;
   /** Squares filled to avoid corner-only contacts. */
   filled: number;
-  /** Which squares the corner repairs filled (indices into `bits`). */
+  /** Which squares the corner repairs (and, below the whole square, the clean-up) filled. */
   repaired: number[];
+  /** Below the whole square: what the clean-up changed (cleanup.ts). */
+  cleanup?: CleanupStats;
   /** The squares a keep-out reaches (1), row-major. */
   forbidden: Uint8Array;
   /** Metal the picture gave before keep-outs, repairs and holes. */
@@ -377,6 +402,16 @@ export function toBits(
       const darkSq = (s.lum[k] ?? 255) < t;
       bits[k] = darkSq !== conv.invert ? 1 : 0;
     }
+  } else if (conv.halftone === "clustered") {
+    // The cut-off moves the screen: at 128 its 16 levels span the whole range evenly.
+    for (let r = 0; r < rows; r++)
+      for (let q = 0; q < cols; q++) {
+        const k = r * cols + q;
+        if (!opaque(k)) continue;
+        const level = ((CLUSTERED_SCREEN[r % 4] as readonly number[])[q % 4] as number) + 0.5;
+        const cut = t + 255 * (0.5 - level / 16);
+        bits[k] = (s.lum[k] ?? 255) < cut !== conv.invert ? 1 : 0;
+      }
   } else {
     const v = Float64Array.from(s.lum);
     for (let r = 0; r < rows; r++) {
@@ -659,6 +694,31 @@ export interface ConvertOptions {
   keepouts?: readonly NmBox[];
   /** The widest solid metal a rule allows, µm (sky130A's 3 µm, GF's slotting rule). */
   slotLimit?: number;
+  /**
+   * The square's rules (rules.ts `squareRules`). Below the whole square the clean-up replaces the
+   * corner repairs and the slot holes; at or above it (or without rules) the art is made exactly
+   * as before the smaller squares.
+   */
+  rules?: SquareRules;
+}
+
+/** How much the picture wanted metal at each square, in cut-off units (positive: it did). */
+function wantOf(
+  s: Pick<Sampled, "lum" | "alpha"> & { dark?: Float64Array },
+  conv: Conversion,
+): (k: number) => number {
+  const sign = conv.invert ? -1 : 1;
+  const line = conv.keepLines && s.dark ? lineWeight(conv.weight).share : undefined;
+  return (k) => {
+    if ((s.alpha[k] ?? 0) < 0.5) return -999;
+    let w = sign * (conv.threshold - (s.lum[k] ?? 255));
+    if (line !== undefined) {
+      const dark = s.dark?.[k] ?? 0;
+      const lit = conv.invert ? (s.alpha[k] ?? 0) - dark : dark;
+      if (lit >= line - 1e-12) w = Math.max(w, 0);
+    }
+    return w;
+  };
 }
 
 /** The squares before keep-outs: sampled and cut, or a pixel-art grid. */
@@ -704,15 +764,28 @@ export function convert(
       bits[k] = 0;
       cleared++;
     }
-  const corners = fixCorners(bits, cols, rows, forbidden, s.dark);
-  cleared += corners.cleared;
-  const holes =
-    options.slotLimit !== undefined
-      ? openHoles(bits, cols, rows, holePeriod(options.slotLimit, conv.square))
-      : 0;
-  // A hole can never fall on a repaired square's neighbourhood without all eight being metal, so
-  // the repaired list stays the squares that were filled and are still metal.
-  const repaired = corners.repaired.filter((k) => bits[k] === 1);
+  let holes: number;
+  let filled: number;
+  let repaired: number[];
+  let cleanup: CleanupStats | undefined;
+  if (options.rules && !options.rules.whole) {
+    cleanup = cleanUp(bits, cols, rows, forbidden, options.rules, wantOf(s, conv), s.dark);
+    cleared += cleanup.cornersCleared;
+    holes = cleanup.latticeHoles;
+    filled = cleanup.cornersFilled;
+    repaired = cleanup.added;
+  } else {
+    const corners = fixCorners(bits, cols, rows, forbidden, s.dark);
+    cleared += corners.cleared;
+    holes =
+      options.slotLimit !== undefined
+        ? openHoles(bits, cols, rows, holePeriod(options.slotLimit, conv.square))
+        : 0;
+    filled = corners.filled;
+    // A hole can never fall on a repaired square's neighbourhood without all eight being metal, so
+    // the repaired list stays the squares that were filled and are still metal.
+    repaired = corners.repaired.filter((k) => bits[k] === 1);
+  }
   const runs = mergeRuns(bits, cols, rows);
   const rects = runs.map((u) => ({
     x0: box.x0 + u.c0 * sq,
@@ -731,8 +804,9 @@ export function convert(
     rects,
     cleared,
     holes,
-    filled: corners.filled,
+    filled,
     repaired,
+    ...(cleanup ? { cleanup } : {}),
     forbidden,
     wanted,
     metal,

@@ -8,11 +8,11 @@ import {
   encodePng,
   loadArtData,
   maxSpacing,
-  minSquare,
   type OpenedLayout,
   parseDefLayer,
   type Raster,
   type Rgba,
+  wholeSquare,
 } from "@tapeloop/shared";
 import { type ArtPanelSession, type ArtWork, chipArtComponent } from "../extensions/ui/chip-art.ts";
 import type { Ink } from "../extensions/ui/ink.ts";
@@ -136,6 +136,10 @@ export interface ArtPanelOptions {
   offer?: NonNullable<ArtPanelSession["check"]["offer"]>;
   pdkName?: "sky130A" | "ihp-sg13cmos5l" | "gf180mcuD";
   exportCommands?: ArtPanelSession["exportCommands"];
+  /** The square of the art as left (default: the whole square, as art left before the smaller squares). */
+  square?: number;
+  /** The art as left is also the project's applied art. */
+  applied?: boolean;
 }
 
 /** A /chip-art panel on the sky fixture's free space. */
@@ -170,7 +174,14 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     sha256: "c".repeat(64),
     keepCopy: false,
     raster,
-    conversion: { threshold: 128, invert: false, dither: false, square: minSquare(pdk).size },
+    // Art as left before the smaller squares (ADR 0013, Amendments, 2026-11-30, smaller squares): the whole square,
+    // which it keeps; `o.square` for another.
+    conversion: {
+      threshold: 128,
+      invert: false,
+      dither: false,
+      square: o.square ?? wholeSquare(pdk).size,
+    },
     placement: { x: 24.2, y: 30, columns: 32, angle: 0, fit: "gap" },
   };
   const target: ArtTarget = {
@@ -233,6 +244,22 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
       ...(o.offer ? { offer: o.offer } : {}),
     },
     ...(o.initial ? { initial: work } : {}),
+    ...(o.applied
+      ? {
+          applied: {
+            cell: "tt_um_example_art",
+            instance: "art_0",
+            image: { name: work.imageName, sha256: work.sha256 },
+            conversion: work.conversion,
+            placement: work.placement,
+            pillow: "13.0.0",
+            applied: "2026-11-28T10:00:00.000Z",
+            files: [],
+            insertions: [],
+            manual: [],
+          },
+        }
+      : {}),
     now: () => new Date("2026-11-28T10:00:00Z"),
   };
   const c = chipArtComponent(session, tui, ink, done, {

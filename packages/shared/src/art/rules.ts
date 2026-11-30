@@ -1,14 +1,22 @@
 /**
  * Silicon art's layer and rules for each PDK (ADR 0013), from data/art.json. Every value there
- * cites its file and line; this module only reads and checks it, and works out the one number the
- * converter needs: the smallest square that is legal on its own.
+ * cites its file and line; this module only reads and checks it, and works out the numbers the
+ * converter needs for a square size.
  *
  * A picture becomes squares of one size on one grid. Two squares side by side merge, so a shape is
  * at least one square wide; two squares with an empty square between them are one square apart; an
- * isolated square or hole has one square's area. So a square at least as large as the width, every
- * spacing (the wide-metal ones too, since a one-square gap can sit beside a large solid area), the
- * square root of the minimum area and of the minimum hole area makes every shape legal, as long as
- * no two squares touch only at a corner (convert.ts never lets them).
+ * isolated square or hole has one square's area.
+ *
+ * - The whole square (`wholeSquare`) is at least the width, every spacing (the wide-metal ones too),
+ *   and the square roots of the minimum area and hole area: every shape is legal on its own, as
+ *   long as no two squares touch only at a corner. Art at or above it is made exactly as before the
+ *   smaller squares, so art applied then keeps its files byte for byte.
+ * - The smallest square (`minSquare`, the default since ADR 0013's 2026-11-30 amendment on smaller squares) is only the width, the spacing
+ *   and any wide-spacing rule a two-square line already triggers (IHP's Mn.e). Below the whole square
+ *   the art is legal after clean-up (`squareRules`, convert.ts): every shape at least `nShape`
+ *   squares, every enclosed hole at least `nHole`, and holes on a lattice so no solid area reaches
+ *   the smallest width a rule limits (the slot rules, and the wide-spacing rules the square does
+ *   not meet). ADR 0013, Amendments, 2026-11-30, smaller squares.
  */
 import { readDataJson } from "../data.js";
 
@@ -204,23 +212,125 @@ export function roundUm(um: number): number {
   return Math.round(um * 1000) / 1000;
 }
 
-/** The rules the square size comes from, and the size itself: legal on its own (see above). */
-export function minSquare(p: ArtPdk): { size: number; from: ArtRule[] } {
-  let need = 0;
-  const from: ArtRule[] = [];
-  const consider = (value: number, rule: ArtRule) => {
-    if (value > need + 1e-12) {
-      need = value;
-      from.length = 0;
-      from.push(rule);
-    } else if (Math.abs(value - need) <= 1e-12) from.push(rule);
+type Need = { size: number; from: ArtRule[] };
+function largest(): { need: Need; consider: (value: number, rule: ArtRule) => void } {
+  const need: Need = { size: 0, from: [] };
+  return {
+    need,
+    consider(value, rule) {
+      if (value > need.size + 1e-12) {
+        need.size = value;
+        need.from = [rule];
+      } else if (Math.abs(value - need.size) <= 1e-12) need.from.push(rule);
+    },
   };
+}
+
+/**
+ * The square every shape is legal at on its own (see above): the only square before 2026-11-30
+ * (sky130A 0.49 µm, ihp-sg13cmos5l 0.6 µm, gf180mcuD 0.38 µm).
+ */
+export function wholeSquare(p: ArtPdk): Need {
+  const { need, consider } = largest();
   for (const r of p.rules) {
     if (r.value === undefined) continue;
     if (r.kind === "width" || r.kind === "space" || r.kind === "wideSpace") consider(r.value, r);
     else if (r.kind === "area" || r.kind === "holeArea") consider(Math.sqrt(r.value), r);
   }
-  return { size: ceilToGrid(need, p.grid), from };
+  return { size: ceilToGrid(need.size, p.grid), from: need.from };
+}
+
+/**
+ * The smallest square: the width, the spacing, and every wide-spacing rule whose "wider than"
+ * a two-square line already exceeds (sky130A 0.3 µm, ihp-sg13cmos5l 0.24 µm, gf180mcuD 0.28 µm).
+ * Below the whole square the art is legal after clean-up (`squareRules`).
+ */
+export function minSquare(p: ArtPdk): Need {
+  const { need, consider } = largest();
+  for (const r of p.rules)
+    if ((r.kind === "width" || r.kind === "space") && r.value !== undefined) consider(r.value, r);
+  const wide = p.rules
+    .filter((r) => r.kind === "wideSpace" && r.value !== undefined && r.over !== undefined)
+    .sort((a, b) => (a.over ?? 0) - (b.over ?? 0));
+  for (const r of wide)
+    if ((r.over ?? 0) < 2 * ceilToGrid(need.size, p.grid) - 1e-9) consider(r.value ?? 0, r);
+  return { size: ceilToGrid(need.size, p.grid), from: need.from };
+}
+
+/** What a square size asks of the art (ADR 0013, Amendments, 2026-11-30, smaller squares). */
+export interface SquareRules {
+  /** µm. */
+  square: number;
+  /** At or above the whole square: every shape legal on its own, made as before the smaller squares. */
+  whole: boolean;
+  /** The smallest shape and enclosed hole, in squares (1: any). */
+  nShape: number;
+  nHole: number;
+  /** The rules nShape and nHole come from. */
+  shapeRule?: ArtRule;
+  holeRule?: ArtRule;
+  /** The widest solid metal allowed, µm, and the rules that set it; undefined: no limit. */
+  limit?: number;
+  limitRules: ArtRule[];
+  /** Squares across the limit, the side of a lattice hole in squares, and the lattice's period. */
+  k?: number;
+  holeSize: number;
+  period?: number;
+}
+
+const EPS = 1e-9;
+
+/**
+ * The numbers a square size needs. At or above the whole square: one-square holes for the slot
+ * rule, every holePeriod squares, as before. Below it: shapes and holes from the area rules; the
+ * limit is the smallest of the slot rules and of the wide-spacing rules the square does not meet
+ * (their "wider than"); holes h × h (h² ≥ nHole), each with a ring of metal, every k − h − 1
+ * squares, so every solid k-window holds one.
+ */
+export function squareRules(p: ArtPdk, square: number): SquareRules {
+  const whole = square >= wholeSquare(p).size - EPS;
+  const slot = p.rules.find((r) => r.kind === "slot" && r.value !== undefined);
+  if (whole) {
+    const limit = slot?.value;
+    const out: SquareRules = { square, whole, nShape: 1, nHole: 1, limitRules: [], holeSize: 1 };
+    if (slot && limit !== undefined) {
+      const k = Math.ceil(limit / square - EPS);
+      Object.assign(out, { limit, k, period: Math.max(2, k - 2), limitRules: [slot] });
+    }
+    return out;
+  }
+  const area = p.rules.find((r) => r.kind === "area" && r.value !== undefined);
+  const holeArea = p.rules.find((r) => r.kind === "holeArea" && r.value !== undefined);
+  const count = (r: ArtRule | undefined) =>
+    r ? Math.max(1, Math.ceil((r.value as number) / (square * square) - EPS)) : 1;
+  const nShape = count(area);
+  const nHole = count(holeArea);
+  const limits: { at: number; rule: ArtRule }[] = [];
+  if (slot) limits.push({ at: slot.value as number, rule: slot });
+  for (const r of p.rules)
+    if (r.kind === "wideSpace" && r.over !== undefined && (r.value ?? 0) > square + EPS)
+      limits.push({ at: r.over, rule: r });
+  let holeSize = 1;
+  while (holeSize * holeSize < nHole) holeSize++;
+  const out: SquareRules = {
+    square,
+    whole,
+    nShape,
+    nHole,
+    ...(area && nShape > 1 ? { shapeRule: area } : {}),
+    ...(holeArea && nHole > 1 ? { holeRule: holeArea } : {}),
+    limitRules: [],
+    holeSize,
+  };
+  if (limits.length > 0) {
+    const limit = Math.min(...limits.map((l) => l.at));
+    const k = Math.ceil(limit / square - EPS);
+    out.limit = limit;
+    out.limitRules = limits.filter((l) => l.at <= limit + EPS).map((l) => l.rule);
+    out.k = k;
+    out.period = Math.max(holeSize + 1, k - holeSize - 1);
+  }
+  return out;
 }
 
 /**

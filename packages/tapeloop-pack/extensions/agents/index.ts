@@ -11,8 +11,11 @@ import {
   envKey,
   KEY_ENV,
   loadTemplates,
+  ROUND_ENV,
+  RUN_ENV,
   RUNS_DIR,
   readResearchSettings,
+  TRACK_ENV,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
 import { passEnv, researcherEnv, researchState } from "../research/state.ts";
@@ -303,6 +306,18 @@ export function researchEnvFor(
   return { ...researcherEnv(steps), ...keyEnv };
 }
 
+/**
+ * The research reviewer's environment: the run and the round whose draft it reviews, so its verdict
+ * lands where tt_research round reads it (ADR 0014, Amendments, 2026-11-30, follow-ups). It has no
+ * web tool and no key.
+ */
+export function reviewerEnv(): Record<string, string> | string {
+  const run = researchState.active;
+  if (run?.depth !== "deep")
+    return "A research reviewer reviews a Deep run's draft: plan a Deep run first.";
+  return { [RUN_ENV]: run.id, [ROUND_ENV]: String(run.round) };
+}
+
 export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
   let roles = deps.roles;
   const getRoles = () => {
@@ -377,10 +392,17 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
       // Each researcher's environment, made before anything starts so a refusal starts nothing.
       const researchEnvs = new Map<number, Record<string, string>>();
       for (const [i, t] of tasks.entries()) {
+        if (t.role === "research-reviewer") {
+          const e = reviewerEnv();
+          if (typeof e === "string") return fail(e);
+          researchEnvs.set(i, e);
+          continue;
+        }
         if (t.role !== "researcher") continue;
         const e = researchEnvFor(t.budget, process.env, t.pass ?? "track");
         if (typeof e === "string") return fail(e);
-        researchEnvs.set(i, e);
+        // The sub-question it answers, so the report's Sources can be grouped by it.
+        researchEnvs.set(i, { ...e, [TRACK_ENV]: t.title.slice(0, 160) });
       }
       const allow = params.allow ?? [];
       const refused = allow.filter((a) => !(GRANTABLE as readonly string[]).includes(a));

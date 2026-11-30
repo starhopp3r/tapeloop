@@ -150,7 +150,7 @@ describe("a deep run's rounds", () => {
       open: false,
       stop: "user",
     });
-    expect(STOP_WORDS["no-gaps"]).toBe("no gap that matters to a decision remains");
+    expect(STOP_WORDS["no-gaps"]).toBe("the reviewer found no gap that matters to a decision");
     expect(STOP_WORDS.budget).toBe("the budget ended");
   });
 });
@@ -220,7 +220,7 @@ describe("the source log", () => {
 const L = (u: string) => `[source](${u})`;
 const DEEP = (
   findings: string,
-  method = `Three rounds, 7 tracks, 34 sources read from 15 origins, 120 credits; the gathering stopped because ${STOP_WORDS["no-gaps"]}.`,
+  method = `Three rounds, 7 tracks, 34 sources read from 15 origins, 120 credits used and 180 left; the gathering stopped because ${STOP_WORDS["no-gaps"]}. At the end the reviewer said the draft was complete for its decisions.`,
 ) =>
   [
     "# Research: a CPU",
@@ -239,7 +239,7 @@ const DEEP = (
     "",
     "| Design | Tiles | Cells | Utilisation | Clock |",
     "|---|---|---|---|---|",
-    "| A | 1x1 | not stated | not stated | 10 Hz |",
+    "| A | 1x1 | 412 | 38% | 10 Hz |",
     "",
     "## Options",
     "",
@@ -255,7 +255,7 @@ const DEEP = (
     "",
     "## Limits",
     "",
-    "None.",
+    "One tile is 340 x 160 µm on this template (info.yaml).",
     "",
     "## Testing",
     "",
@@ -326,7 +326,7 @@ describe("the deep report", () => {
 
   it("refuses a report without a comparison table, an options table, linked test vectors or the stop reason", () => {
     const t = DEEP(two, "Two rounds and tracks, sources and credits.")
-      .replace("| A | 1x1 | not stated | not stated | 10 Hz |", "")
+      .replace("| A | 1x1 | 412 | 38% | 10 Hz |", "")
       .replace("Recommendation: the accumulator.", "")
       .replace(
         `Vectors from ${L("https://github.com/k/tests/blob/1/t.py")}.`,

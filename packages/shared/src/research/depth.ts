@@ -152,6 +152,8 @@ export function selectDepth(
 // ---------------------------------------------------------------- the source log
 
 export const ROUND_ENV = "TAPELOOP_RESEARCH_ROUND";
+/** The sub-question a researcher's track answers, so the Sources list can be grouped by it. */
+export const TRACK_ENV = "TAPELOOP_RESEARCH_TRACK";
 export const PASS_NAME_ENV = "TAPELOOP_RESEARCH_PASS";
 
 export interface LogEntry {
@@ -165,6 +167,8 @@ export interface LogEntry {
   what?: string;
   round: number;
   pass: string;
+  /** The sub-question of the track that made it; "the lead" for the lead's own. */
+  track?: string;
 }
 
 export function researchLogPath(runsDir: string, run: string): string {
@@ -303,7 +307,7 @@ export type StopReason = "no-gaps" | "budget" | "rounds" | "user";
 
 /** The words the report's Method section uses for each reason; finish looks for them. */
 export const STOP_WORDS: Record<StopReason, string> = {
-  "no-gaps": "no gap that matters to a decision remains",
+  "no-gaps": "the reviewer found no gap that matters to a decision",
   budget: "the budget ended",
   rounds: `the ${DEEP_MAX_ROUNDS} rounds are done`,
   user: "stopped by the user",
@@ -312,6 +316,8 @@ export const STOP_WORDS: Record<StopReason, string> = {
 export interface RoundRequest {
   gaps: { gap: string; decision: string }[];
   contradictions: { claim: string; decision: string }[];
+  /** The reviewer's gaps that matter, and the thin parts (thinParts); each counts. */
+  reviewed?: readonly ReviewGap[];
 }
 
 /**
@@ -328,7 +334,8 @@ export function decideRound(
   if (ledger?.stopped) return { open: false, stop: "user" };
   const matter =
     req.gaps.filter((g) => g.gap.trim() && g.decision.trim()).length +
-    req.contradictions.filter((c) => c.claim.trim() && c.decision.trim()).length;
+    req.contradictions.filter((c) => c.claim.trim() && c.decision.trim()).length +
+    (req.reviewed ?? []).filter((g) => g.matters).length;
   if (matter === 0) return { open: false, stop: "no-gaps" };
   if (round >= DEEP_MAX_ROUNDS) return { open: false, stop: "rounds" };
   if (ledger) {
@@ -452,9 +459,183 @@ export function deepReportProblems(text: string, stop: StopReason | undefined): 
   if (method) {
     for (const w of ["round", "track", "source", "credit"])
       if (!method.includes(w)) problems.push(`"## Method" does not say the ${w}s`);
+    if (!/\bleft\b/.test(method))
+      problems.push('"## Method" does not say how many credits were left');
+    if (!method.includes("reviewer"))
+      problems.push('"## Method" does not say what the reviewer said at the end');
     if (stop && !method.includes(STOP_WORDS[stop]))
       problems.push(`"## Method" does not say why the run stopped: "${STOP_WORDS[stop]}"`);
   }
   problems.push(...twoSourceProblems(text));
+  for (const g of thinParts(text))
+    problems.push(
+      `"## ${g.part}": ${g.missing}. Fill it, or say under "Not published" what was tried (two addresses or more) and where else the figures could come from`,
+    );
   return problems;
+}
+
+// ---------------------------------------------------------------- every source, by sub-question
+
+export interface ReadSource {
+  url: string;
+  key: string;
+  date: string;
+  what: string;
+  track: string;
+}
+
+/** Every source read in the run, once each, by the track that first read it, in reading order. */
+export function sourcesByTrack(entries: readonly LogEntry[]): Map<string, ReadSource[]> {
+  const seen = new Set<string>();
+  const out = new Map<string, ReadSource[]>();
+  for (const e of entries) {
+    if (e.kind !== "read") continue;
+    const key = sourceKey(e.target);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const track = e.track?.trim() || (e.pass === "check" ? "the check pass" : "the lead");
+    const list = out.get(track) ?? [];
+    list.push({ url: e.target, key, date: e.at.slice(0, 10), what: e.what ?? "page", track });
+    out.set(track, list);
+  }
+  return out;
+}
+
+/** The report's "## Sources" body: every source read, grouped by sub-question, each with its date. */
+export function sourcesMarkdown(entries: readonly LogEntry[]): string {
+  const groups = sourcesByTrack(entries);
+  if (groups.size === 0) return "None read in this run.";
+  return [...groups.entries()]
+    .map(([track, list]) =>
+      [`### ${track}`, "", ...list.map((r) => `- ${r.url} — read ${r.date} (${r.what})`)].join(
+        "\n",
+      ),
+    )
+    .join("\n\n");
+}
+
+/** Sources the run read that the report's "## Sources" section does not list. */
+export function missingSources(report: string, entries: readonly LogEntry[]): string[] {
+  const s = markdownSections(report, "Sources").find((x) => x.title.toLowerCase() === "sources");
+  const body = s?.lines.join("\n") ?? "";
+  const listed = new Set(
+    [...body.matchAll(/https?:\/\/[^\s)>\]"'`]+/g)].map((m) =>
+      sourceKey((m[0] as string).replace(/[.,;:]+$/, "")),
+    ),
+  );
+  const out: string[] = [];
+  for (const list of sourcesByTrack(entries).values())
+    for (const r of list) if (!listed.has(r.key)) out.push(r.url);
+  return out;
+}
+
+// ---------------------------------------------------------------- the reviewer and thin parts
+
+export interface ReviewGap {
+  /** The report's part ("Prior designs") or the decision ("run clock") it is about. */
+  part: string;
+  missing: string;
+  /** The decision it matters to; empty when none. */
+  decision: string;
+  matters: boolean;
+}
+
+export interface ReviewVerdict {
+  round: number;
+  at: string;
+  gaps: ReviewGap[];
+  summary: string;
+}
+
+/**
+ * Parts written after the rounds (the check pass's verdicts, the method's totals, the full source
+ * list): a draft's placeholder there is not a gap another round could fill. Found in the real run of
+ * 2026-11-30 (follow-ups), whose three reviews each counted the unfinished Checks as a gap.
+ */
+export const AFTER_ROUNDS_PARTS = /^\s*(checks|method|sources)\b/i;
+
+/** The reviewer's gaps that matter to a round: a decision depends on them and a round could fill them. */
+export function roundGaps(v: ReviewVerdict | undefined): ReviewGap[] {
+  return (v?.gaps ?? []).filter((g) => g.matters && !AFTER_ROUNDS_PARTS.test(g.part));
+}
+
+export function reviewPath(runsDir: string, run: string, round: number): string {
+  return join(runsDir, `${run}-review-${round}.json`);
+}
+
+export function readReview(runsDir: string, run: string, round: number): ReviewVerdict | undefined {
+  const p = reviewPath(runsDir, run, round);
+  if (!existsSync(p)) return undefined;
+  try {
+    return JSON.parse(readFileSync(p, "utf8")) as ReviewVerdict;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Parts that, empty or mostly empty, are a gap in themselves (the owner's follow-up brief). */
+const REQUIRED_PARTS = ["Prior designs", "Options", "Requirements checklist", "Limits", "Testing"];
+const NOT_STATED = /^\s*(not stated|n\/a|none|unknown|—|-|–|\?)?\s*$/i;
+
+/**
+ * A part the report says cannot be filled from public sources: a line beginning "Not published"
+ * that names what was tried, two addresses or more, and where else the figures could come from.
+ */
+function documentedUnavailable(body: string): boolean {
+  return body.split(/\n\s*\n/).some((para) => {
+    if (!/^\s*(\*\*)?not published\b/i.test(para)) return false;
+    const tried = (para.match(/https?:\/\/|`[^`]+`/g) ?? []).length;
+    return tried >= 2 && /could come from|could be (had|read|measured)|other source/i.test(para);
+  });
+}
+
+/**
+ * Thin parts of a Deep draft that count as gaps without anyone's judgment: a required part with no
+ * text, or with only "None."; a Prior designs table where half the designs or more have no cell count
+ * or utilisation. A part that says, under "Not published", what was tried and where else the figures
+ * could come from is not counted.
+ */
+export function thinParts(report: string): ReviewGap[] {
+  const gaps: ReviewGap[] = [];
+  for (const name of REQUIRED_PARTS) {
+    const sec = markdownSections(report, name).find(
+      (x) => x.title.toLowerCase() === name.toLowerCase(),
+    );
+    const body = sec?.lines.join("\n").trim() ?? "";
+    if (documentedUnavailable(body)) continue;
+    if (!body || /^none\.?$/i.test(body)) {
+      gaps.push({ part: name, missing: "the part is empty", decision: "", matters: true });
+      continue;
+    }
+    if (name !== "Prior designs") continue;
+    const rows = body.split("\n").filter((l) => /^\s*\|.*\|\s*$/.test(l));
+    if (rows.length < 3) continue;
+    const head = (rows[0] as string).split("|").map((c) => c.trim().toLowerCase());
+    const data = rows.slice(2).map((r) => r.split("|").map((c) => c.trim()));
+    for (const want of ["cells", "utilisation"]) {
+      const col = head.findIndex(
+        (h) => h.startsWith(want.slice(0, 4)) || (want === "utilisation" && h.startsWith("utiliz")),
+      );
+      if (col < 0) {
+        gaps.push({
+          part: name,
+          missing: `the table has no ${want} column`,
+          decision: "tile budget",
+          matters: true,
+        });
+        continue;
+      }
+      const empty = data.filter(
+        (r) => NOT_STATED.test(r[col] ?? "") || /not (stated|published|found)/i.test(r[col] ?? ""),
+      ).length;
+      if (data.length > 0 && empty * 2 >= data.length)
+        gaps.push({
+          part: name,
+          missing: `${want} not stated for ${empty} of ${data.length} designs`,
+          decision: "tile budget",
+          matters: true,
+        });
+    }
+  }
+  return gaps;
 }

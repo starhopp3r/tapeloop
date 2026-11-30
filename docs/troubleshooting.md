@@ -202,6 +202,14 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **Grilling: "The map is not ready".** `/grill-with-docs` maps every decision before asking; every default topic (purpose, pins, behaviour, clock and reset, speed, area, testing, the demo, risks, scope) is mapped or dropped with a reason. Say "That's enough" at any question to stop: TapeLoop decides the rest and marks each one assumed, not agreed, in `docs/spec.md` and `.tapeloop/grilling.json`.
 
+**"Round N has no review yet".** In a Deep run the lead cannot close a round on its own: it writes the draft report, a `research-reviewer` sub-agent (which has not seen the research and has no web tools) reads it against the report's required parts and the grilling's decisions, and records its verdict. Then the round decision is made.
+
+**"Gaps that matter remain, so round N runs".** The reviewer found a gap a decision depends on, or a required part of the draft is empty or thin (for example a prior-designs table without cell counts or utilisation for half its designs). Rounds continue while rounds and credits remain. A part public sources cannot fill is closed by a paragraph beginning "Not published" that says what was tried and where else the figures could come from.
+
+**""## Sources" leaves out … sources the run read".** Every source read is listed, grouped by sub-question with its date; `tt_research` `action: sources` gives the list to paste.
+
+**"Not read: … a site index" / "the page says it does not exist" / "the run's logs have expired".** Such pages are not sources: they never count towards the source target. A missing page or expired logs cost the researcher no step; an index page costs one and lists its links as leads.
+
 **Stopping research.** `/stop-research` ends the gathering and keeps what was verified; the report is written from it and marked partial. Esc stops everything; ask for the report afterwards.
 
 ## GitHub and CI

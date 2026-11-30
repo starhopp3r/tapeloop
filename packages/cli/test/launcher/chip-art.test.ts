@@ -121,7 +121,7 @@ describe("/chip-art in a terminal", () => {
       await s.waitForText("The picture");
       // Nothing is offered before there is a picture.
       expect(s.text()).not.toContain("Check the art with CI's own precheck rules?");
-      expect(s.text()).toContain("strokes at least two squares thick");
+      await s.waitForText("strokes at least two squares thick");
       // A path as a terminal pastes a dropped file: spaces and brackets escaped.
       const dropped = p.picture.replace(/([ ()])/g, "\\$1");
       s.write(dropped);
@@ -129,10 +129,10 @@ describe("/chip-art in a terminal", () => {
       await keys(s, ["\r"]);
       await s.waitForText("pixel art · cut-off 128");
       expect(readFileSync(p.log, "utf8")).toContain(`decode ${p.picture}`);
-      expect(s.text()).toContain("Taken for pixel art");
+      await s.waitForText("Taken for pixel art");
       // The first real check is needed once the art is still: its setup is offered now.
       await s.waitForText("Check the art with CI's own precheck rules?", 10_000);
-      expect(s.text()).toContain("about 1.5 GB once built");
+      await s.waitForText("about 1.5 GB once built");
       await keys(s, ["n"]);
       await settle(300);
       expect(
@@ -175,7 +175,7 @@ describe("/chip-art in a terminal", () => {
       const back = fresh(s, "(fit: whole free space)");
       await keys(s, ["p", "r"]);
       await back;
-      expect(s.text()).toMatch(/Power lines clear \d+% of the picture/);
+      await s.waitForMatch(/Power lines clear \d+% of the picture/);
       await keys(s, ["g", "\t", "\x1b[C", "\t"]);
       // r started again as pixel art (the picture's own start): off again for any angle.
       await keys(s, ["c", "P", "\r"]);
@@ -213,19 +213,19 @@ describe("/chip-art in a terminal", () => {
       const typed = fresh(s, "x 30.00 y 40.00 µm");
       await keys(s, ["\r"]);
       await typed;
-      expect(s.text()).toContain("15° anticlockwise");
+      await s.waitForText("15° anticlockwise");
       // Apply: the art itself and the copy question first, then the changes, then writing.
       await keys(s, ["\r"]);
       await s.waitForText("This is what will be written");
       await keys(s, ["y"]);
       await s.waitForText("Apply the art: these changes");
-      expect(s.text()).toContain("macros/tt_um_octocat_adder_art.gds");
-      expect(s.text()).toContain("real check has not run");
+      await s.waitForText("macros/tt_um_octocat_adder_art.gds");
+      await s.waitForText("real check has not run");
       const applied = fresh(s, "Applied.");
       await keys(s, ["\r"]);
       await applied;
-      expect(s.text()).toContain("Nothing was committed");
-      expect(s.text()).toContain("will not show the art");
+      await s.waitForText("Nothing was committed");
+      await s.waitForText("will not show the art");
       const docs = fresh(s, "Saved docs/tt_um_octocat_adder_art.png");
       await keys(s, ["y"]);
       await docs;

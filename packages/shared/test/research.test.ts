@@ -801,9 +801,7 @@ describe("the service, against the stubbed web", () => {
     delete (d as { key?: string }).key;
     const web = await webSearch(d, "uart transmitter", "web");
     expect(web).toMatch(/^No general web search: no Firecrawl key is set/);
-    expect(web).toContain(
-      "tinytapeout, tinytapeout-all, github, github-code, github-issues, arxiv",
-    );
+    expect(web).toContain("tinytapeout, github, github-code, github-issues, arxiv");
     const tt = await webSearch(d, "uart transmitter", "tinytapeout");
     expect(tt).toContain("1x1 tiles");
     expect(tt).toContain(INFORMATION_LINE);

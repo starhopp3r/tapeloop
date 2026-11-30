@@ -138,6 +138,7 @@ These still work: `tapeloop update --extensions`, `tapeloop update <source>`, `t
 | `/ship` | ci | Push the current branch for the template's GitHub Actions (asks first), then watch the runs and report by stage |
 | `/ci-setup` | ci | Check that GitHub Actions and Pages are set up for the template's CI, offering each fix |
 | `/agents` | agents | List the running sub-agents and cancel one |
+| `/harden-prior` | research | Harden a prior design locally for a like-for-like comparison: /harden-prior owner/repo@commit |
 | `/stop-research` | research | Stop the research gathering and keep what was verified so far |
 
 Keyboard shortcuts (the default key; `ui.dashboardKey` in `~/.tapeloop/tapeloop.json` changes the dashboard's):

@@ -35,6 +35,8 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 | [`tt_web_read`](#tt_web_read) | research | Read a page or document |
 | [`tt_research`](#tt_research) | research | Deep research |
 | [`tt_research_verdict`](#tt_research_verdict) | research | Research review |
+| [`tt_prior_figures`](#tt_prior_figures) | research | Prior design figures |
+| [`tt_prior_harden`](#tt_prior_harden) | research | Harden a prior design |
 | [`tt_decisions`](#tt_decisions) | grill | GrillDecision map |
 
 ## core
@@ -385,6 +387,28 @@ The research reviewer's verdict on a Deep run's draft (research-reviewer role on
 | `gaps[].decision` | string | yes | The spec decision it matters to; empty when none. |
 | `gaps[].matters` | boolean | yes | A decision in the spec depends on it. |
 | `summary` | string | yes | Two or three sentences: what is done, what is missing, whether public sources could fill it. |
+
+### tt_prior_figures
+
+*Prior design figures*
+
+A prior Tiny Tapeout design's figures from Tiny Tapeout's shuttle repository, at a recorded commit (ADR 0014, Amendments, 2026-11-30, prior-design figures): the harden's own published stats (projects/<top>/stats/metrics.csv: logic cells, logic area, core area, utilisation, worst setup and hold slack at the design's CLOCK_PERIOD), and its final layout measured with the pinned KLayout as a cross-check, or for the figures when there are no stats. Logic cells leave out fill, decap, tap, endcap and antenna cells; utilisation is logic area over core area; a layout gives no timing. Give the shuttle id (ttgf26a, tt06, from tt_web_search tinytapeout) and the project's top module. Free (gh and a direct download); counts as one step. Only reads.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `shuttle` | string | yes | The shuttle id: ttgf26a, ttsky25a, tt06. |
+| `project` | string | yes | The project's top module: tt_um_… |
+
+### tt_prior_harden
+
+*Harden a prior design*
+
+Hardens a prior Tiny Tapeout design locally, on request only, for a like-for-like comparison: its RTL through this project's own template, flow and PDK (ADR 0014, Amendments, 2026-11-30, prior-design figures). Shows the design, the commit, the licence, the estimated time and what will be downloaded, and asks once. Only public repositories; only the design's Verilog, top module, tile size and two numbers of its config are taken, never its scripts, Makefiles or tests; it runs in ~/.tapeloop/toolchain/research/prior/, outside the project, with LibreLane in its container. Records no stage. Use it only when the user asks (/harden-prior).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `repo` | string | yes | The prior design's own repository, owner/name. |
+| `commit` | string | yes | The full commit (from tt_prior_figures' 'Its own repository'). |
 
 ## grill
 

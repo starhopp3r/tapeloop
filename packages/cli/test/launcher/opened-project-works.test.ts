@@ -142,7 +142,9 @@ describe("an opened project is where the agent works", () => {
       s.write("\r");
 
       // The write to the old directory is outside the project: the guard asks; decline.
-      const outside = await onScreen(s, /outside the project/i);
+      await onScreen(s, /outside the project/i);
+      // The dialog's own text, its rows joined without spaces: a long path wraps inside it.
+      const outside = (await panelText(s, /outside the project/i)).replace(/\s+/g, "");
       expect(outside).toContain(`${old}/leak.txt`);
       await settle(300);
       s.write("\x1b");

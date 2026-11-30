@@ -1,14 +1,23 @@
 // Vitest's global setup (home-guard.ts): one throwaway HOME for the whole run, with the integration
 // tests' tools linked in; after the run, the real home's TapeLoop files compared by metadata.
-import { existsSync, lstatSync, mkdirSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { homesDir, LINKED, REAL_HOME_ENV, realHomeChanges, snapshot } from "./home-guard.ts";
 
 export default function setup(): () => void {
   const real = process.env[REAL_HOME_ENV] ?? homedir();
-  const home = join(homesDir(real), `home-${process.pid}-${Date.now()}`);
-  mkdirSync(home, { recursive: true });
+  mkdirSync(homesDir(real), { recursive: true });
+  // Short, so paths under it stay readable in dialogs.
+  const home = mkdtempSync(join(homesDir(real), "h-"));
   for (const parts of LINKED) {
     const target = join(real, ...parts);
     if (!existsSync(target)) continue;

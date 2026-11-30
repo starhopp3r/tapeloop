@@ -23,11 +23,16 @@
  *    metal next to it; else one is cleared. The filled squares are listed (`repaired`).
  * 7. Where a rule limits solid metal (sky130A's 3 µm, GF's slotting rule), a regular pattern of
  *    one-square holes is opened inside solid areas, no closer than the rule needs (`holePeriod`).
+ *    Steps 6 and 7 are for squares at or above the whole square (rules.ts). Below it, the clean-up
+ *    (cleanup.ts) takes their place: corners, then shapes and holes large enough for the area
+ *    rules, repeated until stable, then a lattice of holes for every solid-metal limit.
  * 8. Runs of squares become rectangles: each row's runs, stacked while the run below is the same.
  *
  * Everything is in whole nanometres and the trigonometry is a fixed polynomial, so the same picture
  * and settings give the same squares on every machine.
  */
+import { type CleanupStats, cleanUp } from "./cleanup.js";
+import type { SquareRules } from "./rules.js";
 
 /** A decoded picture: RGBA, 4 bytes a pixel, rows top to bottom. */
 export interface Raster {
@@ -105,8 +110,10 @@ export interface ArtShapes {
   holes: number;
   /** Squares filled to avoid corner-only contacts. */
   filled: number;
-  /** Which squares the corner repairs filled (indices into `bits`). */
+  /** Which squares the corner repairs (and, below the whole square, the clean-up) filled. */
   repaired: number[];
+  /** Below the whole square: what the clean-up changed (cleanup.ts). */
+  cleanup?: CleanupStats;
   /** The squares a keep-out reaches (1), row-major. */
   forbidden: Uint8Array;
   /** Metal the picture gave before keep-outs, repairs and holes. */
@@ -659,6 +666,31 @@ export interface ConvertOptions {
   keepouts?: readonly NmBox[];
   /** The widest solid metal a rule allows, µm (sky130A's 3 µm, GF's slotting rule). */
   slotLimit?: number;
+  /**
+   * The square's rules (rules.ts `squareRules`). Below the whole square the clean-up replaces the
+   * corner repairs and the slot holes; at or above it (or without rules) the art is made exactly
+   * as before 2026-12-01.
+   */
+  rules?: SquareRules;
+}
+
+/** How much the picture wanted metal at each square, in cut-off units (positive: it did). */
+function wantOf(
+  s: Pick<Sampled, "lum" | "alpha"> & { dark?: Float64Array },
+  conv: Conversion,
+): (k: number) => number {
+  const sign = conv.invert ? -1 : 1;
+  const line = conv.keepLines && s.dark ? lineWeight(conv.weight).share : undefined;
+  return (k) => {
+    if ((s.alpha[k] ?? 0) < 0.5) return -999;
+    let w = sign * (conv.threshold - (s.lum[k] ?? 255));
+    if (line !== undefined) {
+      const dark = s.dark?.[k] ?? 0;
+      const lit = conv.invert ? (s.alpha[k] ?? 0) - dark : dark;
+      if (lit >= line - 1e-12) w = Math.max(w, 0);
+    }
+    return w;
+  };
 }
 
 /** The squares before keep-outs: sampled and cut, or a pixel-art grid. */
@@ -704,15 +736,28 @@ export function convert(
       bits[k] = 0;
       cleared++;
     }
-  const corners = fixCorners(bits, cols, rows, forbidden, s.dark);
-  cleared += corners.cleared;
-  const holes =
-    options.slotLimit !== undefined
-      ? openHoles(bits, cols, rows, holePeriod(options.slotLimit, conv.square))
-      : 0;
-  // A hole can never fall on a repaired square's neighbourhood without all eight being metal, so
-  // the repaired list stays the squares that were filled and are still metal.
-  const repaired = corners.repaired.filter((k) => bits[k] === 1);
+  let holes: number;
+  let filled: number;
+  let repaired: number[];
+  let cleanup: CleanupStats | undefined;
+  if (options.rules && !options.rules.whole) {
+    cleanup = cleanUp(bits, cols, rows, forbidden, options.rules, wantOf(s, conv), s.dark);
+    cleared += cleanup.cornersCleared;
+    holes = cleanup.latticeHoles;
+    filled = cleanup.cornersFilled;
+    repaired = cleanup.added;
+  } else {
+    const corners = fixCorners(bits, cols, rows, forbidden, s.dark);
+    cleared += corners.cleared;
+    holes =
+      options.slotLimit !== undefined
+        ? openHoles(bits, cols, rows, holePeriod(options.slotLimit, conv.square))
+        : 0;
+    filled = corners.filled;
+    // A hole can never fall on a repaired square's neighbourhood without all eight being metal, so
+    // the repaired list stays the squares that were filled and are still metal.
+    repaired = corners.repaired.filter((k) => bits[k] === 1);
+  }
   const runs = mergeRuns(bits, cols, rows);
   const rects = runs.map((u) => ({
     x0: box.x0 + u.c0 * sq,
@@ -731,8 +776,9 @@ export function convert(
     rects,
     cleared,
     holes,
-    filled: corners.filled,
+    filled,
     repaired,
+    ...(cleanup ? { cleanup } : {}),
     forbidden,
     wanted,
     metal,

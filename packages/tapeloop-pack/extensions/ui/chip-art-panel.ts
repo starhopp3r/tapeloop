@@ -9,10 +9,10 @@ import {
   type ArtShapes,
   type ArtStyle,
   type ArtView,
+  type CleanupStats,
   type Conversion,
   type FitMode,
   type FreeSpace,
-  holePeriod,
   largestGap,
   lineWeight,
   maxSquare,
@@ -21,8 +21,9 @@ import {
   type Placement,
   type PlacementStatus,
   type Survival,
-  slotLimit,
+  squareRules,
   styleOf,
+  wholeSquare,
 } from "@tapeloop/shared";
 import { fit } from "./box.ts";
 import { FRAME_COLS, FRAME_ROWS, MIN_AREA } from "./chip-panel.ts";
@@ -31,9 +32,25 @@ import type { PanelSizing } from "./panel-host.ts";
 
 /**
  * Rows /chip-art adds under the drawing area: the values (or the conversion), the placement's
- * status, what survived, the power lines' cost (or the size), and the real check.
+ * status, what survived, the power lines' cost (or the size), the real check, and how many screen
+ * pixels a square gets (with a warning when too few to judge the art).
  */
-export const ART_ROWS = 5;
+export const ART_ROWS = 6;
+
+/** Below this many screen pixels a square, the view cannot show the art (ADR 0013, 2026-12-01). */
+export const SMALL_SQUARE_PX = 2;
+
+/** How many screen pixels a square gets in the view, and what to do when it is too few. */
+export function screenRow(pxPerSquare: number | undefined, ink: Ink): string {
+  if (pxPerSquare === undefined) return "";
+  const px = pxPerSquare >= 10 ? Math.round(pxPerSquare).toString() : pxPerSquare.toFixed(1);
+  if (pxPerSquare < SMALL_SQUARE_PX)
+    return ink.fg(
+      "warning",
+      `Each square is ${px} screen pixels here, too small to judge the art: b shows the picture beside its squares, + zooms in.`,
+    );
+  return ink.fg("dim", `Each square is ${px} screen pixels here.`);
+}
 
 export const CHIP_ART_SIZING: PanelSizing = {
   want: () => ({ width: 200 + FRAME_COLS, height: 200 + FRAME_ROWS + ART_ROWS + 2 }),
@@ -79,13 +96,18 @@ export function valuesRow(s: ArtShapes, p: Placement, multiple?: number): string
 /** The conversion row: style, cut-off, swap, lines and square size. */
 export function conversionRow(c: Conversion, pdk: ArtPdk): string {
   const min = minSquare(pdk).size;
+  const whole = wholeSquare(pdk).size;
   const max = maxSquare(pdk);
   const limit =
     c.square <= min
-      ? " (the smallest the rules allow)"
+      ? " (the smallest, legal after clean-up)"
       : c.square >= max - 1e-9
         ? " (the largest the rules leave room for)"
-        : "";
+        : Math.abs(c.square - whole) < 1e-9
+          ? " (every shape legal on its own)"
+          : c.square < whole
+            ? " (legal after clean-up)"
+            : "";
   const style = c.pixel ? "pixel art" : STYLE_WORDS[styleOf(c)];
   const lines = c.pixel
     ? ""
@@ -95,8 +117,17 @@ export function conversionRow(c: Conversion, pdk: ArtPdk): string {
   return `${style} · cut-off ${c.threshold} · ${c.invert ? "light is metal" : "dark is metal"}${lines} · squares ${c.square} µm${limit}`;
 }
 
-/** What survived: the share of the dark parts kept, the thinnest stroke kept, strokes lost. */
-export function survivalRow(sv: Survival, c: Conversion, repaired: number, ink: Ink): string {
+/**
+ * What survived: the share of the dark parts kept, the thinnest stroke kept, strokes lost, and what
+ * the clean-up changed (ADR 0013, Amendments, 2026-12-01).
+ */
+export function survivalRow(
+  sv: Survival,
+  c: Conversion,
+  repaired: number,
+  ink: Ink,
+  cleanup?: CleanupStats,
+): string {
   const thin = c.pixel
     ? `every pixel is ${sv.thinnestUm.toFixed(2)} µm`
     : sv.thinnestPx < 1
@@ -108,10 +139,16 @@ export function survivalRow(sv: Survival, c: Conversion, repaired: number, ink: 
       : sv.lost === 0
         ? ` · all ${sv.strokes} strokes kept`
         : ` · ${sv.lost} of ${sv.strokes} strokes lost${sv.lostToPower ? ` (${sv.lostToPower} to power lines)` : ""}`;
-  const rep =
-    c.pixel && repaired > 0
-      ? ` · ${repaired} squares added where pixels met only at a corner (orange)`
-      : "";
+  let rep = "";
+  if (cleanup) {
+    const added = cleanup.added.length;
+    const removed = cleanup.removed.length;
+    rep =
+      added + removed === 0
+        ? " · the clean-up changed nothing"
+        : ` · the clean-up added ${added} and removed ${removed} squares${c.pixel ? " (orange, red)" : ""}`;
+  } else if (c.pixel && repaired > 0)
+    rep = ` · ${repaired} squares added where pixels met only at a corner (orange)`;
   const text = `${pct(sv.kept)} of the picture's dark parts survived · ${thin}${lost}${rep}`;
   return ink.fg(sv.damaged ? "warning" : "muted", text);
 }
@@ -209,9 +246,9 @@ export function artKeys(
         ? "P pixel art off"
         : "t style · k keep lines · ( ) thinner/thicker · P pixel art";
       return [
-        `←→ cut-off (shift ×10) · n swap · ${lines} · [ ] squares · enter place · esc back · ${ALWAYS}`,
-        `←→ cut-off · n swap · ${opts.pixel ? "P" : "t k ( ) P"} · [ ] squares · enter place · esc back · q close`,
-        "←→ n t k [ ] enter esc q",
+        `←→ cut-off (shift ×10) · n swap · ${lines} · [ ] squares · z smallest/whole squares · enter place · esc back · ${ALWAYS}`,
+        `←→ cut-off · n swap · ${opts.pixel ? "P" : "t k ( ) P"} · [ ] squares · z · enter place · esc back · q close`,
+        "←→ n t k [ ] z enter esc q",
       ];
     }
     case "place":
@@ -222,7 +259,7 @@ export function artKeys(
           "←↑↓→ pan · q close",
         ];
       return [
-        `←↑↓→ move (shift ×10) · ${opts.pixel ? "[ ] size by whole multiples · , . quarter turn · m mirror" : "[ ] size ({ } ×10) · , . turn (< > 15°)"} · p fit · g least power-line cost · r reset · e exact · tab pan · enter apply · c convert${opts.applied ? " · x remove" : ""} · ${ALWAYS}`,
+        `←↑↓→ move (shift ×10) · ${opts.pixel ? "[ ] size by whole multiples · , . quarter turn · m mirror" : "[ ] size ({ } ×10) · , . turn (< > 15°)"} · p fit · g least power-line cost · z smallest/whole squares · r reset · e exact · tab pan · enter apply · c convert${opts.applied ? " · x remove" : ""} · ${ALWAYS}`,
         `←↑↓→ move · [ ] size · ${opts.pixel ? ", . m" : ", ."} turn · p fit · g · enter apply · c convert · q close`,
         "←↑↓→ [ ] , . p g enter q",
       ];
@@ -346,12 +383,19 @@ export function artInfo(o: {
 }): { heading: string; text: string[] }[] {
   const p = o.pdk;
   const min = minSquare(p);
+  const whole = wholeSquare(p);
   const sq = o.square ?? min.size;
-  const limit = slotLimit(p);
+  const sr = squareRules(p, sq);
   const rules = p.rules
     .filter((r) => r.kind !== "angle")
     .map((r) => `${r.id}: ${r.words}${r.precheck ? "" : " (not in CI's precheck)"}.`);
-  const period = limit !== undefined ? holePeriod(limit, sq) : undefined;
+  const holes =
+    sr.period !== undefined && sr.limit !== undefined
+      ? `Holes: in solid areas ${sr.holeSize === 1 ? "one square is" : `${sr.holeSize} × ${sr.holeSize} squares are`} left out every ${sr.period} squares (${(sr.period * sq).toFixed(2)} µm) at ${sq} µm squares, so no ${sr.limit} µm of metal is solid (${sr.limitRules.map((r) => r.id).join(", ")}); the spacing depends on the square size.`
+      : undefined;
+  const squareText = sr.whole
+    ? `Squares of ${sq} µm: at ${whole.size} µm and above every shape is legal on its own (${whole.from.map((r) => r.id).join(", ")}). No two squares touch only at a corner, every shape is a rectangle, and runs of squares are merged. z goes to ${min.size} µm, the smallest, legal after clean-up.`
+    : `Squares of ${sq} µm${Math.abs(sq - min.size) < 1e-9 ? `, the smallest the width and spacing allow (${min.from.map((r) => r.id).join(", ")})` : ""}. Below ${whole.size} µm one square is not legal on its own, so the art is legal after clean-up: no two squares touch only at a corner${sr.nShape > 1 ? `; every shape is at least ${sr.nShape} squares (${sr.shapeRule?.id})` : ""}${sr.nHole > 1 ? `; every enclosed hole at least ${sr.nHole} squares (${sr.holeRule?.id})` : ""}. A shape too small grows where the picture is nearly dark and is removed elsewhere${sr.nHole > 1 ? "; a hole too small grows where the picture is nearly light and is filled elsewhere" : ""}. Lone dots and single pixels go: dithered pictures and pixel art change most, and the survival line counts the squares changed. z goes to ${whole.size} µm, where nothing needs cleaning up.`;
   const blocks: { heading: string; text: string[] }[] = [
     {
       heading: "Silicon art",
@@ -383,15 +427,7 @@ export function artInfo(o: {
     },
     {
       heading: "The rules it meets",
-      text: [
-        `Every square is at least ${min.size} µm, the smallest these rules allow on their own (${min.from.map((r) => r.id).join(", ")}). No two squares touch only at a corner, every shape is a rectangle, and runs of squares are merged.`,
-        ...(period !== undefined && limit !== undefined
-          ? [
-              `Holes: in solid areas one square is left out every ${period} squares (${((period * sq) as number).toFixed(2)} µm) at ${sq} µm squares, so no ${limit} µm of metal is solid; the spacing depends on the square size.`,
-            ]
-          : []),
-        ...rules,
-      ],
+      text: [squareText, ...(holes ? [holes] : []), ...rules],
     },
   ];
   if (o.kind === "digital")

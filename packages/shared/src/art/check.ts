@@ -1,12 +1,16 @@
 /**
  * The instant check (ADR 0013): run after every change, in a few milliseconds, from the rules in
- * data/art.json. The art is legal by construction (convert.ts); this checks that construction, and
+ * data/art.json. The art is legal by construction at the whole square and legal after clean-up
+ * below it (convert.ts, cleanup.ts); this checks that: the square, the grid, corners, shapes and
+ * enclosed holes as large as the area rules need, no solid window as wide as a limit, and
  * where the art stands: inside the tile, clear of the pin band, cleared around the power stripes.
  * The real check (precheck.ts: CI precheck's own Magic and KLayout decks on the art alone) and,
  * finally, the harden and CI's precheck are the judges.
  */
+
+import { smallParts } from "./cleanup.js";
 import type { ArtShapes, NmBox } from "./convert.js";
-import { type ArtPdk, densityRule, minSquare, slotLimit } from "./rules.js";
+import { type ArtPdk, densityRule, minSquare, squareRules } from "./rules.js";
 import type { FreeSpace } from "./space.js";
 
 export interface ArtProblem {
@@ -93,14 +97,23 @@ export function checkArt(
   const corners = cornerContacts(s.bits, s.columns, s.rows);
   if (corners > 0)
     problems.push({ rule: "corner", words: `${corners} pairs of squares touch only at a corner` });
-  const limit = slotLimit(pdk);
-  if (limit !== undefined) {
-    const k = Math.ceil(limit / (s.squareNm / 1000));
-    if (solidWindows(s.bits, s.columns, s.rows, k) > 0) {
-      const r = pdk.rules.find((x) => x.kind === "slot");
-      problems.push({ rule: r?.id ?? "slot", words: `solid metal ${limit} µm wide without holes` });
-    }
-  }
+  const rules = squareRules(pdk, s.squareNm / 1000);
+  const small = smallParts(s.bits, s.columns, s.rows, s.forbidden, rules);
+  if (small.shapes > 0)
+    problems.push({
+      rule: rules.shapeRule?.id ?? "area",
+      words: `${small.shapes} shapes are smaller than ${rules.nShape} squares`,
+    });
+  if (small.holes > 0)
+    problems.push({
+      rule: rules.holeRule?.id ?? "holeArea",
+      words: `${small.holes} holes are smaller than ${rules.nHole} squares`,
+    });
+  if (rules.k !== undefined && solidWindows(s.bits, s.columns, s.rows, rules.k) > 0)
+    problems.push({
+      rule: rules.limitRules.map((r) => r.id).join(", ") || "slot",
+      words: `solid metal ${rules.limit} µm wide without holes`,
+    });
   const share = (100 * s.metal) / Math.max(1, s.columns * s.rows);
   const d = densityRule(pdk);
   let densityNote: string | undefined;
@@ -122,9 +135,9 @@ export function checkArt(
     ...(densityNote ? { densityNote } : {}),
     legal,
   });
-  const rules = problems.filter((p) => p.rule !== "empty");
-  if (rules.length > 0)
-    return status("rule", `Breaks a rule: ${rules[0]?.words} (${rules[0]?.rule}).`, false);
+  const broken = problems.filter((p) => p.rule !== "empty");
+  if (broken.length > 0)
+    return status("rule", `Breaks a rule: ${broken[0]?.words} (${broken[0]?.rule}).`, false);
   if (empty)
     return status(
       "empty",

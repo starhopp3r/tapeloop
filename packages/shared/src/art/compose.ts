@@ -32,8 +32,10 @@ type Rgb = readonly [number, number, number];
 
 export interface ArtPalette {
   art: Rgb;
-  /** Squares the corner repairs added (shown in pixel-art mode). */
+  /** Squares the corner repairs (and the clean-up) added (shown in pixel-art mode). */
   repaired: Rgb;
+  /** Squares the clean-up removed (shown in pixel-art mode, weaker than the art). */
+  removed: Rgb;
   plain: Rgb;
   corridor: Rgb;
   room: Rgb;
@@ -46,6 +48,7 @@ export function artPalette(appearance: "dark" | "light", view: ArtView): ArtPale
   return {
     art: light ? [20, 20, 20] : [255, 255, 255],
     repaired: [255, 150, 20],
+    removed: [220, 60, 70],
     plain: light ? [255, 255, 255] : [0, 0, 0],
     corridor: light ? [190, 150, 40] : [200, 160, 64],
     room: light ? [40, 120, 130] : [70, 150, 160],
@@ -68,6 +71,8 @@ export interface Overlay {
   rects: readonly NmBox[];
   /** Squares the corner repairs added (nm boxes), drawn in the repair colour. */
   repaired?: readonly NmBox[];
+  /** Squares the clean-up removed (nm boxes), drawn faintly in their own colour. */
+  removed?: readonly NmBox[];
   /** Keep-outs whose corridors to mark (nm). */
   corridors?: readonly NmBox[];
   /** The free space's rectangle (nm). */
@@ -169,6 +174,10 @@ export function paintMarkers(img: Rgba, region: Region, o: Overlay, p: ArtPalett
 
 /** Paints the art: solid, over everything; repaired squares in their own colour. */
 export function paintArt(img: Rgba, region: Region, o: Overlay, p: ArtPalette): Uint8Array {
+  if (o.removed && o.removed.length > 0) {
+    const gone = artMask(region, o.removed);
+    for (let k = 0; k < gone.length; k++) if (gone[k]) blend(img, k, p.removed, 0.6);
+  }
   const mask = artMask(region, o.rects);
   const rep = o.repaired && o.repaired.length > 0 ? artMask(region, o.repaired) : undefined;
   for (let k = 0; k < mask.length; k++) {
@@ -194,11 +203,12 @@ export function composeArt(
   return { image: img, mask };
 }
 
-/** The squares a corner repair added, as nm boxes. */
+/** The squares a corner repair added (or, given a list, those squares), as nm boxes. */
 export function repairedBoxes(
   s: Pick<ArtShapes, "repaired" | "columns" | "rows" | "box" | "squareNm">,
+  list: readonly number[] = s.repaired,
 ): NmBox[] {
-  return s.repaired.map((k) => {
+  return list.map((k) => {
     const r = Math.floor(k / s.columns);
     const c = k - r * s.columns;
     return {
@@ -271,12 +281,13 @@ export function boxPixels(
 
 /**
  * The picture view: the original picture (left) and the squares (right), side by side on a plain
- * background, each square solid; corner repairs in their own colour, squares the corridors cleared
- * faintly tinted. Returns the image and where each half went.
+ * background, each square solid; corner repairs (and the clean-up's additions) in their own colour,
+ * squares the clean-up removed in theirs, squares the corridors cleared faintly tinted. Returns the
+ * image and where each half went.
  */
 export function pictureView(
   raster: Raster,
-  s: Pick<ArtShapes, "columns" | "rows" | "bits" | "forbidden" | "repaired">,
+  s: Pick<ArtShapes, "columns" | "rows" | "bits" | "forbidden" | "repaired" | "cleanup">,
   size: { width: number; height: number },
   appearance: "dark" | "light",
   showRepairs: boolean,
@@ -340,6 +351,8 @@ export function pictureView(
   const sy = Math.floor((H - sh) / 2);
   const rep = new Uint8Array(cols * rows);
   if (showRepairs) for (const k of s.repaired) rep[k] = 1;
+  const gone = new Uint8Array(cols * rows);
+  if (showRepairs) for (const k of s.cleanup?.removed ?? []) gone[k] = 1;
   const tint = [
     Math.round(p.plain[0] * 0.85 + p.corridor[0] * 0.15),
     Math.round(p.plain[1] * 0.85 + p.corridor[1] * 0.15),
@@ -350,7 +363,15 @@ export function pictureView(
       const c = Math.min(cols - 1, Math.floor(x / per));
       const r = Math.min(rows - 1, Math.floor(y / per));
       const k = r * cols + c;
-      const col = s.bits[k] ? (rep[k] ? p.repaired : p.art) : s.forbidden[k] ? tint : p.plain;
+      const col = s.bits[k]
+        ? rep[k]
+          ? p.repaired
+          : p.art
+        : gone[k]
+          ? p.removed
+          : s.forbidden[k]
+            ? tint
+            : p.plain;
       data.set([col[0], col[1], col[2], 255], ((sy + y) * W + sx + x) * 4);
     }
   return { image: img, squaresBox: { x0: sx, y0: sy, x1: sx + sw, y1: sy + sh }, squarePx: per };

@@ -69,7 +69,7 @@ Open a project with a harden (or an analog project with `gds/` exported) and run
 
 ## /chip-art
 
-Open a project with a harden (sky, ihp or gf) and run `/chip-art`. Have ready in Finder a black-and-white logo, a coloured drawing, a photograph and a small pixel-art PNG. (Checklist rewritten 2026-11-30, ADR 0013, Amendments; not yet checked by the owner.)
+Open a project with a harden (sky, ihp or gf) and run `/chip-art`. Have ready in Finder a black-and-white logo, a coloured drawing, a photograph and a small pixel-art PNG. (Checklist rewritten 2026-11-30, ADR 0013, Amendments, and again for the smaller squares the same day; not yet checked by the owner.)
 
 - [ ] The picture step says what kind of picture works and how many squares the space holds. Nothing is offered before a picture.
 - [ ] Drag the picture from Finder onto the terminal at the picture step: the path appears (escaped as the terminal pastes it) and enter opens it. A JPEG and a BMP open too; a text file is refused in plain words.
@@ -77,10 +77,13 @@ Open a project with a harden (sky, ihp or gf) and run `/chip-art`. Have ready in
 - [ ] **The art is the clearest thing on screen** in the default view (the art over the layout dimmed), for each picture, at the whole free space and small; it looks the same while a key is held and after you let go.
 - [ ] `v` cycles over the layout dimmed, over the layout as drawn, and alone, and the title says which; `b` shows the picture view in the place step.
 - [ ] ← → move the cut-off; `n` swaps; `t` cycles the four styles; `k` turns keep lines on and off; `(` `)` make lines thinner and thicker; `P` turns pixel art on and off; `[` never goes below the smallest square.
-- [ ] The line under the picture says what survived (the share of the dark parts, the thinnest stroke, strokes lost); on a damaged picture it is in the warning colour.
+- [ ] The line under the picture says what survived (the share of the dark parts, what the clean-up changed, the thinnest stroke, strokes lost); on a damaged picture it is in the warning colour.
+- [ ] The squares start at the smallest size (sky130A 0.30 µm, IHP 0.24, GF 0.28); `z` switches to the whole square (0.49, 0.6, 0.38) and back, the art keeping its size and place. The row under the picture says how many screen pixels a square gets; at the whole free space in a laptop-sized window it warns the view is too small and names `b` and `+`. Check that `b` and `+` then show the art's detail.
+- [ ] The photograph (shaded) shows tones as clustered dots, not a speckle.
 - [ ] Placing: the art starts on the whole free space, centred. The power lines' corridors are a thin outline and tint, never brighter than the art; "Power lines clear N% of the picture" is shown, and `g` moves the art to where they clear least.
 - [ ] Move the art off the edge or into the pin band: the status says "Not okay", what is wrong, and which way to go.
-- [ ] Pixel art: `]` `[` change the size by whole multiples, `,` `.` turn by quarter turns, `m` mirrors; squares added at corners are orange and counted.
+- [ ] Pixel art: it starts at one square a pixel if the drawing is already legal there, else at two with a line saying how many pixels one would change; `]` `[` change the size by whole multiples (at one, the clean-up's additions are orange and its removals red, and counted), `,` `.` turn by quarter turns, `m` mirrors.
+- [ ] In a project whose art was applied before the smaller squares, `/chip-art` reopens it at its old square and says `z` tries the smaller ones; `q` without applying leaves its files unchanged (`git status`).
 - [ ] `w` saves a blank sheet one pixel per square (open it in an image editor: the power lines are transparent); draw on it and open it in `/chip-art`: it lands where the sheet was. `W` saves the art; open it unchanged: the same squares in the same place.
 - [ ] Hold an arrow: the art moves without flashing. Then press `i`: "Picture timing" gives the time from the last key to the picture on screen (write the figure here: ____ s; the terminal's part: ____ s).
 - [ ] The first time the art stops changing with no check image, the panel offers it (about 1.5 GB); "not now" goes back to the art; `R` offers it again; accepted, the real check runs and says clean or names the problem.

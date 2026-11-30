@@ -274,3 +274,7 @@ Starting in the home directory remains supported (for example to run `/new-proje
 - An environment made by `python3.12 -m venv` through uv's `~/.local/bin` link cannot find its standard library (ADR 0012, fact 14). Without uv, doctor now makes every managed environment with the real path of the Python it found.
 - `/view-chip`'s renderer environment, `venvs/klayout-<version>`, is one more managed environment in `~/.tapeloop/toolchain` (ADR 0012).
 
+
+### 2026-11-30: containers see a linked toolchain
+
+The simulation image's runs, the real check (ADR 0013) and the renderer's container (ADR 0012) mount the home directory at the same path. When the toolchain, a project or a PDK root is reached through a link that leads out of the home (a toolchain moved to another disk and linked back; the tests' throwaway home, which links the real toolchain), the links inside it, ciel's among them, pointed at a place the container did not have: KLayout could not open its rule deck. They now mount the real place of anything linked out of the home as well (`packages/shared/src/eda/mounts.ts`, `homeMounts`), so the same paths resolve inside the container as outside.

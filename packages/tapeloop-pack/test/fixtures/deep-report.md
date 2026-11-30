@@ -14,9 +14,11 @@ Claims, not evidence: the tile declarations.
 
 ## Prior designs
 
-| Design | Tiles | Cells | Utilisation | Clock |
-|---|---|---|---|---|
-| SAP 8 Bit Computer | 1x1 | 412 (its GDS action summary) | 38% | 10 Hz declared |
+| Design | Shuttle, PDK | Tile size | Logic cells | Utilisation | Timing at its clock | Figures from |
+|---|---|---|---|---|---|---|
+| SAP 8 Bit Computer | ttgf26a, gf180mcuD | 1x1 | 1,216 | 82.9% | setup +42.26 ns, hold +0.49 ns at 100 ns | published in the shuttle repository's stats, [TinyTapeout/tinytapeout-gf-26a@35e7026](https://github.com/TinyTapeout/tinytapeout-gf-26a/tree/35e70261e686a9f7a51b6fccbdee815c3cefaaab/projects/tt_um_8bitcustomcomputer), read 2026-11-30 |
+
+Harden one locally for a like-for-like comparison: `/harden-prior navneetprasad1311/ttgf180-8bitcomputer@d01698d87ac8e777d2383236f59a4ebafa14e362` (asks once; never run without you asking).
 
 ## Options
 

@@ -1,0 +1,27 @@
+{
+  "name": "research-prior-harden",
+  "title": "Prior-design figures: one real on-request harden (/harden-prior) of the SAP 8 Bit Computer with testchip's own flow (ADR 0014, Amendments, 2026-11-30, prior-design figures)",
+  "project": "~/tapeloop-live/research-depth-2026-11-30/testchip-prior",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "steps": [
+    {
+      "label": "H1 /harden-prior",
+      "prompt": "/harden-prior navneetprasad1311/ttgf180-8bitcomputer@d01698d87ac8e777d2383236f59a4ebafa14e362",
+      "timeoutMin": 90,
+      "expect": [
+        {
+          "id": "the one confirmation",
+          "kind": "confirm",
+          "match": "Harden a prior design locally"
+        },
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true,
+          "answer": "decline"
+        }
+      ]
+    }
+  ]
+}

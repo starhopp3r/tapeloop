@@ -158,6 +158,7 @@ export function subagentBlockedTool(name: string): boolean {
       "tt_shuttle_choice",
       "tt_pins",
       "tt_research",
+      "tt_prior_harden",
       "subagent",
     ].includes(name) || name.startsWith("tt_ci_")
   );

@@ -97,6 +97,9 @@ describe("the three depths", () => {
       short: "deep",
     });
     expect(selectDepth(es, 3)).toEqual({ depth: "quick", short: "deep" });
+    // Deep not offered (fewer than five questions): Standard is wanted, and no Deep is named.
+    expect(selectDepth(es.slice(1), 932)).toEqual({ depth: "standard" });
+    expect(selectDepth(es.slice(1), 80)).toEqual({ depth: "quick", short: "standard" });
   });
 });
 

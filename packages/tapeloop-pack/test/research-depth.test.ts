@@ -603,8 +603,8 @@ describe("a deep run's rounds, check and report", () => {
     mkdirSync(join(s.root, "docs"), { recursive: true });
     const report = readFileSync(join(import.meta.dirname, "fixtures", "deep-report.md"), "utf8");
     const thinTable = report.replace(
-      "| SAP 8 Bit Computer | 1x1 | 412 (its GDS action summary) | 38% | 10 Hz declared |",
-      "| SAP 8 Bit Computer | 1x1 | not stated | not stated | 10 Hz declared |",
+      "| SAP 8 Bit Computer | ttgf26a, gf180mcuD | 1x1 | 1,216 | 82.9% | setup +42.26 ns, hold +0.49 ns at 100 ns | published in the shuttle repository's stats, [TinyTapeout/tinytapeout-gf-26a@35e7026](https://github.com/TinyTapeout/tinytapeout-gf-26a/tree/35e70261e686a9f7a51b6fccbdee815c3cefaaab/projects/tt_um_8bitcustomcomputer), read 2026-11-30 |",
+      "| SAP 8 Bit Computer | ttgf26a, gf180mcuD | 1x1 | not stated | not stated | not stated | none found |",
     );
     writeFileSync(join(s.root, "docs", "research.md"), thinTable);
     review(s, 1); // the reviewer found nothing
@@ -616,7 +616,7 @@ describe("a deep run's rounds, check and report", () => {
       join(s.root, "docs", "research.md"),
       thinTable.replace(
         "## Options",
-        "Not published: cell counts were looked for in [the project's repository](https://github.com/navneetprasad1311/ttgf180-8bitcomputer) and [the shuttle page](https://tinytapeout.com/chips/ttgf26a/), without a figure; they could come from the shuttle repository's files or from its GDS run through a harden here.\n\n## Options",
+        "Not published: the shuttle repository's stats folder and its layout were both checked, [stats](https://github.com/TinyTapeout/tinytapeout-gf-26a/tree/35e7026/projects/tt_um_x/stats) and [layout](https://github.com/TinyTapeout/tinytapeout-gf-26a/tree/35e7026/projects/tt_um_x), and neither gave figures; they could come from a harden here (/harden-prior) or from the authors.\n\n## Options",
       ),
     );
     const stop = await call(s.tool, s.ctx, { action: "round", gaps: [], subQuestions: [] });

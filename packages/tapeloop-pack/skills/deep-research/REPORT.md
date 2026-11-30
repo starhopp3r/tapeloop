@@ -17,6 +17,10 @@ Researched <YYYY-MM-DD> for <top module>, <PDK>, <tiles> tile(s), run clock <clo
 
 Claims, not evidence: <the figures above that only the web or a document says, until tt_synth, tt_harden or tt_test confirms them>.
 
+## Prior designs
+
+<Only when the research covered prior art: the table and the /harden-prior line exactly as in "A Deep report" below.>
+
 ## Findings
 
 ### F1. <Sub-question 1>
@@ -83,9 +87,11 @@ Researched <YYYY-MM-DD> (Deep) for <top module>, <PDK>, <tiles> tile(s), run clo
 <At most one page: what later skills read. The recommendation, the numbers the spec may use (claims), the risks.>
 
 ## Prior designs
-| Design | Shuttle, PDK | Tiles | Cells | Utilisation | Clock | Source |
+| Design | Shuttle, PDK | Tile size | Logic cells | Utilisation | Timing at its clock | Figures from |
 |---|---|---|---|---|---|---|
-| <name> | <shuttle> | <1x1> | <n or "not stated"> | <%> | <declared run clock; "not measured"> | <address at a commit> |
+<one row per design, as tt_prior_figures gives it>
+
+Harden one locally for a like-for-like comparison: `/harden-prior owner/repo@commit` (asks once; never run unasked).
 
 ## Options
 | Option | Area | Speed | Pins | Effort | Risk |
@@ -126,3 +132,7 @@ Recommendation: <one option and why, citing findings>.
 A part public sources cannot fill keeps its place and says so in a paragraph that begins "Not published": what was tried (two addresses or searches at least), why it failed, and where else the figures could come from.
 
 Checks beyond the headings: no required part (Prior designs, Options, Requirements checklist, Limits, Testing) is empty or thin unless it says "Not published" as above; "Prior designs" is a table naming tiles and clock, with cells and utilisation for at least half its designs; "Options" is a table with a recommendation; "Requirements checklist" is a checklist or a table; "Testing" links its sources; "Method" says the rounds, tracks, sources, credits used and left, the stop reason and what the reviewer said; "Sources" lists every source the run read (all depths); every "(decision: …)" finding cites two origins or says "(one source: …)". A Deep report has "Open questions" instead of "Unresolved" and no "Follow-up pass": its rounds replace it.
+
+## The prior-designs table (every depth)
+
+Columns: Design | Shuttle, PDK | Tile size | Logic cells | Utilisation | Timing at its clock | Figures from. Each row comes from `tt_prior_figures` and says where its figures came from: "published in the shuttle repository's stats" (the harden's own metrics), "measured from the published layout" (TapeLoop's KLayout measurement; no timing: "not available from the layout"), "hardened locally" (`/harden-prior`), or "a published claim" (a web page or README), with the link, the commit and the date. A design on another PDK says so and that its figures are not directly comparable. Logic cells leave out fill, decap, tap, endcap and antenna cells; utilisation is logic area over core area. None of these figures is evidence for any stage of this design. Below the table, one line offers `/harden-prior owner/repo@commit` for the closest design in the table, with that design's own repository and commit (`tt_prior_figures` gives them: "Its own repository"). The brief names the figures that bear on whether this design will fit (the closest designs' tile size, logic cells and utilisation). `tt_research finish` checks the columns, a label on every row and the /harden-prior line.

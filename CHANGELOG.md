@@ -4,6 +4,14 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Deep research that does not stop early, and lists every source** (ADR 0014, Amendments, 2026-11-30, follow-ups)
+
+- After each round of a Deep run, a separate reviewer that has not seen the research reads the draft report against its required parts and the decisions from the grilling, and lists what is missing or thin. A required part that is empty or mostly empty, such as a comparison of earlier designs without cell counts or utilisation, counts as a gap on its own. While gaps that matter remain, another round runs, aimed at them, as long as rounds and credits remain. A gap public sources cannot close is written up as "Not published": what was tried, why it failed, and where else the figures could come from.
+- The report's Method says why the run stopped, how many credits were left and what the reviewer said at the end. Its Sources list every source the run read, grouped by sub-question, each with the date read.
+- The Tiny Tapeout project search covers every shuttle and PDK, your PDK first, with each result's PDK beside it.
+- A "page not found" page, a site's index page and a CI page whose logs expired or need a sign-in are reported as not read and never count as sources; a missing page or expired logs cost the researcher no step.
+- Tests: terminal tests wait for a frame to finish drawing before reading it, so they no longer fail under load; tests that read Tiny Tapeout's and GitHub's sites retry with patience and skip with the reason when a site is down; the release workflow retries a test that failed only under load.
+
 **Grilling until everything is settled, and deep research by default** (ADR 0014 and ADR 0008, Amendments, 2026-11-30)
 
 - `/grill-with-docs` first maps every decision the spec will need, by topic (purpose, pins, behaviour, clock and reset, speed, area, testing, the demo board, risks, scope). What your project or Tiny Tapeout's documents already answer is put to you once per topic ("I will assume these; say if any is wrong"); what needs your judgment is asked one at a time, with the options and what each costs. An answer that opens a new decision, or conflicts with an earlier one, is asked next. Every question shows where you are ("Topic 3 of 8, 2 decisions left here") and lets you say "Not sure: research it first" or "That's enough": TapeLoop then decides the rest and marks each one assumed, not agreed. It ends with what was agreed, what was assumed and the open questions handed to research. The same in light and full process.

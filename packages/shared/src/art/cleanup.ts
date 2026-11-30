@@ -1,5 +1,5 @@
 /**
- * The clean-up (ADR 0013, Amendments, 2026-12-01): below the whole square, the art is legal after
+ * The clean-up (ADR 0013, Amendments, 2026-11-30, smaller squares): below the whole square, the art is legal after
  * clean-up instead of by construction. After the corridors are cleared:
  *
  * 1. corners, small shapes and small holes, repeated until nothing changes:

@@ -1,4 +1,4 @@
-// Smaller squares (ADR 0013, Amendments, 2026-12-01): the clean-up makes the art legal below the
+// Smaller squares (ADR 0013, Amendments, 2026-11-30, smaller squares): the clean-up makes the art legal below the
 // whole square, on every PDK and analog. Its invariants after every style, keep lines, dithering,
 // pixel art and turns; its controls rule by rule; pixel art's first size; z's size-keeping switch;
 // and the instant check's three new checks.
@@ -146,7 +146,7 @@ const VARIANTS: {
 }[] = [
   { name: "brightness", conv: { style: "brightness" } },
   {
-    name: "shaded, Floyd–Steinberg (art before 2026-12-01)",
+    name: "shaded, Floyd–Steinberg (art before the smaller squares)",
     conv: { style: "shaded", dither: true },
   },
   {

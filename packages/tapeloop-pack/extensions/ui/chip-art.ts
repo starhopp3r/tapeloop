@@ -371,7 +371,7 @@ export function chipArtComponent(
     };
   };
 
-  /** Screen pixels a square gets in the frame just drawn (the screen row, ADR 0013, 2026-12-01). */
+  /** Screen pixels a square gets in the frame just drawn (the screen row, ADR 0013, Amendments, 2026-11-30, smaller squares). */
   let screenPx: number | undefined;
   const noteScreen = (px: number) => {
     const before = screenPx;
@@ -547,7 +547,7 @@ export function chipArtComponent(
     return { placement: st.placement };
   };
 
-  /** z: the smallest square and the whole square, keeping the art's size (ADR 0013, 2026-12-01). */
+  /** z: the smallest square and the whole square, keeping the art's size (ADR 0013, Amendments, 2026-11-30, smaller squares). */
   const switchSquare = (): boolean => {
     if (!work) return false;
     const min = minSquare(s.pdk).size;
@@ -631,7 +631,7 @@ export function chipArtComponent(
           fit: "whole",
         };
       // No clever first placement: the whole free space, centred; pixel art one or two squares a
-      // pixel (ADR 0013, Amendments, 2026-11-30 and 2026-12-01).
+      // pixel (ADR 0013, Amendments, 2026-11-30, and 2026-11-30, smaller squares).
       const start = drawing ? undefined : startPlacement(d.raster, conversion);
       if (start) work.placement = start.placement;
       view.state.note = {

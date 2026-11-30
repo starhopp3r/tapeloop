@@ -232,7 +232,7 @@ export function exact(
 
 /**
  * The art at another square size, keeping its physical width and centre (`z`, ADR 0013,
- * Amendments, 2026-12-01). Pixel art keeps whole multiples: the multiple nearest the old width.
+ * Amendments, 2026-11-30, smaller squares). Pixel art keeps whole multiples: the multiple nearest the old width.
  */
 export function withSquare(
   m: ArtModel,
@@ -296,7 +296,7 @@ export function fitsAtMultiple(m: ArtModel, multiple: number, mode: FitMode): bo
 }
 
 /**
- * Pixel art's first size (ADR 0013, Amendments, 2026-12-01): one square per pixel when the drawing
+ * Pixel art's first size (ADR 0013, Amendments, 2026-11-30, smaller squares): one square per pixel when the drawing
  * is already legal there, so the clean-up changes nothing (an artist's two-pixel strokes); otherwise
  * two squares per pixel, which keeps every pixel, and `changedAtOne` says how many pixels one per
  * pixel would change. When two does not fit, one, with the changes shown.

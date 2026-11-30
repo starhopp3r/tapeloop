@@ -11,12 +11,12 @@
  *   and the square roots of the minimum area and hole area: every shape is legal on its own, as
  *   long as no two squares touch only at a corner. Art at or above it is made exactly as before the
  *   smaller squares, so art applied then keeps its files byte for byte.
- * - The smallest square (`minSquare`, the default since 2026-12-01) is only the width, the spacing
+ * - The smallest square (`minSquare`, the default since ADR 0013's 2026-11-30 amendment on smaller squares) is only the width, the spacing
  *   and any wide-spacing rule a two-square line already triggers (IHP's Mn.e). Below the whole square
  *   the art is legal after clean-up (`squareRules`, convert.ts): every shape at least `nShape`
  *   squares, every enclosed hole at least `nHole`, and holes on a lattice so no solid area reaches
  *   the smallest width a rule limits (the slot rules, and the wide-spacing rules the square does
- *   not meet). ADR 0013, Amendments, 2026-12-01.
+ *   not meet). ADR 0013, Amendments, 2026-11-30, smaller squares.
  */
 import { readDataJson } from "../data.js";
 
@@ -227,7 +227,7 @@ function largest(): { need: Need; consider: (value: number, rule: ArtRule) => vo
 }
 
 /**
- * The square every shape is legal at on its own (see above): the only square before 2026-12-01
+ * The square every shape is legal at on its own (see above): the only square before 2026-11-30
  * (sky130A 0.49 µm, ihp-sg13cmos5l 0.6 µm, gf180mcuD 0.38 µm).
  */
 export function wholeSquare(p: ArtPdk): Need {
@@ -257,11 +257,11 @@ export function minSquare(p: ArtPdk): Need {
   return { size: ceilToGrid(need.size, p.grid), from: need.from };
 }
 
-/** What a square size asks of the art (ADR 0013, Amendments, 2026-12-01). */
+/** What a square size asks of the art (ADR 0013, Amendments, 2026-11-30, smaller squares). */
 export interface SquareRules {
   /** µm. */
   square: number;
-  /** At or above the whole square: every shape legal on its own, made as before 2026-12-01. */
+  /** At or above the whole square: every shape legal on its own, made as before the smaller squares. */
   whole: boolean;
   /** The smallest shape and enclosed hole, in squares (1: any). */
   nShape: number;

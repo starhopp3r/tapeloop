@@ -11,7 +11,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, } from "node:path";
+import { join } from "node:path";
 import type { SimulationPin } from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
 import { homeMounts } from "./mounts.js";

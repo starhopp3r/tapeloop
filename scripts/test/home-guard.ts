@@ -1,4 +1,4 @@
-// No test writes the owner's real home directory (owner's rule, 2026-11-29; built 2026-12-01 after a
+// No test writes the owner's real home directory (owner's rule, 2026-11-29; built 2026-11-30 after a
 // test run overwrote the real Firecrawl key: a key test passed an option the new code no longer
 // read, and `os.homedir()` was the real home because nothing gave the test process another).
 //

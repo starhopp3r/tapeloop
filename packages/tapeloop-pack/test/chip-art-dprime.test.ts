@@ -1,5 +1,5 @@
 // The art stays the clearest thing on screen at the smaller squares (ADR 0013, Amendments,
-// 2026-12-01): d′ ≥ ART_DPRIME_TARGET in the default view (art over the layout, dimmed) on every
+// 2026-11-30): d′ ≥ ART_DPRIME_TARGET in the default view (art over the layout, dimmed) on every
 // PDK, at four sizes from the largest gap to the whole free space, for a dithered picture, line
 // art with keep lines and a picture by brightness, in both themes, in a large and a small drawing
 // area, over a dense layout. TAPELOOP_DPRIME_OUT=<file> writes every figure (for the report);

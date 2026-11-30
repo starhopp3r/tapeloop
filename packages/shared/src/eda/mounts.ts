@@ -4,7 +4,7 @@
  * toolchain live; and any of `paths` outside it. A path that is a link leading out of the home
  * (a toolchain moved to another disk and linked back, or a test's throwaway home linking the real
  * toolchain) is mounted at its real place too, so the links inside the container still resolve:
- * a PDK root's own links (ciel's) point at the real place. Found 2026-12-01: the real check could
+ * a PDK root's own links (ciel's) point at the real place. Found 2026-11-30: the real check could
  * not open KLayout's deck through a linked toolchain.
  */
 import { realpathSync } from "node:fs";

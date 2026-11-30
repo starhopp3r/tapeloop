@@ -1,5 +1,5 @@
 // No test can write the real home directory (scripts/test/home-guard.ts, owner's rule 2026-11-29,
-// built 2026-12-01 after a test run overwrote the real Firecrawl key). Nothing here ever aims a
+// built 2026-11-30 after a test run overwrote the real Firecrawl key). Nothing here ever aims a
 // write at the real home: the refusals are proven in a child process whose "real home" is a
 // temporary directory.
 import { execFileSync } from "node:child_process";

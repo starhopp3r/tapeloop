@@ -8,7 +8,7 @@
 //   rule, all pass CI precheck's own Magic and KLayout rules in the precheck tools image, at the
 //   smallest square (legal after clean-up) and at the whole square (legal by construction); a
 //   corner-touching pair fails them, so the check is known to run.
-// - The clean-up's rules, one control each (ADR 0013, Amendments, 2026-12-01): a lone square, a
+// - The clean-up's rules, one control each (ADR 0013, Amendments, 2026-11-30, smaller squares): a lone square, a
 //   shape one square short of the area rule, a hole one square short, a solid block over the limit
 //   beside a bar (without and with the lattice), a two-square bar one square from another at the
 //   square and 5 nm under it, and the pipeline without the clean-up: each fires, or passes, as

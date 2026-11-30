@@ -20,6 +20,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
+import { homeMounts } from "../eda/mounts.js";
 import { pdkInstalled, type ToolDirs } from "../eda/toolenv.js";
 import type { Pins, PrecheckPin, TemplatePin } from "../pins.js";
 import type { Runner } from "../project/run.js";
@@ -288,9 +289,7 @@ export async function runRealCheck(opts: {
   mkdirSync(opts.out, { recursive: true });
   const uid = process.getuid?.();
   const gid = process.getgid?.();
-  const mounts = ["-v", `${home}:${home}`];
-  for (const p of [opts.root, opts.pdkRoot])
-    if (relative(home, p).startsWith("..")) mounts.push("-v", `${p}:${p}`);
+  const mounts = homeMounts(home, [opts.root, opts.pdkRoot, opts.out]);
   const script = checkScript(opts.pdk, opts.gds, opts.cell, opts.out);
   const start = Date.now();
   const r = await opts.run(

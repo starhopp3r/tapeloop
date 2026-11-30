@@ -12,7 +12,7 @@
  */
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { homedir } from "node:os";
-import { relative } from "node:path";
+import { homeMounts } from "../eda/mounts.js";
 import type { Box } from "./geometry.js";
 
 /** The server, run as `python -I -c RENDER_SERVER`. */
@@ -261,8 +261,7 @@ export function containerLaunch(
 ): RenderLaunch {
   const uid = process.getuid?.();
   const gid = process.getgid?.();
-  const mounts = ["-v", `${home}:${home}`];
-  if (relative(home, root).startsWith("..")) mounts.push("-v", `${root}:${root}`);
+  const mounts = homeMounts(home, [root]);
   return {
     command: "docker",
     args: [

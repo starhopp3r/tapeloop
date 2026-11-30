@@ -22,6 +22,7 @@ import {
   readDraft,
   runRealCheck,
   slotLimit,
+  squareRules,
   toolDirs,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
@@ -105,6 +106,7 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
           const shapes = convert(d.raster, a.conversion, a.placement, {
             keepouts: space.known ? space.space.keepouts : [],
             ...(limit !== undefined ? { slotLimit: limit } : {}),
+            rules: squareRules(pdk, a.conversion.square),
           });
           const st = checkArt(shapes, pdk, space.known ? space.space : undefined);
           lines.push(`Instant check: ${st.line}`);

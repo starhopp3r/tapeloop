@@ -1,4 +1,5 @@
 export * from "./check.js";
+export * from "./cleanup.js";
 export * from "./compose.js";
 export * from "./convert.js";
 export * from "./decode.js";

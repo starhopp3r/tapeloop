@@ -274,3 +274,14 @@ The owner's items 28 to 30, after a development session read `~/.tapeloop/tapelo
   - `packages/shared/test/guard-secret.test.ts`: the shell commands blocked, those blocked when the key is in the environment, the ordinary commands still allowed, and the known gaps.
   - `packages/tapeloop-pack/test/guard-secret.test.ts`: the read, edit and write tools with 15 forms of the path; content; every mode with no dialog; `--tapeloop-allow secret` refused; sub-agents; other tools' inputs; the output forms.
   - `packages/cli/test/unit/web-key.test.ts` and a launcher test in `packages/cli/test/launcher/commands.test.ts`: the move at start, with nothing printed.
+
+### 2026-11-30: no test can write the real home
+
+**How a test reached the real home.** Nothing gave the test processes another home: `os.homedir()` in a test, and in every program a test started, was the owner's. The web-key tests passed a settings path that the new code no longer read, so `runWebKey` fell back to `homedir()`, moved the owner's key and overwrote it (above). Requiring an explicit home in `runWebKey` closed that one path, not the cause.
+
+**Now** (`scripts/test/home-guard.ts`, in `vitest.config.ts` for every project):
+- the global setup makes one throwaway HOME for the run, under `~/.cache/tapeloop-tests/` so Docker Desktop and Colima can mount it, and every test process and every program a test starts gets it; only what the integration tests' tools need is linked in (the toolchain, Docker's and gh's settings, git's identity), never `~/.tapeloop/secrets` or `~/.tapeloop/tapeloop.json`;
+- each test process refuses every fs write (sync, callback, promise, streams, named imports) under the real home outside the toolchain, the throwaway homes and the repository being tested, saying which file and why;
+- after the run, the real `~/.tapeloop` (outside the toolchain) and `~/.pi` are compared with how they were before by file metadata only (size, time, inode, mode; nothing is opened), and any change fails the run, naming the file.
+
+The guard's own tests (`scripts/test/home-guard.test.ts`) never aim a write at the real home: the refusals are proven in a child process whose "real home" is a temporary directory. Found while building it: a toolchain reached through a link broke the containers' view of a PDK root; fixed for every container (ADR 0013, Amendments, 2026-11-30, smaller squares).

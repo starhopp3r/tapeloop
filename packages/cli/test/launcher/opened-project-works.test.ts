@@ -142,7 +142,9 @@ describe("an opened project is where the agent works", () => {
       s.write("\r");
 
       // The write to the old directory is outside the project: the guard asks; decline.
-      const outside = await onScreen(s, /outside the project/i);
+      await onScreen(s, /outside the project/i);
+      // The dialog's own text, its rows joined without spaces: a long path wraps inside it.
+      const outside = (await panelText(s, /outside the project/i)).replace(/\s+/g, "");
       expect(outside).toContain(`${old}/leak.txt`);
       await settle(300);
       s.write("\x1b");
@@ -271,7 +273,14 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
         { tool: "tt_harden", args: {} },
       ]),
     };
-    const s = new PtySession(sb, MODEL, env, { raw: true, cols: COLS, rows: ROWS });
+    // The tests' throwaway home lies under the real one (Docker mounts only the home directory), so
+    // a ~/.agents/skills there is an ancestor's project resource and Pi would ask about trust for
+    // this scratch folder: --no-approve ignores such files for this run and saves nothing.
+    const s = new PtySession(sb, [...MODEL, "--no-approve"], env, {
+      raw: true,
+      cols: COLS,
+      rows: ROWS,
+    });
     try {
       await createAndOpen(s, dir);
       s.write("go\r");

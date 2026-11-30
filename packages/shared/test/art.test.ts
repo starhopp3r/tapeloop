@@ -46,9 +46,11 @@ import {
   sinCosDeg,
   slotLimit,
   solidWindows,
+  squareRules,
   toBits,
   topCells,
   turned,
+  wholeSquare,
   writeGds,
 } from "../src/index.js";
 
@@ -106,11 +108,11 @@ describe("the rules' data", () => {
     expect(gf.boundary.gds).toEqual([0, 0]);
   });
 
-  it("works out the smallest legal square: the largest width, spacing, and root of the areas", () => {
-    expect(minSquare(sky).size).toBe(0.49); // √0.24 = 0.4899 (met4.4a)
-    expect(minSquare(sky).from.map((r) => r.id)).toEqual(["met4.4a"]);
-    expect(minSquare(ihp).size).toBe(0.6); // M4.f, beside metal wider than 10 µm
-    expect(minSquare(gf).size).toBe(0.38); // √0.1444 (M4.3)
+  it("works out the whole square: the largest width, spacing, and root of the areas", () => {
+    expect(wholeSquare(sky).size).toBe(0.49); // √0.24 = 0.4899 (met4.4a)
+    expect(wholeSquare(sky).from.map((r) => r.id)).toEqual(["met4.4a"]);
+    expect(wholeSquare(ihp).size).toBe(0.6); // M4.f, beside metal wider than 10 µm
+    expect(wholeSquare(gf).size).toBe(0.38); // √0.1444 (M4.3)
     expect(maxSpacing(sky)).toBe(0.4);
     expect(maxSpacing(ihp)).toBe(0.6);
     expect(slotLimit(gf)).toBe(30);
@@ -130,6 +132,57 @@ describe("the rules' data", () => {
       const k = Math.ceil(limit / sq - 1e-9);
       expect(holePeriod(limit, sq), `${limit} at ${sq}`).toBeLessThanOrEqual(k - 2);
     }
+  });
+
+  it("works out the smallest square and what it asks of the clean-up (ADR 0013, Amendments, 2026-11-30, smaller squares)", () => {
+    expect(minSquare(sky).size).toBe(0.3); // met4.1, met4.2
+    expect(minSquare(ihp).size).toBe(0.24); // M4.e: a two-square line is wider than 0.39 µm
+    expect(minSquare(ihp).from.map((r) => r.id)).toEqual(["M4.e"]);
+    expect(minSquare(gf).size).toBe(0.28); // M4.1, M4.2a
+    const pick = (r: ReturnType<typeof squareRules>) => ({
+      whole: r.whole,
+      nShape: r.nShape,
+      nHole: r.nHole,
+      limit: r.limit,
+      k: r.k,
+      holeSize: r.holeSize,
+      period: r.period,
+      limitRules: r.limitRules.map((x) => x.id),
+    });
+    expect(pick(squareRules(sky, 0.3))).toEqual({
+      whole: false,
+      nShape: 3, // 0.24 µm² (met4.4a) over 0.09
+      nHole: 3, // 0.2 µm² (MR_met4.AR.2)
+      limit: 3,
+      k: 10,
+      holeSize: 2,
+      period: 7,
+      limitRules: ["met4.5a", "met4.5b"],
+    });
+    expect(pick(squareRules(ihp, 0.24))).toEqual({
+      whole: false,
+      nShape: 3, // 0.144 µm² (M4.d)
+      nHole: 1,
+      limit: 10, // M4.f: kept from applying by holes
+      k: 42,
+      holeSize: 1,
+      period: 40,
+      limitRules: ["M4.f"],
+    });
+    expect(pick(squareRules(gf, 0.28))).toEqual({
+      whole: false,
+      nShape: 2, // 0.1444 µm² (M4.3)
+      nHole: 1,
+      limit: 10, // M4.2b, tighter than MSLOT4.1's 30 µm
+      k: 36,
+      holeSize: 1,
+      period: 34,
+      limitRules: ["M4.2b"],
+    });
+    // At the whole square, exactly as before: one-square holes for the slot rule only.
+    expect(pick(squareRules(sky, 0.49))).toMatchObject({ whole: true, nShape: 1, period: 5 });
+    expect(pick(squareRules(gf, 0.38))).toMatchObject({ whole: true, period: 77 });
+    expect(pick(squareRules(ihp, 0.6))).toMatchObject({ whole: true, limit: undefined });
   });
 });
 
@@ -435,7 +488,7 @@ describe("the instant check and placing", () => {
     m.placement = fitted(m, "gap");
     const before = placedBox(m, m.placement);
     const right = moved(m, 1, 0);
-    expect(Math.round(right.x * 1000) - before.x0).toBe(490);
+    expect(Math.round(right.x * 1000) - before.x0).toBe(300);
     const bigger = resized(m, 10);
     const after = placedBox(m, bigger);
     expect(Math.abs((after.x0 + after.x1) / 2 - (before.x0 + before.x1) / 2)).toBeLessThanOrEqual(
@@ -448,7 +501,7 @@ describe("the instant check and placing", () => {
     const e = exact(m, { x: 10.003, y: 20.0071, width: 20, angle: -30 });
     expect(e.x).toBe(10);
     expect(e.y).toBe(20.005);
-    expect(e.columns).toBe(Math.floor(20000 / 490));
+    expect(e.columns).toBe(Math.floor(20000 / 300));
   });
 });
 

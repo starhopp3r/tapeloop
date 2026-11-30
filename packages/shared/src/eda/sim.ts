@@ -11,9 +11,10 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import type { SimulationPin } from "../pins.js";
 import type { BoundRunner } from "../project/run.js";
+import { homeMounts } from "./mounts.js";
 import type { ToolDirs } from "./toolenv.js";
 
 export interface SimImage {
@@ -171,8 +172,7 @@ export function containerRun(opts: {
   home?: string;
 }): string[] {
   const home = opts.home ?? homedir();
-  const mounts = ["-v", `${home}:${home}`];
-  if (relative(home, opts.root).startsWith("..")) mounts.push("-v", `${opts.root}:${opts.root}`);
+  const mounts = homeMounts(home, [opts.root]);
   const env = Object.entries({ HOME: "/tmp", ...opts.env }).flatMap(([k, v]) => [
     "-e",
     `${k}=${v}`,

@@ -5,8 +5,15 @@
 // - Legal at any setting: for each PDK, a set of pictures (a solid block, a checkerboard, thin
 //   lines, a dithered photograph, a transparent PNG, a very small and a very large picture) at
 //   many sizes and angles, plus the art cleared around real power stripes and GF's solid-metal
-//   rule, all pass CI precheck's own Magic and KLayout rules in the precheck tools image; a
+//   rule, all pass CI precheck's own Magic and KLayout rules in the precheck tools image, at the
+//   smallest square (legal after clean-up) and at the whole square (legal by construction); a
 //   corner-touching pair fails them, so the check is known to run.
+// - The clean-up's rules, one control each (ADR 0013, Amendments, 2026-11-30, smaller squares): a lone square, a
+//   shape one square short of the area rule, a hole one square short, a solid block over the limit
+//   beside a bar (without and with the lattice), a two-square bar one square from another at the
+//   square and 5 nm under it, and the pipeline without the clean-up: each fires, or passes, as
+//   docs/plans/chip-art-squares.md found. IHP's area rule (Mn.d) is not in precheck: there the lone
+//   square passes, and only TapeLoop's own check keeps it.
 // - What you see is what is written: the panel's preview (the overlay's rectangles) and the
 //   written GDS drawn by /view-chip's renderer give the same picture, within one pixel.
 import { execFileSync } from "node:child_process";
@@ -20,6 +27,7 @@ import {
   artMask,
   type Conversion,
   checkPdkRoot,
+  cleanUp,
   convert,
   decodePicture,
   decodePng,
@@ -32,6 +40,7 @@ import {
   loadPins,
   localLaunch,
   maxSquare,
+  mergeRuns,
   minSquare,
   type NmBox,
   parseDefLayer,
@@ -41,8 +50,10 @@ import {
   RenderServer,
   runRealCheck,
   slotLimit,
+  squareRules,
   toolDirs,
   viewerSetup,
+  wholeSquare,
   writeGds,
 } from "../../src/index.js";
 
@@ -118,8 +129,8 @@ const SETTINGS: [number, number][] = [
 function variants(
   p: ArtPdk,
   extra: { square?: number; keepouts?: NmBox[]; origin?: [number, number] }[] = [],
+  sq = minSquare(p).size,
 ) {
-  const sq = minSquare(p).size;
   const shapes: GdsShape[] = [];
   const [L, D] = p.layer.gds;
   // The variants go above the tile (y from 200 µm); art across the tile's stripes stays in the tile.
@@ -145,6 +156,7 @@ function variants(
       {
         keepouts,
         ...(limit !== undefined ? { slotLimit: limit } : {}),
+        rules: squareRules(p, conv.square),
       },
     );
     for (const rect of s.rects) shapes.push({ ...rect, layer: L, datatype: D });
@@ -169,6 +181,7 @@ function variants(
     { style: "colour" },
     { style: "outline", keepLines: true },
     { style: "shaded", dither: true },
+    { style: "shaded", dither: true, halftone: "clustered" },
     { keepLines: true },
     { keepLines: true, weight: 2 },
     { keepLines: true, weight: -2 },
@@ -209,7 +222,7 @@ function variants(
     const r = PICTURES[3]?.r as Raster;
     place(
       r,
-      { threshold: 100, invert: true, dither: true, square: e.square ?? sq },
+      { threshold: 100, invert: true, dither: true, square: e.square ?? sq, halftone: "clustered" },
       200,
       7,
       e.keepouts ?? [],
@@ -336,35 +349,42 @@ describe.skipIf(!(pdkOn && dockerOn))("legal at any setting, by CI precheck's ow
         pinBandNm: 10000,
         source: "def",
       });
-      // The art across the tile's stripes, in the tile, cleared around them; and larger squares above.
-      const { shapes, count } = variants(p, [
-        {
-          keepouts: space.keepouts,
-          origin: [(space.room.x0 + 2000) / 1000, (space.room.y0 + 2000) / 1000],
-        },
-        { square: Math.min(minSquare(p).size * 2, maxSquare(p)) },
-      ]);
-      // The stripes themselves are added, as the harden draws them, so spacing to them is checked.
       const [L, D] = p.layer.gds;
-      for (const s of def.stripes) shapes.push({ ...s, layer: L, datatype: D });
       const dir = join(tmp.path, c.pdk);
-      const gds = join(dir, "art.gds");
       mkdirSync(dir, { recursive: true });
-      writeFileSync(gds, gdsOf("art_variants", shapes));
-      const r = await runRealCheck({
-        run: defaultRunner,
-        image: img.tag,
-        pdk: c.pdk,
-        pdkRoot: root.root,
-        gds,
-        cell: "art_variants",
-        out: join(dir, "reports"),
-        root: tmp.path,
-      });
-      expect(r.ran, r.line).toBe(true);
-      expect(r.findings, `${count} variants: ${r.line}`).toEqual([]);
+      // At the smallest square (legal after clean-up) and the whole square (by construction): the
+      // art across the tile's stripes, in the tile, cleared around them; and larger squares above.
+      for (const sq of [minSquare(p).size, wholeSquare(p).size]) {
+        const { shapes, count } = variants(
+          p,
+          [
+            {
+              keepouts: space.keepouts,
+              origin: [(space.room.x0 + 2000) / 1000, (space.room.y0 + 2000) / 1000],
+            },
+            { square: Math.min(sq * 2, maxSquare(p)) },
+          ],
+          sq,
+        );
+        // The stripes themselves are added, as the harden draws them, so spacing to them is checked.
+        for (const st of def.stripes) shapes.push({ ...st, layer: L, datatype: D });
+        const gds = join(dir, `art-${sq}.gds`);
+        writeFileSync(gds, gdsOf("art_variants", shapes));
+        const r = await runRealCheck({
+          run: defaultRunner,
+          image: img.tag,
+          pdk: c.pdk,
+          pdkRoot: root.root,
+          gds,
+          cell: "art_variants",
+          out: join(dir, `reports-${sq}`),
+          root: tmp.path,
+        });
+        expect(r.ran, r.line).toBe(true);
+        expect(r.findings, `${count} variants at ${sq} µm: ${r.line}`).toEqual([]);
+      }
       // The negative control: two minimum squares touching only at a corner.
-      const sq = Math.round(minSquare(p).size * 1000);
+      const sq = Math.round(wholeSquare(p).size * 1000);
       const bad = join(dir, "bad.gds");
       writeFileSync(
         bad,
@@ -394,6 +414,179 @@ describe.skipIf(!(pdkOn && dockerOn))("legal at any setting, by CI precheck's ow
       expect(b.clean, b.line).toBe(false);
     });
 });
+
+/** Squares to GDS rectangles at a corner (nm), row 0 at the top. */
+function bitsShapes(
+  bits: Uint8Array,
+  cols: number,
+  rows: number,
+  sqNm: number,
+  at: [number, number],
+  layer: [number, number],
+): GdsShape[] {
+  return mergeRuns(bits, cols, rows).map((u) => ({
+    x0: at[0] + u.c0 * sqNm,
+    y0: at[1] + (rows - u.r1) * sqNm,
+    x1: at[0] + u.c1 * sqNm,
+    y1: at[1] + (rows - u.r0) * sqNm,
+    layer: layer[0],
+    datatype: layer[1],
+  }));
+}
+
+/** A grid from rows of "#" (metal) and "." (empty). */
+function grid(lines: string[]): { bits: Uint8Array; cols: number; rows: number } {
+  const cols = Math.max(...lines.map((l) => l.length));
+  const bits = new Uint8Array(cols * lines.length);
+  lines.forEach((l, r) => {
+    for (let c = 0; c < l.length; c++) bits[r * cols + c] = l[c] === "#" ? 1 : 0;
+  });
+  return { bits, cols, rows: lines.length };
+}
+
+describe.skipIf(!(pdkOn && dockerOn))(
+  "the clean-up's rules, one control each, by CI precheck's own rules",
+  () => {
+    const img = precheckImage(pins.precheck, toolDirs());
+    // What precheck finds on each control (docs/plans/chip-art-squares.md, § 32): "fails" or "clean".
+    const EXPECT: Record<string, Record<string, "fails" | "clean">> = {
+      sky130A: {
+        lone: "fails",
+        short: "fails",
+        hole: "fails",
+        wide: "fails",
+        narrow: "fails",
+        raw: "fails",
+      },
+      "ihp-sg13cmos5l": {
+        lone: "clean",
+        short: "clean",
+        wide: "fails",
+        narrow: "fails",
+        raw: "clean",
+      },
+      gf180mcuD: { lone: "fails", short: "fails", wide: "fails", narrow: "fails", raw: "fails" },
+    };
+    for (const c of PDKS)
+      it(`${c.pdk}: each rule fires where it should, and the clean-up's answer to it passes`, {
+        timeout: 900_000,
+      }, async () => {
+        const p = data.pdks[c.pdk] as ArtPdk;
+        const pin = pins.templates[c.template];
+        if (!pin) throw new Error(`no pin for ${c.template}`);
+        if (!(await imagePresent(defaultRunner, tmp.path, img.tag)))
+          throw new Error(
+            `${img.tag} is not built: open /chip-art once and accept the check image`,
+          );
+        const root = checkPdkRoot(toolDirs(), pin);
+        if (!root.ready) throw new Error(`${c.pdk} at precheck's version is not in ${root.root}`);
+        const rules = squareRules(p, minSquare(p).size);
+        const sq = Math.round(rules.square * 1000);
+        const L = p.layer.gds;
+        const dir = join(tmp.path, `${c.pdk}-controls`);
+        mkdirSync(dir, { recursive: true });
+        const check = async (name: string, shapes: GdsShape[]) => {
+          const gds = join(dir, `${name}.gds`);
+          writeFileSync(gds, gdsOf(name, shapes));
+          const r = await runRealCheck({
+            run: defaultRunner,
+            image: img.tag,
+            pdk: c.pdk,
+            pdkRoot: root.root,
+            gds,
+            cell: name,
+            out: join(dir, name),
+            root: tmp.path,
+          });
+          expect(r.ran, `${name}: ${r.line}`).toBe(true);
+          return r;
+        };
+        const at = (i: number): [number, number] => [10000 + i * 40000, 10000];
+        const row = (n: number) => grid(["#".repeat(n)]);
+        // The wide block: solid metal over the limit, a bar one square away along it.
+        const k = rules.k as number;
+        const n = k + 3;
+        const wideLines = Array.from({ length: n }, () => `${"#".repeat(n)}.#`);
+        const wide = grid(wideLines);
+        const cleaned = grid(wideLines);
+        const st = cleanUp(
+          cleaned.bits,
+          cleaned.cols,
+          cleaned.rows,
+          new Uint8Array(cleaned.bits.length),
+          rules,
+          () => 100,
+        );
+        expect(st.latticeHoles).toBeGreaterThan(0);
+        const bar = (s: number): GdsShape[] => [
+          { x0: 0, y0: 0, x1: 2 * s, y1: 6 * s, layer: L[0], datatype: L[1] },
+          { x0: 3 * s, y0: 0, x1: 4 * s, y1: 6 * s, layer: L[0], datatype: L[1] },
+        ];
+        const shift = (shapes: GdsShape[], [x, y]: [number, number]) =>
+          shapes.map((q) => ({ ...q, x0: q.x0 + x, x1: q.x1 + x, y0: q.y0 + y, y1: q.y1 + y }));
+        // The pipeline without the clean-up at the smallest square: a dithered picture.
+        const pic = PICTURES[3]?.r as Raster;
+        const raw = convert(
+          pic,
+          { threshold: 128, invert: false, dither: true, square: rules.square },
+          { x: 0, y: 0, columns: 120, angle: 0 },
+        );
+        const clean = convert(
+          pic,
+          { threshold: 128, invert: false, dither: true, square: rules.square },
+          { x: 0, y: 0, columns: 120, angle: 0 },
+          { rules },
+        );
+        const controls: Record<string, GdsShape[]> = {
+          lone: bitsShapes(row(1).bits, 1, 1, sq, at(0), L),
+          short: bitsShapes(
+            row(rules.nShape - 1 || 1).bits,
+            rules.nShape - 1 || 1,
+            1,
+            sq,
+            at(0),
+            L,
+          ),
+          wide: bitsShapes(wide.bits, wide.cols, wide.rows, sq, at(0), L),
+          narrow: shift(bar(sq - 5), at(0)),
+          raw: raw.rects.map((q) => ({ ...q, layer: L[0], datatype: L[1] })),
+        };
+        if (rules.nHole > 1) {
+          const holeLines = Array.from({ length: 6 }, (_, r) =>
+            r === 2
+              ? `##${".".repeat(rules.nHole - 1)}${"#".repeat(6 - rules.nHole + 1)}`
+              : "######",
+          );
+          const h = grid(holeLines);
+          controls.hole = bitsShapes(h.bits, h.cols, h.rows, sq, at(0), L);
+        }
+        const findings: string[] = [];
+        for (const [name, shapes] of Object.entries(controls)) {
+          const want = EXPECT[c.pdk]?.[name];
+          if (!want) continue;
+          const r = await check(name, shapes);
+          findings.push(`${name}: ${r.clean ? "clean" : r.findings.map((f) => f.rule).join(", ")}`);
+          expect(r.clean ? "clean" : "fails", `${name} on ${c.pdk}: ${r.line}`).toBe(want);
+        }
+        // The clean-up's answers together: a shape of nShape squares, the bar at the square, the
+        // block with its lattice, and the same picture through the clean-up.
+        const answers: GdsShape[] = [
+          ...bitsShapes(row(rules.nShape).bits, rules.nShape, 1, sq, at(0), L),
+          ...shift(bar(sq), at(1)),
+          ...bitsShapes(cleaned.bits, cleaned.cols, cleaned.rows, sq, at(2), L),
+          ...clean.rects.map((q) => ({
+            ...q,
+            x0: q.x0 + 200000,
+            x1: q.x1 + 200000,
+            layer: L[0],
+            datatype: L[1],
+          })),
+        ];
+        const ok = await check("answers", answers);
+        expect(ok.findings, `${findings.join("; ")}; answers: ${ok.line}`).toEqual([]);
+      });
+  },
+);
 
 describe.skipIf(!pdkOn)("what you see is what is written", () => {
   it("the panel's overlay and KLayout's drawing of the written GDS cover the same pixels, within one pixel", {

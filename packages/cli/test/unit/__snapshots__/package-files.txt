@@ -51,6 +51,7 @@ node_modules/@tapeloop/pack/extensions/eda/index.ts
 node_modules/@tapeloop/pack/extensions/eda/klayout-window.ts
 node_modules/@tapeloop/pack/extensions/eda/run-tool.ts
 node_modules/@tapeloop/pack/extensions/eda/wave-tool.ts
+node_modules/@tapeloop/pack/extensions/grill/index.ts
 node_modules/@tapeloop/pack/extensions/guard/claims.ts
 node_modules/@tapeloop/pack/extensions/guard/index.ts
 node_modules/@tapeloop/pack/extensions/guard/prompt.ts
@@ -101,6 +102,7 @@ node_modules/@tapeloop/pack/skills/area-fit/SKILL.md
 node_modules/@tapeloop/pack/skills/ask-tapeloop/PHASE-BOUNDARIES.md
 node_modules/@tapeloop/pack/skills/ask-tapeloop/ROUTES.md
 node_modules/@tapeloop/pack/skills/ask-tapeloop/SKILL.md
+node_modules/@tapeloop/pack/skills/deep-research/DEEP.md
 node_modules/@tapeloop/pack/skills/deep-research/LICENSE
 node_modules/@tapeloop/pack/skills/deep-research/REPORT.md
 node_modules/@tapeloop/pack/skills/deep-research/SKILL.md
@@ -229,6 +231,7 @@ node_modules/@tapeloop/shared/dist/eda/runs.js
 node_modules/@tapeloop/shared/dist/eda/sim.js
 node_modules/@tapeloop/shared/dist/eda/toolenv.js
 node_modules/@tapeloop/shared/dist/eda/wave.js
+node_modules/@tapeloop/shared/dist/grill/decisions.js
 node_modules/@tapeloop/shared/dist/guard/allow.js
 node_modules/@tapeloop/shared/dist/guard/commands.js
 node_modules/@tapeloop/shared/dist/guard/commit.js
@@ -268,6 +271,7 @@ node_modules/@tapeloop/shared/dist/project/summary.js
 node_modules/@tapeloop/shared/dist/project/verilog.js
 node_modules/@tapeloop/shared/dist/project/wizard.js
 node_modules/@tapeloop/shared/dist/research/budget.js
+node_modules/@tapeloop/shared/dist/research/depth.js
 node_modules/@tapeloop/shared/dist/research/doctor.js
 node_modules/@tapeloop/shared/dist/research/documents.js
 node_modules/@tapeloop/shared/dist/research/fetch.js

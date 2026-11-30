@@ -236,6 +236,18 @@ describe("moved Python environments", () => {
     ]);
   });
 
+  it("are not moved when the toolchain is reached through a link (another disk, a test's home)", () => {
+    const disk = join(tmp.path, "disk", "toolchain");
+    const linkedHome = join(tmp.path, "linked-home");
+    mkdirSync(join(linkedHome, ".tapeloop"), { recursive: true });
+    mkdirSync(disk, { recursive: true });
+    symlinkSync(disk, join(linkedHome, ".tapeloop", "toolchain"));
+    const dirs = toolDirs(linkedHome);
+    // Made at the real place; seen through the link.
+    venvAt(join(disk, "venvs", "pillow-13.0.0"), join(disk, "venvs", "pillow-13.0.0"));
+    expect(movedVenvs(dirs)).toEqual([]);
+  });
+
   it("are repaired by the doctor's command, in place", () => {
     const dirs = toolDirs(home);
     const v = join(dirs.venvs, "librelane-3.0.14");

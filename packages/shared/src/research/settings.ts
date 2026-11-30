@@ -36,8 +36,12 @@ import { toolDirs } from "../eda/toolenv.js";
 export const KEY_ENV = "FIRECRAWL_API_KEY";
 
 export interface ResearchSettings {
-  /** The most Firecrawl credits one research run may spend. */
+  /** The most Firecrawl credits a Standard research run may spend (ADR 0014; the cap before depths). */
   creditCap: number;
+  /** The most a Quick run may spend (ADR 0014, Amendments, 2026-11-30). */
+  quickCreditCap: number;
+  /** The most a Deep run may spend. */
+  deepCreditCap: number;
   /** Tesseract's language for OCR, in Tesseract's form ("eng", "eng+deu"). English is in the image. */
   ocrLanguage: string;
   /** The largest document TapeLoop downloads or parses, in MB. */
@@ -54,10 +58,20 @@ export interface ResearchSettings {
   trackSteps: number;
   /** Searches and reads the follow-up pass may make in all, across the lead and its researcher. */
   followupSteps: number;
+  /** A deep run's first-round track (ADR 0014, Amendments, 2026-11-30). */
+  deepTrackSteps: number;
+  /** A track in a deep run's second or third round. */
+  deepRoundSteps: number;
+  /** The check pass that re-reads the figures the spec will depend on, in all. */
+  checkSteps: number;
+  /** Distinct sources a deep run reads before it counts as complete. */
+  deepMinSources: number;
 }
 
 export const DEFAULT_RESEARCH_SETTINGS: ResearchSettings = {
   creditCap: 150,
+  quickCreditCap: 75,
+  deepCreditCap: 300,
   ocrLanguage: "eng",
   maxDownloadMB: 50,
   parseTimeoutSeconds: 300,
@@ -66,11 +80,17 @@ export const DEFAULT_RESEARCH_SETTINGS: ResearchSettings = {
   cacheDays: 90,
   trackSteps: 12,
   followupSteps: 6,
+  deepTrackSteps: 20,
+  deepRoundSteps: 10,
+  checkSteps: 12,
+  deepMinSources: 30,
 };
 
 /** Bounds for each number; a value outside them falls back to the default. */
 const BOUNDS: Record<Exclude<keyof ResearchSettings, "ocrLanguage">, [number, number]> = {
   creditCap: [1, 1000],
+  quickCreditCap: [1, 1000],
+  deepCreditCap: [1, 2000],
   maxDownloadMB: [1, 500],
   parseTimeoutSeconds: [30, 3600],
   parseMemoryMB: [512, 16384],
@@ -78,6 +98,10 @@ const BOUNDS: Record<Exclude<keyof ResearchSettings, "ocrLanguage">, [number, nu
   cacheDays: [1, 3650],
   trackSteps: [4, 30],
   followupSteps: [1, 20],
+  deepTrackSteps: [8, 40],
+  deepRoundSteps: [4, 30],
+  checkSteps: [4, 30],
+  deepMinSources: [5, 200],
 };
 
 /** ~/.tapeloop/tapeloop.json. */

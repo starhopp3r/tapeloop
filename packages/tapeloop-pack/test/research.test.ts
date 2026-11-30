@@ -168,16 +168,16 @@ describe("tt_research's plan: one dialog, go, edit the list, or skip", () => {
     expect(asked.selects).toHaveLength(1);
     const title = asked.selects[0]?.title ?? "";
     expect(title).toContain("1. What UART transmitters");
-    expect(title).toContain(
-      `About ${estimateCredits(2, 150, true, 12, 6)} credits, within this run's cap of 150`,
-    );
+    expect(title).toContain("Deep is not offered: it needs 5 questions or more.");
     expect(title).toContain("1000 credits left this month");
     expect(title).toContain("Firecrawl, a third-party service");
-    expect(asked.selects[0]?.options).toEqual([
-      "Go: research these 2 questions",
-      "Edit the list",
-      "Skip research",
-    ]);
+    const opts = asked.selects[0]?.options ?? [];
+    expect(opts[0]).toMatch(
+      /^Standard: 2 tracks and a follow-up pass · about \d+ min · usually about \d+ credits, at most \d+ \(cap 150\) \(recommended\)$/,
+    );
+    expect(opts[1]).toMatch(/^Quick: 2 tracks/);
+    expect(opts.slice(2)).toEqual(["Edit the list (then run it Standard)", "Skip research"]);
+    expect(r.details.depth).toBe("standard");
     expect(r.details.decision).toBe("go");
     const run = r.details.run as string;
     expect((researchState.active as { id: string } | undefined)?.id).toBe(run);
@@ -368,11 +368,15 @@ describe("researcher sub-agents", () => {
       question: "q",
       questions: [],
       startedAt: "x",
+      depth: "standard",
+      round: 1,
+      rounds: [],
     };
     try {
       expect(researchEnvFor(3, { FIRECRAWL_API_KEY: KEY }, "track", 12)).toEqual({
         TAPELOOP_RESEARCH_RUN: "research-20261129-aaaa",
         TAPELOOP_RESEARCH_STEPS: "4",
+        TAPELOOP_RESEARCH_ROUND: "1",
         FIRECRAWL_API_KEY: KEY,
       });
       // The default is the setting, 12 since 2026-11-29; a task may ask for fewer, never more.
@@ -399,6 +403,9 @@ describe("researcher sub-agents", () => {
       question: "q",
       questions: [],
       startedAt: "x",
+      depth: "standard",
+      round: 1,
+      rounds: [],
     };
     try {
       const f = fakePi();
@@ -870,6 +877,9 @@ describe("deep-research tuning", () => {
       question: "q",
       questions: [],
       startedAt: "x",
+      depth: "standard",
+      round: 1,
+      rounds: [],
     };
     delete researchState.followup;
     try {

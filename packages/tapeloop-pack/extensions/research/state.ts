@@ -2,7 +2,15 @@
 // and read by the agents extension, which hands its id, a step budget and the key's source to
 // researcher sub-agents. A lone search outside a plan spends against one implicit run per session,
 // so every Firecrawl request still has a credit cap.
-import { PASS_FILE_ENV, PASS_STEPS_ENV, RUN_ENV } from "@tapeloop/shared";
+import {
+  type Depth,
+  PASS_FILE_ENV,
+  PASS_NAME_ENV,
+  PASS_STEPS_ENV,
+  ROUND_ENV,
+  RUN_ENV,
+  type StopReason,
+} from "@tapeloop/shared";
 
 export interface ActiveRun {
   id: string;
@@ -12,6 +20,14 @@ export interface ActiveRun {
   startedAt: string;
   /** Angles no sub-question covers, with the reason the lead gave (shown in the plan dialog). */
   anglesLeftOut?: { angle: string; reason: string }[];
+  /** Quick, Standard or Deep (ADR 0014, Amendments, 2026-11-30); Standard before depths. */
+  depth: Depth;
+  /** The round now gathering: 1, then 2 and 3 in a deep run. */
+  round: number;
+  /** Each round's tracks, as opened. */
+  rounds: { round: number; tracks: string[]; steps: number }[];
+  /** Why a deep run stopped gathering, once it has. */
+  stop?: StopReason;
 }
 
 /** The run's one follow-up pass, opened by tt_research followup after the tracks return. */
@@ -26,6 +42,8 @@ export interface FollowupPass {
 export interface ResearchProcessState {
   active?: ActiveRun;
   followup?: FollowupPass;
+  /** The check pass: every figure the spec will depend on, re-read by a fresh researcher. */
+  check?: FollowupPass;
   sessionRun?: string;
   /** The third-party notice has been given this session. */
   noticeGiven: boolean;
@@ -68,14 +86,25 @@ export function researcherEnv(steps: number): Record<string, string> {
   return {
     [RUN_ENV]: currentRun({}),
     TAPELOOP_RESEARCH_STEPS: String(steps),
+    [ROUND_ENV]: String(researchState.active?.round ?? 1),
   };
+}
+
+/** A pass's shared step count (follow-up or check), for the lead's tools and its researcher. */
+export function passEnv(kind: "followup" | "check"): Record<string, string> | undefined {
+  const f = kind === "check" ? researchState.check : researchState.followup;
+  if (!f || f.skipped || !f.file) return undefined;
+  return { [PASS_FILE_ENV]: f.file, [PASS_STEPS_ENV]: String(f.steps), [PASS_NAME_ENV]: kind };
 }
 
 /** The follow-up pass's shared step count, for the lead's tools and its researcher; else none. */
 export function followupEnv(): Record<string, string> | undefined {
-  const f = researchState.followup;
-  if (!f || f.skipped || !f.file) return undefined;
-  return { [PASS_FILE_ENV]: f.file, [PASS_STEPS_ENV]: String(f.steps) };
+  return passEnv("followup");
+}
+
+/** The pass the lead's own searches and reads count against now: the check, else the follow-up. */
+export function leadPassEnv(): Record<string, string> | undefined {
+  return passEnv("check") ?? passEnv("followup");
 }
 
 export const SAY_ONCE =

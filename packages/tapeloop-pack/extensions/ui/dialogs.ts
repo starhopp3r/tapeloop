@@ -128,9 +128,11 @@ export function selectComponent(
   keys: Keys,
   done: Done<string | undefined>,
   caps: UiCaps = detectCaps(),
+  /** The choice selected when the dialog opens (the research plan's recommended depth). */
+  initial = 0,
 ) {
   const k = ink(theme, caps);
-  let selected = 0;
+  let selected = Math.max(0, Math.min(options.length - 1, initial));
   const state = { scroll: 0, cut: false };
   const need = Math.max(visibleWidth(SELECT_HINT), ...options.map((o) => 2 + visibleWidth(o)));
   return {
@@ -498,12 +500,15 @@ export function selectDialog(
   title: string,
   options: string[],
   opts?: DialogOptions,
+  /** The choice selected when it opens, in the TUI; Pi's own select (RPC) starts at the first. */
+  initial = 0,
 ): Promise<string | undefined> {
   if (!framed(ctx, opts)) return ctx.ui.select(title, options, opts);
   return show<string>(
     ctx,
     "select",
-    (_tui, theme, keys, done) => selectComponent(title, options, theme, keys, done),
+    (_tui, theme, keys, done) =>
+      selectComponent(title, options, theme, keys, done, detectCaps(), initial),
     { kind: "question", message: title },
     opts,
   );

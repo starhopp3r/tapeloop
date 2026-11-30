@@ -278,3 +278,5 @@ Starting in the home directory remains supported (for example to run `/new-proje
 ### 2026-11-30: containers see a linked toolchain
 
 The simulation image's runs, the real check (ADR 0013) and the renderer's container (ADR 0012) mount the home directory at the same path. When the toolchain, a project or a PDK root is reached through a link that leads out of the home (a toolchain moved to another disk and linked back; the tests' throwaway home, which links the real toolchain), the links inside it, ciel's among them, pointed at a place the container did not have: KLayout could not open its rule deck. They now mount the real place of anything linked out of the home as well (`packages/shared/src/eda/mounts.ts`, `homeMounts`), so the same paths resolve inside the container as outside.
+
+Doctor's check for moved Python environments compared paths as written, so environments seen through a linked toolchain looked moved, and its fix would have rewritten them to the linked path. It now compares real paths: an environment is moved only when the directory it names is not the one it is in (`movedVenvs`).

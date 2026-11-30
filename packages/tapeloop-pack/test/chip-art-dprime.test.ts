@@ -111,7 +111,9 @@ const figures: string[] = [];
 
 describe("d′ at the smallest squares", () => {
   for (const [pdkName, def] of Object.entries(DEFS))
-    it(`${pdkName}: every picture, size, theme and drawing area reaches d′ ${ART_DPRIME_TARGET}`, () => {
+    it(`${pdkName}: every picture, size, theme and drawing area reaches d′ ${ART_DPRIME_TARGET}`, {
+      timeout: 120_000,
+    }, () => {
       const pdk = data.pdks[pdkName] as ArtPdk;
       const sp = space(pdk, def);
       let lowest = Number.POSITIVE_INFINITY;

@@ -4,6 +4,12 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Prior designs' real figures** (ADR 0014, Amendments, 2026-11-30, prior-design figures)
+
+- Research now gives each prior Tiny Tapeout design's logic cells, utilisation, tile size and timing at its own clock, read from Tiny Tapeout's shuttle repository at a recorded commit: the figures of the harden that went on the chip, and its final layout measured with the KLayout TapeLoop already uses for `/view-chip` as a cross-check (or for the figures when a project has no published stats). Logic cells leave out fill, decap, tap, endcap and antenna cells; utilisation is logic area over core area; a layout gives no timing. Measured this way, TapeLoop's own hardens on all three PDKs and published designs on all three agree with the harden's figures exactly.
+- The prior-designs table has columns for the PDK, the tile size, logic cells, utilisation, timing and where each figure came from: published in the shuttle repository's stats, measured from the published layout, hardened locally, or a published claim. A design on another PDK says its figures are not directly comparable. "Not published" is allowed only after both the stats and the layout were checked.
+- `/harden-prior owner/repo@commit` hardens a prior design with your project's own template, flow and PDK for a like-for-like comparison, after one confirmation showing the design, commit, licence, time and download. Only public repositories; only the design's Verilog, top module, tile size and two numbers of its config are used, never its scripts, Makefiles or tests. A report with prior designs ends with one line offering it.
+
 **Deep research that does not stop early, and lists every source** (ADR 0014, Amendments, 2026-11-30, follow-ups)
 
 - After each round of a Deep run, a separate reviewer that has not seen the research reads the draft report against its required parts and the decisions from the grilling, and lists what is missing or thin. A required part that is empty or mostly empty, such as a comparison of earlier designs without cell counts or utilisation, counts as a gap on its own. While gaps that matter remain, another round runs, aimed at them, as long as rounds and credits remain. A gap public sources cannot close is written up as "Not published": what was tried, why it failed, and where else the figures could come from.

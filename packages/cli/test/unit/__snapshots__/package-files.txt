@@ -179,6 +179,7 @@ node_modules/@tapeloop/pack/skills/writing-for-agents/SKILL.md
 node_modules/@tapeloop/pack/themes/tapeloop-dark.json
 node_modules/@tapeloop/pack/themes/tapeloop-light.json
 node_modules/@tapeloop/shared/dist/art/check.js
+node_modules/@tapeloop/shared/dist/art/cleanup.js
 node_modules/@tapeloop/shared/dist/art/compose.js
 node_modules/@tapeloop/shared/dist/art/convert.js
 node_modules/@tapeloop/shared/dist/art/decode.js

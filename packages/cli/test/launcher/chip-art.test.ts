@@ -153,7 +153,7 @@ describe("/chip-art in a terminal", () => {
       await offered;
       await keys(s, ["\x1b"]);
       await keys(s, ["\r"]);
-      await s.waitForText("squares of 0.49 µm");
+      await s.waitForText("squares of 0.3 µm");
       // Moving, resizing, turning, fitting, resetting, panning, the least power-line cost.
       await keys(s, [
         "\x1b[C",
@@ -299,7 +299,7 @@ describe("/chip-art in a terminal", () => {
       await keys(s, ["\r"]);
       await s.waitForText("cut-off 128");
       await keys(s, ["\r"]);
-      await s.waitForText("squares of 0.49 µm");
+      await s.waitForText("squares of 0.3 µm");
       await settle(400);
       const sc = (await frames(s.raw, 70, 34)).at(-1);
       const keysRow = sc?.rows.find((r) => r.includes("? ")) ?? "";
@@ -353,7 +353,7 @@ describe("/chip-art in a terminal", () => {
       await keys(s, ["\r"]);
       await s.waitForText("cut-off 128");
       await keys(s, ["\r"]);
-      await s.waitForText("squares of 0.49 µm");
+      await s.waitForText("squares of 0.3 µm");
       await keys(s, ["\x1b[1;2C", "]"]);
       await check("opened");
       for (const [c, r] of [
@@ -376,7 +376,7 @@ describe("/chip-art in a terminal", () => {
       }
       expect(problems).toEqual([]);
       const text = last?.rows.join("\n") ?? "";
-      expect(text).toMatch(/squares of 0\.49 µm/);
+      expect(text).toMatch(/squares of 0\.3 µm/);
       await keys(s, ["q"]);
     } finally {
       term.stop();

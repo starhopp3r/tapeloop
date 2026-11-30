@@ -145,11 +145,15 @@ export function survivalRow(
     const removed = cleanup.removed.length;
     rep =
       added + removed === 0
-        ? " · the clean-up changed nothing"
-        : ` · the clean-up added ${added} and removed ${removed} squares${c.pixel ? " (orange, red)" : ""}`;
-  } else if (c.pixel && repaired > 0)
-    rep = ` · ${repaired} squares added where pixels met only at a corner (orange)`;
-  const text = `${pct(sv.kept)} of the picture's dark parts survived · ${thin}${lost}${rep}`;
+        ? " · clean-up changed nothing"
+        : ` · clean-up +${added} −${removed} squares${c.pixel ? " (orange, red)" : ""}`;
+  }
+  const corners =
+    !cleanup && c.pixel && repaired > 0
+      ? ` · ${repaired} squares added where pixels met only at a corner (orange)`
+      : "";
+  // The clean-up's count comes second, so a narrow panel still shows it.
+  const text = `${pct(sv.kept)} of the picture's dark parts survived${rep} · ${thin}${lost}${corners}`;
   return ink.fg(sv.damaged ? "warning" : "muted", text);
 }
 

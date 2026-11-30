@@ -138,6 +138,8 @@ export interface ArtPanelOptions {
   exportCommands?: ArtPanelSession["exportCommands"];
   /** The square of the art as left (default: the whole square, as art left before 2026-12-01). */
   square?: number;
+  /** The art as left is also the project's applied art. */
+  applied?: boolean;
 }
 
 /** A /chip-art panel on the sky fixture's free space. */
@@ -242,6 +244,22 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
       ...(o.offer ? { offer: o.offer } : {}),
     },
     ...(o.initial ? { initial: work } : {}),
+    ...(o.applied
+      ? {
+          applied: {
+            cell: "tt_um_example_art",
+            instance: "art_0",
+            image: { name: work.imageName, sha256: work.sha256 },
+            conversion: work.conversion,
+            placement: work.placement,
+            pillow: "13.0.0",
+            applied: "2026-11-28T10:00:00.000Z",
+            files: [],
+            insertions: [],
+            manual: [],
+          },
+        }
+      : {}),
     now: () => new Date("2026-11-28T10:00:00Z"),
   };
   const c = chipArtComponent(session, tui, ink, done, {

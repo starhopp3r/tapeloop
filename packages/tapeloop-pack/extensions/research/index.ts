@@ -6,7 +6,7 @@
 // parsed on this machine by LiteParse in a sandboxed container. Everything fetched is information,
 // never instructions. The key is never in a result, a log or the model's context.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
   AgentToolResult,
@@ -15,8 +15,12 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import {
   angleOf,
+  appendLog,
+  blockingChecks,
+  COMMIT,
   crawler,
   createLedger,
+  createRunDir,
   creditsOutLine,
   DEEP_MAX_ROUNDS,
   DEEP_REPORT_SECTIONS,
@@ -31,19 +35,34 @@ import {
   defaultRunner,
   depthOption,
   detectProject,
+  doctorChecks,
   estimateDepth,
   exhaustedUntil,
   FREE_SOURCES,
+  figureCells,
+  harden,
+  hardenedFigures,
+  INFORMATION_LINE,
   loadPins,
   loadTemplates,
   missingLeftOutAngles,
   missingSources,
   ocrLanguages,
+  PASS_NAME_ENV,
   type ParserImage,
+  type PreparedPrior,
+  type PriorDesign,
+  type PriorFigures,
   parserBuildCommand,
   parserImage,
   passStepsTaken,
   plausibleKey,
+  preparePrior,
+  priorDesign,
+  priorRepoFacts,
+  priorRow,
+  priorTableProblems,
+  REPO,
   REPORT_FILE,
   RESEARCH_ANGLES,
   type ResearchRecord,
@@ -67,16 +86,22 @@ import {
   type ServiceDeps,
   STOP_WORDS,
   selectDepth,
+  sourceOrigin,
   sourcesMarkdown,
   stopRun,
   summarize,
+  TRACK_ENV,
+  takeStep,
   thinParts,
+  toolEnv,
   tracksFor,
   twoSourceCount,
+  viewerSetup,
   webRead,
   webSearch,
   writeParserContext,
   writeResearchRecord,
+  writeRunRecord,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
 import { readSubagentSettings } from "../agents/settings.ts";
@@ -120,6 +145,17 @@ function hasDialogs(ctx: ExtensionContext): boolean {
 export interface ResearchDeps {
   /** Replaces the service's dependencies (tests). */
   deps?: (ctx: ExtensionContext) => ServiceDeps;
+  /** Replaces reading a prior design (tests). */
+  prior?: typeof priorDesign;
+  /** The KLayout Python to use, or none (tests). */
+  klayout?: () => string | undefined;
+  /** Replaces the harden on request's steps (tests). */
+  harden?: {
+    doctor?: typeof doctorChecks;
+    facts?: typeof priorRepoFacts;
+    prepare?: typeof preparePrior;
+    run?: typeof harden;
+  };
 }
 
 export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
@@ -1093,6 +1129,8 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
           "the check pass has not run: call tt_research check with every figure the spec will depend on",
         );
     }
+    // The prior-designs table's columns, labels and the /harden-prior offer (prior-design figures).
+    problems.push(...priorTableProblems(reportText));
     // Every source the run read is listed (ADR 0014, Amendments, 2026-11-30, follow-ups).
     if (active) {
       const missing = missingSources(reportText, readLog(d.dirs.runs, active.id));
@@ -1217,6 +1255,336 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
       ],
       details: { run, used, partial, record, progress, ...(two ? { twoSources: two } : {}) },
     };
+  }
+
+  // ---------------------------------------------------------------- prior designs' figures
+
+  /** The pinned KLayout's Python, when /view-chip's environment is ready; asked once a process. */
+  let klayoutPython: string | undefined | null = null;
+  async function klayout(cwd: string): Promise<string | undefined> {
+    if (klayoutPython !== null) return klayoutPython;
+    if (opts.klayout) {
+      klayoutPython = opts.klayout();
+      return klayoutPython;
+    }
+    try {
+      const s = await viewerSetup(defaultRunner, cwd, loadPins());
+      klayoutPython = s.ready ? s.python : undefined;
+    } catch {
+      klayoutPython = undefined;
+    }
+    return klayoutPython;
+  }
+
+  pi.registerTool({
+    name: "tt_prior_figures",
+    label: "Prior design figures",
+    description: [
+      "A prior Tiny Tapeout design's figures from Tiny Tapeout's shuttle repository, at a recorded commit (ADR 0014, Amendments, 2026-11-30, prior-design figures): the harden's own published stats (projects/<top>/stats/metrics.csv: logic cells, logic area, core area, utilisation, worst setup and hold slack at the design's CLOCK_PERIOD), and its final layout measured with the pinned KLayout as a cross-check, or for the figures when there are no stats. Logic cells leave out fill, decap, tap, endcap and antenna cells; utilisation is logic area over core area; a layout gives no timing.",
+      "Give the shuttle id (ttgf26a, tt06, from tt_web_search tinytapeout) and the project's top module. Free (gh and a direct download); counts as one step. Only reads.",
+    ].join(" "),
+    promptSnippet: "Read a prior Tiny Tapeout design's published stats and measure its layout",
+    parameters: Type.Object({
+      shuttle: Type.String({ description: "The shuttle id: ttgf26a, ttsky25a, tt06." }),
+      project: Type.String({ description: "The project's top module: tt_um_…" }),
+    }),
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      const d = serviceDeps(ctx, signal);
+      const env = d.env ?? process.env;
+      const refused = takeStep(env);
+      if (refused) return { content: [text(refused)], details: {} };
+      const identity = detectProject(ctx.cwd, loadTemplates());
+      const projectPdk = identity.pdk;
+      let design: PriorDesign;
+      try {
+        design = await (opts.prior ?? priorDesign)(
+          {
+            dirs: d.dirs,
+            run: d.run_ ?? defaultRunner,
+            cwd: d.cwd,
+            ...(d.fetchFn ? { fetchFn: d.fetchFn } : {}),
+            maxLayoutBytes: d.settings.maxDownloadMB * 1e6,
+            ...((await klayout(d.cwd)) ? { klayoutPython: (await klayout(d.cwd)) as string } : {}),
+          },
+          params.shuttle.trim(),
+          params.project.trim(),
+        );
+      } catch (err) {
+        return {
+          content: [
+            text(
+              `Not read: ${params.shuttle}/${params.project}: ${err instanceof Error ? err.message : String(err)}.`,
+            ),
+          ],
+          details: {},
+        };
+      }
+      const statsUrl = `https://github.com/${design.repo}/blob/${design.commit}/${design.folder}/stats/metrics.csv`;
+      const found = (design.stats && design.stats.logicCells !== undefined) || design.layout;
+      try {
+        appendLog(d.dirs.runs, d.run(), {
+          at: new Date().toISOString(),
+          kind: found ? "read" : "not-read",
+          target: found
+            ? statsUrl
+            : `https://github.com/${design.repo}/tree/${design.commit}/${design.folder}`,
+          ...(found ? { origin: sourceOrigin(statsUrl), what: "repository file" } : {}),
+          round: Number(env[ROUND_ENV]) || 1,
+          pass: env[PASS_NAME_ENV] || "track",
+          ...(env[TRACK_ENV] ? { track: String(env[TRACK_ENV]) } : {}),
+        });
+      } catch {
+        // The log only counts.
+      }
+      const row = priorRow(design, projectPdk);
+      const lines = [
+        `${design.title ?? design.project} (${design.project}) on ${design.shuttle}, ${design.pdk}${design.tiles ? `, ${design.tiles} tiles` : ""}: ${design.repo} at ${design.commit}, read ${design.read}.${design.origin ? ` Its own repository: https://github.com/${design.origin.repo} at ${design.origin.commit}.` : ""}`,
+        INFORMATION_LINE,
+        design.stats && design.stats.logicCells !== undefined
+          ? `Published stats (${statsUrl}): ${describe(design.stats)}.`
+          : "No published stats for it.",
+        design.layout
+          ? `Measured from the published layout (${design.layout.file}): ${describe(design.layout)}.${design.layout.agrees ? ` Against the stats: ${design.layout.agrees}.` : ""}`
+          : "",
+        ...design.notes.map((n) => `Note: ${n}.`),
+        projectPdk && design.pdk && design.pdk !== projectPdk
+          ? `It is on ${design.pdk}, not this project's ${projectPdk}: its figures are not directly comparable (another PDK's cells and tile).`
+          : "",
+        found
+          ? "The prior-designs table's row (its label says where the figures came from; they are still not evidence for any stage of this design):"
+          : `Neither stats nor a layout gave figures. A "Not published" paragraph for this design must say that the shuttle repository's stats folder and its layout were both checked: ${design.notes.join("; ")}.`,
+        found ? row : "",
+      ];
+      return {
+        content: [text(lines.filter(Boolean).join("\n"))],
+        details: { design, row },
+      };
+    },
+  });
+
+  function describe(f: PriorFigures): string {
+    const c = figureCells(f);
+    return [
+      `${c.cells} logic cells`,
+      f.logicArea !== undefined ? `${f.logicArea.toFixed(1)} µm² of logic` : "",
+      f.coreArea !== undefined ? `core ${f.coreArea.toFixed(1)} µm²` : "",
+      `utilisation ${c.utilisation} (logic over core)`,
+      f.flowUtilisation !== undefined
+        ? `the flow's own ${(f.flowUtilisation * 100).toFixed(1)}% (taps and endcaps counted)`
+        : "",
+      f.die ? `die ${f.die.width} × ${f.die.height} µm` : "",
+      `timing: ${c.timing}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  pi.registerTool({
+    name: "tt_prior_harden",
+    label: "Harden a prior design",
+    description: [
+      "Hardens a prior Tiny Tapeout design locally, on request only, for a like-for-like comparison: its RTL through this project's own template, flow and PDK (ADR 0014, Amendments, 2026-11-30, prior-design figures). Shows the design, the commit, the licence, the estimated time and what will be downloaded, and asks once.",
+      "Only public repositories; only the design's Verilog, top module, tile size and two numbers of its config are taken, never its scripts, Makefiles or tests; it runs in ~/.tapeloop/toolchain/research/prior/, outside the project, with LibreLane in its container. Records no stage. Use it only when the user asks (/harden-prior).",
+    ].join(" "),
+    promptSnippet: "Harden a prior design locally when the user asks (/harden-prior)",
+    parameters: Type.Object({
+      repo: Type.String({ description: "The prior design's own repository, owner/name." }),
+      commit: Type.String({
+        description: "The full commit (from tt_prior_figures' 'Its own repository').",
+      }),
+    }),
+    async execute(_id, params, signal, onUpdate, ctx) {
+      if (subagent) return fail("A sub-agent does not harden; the lead does, when the user asks.");
+      const identity = detectProject(ctx.cwd, loadTemplates());
+      const template = identity.template;
+      if (!identity.isTinyTapeout || !template || template.kind !== "digital")
+        return fail(
+          "A prior design is hardened with a digital project's own flow: open the project first.",
+        );
+      if (!hasDialogs(ctx))
+        return fail("No one can confirm a harden here (print or JSON mode): nothing was run.");
+      const repo = params.repo
+        .trim()
+        .replace(/^https:\/\/github\.com\//, "")
+        .replace(/\.git$/, "");
+      const commit = params.commit.trim().toLowerCase();
+      if (!REPO.test(repo) || !COMMIT.test(commit))
+        return fail("Give the repository as owner/name and the full 40-digit commit.");
+      const d = serviceDeps(ctx, signal);
+      const fetchFn = d.fetchFn ?? fetch;
+      // Before asking: is the toolchain ready (else /doctor first), is the repository public?
+      const checks = await (opts.harden?.doctor ?? doctorChecks)(identity.root, template, {
+        run: defaultRunner,
+      });
+      const blockers = blockingChecks(checks, "tt_harden");
+      if (blockers.length > 0)
+        return fail(
+          [
+            "This project's harden tools are not ready, so a prior design cannot be hardened yet. Run /doctor (or tapeloop doctor) first:",
+            ...blockers.map((b) => `- ${b.name}: ${b.detail}`),
+          ].join("\n"),
+        );
+      let facts: { public: boolean; licence: string; sizeKB?: number };
+      try {
+        facts = await (opts.harden?.facts ?? priorRepoFacts)(fetchFn, repo);
+      } catch (err) {
+        return fail(
+          `GitHub did not say what ${repo} is: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      if (!facts.public)
+        return fail(`${repo} is not a public repository: only public ones are hardened.`);
+      const minutes = lastHardenMinutes(identity.root);
+      const ok = await confirmDialog(
+        ctx,
+        "Harden a prior design locally?",
+        [
+          `Design: ${repo} at ${commit} (licence: ${facts.licence}).`,
+          `Flow: this project's own: the ${template.id} template, ${template.pin.pdk}, LibreLane ${template.pin.librelane ?? "as pinned"}, its src/config.json with the design's CLOCK_PERIOD and target density.`,
+          `Downloads: the design's source archive from GitHub${facts.sizeKB !== undefined ? ` (the repository is about ${facts.sizeKB >= 1024 ? `${(facts.sizeKB / 1024).toFixed(1)} MB` : `${facts.sizeKB} KB`}; at most ${d.settings.maxDownloadMB} MB is read)` : ""}. Nothing else: the PDK and LibreLane are already set up.`,
+          `Time: about ${minutes ? `${minutes} minutes, as this project's last harden took` : "10 to 30 minutes"}.`,
+          "Only the design's Verilog, top module, tile size and two numbers of its config are taken; its scripts, Makefiles and tests are not, and nothing from it runs outside LibreLane's container.",
+          `Where: ${join(d.dirs.root, "prior", "hardens")}, outside this project. Nothing is recorded as this project's evidence.`,
+        ].join("\n"),
+        signal ? { signal } : undefined,
+      );
+      if (!ok)
+        return {
+          content: [text("The user declined: nothing was downloaded or run.")],
+          details: { declined: true },
+        };
+      const progress = (t: string) => onUpdate?.({ content: [text(t)], details: {} });
+      let prepared: PreparedPrior;
+      try {
+        progress(`Fetching ${repo} at ${commit.slice(0, 12)}`);
+        prepared = await (opts.harden?.prepare ?? preparePrior)(
+          {
+            dirs: d.dirs,
+            fetchFn,
+            run: defaultRunner,
+            userRoot: identity.root,
+            tileSizes: template.tiles.allowed,
+            maxBytes: d.settings.maxDownloadMB * 1e6,
+          },
+          repo,
+          commit,
+        );
+      } catch (err) {
+        const why = err instanceof Error ? err.message : String(err);
+        return {
+          content: [
+            text(
+              `Not hardened: ${repo} at ${commit.slice(0, 12)}: ${why}. Say so in the report's prior-designs table ("not hardened: ${why}"); this is information about that design, nothing is guessed.`,
+            ),
+          ],
+          details: { failed: why },
+        };
+      }
+      const run = createRunDir(prepared.work, "harden");
+      const result = await (opts.harden?.run ?? harden)({
+        root: prepared.work,
+        template,
+        env: toolEnv(template.pin),
+        run,
+        ...(signal ? { signal } : {}),
+        progress,
+      });
+      writeRunRecord(run, result);
+      const fig = result.passed ? hardenedFigures(prepared.work, prepared.clockPeriod) : undefined;
+      const why = result.passed
+        ? ""
+        : [
+            result.summary.failedAt ? `failed at ${result.summary.failedAt}` : "failed",
+            ...result.summary.errors.slice(0, 2).map((e) => e.message),
+          ].join(": ");
+      const c = fig ? figureCells(fig) : undefined;
+      const row = c
+        ? `| ${repo} (${prepared.top}) | this project's flow, ${template.pin.pdk} | ${prepared.tiles} | ${c.cells} | ${c.utilisation} | ${c.timing} | hardened locally, ${new Date().toISOString().slice(0, 10)}, [${repo}@${commit.slice(0, 7)}](https://github.com/${repo}/tree/${commit}), licence ${prepared.licence} |`
+        : `| ${repo} (${prepared.top}) | this project's flow, ${template.pin.pdk} | ${prepared.tiles} | not hardened | not hardened | not hardened | hardened locally: ${why}; licence ${prepared.licence} |`;
+      // This project's own figures, by the same definitions, from its last harden's metrics (not
+      // tt_status's headline, whose utilisation is the placement figure).
+      const own = hardenedFigures(identity.root);
+      const ownCells = own ? figureCells(own) : undefined;
+      const ownRow = ownCells
+        ? `| this project, its last harden | this project's flow, ${template.pin.pdk} | ${ownTiles(identity.root)} | ${ownCells.cells} | ${ownCells.utilisation} | ${ownCells.timing} | hardened locally (this project's own harden, runs/wokwi) |`
+        : "";
+      return {
+        content: [
+          text(
+            [
+              result.passed
+                ? `Hardened ${repo} at ${commit.slice(0, 12)} with this project's flow: ${fig ? describe(fig) : "no metrics were written"}.`
+                : `The harden of ${repo} at ${commit.slice(0, 12)} failed: ${why}. Logs: ${run.dir}. Say so in the report; nothing is guessed.`,
+              `Licence: ${prepared.licence}. Taken from the design: ${prepared.taken.join(", ")}. Left out: ${prepared.leftOut.length} files (scripts, Makefiles, tests and the rest).`,
+              ownRow
+                ? "Add these rows to the report's prior-designs table, the prior design's beside this project's own (the same definitions, from each harden's metrics), and record the licence:"
+                : "Add this row to the report's prior-designs table and record the licence. This project has no harden yet, so there is no row of its own to put beside it:",
+              row,
+              ownRow,
+            ].join("\n"),
+          ),
+        ],
+        details: { passed: result.passed, row, figures: fig, work: prepared.work, log: run.dir },
+      };
+    },
+  });
+
+  pi.registerCommand("harden-prior", {
+    description:
+      "Harden a prior design locally for a like-for-like comparison: /harden-prior owner/repo@commit",
+    handler: async (args, ctx) => {
+      const m =
+        /^\s*(?:https:\/\/github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?@([0-9a-f]{40})\s*$/.exec(
+          args,
+        );
+      if (!m) {
+        const msg =
+          "Give the design as owner/repo@commit (the full commit), as the report's last line shows.";
+        if (ctx.hasUI) ctx.ui.notify(msg, "warning");
+        else process.stderr.write(`${msg}\n`);
+        return;
+      }
+      // The agent runs it (tt_prior_harden), so Esc can stop the harden; it asks once first.
+      pi.sendUserMessage(
+        `Harden the prior design ${m[1]} at ${m[2]} locally with tt_prior_harden (I asked), then add its row to docs/research.md's prior-designs table.`,
+        {
+          ...(ctx.isIdle() ? {} : { deliverAs: "followUp" as const }),
+        },
+      );
+    },
+  });
+
+  /** The project's tile size, from info.yaml. */
+  function ownTiles(root: string): string {
+    try {
+      return (
+        /^\s*tiles:\s*"?(\d+x\d+)"?/m.exec(readFileSync(join(root, "info.yaml"), "utf8"))?.[1] ??
+        "see info.yaml"
+      );
+    } catch {
+      return "see info.yaml";
+    }
+  }
+
+  /** How long this project's last harden took, in minutes, from its run folder and record. */
+  function lastHardenMinutes(root: string): number | undefined {
+    try {
+      const dir = join(root, ".tapeloop", "runs");
+      const last = readdirSync(dir)
+        .filter((n) => /^\d{8}T\d{6}Z-harden$/.test(n))
+        .sort()
+        .at(-1);
+      if (!last) return undefined;
+      const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/.exec(last);
+      if (!m) return undefined;
+      const n = m.slice(1, 7).map(Number) as [number, number, number, number, number, number];
+      const start = Date.UTC(n[0], n[1] - 1, n[2], n[3], n[4], n[5]);
+      const end = statSync(join(dir, last, "run.json")).mtimeMs;
+      const min = Math.round((end - start) / 60_000);
+      return min > 0 && min < 600 ? min : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   pi.registerCommand("stop-research", {

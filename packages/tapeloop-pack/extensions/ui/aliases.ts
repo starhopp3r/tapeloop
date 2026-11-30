@@ -60,6 +60,7 @@ export const TAPELOOP_COMMANDS: readonly string[] = [
   "view-chip",
   "chip-art",
   "stop-research",
+  "harden-prior",
 ];
 
 const NAME = /^[a-z][a-z0-9-]{0,39}$/;

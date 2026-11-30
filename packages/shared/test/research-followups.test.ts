@@ -268,7 +268,7 @@ describe("thin parts and every source", () => {
     ]);
     const said = table(["| A | 1x1 | not stated | not stated | 10 Hz |"]).replace(
       "## Options",
-      "Not published: looked in [its repository](https://github.com/a/x) and [the shuttle page](https://tinytapeout.com/chips/ttgf26a/); the figures could come from the shuttle repository's files or a harden here.\n\n## Options",
+      "Not published: the shuttle repository's stats folder and its layout were both checked, [stats](https://github.com/TinyTapeout/tinytapeout-gf-26a/tree/1/projects/a/stats) and [layout](https://github.com/TinyTapeout/tinytapeout-gf-26a/tree/1/projects/a); the figures could come from a harden here.\n\n## Options",
     );
     expect(thinParts(said)).toEqual([]);
     // Saying "not published" without what was tried does not close it.

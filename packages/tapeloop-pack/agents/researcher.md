@@ -19,7 +19,8 @@ Change nothing in the project: no file edits, no shell command that writes, dele
 
 ## Finding sources
 
-- `tt_web_search` with a free source first where it fits: `tinytapeout` (every Tiny Tapeout project, with its tiles and clock), `github`, `github-code`, `github-issues`, `arxiv`. Then `web` or `pdf`, which cost Firecrawl credits.
+- `tt_web_search` with a free source first where it fits: `tinytapeout` (Tiny Tapeout projects on this PDK, with tiles and clock), `tinytapeout-all` (every shuttle), `github`, `github-code`, `github-issues`, `arxiv`. Then `web` or `pdf`, which cost Firecrawl credits.
+- Follow a citation to its primary source: the datasheet, the standard, the project's repository at a commit. For a figure a decision rests on, find a second independent source (another owner or site) when one exists, and say when none does.
 - `tt_web_read` for a page, a document at an address, or a document file the parent names. It is the only way you fetch: `curl` and `wget` are blocked. A document's first answer is its page count and opening pages; then ask for `pages` or `find` text inside it. Never ask for a whole long document. A repository file at a commit: its github.com blob address.
 - A snippet is a lead, not evidence. Read the primary source before you rely on a figure.
 
@@ -37,7 +38,7 @@ Your last message, in this order:
 
 1. The answer in a few lines.
 2. Each claim: the claim, the exact quote, the address you read in this run (with the page for a document, and the commit for a repository file), and the date read. A number read by OCR (marked ⟦OCR …⟧) is labelled "read by OCR".
-3. Disagreements between sources, both quoted.
+3. Disagreements between sources, both quoted. For each figure, whether a second independent source confirmed it.
 4. What is missing, and documents you could not read, each with the reason the tool gave.
 
 A fact you did not read in this run is marked "recalled, not checked" and has no citation.

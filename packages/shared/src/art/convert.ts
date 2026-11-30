@@ -12,9 +12,11 @@
  *    is dark (its coverage).
  * 3. A square is metal when it is opaque (at least half its samples) and its mean value is below
  *    the cut-off (above it when black and white are swapped), or with "shaded", by a clustered-dot
- *    screen (`halftone: "clustered"`, since 2026-12-01) or Floyd–Steinberg dithering (art before). With "keep lines", a square whose dark coverage reaches the line weight's share is
- *    metal too, so a stroke narrower than a square becomes one square wide instead of vanishing;
- *    heavier weights widen those strokes by whole squares. Transparent pixels are never dark.
+ *    screen (`halftone: "clustered"`, since the smaller squares) or Floyd–Steinberg dithering
+ *    (art made before). With "keep lines", a square whose dark coverage reaches the line weight's
+ *    share is metal too, so a stroke narrower than a square becomes one square wide instead of
+ *    vanishing; heavier weights widen those strokes by whole squares. Transparent pixels are never
+ *    dark.
  * 4. Pixel art (`pixel`): one picture pixel is `columns / native width` squares a side, a whole
  *    number; only quarter turns and mirroring.
  * 5. Squares that would come within the keep-outs (a power stripe and its spacing) are cleared.
@@ -64,14 +66,14 @@ export interface Conversion {
   pixel?: { block: number };
   /**
    * How "shaded" makes tones: "clustered", a clustered-dot screen whose dots survive the clean-up
-   * (every picture since 2026-12-01); absent, Floyd–Steinberg error diffusion, as art made before.
+   * (every picture since the smaller squares); absent, Floyd–Steinberg error diffusion, as art made before.
    */
   halftone?: "clustered";
 }
 
 /**
  * The clustered-dot screen (4 × 4): each cell's dot grows from its centre as the picture darkens,
- * so dots are whole shapes, not lone squares (ADR 0013, Amendments, 2026-12-01).
+ * so dots are whole shapes, not lone squares (ADR 0013, Amendments, 2026-11-30, smaller squares).
  */
 export const CLUSTERED_SCREEN: readonly (readonly number[])[] = [
   [12, 5, 6, 13],
@@ -695,7 +697,7 @@ export interface ConvertOptions {
   /**
    * The square's rules (rules.ts `squareRules`). Below the whole square the clean-up replaces the
    * corner repairs and the slot holes; at or above it (or without rules) the art is made exactly
-   * as before 2026-12-01.
+   * as before the smaller squares.
    */
   rules?: SquareRules;
 }

@@ -1,4 +1,4 @@
-// Existing art keeps its square (ADR 0013, Amendments, 2026-12-01): a project whose art was applied
+// Existing art keeps its square (ADR 0013, Amendments, 2026-11-30, smaller squares): a project whose art was applied
 // before the smaller squares reopens with the square recorded for it, and the same settings still
 // give the same files byte for byte. The hashes in fixtures/art/applied-square.json were recorded
 // from the code merged in pull request #18 (before the smaller squares), on every PDK and analog,

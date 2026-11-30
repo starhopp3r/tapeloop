@@ -134,7 +134,7 @@ describe("the rules' data", () => {
     }
   });
 
-  it("works out the smallest square and what it asks of the clean-up (ADR 0013, Amendments, 2026-12-01)", () => {
+  it("works out the smallest square and what it asks of the clean-up (ADR 0013, Amendments, 2026-11-30, smaller squares)", () => {
     expect(minSquare(sky).size).toBe(0.3); // met4.1, met4.2
     expect(minSquare(ihp).size).toBe(0.24); // M4.e: a two-square line is wider than 0.39 µm
     expect(minSquare(ihp).from.map((r) => r.id)).toEqual(["M4.e"]);

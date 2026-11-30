@@ -951,7 +951,7 @@ describe("the panel's text", () => {
   });
 });
 
-describe("smaller squares (ADR 0013, Amendments, 2026-12-01)", () => {
+describe("smaller squares (ADR 0013, Amendments, 2026-11-30, smaller squares)", () => {
   it("reopened art applied at the old square keeps it, says the smaller square is there, and z tries it", async () => {
     const { c } = artPanel({ root: tmp.path, initial: true, applied: true }, k);
     screen(c);
@@ -971,9 +971,7 @@ describe("smaller squares (ADR 0013, Amendments, 2026-12-01)", () => {
     expect(flat(screen(c))).toMatch(
       /0\.3 µm squares, the smallest: lone dots and small holes are cleaned up/,
     );
-    expect(flat(screen(c))).toMatch(
-      /survived · clean-up (\+\d+ −\d+ squares|changed nothing)/,
-    );
+    expect(flat(screen(c))).toMatch(/survived · clean-up (\+\d+ −\d+ squares|changed nothing)/);
     c.handleInput("z");
     expect(c.work?.conversion.square).toBe(0.49);
   });
@@ -1020,9 +1018,7 @@ describe("smaller squares (ADR 0013, Amendments, 2026-12-01)", () => {
     expect(c.work?.placement.columns).toBe(40);
     const removed = c.shapes?.cleanup?.removed.length ?? 0;
     expect(removed).toBeGreaterThan(0);
-    expect(flat(screen(c))).toMatch(
-      /clean-up \+\d+ −\d+ squares \(orange, red\)/,
-    );
+    expect(flat(screen(c))).toMatch(/clean-up \+\d+ −\d+ squares \(orange, red\)/);
     const img = c.compose().draw(undefined, {
       left: 0,
       bottom: 0,

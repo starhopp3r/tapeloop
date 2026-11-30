@@ -136,7 +136,7 @@ export interface ArtPanelOptions {
   offer?: NonNullable<ArtPanelSession["check"]["offer"]>;
   pdkName?: "sky130A" | "ihp-sg13cmos5l" | "gf180mcuD";
   exportCommands?: ArtPanelSession["exportCommands"];
-  /** The square of the art as left (default: the whole square, as art left before 2026-12-01). */
+  /** The square of the art as left (default: the whole square, as art left before the smaller squares). */
   square?: number;
   /** The art as left is also the project's applied art. */
   applied?: boolean;
@@ -174,7 +174,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     sha256: "c".repeat(64),
     keepCopy: false,
     raster,
-    // Art as left before the smaller squares (ADR 0013, Amendments, 2026-12-01): the whole square,
+    // Art as left before the smaller squares (ADR 0013, Amendments, 2026-11-30, smaller squares): the whole square,
     // which it keeps; `o.square` for another.
     conversion: {
       threshold: 128,

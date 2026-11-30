@@ -37,7 +37,7 @@ import type { PanelSizing } from "./panel-host.ts";
  */
 export const ART_ROWS = 6;
 
-/** Below this many screen pixels a square, the view cannot show the art (ADR 0013, 2026-12-01). */
+/** Below this many screen pixels a square, the view cannot show the art (ADR 0013, Amendments, 2026-11-30, smaller squares). */
 export const SMALL_SQUARE_PX = 2;
 
 /** How many screen pixels a square gets in the view, and what to do when it is too few. */
@@ -119,7 +119,7 @@ export function conversionRow(c: Conversion, pdk: ArtPdk): string {
 
 /**
  * What survived: the share of the dark parts kept, the thinnest stroke kept, strokes lost, and what
- * the clean-up changed (ADR 0013, Amendments, 2026-12-01).
+ * the clean-up changed (ADR 0013, Amendments, 2026-11-30, smaller squares).
  */
 export function survivalRow(
   sv: Survival,

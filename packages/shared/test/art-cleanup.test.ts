@@ -145,7 +145,14 @@ const VARIANTS: {
   mirror?: boolean;
 }[] = [
   { name: "brightness", conv: { style: "brightness" } },
-  { name: "shaded (dithered)", conv: { style: "shaded", dither: true } },
+  {
+    name: "shaded, Floyd–Steinberg (art before 2026-12-01)",
+    conv: { style: "shaded", dither: true },
+  },
+  {
+    name: "shaded, clustered dots",
+    conv: { style: "shaded", dither: true, halftone: "clustered" },
+  },
   { name: "colour, keep lines", conv: { style: "colour", keepLines: true } },
   { name: "outline, thicker lines", conv: { style: "outline", keepLines: true, weight: 2 } },
   { name: "swapped", conv: { style: "brightness", invert: true } },

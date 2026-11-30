@@ -42,6 +42,7 @@ export function defaultConversion(pdk: ArtPdk): Conversion {
     invert: false,
     dither: false,
     square: minSquare(pdk).size,
+    halftone: "clustered",
   };
 }
 

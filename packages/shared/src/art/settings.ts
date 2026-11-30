@@ -103,6 +103,7 @@ export function parseArtSettings(v: unknown): ArtSettings | undefined {
       ...(isRecord(c.pixel) && num(c.pixel.block) && (c.pixel.block as number) >= 1
         ? { pixel: { block: Math.floor(c.pixel.block as number) } }
         : {}),
+      ...(c.halftone === "clustered" ? { halftone: "clustered" as const } : {}),
     },
     placement: {
       x: p.x as number,

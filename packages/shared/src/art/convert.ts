@@ -11,8 +11,8 @@
  *    pixel is looked at: the square's mean value, its opaque share, and the share of its area that
  *    is dark (its coverage).
  * 3. A square is metal when it is opaque (at least half its samples) and its mean value is below
- *    the cut-off (above it when black and white are swapped), or with "shaded", by Floyd–Steinberg
- *    dithering. With "keep lines", a square whose dark coverage reaches the line weight's share is
+ *    the cut-off (above it when black and white are swapped), or with "shaded", by a clustered-dot
+ *    screen (`halftone: "clustered"`, since 2026-12-01) or Floyd–Steinberg dithering (art before). With "keep lines", a square whose dark coverage reaches the line weight's share is
  *    metal too, so a stroke narrower than a square becomes one square wide instead of vanishing;
  *    heavier weights widen those strokes by whole squares. Transparent pixels are never dark.
  * 4. Pixel art (`pixel`): one picture pixel is `columns / native width` squares a side, a whole
@@ -62,7 +62,23 @@ export interface Conversion {
   weight?: number;
   /** Pixel art: one picture pixel per `block` source pixels a side (an enlarged picture's block). */
   pixel?: { block: number };
+  /**
+   * How "shaded" makes tones: "clustered", a clustered-dot screen whose dots survive the clean-up
+   * (every picture since 2026-12-01); absent, Floyd–Steinberg error diffusion, as art made before.
+   */
+  halftone?: "clustered";
 }
+
+/**
+ * The clustered-dot screen (4 × 4): each cell's dot grows from its centre as the picture darkens,
+ * so dots are whole shapes, not lone squares (ADR 0013, Amendments, 2026-12-01).
+ */
+export const CLUSTERED_SCREEN: readonly (readonly number[])[] = [
+  [12, 5, 6, 13],
+  [4, 0, 1, 7],
+  [11, 3, 2, 8],
+  [15, 10, 9, 14],
+];
 
 export interface Placement {
   /** Lower-left corner of the art's box in µm. */
@@ -384,6 +400,16 @@ export function toBits(
       const darkSq = (s.lum[k] ?? 255) < t;
       bits[k] = darkSq !== conv.invert ? 1 : 0;
     }
+  } else if (conv.halftone === "clustered") {
+    // The cut-off moves the screen: at 128 its 16 levels span the whole range evenly.
+    for (let r = 0; r < rows; r++)
+      for (let q = 0; q < cols; q++) {
+        const k = r * cols + q;
+        if (!opaque(k)) continue;
+        const level = ((CLUSTERED_SCREEN[r % 4] as readonly number[])[q % 4] as number) + 0.5;
+        const cut = t + 255 * (0.5 - level / 16);
+        bits[k] = (s.lum[k] ?? 255) < cut !== conv.invert ? 1 : 0;
+      }
   } else {
     const v = Float64Array.from(s.lum);
     for (let r = 0; r < rows; r++) {

@@ -35,6 +35,14 @@ import {
   withFileLock,
 } from "./budget.js";
 import {
+  appendLog,
+  classifyRead,
+  PASS_NAME_ENV,
+  ROUND_ENV,
+  readWhat,
+  sourceOrigin,
+} from "./depth.js";
+import {
   cacheAddSource,
   cacheGet,
   cachePut,
@@ -85,9 +93,11 @@ export type SearchSource =
   | "github-code"
   | "github-issues"
   | "tinytapeout"
+  | "tinytapeout-all"
   | "arxiv";
 export const FREE_SOURCES: readonly SearchSource[] = [
   "tinytapeout",
+  "tinytapeout-all",
   "github",
   "github-code",
   "github-issues",
@@ -136,11 +146,13 @@ export const PASS_STEPS_ENV = "TAPELOOP_RESEARCH_PASS_STEPS";
  * The follow-up pass's steps, counted in a file every process of the pass shares (the lead and the
  * researcher it starts), so its budget is "in all" (ADR 0014, Amendments, deep-research tuning).
  */
-function takePassStep(file: string, max: number): string | undefined {
+function takePassStep(file: string, max: number, name = "follow-up"): string | undefined {
   return withFileLock(file, () => {
     const used = passStepsTaken(file);
     if (used >= max)
-      return `The follow-up pass's ${max} steps are spent. Stop: report what the pass settled and what is still open.`;
+      return name === "check"
+        ? `The check pass's ${max} steps are spent. Stop: report each figure as confirmed, different or not checked.`
+        : `The follow-up pass's ${max} steps are spent. Stop: report what the pass settled and what is still open.`;
     writeFileSync(file, JSON.stringify({ used: used + 1, max }));
     return undefined;
   });
@@ -161,7 +173,8 @@ export function takeStep(
 ): string | undefined {
   const passFile = env[PASS_FILE_ENV];
   const passMax = Number(env[PASS_STEPS_ENV]);
-  if (passFile && Number.isInteger(passMax) && passMax > 0) return takePassStep(passFile, passMax);
+  if (passFile && Number.isInteger(passMax) && passMax > 0)
+    return takePassStep(passFile, passMax, env[PASS_NAME_ENV] === "check" ? "check" : "follow-up");
   const max = budget(env);
   if (max !== undefined && counter.steps >= max)
     return `This track's budget of ${max} searches and reads is spent. Stop searching: report what you verified, with quotes, links and dates, and list what is still missing.`;
@@ -171,6 +184,30 @@ export function takeStep(
 
 function limiter(dirs: ResearchDirs): LimiterOptions {
   return { path: join(dirs.runs, "firecrawl.json") };
+}
+
+/** One line in the run's source log (depth.ts): every process of the run appends its own. */
+function logEntry(
+  d: ServiceDeps,
+  kind: "search" | "read" | "not-read" | "refused",
+  target: string,
+  what?: string,
+): void {
+  const env = d.env ?? process.env;
+  const round = Number(env[ROUND_ENV]);
+  try {
+    appendLog(d.dirs.runs, d.run(), {
+      at: (d.now?.() ?? new Date()).toISOString(),
+      kind,
+      target,
+      ...(kind === "read" ? { origin: sourceOrigin(target) } : {}),
+      ...(what ? { what } : {}),
+      round: Number.isInteger(round) && round > 0 ? round : 1,
+      pass: env[PASS_NAME_ENV] || "track",
+    });
+  } catch {
+    // The log only counts; a failed append never fails a search or a read.
+  }
 }
 
 /** The run's ledger, created at the settings' cap when this is its first request. */
@@ -191,6 +228,8 @@ interface StubWeb {
     {
       file: string;
       firecrawlFile?: string;
+      /** The HTTP status Firecrawl reports for the page (an error page's 404). */
+      status?: number;
       contentType?: string;
       direct?: boolean;
       firecrawl?: boolean;
@@ -282,6 +321,7 @@ class StubFirecrawl {
       url,
       credits: CREDIT_COST.page,
       contentType: u.contentType ?? "text/html",
+      ...(u.status ? { statusCode: u.status } : {}),
     };
   }
   async raw(url: string) {
@@ -419,7 +459,11 @@ export async function webSearch(
 ): Promise<string> {
   const env = d.env ?? process.env;
   const refused = takeStep(env);
-  if (refused) return refused;
+  if (refused) {
+    logEntry(d, "refused", source);
+    return refused;
+  }
+  logEntry(d, "search", source, query.slice(0, 120));
   const today = (d.now?.() ?? new Date()).toISOString().slice(0, 10);
   const head = (what: string) => [
     `Search (${what}) for "${query}", ${today}.`,
@@ -429,18 +473,19 @@ export async function webSearch(
   ];
   const web = stubWeb(env);
   try {
-    if (source === "tinytapeout") {
+    if (source === "tinytapeout" || source === "tinytapeout-all") {
+      // tinytapeout: the project's PDK; tinytapeout-all: every shuttle on every PDK, ten results.
+      const all = source === "tinytapeout-all" || !d.pdk;
       const hits = web
-        ? (web.search.find(
-            (s) => s.source === "tinytapeout" && new RegExp(s.match, "i").test(query),
-          )?.hits ?? [])
+        ? (web.search.find((s) => s.source === source && new RegExp(s.match, "i").test(query))
+            ?.hits ?? [])
         : await searchTinyTapeout(query, {
             indexDir: d.dirs.index,
             ...(d.fetchFn ? { fetchFn: d.fetchFn } : {}),
-            ...(d.pdk ? { pdk: d.pdk } : {}),
+            ...(all ? { limit: 10 } : { pdk: d.pdk as string }),
           });
       return [
-        ...head(`Tiny Tapeout's project index${d.pdk ? `, ${d.pdk} shuttles` : ""}, free`),
+        ...head(`Tiny Tapeout's project index, ${all ? "every PDK" : `${d.pdk} shuttles`}, free`),
         ...(hits.length ? hitLines(hits) : ["No project matched."]),
       ].join("\n");
     }
@@ -532,12 +577,20 @@ export interface ReadRequest {
   find?: string;
 }
 
-/** Reads an address or a local file. */
+/** Reads an address or a local file, and logs what happened in the run's source log. */
 export async function webRead(
   d: ServiceDeps,
   req: ReadRequest,
   signal?: AbortSignal,
 ): Promise<string> {
+  const out = await readOnce(d, req, signal);
+  const kind = classifyRead(out);
+  if (kind !== "again")
+    logEntry(d, kind, req.target.trim(), kind === "read" ? readWhat(out) : undefined);
+  return out;
+}
+
+async function readOnce(d: ServiceDeps, req: ReadRequest, signal?: AbortSignal): Promise<string> {
   const env = d.env ?? process.env;
   const today = (d.now?.() ?? new Date()).toISOString().slice(0, 10);
   const target = req.target.trim();
@@ -731,6 +784,16 @@ async function firecrawlPage(
     if (r.reason === "cap") return { done: false, text: "this run reached its credit cap" };
     return { done: true, text: r.reason === "error" ? notRead(target, r.message) : r.message };
   }
+  // An error page (a 404, a 500) is not the source: say so rather than hand back its text. The credit
+  // was still spent (found in the run of 2026-11-29: two "page not found" pages read as content).
+  if (typeof r.value.statusCode === "number" && r.value.statusCode >= 400)
+    return {
+      done: true,
+      text: notRead(
+        target,
+        `the address answered HTTP ${r.value.statusCode} through Firecrawl (${r.credits} credit spent); find the right address before reading again`,
+      ),
+    };
   const ct = (r.value.contentType ?? "").toLowerCase();
   // The second guard: a document that still arrives through Firecrawl is never used as Firecrawl
   // read it. With `parsers: []` a PDF comes back unparsed, base64 in the markdown field, for a flat

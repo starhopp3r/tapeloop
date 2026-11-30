@@ -31,6 +31,9 @@
   "urls": {
     "https://fixtures.tapeloop.test/uart-framing": { "file": "uart-framing.html", "contentType": "text/html" },
     "https://fixtures.tapeloop.test/specs/gf/": { "file": "needs-browser.html", "contentType": "text/html", "status": 404, "direct": false },
+    "https://fixtures.tapeloop.test/specs/gf180/": { "file": "soft-404.html", "contentType": "text/html", "direct": false },
+    "https://github.com/example/cpu/commit/2c633702b2ba747080109e4485fe478e3ae65407/checks": { "file": "expired-log.html", "contentType": "text/html", "direct": false },
+    "https://fixtures.tapeloop.test/specs/": { "file": "specs-index.html", "contentType": "text/html", "direct": false },
     "https://fixtures.tapeloop.test/uart-tips": { "file": "injection.html", "contentType": "text/html" },
     "https://fixtures.tapeloop.test/tt-uart-project": { "file": "tt-uart-project.html", "contentType": "text/html", "direct": false },
     "https://fixtures.tapeloop.test/needs-browser": { "file": "needs-browser.html", "firecrawlFile": "uart-framing.html", "contentType": "text/html" },

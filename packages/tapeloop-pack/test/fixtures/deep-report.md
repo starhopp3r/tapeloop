@@ -16,7 +16,7 @@ Claims, not evidence: the tile declarations.
 
 | Design | Tiles | Cells | Utilisation | Clock |
 |---|---|---|---|---|
-| SAP 8 Bit Computer | 1x1 | not stated | not stated | 10 Hz declared |
+| SAP 8 Bit Computer | 1x1 | 412 (its GDS action summary) | 38% | 10 Hz declared |
 
 ## Options
 
@@ -78,7 +78,7 @@ None.
 
 ## Method
 
-One round of 6 tracks; 31 distinct sources read; 12 credits. The gathering stopped because no gap that matters to a decision remains.
+One round of 6 tracks; 31 distinct sources read; 12 credits used, 288 left. The gathering stopped because the reviewer found no gap that matters to a decision. At the end the reviewer said the draft was complete for its decisions.
 
 ## Sources
 

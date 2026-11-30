@@ -114,9 +114,15 @@ Recommendation: <one option and why, citing findings>.
 ## Angles left out
 ## Documents not read
 ## Method
-<Rounds, tracks, searches, reads, distinct sources read and their origins, documents, credits, minutes, and why the gathering stopped, in tt_research's words: "no gap that matters to a decision remains", "the budget ended", "the 3 rounds are done" or "stopped by the user".>
+<Rounds, tracks, searches, reads, distinct sources read and their origins, documents, credits used and left, minutes; why the gathering stopped, in tt_research's words: "the reviewer found no gap that matters to a decision", "the budget ended", "the 3 rounds are done" or "stopped by the user"; and what the reviewer said at the end, with each round's gaps.>
 
 ## Sources
+### <sub-question 1>
+- <address> — read <YYYY-MM-DD> (page | repository file | document)
+### <sub-question 2>
+…
 ```
 
-Checks beyond the headings: "Prior designs" is a table naming tiles and clock; "Options" is a table with a recommendation; "Requirements checklist" is a checklist or a table; "Testing" links its sources; "Method" says the rounds, tracks, sources and credits and the stop reason; every "(decision: …)" finding cites two origins or says "(one source: …)". A Deep report has "Open questions" instead of "Unresolved" and no "Follow-up pass": its rounds replace it.
+A part public sources cannot fill keeps its place and says so in a paragraph that begins "Not published": what was tried (two addresses or searches at least), why it failed, and where else the figures could come from.
+
+Checks beyond the headings: no required part (Prior designs, Options, Requirements checklist, Limits, Testing) is empty or thin unless it says "Not published" as above; "Prior designs" is a table naming tiles and clock, with cells and utilisation for at least half its designs; "Options" is a table with a recommendation; "Requirements checklist" is a checklist or a table; "Testing" links its sources; "Method" says the rounds, tracks, sources, credits used and left, the stop reason and what the reviewer said; "Sources" lists every source the run read (all depths); every "(decision: …)" finding cites two origins or says "(one source: …)". A Deep report has "Open questions" instead of "Unresolved" and no "Follow-up pass": its rounds replace it.

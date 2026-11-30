@@ -306,8 +306,8 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         // switches to the whole square and back.
         const pdk = loadArtData().pdks[c.pdk];
         if (!pdk) throw new Error(`no art data for ${c.pdk}`);
-        expect(s.text()).toContain(`squares of ${minSquare(pdk).size} µm`);
-        expect(s.text()).toMatch(/Each square is [\d.]+ screen pixels here/);
+        await s.waitForText(`squares of ${minSquare(pdk).size} µm`);
+        await s.waitForMatch(/Each square is [\d.]+ screen pixels here/);
         n = pictures(s.raw).length;
         s.write("z");
         await waitNew(n);

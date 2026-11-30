@@ -91,3 +91,7 @@ The owner found the first fix too broad: skipping every folder named `*-subagent
 ### 2026-11-25 (third revision): implementers only where files do not overlap
 
 `implement-spec` no longer starts implementers by default (ADR 0008, Amendments, third revision): a Tiny Tapeout design usually lives in one top module and one test module, and in the Batch B runs two implementers on items in the same file meant two waves, squash merges and four commit dialogs for what one context built with one. Implementers run only when the ready items touch different files and the project is in full process or the user asks. The `subagent` tool, the roles, the working copies and the merge gates are unchanged; reviewers, designers and researchers are used as before.
+
+### 2026-11-30: a fifth role, research-reviewer (ADR 0014, Amendments, follow-ups)
+
+`research-reviewer` reviews a Deep research run's draft report after each round. It is read-only and has no web tool and no bash: `read`, `grep`, `find`, `ls`, `tt_status` and `tt_research_verdict`, which only this role may call and which records its verdict beside the run's ledger for `tt_research round` to read. Its environment carries the run and the round (`reviewerEnv`), never the key. Its task names the draft, the report's required shape, the spec and the grilling's record, and nothing about how the research went, so it judges the draft as someone who did not see it being made.

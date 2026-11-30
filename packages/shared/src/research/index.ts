@@ -7,6 +7,7 @@ export * from "./documents.js";
 export * from "./fetch.js";
 export * from "./firecrawl.js";
 export * from "./free.js";
+export * from "./pages.js";
 export * from "./parser.js";
 export * from "./pins-check.js";
 export * from "./record.js";

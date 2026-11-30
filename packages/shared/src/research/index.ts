@@ -10,6 +10,8 @@ export * from "./free.js";
 export * from "./pages.js";
 export * from "./parser.js";
 export * from "./pins-check.js";
+export * from "./prior.js";
+export * from "./prior-harden.js";
 export * from "./record.js";
 export * from "./service.js";
 export * from "./settings.js";

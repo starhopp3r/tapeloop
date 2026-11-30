@@ -26,7 +26,7 @@ Change nothing: no edits, no writes. You have no web tools: judge the draft from
 - A finding a decision rests on with one source where a second plausibly exists, or a contradiction between sources left unexplained.
 - A part that says a figure is "not published" without saying what was tried (at least two addresses or searches) and where else it could come from: that is not yet a closed gap.
 
-A part that says, under "Not published", what was tried and where else the figures could come from is closed: do not list it again. A gap matters when a decision in the spec depends on it; say which decision. Thin wording, style and order are not gaps.
+A part that says, under "Not published", what was tried and where else the figures could come from is closed: do not list it again. Checks, Method and Sources are written after the rounds (the check pass, the totals, the full source list): a placeholder there is not a gap; never list it. A gap matters when a decision in the spec depends on it; say which decision. Thin wording, style and order are not gaps.
 
 ## Record the verdict
 

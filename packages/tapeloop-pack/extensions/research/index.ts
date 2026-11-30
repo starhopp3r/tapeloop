@@ -60,6 +60,7 @@ import {
   researchDirs,
   resolveKey,
   reviewPath,
+  roundGaps,
   runProgress,
   runStep,
   type SearchSource,
@@ -821,7 +822,7 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
       ? readFileSync(join(root, REPORT_FILE), "utf8")
       : "";
     const thin = draft ? thinParts(draft) : [];
-    const reviewed: ReviewGap[] = [...(review?.gaps ?? []).filter((g) => g.matters), ...thin];
+    const reviewed: ReviewGap[] = [...roundGaps(review), ...thin];
     const decision = decideRound(
       run.round,
       { gaps, contradictions, reviewed },
@@ -834,20 +835,14 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         ...run.reviews.filter((r) => r.round !== run.round),
         {
           round: run.round,
-          gaps: review.gaps.filter((g) => g.matters).length,
+          gaps: roundGaps(review).length,
           summary: review.summary,
         },
       ];
     const left = ledgerNow ? ledgerNow.cap - ledgerNow.used - ledgerNow.reserved : run.cap;
+    const counted = roundGaps(review);
     const reviewLine = review
-      ? `The reviewer of round ${run.round}: ${review.gaps.filter((g) => g.matters).length} gap(s) that matter${
-          review.gaps.length
-            ? `: ${review.gaps
-                .filter((g) => g.matters)
-                .map((g) => `${g.part}: ${g.missing}`)
-                .join("; ")}`
-            : ""
-        }. Its summary: "${review.summary}"`
+      ? `The reviewer of round ${run.round}: ${counted.length} gap(s) that matter${counted.length ? `: ${counted.map((g) => `${g.part}: ${g.missing}`).join("; ")}` : ""}. Its summary: "${review.summary}"`
       : "";
     const thinLine = thin.length
       ? `Thin parts of the draft (each counts as a gap): ${thin.map((g) => `${g.part}: ${g.missing}`).join("; ")}.`

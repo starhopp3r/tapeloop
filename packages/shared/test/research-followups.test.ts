@@ -14,6 +14,7 @@ import {
   readLog,
   researchDirs,
   resetSteps,
+  roundGaps,
   runProgress,
   type ServiceDeps,
   searchTinyTapeout,
@@ -327,5 +328,31 @@ describe("thin parts and every source", () => {
     expect(
       missingSources("## Sources\n\n- https://a.org/1\n- <https://b.org/ds.pdf>\n", log),
     ).toEqual(["https://c.org/x"]);
+  });
+});
+
+describe("the reviewer's gaps that count for a round", () => {
+  it("leave out the parts written after the rounds, and gaps no decision depends on", () => {
+    const g = (part: string, matters = true) => ({
+      part,
+      missing: "x",
+      decision: matters ? "d" : "",
+      matters,
+    });
+    expect(
+      roundGaps({
+        round: 1,
+        at: "x",
+        summary: "",
+        gaps: [
+          g("Checks"),
+          g("Method / totals"),
+          g("Sources"),
+          g("Prior designs"),
+          g("Brief", false),
+          g("Limits / F3.1"),
+        ],
+      }).map((x) => x.part),
+    ).toEqual(["Prior designs", "Limits / F3.1"]);
   });
 });

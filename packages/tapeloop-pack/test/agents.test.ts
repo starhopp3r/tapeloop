@@ -85,8 +85,14 @@ function state(over: Partial<TaskState> = {}): TaskState {
 describe("roles", () => {
   const roles = loadRoles();
 
-  it("bundles the four roles, and only the implementer edits", () => {
-    expect([...roles.keys()]).toEqual(["designer", "implementer", "researcher", "reviewer"]);
+  it("bundles the five roles, and only the implementer edits", () => {
+    expect([...roles.keys()]).toEqual([
+      "designer",
+      "implementer",
+      "research-reviewer",
+      "researcher",
+      "reviewer",
+    ]);
     expect([...roles.values()].filter((r) => r.edits).map((r) => r.name)).toEqual(["implementer"]);
   });
 

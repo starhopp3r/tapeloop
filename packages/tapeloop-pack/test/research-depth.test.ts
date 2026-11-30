@@ -15,14 +15,16 @@ import {
   readLedger,
   readMap,
   readResearchRecord,
+  readReview,
   researchDirs,
+  reviewPath,
   type ServiceDeps,
   STOP_WORDS,
   sourceOrigin,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
-import { researchEnvFor } from "../extensions/agents/index.ts";
+import { researchEnvFor, reviewerEnv } from "../extensions/agents/index.ts";
 import { createGrill } from "../extensions/grill/index.ts";
 import { createResearch } from "../extensions/research/index.ts";
 import { currentRun, researchState } from "../extensions/research/state.ts";
@@ -517,45 +519,113 @@ describe("a deep run's rounds, check and report", () => {
     const r = await call(s.tool, c.ctx, { action: "plan", subQuestions: SIX, anglesLeftOut: [] });
     return { ...s, ...c, run: r.details.run as string };
   }
+  /** The verdict a research-reviewer records with tt_research_verdict for a round. */
+  function review(
+    s: { home: string; run: string },
+    round: number,
+    gaps: { part: string; missing: string; decision: string; matters: boolean }[] = [],
+    summary = "The draft covers its decisions.",
+  ) {
+    const runs = researchDirs(s.home).runs;
+    mkdirSync(runs, { recursive: true });
+    writeFileSync(
+      reviewPath(runs, s.run, round),
+      JSON.stringify({ round, at: "x", gaps, summary }),
+    );
+  }
   const GAP = [{ gap: "the board's bus timing", decision: "run clock" }];
+  const RGAP = [
+    { part: "Prior designs", missing: "no cell counts", decision: "tile budget", matters: true },
+  ];
   const T = (q: string) => ({ question: q, angle: "limits", sources: "board files" });
 
-  it("opens rounds 2 and 3 aimed at gaps, with shorter tracks, and stops after three", async () => {
+  it("needs the round's review before it decides anything, and says how to get one", async () => {
     const { tool, ctx } = await deepRun();
+    const r = await call(tool, ctx, { action: "round", gaps: [] });
+    expect(r.isError).toBe(true);
+    expect(r.content[0]?.text).toContain("Round 1 has no review yet");
+    expect(r.content[0]?.text).toContain("research-reviewer");
+    expect(r.content[0]?.text).toContain("REPORT.md");
+    expect(reviewerEnv()).toMatchObject({ TAPELOOP_RESEARCH_ROUND: "1" });
+  });
+
+  it("opens rounds 2 and 3 aimed at the reviewer's gaps, with shorter tracks, and stops after three", async () => {
+    const s = await deepRun();
+    const { tool, ctx } = s;
     expect(
       (researchEnvFor(undefined, {}, "track") as Record<string, string>).TAPELOOP_RESEARCH_STEPS,
     ).toBe("20");
-    expect((await call(tool, ctx, { action: "round", gaps: GAP, subQuestions: [] })).isError).toBe(
-      true,
-    );
+    review(s, 1, RGAP, "Prior designs has no cell counts.");
+    // The lead names no gap, but the reviewer did: the rounds go on.
+    const need = await call(tool, ctx, { action: "round", gaps: [], subQuestions: [] });
+    expect(need.isError).toBe(true);
+    expect(need.content[0]?.text).toContain("Prior designs: no cell counts");
+    expect(need.content[0]?.text).toContain("Gaps that matter remain, so round 2 runs");
     const r2 = await call(tool, ctx, {
       action: "round",
       gaps: GAP,
-      subQuestions: [T("bus timing from the schematic")],
+      subQuestions: [T("cell counts from the shuttle repository")],
     });
     expect(r2.content[0]?.text).toContain("Round 2 of 3 open: 1 track, 10 steps each");
+    expect(r2.content[0]?.text).toContain('Its summary: "Prior designs has no cell counts."');
     expect(researchEnvFor(undefined, {}, "track")).toMatchObject({
       TAPELOOP_RESEARCH_STEPS: "10",
       TAPELOOP_RESEARCH_ROUND: "2",
     });
+    expect((await call(tool, ctx, { action: "round", gaps: GAP })).content[0]?.text).toContain(
+      "Round 2 has no review yet",
+    );
+    review(s, 2, RGAP);
     expect(
       (
         await call(tool, ctx, {
           action: "round",
-          gaps: GAP,
+          gaps: [],
           subQuestions: [T("a"), T("b"), T("c"), T("d"), T("e")],
         })
       ).isError,
     ).toBe(true);
-    await call(tool, ctx, { action: "round", gaps: GAP, subQuestions: [T("again")] });
-    const stop = await call(tool, ctx, { action: "round", gaps: GAP, subQuestions: [T("more")] });
-    expect(stop.details).toEqual({ stop: "rounds", round: 3 });
-    expect(stop.content[0]?.text).toContain(STOP_WORDS.rounds);
+    await call(tool, ctx, { action: "round", gaps: [], subQuestions: [T("again")] });
+    review(s, 3, RGAP, "Still no cell counts.");
+    const stop = await call(tool, ctx, { action: "round", gaps: [], subQuestions: [T("more")] });
+    expect(stop.details).toMatchObject({ stop: "rounds", round: 3 });
+    const t = stop.content[0]?.text ?? "";
+    expect(t).toContain(STOP_WORDS.rounds);
+    expect(t).toContain("the credits left");
+    expect(t).toContain('"Not published"');
     expect(researchEnvFor(undefined, {}, "track")).toMatch(/stopped gathering/);
+    const st = (await call(tool, ctx, { action: "status" })).content[0]?.text ?? "";
+    expect(st).toContain('Review of round 3: 1 gap(s) that matter. "Still no cell counts."');
   });
 
-  it("stops when no gap that matters remains, at the budget, or when the user stops it", async () => {
+  it("counts an empty or mostly empty required part of the draft as a gap, until the draft says what was tried", async () => {
+    const s = await deepRun();
+    mkdirSync(join(s.root, "docs"), { recursive: true });
+    const report = readFileSync(join(import.meta.dirname, "fixtures", "deep-report.md"), "utf8");
+    const thinTable = report.replace(
+      "| SAP 8 Bit Computer | 1x1 | 412 (its GDS action summary) | 38% | 10 Hz declared |",
+      "| SAP 8 Bit Computer | 1x1 | not stated | not stated | 10 Hz declared |",
+    );
+    writeFileSync(join(s.root, "docs", "research.md"), thinTable);
+    review(s, 1); // the reviewer found nothing
+    const r = await call(s.tool, s.ctx, { action: "round", gaps: [], subQuestions: [] });
+    expect(r.isError).toBe(true);
+    expect(r.content[0]?.text).toContain("Prior designs: cells not stated for 1 of 1 designs");
+    // Said under "Not published", with what was tried and where else it could come from: closed.
+    writeFileSync(
+      join(s.root, "docs", "research.md"),
+      thinTable.replace(
+        "## Options",
+        "Not published: cell counts were looked for in [the project's repository](https://github.com/navneetprasad1311/ttgf180-8bitcomputer) and [the shuttle page](https://tinytapeout.com/chips/ttgf26a/), without a figure; they could come from the shuttle repository's files or from its GDS run through a harden here.\n\n## Options",
+      ),
+    );
+    const stop = await call(s.tool, s.ctx, { action: "round", gaps: [], subQuestions: [] });
+    expect(stop.details).toMatchObject({ stop: "no-gaps" });
+  });
+
+  it("stops when the reviewer finds no gap that matters, at the budget, or when the user stops it", async () => {
     const a = await deepRun();
+    review(a, 1, [{ part: "Style", missing: "wordy", decision: "", matters: false }]);
     expect(
       (await call(a.tool, a.ctx, { action: "round", gaps: [{ gap: "trivia", decision: "" }] }))
         .details.stop,
@@ -564,18 +634,62 @@ describe("a deep run's rounds, check and report", () => {
     const ledger = join(researchDirs(b.home).runs, `${b.run}.json`);
     const l = JSON.parse(readFileSync(ledger, "utf8"));
     writeFileSync(ledger, JSON.stringify({ ...l, used: 296 }));
-    expect(
-      (await call(b.tool, b.ctx, { action: "round", gaps: GAP, subQuestions: [T("x")] })).details
-        .stop,
-    ).toBe("budget");
+    review(b, 1, RGAP);
+    const bud = await call(b.tool, b.ctx, { action: "round", gaps: GAP, subQuestions: [T("x")] });
+    expect(bud.details).toMatchObject({ stop: "budget", left: 4 });
     const c = await deepRun();
     await c.commands.get("stop-research")?.handler("", c.ctx);
     expect(researchState.active?.stop).toBe("user");
     expect((await call(c.tool, c.ctx, { action: "round", gaps: GAP })).isError).toBe(true);
   });
 
+  it("takes a verdict only from a research-reviewer, which has no web tool", async () => {
+    const s = await deepRun();
+    expect(
+      (await call(s.tool, s.ctx, { action: "round", gaps: [] })).isError, // no review yet
+    ).toBe(true);
+    const lead = fakePi();
+    createResearch(lead.pi, { deps: () => deps(s.home, s.root) });
+    const leadVerdict = await (lead.tools.get("tt_research_verdict") as Tool).execute("1", {
+      gaps: [],
+      summary: "x",
+    });
+    expect(leadVerdict.isError).toBe(true);
+    const env = reviewerEnv() as Record<string, string>;
+    const realHome = process.env.HOME;
+    process.env.TAPELOOP_SUBAGENT = "research-reviewer";
+    Object.assign(process.env, env, { HOME: s.home });
+    try {
+      const f = fakePi();
+      createResearch(f.pi, { deps: () => deps(s.home, s.root) });
+      const v = await (f.tools.get("tt_research_verdict") as Tool).execute("1", {
+        gaps: [
+          { part: "Prior designs", missing: "no cells", decision: "tile budget", matters: true },
+          { part: "Brief", missing: "long", decision: "", matters: true },
+        ],
+        summary: "Cells missing.",
+      });
+      expect(v.content[0]?.text).toBe(
+        "Verdict recorded for round 1: 1 gap(s) that matter, 1 other.",
+      );
+    } finally {
+      delete process.env.TAPELOOP_SUBAGENT;
+      delete process.env.TAPELOOP_RESEARCH_RUN;
+      delete process.env.TAPELOOP_RESEARCH_ROUND;
+      process.env.HOME = realHome;
+    }
+    expect(readReview(researchDirs(s.home).runs, s.run, 1)?.gaps).toHaveLength(2);
+    const role = readFileSync(
+      join(import.meta.dirname, "..", "agents", "research-reviewer.md"),
+      "utf8",
+    );
+    expect(role).toMatch(/^tools: read, grep, find, ls, tt_status, tt_research_verdict$/m);
+    expect(role).toContain("edits: false");
+  });
+
   it("opens the check pass only after the rounds, and its researcher shares its steps", async () => {
-    const { tool, ctx } = await deepRun();
+    const s = await deepRun();
+    const { tool, ctx } = s;
     expect(
       (
         await call(tool, ctx, {
@@ -584,6 +698,7 @@ describe("a deep run's rounds, check and report", () => {
         })
       ).isError,
     ).toBe(true);
+    review(s, 1);
     await call(tool, ctx, { action: "round", gaps: [] });
     const c = await call(tool, ctx, {
       action: "check",
@@ -603,19 +718,21 @@ describe("a deep run's rounds, check and report", () => {
     );
   });
 
-  it("refuses a thin deep report, counts sources and two-source findings, and records the method", async () => {
-    const { tool, ctx, root, home, run } = await deepRun();
-    // Sources read in the run: 31 pages on 31 origins, logged as the tools log them.
+  it("refuses a thin deep report or one whose Sources leave a source out, counts sources and two-source findings, and records the method", async () => {
+    const s = await deepRun();
+    const { tool, ctx, root, home, run } = s;
+    // Sources read in the run: 31 pages on 31 origins, by two sub-questions, as the tools log them.
     for (let i = 0; i < 31; i++) {
       const u = `https://site${i}.org/page`;
       appendLog(researchDirs(home).runs, run, {
-        at: "x",
+        at: "2026-11-30T10:00:00.000Z",
         kind: "read",
         target: u,
         origin: sourceOrigin(u),
         what: "page",
         round: 1,
         pass: "track",
+        track: i < 16 ? "Q1. Prior designs" : "Q2. The board",
       });
     }
     mkdirSync(join(root, "docs"), { recursive: true });
@@ -630,14 +747,27 @@ describe("a deep run's rounds, check and report", () => {
     expect(t).toContain('no "## Prior designs" section');
     expect(t).toContain("the rounds were never closed");
     expect(t).toContain("the check pass has not run");
+    expect(t).toContain('"## Sources" leaves out 31 sources the run read');
+    // The draft the reviewer and round read is the whole one.
+    writeFileSync(join(root, "docs", "research.md"), report);
+    review(s, 1);
     await call(tool, ctx, { action: "round", gaps: [] });
     await call(tool, ctx, {
       action: "check",
       figures: [{ figure: "1x1", finding: "F1.1", source: "https://site0.org/page" }],
     });
-    writeFileSync(join(root, "docs", "research.md"), report);
+    const list = (await call(tool, ctx, { action: "sources" })).content[0]?.text ?? "";
+    expect(list).toContain(
+      "### Q1. Prior designs\n\n- https://site0.org/page — read 2026-11-30 (page)",
+    );
+    expect(list).toContain("### Q2. The board");
+    const md = list.slice(list.indexOf("### Q1"));
+    writeFileSync(
+      join(root, "docs", "research.md"),
+      report.replace(/## Sources[\s\S]*$/, `## Sources\n\n${md}\n`),
+    );
     const ok = await call(tool, ctx, { action: "finish", basis: "the grilling" });
-    expect(ok.isError).toBeUndefined();
+    expect(ok.isError, ok.content[0]?.text).toBeUndefined();
     const text = ok.content[0]?.text ?? "";
     expect(text).toContain(
       "Method: 1 round, 6 tracks, 0 searches, 31 reads, 31 distinct sources read from 31 origins.",
@@ -654,7 +784,9 @@ describe("a deep run's rounds, check and report", () => {
   });
 
   it("records a deep run below the source target as partial", async () => {
-    const { tool, ctx, root } = await deepRun();
+    const s = await deepRun();
+    const { tool, ctx, root } = s;
+    review(s, 1);
     await call(tool, ctx, { action: "round", gaps: [] });
     await call(tool, ctx, { action: "check", figures: [] });
     mkdirSync(join(root, "docs"), { recursive: true });

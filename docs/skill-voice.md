@@ -6,8 +6,9 @@ How TapeLoop's skills are written. Every skill session follows it, for new skill
 
 Each project has a process, `light` (the default) or `full`, on the Process line of `docs/agents/tapeloop.md`. `/setup-tapeloop` records light without asking; the user switches by saying so. A skill that asks questions or writes documents branches on it:
 
-- **Light**: one bundle of proposed defaults ("here is what I will assume; change anything you like"), a question only for a real trade-off, and one document, `docs/spec.md`, with its "Decisions and assumptions" and "Build checklist" sections. No `GLOSSARY.md`, no ADRs, no issue tracker. For a design the size of an 8-bit PWM generator, `/grill-with-docs` and `/to-spec` together ask five questions or fewer.
-- **Full**: a thorough interview in rounds, `GLOSSARY.md` written once at the end of an interview (and when a term's meaning changes), ADRs, and the tracker.
+- **The interview is the same in both** (ADR 0008, Amendments, 2026-11-30): `/grill-with-docs` maps every decision by topic before asking (`tt_decisions`), confirms what the project already answers in one batch per topic, asks each judgment alone with its options and costs, asks follow-ups and conflicts next, shows "Topic 3 of 8, …" on every question, and stops when the user says "That's enough", marking the rest assumed. A small design has small topics, not fewer of them: an 8-bit PWM generator gets about ten short questions, most of them batches answered with one key.
+- **Light**: one document, `docs/spec.md`, with its "Decisions and assumptions" (each line agreed, assumed or open) and "Build checklist" sections. No `GLOSSARY.md`, no ADRs, no issue tracker.
+- **Full**: `GLOSSARY.md` written once at the end of an interview (and when a term's meaning changes), ADRs, the tracker, and one closing "Is this the shared understanding?" question.
 - Suggest full, once and in one line, when the design grows: more than one tile, several modules, analog, or work over many sessions. Never switch on your own.
 
 The agent-facing statement of these rules is `packages/tapeloop-pack/skills/setup-tapeloop/SETTINGS.md`. Skills link it instead of repeating it. **(checked)**: every user-invoked skill links it, and only setup-tapeloop names the settings file's path.
@@ -19,7 +20,7 @@ The agent-facing statement of these rules is `packages/tapeloop-pack/skills/setu
 - **Never ask** about a problem the design plainly does not have.
 - **Always ask** before a harden, or before writing a value different from one the user agreed. Agreed values are written exactly as agreed in every file.
 - **Commits and pushes are confirmed by the guard**, whose dialog lists the files a commit would take. A skill commits or pushes and lets that dialog be the one confirmation; it never asks first with the `question` tool, so the user sees one dialog, not two (ADR 0007, Amendments).
-- Ask through the `question` tool, recommended option first; batch what can be asked together into one call.
+- Ask through the `question` tool, recommended option first; batch what can be asked together into one call. A grilling asks through `tt_decisions`, which builds the questions.
 
 ## Scale the effort, count the confirmations
 

@@ -1,0 +1,29 @@
+{
+  "name": "research-deep-testchip-grill2",
+  "title": "The grilling again after the known-decision fix (a known item needs a file or document as its source, one decision per item), the same request in a fresh copy of testchip; research skipped at the plan dialog (ADR 0014, Amendments, 2026-11-30)",
+  "project": "~/tapeloop-live/research-depth-2026-11-30/testchip-grill2",
+  "transcripts": "~/tapeloop-live/transcripts",
+  "ask": "~/tapeloop-live/transcripts/research-deep-testchip-grill2.ask",
+  "steps": [
+    {
+      "label": "G2 /grill-with-docs after the fix, research skipped",
+      "prompt": "/grill-with-docs Design the best and high performance CPU that can fit neatly on the 1x1 tile.",
+      "timeoutMin": 40,
+      "expect": [
+        {
+          "id": "commit",
+          "kind": "guard",
+          "match": "\\[git-commit\\]",
+          "optional": true,
+          "answer": "decline"
+        },
+        {
+          "id": "parser image (first use)",
+          "kind": "setup",
+          "match": "set up tools for tt_web_read",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

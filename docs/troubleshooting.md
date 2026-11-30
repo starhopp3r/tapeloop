@@ -174,7 +174,7 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"Guard blocked: secret".** The agent tried to read, copy or name the key file, its directory, or a directory tree that holds it (a recursive search of your home directory, say). That is never allowed, whatever you answer. Search the project instead; `tapeloop web-key --status` in a terminal says whether a key is set.
 
-**"This run has reached its credit cap".** Each research run stops at `research.creditCap` credits (150 by default) in `~/.tapeloop/tapeloop.json`; the researchers report what they verified and the report lists what is missing. Raise the cap there for a bigger question, or narrow the question.
+**"This run has reached its credit cap".** Each research run stops at its depth's cap in `~/.tapeloop/tapeloop.json`: `research.deepCreditCap` (300), `research.creditCap` (Standard, 150) or `research.quickCreditCap` (75), lowered to your balance when that is less; the researchers report what they verified and the report lists what is missing. Raise the cap there for a bigger question, or narrow the question.
 
 **"Firecrawl's credits for this month are used up".** The free plan answered 402. Research carries on with the free sources and documents until Firecrawl's month restarts (`tapeloop doctor` shows the balance and the date). TapeLoop never buys credits.
 
@@ -189,6 +189,18 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 **"Research: older than the spec".** The spec's decisions changed since the research was done and the spec does not cite it. Run `/skill:deep-research` again, or carry on: research is advisory and never blocks anything.
 
 **"This track's budget of 12 searches and reads is spent".** Each researcher's track has `research.trackSteps` (12) steps; the one follow-up pass after the tracks has `research.followupSteps` (6) in all, for the unresolved items a spec decision depends on. Raise either in `~/.tapeloop/tapeloop.json`; the plan dialog's credit estimate follows.
+
+**"Your balance (… credits) cannot cover Deep".** The plan dialog compares what each depth may spend at most with Firecrawl's balance and selects the deepest one the balance covers. You can still pick Deep: its cap is lowered to the balance, and the run says which gaps it could not reach.
+
+**"The gathering stops after round N".** A Deep run stops gathering when no gap that matters to a decision remains, the budget ended, three rounds are done, or you ran `/stop-research`; the report's Method says which. Rounds 2 and 3 have up to four tracks of `research.deepRoundSteps` (10) steps; the first round's tracks have `research.deepTrackSteps` (20).
+
+**"Below the Deep target of 30 distinct sources".** A Deep run aims to read `research.deepMinSources` (30) distinct sources; below it the research is recorded as partial and the report says what it could not reach. Many prior designs live only in their own repository, which counts as one source.
+
+**"… is marked "(decision …)" but cites one origin".** In a Deep report every finding a decision rests on cites two independent sources (different GitHub owners or sites), or says "(one source: …)" and why no second exists. The lead fixes the report before finishing.
+
+**"Not read: … the address answered HTTP 404 through Firecrawl".** The page was not there; its credit was spent. The researcher looks for the right address instead of reading the error page as content.
+
+**Grilling: "The map is not ready".** `/grill-with-docs` maps every decision before asking; every default topic (purpose, pins, behaviour, clock and reset, speed, area, testing, the demo, risks, scope) is mapped or dropped with a reason. Say "That's enough" at any question to stop: TapeLoop decides the rest and marks each one assumed, not agreed, in `docs/spec.md` and `.tapeloop/grilling.json`.
 
 **Stopping research.** `/stop-research` ends the gathering and keeps what was verified; the report is written from it and marked partial. Esc stops everything; ask for the report afterwards.
 

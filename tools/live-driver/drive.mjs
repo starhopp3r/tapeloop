@@ -19,6 +19,11 @@
 //   answers: [{ match, pick }] picks, for a select whose title matches `match`, the option matching
 //     `pick` instead of the first (deep research's plan: "Edit the list", "Skip research");
 //   editor: the text a hobbyist leaves in an editor dialog (the plan's list), instead of declining.
+// The run may also have `ask`: a directory. Every question (a select that is not a guard dialog, and
+//   an input) is then written to <ask>/q-<n>.json and the driver waits for <ask>/a-<n>.json:
+//   { "value": "<the option or the typed text>", "by": "<who answered and why>" } or
+//   { "cancelled": true }. Whoever plays the designer answers each one in turn; `answers` still wins
+//   for a matching title (ADR 0014, Amendments, 2026-11-30: the real deep run).
 // The run may also have:
 //   env: variables for TapeLoop (the stubbed web and parser of ADR 0014's tests);
 //   home: a throwaway HOME, made fresh: Pi's agent directory linked in (the login),
@@ -290,6 +295,30 @@ async function step(s) {
   report.push(m);
 }
 
+let askSeq = 0;
+/** Writes the question for whoever plays the designer and waits for the answer file. */
+async function askPlayer(rec) {
+  const dir = home(run.ask);
+  mkdirSync(dir, { recursive: true });
+  const n = ++askSeq;
+  writeFileSync(
+    join(dir, `q-${n}.json`),
+    `${JSON.stringify({ n, method: rec.method, title: rec.title ?? "", options: rec.options ?? [] }, null, 2)}\n`,
+  );
+  const file = join(dir, `a-${n}.json`);
+  for (;;) {
+    if (exited) return { cancelled: true, by: "TapeLoop exited" };
+    if (existsSync(file)) {
+      try {
+        return JSON.parse(readFileSync(file, "utf8"));
+      } catch {
+        // Half written: read again.
+      }
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 function handleUi(rec, seen, expected, s = {}) {
   const { method, id } = rec;
   if (!["select", "confirm", "input", "editor"].includes(method)) return;
@@ -297,6 +326,20 @@ function handleUi(rec, seen, expected, s = {}) {
   const body = `${title}\n${rec.message ?? ""}`;
   const isGuard = title.startsWith(GUARD_TITLE);
   const isSetup = method === "confirm" && title.startsWith(SETUP_TITLE);
+  if (
+    run.ask &&
+    ((method === "select" && !isGuard) || method === "input") &&
+    !(s.answers ?? []).some((a) => new RegExp(a.match, "s").test(title))
+  ) {
+    seen.questions.push({ title, options: rec.options });
+    askPlayer(rec).then((a) => {
+      out(
+        `**Question (${method}), answered by ${a.by ?? "the player"}:** ${title}\n\n${(rec.options ?? []).map((o) => `- ${o}`).join("\n")}\n\n→ ${a.cancelled ? "(cancelled)" : a.value}\n`,
+      );
+      reply(id, a.cancelled ? { cancelled: true } : { value: a.value });
+    });
+    return;
+  }
   if (method === "select" && !isGuard) {
     // A question from the question tool: the recommended option is first, unless the step says
     // which option this hobbyist picks for a dialog with this title.

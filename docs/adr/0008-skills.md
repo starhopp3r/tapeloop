@@ -333,3 +333,7 @@ Total $0.56 of the owner's $1.50. No unexpected dialog; nothing committed.
 - **gate-level-debug** loaded on its own when `/harden`'s gate-level test failed, ran the failing test both ways with VCD, found the first divergence (`uo_out[0]` X in the netlist, 0 in RTL, at time zero), fixed the testbench (start the clock low), kept the harden current, and recorded gl-test passing, the same cause and fix as on 2026-11-24.
 
 Still not run with a real model: project-docs, precheck and `/shuttle-submission` (the owner's end-to-end session will).
+
+### 2026-11-30: grilling until everything is settled (ADR 0014, Amendments)
+
+The owner found the light grilling of a CPU too short: one bundle and one trade-off. grilling and grill-with-docs now map every decision first, by ten default topics (`tt_decisions`, `.tapeloop/grilling.json`), confirm what the project or Tiny Tapeout's documents answer in one batch per topic, ask each judgment alone with its options and costs, ask follow-ups and conflicts next, show the progress on every question, and stop when the user says "That's enough", marking the rest assumed, not agreed. This replaces the light branch of 2026-11-24 ("one bundle", "five questions or fewer") in both processes; full keeps its glossary, ADRs and closing question. A known decision needs a project file or a document as its source, or "default: <reason>" for what a beginner cannot judge, and is one decision. `docs/skill-voice.md` and SETTINGS.md say the same. ADR 0014's amendment of this date has the reasons, the tests and the live runs.

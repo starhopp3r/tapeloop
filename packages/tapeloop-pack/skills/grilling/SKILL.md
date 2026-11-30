@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Interview the user about a chip plan, design decision or idea until every branch of the design is settled, by the user's answer or by a stated default. Light process proposes defaults in one bundle and asks only real trade-offs; full process interviews thoroughly. Use when the user wants a design stress-tested, says "grill", or another skill asks for the interview.
+description: "Interview the user about a chip plan, design decision or idea until every decision is settled: map every decision first (tt_decisions), confirm what the project already answers in one batch per topic, ask each judgment alone with its options and costs, follow up on new decisions and conflicts, and stop when the user says that's enough, marking the rest assumed. Use when the user wants a design stress-tested, says \"grill\", or another skill asks for the interview."
 license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
@@ -10,9 +10,9 @@ metadata:
 
 # Grilling
 
-Reach one shared understanding of the design with the user. Map it as a **design tree**: every decision branches into the decisions that hang off it. "Which pins carry the data?" waits on "is the data parallel or serial?", which waits on "what does the chip do?".
+Reach one shared understanding of the design with the user, until every decision the spec needs is settled: agreed by the user, or assumed and marked so. Decisions hang off each other: "Which pins carry the data?" waits on "is the data parallel or serial?", which waits on "what does the chip do?"; order the map that way.
 
-Read the process (light or full) and the rules for deciding and asking in [SETTINGS.md](../setup-tapeloop/SETTINGS.md). Scale the interview to the design: an 8-bit PWM generator needs a handful of decisions, not a questionnaire.
+Read the process (light or full) and the rules for deciding and asking in [SETTINGS.md](../setup-tapeloop/SETTINGS.md). Scale the map to the design, never the thoroughness: every decision is settled, and the batches keep what the project already answers to one question per topic.
 
 ## Facts are yours
 
@@ -22,33 +22,38 @@ Never ask the user for a fact you can look up. Before asking anything, look up:
 - The project's real files: `info.yaml` (its comments list the valid tile sizes), `src/` (the top module's fixed port list), `src/config.json` on digital templates (the harden's timing target, `CLOCK_PERIOD`), `test/`, `docs/`, and on analog projects `xschem/`, `mag/` and `sim/`.
 - `docs/spec.md`, and in full process `GLOSSARY.md` and the ADRs, so you never re-ask a settled term or decision.
 
-Look these up yourself, between rounds, not through sub-agents: they are a few reads, and the next question needs them in front of you.
+Look these up yourself, before the map and between questions, not through sub-agents: they are a few reads, and the next question needs them in front of you. Facts that need the web are for research, after the grilling: make them open decisions.
 
-## Settle every branch
+## Map every decision first
 
-Every branch ends settled, in one of two ways, and nothing is silently assumed:
+Before asking anything, work out every decision the spec will need for this design and call `tt_decisions` with `action: map`. Group them into topics, in this order unless the design needs another: purpose and use; inputs, outputs and pins; behaviour and protocol; clock and reset; speed; area and tile size; how it will be tested; how it will be shown working on the demo board; risks and unknowns; out of scope. Add a topic the design needs; drop one only with a one-line reason (`dropped`). The tool refuses a map that leaves a default topic out without one.
 
-- **Decided by the user**: you asked, recommended an answer, and the user chose.
-- **Assumed**: you chose a sensible default and said so with a one-line reason. The user sees every assumption and can change it.
+Each decision is one of two kinds:
 
-Decide yourself, with a one-line reason, anything a beginner cannot judge and any sensible answer handles, as SETTINGS.md lists. Never raise a problem the design plainly does not have. Ask only where the options lead to different chips the user would notice.
+- **Known**: the project's files or Tiny Tapeout's documents already answer it (the top module's ports, the tile sizes, the reset style the template uses, the test driver). Give the answer as `proposal` and where it comes from as `source`. These are put to the user once per topic, together: "I will assume these; say if any is wrong".
+- **Judgment**: it needs the user's judgment, because the options lead to chips the user would tell apart. Give two to five options, recommended first, each with what it costs (area, speed, pins, extra hardware, effort, what is given up). These are asked one at a time.
 
-## Light process
+A known decision is one decision (at most 240 characters), sourced by the file or page that answers it. A choice you propose (an encoding, a bus protocol, a demo plan) is a judgment, however sure you are: give its options and costs. Only what a beginner cannot judge and any sensible answer handles, as SETTINGS.md lists, goes in a batch as your default, sourced "default: <reason>". The tool refuses a known decision sourced as a design assumption or a proposal, or one that bundles several decisions. Never raise a problem the design plainly does not have. Size the map to the design: a PWM generator has a decision or two per topic; a CPU has several per topic (instruction set, registers, memory, program source, address width, demo).
 
-1. Draft the whole tree yourself from the idea, the template's files and common practice. Settle every branch with a default.
-2. Sort the branches. A **trade-off** is a branch where the options give chips the user would tell apart (a pin plan that needs a serial protocol, what the top code means, a second tile). Everything else is an **assumption**.
-3. Ask once, in **one call to the `question` tool**:
-   - First entry, the bundle: "Here is what I will assume; change anything you like." List every assumption in the prompt, one short line each, numbered. Options: "Use these (recommended)" and "Change something" (the user types the change).
-   - Then one entry per trade-off, recommended option first. A design the size of an 8-bit PWM generator has at most two.
-4. Apply the answers. If a change opens a new trade-off, ask that one alone. Otherwise the accepted bundle and the answers are the shared understanding: do not ask for it again.
+## Ask through the map
 
-## Full process
+Call `tt_decisions` with `action: next` again and again. It asks the next thing (a topic's batch of known decisions, or one judgment decision), shows where the interview is ("Topic 3 of 8: Clock and reset, 2 decisions left here, 9 in all") and offers two ways out on every question: "Not sure: research it first" (the decision stays open for research, its recommendation standing as an assumption) and "That's enough: decide the rest".
 
-Work the tree in **rounds**. The **open questions** are the decisions whose prerequisites are settled: the ones you can ask now without guessing answers you have not heard. Ask them all in one round, then wait. A question that depends on another in the same round belongs to a later round. Settle the rest by stated assumptions, and show them in the round's prompt so the user can overrule them.
+After each answer:
 
-When no question is open, ask one last `question`: "Is this the shared understanding?", with a short summary of the decisions and the assumptions in the prompt, "Yes" (recommended) and "Not yet". Act on nothing until the user says yes.
+- **A typed correction to a batch**: record each with `action: revise`; the items it did not name stand as agreed.
+- **An answer that opens a new decision, or conflicts with an earlier answer**: add it with `action: add` (`after` or `conflicts` names the earlier decision). It is asked next. A conflict is always asked, never settled by you.
+- **"That's enough"**: the tool decides every remaining decision with its proposal and marks it assumed, not agreed. Ask nothing more.
+
+When `next` says every topic is settled, call `action: finish`. Show the user its summary (agreed, assumed, and the open questions handed to research) and write its lines as they are where decisions live.
+
+## Light and full
+
+The interview is the same in both processes. What differs is the paper trail: light writes the decisions into `docs/spec.md`; full also keeps `GLOSSARY.md` and offers an ADR for each hard-to-reverse decision (domain-modeling has the formats), and ends with one "Is this the shared understanding?" question before acting.
 
 ## The question tool
+
+`tt_decisions` builds its own questions. Use the `question` tool directly only outside a grilling (another skill's one question).
 
 Each entry of a `question` call has:
 
@@ -58,7 +63,7 @@ Each entry of a `question` call has:
 - `options`: two to six choices. Put your **recommended** answer first and end its label with "(recommended)". Use each option's `description` for its consequence ("needs a 2x2 tile, which costs more").
 - Leave `allowOther` on so the user can answer in their own words.
 
-Read every answer: a typed answer may settle more than one branch, or open a new one. If the tool says no one can answer (print or JSON mode), stop: list the assumptions and the open questions with your recommendations in plain text and end the turn.
+If a tool says no one can answer (print or JSON mode), stop: list the assumptions and the open questions with your recommendations in plain text and end the turn.
 
 ## Where chip decisions hide
 

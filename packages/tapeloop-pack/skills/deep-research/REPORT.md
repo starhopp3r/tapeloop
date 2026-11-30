@@ -1,6 +1,6 @@
 # docs/research.md: the shape
 
-`tt_research` with `action: finish` checks these headings. Keep the order; the brief comes early so later skills read the top of the file and stop at "Findings".
+`tt_research` with `action: finish` checks these headings (Quick and Standard; a Deep report's shape is below). Keep the order; the brief comes early so later skills read the top of the file and stop at the end of "## Brief".
 
 ```markdown
 # Research: <the design or question, one line>
@@ -66,3 +66,57 @@ A later question adds, before "Conflicts with what we agreed":
 ```
 
 and the brief is rewritten to include it, and its sources join the list.
+
+## A Deep report
+
+A Deep run's report is thorough. `tt_research` `finish` checks these headings, in this order, each with text ("None." when there is nothing), and the checks after the block.
+
+```markdown
+# Research: <the design or question, one line>
+
+Researched <YYYY-MM-DD> (Deep) for <top module>, <PDK>, <tiles> tile(s), run clock <clock>. Based on: <the decisions in docs/spec.md and .tapeloop/grilling.json>.
+
+## Summary
+<Two sentences.>
+
+## Brief
+<At most one page: what later skills read. The recommendation, the numbers the spec may use (claims), the risks.>
+
+## Prior designs
+| Design | Shuttle, PDK | Tiles | Cells | Utilisation | Clock | Source |
+|---|---|---|---|---|---|---|
+| <name> | <shuttle> | <1x1> | <n or "not stated"> | <%> | <declared run clock; "not measured"> | <address at a commit> |
+
+## Options
+| Option | Area | Speed | Pins | Effort | Risk |
+|---|---|---|---|---|---|
+Recommendation: <one option and why, citing findings>.
+
+## Requirements checklist
+- [ ] <what the standard, datasheet or Tiny Tapeout requires, each with its source>
+
+## Limits
+<The PDK's, the board's and Tiny Tapeout's limits that apply, each cited.>
+
+## Testing
+<How to test it, and the sources of test vectors and reference models, linked.>
+
+## Pitfalls
+## Risks
+## Findings
+<By sub-question and round, each with its id; "(decision: …)" on a finding a decision rests on, with two independent sources or "(one source: …)".>
+
+## Checks
+<Each figure the spec depends on: confirmed, different or not checked, from the check pass.>
+
+## Conflicts with what we agreed
+## Open questions
+## Angles left out
+## Documents not read
+## Method
+<Rounds, tracks, searches, reads, distinct sources read and their origins, documents, credits, minutes, and why the gathering stopped, in tt_research's words: "no gap that matters to a decision remains", "the budget ended", "the 3 rounds are done" or "stopped by the user".>
+
+## Sources
+```
+
+Checks beyond the headings: "Prior designs" is a table naming tiles and clock; "Options" is a table with a recommendation; "Requirements checklist" is a checklist or a table; "Testing" links its sources; "Method" says the rounds, tracks, sources and credits and the stop reason; every "(decision: …)" finding cites two origins or says "(one source: …)". A Deep report has "Open questions" instead of "Unresolved" and no "Follow-up pass": its rounds replace it.

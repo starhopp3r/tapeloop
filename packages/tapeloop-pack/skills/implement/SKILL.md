@@ -16,7 +16,7 @@ Build the work described in the spec, the ticket or the build checklist item the
 ## Start
 
 1. Read the settings as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. If the user passed a ticket, fetch it from the tracker (full process) or find the item in the spec's Build checklist (light), and state its title. If the reference is ambiguous, ask with the `question` tool.
-2. Call `tt_status`. Read `docs/spec.md`, the research brief (`docs/research.md` down to "Findings") when `tt_status` shows research (prior designs, pitfalls, reference test vectors), and in full process the glossary and the ADRs. If the spec stage is not passed and there is no ticket, ask with the `question` tool whether to write the spec first with `/to-spec` (recommended) or to build from what the user describes now.
+2. Call `tt_status`. Read `docs/spec.md`, the research brief (`docs/research.md` from the top to the end of its "## Brief") when `tt_status` shows research (prior designs, pitfalls, reference test vectors), and in full process the glossary and the ADRs. If the spec stage is not passed and there is no ticket, ask with the `question` tool whether to write the spec first with `/to-spec` (recommended) or to build from what the user describes now.
 3. Read the real files you will change: `info.yaml`, the top module in `src/`, `src/config.json`, and `test/` (digital) or `netlist/`, `sim/`, `xschem/` and `mag/` (analog).
 4. Note the commit you start from (`git rev-parse HEAD`): the review's base commit.
 5. Load the tdd skill (`skill:tdd`). Take the test DUT and the behaviours to test from the spec's Verification plan. What the spec settled is settled: do not ask the user to agree it again.

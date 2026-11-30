@@ -7,6 +7,8 @@ const OSC = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 const CSI = /\x1b\[[0-9;?<>=]*[A-Za-z~]/g;
 const ESC = /\x1b[=>78]/g;
 const TITLE = /\x1b\]0;([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
+const SYNC_BEGIN = "\x1b[?2026h";
+const SYNC_END = "\x1b[?2026l";
 
 /** Runs the launcher's interactive TUI in a pseudo-terminal. */
 export class PtySession {
@@ -62,14 +64,38 @@ export class PtySession {
     this.pty.resize(cols, rows);
   }
 
-  async waitForText(needle: string, timeoutMs = 20_000): Promise<void> {
+  /**
+   * Waits until `needle` is on screen and the frame that drew it has ended. pi-tui draws a frame
+   * between synchronized-output marks (CSI ?2026h … CSI ?2026l) and the terminal can receive it in
+   * several chunks; under load the rest of a frame arrived after the first chunk matched, and an
+   * assertion on the same frame read a half-drawn screen (the /chip-art test, 2026-11-30).
+   */
+  async waitForText(needle: string, timeoutMs = 45_000): Promise<void> {
     const deadline = Date.now() + timeoutMs;
-    while (!this.text().includes(needle)) {
+    while (!this.text().includes(needle) || !this.frameComplete()) {
       if (Date.now() > deadline) {
-        throw new Error(`timed out waiting for ${JSON.stringify(needle)}; screen:\n${this.text()}`);
+        throw new Error(
+          `timed out waiting for ${JSON.stringify(needle)}${this.text().includes(needle) ? " (seen, but its frame never ended)" : ""}; screen:\n${this.text()}`,
+        );
       }
       await new Promise((r) => setTimeout(r, 100));
     }
+  }
+
+  /** As waitForText, for a pattern. */
+  async waitForMatch(pattern: RegExp, timeoutMs = 45_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    while (!pattern.test(this.text()) || !this.frameComplete()) {
+      if (Date.now() > deadline)
+        throw new Error(`timed out waiting for ${pattern}; screen:\n${this.text()}`);
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+
+  /** No synchronized-output frame is open: every frame begun has ended. */
+  frameComplete(): boolean {
+    const begin = this.raw.lastIndexOf(SYNC_BEGIN);
+    return begin < 0 || this.raw.indexOf(SYNC_END, begin) > begin;
   }
 
   /** Runs a slash command: type it, let autocomplete settle, then submit. */

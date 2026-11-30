@@ -130,20 +130,27 @@ describe("placing", () => {
     expect(flat(screen(c))).toMatch(/15° anticlockwise/);
   });
 
-  it("r starts again from the whole free space, centred; p switches to the largest gap and back; the power lines' cost is stated", () => {
+  it("r starts again as a picture starts, at the smallest square; p switches to the largest gap and back; the power lines' cost is stated", () => {
     const { c } = artPanel({ root: tmp.path, initial: true }, k);
     c.handleInput("r");
+    // This 32 × 24 two-colour picture is pixel art, already legal at one square a pixel (no
+    // corners, no lone pixels): it starts there, centred.
+    expect(c.work?.conversion.square).toBe(0.3);
+    expect(c.work?.conversion.pixel).toEqual({ block: 1 });
     expect(c.work?.placement.fit).toBe("whole");
-    expect(c.shapes?.cleared).toBeGreaterThan(0);
-    let s = flat(screen(c));
-    expect(s).toMatch(/\(fit: whole free space\)/);
-    expect(s).toMatch(/Power lines clear \d+% of the picture/);
+    expect(c.work?.placement.columns).toBe(32);
     c.handleInput("p");
     expect(c.work?.placement.fit).toBe("gap");
     expect(c.shapes?.cleared).toBe(0);
-    s = flat(screen(c));
+    let s = flat(screen(c));
     expect(s).toMatch(/\(fit: largest gap\)/);
     expect(s).toMatch(/Power lines clear none of the picture here/);
+    c.handleInput("p");
+    expect(c.work?.placement.fit).toBe("whole");
+    expect(c.shapes?.cleared).toBeGreaterThan(0);
+    s = flat(screen(c));
+    expect(s).toMatch(/\(fit: whole free space\)/);
+    expect(s).toMatch(/Power lines clear \d+% of the picture/);
   });
 
   it("says plainly when the placement is not okay, what is wrong and which way to go", () => {
@@ -228,7 +235,7 @@ describe("conversion", () => {
     expect(c.showPicture).toBe(true);
     let s = flat(screen(c));
     expect(s).toMatch(
-      /brightness · cut-off 128 · dark is metal · keep lines off · squares 0\.49 µm \(the smallest the rules allow\)/,
+      /brightness · cut-off 128 · dark is metal · keep lines off · squares 0\.49 µm \(every shape legal on its own\)/,
     );
     expect(s).toMatch(/Size: 32 × 24 squares .* To change the size: enter, then \[ and \]/);
     c.handleInput("\x1b[C");
@@ -258,9 +265,22 @@ describe("conversion", () => {
     s = flat(screen(c));
     expect(s).toMatch(/keep lines, weight -2/);
     c.handleInput("[");
+    expect(c.work?.conversion.square).toBe(0.48);
+    c.handleInput("]");
     expect(c.work?.conversion.square).toBe(0.49);
     c.handleInput("]");
     expect(c.work?.conversion.square).toBe(0.5);
+    c.handleInput("[");
+    // z: the smallest square, keeping the art's width; z again: the whole square.
+    const width = (c.shapes?.box.x1 ?? 0) - (c.shapes?.box.x0 ?? 0);
+    c.handleInput("z");
+    expect(c.work?.conversion.square).toBe(0.3);
+    expect(c.work?.placement.columns).toBe(Math.round(width / 300));
+    expect(flat(screen(c))).toMatch(/squares 0\.3 µm \(the smallest, legal after clean-up\)/);
+    for (let i = 0; i < 3; i++) c.handleInput("[");
+    expect(c.work?.conversion.square).toBe(0.3); // never below the rules
+    c.handleInput("z");
+    expect(c.work?.conversion.square).toBe(0.49);
     c.handleInput("\r");
     expect(c.step).toBe("place");
     expect(c.showPicture).toBe(false);
@@ -302,11 +322,11 @@ describe("conversion", () => {
     c.handleInput("c");
     c.handleInput("P");
     expect(c.work?.conversion.pixel).toEqual({ block: 1 });
-    // The largest whole multiple of 32 × 24 that fits the free space (326 × 216 squares): 9.
-    expect(c.work?.placement.columns).toBe(32 * 9);
+    // P keeps the square (0.49 µm here, where every pixel is legal on its own): one per pixel.
+    expect(c.work?.placement.columns).toBe(32);
     expect(flat(screen(c))).toMatch(/pixel art · cut-off/);
     c.handleInput("\r");
-    c.handleInput("[");
+    for (let i = 0; i < 7; i++) c.handleInput("]");
     expect(c.work?.placement.columns).toBe(32 * 8);
     c.handleInput("]");
     expect(c.work?.placement.columns).toBe(32 * 9);
@@ -527,7 +547,7 @@ describe("the picture step", () => {
     const s = flat(screen(c, 160, 60));
     expect(s).toMatch(/strokes at least two squares thick/);
     expect(s).toMatch(
-      /This chip's free space holds 326 × 216 squares of 0\.49 µm; the widest stretch between power lines holds \d+ × \d+/,
+      /This chip's free space holds 532 × 353 squares of 0\.3 µm; the widest stretch between power lines holds \d+ × \d+/,
     );
   });
 
@@ -578,14 +598,16 @@ describe("the picture step", () => {
     const root = join(tmp.path, "drawings");
     mkdirSync(root, { recursive: true });
     const { c } = artPanel({ root, initial: true }, k);
-    c.handleInput("r"); // the whole free space, across the stripes
+    c.handleInput("r"); // a fresh start at the smallest square
+    c.handleInput("p");
+    c.handleInput("p"); // the whole free space, across the stripes
     c.handleInput("w");
     let s = flat(screen(c));
     const sheet = s.match(/Saved (\.tapeloop\/art\/\S+-sheet-\d+x\d+\.png)/)?.[1];
     expect(sheet).toBeDefined();
     const png = readFileSync(join(root, sheet as string));
     const img = decodePng(png);
-    expect([img.width, img.height]).toEqual([326, 216]);
+    expect([img.width, img.height]).toEqual([532, 353]);
     let clear = 0;
     for (let i = 3; i < img.data.length; i += 4) if (img.data[i] === 0) clear++;
     expect(clear).toBeGreaterThan(0);
@@ -856,9 +878,10 @@ describe("the panel's text", () => {
       "( ) thinner/thicker",
       "P pixel art",
       "[ ] squares",
+      "z smallest/whole squares",
     ])
       expect(convert).toContain(key);
-    expect(ART_ROWS).toBe(5);
+    expect(ART_ROWS).toBe(6);
     const forms = artKeys("place", {
       panning: false,
       applied: false,
@@ -900,7 +923,7 @@ describe("the panel's text", () => {
         pdk,
       ),
     ).toBe(
-      "outline · cut-off 90 · dark is metal · keep lines, weight +1 · squares 0.49 µm (the smallest the rules allow)",
+      "outline · cut-off 90 · dark is metal · keep lines, weight +1 · squares 0.49 µm (every shape legal on its own)",
     );
   });
 

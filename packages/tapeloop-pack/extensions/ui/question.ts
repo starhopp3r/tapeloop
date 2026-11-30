@@ -355,6 +355,57 @@ export function questionComponent(
   };
 }
 
+/**
+ * Asks the questions in the TUI panel, through RPC dialogs, or not at all (print and JSON): the
+ * question tool's asking, shared with tt_decisions (the grilling's decision map).
+ */
+export async function askUser(
+  ctx: ExtensionContext,
+  questions: Question[],
+  signal: AbortSignal | undefined,
+  color: UiCaps["color"] = detectCaps().color,
+): Promise<QuestionDetails> {
+  let details: QuestionDetails;
+  if (ctx.mode === "tui") {
+    details = await openPanel<QuestionDetails>(
+      ctx,
+      "question",
+      QUESTION_SIZING,
+      (tui, theme, _kb, done) => {
+        // An aborted run (Esc, or TapeLoop exiting on a signal) cancels the question.
+        const onAbort = () => done({ questions, answers: [], cancelled: true });
+        signal?.addEventListener("abort", onAbort, { once: true });
+        const c = questionComponent(
+          questions,
+          theme as unknown as ThemeLike,
+          tui,
+          done,
+          (t) => new Editor(tui as never, t),
+          color,
+        );
+        return Object.assign(c, {
+          dispose: () => signal?.removeEventListener("abort", onAbort),
+        });
+      },
+      {
+        blocked: { kind: "question", message: questions[0]?.prompt ?? "Question" },
+        caps: { ...detectCaps(), color },
+      },
+    );
+  } else if (ctx.hasUI) {
+    details = await askWithDialogs(ctx, questions);
+  } else {
+    details = {
+      questions,
+      answers: [],
+      cancelled: true,
+      error:
+        "No one can answer here: this session has no UI (print or JSON mode). Ask the question in plain text instead.",
+    };
+  }
+  return details;
+}
+
 export function registerQuestionTool(pi: ExtensionAPI, caps?: UiCaps): void {
   const color = caps?.color ?? detectCaps().color;
   pi.registerTool({
@@ -370,44 +421,7 @@ export function registerQuestionTool(pi: ExtensionAPI, caps?: UiCaps): void {
     executionMode: "sequential",
     async execute(_id, params, signal, _onUpdate, ctx) {
       const questions = normalize(params as Params);
-      let details: QuestionDetails;
-      if (ctx.mode === "tui") {
-        details = await openPanel<QuestionDetails>(
-          ctx,
-          "question",
-          QUESTION_SIZING,
-          (tui, theme, _kb, done) => {
-            // An aborted run (Esc, or TapeLoop exiting on a signal) cancels the question.
-            const onAbort = () => done({ questions, answers: [], cancelled: true });
-            signal?.addEventListener("abort", onAbort, { once: true });
-            const c = questionComponent(
-              questions,
-              theme as unknown as ThemeLike,
-              tui,
-              done,
-              (t) => new Editor(tui as never, t),
-              color,
-            );
-            return Object.assign(c, {
-              dispose: () => signal?.removeEventListener("abort", onAbort),
-            });
-          },
-          {
-            blocked: { kind: "question", message: questions[0]?.prompt ?? "Question" },
-            caps: { ...detectCaps(), color },
-          },
-        );
-      } else if (ctx.hasUI) {
-        details = await askWithDialogs(ctx, questions);
-      } else {
-        details = {
-          questions,
-          answers: [],
-          cancelled: true,
-          error:
-            "No one can answer here: this session has no UI (print or JSON mode). Ask the question in plain text instead.",
-        };
-      }
+      const details = await askUser(ctx, questions, signal, color);
       return { content: [{ type: "text", text: answerText(details) }], details };
     },
     renderCall(args, theme) {

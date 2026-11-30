@@ -57,7 +57,7 @@ describe("TapeLoop pack in a non-interactive mode (RPC)", () => {
     );
     const lines = String(notify.message).split("\n");
     expect(lines[0]).toBe(`TapeLoop pack ${packVersion}`);
-    expect(lines[1]).toBe("Extensions: agents, ci, core, eda, guard, research, ui");
+    expect(lines[1]).toBe("Extensions: agents, ci, core, eda, grill, guard, research, ui");
     expect(lines[2]).toBe(`Skills: ${packSkills.length} (/tapeloop skills lists them)`);
   });
 

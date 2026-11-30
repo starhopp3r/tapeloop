@@ -1,6 +1,7 @@
 // Deep research (ADR 0014): Firecrawl search and page reads, free sources, the document parser and
 // the research record.
 export * from "./budget.js";
+export * from "./depth.js";
 export * from "./doctor.js";
 export * from "./documents.js";
 export * from "./fetch.js";

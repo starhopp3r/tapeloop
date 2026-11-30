@@ -22,7 +22,7 @@ Make these tool calls together, in one batch:
 - `git status --short --branch`, `git log --oneline -10` and `git worktree list` (sub-agent working copies under `.tapeloop/worktrees/` still there).
 - For each tool this session ran, its latest run directory under `.tapeloop/runs/`: the summary (`run.json`) and the log it cites. Note paths; do not read logs whole.
 - The documents the work lives in: `docs/spec.md` (Decisions and assumptions, Build checklist), and in full process the ADRs, `GLOSSARY.md` and the tickets this session touched.
-- `docs/research.md`, when `tt_status` has a research line other than "none": its date and its brief (the top of the file, down to "Findings").
+- `docs/research.md`, when `tt_status` has a research line other than "none": its date and its brief (the top of the file, to the end of "## Brief").
 
 ## 2. Write
 
@@ -36,7 +36,7 @@ Sections, each short. Point to files, commits, tickets and run logs; do not copy
 - **Not written anywhere yet**: values the user agreed in this session that no file holds, exactly as agreed. If there are none, say so.
 - **Open**: unfinished work, failing tests by name, open questions, uncommitted files, working copies left.
 - **Next step**: the one thing to do first, as a command or a tool call. When files are uncommitted and the work goes to CI, the first step is committing them (the guard asks), then `/ship`, which refuses a working tree with changes.
-- **Research**: when there is a report, its path and date, whether it is older than the spec, its brief copied in as it stands (at most a page), and its "Unresolved" items. The next session reads this instead of the whole report.
+- **Research**: when there is a report, its path and date, whether it is older than the spec, its brief copied in as it stands (at most a page), and its "Unresolved" (or, in a Deep report, "Open questions") items. The next session reads this instead of the whole report.
 - **Suggested skills**: what the next session should type or load, each with why (`/implement` for checklist item 3; `skill:diagnosing-bugs` for the failing test).
 
 Leave out secrets: tokens, passwords, and personal details the project's files do not already hold.

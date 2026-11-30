@@ -57,13 +57,19 @@ export function missingLeftOutAngles(report: string, leftOut: readonly string[])
 /** The brief stays within a page. */
 export const BRIEF_MAX_WORDS = 600;
 
-/** What is wrong with a report's shape; empty when it has every section and a dated title. */
-export function reportProblems(text: string): string[] {
+/**
+ * What is wrong with a report's shape; empty when it has every section and a dated title. A deep
+ * report has its own sections (depth.ts, DEEP_REPORT_SECTIONS).
+ */
+export function reportProblems(
+  text: string,
+  sections: readonly string[] = REPORT_SECTIONS,
+): string[] {
   const problems: string[] = [];
   if (!/^# .+/m.test(text)) problems.push('no title ("# Research: <the question>")');
   if (!/\b(20\d\d-\d\d-\d\d)\b/.test(text.split("\n").slice(0, 6).join("\n")))
     problems.push("no date (YYYY-MM-DD) in the first lines");
-  for (const name of REPORT_SECTIONS) {
+  for (const name of sections) {
     const s = markdownSections(text, name).find(
       (x) => x.title.toLowerCase() === name.toLowerCase(),
     );
@@ -155,7 +161,7 @@ export function citationProblems(spec: string, report: string): string[] {
   return problems;
 }
 
-/** The brief's text, which later skills read instead of the whole report. */
+/** The brief's text, which later skills read instead of the whole report, whatever the depth. */
 export function reportBrief(text: string): string | undefined {
   const s = markdownSections(text, "Brief").find((x) => x.title === "Brief");
   return s ? s.lines.join("\n").trim() : undefined;
@@ -179,6 +185,10 @@ export interface ResearchRecord {
   completeness: "complete" | "partial";
   /** Firecrawl credits the research spent in all. */
   credits: number;
+  /** Quick, Standard or Deep (ADR 0014, Amendments, 2026-11-30); absent before depths. */
+  depth?: "quick" | "standard" | "deep";
+  /** What the run did: rounds, tracks, distinct sources read and their origins. */
+  method?: { rounds: number; tracks: number; sources: number; origins: number; stop?: string };
 }
 
 /** sha256 of the spec's "Decisions" section: what the research was based on. */
@@ -220,6 +230,24 @@ export function readResearchRecord(root: string): ResearchRecord | undefined {
         : [],
       completeness: r.completeness === "partial" ? "partial" : "complete",
       credits: typeof r.credits === "number" ? r.credits : 0,
+      ...(r.depth === "quick" || r.depth === "standard" || r.depth === "deep"
+        ? { depth: r.depth }
+        : {}),
+      ...(isRecord(r.method) &&
+      typeof r.method.rounds === "number" &&
+      typeof r.method.tracks === "number" &&
+      typeof r.method.sources === "number" &&
+      typeof r.method.origins === "number"
+        ? {
+            method: {
+              rounds: r.method.rounds,
+              tracks: r.method.tracks,
+              sources: r.method.sources,
+              origins: r.method.origins,
+              ...(typeof r.method.stop === "string" ? { stop: r.method.stop } : {}),
+            },
+          }
+        : {}),
     };
   } catch {
     return undefined;

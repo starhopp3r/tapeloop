@@ -18,9 +18,20 @@ import {
   crawler,
   createLedger,
   creditsOutLine,
+  DEEP_MAX_ROUNDS,
+  DEEP_REPORT_SECTIONS,
+  DEEP_ROUND_TRACKS,
+  DEPTH_LABEL,
+  DEPTH_TRACKS,
+  type Depth,
+  type DepthEstimate,
+  decideRound,
   decisionsDigest,
+  deepReportProblems,
   defaultRunner,
+  depthOption,
   detectProject,
+  estimateDepth,
   exhaustedUntil,
   FREE_SOURCES,
   loadPins,
@@ -36,23 +47,33 @@ import {
   RESEARCH_ANGLES,
   type ResearchRecord,
   readLedger,
+  readLog,
+  readMap,
   readResearchRecord,
   readResearchSettings,
   reportProblems,
   researchDirs,
   resolveKey,
+  runProgress,
   runStep,
   type SearchSource,
   type ServiceDeps,
+  STOP_WORDS,
+  selectDepth,
   stopRun,
+  summarize,
+  tracksFor,
+  twoSourceCount,
   webRead,
   webSearch,
   writeParserContext,
   writeResearchRecord,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
+import { readSubagentSettings } from "../agents/settings.ts";
+import { SUBAGENTS_RUNNING } from "../agents/usage.ts";
 import { confirmDialog, listEditorDialog, selectDialog } from "../ui/dialogs.ts";
-import { currentRun, followupEnv, newRunId, researchState, SAY_ONCE } from "./state.ts";
+import { currentRun, leadPassEnv, newRunId, researchState, SAY_ONCE } from "./state.ts";
 
 export const SETUP_TITLE = "TapeLoop needs to set up tools for tt_web_read";
 
@@ -152,8 +173,8 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     onUpdate?: (t: string) => void,
   ): ServiceDeps => {
     const base = baseDeps(ctx, signal, onUpdate);
-    // Once the follow-up pass is open, the lead's own searches and reads count against its steps.
-    const pass = subagent ? undefined : followupEnv();
+    // Once the follow-up or check pass is open, the lead's own searches and reads count against it.
+    const pass = subagent ? undefined : leadPassEnv();
     return pass ? { ...base, env: { ...(base.env ?? process.env), ...pass } } : base;
   };
 
@@ -279,6 +300,19 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     item: Type.String({ description: "An unresolved item from the tracks' reports." }),
     decision: Type.String({ description: "The spec decision that depends on it." }),
   });
+  const Gap = Type.Object({
+    gap: Type.String({ description: "What is still unknown after this round." }),
+    decision: Type.String({ description: "The spec decision that depends on it." }),
+  });
+  const Contradiction = Type.Object({
+    claim: Type.String({ description: "Where sources disagree, both named." }),
+    decision: Type.String({ description: "The spec decision that depends on it." }),
+  });
+  const Figure = Type.Object({
+    figure: Type.String({ description: "The figure as the report states it, with its unit." }),
+    finding: Type.String({ description: "Its finding id, F2.1." }),
+    source: Type.String({ description: "The address (and page) it was read from." }),
+  });
 
   const SubQuestion = Type.Object({
     question: Type.String({ description: "One sub-question, not overlapping the others." }),
@@ -291,23 +325,70 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     }),
   });
 
+  /** The progress line: the depth, the round, the tracks, sources read and credits used. */
+  function progressText(d: ServiceDeps): string | undefined {
+    const run = researchState.active;
+    if (!run) return undefined;
+    const p = runProgress(readLog(d.dirs.runs, run.id));
+    const l = readLedger(d.dirs.runs, run.id);
+    const round =
+      run.depth === "deep"
+        ? `round ${run.round} of ${DEEP_MAX_ROUNDS}${run.stop ? " (gathering done)" : ""}`
+        : researchState.followup && !researchState.followup.skipped
+          ? "follow-up pass"
+          : "tracks";
+    const tracks = run.rounds.reduce((n, r) => n + r.tracks.length, 0);
+    const target = run.depth === "deep" ? ` of ${d.settings.deepMinSources}` : "";
+    return `Research (${DEPTH_LABEL[run.depth]}) · ${round} · ${tracks} track${tracks === 1 ? "" : "s"} · ${p.sources}${target} sources read from ${p.origins} origins · ${l?.used ?? 0} of ${l?.cap ?? run.cap} credits · /stop-research keeps what was verified`;
+  }
+
+  function showProgress(ctx: ExtensionContext | undefined, d: ServiceDeps): void {
+    if (!ctx?.hasUI || ctx.mode === "print" || ctx.mode === "json") return;
+    try {
+      ctx.ui.setStatus("tapeloop-research", progressText(d));
+    } catch {
+      // A status line is a convenience; it never fails a tool.
+    }
+  }
+
+  // Each researcher's progress, as the subagent tool announces it, refreshes the status line: the
+  // view follows events and never polls (ADR 0006).
+  let lastCtx: ExtensionContext | undefined;
+  pi.events?.on?.(SUBAGENTS_RUNNING, () => {
+    if (lastCtx && researchState.active) showProgress(lastCtx, serviceDeps(lastCtx));
+  });
+
   pi.registerTool({
     name: "tt_research",
     label: "Deep research",
     description: [
-      "The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows the user the sub-questions in one dialog (go, edit the list, or skip) with the credits it may cost and the balance; on go it starts a research run with a credit cap that researcher sub-agents spend against.",
-      "action followup: after the tracks return, opens the one follow-up pass for the unresolved items a spec decision depends on, most important first, with its own budget (research.followupSteps, 6, in all); with no such item it says to skip the pass.",
-      "action finish: checks docs/research.md has every section, records in .tapeloop/project.json that research exists, its date and what it was based on, and says how many credits the run used and how many are left.",
+      "The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows the user the sub-questions in one dialog with three depths (Deep selected unless the balance cannot cover it, Standard, Quick), each with its time and credits, plus edit the list and skip; on a choice it starts a run with that depth's credit cap.",
+      "action round (Deep only): after a round's tracks return, give the gaps and contradictions a decision depends on and the next round's tracks; it opens round 2 or 3, or says the gathering stops and why (no gap that matters, the budget ended, three rounds done, stopped by the user).",
+      "action followup (Quick and Standard): opens the one follow-up pass for the unresolved items a spec decision depends on, with its own budget; with none it says to skip the pass.",
+      "action check: opens the check pass, in which one fresh researcher re-reads every figure the spec will depend on.",
+      "action status: the depth, round, tracks, sources read, origins, searches and credits so far, for the report's Method section.",
+      "action finish: checks docs/research.md has every section the depth needs, records it in .tapeloop/project.json, and says the credits used and left.",
       "Researchers never run it.",
     ].join(" "),
-    promptSnippet: "Plan a research run with the user (one dialog), then record its report",
+    promptSnippet:
+      "Plan a research run with the user (one dialog), run its rounds, then record its report",
     parameters: Type.Object({
-      action: Type.Union([Type.Literal("plan"), Type.Literal("followup"), Type.Literal("finish")]),
+      action: Type.Union([
+        Type.Literal("plan"),
+        Type.Literal("round"),
+        Type.Literal("followup"),
+        Type.Literal("check"),
+        Type.Literal("status"),
+        Type.Literal("finish"),
+      ]),
       question: Type.String({
         description: "The design or question being researched, in one line.",
       }),
       subQuestions: Type.Optional(
-        Type.Array(SubQuestion, { description: "plan: 1 to 5 sub-questions." }),
+        Type.Array(SubQuestion, {
+          description:
+            "plan: 1 to 8 sub-questions, most important first: Quick runs the first 3, Standard the first 5, Deep all (5 to 8). round: the next round's tracks, at most 4.",
+        }),
       ),
       anglesLeftOut: Type.Optional(
         Type.Array(LeftOut, {
@@ -319,6 +400,23 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         Type.Array(FollowupItem, {
           description:
             "followup: the unresolved items a spec decision depends on, most important first; empty when none.",
+        }),
+      ),
+      gaps: Type.Optional(
+        Type.Array(Gap, {
+          description:
+            "round: what is still unknown that a decision depends on, most important first; empty when none.",
+        }),
+      ),
+      contradictions: Type.Optional(
+        Type.Array(Contradiction, {
+          description: "round: where sources disagree on something a decision depends on.",
+        }),
+      ),
+      figures: Type.Optional(
+        Type.Array(Figure, {
+          description:
+            "check: every figure the spec will depend on, each with its finding and source.",
         }),
       ),
       basis: Type.Optional(
@@ -343,37 +441,73 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
           details: {},
           isError: true,
         };
+      lastCtx = ctx;
       const d = serviceDeps(ctx, signal);
       const identity = detectProject(ctx.cwd, loadTemplates());
       const root = identity.isTinyTapeout ? identity.root : ctx.cwd;
+      let r: AgentToolResult<unknown>;
       if (params.action === "plan")
-        return plan(
+        r = await plan(
           ctx,
           d,
+          root,
           params.question,
           params.subQuestions ?? [],
           params.anglesLeftOut ?? [],
           signal,
         );
-      if (params.action === "followup") return followup(d, params.items ?? []);
-      return finish(d, root, params);
+      else if (params.action === "round")
+        r = round(d, params.gaps ?? [], params.contradictions ?? [], params.subQuestions ?? []);
+      else if (params.action === "followup") r = followup(d, params.items ?? []);
+      else if (params.action === "check") r = check(d, params.figures ?? []);
+      else if (params.action === "status") r = status(d);
+      else r = await finish(d, root, params);
+      if (params.action === "finish")
+        ctx.hasUI && ctx.ui.setStatus?.("tapeloop-research", undefined);
+      else showProgress(ctx, d);
+      return r;
     },
   });
+
+  function fail(t: string, details: Record<string, unknown> = {}): AgentToolResult<unknown> {
+    return { content: [text(t)], details, isError: true };
+  }
+
+  /** What the grilling handed over: agreed, assumed and open, for the dialog and the lead. */
+  function grillingLines(root: string): { dialog?: string; lead?: string } {
+    const m = readMap(root);
+    if (!m) return {};
+    const s = summarize(m);
+    return {
+      dialog: `From the grilling: ${s.agreed.length} agreed, ${s.assumed.length} assumed, ${s.open.length} open question${s.open.length === 1 ? "" : "s"}.`,
+      lead: [
+        "From the grilling (.tapeloop/grilling.json):",
+        ...(s.open.length
+          ? [`Open questions, research these first: ${s.open.map((x) => x.question).join("; ")}.`]
+          : []),
+        ...(s.assumed.length
+          ? [
+              `Assumed, not agreed (the next candidates; a source may revise one, asked as a conflict with the sourced value first): ${s.assumed.map((x) => `${x.question} = ${x.answer ?? x.proposal}`).join("; ")}.`,
+            ]
+          : []),
+        `Agreed (binding; a source that contradicts one is a conflict put to the user with the agreed value first): ${s.agreed.length} decisions.`,
+      ].join("\n"),
+    };
+  }
 
   async function plan(
     ctx: ExtensionContext,
     d: ServiceDeps,
+    root: string,
     question: string,
     subs: { question: string; angle: string; sources: string }[],
     leftOutIn: { angle: string; reason: string }[],
     signal?: AbortSignal,
   ): Promise<AgentToolResult<unknown>> {
-    if (subs.length === 0 || subs.length > 5)
-      return {
-        content: [text("Give 1 to 5 sub-questions that do not overlap.")],
-        details: {},
-        isError: true,
-      };
+    if (subs.length === 0 || subs.length > DEPTH_TRACKS.deep.max)
+      return fail(
+        `Give 1 to ${DEPTH_TRACKS.deep.max} sub-questions that do not overlap, most important first (Deep runs ${DEPTH_TRACKS.deep.min} to ${DEPTH_TRACKS.deep.max}).`,
+      );
     if (!hasDialogs(ctx))
       return {
         content: [
@@ -391,45 +525,62 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     }));
     const unexplained = leftOut.filter((l) => !l.reason).map((l) => l.angle);
     if (unexplained.length > 0)
-      return {
-        content: [
-          text(
-            `No sub-question covers ${unexplained.join(", ")}. Give each, in anglesLeftOut, a one-line reason it is not researched (the dialog shows them, so the user can add one).`,
-          ),
-        ],
-        details: { unexplained },
-        isError: true,
-      };
+      return fail(
+        `No sub-question covers ${unexplained.join(", ")}. Give each, in anglesLeftOut, a one-line reason it is not researched (the dialog shows them, so the user can add one).`,
+        { unexplained },
+      );
     const c = crawler(d);
-    let balance: string;
+    let balanceLine: string;
+    let balance: number | undefined;
     const out = exhaustedUntil(join(d.dirs.runs, "firecrawl.json"));
     if (!c)
-      balance =
+      balanceLine =
         "No Firecrawl key: free sources only (Tiny Tapeout's projects, GitHub, arXiv) and plain page reads; a general web search is not possible.";
-    else if (out) balance = creditsOutLine(out);
-    else {
+    else if (out) {
+      balanceLine = creditsOutLine(out);
+      balance = 0;
+    } else {
       try {
         const u = await c.credits(signal);
-        balance = `${u.remaining} credits left this month${u.periodEnd ? ` (until ${u.periodEnd.slice(0, 10)})` : ""}.`;
+        balance = u.remaining;
+        balanceLine = `Your balance: ${u.remaining} credits left this month${u.periodEnd ? ` (until ${u.periodEnd.slice(0, 10)})` : ""}.`;
       } catch (err) {
-        balance = `Firecrawl did not say the balance (${err instanceof Error ? err.message : String(err)}).`;
+        balanceLine = `Firecrawl did not say the balance (${err instanceof Error ? err.message : String(err)}).`;
       }
     }
-    const cap = d.settings.creditCap;
-    const est = estimateCredits(
-      subs.length,
-      cap,
-      Boolean(c),
-      d.settings.trackSteps,
-      d.settings.followupSteps,
+    const concurrency = readSubagentSettings().maxConcurrent;
+    const depths: Depth[] =
+      subs.length >= DEPTH_TRACKS.deep.min ? ["deep", "standard", "quick"] : ["standard", "quick"];
+    const estimates: DepthEstimate[] = depths.map((x) =>
+      estimateDepth(x, subs.length, d.settings, concurrency, Boolean(c)),
     );
+    const picked = selectDepth(estimates, c ? balance : undefined);
+    const selected = depths.includes(picked.depth) ? picked.depth : (depths[0] as Depth);
+    const shortLine =
+      picked.short && balance !== undefined
+        ? `Your balance (${balance} credits) cannot cover ${DEPTH_LABEL[picked.short]} (at most ${estimates.find((e) => e.depth === picked.short)?.creditsMost} credits): ${DEPTH_LABEL[selected]} is selected, the deepest it covers.`
+        : "";
+    const grill = grillingLines(root);
     const list = subs.map((s, i) => `${i + 1}. ${s.question} (${s.angle})`);
-    const go = `Go: research ${subs.length === 1 ? "this question" : `these ${subs.length} questions`}`;
+    const reach =
+      subs.length > DEPTH_TRACKS.quick.max
+        ? `Quick runs questions 1-${tracksFor("quick", subs.length)}, Standard 1-${tracksFor("standard", subs.length)}${depths.includes("deep") ? `, Deep all ${tracksFor("deep", subs.length)}` : ""}.`
+        : "";
+    const options = [
+      ...estimates.map((e) => depthOption(e, e.depth === selected)),
+      `Edit the list (then run it ${DEPTH_LABEL[selected]})`,
+      "Skip research",
+    ];
     const choice = await selectDialog(
       ctx,
       [
-        `Deep research: ${question}`,
+        `Research: ${question}`,
+        ...(grill.dialog ? [grill.dialog] : []),
         ...list,
+        ...(reach ? [reach] : []),
+        ...(subs.length < DEPTH_TRACKS.deep.min
+          ? [`Deep is not offered: it needs ${DEPTH_TRACKS.deep.min} questions or more.`]
+          : []),
         ...(leftOut.length > 0
           ? [
               "Not researched (edit the list to add one):",
@@ -437,11 +588,13 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
             ]
           : []),
         "",
-        c ? `About ${est} credits, within this run's cap of ${cap}. ${balance}` : balance,
+        balanceLine,
+        ...(shortLine ? [shortLine] : []),
         SAY_ONCE,
       ].join("\n"),
-      [go, "Edit the list", "Skip research"],
+      options,
       signal ? { signal } : undefined,
+      depths.indexOf(selected),
     );
     if (choice === undefined || choice === "Skip research")
       return {
@@ -452,9 +605,10 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         ],
         details: { decision: "skip" },
       };
+    const depth: Depth = depths.find((x) => choice.startsWith(`${DEPTH_LABEL[x]}:`)) ?? selected;
     let questions = subs.map((s) => s.question);
     let edited = false;
-    if (choice === "Edit the list") {
+    if (choice.startsWith("Edit the list")) {
       const next = await listEditorDialog(
         ctx,
         `Edit the research questions: ${question}`,
@@ -473,37 +627,64 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
           details: { decision: "skip" },
         };
     }
+    const ran = questions.slice(0, tracksFor(depth, questions.length));
+    const est = estimates.find((e) => e.depth === depth) as DepthEstimate;
+    // A run never plans to spend more than the balance holds.
+    const cap = balance !== undefined && c ? Math.max(1, Math.min(est.cap, balance)) : est.cap;
     const id = newRunId("research");
     createLedger(d.dirs.runs, id, cap);
+    const steps = depth === "deep" ? d.settings.deepTrackSteps : d.settings.trackSteps;
     researchState.active = {
       id,
       cap,
       question,
-      questions,
+      questions: ran,
       startedAt: new Date().toISOString(),
       anglesLeftOut: leftOut,
+      depth,
+      round: 1,
+      rounds: [{ round: 1, tracks: ran, steps }],
     };
     delete researchState.followup;
+    delete researchState.check;
     researchState.noticeGiven = true;
     const imageBuilt = await imagePresent(d);
+    const next =
+      depth === "deep"
+        ? [
+            `Round 1 of ${DEEP_MAX_ROUNDS}: start one researcher per question in one subagent call (role researcher, pass track; each has ${steps} steps, research.deepTrackSteps; cancelStragglersAfterSeconds 180); at most ${concurrency} run at once (subagents.maxConcurrent) and the rest wait.`,
+            `When the round returns, read every report, list the gaps and contradictions a decision depends on, and call tt_research round with them and the next round's tracks (at most ${DEEP_ROUND_TRACKS}, ${d.settings.deepRoundSteps} steps each): it opens round 2 or 3, or says why the gathering stops. Then tt_research check with every figure the spec will depend on, then the report.`,
+            `Target: ${d.settings.deepMinSources} distinct sources read (research.deepMinSources), and two independent sources for every finding a decision rests on wherever two exist. Follow citations to the primary source; read the datasheet's or standard's relevant sections; for prior designs read their source, configuration and published results.`,
+            "Ask the user nothing more unless the scope is unclear.",
+          ]
+        : [
+            `Start one researcher per question with the subagent tool (role researcher, pass track; each has ${steps} steps, research.trackSteps; cancelStragglersAfterSeconds 120); at most ${concurrency} run at once (subagents.maxConcurrent) and the rest wait.`,
+            `After the tracks return: tt_research followup with the unresolved items a spec decision depends on, most important first (${d.settings.followupSteps} steps in all), or none. Then tt_research check with the figures the spec will depend on.`,
+          ];
     return {
       content: [
         text(
           [
-            `Research run ${id} approved${edited ? " with the user's edited list" : ""}. Run it without further questions.`,
+            `Research run ${id} approved: ${DEPTH_LABEL[depth]}${edited ? ", with the user's edited list" : ""}. Run it without further questions.`,
             "Questions:",
-            ...questions.map((q, i) => `${i + 1}. ${q}`),
+            ...ran.map((q, i) => `${i + 1}. ${q}`),
+            ...(ran.length < questions.length
+              ? [
+                  `(${DEPTH_LABEL[depth]} runs the first ${ran.length}; the others are not researched: list them under the report's open questions.)`,
+                ]
+              : []),
             "",
-            `Credit cap: ${cap} for the whole run (research.creditCap). ${balance}`,
+            `Credit cap: ${cap} for the whole run (research.${depth === "deep" ? "deepCreditCap" : depth === "quick" ? "quickCreditCap" : "creditCap"}${cap < est.cap ? ", lowered to the balance" : ""}). ${balanceLine}`,
             `Say once, now, before the first search: "${SAY_ONCE}"`,
             c
               ? ""
               : `No key: tell the user which angles could not be searched (general web search: standards and datasheets only from addresses you know). Free sources: ${FREE_SOURCES.join(", ")}.`,
             imageBuilt
               ? "The parser image is built: researchers can read documents."
-              : "The parser image is not built: researchers report documents as not read; read the important ones yourself in the follow-up pass, where TapeLoop offers the image once.",
-            `Start one researcher per question with the subagent tool (role researcher, pass track; each has ${d.settings.trackSteps} steps, research.trackSteps; cancelStragglersAfterSeconds 120); at most subagents.maxConcurrent run at once and the rest wait. /stop-research ends the gathering; then write the report from what was verified.`,
-            `After the tracks return: tt_research followup with the unresolved items a spec decision depends on, most important first (${d.settings.followupSteps} steps in all), or none.`,
+              : "The parser image is not built: researchers report documents as not read; read the important ones yourself, where TapeLoop offers the image once.",
+            ...(grill.lead ? [grill.lead] : []),
+            ...next,
+            "/stop-research ends the gathering; then write the report from what was verified.",
             leftOut.length > 0
               ? `Angles left out, for the report's "Angles left out": ${leftOut.map((l) => `${l.angle} (${l.reason})`).join("; ")}${edited ? "; the user may have added one in the edited list" : ""}.`
               : "",
@@ -514,12 +695,159 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
       ],
       details: {
         decision: edited ? "edit" : "go",
+        depth,
         run: id,
-        questions,
+        questions: ran,
         estimate: est,
+        estimates,
         cap,
         anglesLeftOut: leftOut,
       },
+    };
+  }
+
+  /** A deep run's next round, or why its gathering stops. */
+  function round(
+    d: ServiceDeps,
+    gaps: { gap: string; decision: string }[],
+    contradictions: { claim: string; decision: string }[],
+    tracks: { question: string; angle: string; sources: string }[],
+  ): AgentToolResult<unknown> {
+    const run = researchState.active;
+    if (!run) return fail("No research run is active: plan one first.");
+    if (run.depth !== "deep")
+      return fail(
+        `Rounds are for Deep runs; this run is ${DEPTH_LABEL[run.depth]}: use tt_research followup for the unresolved items.`,
+      );
+    if (run.stop)
+      return fail(
+        `The gathering has stopped (${STOP_WORDS[run.stop]}): run the check, then write the report.`,
+      );
+    const decision = decideRound(
+      run.round,
+      { gaps, contradictions },
+      readLedger(d.dirs.runs, run.id),
+      d.settings,
+    );
+    if (!decision.open) {
+      run.stop = decision.stop;
+      return {
+        content: [
+          text(
+            [
+              `The gathering stops after round ${run.round}: ${STOP_WORDS[decision.stop]}.`,
+              `Write that reason in the report's "## Method", in these words: "${STOP_WORDS[decision.stop]}".`,
+              ...(decision.stop === "no-gaps"
+                ? []
+                : [
+                    `List the gaps and contradictions still open under "## Open questions": ${[...gaps.map((g) => g.gap), ...contradictions.map((x) => x.claim)].join("; ") || "none named"}.`,
+                  ]),
+              "Next: tt_research check with every figure the spec will depend on (one fresh researcher, pass check), then the report, then finish.",
+              progressText(d) ?? "",
+            ].join("\n"),
+          ),
+        ],
+        details: { stop: decision.stop, round: run.round },
+      };
+    }
+    if (tracks.length === 0 || tracks.length > DEEP_ROUND_TRACKS)
+      return fail(
+        `Round ${decision.round} needs 1 to ${DEEP_ROUND_TRACKS} tracks aimed at the gaps and contradictions you named (subQuestions); ${tracks.length} given.`,
+      );
+    run.round = decision.round;
+    run.rounds.push({
+      round: decision.round,
+      tracks: tracks.map((t) => t.question),
+      steps: d.settings.deepRoundSteps,
+    });
+    return {
+      content: [
+        text(
+          [
+            `Round ${decision.round} of ${DEEP_MAX_ROUNDS} open: ${tracks.length} track${tracks.length === 1 ? "" : "s"}, ${d.settings.deepRoundSteps} steps each (research.deepRoundSteps).`,
+            ...tracks.map((t, i) => `${i + 1}. ${t.question} (${t.angle})`),
+            "Start one researcher per track in one subagent call (role researcher, pass track, cancelStragglersAfterSeconds 180). Each brief names the gap or contradiction it settles, what the earlier rounds found (with links), and the second source a single-source finding needs.",
+            `When it returns, call tt_research round again: with the gaps still open, or with none to stop.`,
+            progressText(d) ?? "",
+          ].join("\n"),
+        ),
+      ],
+      details: { round: decision.round, tracks: tracks.length },
+    };
+  }
+
+  /** The check pass: a fresh researcher re-reads every figure the spec will depend on. */
+  function check(
+    d: ServiceDeps,
+    figures: { figure: string; finding: string; source: string }[],
+  ): AgentToolResult<unknown> {
+    const run = researchState.active;
+    if (!run) return fail("No research run is active: plan one first.");
+    if (researchState.check) return fail("The check pass has already run: at most one per run.");
+    if (run.depth === "deep" && !run.stop)
+      return fail(
+        "Finish the rounds first: call tt_research round until it says the gathering stops.",
+      );
+    const real = figures.filter((f) => f.figure.trim() && f.source.trim());
+    if (real.length === 0) {
+      researchState.check = { file: "", steps: 0, items: [], skipped: true };
+      return {
+        content: [
+          text(
+            'No figure the spec will depend on: the check is skipped. Say so under "## Checks" (Deep) or in the report.',
+          ),
+        ],
+        details: { skipped: true },
+      };
+    }
+    const file = join(d.dirs.runs, `${run.id}-check.json`);
+    writeFileSync(file, JSON.stringify({ used: 0, max: d.settings.checkSteps }));
+    researchState.check = {
+      file,
+      steps: d.settings.checkSteps,
+      items: real.map((f) => ({ item: `${f.figure} (${f.source})`, decision: f.finding })),
+      skipped: false,
+    };
+    return {
+      content: [
+        text(
+          [
+            `Check pass open: ${real.length} figure${real.length === 1 ? "" : "s"}, ${d.settings.checkSteps} steps in all (research.checkSteps), shared by you and the researcher you start.`,
+            ...real.map((f, i) => `${i + 1}. ${f.figure} — ${f.finding}, ${f.source}`),
+            'Start one fresh researcher with pass check and these figures, reading each source itself (not a snippet). Its verdicts (confirmed, different, not checked) go in the report: "## Checks" in a Deep report.',
+          ].join("\n"),
+        ),
+      ],
+      details: { figures: real.length, steps: d.settings.checkSteps },
+    };
+  }
+
+  function status(d: ServiceDeps): AgentToolResult<unknown> {
+    const run = researchState.active;
+    if (!run) return fail("No research run is active.");
+    const p = runProgress(readLog(d.dirs.runs, run.id));
+    const l = readLedger(d.dirs.runs, run.id);
+    const minutes = Math.round((Date.now() - Date.parse(run.startedAt)) / 60_000);
+    return {
+      content: [
+        text(
+          [
+            progressText(d) ?? "",
+            `Rounds: ${run.rounds.map((r) => `round ${r.round}: ${r.tracks.length} tracks of ${r.steps} steps`).join("; ")}.`,
+            `Searches ${p.searches}; reads ${p.reads}; distinct sources read ${p.sources} from ${p.origins} origins; documents ${p.documents}; reads that failed ${p.notRead}; requests refused at a budget ${p.refused}.`,
+            `Credits: ${l?.used ?? 0} of ${l?.cap ?? run.cap}. Minutes so far: ${minutes}.`,
+            run.stop ? `The gathering stopped: ${STOP_WORDS[run.stop]}.` : "",
+            researchState.check
+              ? researchState.check.skipped
+                ? "Check: skipped."
+                : `Check: ${passStepsTaken(researchState.check.file)} of ${researchState.check.steps} steps.`
+              : "Check: not run yet.",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        ),
+      ],
+      details: { progress: p, ledger: l, rounds: run.rounds, stop: run.stop, minutes },
     };
   }
 
@@ -535,6 +863,10 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         details: {},
         isError: true,
       };
+    if (run.depth === "deep")
+      return fail(
+        "A Deep run has rounds instead of a follow-up pass: call tt_research round with the gaps and contradictions.",
+      );
     if (researchState.followup)
       return {
         content: [text("The follow-up pass has already run: at most one per run.")],
@@ -601,7 +933,21 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         isError: true,
       };
     const reportText = readFileSync(path, "utf8");
-    const problems = reportProblems(reportText);
+    const active = researchState.active;
+    const deep = active?.depth === "deep" && !p.added;
+    const problems = reportProblems(reportText, deep ? DEEP_REPORT_SECTIONS : undefined);
+    if (deep && active) {
+      problems.push(...deepReportProblems(reportText, active.stop));
+      const stoppedEarly = readLedger(d.dirs.runs, active.id)?.stopped === true;
+      if (!active.stop && !stoppedEarly && p.completeness !== "partial")
+        problems.push(
+          "the rounds were never closed: call tt_research round (with the gaps still open, or none) until it says the gathering stops",
+        );
+      if (!researchState.check && !stoppedEarly && p.completeness !== "partial")
+        problems.push(
+          "the check pass has not run: call tt_research check with every figure the spec will depend on",
+        );
+    }
     const leftOutNames = (researchState.active?.anglesLeftOut ?? []).map((l) => l.angle);
     for (const a of missingLeftOutAngles(reportText, leftOutNames))
       problems.push(`"## Angles left out" does not name ${a}, which the plan left out`);
@@ -622,8 +968,23 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
     const run = currentRun();
     const ledger = readLedger(d.dirs.runs, run);
     const used = ledger?.used ?? 0;
+    const progress = runProgress(readLog(d.dirs.runs, run));
+    const belowTarget = deep && progress.sources < d.settings.deepMinSources;
     const partial =
-      p.completeness === "partial" || ledger?.stopped === true || ledger?.capReached === true;
+      p.completeness === "partial" ||
+      ledger?.stopped === true ||
+      ledger?.capReached === true ||
+      belowTarget;
+    const two = deep ? twoSourceCount(reportText) : undefined;
+    const method = active
+      ? {
+          rounds: active.rounds.length,
+          tracks: active.rounds.reduce((n, r) => n + r.tracks.length, 0),
+          sources: progress.sources,
+          origins: progress.origins,
+          ...(active.stop ? { stop: STOP_WORDS[active.stop] } : {}),
+        }
+      : undefined;
     const today = new Date().toISOString().slice(0, 10);
     const prev = readResearchRecord(root);
     const record: ResearchRecord =
@@ -646,6 +1007,8 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
             sections: [],
             completeness: partial ? "partial" : "complete",
             credits: used,
+            ...(active ? { depth: active.depth } : {}),
+            ...(method ? { method } : {}),
           };
     let recorded = "";
     try {
@@ -675,13 +1038,23 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         : `The follow-up pass took ${passStepsTaken(pass.file)} of its ${pass.steps} steps.`;
     delete researchState.active;
     delete researchState.followup;
+    delete researchState.check;
     return {
       content: [
         text(
           [
             `This run used ${used} Firecrawl credit${used === 1 ? "" : "s"} (cap ${ledger?.cap ?? d.settings.creditCap}).${left} Say this to the user in one line.`,
             recorded,
-            passLine,
+            deep ? "" : passLine,
+            method
+              ? `Method: ${method.rounds} round${method.rounds === 1 ? "" : "s"}, ${method.tracks} tracks, ${progress.searches} searches, ${progress.reads} reads, ${progress.sources} distinct sources read from ${progress.origins} origins${progress.documents ? `, ${progress.documents} documents` : ""}.`
+              : "",
+            two
+              ? `Findings a decision rests on: ${two.decision}; ${two.twoSources} on two independent sources, ${two.oneSource} on one (each says why).`
+              : "",
+            belowTarget
+              ? `Below the Deep target of ${d.settings.deepMinSources} distinct sources (${progress.sources} read): recorded as partial; say so to the user.`
+              : "",
             `${REPORT_FILE} is not committed: it goes in the next commit the guard confirms.`,
             partial ? "The research is partial: say what was not finished." : "",
           ]
@@ -689,7 +1062,7 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
             .join("\n"),
         ),
       ],
-      details: { run, used, partial, record },
+      details: { run, used, partial, record, progress, ...(two ? { twoSources: two } : {}) },
     };
   }
 
@@ -702,6 +1075,7 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         return;
       }
       stopRun(researchDirs().runs, run.id);
+      if (run.depth === "deep") run.stop ??= "user";
       const { running } = await import("../agents/index.ts");
       let n = 0;
       for (const [, r] of running) {

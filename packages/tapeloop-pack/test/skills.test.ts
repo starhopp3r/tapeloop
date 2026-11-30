@@ -129,7 +129,8 @@ describe("the shipped skills", () => {
     for (const s of result.skills) {
       if (askNothing.includes(s.name)) continue;
       const text = readFileSync(join(s.dir, "SKILL.md"), "utf8");
-      expect(text, s.name).toMatch(/`question` tool/);
+      // A grilling asks through tt_decisions, which builds its questions (ADR 0008, Amendments, 2026-11-30).
+      expect(text, s.name).toMatch(/`question` tool|`tt_decisions`/);
     }
   });
 });

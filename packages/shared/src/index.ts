@@ -29,6 +29,7 @@ export * from "./eda/runs.js";
 export * from "./eda/sim.js";
 export * from "./eda/toolenv.js";
 export * from "./eda/wave.js";
+export * from "./grill/decisions.js";
 export * from "./guard/allow.js";
 export * from "./guard/commands.js";
 export * from "./guard/commit.js";

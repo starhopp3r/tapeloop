@@ -14,7 +14,7 @@ The **Process** line of the settings file says `light` (the default) or `full`.
 
 | | Light | Full |
 |---|---|---|
-| Questions | One bundle of proposed defaults ("here is what I will assume; change anything you like"), plus a question only for a real trade-off, where the options lead to different chips. | Rounds of questions until every branch of the design is settled. A branch may still be settled by a stated default. |
+| Questions | The same in both (since 2026-11-30): every decision mapped by topic first (`tt_decisions`); what the project or Tiny Tapeout's documents answer is confirmed in one batch per topic; each judgment is asked alone with its options and costs; follow-ups and conflicts are asked next; the user can say "That's enough" at any point, and the rest is decided and marked assumed, not agreed. | The same, plus one "Is this the shared understanding?" question at the end. |
 | Decisions | The "Decisions and assumptions" section of `docs/spec.md`. | ADRs in the ADR directory; the spec's section links them. |
 | Glossary | None. Names live in the spec's Pinout and Interface. | `GLOSSARY.md`, updated once at the end of an interview, and at once when a term's meaning changes. |
 | Tickets | A "Build checklist" section in `docs/spec.md`. | The issue tracker. |
@@ -28,6 +28,7 @@ The **Process** line of the settings file says `light` (the default) or `full`.
 - **Decide, with a one-line reason**, what a beginner cannot judge and any sensible answer handles: synchronising inputs that arrive from switches or another board (two flip-flops per bit; a multi-bit bus may show a mixed value for one cycle), the reset style, debouncing, the test DUT for a simple design. Record it as an assumption.
 - **Never ask about a problem the design plainly does not have**: what to do if a few registers do not fit a tile, how to meet timing for a counter far below the timing target.
 - **Ask** when the options lead to different chips the user would notice: the pinout, what a value means at the pins, the tile count and its cost, the 3.3 V supply, the run clock when it changes what the user sees.
+- **Assumed is not agreed.** A decision TapeLoop made (a default, or after "That's enough") is marked assumed in the spec; research takes it as a candidate and a source may revise it, through a question with the sourced value first. An agreed value changes only when the user says so.
 
 ## Talking to a beginner
 

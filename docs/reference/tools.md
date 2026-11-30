@@ -34,6 +34,7 @@ The tools TapeLoop gives the agent, beside Pi's own (`read`, `edit`, `write`, `b
 | [`tt_web_search`](#tt_web_search) | research | Web search |
 | [`tt_web_read`](#tt_web_read) | research | Read a page or document |
 | [`tt_research`](#tt_research) | research | Deep research |
+| [`tt_decisions`](#tt_decisions) | grill | GrillDecision map |
 
 ## core
 
@@ -303,7 +304,7 @@ Start TapeLoop sub-agents, each a separate TapeLoop process with a fresh context
 | `tasks[].title` | string | yes | A short name the user sees, such as the checklist item. |
 | `tasks[].task` | string | yes | What to do, with pointers (the spec section, checklist item, files, base commit) rather than copied text. |
 | `tasks[].budget` | number | no | researcher only: fewer searches and reads than the setting research.trackSteps (12) for this track; never more. At the budget its web tools stop and it reports what it verified and what is missing. |
-| `tasks[].pass` | "track" \| "followup" | no | researcher only: track (default), or followup for the one follow-up pass tt_research followup opened, which shares that pass's steps with the lead. |
+| `tasks[].pass` | "track" \| "followup" \| "check" | no | researcher only: track (default; in a deep run, a track of the round tt_research opened), followup for the one follow-up pass tt_research followup opened, or check for the check pass tt_research check opened; a pass shares its steps with the lead. |
 | `base` | string | no | The commit or branch implementer working copies start from. Default HEAD. |
 | `allow` | array of string | no | Guard actions granted to implementer tasks: only "git-commit", for commits in their own working copy. |
 | `cleanup` | string | no | Instead of tasks: a run id whose working copies and branches to remove, or "all". |
@@ -321,7 +322,7 @@ Search for sources (ADR 0014). source: tinytapeout (Tiny Tapeout's project index
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `query` | string | yes | What to search for, in a few words. |
-| `source` | "web" \| "pdf" \| "tinytapeout" \| "github" \| "github-code" \| "github-issues" \| "arxiv" | no | Where to search; default web (Firecrawl), or a free source. |
+| `source` | "web" \| "pdf" \| "tinytapeout" \| "tinytapeout-all" \| "github" \| "github-code" \| "github-issues" \| "arxiv" | no | Where to search; default web (Firecrawl), or a free source. |
 
 ### tt_web_read
 
@@ -339,13 +340,13 @@ Read a web page, a document at an address, or a document file on this machine (A
 
 *Deep research*
 
-The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows the user the sub-questions in one dialog (go, edit the list, or skip) with the credits it may cost and the balance; on go it starts a research run with a credit cap that researcher sub-agents spend against. action followup: after the tracks return, opens the one follow-up pass for the unresolved items a spec decision depends on, most important first, with its own budget (research.followupSteps, 6, in all); with no such item it says to skip the pass. action finish: checks docs/research.md has every section, records in .tapeloop/project.json that research exists, its date and what it was based on, and says how many credits the run used and how many are left. Researchers never run it.
+The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows the user the sub-questions in one dialog with three depths (Deep selected unless the balance cannot cover it, Standard, Quick), each with its time and credits, plus edit the list and skip; on a choice it starts a run with that depth's credit cap. action round (Deep only): after a round's tracks return, give the gaps and contradictions a decision depends on and the next round's tracks; it opens round 2 or 3, or says the gathering stops and why (no gap that matters, the budget ended, three rounds done, stopped by the user). action followup (Quick and Standard): opens the one follow-up pass for the unresolved items a spec decision depends on, with its own budget; with none it says to skip the pass. action check: opens the check pass, in which one fresh researcher re-reads every figure the spec will depend on. action status: the depth, round, tracks, sources read, origins, searches and credits so far, for the report's Method section. action finish: checks docs/research.md has every section the depth needs, records it in .tapeloop/project.json, and says the credits used and left. Researchers never run it.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `action` | "plan" \| "followup" \| "finish" | yes |  |
+| `action` | "plan" \| "round" \| "followup" \| "check" \| "status" \| "finish" | yes |  |
 | `question` | string | yes | The design or question being researched, in one line. |
-| `subQuestions` | array of object | no | plan: 1 to 5 sub-questions. |
+| `subQuestions` | array of object | no | plan: 1 to 8 sub-questions, most important first: Quick runs the first 3, Standard the first 5, Deep all (5 to 8). round: the next round's tracks, at most 4. |
 | `subQuestions[].question` | string | yes | One sub-question, not overlapping the others. |
 | `subQuestions[].angle` | string | yes | prior art, architecture, standards, limits, verification or pitfalls |
 | `subQuestions[].sources` | string | yes | The kind of source this track reads: Tiny Tapeout projects, GitHub, a datasheet, a standard, papers… |
@@ -355,6 +356,49 @@ The lead researcher's tool (deep-research skill, ADR 0014). action plan: shows t
 | `items` | array of object | no | followup: the unresolved items a spec decision depends on, most important first; empty when none. |
 | `items[].item` | string | yes | An unresolved item from the tracks' reports. |
 | `items[].decision` | string | yes | The spec decision that depends on it. |
+| `gaps` | array of object | no | round: what is still unknown that a decision depends on, most important first; empty when none. |
+| `gaps[].gap` | string | yes | What is still unknown after this round. |
+| `gaps[].decision` | string | yes | The spec decision that depends on it. |
+| `contradictions` | array of object | no | round: where sources disagree on something a decision depends on. |
+| `contradictions[].claim` | string | yes | Where sources disagree, both named. |
+| `contradictions[].decision` | string | yes | The spec decision that depends on it. |
+| `figures` | array of object | no | check: every figure the spec will depend on, each with its finding and source. |
+| `figures[].figure` | string | yes | The figure as the report states it, with its unit. |
+| `figures[].finding` | string | yes | Its finding id, F2.1. |
+| `figures[].source` | string | yes | The address (and page) it was read from. |
 | `basis` | string | no | finish: what it was based on, e.g. the decisions grill-with-docs recorded in docs/spec.md. |
 | `completeness` | "complete" \| "partial" | no |  |
 | `added` | boolean | no | finish: this run added a dated section to an existing report. |
+
+## grill
+
+### tt_decisions
+
+*GrillDecision map*
+
+The grilling's decision map (grill-with-docs and grilling skills). action map: before asking anything, give every decision the spec will need, grouped into topics (the ten default topics unless dropped with a reason); each decision is known (the project or Tiny Tapeout's documents answer it) or judgment (options with costs, recommended first). action next: asks the next thing: a topic's known decisions as one batch, or one judgment decision; every question shows the progress and offers "That's enough", after which TapeLoop decides the rest, marked assumed. action revise: records the user's correction to a batch item. action add: a follow-up an answer opened, or a decision that conflicts with an earlier answer; it is asked next. action finish: the summary (agreed, assumed, open questions for research) and the lines for the spec's Decisions and assumptions. The map is .tapeloop/grilling.json.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `action` | "map" \| "next" \| "revise" \| "add" \| "finish" \| "status" | yes |  |
+| `design` | string | no | map: the design, one line. |
+| `process` | "light" \| "full" | no |  |
+| `topics` | array of object | no | map: the topics in the order to ask them. Defaults: purpose (Purpose and use), pins (Inputs, outputs and pins), behaviour (Behaviour and protocol), clock-reset (Clock and reset), speed (Speed), area (Area and tile size), testing (How it will be tested), demo (Showing it working on the demo board), risks (Risks and unknowns), scope (Out of scope). |
+| `topics[].id` | string | yes |  |
+| `topics[].title` | string | yes |  |
+| `dropped` | array of object | no | map: each default topic left out, with a one-line reason. |
+| `dropped[].topic` | string | yes |  |
+| `dropped[].reason` | string | yes |  |
+| `decisions` | array of object | no | map: every decision. |
+| `decisions[].id` | string | yes | A short slug: run-clock, isa, program-memory. |
+| `decisions[].topic` | string | yes | The id of its topic. |
+| `decisions[].question` | string | yes | The decision as a question, one line. |
+| `decisions[].kind` | "known" \| "judgment" | yes | known: the project's files or Tiny Tapeout's documents already answer it (put to the user in its topic's batch); judgment: it needs the user's judgment (asked alone, with options and costs). |
+| `decisions[].proposal` | string | yes | known: the answer; judgment: the recommended option's label, which is also the first option. |
+| `decisions[].source` | string | no | known: where the answer comes from (a project file, a Tiny Tapeout page). |
+| `decisions[].options` | array of object | no | judgment: two to five options, recommended first, each with its cost. |
+| `decisions[].options[].label` | string | yes | The option, a few words. |
+| `decisions[].options[].cost` | string | yes | What choosing it costs: area, speed, pins, effort, what is given up. |
+| `decision` | any | no |  |
+| `id` | string | no | revise: the decision to change. |
+| `answer` | string | no | revise: what the user said instead. |

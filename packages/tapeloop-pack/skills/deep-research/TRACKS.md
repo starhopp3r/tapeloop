@@ -6,7 +6,7 @@ Pick the ones that matter for this design.
 
 | Angle | Ask | Sources, free first |
 |---|---|---|
-| Prior art | Who built this already, how big, how fast? Tiles, utilisation and clock where stated. | `tt_web_search` `tinytapeout` (every Tiny Tapeout project, with tiles and clock), `github` and `github-code` for their RTL; then `web` |
+| Prior art | Who built this already, how big, how fast? Tiles, cells, utilisation and clock where stated. | `tt_web_search` `tinytapeout` (this PDK's shuttles) and `tinytapeout-all` (every shuttle, ten results), with tiles and clock; `github` and `github-code` for their RTL and configuration; then `web` |
 | Architecture | Which ways to build it, and what each costs in area and timing? | Prior art's RTL through `github-code`, `arxiv`, then `web` |
 | Standards | What exactly must it meet? The protocol, datasheet or specification. | The primary document: `pdf` or `web` to find it, `tt_web_read` to read it a few pages at a time |
 | Limits | What do this PDK and Tiny Tapeout allow that bears on it? | TapeLoop first (`tt_status`, the template's files, the skills' reference files); the web only for what TapeLoop does not know |
@@ -25,8 +25,11 @@ Agreed in the grilling (do not argue with these; report a source that contradict
 Decisions waiting on this track, most important first: <the open spec decisions and the facts they need>.
 Priorities: spend steps first on what a spec decision depends on and is not yet known (the decisions above). A standard fact (<one from this question, e.g. 8N1 sends the least significant bit first>) gets one primary source and one step, then move on.
 Out of scope: <the other sub-questions, so tracks do not overlap>.
+Two sources: a claim a decision rests on needs two independent sources (different owners or sites) wherever two exist; say when only one exists.
 Budget: the tools stop you at it. Write each verified claim as you go. End with the report your role describes.
 ```
+
+A Deep run's round 2 or 3 brief adds the gap or contradiction the track settles, what the earlier rounds found (with links), and, for a single-source finding, the kind of second source to look for ([DEEP.md](DEEP.md)).
 
 Never put a key, a settings file, or anything from `~/.tapeloop` in a brief.
 
@@ -43,7 +46,7 @@ For each: settled (with the quote, link, page and date), or still open (what you
 
 ## The check of the spec's numbers
 
-One fresh researcher, after the tracks:
+One fresh researcher, `pass: check`, after `tt_research check` opened the pass:
 
 ```text
 Re-check only these numbers against their primary sources, reading the source yourself (not a snippet):

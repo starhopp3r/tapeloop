@@ -15,7 +15,7 @@ import {
   readResearchSettings,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
-import { followupEnv, researcherEnv } from "../research/state.ts";
+import { passEnv, researcherEnv, researchState } from "../research/state.ts";
 import { selectDialog } from "../ui/dialogs.ts";
 import { loadRoles, type Role } from "./roles.ts";
 import {
@@ -209,9 +209,9 @@ const TaskSchema = Type.Object({
     }),
   ),
   pass: Type.Optional(
-    Type.Union([Type.Literal("track"), Type.Literal("followup")], {
+    Type.Union([Type.Literal("track"), Type.Literal("followup"), Type.Literal("check")], {
       description:
-        "researcher only: track (default), or followup for the one follow-up pass tt_research followup opened, which shares that pass's steps with the lead.",
+        "researcher only: track (default; in a deep run, a track of the round tt_research opened), followup for the one follow-up pass tt_research followup opened, or check for the check pass tt_research check opened; a pass shares its steps with the lead.",
     }),
   ),
 });
@@ -266,18 +266,30 @@ function fail(
 export function researchEnvFor(
   budget: number | undefined,
   env: Record<string, string | undefined> = process.env,
-  pass: "track" | "followup" = "track",
+  pass: "track" | "followup" | "check" = "track",
   trackSteps: number = readResearchSettings().trackSteps,
 ): Record<string, string> | string {
   // Only a key that came from the environment is passed on: the parent's own environment already
   // holds it. A researcher reads a key file itself; that key is never put in any environment.
   const fromEnv = env[KEY_ENV]?.trim() || envKey();
   const keyEnv = fromEnv ? { [KEY_ENV]: fromEnv } : {};
-  if (pass === "followup") {
-    const f = followupEnv();
+  if (pass === "followup" || pass === "check") {
+    const f = passEnv(pass);
     if (!f)
-      return "No follow-up pass is open: call tt_research followup first, with the unresolved items a decision depends on.";
+      return pass === "check"
+        ? "No check pass is open: call tt_research check first, with the figures the spec will depend on."
+        : "No follow-up pass is open: call tt_research followup first, with the unresolved items a decision depends on.";
     return { ...researcherEnv(trackSteps), ...f, ...keyEnv };
+  }
+  // A deep run's tracks (ADR 0014, Amendments, 2026-11-30): the first round's are longer, the later
+  // rounds' shorter; a gathering that has stopped starts no track.
+  const run = researchState.active;
+  let perTrack = trackSteps;
+  if (run?.depth === "deep") {
+    if (run.stop)
+      return "This deep run has stopped gathering: write the report (tt_research status gives the method's figures).";
+    const s = readResearchSettings();
+    perTrack = run.round > 1 ? s.deepRoundSteps : s.deepTrackSteps;
   }
   // Development only: TAPELOOP_TEST_STEPS sets a smaller budget for the live-driver test of a
   // track reaching it (ADR 0014).
@@ -286,8 +298,8 @@ export function researchEnvFor(
     Number.isInteger(test) && test > 0
       ? test
       : typeof budget === "number" && budget >= 1
-        ? Math.min(trackSteps, Math.max(4, Math.round(budget)))
-        : trackSteps;
+        ? Math.min(perTrack, Math.max(4, Math.round(budget)))
+        : perTrack;
   return { ...researcherEnv(steps), ...keyEnv };
 }
 

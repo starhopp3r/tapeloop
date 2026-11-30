@@ -82,11 +82,11 @@ Ask which TapeLoop skill or tool fits where your chip project stands now. A rout
 
 ## deep-research
 
-Research the design just agreed, or one question at any time, as a lead researcher: plan non-overlapping sub-questions (prior art, architecture, standards, limits, verification, pitfalls), approve them with the user in one dialog, send researcher sub-agents to gather from primary sources, check the numbers the spec will rest on, and write docs/research.md with a one-page brief later skills read. Use after /grill-with-docs, or when a decision (a clock, an area, a protocol timing) needs sources beyond the project's files.
+Research the design just settled, or one question at any time, as a lead researcher: plan non-overlapping sub-questions from the grilling's open questions and assumptions across six angles, let the user pick Deep, Standard or Quick in one dialog, send researcher sub-agents to gather from primary sources in up to three rounds, re-check every figure the spec will depend on, and write docs/research.md with a one-page brief later skills read. Use after /grill-with-docs, or when a decision (a clock, an area, a protocol timing) needs sources beyond the project's files.
 
 - Started by: the model, or the user with `/skill:deep-research`
 - Origin: google-gemini/demolab `deep-research` at `6a5e364114af`, rewritten for chip design (licence: Apache-2.0, with its text in `LICENSE`)
-- Source: `packages/tapeloop-pack/skills/deep-research/SKILL.md` (with `LICENSE`, `REPORT.md`, `TRACKS.md`)
+- Source: `packages/tapeloop-pack/skills/deep-research/SKILL.md` (with `DEEP.md`, `LICENSE`, `REPORT.md`, `TRACKS.md`)
 
 ## design-review
 
@@ -131,7 +131,7 @@ Stress-test any plan, decision or idea by interview, writing nothing: a pin plan
 
 ## grill-with-docs
 
-Settle the chip plan (behaviour, clock, reset, pins, tiles, tests) with the user: light process proposes defaults in one bundle and asks only real trade-offs; full process interviews thoroughly and records the glossary and ADRs.
+Settle the chip plan with the user until every decision is settled: a decision map by topic, what the project answers confirmed in one batch per topic, each judgment asked with its options and costs, progress shown, and "That's enough" to stop with the rest marked assumed; then deep research. Full process also records the glossary and ADRs.
 
 - Started by: the user
 - Command: `/grill-with-docs`
@@ -140,7 +140,7 @@ Settle the chip plan (behaviour, clock, reset, pins, tiles, tests) with the user
 
 ## grilling
 
-Interview the user about a chip plan, design decision or idea until every branch of the design is settled, by the user's answer or by a stated default. Light process proposes defaults in one bundle and asks only real trade-offs; full process interviews thoroughly. Use when the user wants a design stress-tested, says "grill", or another skill asks for the interview.
+Interview the user about a chip plan, design decision or idea until every decision is settled: map every decision first (tt_decisions), confirm what the project already answers in one batch per topic, ask each judgment alone with its options and costs, follow up on new decisions and conflicts, and stop when the user says that's enough, marking the rest assumed. Use when the user wants a design stress-tested, says "grill", or another skill asks for the interview.
 
 - Started by: the model, or the user with `/skill:grilling`
 - Origin: mattpocock/skills `grilling` at `abeeaf95660b`, rewritten for chip design

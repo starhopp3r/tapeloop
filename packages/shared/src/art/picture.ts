@@ -10,7 +10,8 @@
  *   everywhere, so it starts "shaded" (dithered) without keep lines.
  * - Otherwise a drawing (line art, text, a logo, an illustration): keep lines on. Colourful
  *   drawings start "outline" when they have dark outlines, else "colour"; grey ones "brightness".
- * - The starting cut-off is Otsu's threshold of the chosen style's values over the opaque pixels.
+ * - The starting cut-off is Otsu's threshold of the chosen style's values over the opaque pixels;
+ *   shaded starts at the neutral 128, where the clustered screen keeps the picture's own tones.
  */
 import { type ArtStyle, metricOf, type Raster } from "./convert.js";
 
@@ -133,6 +134,9 @@ export function otsu(values: Uint8Array, opaque: (k: number) => boolean): number
 
 /** The starting cut-off for a style: Otsu's over the picture's opaque pixels. */
 export function startingThreshold(r: Raster, style: ArtStyle): number {
+  // Shaded: the clustered screen reproduces the picture's own tones at the neutral 128; the cut-off
+  // then makes it lighter or darker (ADR 0013, Amendments, 2026-11-30, smaller squares).
+  if (style === "shaded") return 128;
   // Outline: the edges are already black; the cut-off decides the dark areas, by brightness.
   const values = metricOf(r, style === "outline" ? "brightness" : style);
   return otsu(values, (k) => (r.rgba[k * 4 + 3] ?? 0) >= 128);

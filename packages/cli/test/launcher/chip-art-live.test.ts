@@ -15,14 +15,18 @@ import { join } from "node:path";
 import {
   ART_DPRIME_TARGET,
   type Conversion,
+  checkArt,
   convert,
   decodePng,
   encodePng,
   type GdsShape,
   integrationEnabled,
   loadArtData,
+  minSquare,
   parseDefLayer,
   type Rgba,
+  squareRules,
+  wholeSquare,
   writeGds,
 } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -297,6 +301,21 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
           expect(f.artPixels, results.join("; ")).toBeGreaterThan(0);
           expect(f.dprime, results.join("; ")).toBeGreaterThanOrEqual(ART_DPRIME_TARGET);
         }
+        // The smaller squares (ADR 0013, Amendments, 2026-11-30, smaller squares): the art starts at
+        // the smallest square, the row under it says how many screen pixels a square gets, and z
+        // switches to the whole square and back.
+        const pdk = loadArtData().pdks[c.pdk];
+        if (!pdk) throw new Error(`no art data for ${c.pdk}`);
+        expect(s.text()).toContain(`squares of ${minSquare(pdk).size} µm`);
+        expect(s.text()).toMatch(/Each square is [\d.]+ screen pixels here/);
+        n = pictures(s.raw).length;
+        s.write("z");
+        await waitNew(n);
+        await s.waitForText(`squares of ${wholeSquare(pdk).size} µm`, 10_000);
+        n = pictures(s.raw).length;
+        s.write("z");
+        await waitNew(n);
+        await s.waitForText(`squares of ${minSquare(pdk).size} µm`, 10_000);
         // The views: full, alone (plain background), back to dimmed; the picture view.
         n = pictures(s.raw).length;
         s.write("v");
@@ -352,21 +371,26 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
       }
     });
 
-  it("the conversion the live runs use is legal by the instant check on every PDK", () => {
-    const conv: Conversion = {
-      threshold: 128,
-      invert: false,
-      dither: false,
-      square: 0.49,
-      keepLines: true,
-    };
+  it("the conversion the live runs use is legal by the instant check on every PDK, at the smallest square", () => {
     const img = decodePng(logoPng());
-    const s = convert({ width: img.width, height: img.height, rgba: img.data }, conv, {
-      x: 0,
-      y: 0,
-      columns: 80,
-      angle: 0,
-    });
-    expect(s.metal).toBeGreaterThan(0);
+    for (const name of ["sky130A", "ihp-sg13cmos5l", "gf180mcuD"]) {
+      const pdk = loadArtData().pdks[name];
+      if (!pdk) throw new Error(`no art data for ${name}`);
+      const conv: Conversion = {
+        threshold: 128,
+        invert: false,
+        dither: false,
+        square: minSquare(pdk).size,
+        keepLines: true,
+      };
+      const s = convert(
+        { width: img.width, height: img.height, rgba: img.data },
+        conv,
+        { x: 0, y: 0, columns: 80, angle: 0 },
+        { rules: squareRules(pdk, conv.square) },
+      );
+      expect(s.metal).toBeGreaterThan(0);
+      expect(checkArt(s, pdk, undefined).problems, name).toEqual([]);
+    }
   });
 });

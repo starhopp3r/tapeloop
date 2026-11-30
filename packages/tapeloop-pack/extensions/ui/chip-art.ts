@@ -537,12 +537,12 @@ export function chipArtComponent(
     if (st.multiple === 2)
       return {
         placement: st.placement,
-        note: `Started at two squares per pixel: at one, the clean-up would change ${st.changedAtOne} pixels (shapes smaller than the rules allow). [ goes to one square per pixel, with the changes shown.`,
+        note: `Two squares a pixel: at one, the clean-up would change ${st.changedAtOne} pixels. [ goes to one, changes shown.`,
       };
     if (st.changedAtOne > 0)
       return {
         placement: st.placement,
-        note: `One square per pixel, since two does not fit: the clean-up changes ${st.changedAtOne} pixels (orange added, red removed).`,
+        note: `One square a pixel (two does not fit): the clean-up changes ${st.changedAtOne} pixels, shown in colour.`,
       };
     return { placement: st.placement };
   };
@@ -559,8 +559,8 @@ export function chipArtComponent(
     view.state.note = {
       text:
         to === min
-          ? `Squares of ${min} µm, the smallest: legal after clean-up, which removes lone dots and fills small holes. z goes back to ${whole} µm.`
-          : `Squares of ${whole} µm: every shape is legal on its own, nothing is cleaned up. z goes to ${min} µm.`,
+          ? `${min} µm squares, the smallest: lone dots and small holes are cleaned up. z goes back to ${whole} µm.`
+          : `${whole} µm squares: every shape is legal on its own. z goes to ${min} µm.`,
       level: "info",
     };
     changed();
@@ -637,7 +637,8 @@ export function chipArtComponent(
       view.state.note = {
         text: drawing
           ? "A drawing TapeLoop saved: every pixel goes back on the square it came from."
-          : `Taken for ${kind.why}: started ${conversion.pixel ? "as pixel art (P turns it off)" : `with the ${styleOf(conversion)} style${conversion.keepLines ? " and keep lines" : ""} (t and k change them)`}.${start?.note ? ` ${start.note}` : ""}`,
+          : (start?.note ??
+            `Taken for ${kind.why}: started ${conversion.pixel ? "as pixel art (P turns it off)" : `with the ${styleOf(conversion)} style${conversion.keepLines ? " and keep lines" : ""} (t and k change them)`}.`),
         level: "info",
       };
     }
@@ -660,7 +661,7 @@ export function chipArtComponent(
         const was = work.conversion.square;
         const gain = (was / min) ** 2;
         view.state.note = {
-          text: `This art was applied at ${was} µm squares. Smaller squares are possible now (${min} µm, ${gain.toFixed(1)}× as many in the same space): z tries them. The applied art changes only when you apply again.`,
+          text: `Applied at ${was} µm squares. z tries ${min} µm (${gain.toFixed(1)}× as many); nothing changes until you apply again.`,
           level: "info",
         };
       }

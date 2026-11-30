@@ -950,3 +950,90 @@ describe("the panel's text", () => {
     expect(analog).toMatch(/LVS with art on a layout that has devices has not been proven yet/);
   });
 });
+
+describe("smaller squares (ADR 0013, Amendments, 2026-12-01)", () => {
+  it("reopened art applied at the old square keeps it, says the smaller square is there, and z tries it", async () => {
+    const { c } = artPanel({ root: tmp.path, initial: true, applied: true }, k);
+    screen(c);
+    await wait(60);
+    expect(c.work?.conversion.square).toBe(0.49);
+    expect(c.shapes?.squareNm).toBe(490);
+    expect(c.shapes?.cleanup).toBeUndefined();
+    expect(flat(screen(c))).toMatch(
+      /Applied at 0\.49 µm squares\. z tries 0\.3 µm \(2\.7× as many\); nothing changes until you apply again\./,
+    );
+    const width = (c.shapes?.box.x1 ?? 0) - (c.shapes?.box.x0 ?? 0);
+    c.handleInput("z");
+    expect(c.work?.conversion.square).toBe(0.3);
+    expect(Math.abs((c.shapes?.box.x1 ?? 0) - (c.shapes?.box.x0 ?? 0) - width)).toBeLessThanOrEqual(
+      300,
+    );
+    expect(flat(screen(c))).toMatch(
+      /0\.3 µm squares, the smallest: lone dots and small holes are cleaned up/,
+    );
+    expect(flat(screen(c))).toMatch(
+      /survived · clean-up (\+\d+ −\d+ squares|changed nothing)/,
+    );
+    c.handleInput("z");
+    expect(c.work?.conversion.square).toBe(0.49);
+  });
+
+  it("says how many screen pixels a square gets, and when that is too few to judge the art", () => {
+    const { c } = artPanel({ root: tmp.path, initial: true, square: 0.3 }, k);
+    const spec = c.compose();
+    const die = { left: 0, bottom: 0, right: 161, top: 111.52 };
+    spec.draw(busyLayout(1610, 1115), { ...die, width: 1610, height: 1115 });
+    expect(flat(screen(c))).toMatch(/Each square is 3\.0 screen pixels here\./);
+    spec.draw(busyLayout(240, 166), { ...die, width: 240, height: 166 });
+    expect(flat(screen(c))).toMatch(
+      /Each square is 0\.4 screen pixels here, too small to judge the art: b shows the picture beside its squares, \+ zooms in\./,
+    );
+  });
+
+  it("pixel art not legal at one square a pixel starts at two, says why, and [ shows one with the changes in their colours", async () => {
+    const speckled: Raster = (() => {
+      const w = 40;
+      const h = 24;
+      const rgba = new Uint8Array(w * h * 4).fill(255);
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++)
+          if ((x >= 4 && x < 14 && y >= 4 && y < 12) || (x * 7 + y * 13) % 29 === 0)
+            rgba.set([0, 0, 0, 255], (y * w + x) * 4);
+      return { width: w, height: h, rgba };
+    })();
+    const { c } = artPanel({ root: tmp.path, initial: true, square: 0.3 }, k);
+    const w = c.work;
+    if (!w) throw new Error("no work");
+    w.raster = speckled;
+    w.kind = undefined;
+    c.handleInput("c");
+    c.handleInput("P");
+    expect(c.work?.placement.columns).toBe(80);
+    screen(c);
+    await wait(60);
+    expect(flat(screen(c))).toMatch(
+      /Two squares a pixel: at one, the clean-up would change \d+ pixels\. \[ goes to one, changes shown\./,
+    );
+    c.handleInput("\r");
+    c.handleInput("p"); // the largest gap: away from the power lines
+    c.handleInput("[");
+    expect(c.work?.placement.columns).toBe(40);
+    const removed = c.shapes?.cleanup?.removed.length ?? 0;
+    expect(removed).toBeGreaterThan(0);
+    expect(flat(screen(c))).toMatch(
+      /clean-up \+\d+ −\d+ squares \(orange, red\)/,
+    );
+    const img = c.compose().draw(undefined, {
+      left: 0,
+      bottom: 0,
+      right: 161,
+      top: 111.52,
+      width: 1610,
+      height: 1115,
+    });
+    let red = 0;
+    for (let i = 0; i < img.data.length; i += 4)
+      if (img.data[i] === 132 && img.data[i + 1] === 36 && img.data[i + 2] === 42) red++;
+    expect(red).toBeGreaterThan(0);
+  });
+});

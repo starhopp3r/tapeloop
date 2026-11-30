@@ -18,6 +18,7 @@ export * from "./eda/digital.js";
 export * from "./eda/doctor.js";
 export * from "./eda/flow.js";
 export * from "./eda/limits.js";
+export * from "./eda/mounts.js";
 export * from "./eda/move-tools.js";
 export * from "./eda/parsers/layout.js";
 export * from "./eda/parsers/librelane.js";

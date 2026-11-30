@@ -1005,7 +1005,7 @@ describe("smaller squares (ADR 0013, Amendments, 2026-12-01)", () => {
     const w = c.work;
     if (!w) throw new Error("no work");
     w.raster = speckled;
-    w.kind = undefined;
+    delete w.kind;
     c.handleInput("c");
     c.handleInput("P");
     expect(c.work?.placement.columns).toBe(80);

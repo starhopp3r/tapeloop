@@ -329,7 +329,7 @@ describe("/view-chip in a terminal", () => {
       await s.command("/view-chip");
       await s.waitForText("This terminal cannot display images", 30_000);
       await s.waitForText("Open the layout in KLayout");
-      expect(s.text()).toContain("Save the whole chip as an image and open it in the image viewer");
+      await s.waitForText("Save the whole chip as an image and open it in the image viewer");
       expect(s.raw).not.toContain(PLACEHOLDER);
       expect(pictures(s.raw)).toEqual([]);
       s.write("\x1b");
@@ -354,7 +354,7 @@ describe("/view-chip in a terminal", () => {
       await s.waitForText("Chip design harness for Tiny Tapeout");
       await s.command("/view-chip");
       await s.waitForText("There is no layout yet", 20_000);
-      expect(s.text()).toContain("Harden the design first");
+      await s.waitForText("Harden the design first");
       expect(s.text()).not.toContain("Chip · ");
       expect(existsSync(p.log)).toBe(false);
     } finally {

@@ -221,7 +221,7 @@ export function placementStatus(
   });
   if (st.state === "empty")
     return no(
-      "no square is metal. Move the cut-off (← →), swap black and white (n), or change the style (t).",
+      "no square is metal. Change the cut-off or which parts are metal in Adjust, or choose another style.",
     );
   if (st.state === "unknown")
     return {
@@ -253,9 +253,7 @@ export function placementStatus(
     const tooWide = s.box.x1 - s.box.x0 > room.x1 - room.x0;
     const tooTall = s.box.y1 - s.box.y0 > room.y1 - room.y0;
     if (tooWide || tooTall || (left > 0 && right > 0) || (below > 0 && above > 0))
-      return no(
-        "the art is larger than the free space. Make it smaller ([, or { for ten squares).",
-      );
+      return no("the art is larger than the free space. Make it smaller (Size, in Place).");
     const ways: string[] = [];
     if (left > 0) ways.push(`right ${µm1(left)} (→)`);
     if (right > 0) ways.push(`left ${µm1(right)} (←)`);
@@ -265,7 +263,7 @@ export function placementStatus(
       st.state === "covers"
         ? `it covers the pin band (${(space.pinBand ? space.pinBand.y1 - space.pinBand.y0 : 0) / 1000} µm below the top edge, where the router reaches the pins)`
         : "it reaches outside the free space";
-    return no(`${what}. Move it ${ways.join(" and ")}, or make it smaller ([).`);
+    return no(`${what}. Move it ${ways.join(" and ")}, or make it smaller.`);
   }
   if (real.state === "dirty")
     return no(

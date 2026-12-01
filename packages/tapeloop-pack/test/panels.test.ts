@@ -662,11 +662,15 @@ function chipArtCases(): Case[] {
   const picture = at({ root });
   for (const ch of "/Users/someone/Pictures/a long folder name/logo.png") picture.handleInput(ch);
   const place = at({ root, initial: true });
+  const placeList = at({ root, initial: true }, ["\r", "\x1b[B", "\x1b[B", "\x1b[B"]);
   const panning = at({ root, initial: true }, ["\t"]);
-  const convert = at({ root, initial: true }, ["c"]);
-  const exactForm = at({ root, initial: true }, ["e", "\t"]);
-  const reviewArt = at({ root, initial: true }, ["\r"]);
-  const review = at({ root, initial: true }, ["\r", "n"]);
+  const style = at({ root, initial: true }, ["\x1b", "\x1b"]);
+  const adjust = at({ root, initial: true }, ["\x1b"]);
+  const typing = at({ root, initial: true }, ["\x1b", "1", "2"]);
+  const apply = at({ root, initial: true }, ["\r", "\r"]);
+  const changes = at({ root, initial: true }, ["\r", "\r", "\x1b[A"]);
+  changes.handleInput("\r");
+  for (let i = 0; i < 30; i++) changes.handleInput("\x1b[B");
   const keyList = at({ root, initial: true }, ["?"]);
   const offer = artPanel(
     {
@@ -684,25 +688,26 @@ function chipArtCases(): Case[] {
     k,
   ).c;
   offer.handleInput("R");
-  for (let i = 0; i < 30; i++) review.handleInput("\x1b[B");
   const info = at({ root, initial: true }, ["i"]);
   const layers = at({ root, initial: true }, ["l"]);
   const numbers = at({ root, initial: true, pictures: false });
-  const keep = at({ root, initial: true }, ["c", "\x1b"]);
+  const back = at({ root, initial: true }, ["\x1b", "\x1b", "\x1b"]);
   const cases: [string, ReturnType<typeof at>, RegExp, RegExp | undefined][] = [
-    ["the picture's path", picture, /esc close|esc/, /Path/],
-    ["placing", place, /q close|enter|q\b/, /x [\d.]+ y [\d.]+ µm/],
-    ["panning", panning, /tab move|pan/, undefined],
-    ["the conversion", convert, /enter place|enter|esc/, /cut-off 128/],
-    ["exact values", exactForm, /esc cancel/, /y, the bottom edge/],
-    ["the art before writing", reviewArt, /esc back/, /This is what will be written/],
-    ["the change review", review, /esc back/, /↑ \d+ more|Apply the art/],
+    ["the picture's path", picture, /esc close|esc/, undefined],
+    ["placing: moving the art", place, /q close|esc back|esc/, undefined],
+    ["placing: the settings", placeList, /q close|esc back|esc/, /›/],
+    ["panning", panning, /q close|esc back|esc/, undefined],
+    ["the four styles", style, /q close|esc back|esc/, /›/],
+    ["adjusting", adjust, /q close|esc back|esc/, /›/],
+    ["a number typed", typing, /esc back/, undefined],
+    ["applying", apply, /q close|esc back|esc/, /›/],
+    ["the changes", changes, /esc back/, undefined],
     ["every key", keyList, /esc back/, /All keys/],
-    ["the real check's offer", offer, /not now|n /, /Check the art/],
+    ["the real check's offer", offer, /esc back/, /›/],
     ["the information view", info, /esc back/, undefined],
     ["the layer list", layers, /esc back/, /›/],
-    ["no pictures: the numbers", numbers, /q close|q\b/, /numbers/],
-    ["back to the picture", keep, /esc close|esc/, /Path/],
+    ["no pictures: the numbers", numbers, /q close|esc back|esc/, undefined],
+    ["back to the picture", back, /esc close|esc/, undefined],
   ];
   return cases.map(([name, panel, keys, selected]) => ({
     id: "chip-art" as const,
@@ -711,7 +716,7 @@ function chipArtCases(): Case[] {
     panel,
     keys,
     ...(selected ? { selected } : {}),
-    state: () => [panel.step, panel.work?.placement, panel.view.state.mode],
+    state: () => [panel.step, panel.work?.placement, panel.view.state.mode, panel.overlay],
   }));
 }
 

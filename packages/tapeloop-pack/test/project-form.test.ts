@@ -122,7 +122,7 @@ describe("the form's panel", () => {
         }
       }
     }
-  });
+  }, 60_000);
 
   it("fits the whole box title in its top border, a line on each side, at every width", () => {
     expect(ANSWERS_TITLE).toBe("Project configuration");

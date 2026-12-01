@@ -15,6 +15,7 @@
  * background, so the conversion is judged on the picture itself.
  */
 import type { ArtShapes, NmBox, Raster } from "./convert.js";
+import { drawPicture, drawSquares, type MetalShade, plainImage, squarePalette } from "./draw.js";
 import type { Rgba } from "./png.js";
 
 export type ArtView = "dimmed" | "full" | "alone";
@@ -42,14 +43,20 @@ export interface ArtPalette {
   tile: Rgb;
 }
 
-export function artPalette(appearance: "dark" | "light", view: ArtView): ArtPalette {
-  // Over a layout (always on KLayout's black background) the art is white in either theme.
-  const light = view === "alone" && appearance === "light";
+export function artPalette(
+  appearance: "dark" | "light",
+  view: ArtView,
+  shade?: MetalShade,
+): ArtPalette {
+  // Over a layout (always on KLayout's black background) the art is white in either theme. Alone,
+  // it follows the way squares are drawn (`shade`), else the theme.
+  const light = view === "alone" && (shade ? shade === "dark" : appearance === "light");
+  const sq = shade && view === "alone" ? squarePalette(shade) : undefined;
   return {
-    art: light ? [20, 20, 20] : [255, 255, 255],
+    art: sq ? sq.metal : light ? [20, 20, 20] : [255, 255, 255],
     repaired: [255, 150, 20],
     removed: [220, 60, 70],
-    plain: light ? [255, 255, 255] : [0, 0, 0],
+    plain: sq ? sq.ground : light ? [255, 255, 255] : [0, 0, 0],
     corridor: light ? [190, 150, 40] : [200, 160, 64],
     room: light ? [40, 120, 130] : [70, 150, 160],
     tile: [140, 145, 150],
@@ -116,9 +123,10 @@ export function viewBase(
   region: Region,
   view: ArtView,
   appearance: "dark" | "light",
+  shade?: MetalShade,
 ): Rgba {
   const { width: W, height: H } = region;
-  const p = artPalette(appearance, view);
+  const p = artPalette(appearance, view, shade);
   const data = new Uint8Array(W * H * 4);
   if (view === "alone" || !bg || bg.width !== W || bg.height !== H) {
     for (let k = 0; k < W * H; k++) data.set([p.plain[0], p.plain[1], p.plain[2], 255], k * 4);
@@ -172,8 +180,45 @@ export function paintMarkers(img: Rgba, region: Region, o: Overlay, p: ArtPalett
   if (o.tile) outline(o.tile, p.tile, false);
 }
 
+/**
+ * How much of each pixel a set of rectangles covers, 0 to 1 (ADR 0013, Amendments, 2026-12-01): a
+ * square smaller than a pixel, or one whose edge falls inside a pixel, covers it in part, so the art
+ * is blended by coverage instead of being drawn at a fractional size by nearest pixel. The rectangles
+ * never overlap (merged runs of squares).
+ */
+export function artCoverage(region: Region, rects: readonly NmBox[]): Float32Array {
+  const { width: W, height: H } = region;
+  const s = (region.right - region.left) / W;
+  const cov = new Float32Array(W * H);
+  for (const r of rects) {
+    const fx0 = (r.x0 / 1000 - region.left) / s;
+    const fx1 = (r.x1 / 1000 - region.left) / s;
+    const fy0 = (region.top - r.y1 / 1000) / s;
+    const fy1 = (region.top - r.y0 / 1000) / s;
+    const x0 = Math.max(0, Math.floor(fx0));
+    const x1 = Math.min(W, Math.ceil(fx1));
+    const y0 = Math.max(0, Math.floor(fy0));
+    const y1 = Math.min(H, Math.ceil(fy1));
+    for (let y = y0; y < y1; y++) {
+      const cy = Math.min(fy1, y + 1) - Math.max(fy0, y);
+      if (cy <= 0) continue;
+      for (let x = x0; x < x1; x++) {
+        const cx = Math.min(fx1, x + 1) - Math.max(fx0, x);
+        if (cx <= 0) continue;
+        const k = y * W + x;
+        cov[k] = Math.min(1, (cov[k] ?? 0) + cx * cy);
+      }
+    }
+  }
+  return cov;
+}
+
 /** Paints the art: solid, over everything; repaired squares in their own colour. */
 export function paintArt(img: Rgba, region: Region, o: Overlay, p: ArtPalette): Uint8Array {
+  // Over the layout the art is solid on the pixels whose centres it covers, as KLayout places
+  // shapes. Blending partly covered pixels (tried 2026-12-01) made them grey clutter and took the
+  // contrast below ART_DPRIME_TARGET at the whole free space on ihp-sg13cmos5l, gf180mcuD and SKY
+  // analog in the live runs; the picture view, the style previews and the sheet average instead.
   if (o.removed && o.removed.length > 0) {
     const gone = artMask(region, o.removed);
     for (let k = 0; k < gone.length; k++) if (gone[k]) blend(img, k, p.removed, 0.6);
@@ -195,9 +240,10 @@ export function composeArt(
   o: Overlay,
   view: ArtView,
   appearance: "dark" | "light",
+  shade?: MetalShade,
 ): { image: Rgba; mask: Uint8Array } {
-  const img = viewBase(bg, region, view, appearance);
-  const p = artPalette(appearance, view);
+  const img = viewBase(bg, region, view, appearance, shade);
+  const p = artPalette(appearance, view, shade);
   paintMarkers(img, region, o, p);
   const mask = paintArt(img, region, o, p);
   return { image: img, mask };
@@ -280,16 +326,17 @@ export function boxPixels(
 }
 
 /**
- * The picture view: the original picture (left) and the squares (right), side by side on a plain
- * background, each square solid; corner repairs (and the clean-up's additions) in their own colour,
- * squares the clean-up removed in theirs, squares the corridors cleared faintly tinted. Returns the
- * image and where each half went.
+ * The picture view: the original picture (left) and the squares (right), side by side, metal dark on
+ * a light ground by default (`shade`), so the squares compare directly with the picture; corner
+ * repairs (and the clean-up's additions) in their own colour, squares the clean-up removed in
+ * theirs, squares the corridors cleared faintly tinted. Enlarged by whole pixels, reduced by
+ * averaging (draw.ts). Returns the image and where each half went.
  */
 export function pictureView(
   raster: Raster,
   s: Pick<ArtShapes, "columns" | "rows" | "bits" | "forbidden" | "repaired" | "cleanup">,
   size: { width: number; height: number },
-  appearance: "dark" | "light",
+  shade: MetalShade,
   showRepairs: boolean,
 ): {
   image: Rgba;
@@ -297,82 +344,11 @@ export function pictureView(
   squarePx: number;
 } {
   const { width: W, height: H } = size;
-  const p = artPalette(appearance, "alone");
-  const data = new Uint8Array(W * H * 4);
-  for (let k = 0; k < W * H; k++) data.set([p.plain[0], p.plain[1], p.plain[2], 255], k * 4);
-  const img: Rgba = { width: W, height: H, data };
+  const p = squarePalette(shade);
+  const img = plainImage(W, H, p.ground);
   const gap = Math.max(4, Math.round(W * 0.02));
   const half = Math.floor((W - gap) / 2);
-  // The original, fitted into the left half.
-  const fit = Math.min(half / raster.width, H / raster.height);
-  const ow = Math.max(1, Math.floor(raster.width * fit));
-  const oh = Math.max(1, Math.floor(raster.height * fit));
-  const ox = Math.floor((half - ow) / 2);
-  const oy = Math.floor((H - oh) / 2);
-  for (let y = 0; y < oh; y++)
-    for (let x = 0; x < ow; x++) {
-      // Box filter when reducing, nearest when enlarging.
-      const sx0 = Math.floor((x * raster.width) / ow);
-      const sx1 = Math.max(sx0 + 1, Math.floor(((x + 1) * raster.width) / ow));
-      const sy0 = Math.floor((y * raster.height) / oh);
-      const sy1 = Math.max(sy0 + 1, Math.floor(((y + 1) * raster.height) / oh));
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let a = 0;
-      let n = 0;
-      const stepX = Math.max(1, Math.floor((sx1 - sx0) / 4));
-      const stepY = Math.max(1, Math.floor((sy1 - sy0) / 4));
-      for (let yy = sy0; yy < sy1; yy += stepY)
-        for (let xx = sx0; xx < sx1; xx += stepX) {
-          const o = (yy * raster.width + xx) * 4;
-          const al = (raster.rgba[o + 3] ?? 0) / 255;
-          r += (raster.rgba[o] ?? 0) * al;
-          g += (raster.rgba[o + 1] ?? 0) * al;
-          b += (raster.rgba[o + 2] ?? 0) * al;
-          a += al;
-          n++;
-        }
-      const al = a / n;
-      const o = ((oy + y) * W + ox + x) * 4;
-      const mix = (v: number, c: number) => Math.round(a > 0 ? (v / a) * al + c * (1 - al) : c);
-      data[o] = mix(r, p.plain[0]);
-      data[o + 1] = mix(g, p.plain[1]);
-      data[o + 2] = mix(b, p.plain[2]);
-    }
-  // The squares, in the right half: whole pixels per square when they fit, else nearest.
-  const cols = s.columns;
-  const rows = s.rows;
-  const px = Math.min(half / cols, H / rows);
-  const per = px >= 1 ? Math.floor(px) : px;
-  const sw = Math.max(1, Math.round(cols * per));
-  const sh = Math.max(1, Math.round(rows * per));
-  const sx = half + gap + Math.floor((W - half - gap - sw) / 2);
-  const sy = Math.floor((H - sh) / 2);
-  const rep = new Uint8Array(cols * rows);
-  if (showRepairs) for (const k of s.repaired) rep[k] = 1;
-  const gone = new Uint8Array(cols * rows);
-  if (showRepairs) for (const k of s.cleanup?.removed ?? []) gone[k] = 1;
-  const tint = [
-    Math.round(p.plain[0] * 0.85 + p.corridor[0] * 0.15),
-    Math.round(p.plain[1] * 0.85 + p.corridor[1] * 0.15),
-    Math.round(p.plain[2] * 0.85 + p.corridor[2] * 0.15),
-  ] as const;
-  for (let y = 0; y < sh; y++)
-    for (let x = 0; x < sw; x++) {
-      const c = Math.min(cols - 1, Math.floor(x / per));
-      const r = Math.min(rows - 1, Math.floor(y / per));
-      const k = r * cols + c;
-      const col = s.bits[k]
-        ? rep[k]
-          ? p.repaired
-          : p.art
-        : gone[k]
-          ? p.removed
-          : s.forbidden[k]
-            ? tint
-            : p.plain;
-      data.set([col[0], col[1], col[2], 255], ((sy + y) * W + sx + x) * 4);
-    }
-  return { image: img, squaresBox: { x0: sx, y0: sy, x1: sx + sw, y1: sy + sh }, squarePx: per };
+  drawPicture(img, { x0: 0, y0: 0, x1: half, y1: H }, raster, p.ground);
+  const r = drawSquares(img, { x0: half + gap, y0: 0, x1: W, y1: H }, s, shade, showRepairs);
+  return { image: img, squaresBox: r.box, squarePx: r.squarePx };
 }

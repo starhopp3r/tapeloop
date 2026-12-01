@@ -101,8 +101,9 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     await answer("select", { value: "Local project at the pinned template commit" });
     const summary = await answer("confirm", { confirmed: false });
     expect(summary.message).toContain("Top module: tt_um_octo_adder");
-    expect(summary.message).toContain(
-      "Shuttle: decide later (the template's ttsky26d stands in) · workshop tile",
+    // Once the template's shuttle has closed (ttsky26d on 30 November 2026), the line says so.
+    expect(summary.message).toMatch(
+      /Shuttle: decide later \(the template's ttsky26d stands in\)( \(closed on [^)]*\))? · workshop tile/,
     );
     expect(summary.message).toContain("Description: Adds numbers");
     expect(summary.message).toContain("Pins: ui[0]=a, uo[0]=sum");

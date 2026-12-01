@@ -4,6 +4,16 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Chip art: one steady frame, and fast** (ADR 0013, ADR 0006 and ADR 0012, Amendments, 2026-12-02)
+
+- `/chip-art` keeps one frame on every step: the picture in its box, the settings beside it, the help for the chosen setting under a rule at the column's foot, a caption under the picture, two status lines and the keys. Nothing moves between steps. Labels are on the left and values line up on the right; the chosen row is a full-width bar with ‹ › around its value. The title's right side always says the PDK and layer.
+- Enter always goes to the next step (on an action, it does it), Esc goes back, `?` is help on every step, and Tab moves between the picture and the settings on Style and Place. The letter shortcuts still work and are listed in the help.
+- Style shows the four previews two by two, each named right under it, the chosen one in a bright frame; the settings describe only the chosen style. Adjust shows your picture and the squares side by side at the same size. Place opens with the arrows moving the art. Apply is a summary with one action, Write the art, which says why and where to go back when the art cannot be written.
+- Metal is drawn the same way on every step: dark on a light ground by default, with the layout faint behind the art on Place and Apply; bright on dark is the other setting. The art's edges are smooth at any size, and it stays clearly visible on every PDK.
+- Faster: every key answers at once; the squares and pictures are made in the background; held keys never pile up; going back to a step shows its pictures again without sending them; in Ghostty, moving the art moves only the art, never the picture behind it. The four style previews are worked out once, while you are still on the picture.
+- The art always starts inside the free space, and a placement problem is said in two whole sentences: what is wrong, and which way to move it.
+- `TAPELOOP_ART_TIMING=<file>` writes how long each interaction took (docs/troubleshooting.md).
+
 **Chip art in five steps, one set of styles, and the picture as it will look** (ADR 0013 and ADR 0006, Amendments, 2026-12-01)
 
 - `/chip-art` now goes Picture › Style › Adjust › Place › Apply, with a bar showing where you are. Each step shows the picture and a list of its settings, each with a plain label and its value: ↑↓ choose a setting, ←→ change it, type a number, Enter goes on, Esc goes back, and going back loses nothing. You can do everything with the arrow keys, Enter and Esc; the hints say only choose, change, next, back, help and close. The letter shortcuts still work and `?` lists each one beside the setting it changes.

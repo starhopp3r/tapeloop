@@ -145,6 +145,14 @@ export interface JobFigures {
 /** How a picture is encoded: quick, since each is sent once. */
 const PNG_FAST = { channels: "rgb" as const, filter: 1 as const, level: 1 };
 
+/**
+ * The model without keep-outs: the conversion alone, as Style and Adjust show it (no power-line or
+ * layout bars through the picture; Place and Apply show the art as it sits on the chip).
+ */
+function alone(m: ArtModel): ArtModel {
+  return m.space ? { ...m, space: { ...m.space, keepouts: [] } } : m;
+}
+
 function modelOf(m: JobModel, raster: Raster): ArtModel {
   return {
     raster,
@@ -207,13 +215,14 @@ export function runArtShapes(job: ArtJob, raster: Raster): JobShapes {
       images[p.id] = image(img, { drawn: { width: b.x1 - b.x0, height: b.y1 - b.y0 } });
     } else if (p.kind === "adjust" && shapes) {
       const g = squarePalette(p.shade).ground;
+      const drawn = m.space?.keepouts.length ? shapesOf(alone(m)) : shapes;
       const R = p.right;
       const right = plainImage(R.width, R.height, g);
       const inner = { x0: p.margin, y0: p.margin, x1: R.width - p.margin, y1: R.height - p.margin };
-      const sc = cellScale(shapes.columns, shapes.rows, inner.x1 - inner.x0, inner.y1 - inner.y0);
+      const sc = cellScale(drawn.columns, drawn.rows, inner.x1 - inner.x0, inner.y1 - inner.y0);
       // Top-aligned: the squares from the top margin down, centred across.
       const box = { x0: inner.x0, y0: inner.y0, x1: inner.x1, y1: inner.y0 + sc.height };
-      const r = drawSquares(right, box, shapes, p.shade, p.repairs);
+      const r = drawSquares(right, box, drawn, p.shade, p.repairs);
       images[`${p.id}:right`] = image(right, {
         squarePx: r.squarePx,
         drawn: { width: sc.width, height: sc.height },
@@ -231,7 +240,9 @@ export function runArtShapes(job: ArtJob, raster: Raster): JobShapes {
         images[`${p.id}:left`] = image(left);
       }
     } else if (p.kind === "previews" && job.kind) {
-      const ps = stylePreviews(m, job.kind);
+      // The conversion alone: no power lines through the previews, and their quality is the
+      // conversion's, not the placement's.
+      const ps = stylePreviews(alone(m), job.kind);
       previews = ps.map((v) => {
         const g = squarePalette(p.shade).ground;
         const img = plainImage(p.width, p.height, g);

@@ -88,7 +88,7 @@ The keys:
 Picture and Style:
 - [ ] Picture shows File and Size, then Use this picture, Choose another picture…, Save a blank sheet to draw on and, with art applied, Remove the art from this project. No fit or quality message.
 - [ ] Drag a picture from Finder onto the terminal: the path field opens with the path; Enter opens it. ↑ ↓ in the field go through the pictures the project has.
-- [ ] Style shows the four previews two by two, as large as they fit, each with its caption directly under it (Brightness · Fair, …), the chosen one in a bright double frame, no power lines on them. All four arrow keys move between them. The column shows only the chosen style: its name, suggested or not, its quality, and Save a comparison sheet; its help says what the style does.
+- [ ] Style shows the four previews two by two, as large as they fit, each with its caption directly under it: Brightness, Colour counts as dark, Outline and Shaded (clustered dots), each with Good, Fair or Poor, the chosen one in a bright double frame, no power lines on them. All four arrow keys move between them. The column shows only the chosen style: its name, suggested or not, its quality, and Save a comparison sheet; its help says what the style does.
 - [ ] **Compare with the comparison sheet**: each style in the panel looks like that style on the sheet.
 
 Adjust:

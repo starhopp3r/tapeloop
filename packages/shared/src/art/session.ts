@@ -115,6 +115,29 @@ export function fitted(m: ArtModel, mode: FitMode): Placement & { fit: FitMode }
   };
 }
 
+/**
+ * The placement moved the least whole grid steps that put the art's box inside the free space (or
+ * the tile's outline), keeping its size; fitted to the free space again when it is larger. Used
+ * wherever the art starts or reopens, so it always starts inside (ADR 0013, Amendments, 2026-12-02):
+ * art carried from an older free space, or from another square size, may lie a little outside it.
+ */
+export function keepInside(m: ArtModel): Placement & { fit: FitMode } {
+  const room = m.space?.room ?? m.outline;
+  if (!room) return m.placement;
+  const b = placedBox(m, m.placement);
+  const w = b.x1 - b.x0;
+  const h = b.y1 - b.y0;
+  if (w > room.x1 - room.x0 || h > room.y1 - room.y0) return fitted(m, "whole");
+  let x = b.x0;
+  let y = b.y0;
+  if (x < room.x0) x = snapUp(room.x0, m.gridNm);
+  else if (x + w > room.x1) x = snapDown(room.x1 - w, m.gridNm);
+  if (y < room.y0) y = snapUp(room.y0, m.gridNm);
+  else if (y + h > room.y1) y = snapDown(room.y1 - h, m.gridNm);
+  if (x === b.x0 && y === b.y0) return m.placement;
+  return { ...m.placement, x: x / 1000, y: y / 1000 };
+}
+
 /** The art's box in nm for a placement. */
 export function placedBox(m: Pick<ArtModel, "raster" | "conversion">, p: Placement): NmBox {
   const { columns, rows } = m.conversion.pixel

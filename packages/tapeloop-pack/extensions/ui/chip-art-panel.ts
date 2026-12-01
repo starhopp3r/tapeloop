@@ -1,108 +1,52 @@
-// /chip-art's text (ADR 0013; ADR 0006 and ADR 0013, Amendments, 2026-12-01): the step bar, each
-// step's list of settings (a plain label and its value), the hints, the two status lines, the key
-// list (?) with every letter beside the setting it changes, and the information view with its
-// Details. Pure functions of the panel's state, so they are tested without a terminal. The picture
-// itself is drawn by chip-art.ts through /view-chip's panel (chip-view.ts).
+// /chip-art's words (ADR 0013; ADR 0006 and ADR 0013, Amendments, 2026-12-02): the steps, each
+// setting's value in words, the help for every row, the hints, the help view (?) with every key and
+// letter beside the setting it changes, and the information with its Details. Pure functions of the
+// panel's state, so they are tested without a terminal. The frame is chip-art-frame.ts; the picture
+// is drawn by chip-art.ts.
 
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   type ArtPdk,
-  type ArtQuality,
   type ArtShapes,
   type ArtView,
   type FreeSpace,
   largestGap,
   minSquare,
   type PictureKind,
-  type PlacementStatus,
-  qualityForms,
   STYLES,
   type Survival,
   squareRules,
   wholeSquare,
 } from "@tapeloop/shared";
 import { fit } from "./box.ts";
-import { FRAME_COLS, FRAME_ROWS, MIN_AREA } from "./chip-panel.ts";
 import type { Ink } from "./ink.ts";
-import type { PanelSizing } from "./panel-host.ts";
 
 /** Below this many screen pixels a square, the layout view cannot show the art's detail. */
 export const SMALL_SQUARE_PX = 2;
 
 /** The steps, in order, with what each is for (said once, the first time it is reached). */
+/** The steps, in order. */
 export const ART_STEPS = [
-  {
-    id: "picture",
-    name: "Picture",
-    purpose: ["Choose the picture to put on your chip.", "Choose a picture."],
-  },
-  {
-    id: "style",
-    name: "Style",
-    purpose: [
-      "Choose how the picture becomes metal: all four styles, at the current size.",
-      "Choose how the picture becomes metal.",
-      "Choose a style.",
-    ],
-  },
-  {
-    id: "adjust",
-    name: "Adjust",
-    purpose: [
-      "Fine-tune the chosen style: your picture on the left, its squares on the right.",
-      "Fine-tune the chosen style.",
-      "Fine-tune it.",
-    ],
-  },
-  {
-    id: "place",
-    name: "Place",
-    purpose: [
-      "Put the art on your tile: the arrows move it; Enter opens its settings.",
-      "Put the art on your tile.",
-      "Place it.",
-    ],
-  },
-  {
-    id: "apply",
-    name: "Apply",
-    purpose: [
-      "See what will be written, choose whether to keep a copy, then write it.",
-      "See what will be written, then write it.",
-      "Write it.",
-    ],
-  },
+  { id: "picture", name: "Picture" },
+  { id: "style", name: "Style" },
+  { id: "adjust", name: "Adjust" },
+  { id: "place", name: "Place" },
+  { id: "apply", name: "Apply" },
 ] as const;
 
 export type ArtStep = (typeof ART_STEPS)[number]["id"];
 
-/** Rows under the picture: the headline and the quality line. */
-export const STATUS_ROWS = 2;
-/** The settings list beside the picture: its width, and the panel width it needs. */
-export const SIDE_MIN = 34;
-export const SIDE_MAX = 48;
-/** Below this many columns of content, the list goes under the picture. */
-export const SIDE_FROM = 96;
-/** Rows the list takes under the picture when there is no room beside it. */
-export const LIST_BELOW = 5;
-
-export const CHIP_ART_SIZING: PanelSizing = {
-  want: () => ({ width: 240 + FRAME_COLS, height: 200 + FRAME_ROWS + STATUS_ROWS + 3 }),
-  min: {
-    width: MIN_AREA.columns + FRAME_COLS + 14,
-    height: MIN_AREA.rows + FRAME_ROWS + STATUS_ROWS + LIST_BELOW + 3,
-  },
-};
-
-/** A setting (or an action) in a step's list. */
+/** A setting or an action in a step's column. */
 export interface ArtRow {
   id: string;
   /** The plain label. */
   label: string;
-  /** The current value, in words. */
-  value?: string;
-  kind: "choice" | "number" | "action" | "text" | "note";
-  /** Action rows: the word Enter does ("open", "save", "write"). */
+  /** The value's forms, longest first. */
+  value?: string[];
+  /** A second value on an aligned line of its own (the size in µm under the squares). */
+  second?: string;
+  kind: "setting" | "action" | "blank";
+  /** Action rows: the word Enter does ("save", "write"). */
   verb?: string;
   /** Change by one step (or ten, with shift). */
   change?: (dir: -1 | 1, big: boolean) => void;
@@ -111,273 +55,103 @@ export interface ArtRow {
   /** A typed number may start with a minus sign. */
   signed?: boolean;
   act?: () => void;
-  /** Why it cannot be used now. */
+  /** Why it cannot be used now, with the step to go back to (dims the row; its help says it). */
   disabled?: string;
-  /** Letter shortcuts for this setting, with what they do, for the key list (?). */
+  /** Not a stop for ↑↓: a figure, not a setting. */
+  passive?: boolean;
+  /** The help for this row: one plain sentence or two. */
+  help: string[];
+  /** Letter shortcuts for this setting, with what they do, for the help view (?). */
   keys?: string[];
   /** The conversion and placement fields this row sets (the completeness test). */
   fields?: string[];
 }
 
-/** The step bar: every step, the current one marked; shorter forms when narrow. */
-export function stepBar(step: ArtStep, width: number, ink: Ink): string {
-  const ascii = ink.caps.glyphs === "ascii";
-  const on = ascii ? "*" : "●";
-  const off = ascii ? "o" : "○";
-  const sep = ascii ? " > " : " › ";
-  const at = ART_STEPS.findIndex((s) => s.id === step);
-  const forms = [
-    ART_STEPS.map((s, i) =>
-      i === at
-        ? ink.fg("accent", `${on} ${i + 1} ${s.name}`)
-        : ink.fg("dim", `${off} ${i + 1} ${s.name}`),
-    ).join(ink.fg("dim", sep)),
-    ART_STEPS.map((s, i) =>
-      i === at ? ink.fg("accent", `${on} ${s.name}`) : ink.fg("dim", s.name),
-    ).join(ink.fg("dim", sep)),
-    ART_STEPS.map((s, i) =>
-      i === at ? ink.fg("accent", `${on} ${s.name}`) : ink.fg("dim", String(i + 1)),
-    ).join(ink.fg("dim", sep)),
-    ink.fg("accent", `Step ${at + 1} of ${ART_STEPS.length}: ${ART_STEPS[at]?.name ?? ""}`),
-  ];
-  return forms.find((f) => visibleWidth(f) <= width) ?? (forms.at(-1) as string);
+/** The line weight in words: thinner, normal or heavier, by degree. */
+export const LINE_WEIGHT_WORDS: Record<number, string> = {
+  [-2]: "thinnest",
+  [-1]: "thinner",
+  0: "normal",
+  1: "heavier",
+  2: "heavier still",
+  3: "heaviest",
+};
+export function lineWeightWords(weight: number): string {
+  return LINE_WEIGHT_WORDS[weight] ?? (weight < 0 ? "thinnest" : "heaviest");
 }
 
-/** The longest form that fits; forms are whole sentences, so nothing is cut with "…". */
-export function fitForms(forms: readonly string[], width: number): string {
-  return forms.find((f) => visibleWidth(f) <= width) ?? forms.at(-1) ?? "";
+/** A square size in words: "0.30 µm (smallest)", "0.49 µm (whole)". */
+export function squareWords(square: number, min: number, whole: number): string[] {
+  const v = `${square.toFixed(2)} µm`;
+  if (Math.abs(square - min) < 1e-9) return [`${v} (smallest)`, v];
+  if (Math.abs(square - whole) < 1e-9) return [`${v} (whole)`, v];
+  return [v];
 }
 
-/** The rows of a settings list, the chosen one marked; a row wraps rather than being cut. */
-export function listLines(
-  rows: readonly ArtRow[],
-  cursor: number,
-  active: boolean,
-  width: number,
-  ink: Ink,
-  editing?: { id: string; text: string; error?: string | undefined },
-): { lines: string[]; focus: [number, number] } {
-  const ascii = ink.caps.glyphs === "ascii";
-  const mark = ascii ? ">" : "›";
-  const lines: string[] = [];
-  let focus: [number, number] = [0, 0];
-  rows.forEach((r, i) => {
-    const here = i === cursor && active;
-    const start = lines.length;
-    if (r.kind === "note") {
-      for (const l of wrapTextWithAnsi(ink.fg("dim", r.label), width)) lines.push(l);
-      return;
-    }
-    const edit = editing && editing.id === r.id ? editing : undefined;
-    let value = edit ? `${edit.text}${ascii ? "_" : "▏"}` : (r.value ?? "");
-    if (r.disabled && !edit) value = r.disabled;
-    const changeable = here && !edit && !r.disabled && (r.kind === "choice" || r.kind === "number");
-    const [lt, rt] = changeable ? (ascii ? ["< ", " >"] : ["‹ ", " ›"]) : ["", ""];
-    const colour = r.disabled ? "dim" : here ? "accent" : "text";
-    const head = `${here ? ink.fg("accent", mark) : " "} ${ink.fg(colour, r.label)}`;
-    const vc = r.disabled ? "dim" : here ? "accent" : "muted";
-    const one = value ? `${head}  ${ink.fg(vc, `${lt}${value}${rt}`)}` : head;
-    if (visibleWidth(one) <= width) lines.push(one);
-    else {
-      lines.push(...wrapTextWithAnsi(head, width));
-      if (value) {
-        // The value under its label, the arrows kept with its first and last words.
-        const parts = wrapTextWithAnsi(`${lt}${value}${rt}`, Math.max(1, width - 4));
-        for (const l of parts) lines.push(`    ${ink.fg(vc, l)}`);
-      }
-    }
-    if (edit?.error)
-      for (const l of wrapTextWithAnsi(ink.fg("error", edit.error), width - 4))
-        lines.push(`    ${l}`);
-    if (i === cursor) focus = [start, lines.length - 1];
-  });
-  return { lines, focus };
-}
-
-/** The list in a height: the chosen row always in view, "↑ N more" and "↓ N more" at the ends. */
-export function listWindow(
-  lines: readonly string[],
-  focus: [number, number],
-  height: number,
-  width: number,
-  ink: Ink,
-  head: readonly string[] = [],
-): string[] {
-  const room = Math.max(1, height - head.length);
-  const all = [...lines];
-  if (all.length <= room) return [...head, ...all].map((l) => fit(l, width));
-  const view = Math.max(1, room - 2);
-  let top = Math.max(0, Math.min(focus[0], all.length - view));
-  if (focus[1] >= top + view) top = Math.max(0, focus[1] - view + 1);
-  const out = [
-    ...head,
-    ink.fg("dim", top > 0 ? `↑ ${top} more` : ""),
-    ...all.slice(top, top + view),
-    ink.fg("dim", top + view < all.length ? `↓ ${all.length - top - view} more` : ""),
-  ];
-  return out.map((l) => fit(l, width));
-}
-
-/**
- * The hints line's forms, longest first. It names only: choose, change, next (or what Enter does on
- * an action row), back, help and close. A bare letter never appears: shortcuts are in the key list.
- */
+/** The keys line's forms for what the panel is doing, longest first; "? help" and the way out stay. */
 export function hintForms(o: {
   step: ArtStep;
+  focus: "picture" | "column";
   row?: ArtRow;
+  editing?: "number" | "path";
   overlay?: "offer" | "diff" | "removal" | "export" | "message";
-  placeFocus?: "art" | "list";
-  editing?: boolean;
-  /** No picture yet: Esc closes from the first step. */
-  first?: boolean;
+  view?: "help" | "layers";
 }): string[] {
-  const tail = (back: string) => [`${back} · ? help · q close`, `${back} · q close`, back];
-  if (o.editing)
-    return ["type a number · enter change · esc back", "enter change · esc back", "esc back"];
-  if (o.overlay === "diff" || o.overlay === "removal") {
-    const enter = o.overlay === "removal" ? "enter remove · " : "";
+  const tail = (back: string) => [`${back} · ? help`, back];
+  if (o.view === "help") return ["↑↓ scroll · esc back", "esc back"];
+  if (o.view === "layers") return ["↑↓ choose · space show or hide · esc back", "esc back"];
+  if (o.editing === "number")
+    return ["type a number · enter set · esc cancel", "enter set · esc cancel", "esc cancel"];
+  if (o.editing === "path")
     return [
-      `↑↓ scroll · ${enter}esc back · ? help · q close`,
-      `↑↓ scroll · ${enter}esc back`,
-      "esc back",
+      "type or drop a path · ↑↓ pictures found · enter open · esc cancel",
+      "type a path · enter open · esc cancel",
+      "esc cancel",
     ];
-  }
+  if (o.overlay === "diff") return ["↑↓ scroll · esc back", "esc back"];
   if (o.overlay) {
     const verb = o.row?.verb ?? "next";
     return [`↑↓ choose · enter ${verb} · esc back`, `enter ${verb} · esc back`, "esc back"];
   }
-  if (o.step === "picture") {
-    const verb = o.row?.kind === "action" ? (o.row.verb ?? "open") : "next";
-    return [
-      `↑↓ choose · enter ${verb} · esc close · F1 help`,
-      `↑↓ choose · enter ${verb} · esc close`,
-      "esc close",
-    ];
-  }
-  if (o.step === "place" && o.placeFocus === "art")
-    return [
-      "←↑↓→ change position · enter next · esc back · ? help · q close",
-      "←↑↓→ change position · enter next · esc back · q close",
-      "←↑↓→ change position · esc back · q close",
-      "esc back · q close",
-    ];
-  if (o.step === "style" && o.row?.kind === "action")
-    return [
-      `↑↓ choose · enter ${o.row.verb ?? "next"} · esc back · ? help · q close`,
-      `enter ${o.row.verb ?? "next"} · esc back · q close`,
-      "esc back · q close",
-    ];
-  if (o.step === "style")
-    return [
-      "←→ choose · enter next · esc back · ? help · q close",
-      "←→ choose · enter next · esc back · q close",
-      ...tail("esc back").slice(1),
-    ];
+  const back = o.step === "picture" ? "esc close" : "esc back";
   const r = o.row;
   const enter =
-    r?.kind === "action" && !r.disabled
-      ? `enter ${r.verb ?? "next"}`
+    r?.kind === "action"
+      ? r.disabled
+        ? ""
+        : `enter ${r.verb ?? "next"}`
       : o.step === "apply"
-        ? "enter write"
+        ? ""
         : "enter next";
-  const change =
-    r && (r.kind === "choice" || r.kind === "number") && !r.disabled ? "←→ change · " : "";
+  const parts = (xs: string[]) => xs.filter((x) => x !== "").join(" · ");
+  if (o.step === "style" && o.focus === "picture")
+    return [
+      parts(["←↑↓→ choose a style", "tab settings", "enter next", ...tail(back).slice(0, 1)]),
+      parts(["←↑↓→ choose", "tab settings", "enter next", ...tail(back).slice(0, 1)]),
+      parts(["enter next", ...tail(back).slice(0, 1)]),
+      ...tail(back).slice(1),
+    ];
+  if (o.step === "place" && o.focus === "picture")
+    return [
+      parts(["arrows move the art", "tab settings", "enter next", ...tail(back).slice(0, 1)]),
+      parts(["arrows move", "tab settings", "enter next", ...tail(back).slice(0, 1)]),
+      parts(["enter next", ...tail(back).slice(0, 1)]),
+      ...tail(back).slice(1),
+    ];
+  const change = r && r.kind === "setting" && r.change && !r.disabled ? "←→ change" : "";
+  const tab =
+    o.step === "style" || o.step === "place"
+      ? o.step === "style"
+        ? "tab styles"
+        : "tab picture"
+      : "";
   return [
-    `↑↓ choose · ${change}${enter} · esc back · ? help · q close`,
-    `↑↓ choose · ${change}${enter} · esc back · q close`,
-    `${change}${enter} · esc back · q close`,
-    "esc back · q close",
+    parts(["↑↓ choose", change, tab, enter, ...tail(back).slice(0, 1)]),
+    parts(["↑↓ choose", change, enter, ...tail(back).slice(0, 1)]),
+    parts([change, enter, ...tail(back).slice(0, 1)]),
+    parts([enter, ...tail(back).slice(0, 1)]),
+    ...tail(back).slice(1),
   ];
-}
-
-/** The headline's forms: that the art fits and passes the checks, or the most important problem. */
-export function headlineForms(o: {
-  hasPicture: boolean;
-  status?: PlacementStatus;
-  check: {
-    state: "absent" | "pdk" | "setup" | "idle" | "running" | "done" | "stale";
-    result?: { ran: boolean; clean: boolean; line: string };
-  };
-}): { forms: string[]; level: "success" | "warning" | "error" | "muted" } {
-  if (!o.hasPicture)
-    return {
-      forms: [
-        "Choose a picture: type its path, drop the file here, or pick one from the list.",
-        "Choose a picture.",
-      ],
-      level: "muted",
-    };
-  const st = o.status;
-  if (st && !st.okay) {
-    const line = st.line.replace(/^Not okay( yet)?: /, "");
-    const cap = line.charAt(0).toUpperCase() + line.slice(1);
-    const first = cap.includes(". ") ? `${cap.slice(0, cap.indexOf(". ") + 1)}` : cap;
-    return {
-      forms: [cap, first, "It does not fit yet: see Place."],
-      level: st.level === "warning" ? "warning" : "error",
-    };
-  }
-  const c = o.check;
-  if (c.state === "done" && c.result?.ran && !c.result.clean)
-    return {
-      forms: [
-        `The real check failed: ${c.result.line.replace(/\.$/, "")}. Change the art and it runs again.`,
-        "The real check failed: change the art and it runs again.",
-        "The real check failed.",
-      ],
-      level: "error",
-    };
-  if (c.state === "running")
-    return {
-      forms: ["Fits the free space; the real check is checking it now.", "Checking."],
-      level: "warning",
-    };
-  if (c.state === "setup")
-    return {
-      forms: [
-        "Fits the free space; the real check's tools are being set up.",
-        "Setting up the real check.",
-      ],
-      level: "warning",
-    };
-  if (c.state === "done" && c.result?.ran && c.result.clean)
-    return {
-      forms: [
-        "Fits and passes the checks: the instant check and the real check with precheck's own rules.",
-        "Fits and passes the checks.",
-      ],
-      level: "success",
-    };
-  if (c.state === "done" && c.result && !c.result.ran)
-    return {
-      forms: [
-        `Fits and passes the instant check. The real check did not run: ${c.result.line.replace(/\.$/, "")}.`,
-        "Fits and passes the instant check.",
-      ],
-      level: "warning",
-    };
-  if (c.state === "absent" || c.state === "pdk")
-    return {
-      forms: [
-        "Fits and passes the instant check. The real check is not set up: Apply offers it.",
-        "Fits and passes the instant check.",
-      ],
-      level: "success",
-    };
-  return {
-    forms: [
-      "Fits and passes the instant check; the real check runs when the art stops changing.",
-      "Fits and passes the instant check.",
-    ],
-    level: "success",
-  };
-}
-
-/** The quality line in a width, in its level's colour. */
-export function qualityLine(q: ArtQuality | undefined, width: number, ink: Ink): string {
-  if (!q) return "";
-  const colour = q.level === "good" ? "success" : q.level === "fair" ? "warning" : "error";
-  return ink.fg(colour, fitForms(qualityForms(q), width));
 }
 
 const µm = (nm: number) => (nm / 1000).toFixed(2);
@@ -606,19 +380,23 @@ export function artInfo(o: {
   return blocks;
 }
 
-/** The key list (?): every key, and each letter beside the setting it changes. */
-export function keyList(
+/**
+ * The help view (?): the keys every step shares, then each step's settings with the letters that
+ * change them, then the information and its Details (`artInfo`).
+ */
+export function helpLines(
   steps: readonly { step: ArtStep; rows: readonly ArtRow[] }[],
   extra: readonly string[],
 ): string[] {
   const out = [
-    "Every step: ↑↓ choose a setting · ←→ change it (shift: ten at a time) · type a number on a number row · Enter next · Esc back · ? this list · i or F1 information and Details · q close.",
-    "Place: the arrows move the art until Enter opens its settings; Esc goes back to moving.",
+    "Every step: ↑↓ choose a setting, ←→ change it (shift: ten at a time), type a number on a number row, Enter goes to the next step (on an action, does it), Esc goes back, ? opens this help. Style and Place: Tab moves between the picture and the settings.",
+    "Place: while the picture is active, the arrows move the art (shift: ten squares).",
+    "Letters do the same as the settings they are listed beside:",
   ];
   for (const { step, rows } of steps) {
     const withKeys = rows.filter((r) => r.keys && r.keys.length > 0);
     if (withKeys.length === 0) continue;
-    const name = ART_STEPS.find((s) => s.id === step)?.name ?? step;
+    const name = ART_STEPS.find((x) => x.id === step)?.name ?? step;
     out.push(`${name}:`);
     for (const r of withKeys) out.push(`  ${r.label}: ${(r.keys ?? []).join(", ")}`);
   }

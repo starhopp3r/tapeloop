@@ -204,8 +204,23 @@ export function canShow(s: GraphicsSupport): boolean {
  * Transmits a PNG and creates its virtual placement of `columns × rows` cells, quietly (`q=2`), in
  * chunks of 4096 base64 characters as the protocol requires.
  */
-export function transmitPng(base64: string, id: number, columns: number, rows: number): string {
-  const head = `a=T,f=100,t=d,U=1,q=2,i=${id},c=${columns},r=${rows}`;
+export function transmitPng(
+  base64: string,
+  id: number,
+  columns: number,
+  rows: number,
+  placement?: number,
+): string {
+  const p = placement !== undefined ? `,p=${placement}` : "";
+  return chunked(`a=T,f=100,t=d,U=1,q=2,i=${id}${p},c=${columns},r=${rows}`, base64);
+}
+
+/** Transmits a PNG without placing it (the art layer, placed by `placeRelative`). */
+export function transmitOnly(base64: string, id: number): string {
+  return chunked(`a=t,f=100,t=d,q=2,i=${id}`, base64);
+}
+
+function chunked(head: string, base64: string): string {
   const size = 4096;
   if (base64.length <= size) return `${ESC}_G${head};${base64}${ST}`;
   const parts: string[] = [];
@@ -217,6 +232,57 @@ export function transmitPng(base64: string, id: number, columns: number, rows: n
     );
   }
   return parts.join("");
+}
+
+/**
+ * Places a transmitted image relative to another image's placement (Kitty's relative placements,
+ * ADR 0012, Amendments, 2026-12-02): `parent`'s virtual placement, drawn as placeholder cells, is
+ * the anchor (its top-left cell); `columns`/`rows` are whole cells from it and `x`/`y` pixels within
+ * that cell, so the image lands on the exact pixel. `source` crops the image (pixels) so it never
+ * reaches outside the drawing area. Above the placeholder pictures (z 1). Re-sending it with the same
+ * ids moves the placement: no image data is sent again.
+ */
+export function placeRelative(o: {
+  id: number;
+  placement: number;
+  parent: number;
+  parentPlacement: number;
+  columns: number;
+  rows: number;
+  x: number;
+  y: number;
+  source?: { x: number; y: number; width: number; height: number };
+  quiet?: boolean;
+}): string {
+  const src = o.source
+    ? `,x=${o.source.x},y=${o.source.y},w=${o.source.width},h=${o.source.height}`
+    : "";
+  return `${ESC}_Ga=p,i=${o.id},p=${o.placement},P=${o.parent},Q=${o.parentPlacement},H=${o.columns},V=${o.rows},X=${o.x},Y=${o.y}${src},z=1,C=1,q=${o.quiet === false ? 0 : 2}${ST}`;
+}
+
+/** Deletes one placement of an image, keeping its data (the art layer while it is not shown). */
+export function deletePlacement(id: number, placement: number): string {
+  return `${ESC}_Ga=d,d=i,i=${id},p=${placement},q=2${ST}`;
+}
+
+/**
+ * Asks whether the terminal places an image relative to a virtual placement: two 1×1 transparent
+ * images, the first with a virtual placement, the second placed relative to it with replies on. A
+ * terminal that has relative placements answers OK for the second (Ghostty 1.4.0 does; its parent's
+ * anchor is a placeholder cell, and with none on screen nothing is drawn); one that does not answers
+ * an error, or nothing. Both images are deleted afterwards (`relativeProbeEnd`).
+ */
+export function relativeProbe(parent: number, child: number): string {
+  const px = "AAAAAA=="; // one RGBA pixel, fully transparent
+  return (
+    `${ESC}_Ga=t,f=32,s=1,v=1,t=d,q=2,i=${parent};${px}${ST}` +
+    `${ESC}_Ga=p,U=1,i=${parent},p=1,q=2${ST}` +
+    `${ESC}_Ga=t,f=32,s=1,v=1,t=d,q=2,i=${child};${px}${ST}` +
+    `${ESC}_Ga=p,i=${child},p=2,P=${parent},Q=1,H=0,V=0,z=1,C=1,q=0${ST}`
+  );
+}
+export function relativeProbeEnd(parent: number, child: number): string {
+  return deleteImage(child) + deleteImage(parent);
 }
 
 /** Deletes an image and frees its data. */
@@ -247,6 +313,14 @@ export function placeholderRows(id: number, columns: number, rows: number): stri
     const row = String.fromCodePoint(DIACRITICS[r] as number);
     return columns > 0 ? `${colour}${PLACEHOLDER}${row}${first}${rest}${ESC}[39m` : "";
   });
+}
+
+/** One row of `placeholderRows`, without making the others. */
+export function placeholderRow(id: number, columns: number, row: number): string {
+  if (columns <= 0) return "";
+  if (columns > MAX_PLACEHOLDER_CELLS || row >= MAX_PLACEHOLDER_CELLS)
+    throw new Error(`a placeholder picture has at most ${MAX_PLACEHOLDER_CELLS} rows and columns`);
+  return `${idColour(id)}${PLACEHOLDER}${String.fromCodePoint(DIACRITICS[row] as number)}${String.fromCodePoint(DIACRITICS[0] as number)}${PLACEHOLDER.repeat(columns - 1)}${ESC}[39m`;
 }
 
 /** An image id in 1 … 2^24 - 1, so it fits the 24-bit foreground colour. */

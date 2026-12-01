@@ -736,8 +736,127 @@ export function pictureBits(
     }
     return { sampled: p, bits, columns: p.columns, rows: p.rows };
   }
-  const s = sample(raster, place.columns, place.angle, conv, place.mirror === true);
+  const s = sampledFor(raster, place.columns, place.angle, conv, place.mirror === true);
   return { sampled: s, bits: toBits(s, conv), columns: s.columns, rows: s.rows };
+}
+
+/**
+ * The sampled squares, kept for the last few settings per picture (ADR 0013, Amendments,
+ * 2026-12-02): moving the art does not change how the picture is sampled (the squares are counted
+ * from the art's own corner), so a move reuses them and only the clearing and clean-up run again.
+ * Nothing reads a sampled array to change it, so the result is the same as sampling again.
+ */
+const sampleCache = new WeakMap<Raster, Map<string, SampleBuffer>>();
+const SAMPLES_KEPT = 4;
+
+/** Every sample of every square, in the order `sample` takes them: its value and opacity. */
+interface SampleBuffer {
+  columns: number;
+  rows: number;
+  n: number;
+  v: Uint8Array;
+  pa: Float64Array;
+  lum: Float64Array;
+  alpha: Float64Array;
+  /** The last cut-off's dark coverage. */
+  dark?: { cut: number; dark: Float64Array };
+}
+
+export function sampledFor(
+  raster: Raster,
+  columns: number,
+  angle: number,
+  conv: Conversion,
+  mirror: boolean,
+): Sampled {
+  let per = sampleCache.get(raster);
+  if (!per) {
+    per = new Map();
+    sampleCache.set(raster, per);
+  }
+  const style = styleOf(conv);
+  const key = JSON.stringify([columns, angle, mirror, style]);
+  let b = per.get(key);
+  if (b) {
+    per.delete(key);
+    per.set(key, b);
+  } else {
+    b = sampleBuffer(raster, columns, angle, style, mirror);
+    per.set(key, b);
+    while (per.size > SAMPLES_KEPT) per.delete(per.keys().next().value as string);
+  }
+  const cut = conv.threshold ?? 128;
+  if (b.dark?.cut !== cut) {
+    // The same sums, in the same order, as `sample`: the values are identical.
+    const nn = b.n * b.n;
+    const dark = new Float64Array(b.columns * b.rows);
+    for (let k = 0; k < dark.length; k++) {
+      let d = 0;
+      const at = k * nn;
+      for (let i = 0; i < nn; i++) {
+        const pa = b.pa[at + i] as number;
+        if (pa <= 0) continue;
+        if ((b.v[at + i] as number) < cut) d += pa;
+      }
+      dark[k] = d / nn;
+    }
+    b.dark = { cut, dark };
+  }
+  return { columns: b.columns, rows: b.rows, lum: b.lum, alpha: b.alpha, dark: b.dark.dark };
+}
+
+function sampleBuffer(
+  raster: Raster,
+  columns: number,
+  angle: number,
+  style: ArtStyle,
+  mirror: boolean,
+): SampleBuffer {
+  const metric = metricOf(raster, style);
+  const { columns: cols, rows } = gridSize(raster, columns, angle);
+  const [s, c] = sinCosDeg(angle);
+  const { width: W, height: H } = raster;
+  const w = Math.abs(W * c) + Math.abs(H * s);
+  const h = Math.abs(W * s) + Math.abs(H * c);
+  const stepX = w / cols;
+  const stepY = h / rows;
+  const n = samplesPerSide(Math.max(stepX, stepY), cols * rows);
+  const nn = n * n;
+  const v = new Uint8Array(cols * rows * nn);
+  const pa = new Float64Array(cols * rows * nn);
+  const lum = new Float64Array(cols * rows);
+  const alpha = new Float64Array(cols * rows);
+  for (let r = 0; r < rows; r++) {
+    for (let q = 0; q < cols; q++) {
+      const k = r * cols + q;
+      let a = 0;
+      let l = 0;
+      let at = k * nn;
+      for (let j = 0; j < n; j++) {
+        const Y = -h / 2 + (r + (j + 0.5) / n) * stepY;
+        for (let i = 0; i < n; i++, at++) {
+          const X = -w / 2 + (q + (i + 0.5) / n) * stepX;
+          let sx = X * c + Y * s + W / 2;
+          const sy = -X * s + Y * c + H / 2;
+          if (mirror) sx = W - sx;
+          const ix = Math.floor(sx);
+          const iy = Math.floor(sy);
+          if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+          const kk = iy * W + ix;
+          const val = metric[kk] ?? 255;
+          const o = opacityOf(raster, style, metric, kk);
+          if (o <= 0) continue;
+          v[at] = val;
+          pa[at] = o;
+          a += o;
+          l += o * val;
+        }
+      }
+      alpha[k] = a / nn;
+      lum[k] = a > 0 ? l / a : 255;
+    }
+  }
+  return { columns: cols, rows, n, v, pa, lum, alpha };
 }
 
 /** The whole pipeline: picture and settings to squares and rectangles. */

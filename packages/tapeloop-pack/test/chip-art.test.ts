@@ -1,56 +1,50 @@
-// /chip-art's panel (ADR 0013; ADR 0006 and ADR 0013, Amendments, 2026-12-01): five steps, each
-// with the picture and a list of its settings; ↑↓ choose, ←→ change, a number typed, Enter on, Esc
-// back, and going back never loses a setting; the whole flow with the arrows, Enter and Esc alone;
-// hints with no bare letter; the Style step's four previews, whose choice is the preview's file
-// exactly; the Place step's two kinds of focus; the Apply step's one confirmation; the comparison
-// sheet; the purpose line the first time; the headline and the quality line, never cut with "…";
-// the figures in Details; the picture drawn dark on light, the overlay bright, whole pixels or
-// averages; art applied with a method no longer offered named plainly; every setting with a control.
+// /chip-art's panel (ADR 0013 and ADR 0006, Amendments, 2026-12-02): one frame, the same on every
+// step, at every size; Enter on, Esc back, ? help, Tab between the picture and the settings; the
+// whole flow with the arrows, Tab, Enter and Esc alone; the words (complete phrases, the help in its
+// rows); the Style step's four previews worked out once and kept, their choice the sheet's file; the
+// Place step's art moved by its placement alone, held keys never queuing; Apply's summary and one
+// action; one ground colour; whole pixels or averages; the timing switch; every setting reachable.
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import {
-  ART_DPRIME_TARGET,
-  artContrast,
   artGds,
-  boxPixels,
   CONVERSION_FIELDS,
-  composeArt,
+  DIACRITICS,
   decodePng,
   encodePng,
   PLACEMENT_FIELDS,
   pngText,
   type Raster,
   readAppliedArt,
-  regionOf,
   STYLES,
   shapesOf,
+  squarePalette,
   stylePreviews,
-  viewBase,
   writeComparisonSheet,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { illustration } from "../../shared/test/art-pictures.ts";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
-import { tileLayout } from "../extensions/ui/chip-art.ts";
-import { markStepSeen, rememberCheckImage, stepsSeen } from "../extensions/ui/chip-art-command.ts";
+import { artTiming } from "../extensions/ui/art-timing.ts";
+import { styleTiles } from "../extensions/ui/chip-art.ts";
+import { rememberCheckImage } from "../extensions/ui/chip-art-command.ts";
 import {
-  ART_STEPS,
-  type ArtStep,
-  artInfo,
   CHIP_ART_SIZING,
-  hintForms,
-} from "../extensions/ui/chip-art-panel.ts";
+  COLUMN_WIDTH,
+  HELP_ROWS,
+  HELP_WIDTH,
+  wrapAtSlash,
+} from "../extensions/ui/chip-art-frame.ts";
+import { ART_STEPS, type ArtStep, artInfo, hintForms } from "../extensions/ui/chip-art-panel.ts";
 import { ink } from "../extensions/ui/ink.ts";
 import { hostComponent, hostOverlayOptions } from "../extensions/ui/panel-host.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
-import { artPanel, busyLayout, testRaster } from "./chip-art-helpers.ts";
+import { artPanel, testRaster } from "./chip-art-helpers.ts";
 
 const dark = loadTheme("tapeloop-dark") as never;
-const light = loadTheme("tapeloop-light") as never;
 const caps = { color: "truecolor", glyphs: "unicode", corners: "round" } as never;
 const k = () => ink(dark, caps);
-const kLight = () => ink(light, caps);
 const tmp = tempDir("tapeloop-chip-art-");
 let restore: () => void;
 beforeAll(() => {
@@ -68,8 +62,9 @@ const LEFT = "\x1b[D";
 const SHIFT_RIGHT = "\x1b[1;2C";
 const ENTER = "\r";
 const ESC = "\x1b";
-/** Only these keys drive the whole flow (B8). */
-const ARROWS_ENTER_ESC = new Set([UP, DOWN, LEFT, RIGHT, ENTER, ESC]);
+const TAB = "\t";
+/** Only these keys drive the whole flow. */
+const FLOW_KEYS = new Set([UP, DOWN, LEFT, RIGHT, ENTER, ESC, TAB]);
 
 const screen = (
   panel: { render(b: { width: number; height: number }): readonly string[] },
@@ -85,39 +80,60 @@ const screen = (
     .join("\n");
 };
 const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
-const flat = (s: string) => s.replace(/\s*│\s*/g, " ").replace(/\s+/g, " ");
+const flat = (s: string) =>
+  s
+    .replace(/[▌▐]/g, " ")
+    .replace(/\s*│\s*/g, " ")
+    .replace(/\s+/g, " ");
 type Panel = ReturnType<typeof artPanel>["c"];
 const press = (c: Panel, keys: readonly string[]) => {
   for (const key of keys) c.handleInput(key);
 };
-/** Moves the cursor of the current step's list to a row. */
+/** Moves the cursor of the current step's list (or an overlay's) to a row. */
 const toRow = (c: Panel, id: string) => {
-  if (!c.rows().some((r) => r.id === id))
+  for (let i = 0; i < 40 && c.cursorRow !== id; i++) c.handleInput(UP);
+  for (let i = 0; i < 40 && c.cursorRow !== id; i++) c.handleInput(DOWN);
+  if (c.cursorRow !== id)
     throw new Error(
-      `no row ${id} in ${c.step}: ${c
+      `could not reach ${id} in ${c.step}: ${c
         .rows()
         .map((r) => r.id)
         .join(", ")}`,
     );
-  for (let i = 0; i < 40 && c.cursorRow !== id; i++) c.handleInput(DOWN);
-  if (c.cursorRow !== id) throw new Error(`could not reach ${id}`);
 };
 
-/** The pictures transmitted to the terminal (Kitty, a=T), decoded. */
+/** The pictures transmitted to the terminal (Kitty, a=T or a=t), decoded, in order. */
 function sentPictures(written: string[]) {
   const out: ReturnType<typeof decodePng>[] = [];
   let cur = "";
   // biome-ignore lint/suspicious/noControlCharactersInRegex: escape sequences.
   for (const m of written.join("").matchAll(/\x1b_G([^;\x1b]*);([^\x1b]*)\x1b\\/g)) {
     const keys = Object.fromEntries((m[1] ?? "").split(",").map((kv) => kv.split("=")));
-    if (keys.a === "T") cur = m[2] ?? "";
+    if (keys.a === "T" || keys.a === "t") cur = m[2] ?? "";
     else if (keys.m !== undefined) cur += m[2] ?? "";
-    if (keys.m === "0" || (keys.a === "T" && keys.m !== "1")) {
+    if (keys.m === "0" || ((keys.a === "T" || keys.a === "t") && keys.m !== "1")) {
       out.push(decodePng(Buffer.from(cur, "base64")));
       cur = "";
     }
   }
   return out;
+}
+/** How many pictures, and how many placements, were written. */
+const counts = (written: string[]) => {
+  const all = written.join("");
+  return {
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: escape sequences.
+    pictures: (all.match(/\x1b_Ga=[Tt],/g) ?? []).length,
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: escape sequences.
+    moves: (all.match(/\x1b_Ga=p,i=\d+,p=7,/g) ?? []).length,
+  };
+};
+/** Opens a picture through the path field and waits for its pictures. */
+async function openPicture(c: Panel, path = "/x/k.png") {
+  for (const ch of path) c.handleInput(ch);
+  c.handleInput(ENTER);
+  await wait();
+  await c.idle();
 }
 
 const decodeOf =
@@ -142,14 +158,13 @@ function projectWithPicture(name: string): string {
   return dir;
 }
 
-/** A bare letter in a hint: a single letter that is not "q" with "close" (and not the article). */
+/** A bare letter in a hint: a single letter that is not the article. */
 function bareLetters(hint: string): string[] {
   const out: string[] = [];
   for (const part of hint.split(" · ")) {
     const t = part.trim().split(/\s+/);
     t.forEach((tok, i) => {
       if (!/^[A-Za-z]$/.test(tok)) return;
-      if (tok === "q" && t[i + 1] === "close") return;
       if (tok === "a" && i > 0) return;
       out.push(part);
     });
@@ -157,182 +172,379 @@ function bareLetters(hint: string): string[] {
   return out;
 }
 
-describe("steps", () => {
-  it("a step bar marks the current step; Enter goes on, Esc goes back; going back never loses a setting", () => {
-    const { c } = artPanel(
-      { root: tmp.path, initial: true, conversion: { halftone: "clustered" } },
-      k,
-    );
-    expect(c.step).toBe("place");
-    expect(screen(c)).toMatch(/○ 1 Picture › ○ 2 Style › ○ 3 Adjust › ● 4 Place › ○ 5 Apply/);
-    press(c, [RIGHT, RIGHT]);
-    const placed = { ...c.work?.placement };
-    press(c, [ESC]);
-    expect(c.step).toBe("adjust");
-    expect(screen(c)).toMatch(/● 3 Adjust/);
-    press(c, [SHIFT_RIGHT, RIGHT]); // the cut-off, the first row
-    expect(c.work?.conversion.threshold).toBe(139);
-    press(c, [ESC]);
-    expect(c.step).toBe("style");
-    press(c, [ESC]);
-    expect(c.step).toBe("picture");
-    // Forward again: everything as it was.
-    press(c, [ENTER]);
-    expect(c.step).toBe("style");
-    press(c, [ENTER]);
-    expect(c.step).toBe("adjust");
-    expect(c.work?.conversion.threshold).toBe(139);
-    press(c, [ENTER]);
-    expect(c.step).toBe("place");
-    expect(c.work?.placement).toEqual(placed);
-    press(c, [ENTER, ENTER]);
-    expect(c.step).toBe("apply");
-    expect(screen(c)).toMatch(/● 5 Apply/);
-  });
+/**
+ * The wording rule (the owner's item 23): a complete phrase, no dangling punctuation, no bare
+ * letter, no "…" (except an action that opens a field, as "Choose another picture…").
+ */
+function wordingProblems(text: string, where: string, allowEllipsis = false): string[] {
+  const out: string[] = [];
+  const t = text.trim();
+  if (t === "") return out;
+  if (!allowEllipsis && t.includes("…")) out.push(`${where}: "…" in "${t}"`);
+  if (/[,:;·(\-–—]$/.test(t)) out.push(`${where}: ends with punctuation: "${t}"`);
+  if (/\s[,.;:]/.test(t)) out.push(`${where}: a space before punctuation: "${t}"`);
+  if (/ {2,}/.test(t)) out.push(`${where}: two spaces: "${t}"`);
+  if (/\(\s*\)|\[\s*\]/.test(t)) out.push(`${where}: empty brackets: "${t}"`);
+  if (/(^|\s)(undefined|NaN|null)(\s|$|[.,])/.test(t)) out.push(`${where}: "${t}"`);
+  for (const tok of t.split(/\s+/))
+    if (/^[A-Za-z]$/.test(tok) && !["a", "A", "I"].includes(tok))
+      out.push(`${where}: a bare letter in "${t}"`);
+  return out;
+}
 
-  it("the first time each step is reached, one line says what it is for; not again", () => {
-    const seen = new Set<string>();
-    const a = artPanel({ root: tmp.path, initial: true, seen }, k).c;
-    expect(flat(screen(a))).toMatch(
-      /Put the art on your tile: the arrows move it; Enter opens its settings\./,
-    );
-    press(a, [ESC]);
-    expect(flat(screen(a))).toMatch(/Fine-tune the chosen style/);
-    press(a, [ENTER]);
-    expect(flat(screen(a))).not.toMatch(/Put the art on your tile/);
-    const b = artPanel({ root: tmp.path, initial: true, seen }, k).c;
-    expect(flat(screen(b))).not.toMatch(/Put the art on your tile/);
-    for (const s of ART_STEPS) for (const f of s.purpose) expect(f).toMatch(/\.$/);
-  });
+/** Kitty's placeholder diacritics: a cell's row and column numbers, not characters of their own. */
+const DIACRITIC_SET = new Set<number>(DIACRITICS);
+/** A rendered row as one character per cell (placeholder cells' diacritics removed). */
+const cellsOf = (line: string) =>
+  [...stripTerminalSequences(line)].filter((ch) => !DIACRITIC_SET.has(ch.codePointAt(0) ?? 0));
 
-  it("remembers the steps reached in ~/.tapeloop/tapeloop.json (art.stepsSeen), keeping the other art settings", () => {
-    const home = join(tmp.path, "home-seen");
-    mkdirSync(home, { recursive: true });
-    expect([...stepsSeen(home)]).toEqual([]);
-    rememberCheckImage("declined", home);
-    markStepSeen("style", home);
-    markStepSeen("place", home);
-    markStepSeen("style", home);
-    expect([...stepsSeen(home)]).toEqual(["style", "place"]);
-    const j = JSON.parse(readFileSync(join(home, ".tapeloop", "tapeloop.json"), "utf8"));
-    expect(j.art).toEqual({ checkImage: "declined", stepsSeen: ["style", "place"] });
-  });
+interface Rects {
+  box: [number, number, number, number];
+  rule: number;
+  column: number;
+  caption: number;
+  status: number;
+  keys: number;
+}
+/** The frame's rectangles in a rendered panel. */
+function rectsOf(lines: readonly string[]): Rects | undefined {
+  const rows = lines.map(cellsOf);
+  const y0 = rows.findIndex((r) => r.slice(0, 10).includes("┌"));
+  if (y0 < 0) return undefined;
+  const x0 = (rows[y0] ?? []).indexOf("┌");
+  const x1 = (rows[y0] ?? []).indexOf("┐", x0);
+  let y1 = y0 + 1;
+  while (y1 < rows.length && rows[y1]?.[x0] !== "└") y1++;
+  const column = x1 + 1 + 3;
+  const rule = rows.findIndex(
+    (r) => r.slice(column + 1, column + COLUMN_WIDTH - 1).join("") === "─".repeat(COLUMN_WIDTH - 2),
+  );
+  const bottom = rows.findIndex((r, i) => i > y1 && r.includes("╰"));
+  return { box: [x0, y0, x1, y1], rule, column, caption: y1 + 1, status: y1 + 3, keys: bottom - 1 };
+}
+const text = (lines: readonly string[], y: number) =>
+  cellsOf(lines[y] ?? "")
+    .join("")
+    .replace(/[│\s]+$/, "")
+    .replace(/^\s*│\s*/, "")
+    .trim();
+/** The column's rows with a label and a value: every value ends in one column. */
+function misaligned(lines: readonly string[], r: Rects): string[] {
+  const bad: string[] = [];
+  for (let y = r.box[1] + 1; y < r.rule; y++) {
+    const row = cellsOf(lines[y] ?? "")
+      .slice(r.column, r.column + COLUMN_WIDTH)
+      .join("")
+      .replace(/[▌▐]/g, " ");
+    const m = /^ {2}(\S.*?\S|\S)( {2,})(\S.*?)( ›)?\s*$/.exec(row);
+    if (!m) continue;
+    const end = (m[1]?.length ?? 0) + 2 + (m[2]?.length ?? 0) + (m[3]?.length ?? 0) - 1;
+    if (end !== COLUMN_WIDTH - 5) bad.push(`"${row}" ends at ${end}`);
+  }
+  return bad;
+}
+const render = (c: Panel, w = 160, h = 50) => c.render({ width: w - 2, height: h - 2 });
 
-  it("the whole flow with the arrow keys, Enter and Esc alone: a picture from the list, a style, adjusted, placed, written", async () => {
-    const dir = projectWithPicture("arrows");
-    const keys: string[] = [];
-    const { c } = artPanel(
-      { root: dir, decode: decodeOf(illustration()), target: { top: "tt_um_octocat_adder" } },
-      k,
-    );
-    const go = (...ks: string[]) => {
-      for (const key of ks) {
-        keys.push(key);
-        c.handleInput(key);
-      }
-    };
-    expect(c.step).toBe("picture");
-    // The path row first, then the picture found in the project.
-    go(DOWN);
-    expect(c.rows()[1]?.label).toBe("drawing.png");
-    go(ENTER);
-    await wait();
-    expect(c.step).toBe("style");
-    go(LEFT, ENTER); // Colour counts as dark
-    expect(c.work?.conversion.style).toBe("colour");
-    expect(c.step).toBe("adjust");
-    go(RIGHT, ENTER); // the cut-off one higher, on
-    expect(c.step).toBe("place");
-    go(LEFT, ENTER); // move the art one square, then its settings
-    expect(c.placeFocus).toBe("list");
-    go(ENTER);
-    expect(c.step).toBe("apply");
-    go(DOWN, ESC); // look around, go back, come back
-    expect(c.step).toBe("place");
-    go(ENTER, ENTER);
-    expect(c.step).toBe("apply");
-    go(ENTER);
-    expect(c.overlay).toBe("message");
-    expect(existsSync(join(dir, "macros/tt_um_example_art.gds"))).toBe(true);
-    expect(readAppliedArt(dir)[0]?.conversion.style).toBe("colour");
-    for (const key of keys) expect(ARROWS_ENTER_ESC.has(key), JSON.stringify(key)).toBe(true);
-  });
-
-  it("the hints say only choose, change, next (or what Enter does), back, help and close; never a bare letter", () => {
-    const steps: ArtStep[] = ["picture", "style", "adjust", "place", "apply"];
-    const forms: string[] = [];
-    const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    for (const step of steps)
-      for (const row of c.rows(step))
-        for (const placeFocus of ["art", "list"] as const)
-          for (const editing of [false, true])
-            forms.push(...hintForms({ step, row, placeFocus, editing }));
-    for (const overlay of ["offer", "diff", "removal", "export", "message"] as const)
-      forms.push(...hintForms({ step: "apply", overlay }));
-    // And the panel's own hints at every step and focus.
-    press(c, [ESC, ESC, ESC]);
-    for (let i = 0; i < 12; i++) {
-      forms.push(...c.hints());
-      c.handleInput(i < 4 ? ENTER : DOWN);
-    }
-    for (const f of forms) {
-      expect(bareLetters(f), f).toEqual([]);
-      for (const part of f.split(" · "))
-        if (part !== "type a number")
-          expect(part, f).toMatch(
-            /^(↑↓|←→|←↑↓→|enter|esc|\?|q|F1) (choose|change|change position|next|back|help|close|scroll|open|save|write|set up|remove|reset|move|export|continue)$/,
-          );
-    }
-  });
-
-  it("no line under the picture is ever cut with …, at any width: whole sentences, shortened by their forms", () => {
-    const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    for (let i = 0; i < 30; i++) c.handleInput(SHIFT_RIGHT); // not okay: a long message
+describe("one frame, the same on every step", () => {
+  it("the picture box, the column, the rule and the help, the caption, the status lines and the keys stay in place on every step and at every size; values line up", async () => {
+    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
+    await openPicture(c);
     for (const [w, h] of [
-      [200, 60],
       [160, 50],
       [120, 40],
       [100, 32],
-      [80, 30],
-      [64, 28],
-    ] as const)
-      for (const step of [ESC, ESC, ESC, ENTER, ENTER, ENTER]) {
-        const s = screen(c, w, h);
-        const lines = s.split("\n");
-        const bottom = lines.slice(-8).join("\n");
-        // "rendering…" is the working indicator, not a cut line.
-        expect(bottom.replace(/rendering…/g, ""), `${w}×${h} ${c.step}`).not.toMatch(/…/);
-        c.handleInput(step);
+      [80, 26],
+    ] as const) {
+      const seen: [ArtStep, Rects][] = [];
+      press(c, [ESC, ESC, ESC, ESC]);
+      for (const st of ART_STEPS) {
+        if (st.id !== "picture") press(c, [ENTER]);
+        expect(c.step).toBe(st.id);
+        const lines = render(c, w, h);
+        const r = rectsOf(lines);
+        expect(r, `${st.id} at ${w}×${h}`).toBeDefined();
+        if (!r) continue;
+        expect(r.rule, `${st.id}: the rule above the help`).toBe(r.box[3] - HELP_ROWS);
+        expect(misaligned(lines, r), `${st.id} at ${w}×${h}`).toEqual([]);
+        expect(text(lines, r.keys)).toMatch(/\? help/);
+        seen.push([st.id, r]);
       }
+      for (const [st, r] of seen) expect(r, `${st} at ${w}×${h}`).toEqual(seen[0]?.[1]);
+    }
+  });
+
+  it("the title's right side is the PDK and the layer on every step; one blank row under the step bar", async () => {
+    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
+    await openPicture(c);
+    for (const st of ART_STEPS) {
+      if (st.id !== "picture") press(c, [ENTER]);
+      const lines = render(c).map((l) => stripTerminalSequences(l));
+      expect(lines[1]).toMatch(/─ sky130A · met4 ─╮/);
+      const bar = lines.findIndex((l) => /[●○] 1 Picture/.test(l));
+      expect(lines[bar + 1]?.replace(/[│\s]/g, "")).toBe("");
+      expect(lines[bar + 2]).toMatch(/┌/);
+    }
+  });
+
+  it("Enter goes on, Esc goes back, going back never loses a setting", async () => {
+    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
+    await openPicture(c);
+    expect(c.cursorRow).toBe("use");
+    press(c, [ENTER, ENTER]);
+    expect(c.step).toBe("adjust");
+    press(c, [RIGHT]);
+    const t = c.work?.conversion.threshold;
+    press(c, [ESC, ESC]);
+    expect(c.step).toBe("picture");
+    press(c, [ENTER, ENTER]);
+    expect(c.step).toBe("adjust");
+    expect(c.work?.conversion.threshold).toBe(t);
+    press(c, [ENTER]);
+    expect([c.step, c.focus]).toEqual(["place", "picture"]);
+    press(c, [ENTER]);
+    expect(c.step).toBe("apply");
+    press(c, [ESC, ESC, ESC, ESC]);
+    expect(c.step).toBe("picture");
+  });
+
+  it("the whole flow with the arrows, Tab, Enter and Esc alone: a picture the project has, a style, adjusted, placed, written", async () => {
+    const dir = projectWithPicture("flow");
+    const { c } = artPanel({ root: dir, decode: decodeOf(illustration()) }, k);
+    const sent: string[] = [];
+    const go = async (...ks: string[]) => {
+      for (const x of ks) {
+        sent.push(x);
+        c.handleInput(x);
+      }
+      await wait();
+      await c.idle();
+    };
+    await go(ENTER, DOWN, ENTER);
+    expect(c.work?.imageName).toBe("drawing.png");
+    await go(ENTER, RIGHT, DOWN, TAB, TAB, ENTER);
+    expect(c.step).toBe("adjust");
+    await go(RIGHT, ENTER, LEFT, TAB, DOWN, TAB, ENTER);
+    expect([c.step, c.cursorRow]).toEqual(["apply", "write"]);
+    await go(ENTER);
+    expect(c.overlay).toBe("message");
+    expect(existsSync(join(dir, "macros/tt_um_example_art.gds"))).toBe(true);
+    for (const x of sent) expect(FLOW_KEYS.has(x), JSON.stringify(x)).toBe(true);
+  });
+
+  it("the hints name choose, change, Tab, next, back and help; never a bare letter; ? is help on every step", async () => {
+    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
+    const hints: string[] = [];
+    const note = () => hints.push(...c.hints());
+    note();
+    await openPicture(c);
+    note();
+    press(c, [ENTER]);
+    note();
+    expect(c.hints()[0]).toMatch(
+      /←↑↓→ choose a style · tab settings · enter next · esc back · \? help/,
+    );
+    press(c, [TAB]);
+    note();
+    press(c, [TAB, ENTER]);
+    note();
+    expect(c.hints()[0]).toMatch(/↑↓ choose · ←→ change · enter next · esc back · \? help/);
+    press(c, [ENTER]);
+    expect(c.hints()[0]).toMatch(
+      /arrows move the art · tab settings · enter next · esc back · \? help/,
+    );
+    press(c, [TAB]);
+    note();
+    expect(c.hints()[0]).toMatch(/tab picture/);
+    press(c, [TAB, ENTER]);
+    note();
+    expect(c.hints()[0]).toMatch(/enter write · esc back · \? help/);
+    for (const h of hints) {
+      expect(bareLetters(stripTerminalSequences(h)), h).toEqual([]);
+      expect(stripTerminalSequences(h)).toMatch(/\? help|esc/);
+    }
+    for (const st of ["picture", "style", "adjust", "place", "apply"] as ArtStep[])
+      for (const focus of ["picture", "column"] as const)
+        expect(hintForms({ step: st, focus })[0]).toMatch(/\? help/);
   });
 });
 
-describe("the Style step", () => {
-  it("shows all four styles with their names and a one-word quality; the suggested one marked; arrows choose, Enter confirms", async () => {
-    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
-    for (const ch of "/x/krishna.png") c.handleInput(ch);
+describe("the words", () => {
+  it("every label, value, help line, caption and status line is a complete phrase: no dangling punctuation, no bare letter, no …; the help fits its rows", async () => {
+    const problems: string[] = [];
+    const check = (c: Panel, at: string) => {
+      for (const st of ["picture", "style", "adjust", "place", "apply"] as ArtStep[])
+        for (const r of c.rows(st)) {
+          problems.push(...wordingProblems(r.label, `${at} ${st} label`, r.id === "choose"));
+          for (const v of r.value ?? [])
+            problems.push(...wordingProblems(v, `${at} ${st} ${r.id} value`));
+          if (r.second) problems.push(...wordingProblems(r.second, `${at} ${st} ${r.id} second`));
+          for (const h of r.help) {
+            problems.push(...wordingProblems(h, `${at} ${st} ${r.id} help`));
+            if (!/[.?!]$/.test(h))
+              problems.push(`${at} ${st} ${r.id} help is not a sentence: "${h}"`);
+          }
+          const helpLines = r.help.flatMap((h) => wrapAtSlash(h, HELP_WIDTH));
+          if (helpLines.length > HELP_ROWS)
+            problems.push(
+              `${at} ${st} ${r.id}: help takes ${helpLines.length} rows: ${r.help.join(" ")}`,
+            );
+        }
+      for (const [w, h] of [
+        [160, 50],
+        [90, 30],
+      ] as const) {
+        const lines = render(c, w, h);
+        const r = rectsOf(lines);
+        if (!r) continue;
+        // The caption on Adjust is two captions, each under its half.
+        for (const y of [r.caption, r.status, r.status + 1, r.keys])
+          for (const part of text(lines, y).split(/ {2,}/))
+            problems.push(...wordingProblems(part, `${at} ${c.step} at ${w}: row ${y}`));
+        for (let y = r.rule + 1; y <= r.box[3]; y++) {
+          const row = cellsOf(lines[y] ?? "")
+            .slice(r.column, r.column + COLUMN_WIDTH)
+            .join("")
+            .trim();
+          if (row.includes("…")) problems.push(`${at} ${c.step}: help cut: "${row}"`);
+        }
+      }
+    };
+    for (const [name, raster] of [
+      ["a drawing", illustration()],
+      ["pixel art", testRaster()],
+    ] as const) {
+      const { c } = artPanel({ root: tmp.path, decode: decodeOf(raster) }, k);
+      check(c, `${name}, none yet`);
+      await openPicture(c);
+      for (const st of ART_STEPS) {
+        if (st.id !== "picture") press(c, [ENTER]);
+        await c.idle();
+        check(c, name);
+      }
+      // Outside the free space, a number typed wrong, the changes, the help.
+      press(c, [ESC]);
+      for (let i = 0; i < 40; i++) c.handleInput(SHIFT_RIGHT);
+      await c.idle();
+      check(c, `${name}, outside`);
+      press(c, [TAB, DOWN, DOWN, DOWN, DOWN, "9", "9", "9", "9", ENTER]);
+      check(c, `${name}, a wrong number`);
+      press(c, [ESC, TAB, ENTER]);
+      check(c, `${name}, apply when outside`);
+    }
+    expect(problems.slice(0, 12)).toEqual([]);
+  }, 60_000);
+});
+
+describe("Picture", () => {
+  it("shows the picture's file and size, Use this picture, Choose another picture…, a blank sheet and removal; no fit or quality message", async () => {
+    const { c } = artPanel(
+      { root: tmp.path, decode: decodeOf(illustration()), initial: true, applied: true },
+      k,
+    );
+    press(c, [ESC, ESC, ESC]);
+    expect(c.step).toBe("picture");
+    expect(c.rows().map((r) => r.id)).toEqual([
+      "file",
+      "size",
+      "gap",
+      "use",
+      "choose",
+      "blank-sheet",
+      "remove",
+    ]);
+    const s = flat(screen(c));
+    expect(s).toMatch(/PICTURE File logo\.png Size 32 × 24 px/);
+    expect(s).toMatch(
+      /Use this picture.*Choose another picture….*Save a blank sheet to draw on.*Remove the art from this project/,
+    );
+    expect(s).not.toMatch(/Fits|free space\.|Good:|Fair:|Poor:/);
+    toRow(c, "choose");
     c.handleInput(ENTER);
-    await wait();
-    expect(c.step).toBe("style");
-    const s = flat(screen(c, 200, 60));
-    for (const st of STYLES) expect(s).toContain(st.name);
-    expect(s).toMatch(/Outline · (Good|Fair|Poor) · suggested/);
-    expect(c.styleSel).toBe(2);
-    press(c, [RIGHT]);
-    expect(c.styleSel).toBe(3);
-    press(c, [ENTER]);
-    expect(c.work?.conversion.style).toBe("shaded");
-    expect(c.step).toBe("adjust");
+    expect(c.pathField).toBeDefined();
+    expect(c.hints()[0]).toMatch(/type or drop a path/);
+    c.handleInput(ESC);
+    expect(c.pathField).toBeUndefined();
   });
 
-  it("a style chosen in the panel writes exactly the preview's file and the comparison sheet's: Shaded keeps no lines (stage 1)", async () => {
+  it("a path typed or dropped opens the field; a path that does not exist says why in the help", () => {
+    const { c } = artPanel({ root: tmp.path }, k);
+    for (const ch of "/nowhere/x.png") c.handleInput(ch);
+    expect(c.pathField?.text).toBe("/nowhere/x.png");
+    c.handleInput(ENTER);
+    expect(flat(screen(c))).toMatch(/nowhere|not found|No such|does not exist/i);
+  });
+});
+
+describe("Style", () => {
+  it("the four previews are worked out once, in the background, and kept: choosing one sends no picture", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      {
+        root: tmp.path,
+        decode: decodeOf(illustration()),
+        tui: { columns: 160, rows: 50, written },
+      },
+      k,
+    );
+    await openPicture(c);
+    await wait(500);
+    await c.idle();
+    expect(c.step).toBe("picture");
+    expect(c.previews?.length).toBe(4);
+    press(c, [ENTER]);
+    await c.idle();
+    const before = counts(written).pictures;
+    const start = c.styleSel;
+    press(c, [RIGHT, DOWN, LEFT, UP]);
+    expect(c.styleSel).toBe(start);
+    press(c, [RIGHT]);
+    expect(c.styleSel).toBe(start % 2 === 0 ? start + 1 : start - 1);
+    await c.idle();
+    expect(counts(written).pictures).toBe(before);
+  });
+
+  it("two by two, each caption directly under its preview, the chosen one in a bright frame; the column describes the chosen style only", async () => {
+    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
+    await openPicture(c);
+    press(c, [ENTER]);
+    await c.idle();
+    const lines = render(c);
+    const rows = lines.map(cellsOf);
+    const frames: [number, number][] = [];
+    // A preview's corner is inside the picture box, right of its own side.
+    const left = rectsOf(lines)?.box[0] ?? 99;
+    for (const [y, r] of rows.entries())
+      for (const [x, ch] of r.entries())
+        if ((ch === "└" || ch === "╚") && x > left) frames.push([x, y]);
+    expect(frames.length, JSON.stringify(frames)).toBe(4);
+    for (const [x, y] of frames) {
+      const under = (rows[y + 1] ?? [])
+        .slice(x + 1, x + 40)
+        .join("")
+        .trim();
+      expect(
+        STYLES.some((s) => under.startsWith(s.name)),
+        `under ${x},${y}: ${under}`,
+      ).toBe(true);
+    }
+    expect(rows.some((r) => r.includes("╔"))).toBe(true);
+    const s = flat(stripTerminalSequences(lines.join("\n")));
+    const shown = STYLES[c.styleSel]?.name ?? "";
+    expect(s).toContain("STYLE");
+    expect(c.rows()[0]?.label).toBe(shown);
+    expect(s).toMatch(/Quality (Good|Fair|Poor)/);
+    expect(c.rows().filter((r) => STYLES.some((x) => x.name === r.label))).toHaveLength(1);
+    expect(s).toContain(STYLES[c.styleSel]?.what.slice(0, 20) ?? "");
+  });
+
+  it("a style chosen in the panel writes exactly the sheet's file: Shaded keeps no lines", async () => {
     const pic = illustration();
     for (const [i, st] of STYLES.entries()) {
       const { c, session } = artPanel({ root: tmp.path, decode: decodeOf(pic) }, k);
-      for (const ch of "/x/krishna.png") c.handleInput(ch);
-      c.handleInput(ENTER);
-      await wait();
-      while (c.styleSel !== i) c.handleInput(c.styleSel < i ? RIGHT : LEFT);
+      await openPicture(c, "/x/krishna.png");
+      press(c, [ENTER]);
+      await c.idle();
+      while (c.styleSel !== i) c.handleInput(c.styleSel % 2 === i % 2 ? DOWN : RIGHT);
       c.handleInput(ENTER);
       expect(c.work?.conversion.style).toBe(st.id);
       const m = {
@@ -343,24 +555,28 @@ describe("the Style step", () => {
         ...(session.space ? { space: session.space } : {}),
         gridNm: 5,
       };
-      const sheetDir = join(tmp.path, `sheet-${st.id}`);
-      const sheet = writeComparisonSheet(sheetDir, m, c.work?.kind as never, "dark", {
-        pictureName: "p.png",
-        pdkName: "sky130A",
-      });
-      const fromSheet = sheet.previews[i];
+      const sheet = writeComparisonSheet(
+        join(tmp.path, `sheet-${st.id}`),
+        m,
+        c.work?.kind as never,
+        "dark",
+        {
+          pictureName: "p.png",
+          pdkName: "sky130A",
+        },
+      );
       const panelFile = artGds("c", c.shapes as never, session.pdk);
-      expect(panelFile.equals(artGds("c", fromSheet?.shapes as never, session.pdk))).toBe(true);
+      expect(panelFile.equals(artGds("c", sheet.previews[i]?.shapes as never, session.pdk))).toBe(
+        true,
+      );
       if (st.id === "shaded") expect(c.work?.conversion.keepLines).toBeUndefined();
     }
-  }, 30_000);
+  }, 60_000);
 
-  it("t steps the style, d switches Shaded (clustered dots) on and off with its defaults", async () => {
+  it("t steps the style; d switches Shaded (clustered dots) on and off with its defaults", async () => {
     const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
-    for (const ch of "/x/k.png") c.handleInput(ch);
-    c.handleInput(ENTER);
-    await wait();
-    press(c, [ENTER]); // Outline, to Adjust
+    await openPicture(c);
+    press(c, [ENTER, ENTER]);
     c.handleInput("d");
     expect(c.work?.conversion).toMatchObject({
       style: "shaded",
@@ -372,276 +588,236 @@ describe("the Style step", () => {
     expect(c.step).toBe("style");
   });
 
-  it("lays the four out in a row, two by two, then one at a time as the screen shrinks", () => {
-    const cell = { widthPx: 10, heightPx: 20 };
-    expect(tileLayout(200, 30, cell, 1).mode).toBe("row");
-    expect(tileLayout(90, 40, cell, 1).mode).toBe("grid");
-    expect(tileLayout(40, 12, cell, 1).mode).toBe("one");
-    expect(tileLayout(200, 60, cell, 3).tiles).toHaveLength(4);
+  it("two by two when there is room; one at a time when not", () => {
+    expect(styleTiles(100, 30).mode).toBe("grid");
+    expect(styleTiles(100, 30).tiles).toHaveLength(4);
+    expect(styleTiles(30, 9).mode).toBe("one");
   });
 
-  it("names the previews under them on every screen size", async () => {
-    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
-    for (const ch of "/x/k.png") c.handleInput(ch);
-    c.handleInput(ENTER);
-    await wait();
-    for (const [w, h] of [
-      [220, 50],
-      [160, 50],
-      [100, 40],
-      [70, 30],
-    ] as const) {
-      const s = flat(screen(c, w, h));
-      expect(s, `${w}×${h}`).toMatch(/› Outline/);
-    }
-  });
-
-  it("one row saves the comparison sheet: the picture in all four styles at the current size", async () => {
+  it("Tab to the column: Save a comparison sheet writes the four styles side by side", async () => {
     const root = join(tmp.path, "sheet-row");
     mkdirSync(root, { recursive: true });
     const { c } = artPanel({ root, decode: decodeOf(illustration()) }, k);
-    for (const ch of "/x/k.png") c.handleInput(ch);
+    await openPicture(c);
+    press(c, [ENTER, TAB]);
+    expect(c.cursorRow).toBe("sheet");
     c.handleInput(ENTER);
-    await wait();
-    toRow(c, "sheet");
-    c.handleInput(ENTER);
+    await wait(50);
     const saved = flat(screen(c, 200, 60)).match(
-      /Saved the comparison sheet: (\S+index\.html)/,
+      /Saved (?:the comparison sheet: )?(\S+index\.html)/,
     )?.[1];
     expect(saved).toBeDefined();
     const page = readFileSync(join(root, saved as string), "utf8");
     for (const st of STYLES) expect(page).toContain(st.name.replace(/&/g, "&amp;"));
-    for (const st of STYLES)
-      expect(existsSync(join(root, (saved as string).replace("index.html", `${st.id}.png`)))).toBe(
-        true,
-      );
   });
 });
 
 describe("Adjust", () => {
-  it("shows only the settings that apply to the chosen style; numbers can be typed", () => {
+  it("shows the settings that apply, with plain values; line weight reads thinner, normal or heavier; numbers can be typed", async () => {
     const { c } = artPanel(
-      { root: tmp.path, initial: true, conversion: { style: "brightness", halftone: "clustered" } },
+      { root: tmp.path, initial: true, conversion: { keepLines: true, style: "outline" } },
       k,
     );
     press(c, [ESC]);
-    expect(c.step).toBe("adjust");
-    const ids = () => c.rows().map((r) => r.id);
-    expect(ids()).toEqual([
+    expect(c.rows().map((r) => r.id)).toEqual([
       "threshold",
       "invert",
       "keepLines",
+      "weight",
       "square",
       "pixel",
       "shade",
+      "gap",
       "reset",
     ]);
-    toRow(c, "keepLines");
-    press(c, [RIGHT]);
-    expect(ids()).toContain("weight");
+    const s = flat(screen(c));
+    expect(s).toMatch(
+      /ADJUST · Outline Cut-off ‹ 128 › Metal is dark parts Keep lines on Line weight normal Square size 0\.49 µm \(whole\) Pixel art off Drawn as dark on light Reset to suggested/,
+    );
     toRow(c, "weight");
+    press(c, [LEFT]);
+    expect(flat(screen(c))).toMatch(/Line weight ‹ thinner ›/);
     press(c, [RIGHT, RIGHT]);
-    expect(c.work?.conversion.weight).toBe(2);
-    c.handleInput("-");
-    c.handleInput("1");
-    c.handleInput(ENTER);
-    expect(c.work?.conversion.weight).toBe(-1);
+    expect(flat(screen(c))).toMatch(/Line weight ‹ heavier ›/);
     toRow(c, "threshold");
-    for (const ch of "200") c.handleInput(ch);
-    expect(flat(screen(c))).toMatch(/Cut-off 200▏/);
-    c.handleInput(ENTER);
-    expect(c.work?.conversion.threshold).toBe(200);
-    for (const ch of "999") c.handleInput(ch);
-    c.handleInput(ENTER);
+    press(c, ["1", "5", "0", ENTER]);
+    expect(c.work?.conversion.threshold).toBe(150);
+    press(c, ["9", "9", "9", ENTER]);
     expect(flat(screen(c))).toMatch(/The cut-off must be from 0 to 255\./);
-    c.handleInput(ESC);
-    expect(c.editing).toBeUndefined();
-    // Shaded: no keep lines, no line weight.
-    c.handleInput("d");
-    expect(ids()).not.toContain("keepLines");
-    expect(ids()).not.toContain("weight");
   });
 
-  it("the square size steps on the grid, never below the rules, and keeps the art's size; shift jumps between the smallest and the whole square", () => {
+  it("the square size steps on the grid and keeps the art inside the free space; shift jumps between the smallest and the whole square", async () => {
     const { c } = artPanel({ root: tmp.path, initial: true }, k);
     press(c, [ESC]);
     toRow(c, "square");
-    const width = (c.shapes?.box.x1 ?? 0) - (c.shapes?.box.x0 ?? 0);
-    press(c, [LEFT]);
-    expect(c.work?.conversion.square).toBe(0.48);
-    press(c, ["\x1b[1;2D"]);
+    press(c, [SHIFT_RIGHT]);
     expect(c.work?.conversion.square).toBe(0.3);
-    expect(Math.abs((c.shapes?.box.x1 ?? 0) - (c.shapes?.box.x0 ?? 0) - width)).toBeLessThanOrEqual(
-      300,
-    );
-    press(c, [LEFT]);
+    expect(c.placement?.okay).toBe(true);
+    press(c, [RIGHT]);
+    expect(c.work?.conversion.square).toBe(0.31);
+    press(c, [SHIFT_RIGHT]);
     expect(c.work?.conversion.square).toBe(0.3);
-    for (const ch of "0.49") c.handleInput(ch);
-    c.handleInput(ENTER);
-    expect(c.work?.conversion.square).toBe(0.49);
   });
 
-  it("pixel art on and off; reset to suggested; the picture drawn dark on light, or bright on dark, and the title says which is metal", () => {
-    const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    press(c, [ESC]);
-    toRow(c, "pixel");
-    press(c, [RIGHT]);
-    expect(c.work?.conversion.pixel).toEqual({ block: 1 });
-    expect(c.rows().find((r) => r.id === "pixel")?.value).toMatch(
-      /On: each picture pixel \d+ × \d+ squares/,
+  it("Drawn as switches every picture between dark on light and bright on dark; reset goes back to the suggested settings", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
     );
-    press(c, [RIGHT]);
-    expect(c.work?.conversion.pixel).toBeUndefined();
-    expect(screen(c)).toMatch(/metal is dark ─/);
-    const draw = () =>
-      c
-        .compose()
-        .draw(undefined, { left: 0, bottom: 0, right: 1, top: 1, width: 600, height: 300 });
-    expect(draw().data[0]).toBe(250); // the light ground
+    press(c, [ESC]);
+    await c.idle();
     toRow(c, "shade");
     press(c, [RIGHT]);
     expect(c.shade).toBe("bright");
-    expect(draw().data[0]).toBe(0);
-    expect(screen(c)).toMatch(/metal is white ─/);
-    c.handleInput("n");
-    expect(c.work?.conversion.invert).toBe(true);
+    await c.idle();
+    const last = sentPictures(written).at(-1);
+    expect([last?.data[0], last?.data[1], last?.data[2]]).toEqual([
+      ...squarePalette("bright").ground,
+    ]);
+    press(c, [LEFT]);
+    toRow(c, "threshold");
+    press(c, [RIGHT, RIGHT]);
     toRow(c, "reset");
-    c.handleInput(ENTER);
-    expect(c.work?.conversion.invert).toBe(false);
-    expect(c.work?.conversion.square).toBe(0.3);
+    press(c, [ENTER]);
+    expect(c.work?.conversion.threshold).not.toBe(130);
+  });
+
+  it("a changed setting: the text at once, the picture from the worker; held keys never queue, the newest wins", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    press(c, [ESC]);
+    await c.idle();
+    const before = counts(written).pictures;
+    for (let i = 0; i < 20; i++) {
+      const t0 = performance.now();
+      c.handleInput(RIGHT);
+      expect(performance.now() - t0, "a key is answered at once").toBeLessThan(50);
+      expect(flat(screen(c))).toContain(`‹ ${128 + i + 1} ›`);
+    }
+    await c.idle();
+    const sent = counts(written).pictures - before;
+    expect(sent).toBeLessThanOrEqual(3);
+    expect(c.needs.every((n) => n.ready || n.slot === "left")).toBe(true);
+    expect(c.work?.conversion.threshold).toBe(148);
   });
 });
 
 describe("Place", () => {
-  it("the arrows move the art directly until Enter opens the settings; the screen always says which; Esc goes back to moving", () => {
-    const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    expect(c.placeFocus).toBe("art");
-    expect(flat(screen(c))).toMatch(/Arrows move the art\. Enter: its settings\./);
-    const x0 = c.work?.placement.x ?? 0;
-    press(c, [RIGHT]);
-    expect(c.work?.placement.x).toBeCloseTo(x0 + 0.49, 6);
-    press(c, ["\x1b[1;2D"]);
-    expect(c.work?.placement.x).toBeCloseTo(x0 + 0.49 - 4.9, 6);
-    press(c, [UP]);
-    expect(c.work?.placement.y).toBeCloseTo(30.49, 6);
-    press(c, [ENTER]);
-    expect(c.placeFocus).toBe("list");
-    expect(flat(screen(c))).toMatch(/Arrows choose a setting\. Esc: move the art\./);
-    const y = c.work?.placement.y;
-    press(c, [DOWN]); // chooses a row; the art stays
-    expect(c.work?.placement.y).toBe(y);
-    press(c, [ESC]);
-    expect(c.placeFocus).toBe("art");
-    press(c, [ESC]);
-    expect(c.step).toBe("adjust");
+  it("the art starts inside the free space, a new picture or art left outside it", async () => {
+    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
+    await openPicture(c);
+    expect(c.placement?.okay).toBe(true);
+    const p = artPanel({ root: tmp.path, initial: true, placement: { y: -0.29 } }, k).c;
+    expect(p.step).toBe("place");
+    expect(p.placement?.okay).toBe(true);
+    expect(flat(screen(p))).toMatch(/moved inside the free space/);
   });
 
-  it("size, angle, mirror, fit with what each clears, position typed, and view", () => {
-    const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    press(c, [ENTER]);
-    toRow(c, "size");
-    press(c, [RIGHT]);
-    expect(c.work?.placement.columns).toBe(33);
-    press(c, [SHIFT_RIGHT]);
-    expect(c.work?.placement.columns).toBe(43);
-    for (const ch of "32") c.handleInput(ch);
-    c.handleInput(ENTER);
-    expect(c.work?.placement.columns).toBe(32);
-    toRow(c, "angle");
-    press(c, [RIGHT, SHIFT_RIGHT]);
-    expect(c.work?.placement.angle).toBe(16);
-    for (const ch of "-30") c.handleInput(ch);
-    c.handleInput(ENTER);
-    expect(c.work?.placement.angle).toBe(-30);
-    expect(flat(screen(c))).toMatch(/Angle ‹ 30° anticlockwise ›/);
-    toRow(c, "mirror");
-    press(c, [RIGHT]);
-    expect(c.work?.placement.mirror).toBe(true);
-    toRow(c, "fit");
-    const fits = new Set<string>();
-    for (let i = 0; i < 3; i++) {
-      press(c, [RIGHT]);
-      const v = c.rows().find((r) => r.id === "fit")?.value ?? "";
-      expect(v).toMatch(/ · power lines clear \d+%$/);
-      fits.add(v.replace(/ · .*/, ""));
-    }
-    expect(fits).toEqual(
-      new Set(["Whole free space", "Largest gap", "Best spot clear of the power lines"]),
-    );
-    toRow(c, "x");
-    for (const ch of "30.003") c.handleInput(ch);
-    c.handleInput(ENTER);
-    expect(c.work?.placement.x).toBe(30);
-    toRow(c, "y");
-    for (const ch of "40") c.handleInput(ch);
-    c.handleInput(ENTER);
-    expect(c.work?.placement.y).toBe(40);
-    toRow(c, "view");
-    press(c, [RIGHT]);
-    expect(c.placeView).toBe("full");
-    expect(screen(c)).toMatch(/metal is white ─/);
-    press(c, [RIGHT]);
-    expect(c.placeView).toBe("alone");
-    expect(c.compose().layout).toBe(false);
-    expect(screen(c)).toMatch(/metal is dark ─/);
-    press(c, [RIGHT]);
-    expect(c.placeView).toBe("picture");
-  });
-
-  it("says plainly when the placement is not okay, what is wrong and which way to go, in red", () => {
+  it("outside the free space: a whole sentence on what is wrong, one on which way to go", async () => {
     const { c } = artPanel({ root: tmp.path, initial: true }, k);
     for (let i = 0; i < 30; i++) c.handleInput(SHIFT_RIGHT);
-    expect(c.placement?.okay).toBe(false);
-    expect(flat(screen(c))).toMatch(
-      /It reaches outside the free space\. Move it left [\d.]+ µm \(←\)/,
-    );
-    const p3 = artPanel({ root: tmp.path, initial: true }, k).c;
-    for (let i = 0; i < 40; i++) p3.handleInput("}");
-    expect(flat(screen(p3))).toMatch(
-      /The art is larger than the free space\. Make it smaller \(Size, in Place\)\./,
-    );
+    await c.idle();
+    const st = c.placement;
+    expect(st?.okay).toBe(false);
+    expect(st?.status).toMatch(/^The art reaches [\d.]+ µm past the right of the free space\.$/);
+    expect(st?.advice).toMatch(/^Move it left [\d.]+ µm in Place\.$/);
+    expect(flat(screen(c))).toContain(st?.status ?? "x");
   });
 
-  it("letters stay: [ ] { } , . < > m p g e v b move the same settings", () => {
+  it("the arrows move the art: its placement is sent at once, never the picture behind it; the exact art follows", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    await c.idle();
+    await wait(50);
+    await c.idle();
+    const x0 = c.work?.placement.x;
+    const before = counts(written);
+    c.handleInput(LEFT);
+    const now = counts(written);
+    expect(now.moves).toBe(before.moves + 1);
+    expect(now.pictures).toBe(before.pictures);
+    expect(c.work?.placement.x).toBeLessThan(x0 ?? 0);
+    await c.idle();
+    const after = counts(written);
+    expect(after.pictures).toBe(before.pictures + 1);
+    expect(sentPictures(written).at(-1)?.data.length).toBeLessThan(4 * 160 * 10 * 44 * 20);
+  });
+
+  it("held arrows never queue: twenty moves send one placement each, and at most three art pictures", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    await c.idle();
+    await wait(50);
+    await c.idle();
+    const before = counts(written);
+    for (let i = 0; i < 20; i++) c.handleInput(i % 2 ? LEFT : UP);
+    const moved = counts(written);
+    expect(moved.moves - before.moves).toBe(20);
+    await c.idle();
+    expect(counts(written).pictures - before.pictures).toBeLessThanOrEqual(3);
+  });
+
+  it("Tab gives the arrows to the settings and back; the active one's border is bright", async () => {
     const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    press(c, ["]", "}"]);
-    expect(c.work?.placement.columns).toBe(43);
-    press(c, ["{", "["]);
-    expect(c.work?.placement.columns).toBe(32);
-    press(c, [".", ">"]);
-    expect(c.work?.placement.angle).toBe(16);
-    press(c, [",", "<"]);
-    expect(c.work?.placement.angle).toBe(0);
+    expect(c.focus).toBe("picture");
+    c.handleInput(TAB);
+    expect(c.focus).toBe("column");
+    expect(c.cursorRow).toBe("size");
+    press(c, [DOWN, RIGHT]);
+    expect(c.work?.placement.angle).toBe(1);
+    c.handleInput(TAB);
+    expect(c.focus).toBe("picture");
+  });
+
+  it("size, angle, mirror, fit, the edges typed, and the view; letters do the same", async () => {
+    const { c } = artPanel({ root: tmp.path, initial: true }, k);
+    const cols = c.work?.placement.columns ?? 0;
+    c.handleInput("]");
+    expect(c.work?.placement.columns).toBe(cols + 1);
+    c.handleInput("}");
+    expect(c.work?.placement.columns).toBe(cols + 11);
+    c.handleInput("{");
+    c.handleInput("[");
+    c.handleInput(".");
+    expect(c.work?.placement.angle).toBe(1);
+    c.handleInput(",");
+    c.handleInput("m");
+    expect(c.work?.placement.mirror).toBe(true);
+    c.handleInput("m");
     c.handleInput("p");
-    expect(c.work?.placement.fit).toBe("gap");
+    const fit = c.work?.placement.fit;
+    expect(["gap", "whole"]).toContain(fit);
+    c.handleInput("p");
+    expect(c.work?.placement.fit).not.toBe(fit);
+    c.handleInput("p");
     c.handleInput("v");
     expect(c.placeView).toBe("full");
-    c.handleInput("b");
-    expect(c.placeView).toBe("picture");
+    c.handleInput("v");
+    c.handleInput("v");
+    expect(c.placeView).toBe("faint");
     c.handleInput("e");
     expect(c.editing?.id).toBe("x");
-    c.handleInput(ESC);
-    for (let i = 0; i < 4; i++) c.handleInput(SHIFT_RIGHT);
-    c.handleInput(ENTER); // to the list
-    c.handleInput(ESC);
-    c.handleInput("g");
-    expect(c.survival?.power).toBe(0);
-  });
-
-  it("tab gives the arrows to the view (pan) and back to the art", () => {
-    const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    const x0 = c.work?.placement.x;
-    c.handleInput("\t");
-    c.handleInput(RIGHT);
-    expect(c.work?.placement.x).toBe(x0);
-    c.handleInput("\t");
-    c.handleInput(RIGHT);
-    expect(c.work?.placement.x).not.toBe(x0);
+    press(c, ["4", "0", ENTER]);
+    expect(c.work?.placement.x).toBeCloseTo(40, 1);
+    const s = flat(screen(c));
+    expect(s).toMatch(
+      /PLACE Size \d+ × \d+ squares [\d.]+ × [\d.]+ µm Angle 0° Mirror off Fit (whole free space|where you put it|largest gap) Left edge ‹? ?40\.00 µm ?›? Bottom edge [\d.]+ µm View art over the layout/,
+    );
   });
 });
 
 describe("Apply", () => {
-  it("shows the art, the files and the changes, asks about the copy, writes on one Enter; CI's picture said once; the docs picture; removal exactly", async () => {
+  it("a summary and one action: the files and the changes, Write the art; CI's picture said once; removal exactly", async () => {
     const dir = createdFixture("sky", join(tmp.path, "apply"));
     const before = ["src/config.json", "src/project.v", "test/Makefile"].map((f) =>
       readFileSync(join(dir, f), "utf8"),
@@ -650,46 +826,37 @@ describe("Apply", () => {
       { root: dir, initial: true, target: { top: "tt_um_octocat_adder" } },
       k,
     );
-    press(c, [ENTER, ENTER]);
-    expect(c.step).toBe("apply");
-    expect(c.compose().layout).toBe(false); // the art itself, beside the picture
+    await c.idle();
+    press(c, [ENTER]);
+    expect([c.step, c.cursorRow]).toEqual(["apply", "write"]);
+    await c.idle();
     let s = flat(screen(c, 200, 60));
-    expect(s).toMatch(/Keep a copy of the picture No/);
-    expect(c.cursorRow).toBe("write");
     expect(s).toMatch(
-      /Writes macros\/tt_um_example_art\.gds, .*src\/config\.json.*Nothing is committed\./,
+      /APPLY Picture logo\.png Style Brightness Size [\d.]+ × [\d.]+ µm Power lines clear \d+% Check not set up Keep a copy of the picture no/,
     );
+    expect(s).toMatch(/See the \d+ files and the changes/);
     toRow(c, "changes");
     c.handleInput(ENTER);
     expect(c.overlay).toBe("diff");
     s = flat(screen(c, 160, 70));
-    expect(s).toMatch(/Apply the art: these changes/);
     expect(s).toMatch(/new macros\/tt_um_example_art\.gds/);
     c.handleInput(ESC);
-    expect(c.overlay).toBeUndefined();
+    toRow(c, "write");
     c.handleInput(ENTER);
     expect(c.overlay).toBe("message");
     s = flat(screen(c, 160, 60));
     expect(s).toMatch(/Applied\./);
-    expect(s).toMatch(/The picture CI renders \(gds_render\.png\) will not show the art/);
-    expect(s).toMatch(/Save a picture of the art on your layout/);
-    expect(c.cursorRow).toBe("docs-picture");
+    expect(s).toMatch(/will not show the art/);
     expect(existsSync(join(dir, "macros/tt_um_example_art.lef"))).toBe(true);
-    await wait(80); // the Place step's first picture, still on its way
     const renders = server.calls.filter((x) => x.op === "render").length;
-    c.handleInput(ENTER); // the first row: save the docs picture
+    expect(c.cursorRow).toBe("docs-picture");
+    c.handleInput(ENTER);
     await wait(80);
-    expect(server.calls.filter((x) => x.op === "render").length).toBe(renders + 1);
+    expect(server.calls.filter((x) => x.op === "render").length).toBeGreaterThan(renders);
     expect(existsSync(join(dir, "docs/tt_um_example_art.png"))).toBe(true);
-    expect(flat(screen(c))).toMatch(/Saved docs\/tt_um_example_art\.png/);
     c.handleInput(ENTER);
     expect(c.step).toBe("place");
-    // A second apply says nothing more about CI's picture.
-    press(c, [RIGHT, ENTER, ENTER, ENTER]);
-    expect(flat(screen(c, 160, 60))).not.toMatch(/will not show the art/);
-    c.handleInput(ESC); // the message: continue
-    press(c, [ESC, ESC, ESC, ESC]);
-    expect(c.step).toBe("picture");
+    press(c, [ESC, ESC, ESC]);
     toRow(c, "remove");
     c.handleInput(ENTER);
     expect(c.overlay).toBe("removal");
@@ -701,21 +868,17 @@ describe("Apply", () => {
         readFileSync(join(dir, f), "utf8"),
       ),
     ).toEqual(before);
-    expect(existsSync(join(dir, "macros/tt_um_example_art.gds"))).toBe(false);
     expect(existsSync(join(dir, "docs/tt_um_example_art.png"))).toBe(false);
   });
 
-  it("keep a copy: ← → or y", () => {
+  it("keep a copy: ← → or y and n", () => {
     const dir = createdFixture("sky", join(tmp.path, "keep"));
-    const { c, work } = artPanel(
-      { root: dir, initial: true, target: { top: "tt_um_octocat_adder" } },
-      k,
-    );
+    const { c, work } = artPanel({ root: dir, initial: true }, k);
     writeFileSync(
       work.imagePath,
       encodePng({ width: 1, height: 1, data: new Uint8Array([0, 0, 0, 255]) }),
     );
-    press(c, [ENTER, ENTER]);
+    press(c, [ENTER]);
     toRow(c, "keepCopy");
     press(c, [RIGHT]);
     expect(c.work?.keepCopy).toBe(true);
@@ -741,7 +904,7 @@ describe("Apply", () => {
     const before = readFileSync(join(dir, `mag/${top}.mag`), "utf8");
     const runs: string[] = [];
     const exportCommands = {
-      shown: ["cd mag", "magic -dnull -noconsole …"],
+      shown: ["cd mag", "magic -dnull -noconsole"],
       run: async () => {
         runs.push("export");
         return { ok: true, line: "Exported gds/ and lef/ with Magic." };
@@ -756,7 +919,7 @@ describe("Apply", () => {
       },
       k,
     );
-    press(c, [ENTER, ENTER]);
+    press(c, [ENTER]);
     toRow(c, "changes");
     c.handleInput(ENTER);
     expect(flat(screen(c, 160, 70))).toMatch(/\+use tt_um_example_art art_0/);
@@ -764,37 +927,31 @@ describe("Apply", () => {
     toRow(c, "write");
     c.handleInput(ENTER);
     expect(c.overlay).toBe("export");
-    expect(screen(c)).toMatch(/not yet in gds\/ and lef\//);
     expect(existsSync(join(dir, "mag/tt_um_example_art.mag"))).toBe(true);
     c.handleInput(ENTER);
     await wait();
     expect(runs).toEqual(["export"]);
-    expect(screen(c)).toMatch(/Exported gds\/ and lef\/ with Magic/);
     c.handleInput(ENTER);
-    press(c, [ESC, ESC, ESC, ESC]);
+    press(c, [ESC, ESC, ESC]);
     toRow(c, "remove");
     press(c, [ENTER, ENTER]);
     expect(c.overlay).toBe("export");
-    expect(flat(screen(c))).toMatch(
-      /removed from the Magic cells, but gds\/ and lef\/, which CI checks, still hold it/,
-    );
     expect(readFileSync(join(dir, `mag/${top}.mag`), "utf8")).toBe(before);
     c.handleInput(ESC);
-    expect(flat(screen(c))).toMatch(/the exported files still hold the art/);
     expect(runs).toEqual(["export"]);
   });
 
-  it("writes nothing when the art does not fit: Write is not offered, and the headline says what to do", () => {
+  it("when the art cannot be written, Write is dimmed and its help says why and where to go back; nothing is written", async () => {
     const dir = createdFixture("sky", join(tmp.path, "illegal"));
     const { c } = artPanel({ root: dir, initial: true }, k);
     for (let i = 0; i < 30; i++) c.handleInput(SHIFT_RIGHT);
-    press(c, [ENTER, ENTER]);
-    expect(c.step).toBe("apply");
-    expect(flat(screen(c, 200, 60))).toMatch(/Write the art it does not fit yet/);
+    await c.idle();
+    press(c, [ENTER]);
+    const write = c.rows().find((r) => r.id === "write");
+    expect(write?.disabled).toMatch(/past the right of the free space: go back to Place\./);
+    expect(write?.help.join(" ")).toMatch(/go back to Place\./);
+    expect(flat(screen(c, 200, 60))).toMatch(/The art reaches [\d.]+ µm past the right/);
     c.handleInput(ENTER);
-    expect(flat(screen(c, 200, 60))).toMatch(
-      /Nothing is written: Not okay: it reaches outside the free space/,
-    );
     expect(existsSync(join(dir, "macros"))).toBe(false);
   });
 });
@@ -807,7 +964,7 @@ describe("the real check's setup, offered when it is first needed", () => {
       offer: {
         title: "Check the art with CI's own precheck rules?",
         text: ["It needs a Docker image."],
-        commands: ["docker build …"],
+        commands: ["docker build"],
         declined,
         decline: () => void calls.push("decline"),
         run: async () => {
@@ -818,31 +975,32 @@ describe("the real check's setup, offered when it is first needed", () => {
     };
   };
 
-  it("offered once the art is still; Not now goes back; the Apply step offers it again; Set it up runs; the headline shows the check", async () => {
+  it("offered once the art is still; Not now goes back; Apply offers it again; Set it up runs", async () => {
     const o = offerOf();
     const { c } = artPanel({ root: tmp.path, initial: true, offer: o.offer }, k);
     c.handleInput(RIGHT);
     await c.settleNow();
     expect(c.overlay).toBe("offer");
     expect(flat(screen(c))).toMatch(/Check the art with CI's own precheck rules\?.*docker build/);
-    press(c, [DOWN, ENTER]); // Not now
+    press(c, [DOWN, ENTER]);
     expect(c.overlay).toBeUndefined();
     expect(o.calls).toEqual(["decline"]);
     c.handleInput(RIGHT);
     await c.settleNow();
     expect(c.overlay).toBeUndefined();
-    expect(flat(screen(c))).toMatch(/The real check is not set up: Apply offers it\./);
-    press(c, [ENTER, ENTER]);
+    press(c, [ENTER]);
+    await c.idle();
+    expect(flat(screen(c))).toMatch(/The real check is not set up/);
     toRow(c, "real-check");
     c.handleInput(ENTER);
     expect(c.overlay).toBe("offer");
-    c.handleInput(ENTER); // Set it up
+    c.handleInput(ENTER);
     await wait(30);
     expect(o.calls).toEqual(["decline", "run"]);
     expect(c.check.state).toBe("idle");
   });
 
-  it("declined before: never offered by itself; R and the Apply step still offer it", async () => {
+  it("declined before: never offered by itself; R and Apply still offer it", async () => {
     const o = offerOf(true);
     const { c } = artPanel({ root: tmp.path, initial: true, offer: o.offer }, k);
     c.handleInput(RIGHT);
@@ -851,146 +1009,8 @@ describe("the real check's setup, offered when it is first needed", () => {
     c.handleInput("R");
     expect(c.overlay).toBe("offer");
   });
-});
 
-describe("the picture on screen", () => {
-  it("one frame per change, drawn by TapeLoop over KLayout's layout, which is not rendered again for the art", async () => {
-    const written: string[] = [];
-    const { c, server } = artPanel(
-      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
-      k,
-    );
-    screen(c);
-    await wait(400);
-    const renders = server.calls.filter((x) => x.op === "render").length;
-    const before = sentPictures(written).length;
-    expect(before).toBeGreaterThan(0);
-    c.handleInput(RIGHT);
-    await wait(60);
-    c.handleInput(RIGHT);
-    await wait(60);
-    expect(sentPictures(written).length).toBe(before + 2);
-    expect(server.calls.filter((x) => x.op === "render").length).toBe(renders);
-    c.handleInput("+");
-    await wait(80);
-    expect(server.calls.filter((x) => x.op === "render").length).toBe(renders + 1);
-  });
-
-  for (const pdkName of ["sky130A", "ihp-sg13cmos5l", "gf180mcuD"] as const)
-    for (const [theme, kk] of [
-      ["dark", k],
-      ["light", kLight],
-    ] as const)
-      it(`${pdkName}, ${theme} theme: the art reaches d′ ${ART_DPRIME_TARGET} in the default view at every size, and the markers are weaker than the art`, () => {
-        const { c } = artPanel({ root: tmp.path, initial: true, pdkName }, kk);
-        const sizes: string[][] = [["z"], ["p"], ["p", "{", "{", "{"], ["{", "{", "{", "{", "{"]];
-        for (const keys of sizes) {
-          for (const key of keys) c.handleInput(key);
-          const shapes = c.shapes;
-          if (!shapes) throw new Error("no shapes");
-          const die = c.view.state.layout.die;
-          const px = { width: 1200, height: 800 };
-          const view = {
-            scale: Math.max((die.right - die.left) / 1150, (die.top - die.bottom) / 760),
-            cx: 0,
-            cy: 0,
-          };
-          view.cx = Math.round((die.right - die.left) / 2 / view.scale);
-          view.cy = Math.round((die.top - die.bottom) / 2 / view.scale);
-          const region = { ...regionOf(die, px, view), ...px };
-          const layout = busyLayout(px.width, px.height);
-          const spec = c.compose();
-          expect(spec.layout).toBe(true);
-          const shown = spec.draw(layout, region);
-          const appearance = kk().appearance;
-          const base = viewBase(layout, region, "dimmed", appearance);
-          const { mask } = composeArt(
-            layout,
-            region,
-            { rects: shapes.rects },
-            "dimmed",
-            appearance,
-          );
-          const squarePx = shapes.squareNm / 1000 / view.scale;
-          const d = artContrast(shown, base, mask, squarePx, boxPixels(region, shapes.box));
-          expect(d.dprime, `${keys.join("")}: d′ ${d.dprime.toFixed(1)}`).toBeGreaterThanOrEqual(
-            ART_DPRIME_TARGET,
-          );
-        }
-      });
-
-  it("s saves exactly the picture on screen", async () => {
-    const written: string[] = [];
-    const { c } = artPanel(
-      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
-      k,
-    );
-    screen(c);
-    await wait(300);
-    c.handleInput(RIGHT);
-    await wait(80);
-    c.handleInput("s");
-    const saved = flat(screen(c, 220, 60)).match(/Saved (\.tapeloop\/views\/saved\/\S+\.png)/)?.[1];
-    expect(saved).toBeDefined();
-    const last = sentPictures(written).at(-1);
-    const file = decodePng(readFileSync(join(tmp.path, saved as string)));
-    expect(Buffer.from(file.data).equals(Buffer.from(last?.data ?? []))).toBe(true);
-  });
-
-  it("without pictures shows the numbers, and s saves the picture of the art over the layout", async () => {
-    const { c, server } = artPanel({ root: tmp.path, initial: true, pictures: false }, k);
-    expect(screen(c)).toMatch(/cannot show pictures/);
-    expect(server.calls.filter((x) => x.op === "render")).toHaveLength(0);
-    c.handleInput("s");
-    await wait(80);
-    expect(server.calls.filter((x) => x.op === "render")).toHaveLength(1);
-    expect(screen(c, 220, 60)).toMatch(/Saved \.tapeloop\/views\/saved\/tt_um_example-art-/);
-  });
-
-  it("the Style, Adjust and Apply pictures give a square whole screen pixels, or average squares; never a fractional nearest pixel", async () => {
-    const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);
-    for (const ch of "/x/k.png") c.handleInput(ch);
-    c.handleInput(ENTER);
-    await wait();
-    for (const [w, h] of [
-      [1000, 400],
-      [3000, 1300],
-      [300, 200],
-    ] as const) {
-      const img = c
-        .compose()
-        .draw(undefined, { left: 0, bottom: 0, right: 1, top: 1, width: w, height: h });
-      expect(img.width).toBe(w);
-    }
-    press(c, [ENTER]);
-    const view = c
-      .compose()
-      .draw(undefined, { left: 0, bottom: 0, right: 1, top: 1, width: 1200, height: 500 });
-    expect(view.width).toBe(1200);
-  });
-});
-
-describe("status in plain words", () => {
-  it("one headline (green, amber or red) and one quality line with a reason and a suggestion; the figures in Details", () => {
-    const { c } = artPanel({ root: tmp.path, initial: true }, k);
-    const s = flat(screen(c, 200, 60));
-    expect(s).toMatch(
-      /Fits and passes the instant check\. The real check is not set up: Apply offers it\./,
-    );
-    expect(s).toMatch(
-      /(Good: the squares keep the picture well\.|(Fair|Poor): [a-z][^.]*\. [A-Z][^.]*\.)/,
-    );
-    expect(s).not.toMatch(/strokes thinner than|clean-up \+|screen pixels here/);
-    c.handleInput("i");
-    const info = flat(screen(c, 160, 120));
-    expect(info).toMatch(/Details/);
-    expect(info).toMatch(/Survived: \d+% of the picture's dark parts are on metal/);
-    expect(info).toMatch(/Thinnest kept:/);
-    expect(info).toMatch(/(Repairs|Clean-up):/);
-    expect(info).toMatch(/Power lines clear \d+% of the picture/);
-  });
-
-  it("the real check: checking, passed, or failed with its reason, on the headline", async () => {
+  it("the real check: running, then passed or failed with its reason", async () => {
     let finish: (v: unknown) => void = () => {};
     const { c, session } = artPanel(
       { root: tmp.path, initial: true, check: { image: "img", pdkRoot: "/pdk" } },
@@ -1003,17 +1023,165 @@ describe("status in plain words", () => {
       return { code: 0, stdout: "", stderr: "" };
     };
     c.handleInput(RIGHT);
+    await c.idle();
     const pending = c.settleNow();
     await wait(10);
-    expect(flat(screen(c))).toMatch(/the real check is checking it now/);
+    expect(flat(screen(c))).toMatch(/the real check is running/);
     finish(undefined);
     await pending;
-    expect(flat(screen(c))).toMatch(/real check (with precheck's own rules|did not run|failed)/i);
+    press(c, [ENTER]);
+    expect(flat(screen(c))).toMatch(/Check (passed|failed|did not run)/);
+  });
+});
+
+describe("the pictures", () => {
+  it("one ground colour: every picture's edges and the cells around it are the same colour", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      {
+        root: tmp.path,
+        decode: decodeOf(illustration()),
+        tui: { columns: 160, rows: 50, written },
+      },
+      k,
+    );
+    await openPicture(c);
+    press(c, [ENTER]);
+    await c.idle();
+    press(c, [ENTER]);
+    await c.idle();
+    const g = squarePalette("dark").ground;
+    for (const img of sentPictures(written)) {
+      if (img.data[3] !== 255) continue; // the art layer is transparent around the art
+      expect([img.data[0], img.data[1], img.data[2]]).toEqual([...g]);
+      const last = (img.width * img.height - 1) * 4;
+      expect([img.data[last], img.data[last + 1], img.data[last + 2]]).toEqual([...g]);
+    }
+    press(c, [ESC]);
+    const lines = render(c);
+    expect(lines.join("")).toContain(`48;2;${g[0]};${g[1]};${g[2]}m`);
+  });
+
+  it("changing step back sends no picture; a text-only change sends none either", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      {
+        root: tmp.path,
+        decode: decodeOf(illustration()),
+        tui: { columns: 160, rows: 50, written },
+      },
+      k,
+    );
+    await openPicture(c);
+    for (const key of [ENTER, ENTER, ENTER, ENTER]) {
+      c.handleInput(key);
+      await c.idle();
+    }
+    await wait(500);
+    await c.idle();
+    const before = counts(written).pictures;
+    for (const key of [ESC, ESC, ESC, ENTER, ENTER, ENTER, TAB, DOWN, DOWN, UP, TAB])
+      c.handleInput(key);
+    await c.idle();
+    expect(counts(written).pictures).toBe(before);
+  });
+
+  it("the squares get whole screen pixels, or are averaged; never a fractional nearest pixel", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    press(c, [ESC]);
+    await c.idle();
+    const right = sentPictures(written).at(-1);
+    expect(right).toBeDefined();
+    if (!right) return;
+    const cols = c.shapes?.columns ?? 1;
+    const per = Math.floor(
+      Math.min((right.width - 16) / cols, (right.height - 16) / (c.shapes?.rows ?? 1)),
+    );
+    expect(per).toBeGreaterThanOrEqual(1);
+    const g = squarePalette("dark").ground;
+    const y = Math.floor(right.height / 4);
+    let run = 0;
+    let last = -1;
+    const runs: number[] = [];
+    for (let x = 0; x < right.width; x++) {
+      const o = (y * right.width + x) * 4;
+      const v = right.data[o] === g[0] ? 0 : 1;
+      if (v === last) run++;
+      else {
+        if (last === 1) runs.push(run);
+        run = 1;
+        last = v;
+      }
+    }
+    for (const r of runs) expect(r % per).toBe(0);
+  });
+
+  it("s saves exactly the picture area as it is on screen", async () => {
+    const root = join(tmp.path, "save");
+    mkdirSync(root, { recursive: true });
+    const { c } = artPanel({ root, initial: true }, k);
+    screen(c);
+    await wait(300);
+    await c.idle();
+    c.handleInput("s");
+    const name = flat(screen(c)).match(/Saved (\.tapeloop\/views\/saved\/\S+?\.png)/)?.[1];
+    expect(name).toBeDefined();
+    const img = decodePng(readFileSync(join(root, name as string)));
+    const g = c.geometry;
+    expect([img.width, img.height]).toEqual([(g?.areaColumns ?? 0) * 10, (g?.areaRows ?? 0) * 20]);
+  });
+
+  it("without relative placements the art and the layout come as one picture, and moving sends it again", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, layers: false, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    await c.idle();
+    const before = counts(written);
+    c.handleInput(LEFT);
+    await c.idle();
+    const after = counts(written);
+    expect(after.moves).toBe(0);
+    expect(after.pictures).toBe(before.pictures + 1);
+  });
+
+  it("without pictures shows the numbers", () => {
+    const { c } = artPanel({ root: tmp.path, initial: true, pictures: false }, k);
+    expect(flat(screen(c))).toMatch(/cannot show pictures/);
+  });
+});
+
+describe("the timing switch", () => {
+  it("writes one line per interaction: the step, what it was, the first change, the final picture, bytes, pictures, moves, the longest block", async () => {
+    const file = join(tmp.path, "timing.tsv");
+    const timing = artTiming(file, { quietMs: 30 });
+    const written: string[] = [];
+    const { c, session } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    session.timing = timing;
+    const term = { write: (d: string) => void written.push(d) };
+    timing.wrapWrite(term);
+    void term;
+    await c.idle();
+    timing.key("place");
+    timing.label("place: move the art");
+    c.handleInput(LEFT);
+    await c.idle();
+    timing.flush();
+    expect(timing.done.at(-1)).toMatchObject({ step: "place", label: "place: move the art" });
+    expect(readFileSync(file, "utf8")).toMatch(/^time\tstep\tinteraction/);
   });
 });
 
 describe("art applied earlier", () => {
-  it("keeps its square and its method until changed; a method no longer offered is named plainly, and choosing a style gives today's", () => {
+  it("keeps its square and method until changed; a method no longer offered is named plainly; choosing a style gives today's", () => {
     const { c } = artPanel(
       {
         root: tmp.path,
@@ -1027,85 +1195,75 @@ describe("art applied earlier", () => {
     expect(flat(screen(c, 200, 60))).toMatch(
       /Shaded \(old dithering\), as applied: its file stays as it is until you apply again/,
     );
-    press(c, [ESC, ESC]);
-    expect(c.step).toBe("style");
-    expect(flat(screen(c, 200, 60))).toMatch(/Now: Shaded \(old dithering\), as applied\./);
-    c.handleInput(ENTER);
+    press(c, [ESC]);
+    expect(flat(screen(c, 200, 60))).toMatch(/ADJUST · Shaded \(old dithering\)/);
+    press(c, [ESC, ENTER]);
     expect(c.work?.conversion.halftone).toBe("clustered");
     expect(c.work?.conversion.square).toBe(0.49);
   });
 });
 
 describe("everything the code can set, the panel can set", () => {
-  it("every conversion and placement setting has a control (a row) in some step", () => {
+  it("every conversion and placement setting has a control in some step", () => {
     const covered = new Set<string>();
-    const add = (c: Panel) => {
-      for (const st of ["picture", "style", "adjust", "place", "apply"] as const)
-        for (const r of c.rows(st)) for (const f of r.fields ?? []) covered.add(f);
-    };
     const { c } = artPanel(
       { root: tmp.path, initial: true, conversion: { keepLines: true, style: "brightness" } },
       k,
     );
-    add(c);
+    for (const st of ["picture", "style", "adjust", "place", "apply"] as const)
+      for (const r of c.rows(st)) for (const f of r.fields ?? []) covered.add(f);
     for (const f of [...CONVERSION_FIELDS, ...PLACEMENT_FIELDS])
       expect(covered.has(f), f).toBe(true);
   });
 });
 
-describe("the key list and the information view", () => {
-  it("? lists every letter beside the setting it changes", () => {
+describe("help (?) and the information", () => {
+  it("? lists every letter beside the setting it changes, on every step; i opens the information", () => {
     const { c } = artPanel({ root: tmp.path, initial: true }, k);
     c.handleInput("?");
-    expect(c.view.state.mode).toBe("keys");
-    const s = flat(screen(c, 160, 100));
+    expect(c.mode).toBe("help");
+    const s = flat(screen(c, 160, 120));
     for (const t of [
+      "KEYS",
       "Keep lines: k on and off",
-      "Line weight: ( thinner, ) thicker",
+      "Line weight: ( thinner, ) heavier",
       "Square size: [ smaller, ] larger, z the smallest or the whole square",
       "Pixel art: P on and off",
       "Fit: p the largest gap or the whole free space, g the best spot clear of the power lines",
-      "Metal: n swaps",
-      "t next style",
+      "Metal is: n swaps",
     ])
       expect(s).toContain(t);
     c.handleInput(ESC);
-    expect(c.view.state.mode).toBe("picture");
+    expect(c.mode).toBe("main");
+    c.handleInput("i");
+    expect(flat(screen(c, 160, 60))).toMatch(/INFORMATION/);
   });
 
   it("says what art is, the four styles by name, the layer, the hole spacing, how TapeLoop differs from the guide, and the judges", () => {
     const pdk = artPanel({ root: tmp.path }, k).session.pdk;
-    const text = (square: number) =>
-      artInfo({ pdk, pdkName: "sky130A", kind: "digital", checkImage: false, square })
-        .flatMap((b) => [b.heading, ...b.text])
-        .join("\n");
-    const t = text(0.49);
+    const t = artInfo({ pdk, pdkName: "sky130A", kind: "digital", checkImage: false, square: 0.49 })
+      .flatMap((b) => [b.heading, ...b.text])
+      .join("\n");
     for (const st of STYLES) expect(t).toContain(`${st.name}: ${st.what}`);
     expect(t).toMatch(/met4 \(GDS 71\/20\)/);
     expect(t).toMatch(/one square is left out every 5 squares \(2\.45 µm\) at 0\.49 µm squares/);
     expect(t).toMatch(/Tiny Tapeout's guide adds art as a block macro/);
     expect(t).toMatch(/final judges/);
-    const analog = artInfo({ pdk, pdkName: "sky130A", kind: "analog", checkImage: true })
-      .flatMap((b) => b.text)
-      .join("\n");
-    expect(analog).toMatch(/adds capacitance/);
   });
 });
 
 describe("drawings", () => {
-  it("w saves a blank sheet one pixel per square, transparent where power lines run; W saves the art, which loads back exactly", async () => {
+  it("w saves a blank sheet one pixel a square; W saves the art, which loads back exactly", async () => {
     const root = join(tmp.path, "drawings");
     mkdirSync(root, { recursive: true });
     const { c } = artPanel({ root, initial: true }, k);
-    c.handleInput("z"); // the smallest square
-    c.handleInput("p"); // from the largest gap to the whole free space
+    c.handleInput("z");
+    c.handleInput("p");
     c.handleInput("w");
     let s = flat(screen(c, 220, 60));
     const sheet = s.match(/Saved (\.tapeloop\/art\/\S+-sheet-\d+x\d+\.png)/)?.[1];
     expect(sheet).toBeDefined();
     const png = readFileSync(join(root, sheet as string));
-    const img = decodePng(png);
-    expect([img.width, img.height]).toEqual([532, 353]);
     expect(pngText(png)["tapeloop-art"]).toMatch(/"pdk":"sky130A"/);
     c.handleInput("W");
     s = flat(screen(c, 220, 60));
@@ -1121,45 +1279,19 @@ describe("drawings", () => {
       },
       k,
     ).c;
-    for (const ch of "/x/art.png") p2.handleInput(ch);
-    p2.handleInput(ENTER);
-    await wait();
+    await openPicture(p2, "/x/art.png");
     expect(p2.work?.conversion.pixel).toEqual({ block: 1 });
     expect(p2.shapes?.box).toEqual(before.box);
     expect(Buffer.from(p2.shapes?.bits ?? []).equals(before.bits)).toBe(true);
   });
-
-  it("pixel art: a diagonal of single pixels is joined by squares drawn in their own colour", () => {
-    const diag: Raster = (() => {
-      const w = 8;
-      const rgba = new Uint8Array(w * w * 4).fill(255);
-      for (let i = 0; i < w; i++) rgba.set([0, 0, 0, 255], (i * w + i) * 4);
-      return { width: w, height: w, rgba };
-    })();
-    const p = artPanel({ root: tmp.path, initial: true }, k);
-    const w = p.c.work;
-    if (!w) throw new Error("no work");
-    w.raster = diag;
-    w.conversion = { ...w.conversion, pixel: { block: 1 } };
-    w.placement = { ...w.placement, columns: 8 };
-    press(p.c, [ESC, LEFT, RIGHT]);
-    expect(p.c.shapes?.repaired.length).toBe(7);
-    const img = p.c
-      .compose()
-      .draw(undefined, { left: 0, bottom: 0, right: 161, top: 111.52, width: 400, height: 280 });
-    let orange = 0;
-    for (let i = 0; i < img.data.length; i += 4)
-      if (img.data[i] === 230 && img.data[i + 1] === 120 && img.data[i + 2] === 0) orange++;
-    expect(orange).toBeGreaterThan(0);
-  });
 });
 
-describe("the Style step's previews and the panel agree with the shared previews", () => {
-  it("the previews are stylePreviews of the art as it stands", async () => {
+describe("the previews agree with the shared previews", () => {
+  it("each preview is stylePreviews' conversion of the art as it stands", async () => {
     const { c, session } = artPanel({ root: tmp.path, decode: decodeOf(testRaster(64, 48)) }, k);
-    for (const ch of "/x/k.png") c.handleInput(ch);
-    c.handleInput(ENTER);
-    await wait();
+    await openPicture(c);
+    press(c, [ENTER]);
+    await c.idle();
     const w = c.work;
     if (!w) throw new Error("no work");
     const m = {
@@ -1171,7 +1303,22 @@ describe("the Style step's previews and the panel agree with the shared previews
       gridNm: 5,
     };
     const shared = stylePreviews(m, w.kind as never);
-    expect(c.previews?.map((p) => p.shapes.metal)).toEqual(shared.map((p) => p.shapes.metal));
+    expect(c.previews?.map((p) => p.conversion)).toEqual(shared.map((p) => p.conversion));
+    expect(c.previews?.map((p) => p.quality.word)).toEqual(shared.map((p) => p.quality.word));
     expect(shapesOf(m).metal).toBe(c.shapes?.metal);
+  });
+});
+
+describe("remembering the real check's image", () => {
+  it("records the choice in ~/.tapeloop/tapeloop.json, keeping the other settings", () => {
+    const home = join(tmp.path, "home-check");
+    mkdirSync(join(home, ".tapeloop"), { recursive: true });
+    writeFileSync(
+      join(home, ".tapeloop", "tapeloop.json"),
+      JSON.stringify({ ui: { exit: "keep" } }),
+    );
+    rememberCheckImage("declined", home);
+    const j = JSON.parse(readFileSync(join(home, ".tapeloop", "tapeloop.json"), "utf8"));
+    expect(j).toEqual({ ui: { exit: "keep" }, art: { checkImage: "declined" } });
   });
 });

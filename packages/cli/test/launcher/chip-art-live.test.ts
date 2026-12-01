@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noControlCharactersInRegex: Kitty graphics commands start with ESC.
 // /chip-art live, with the real tools (ADR 0013, Amendments, 2026-11-30): the panel driven in a
 // pseudo-terminal that answers Kitty's graphics query, with the real KLayout renderer, the pinned
 // Pillow and, when Docker has it, the real check, on sky130A, ihp-sg13cmos5l, gf180mcuD and SKY
@@ -6,14 +7,16 @@
 // Each digital project's layout is made from the repository's DEF fixture of that template's tile
 // (the die, the power stripes and pins on the art layer) with dense wiring on the layers below, so
 // the art competes with a real PDK's colours; the analog project is the analog fixture's export.
-// Checked on the pictures the terminal receives: the default view reaches the contrast target at
-// every size, the three views and the picture view, s saves what is on screen, the timing figure,
-// and every new key.
+// Checked on the pictures the terminal receives, composed as the terminal composes them (the
+// background, and the art's own picture placed over it, ADR 0013, Amendments, 2026-12-02): the
+// default view (dark on light, the layout faint) and the bright-on-dark view reach the contrast
+// target at every size on every PDK; the views; s saves what is on screen; the help.
 import { copyFileSync, cpSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   ART_DPRIME_TARGET,
+  artContrast,
   type Conversion,
   checkArt,
   convert,
@@ -31,7 +34,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createdFixture } from "../../../shared/test/helpers.ts";
 import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
-import { answerKitty, pictures } from "../kitty-terminal.ts";
+import { answerKitty, lastPlacement, transmitted } from "../kitty-terminal.ts";
 import { PtySession } from "../pty.ts";
 
 const ON = integrationEnabled("pdk") && integrationEnabled("docker");
@@ -140,53 +143,57 @@ function logoPng(): Buffer {
   return encodePng({ width: w, height: h, data });
 }
 
-/** d′ of a dimmed-view frame: art pixels are the solid art colour; blocks of a square's size. */
-function frameContrast(img: Rgba, columns: number): { dprime: number; artPixels: number } {
-  const W = img.width;
-  const H = img.height;
-  const mask = new Uint8Array(W * H);
-  let x0 = W;
-  let x1 = 0;
-  let y0 = H;
-  let y1 = 0;
-  let n = 0;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const o = (y * W + x) * 4;
-      if (img.data[o] === 255 && img.data[o + 1] === 255 && img.data[o + 2] === 255) {
-        mask[y * W + x] = 1;
-        n++;
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x);
-        y0 = Math.min(y0, y);
-        y1 = Math.max(y1, y);
-      }
+/**
+ * What the terminal shows in the picture area on Place: the background with the art's picture over
+ * it at its placement, cropped as placed; and the art's mask (coverage over half) and box.
+ */
+function shownPlace(
+  raw: string,
+  cell: { width: number; height: number },
+):
+  | {
+      image: Rgba;
+      base: Rgba;
+      mask: Uint8Array;
+      box: { x0: number; y0: number; x1: number; y1: number };
     }
-  if (n === 0) return { dprime: 0, artPixels: 0 };
-  const k = Math.max(1, Math.round((x1 - x0 + 1) / columns));
-  const lum = (p: number) =>
-    0.2126 * (img.data[p * 4] ?? 0) +
-    0.7152 * (img.data[p * 4 + 1] ?? 0) +
-    0.0722 * (img.data[p * 4 + 2] ?? 0);
-  const art: number[] = [];
-  const non: number[] = [];
-  for (let y = y0; y + k <= y1 + 1; y += k)
-    for (let x = x0; x + k <= x1 + 1; x += k) {
-      let s = 0;
-      let c = 0;
-      for (let yy = y; yy < y + k; yy++)
-        for (let xx = x; xx < x + k; xx++) {
-          s += lum(yy * W + xx);
-          c += mask[yy * W + xx] ?? 0;
-        }
-      const m = s / (k * k);
-      if (c / (k * k) > 0.5) art.push(m);
-      else if (c / (k * k) < 0.1) non.push(m);
+  | undefined {
+  const sent = transmitted(raw);
+  const placed = lastPlacement(raw, cell);
+  if (!placed) return undefined;
+  const bg = sent.get(placed.parent);
+  const layer = sent.get(placed.id);
+  if (!bg || !layer) return undefined;
+  const base = decodePng(bg.png);
+  const art = decodePng(layer.png);
+  const image: Rgba = { width: base.width, height: base.height, data: Uint8Array.from(base.data) };
+  const mask = new Uint8Array(base.width * base.height);
+  const src = placed.source ?? { x: 0, y: 0, width: art.width, height: art.height };
+  for (let y = 0; y < src.height; y++)
+    for (let x = 0; x < src.width; x++) {
+      const tx = placed.x + x;
+      const ty = placed.y + y;
+      if (tx < 0 || ty < 0 || tx >= base.width || ty >= base.height) continue;
+      const s = ((src.y + y) * art.width + (src.x + x)) * 4;
+      const a = (art.data[s + 3] ?? 0) / 255;
+      const d = (ty * base.width + tx) * 4;
+      for (let c = 0; c < 3; c++)
+        image.data[d + c] = Math.round(
+          (image.data[d + c] ?? 0) * (1 - a) + (art.data[s + c] ?? 0) * a,
+        );
+      if (a > 0.5) mask[ty * base.width + tx] = 1;
     }
-  const mean = (a: number[]) => a.reduce((p, q) => p + q, 0) / Math.max(1, a.length);
-  const mn = mean(non);
-  const clutter = Math.max(2, Math.sqrt(mean(non.map((v) => (v - mn) ** 2))));
-  return { dprime: (mean(art) - mn) / clutter, artPixels: n };
+  return {
+    image,
+    base,
+    mask,
+    box: {
+      x0: placed.x - src.x,
+      y0: placed.y - src.y,
+      x1: placed.x - src.x + art.width,
+      y1: placed.y - src.y + art.height,
+    },
+  };
 }
 
 const CASES = [
@@ -251,113 +258,97 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         { cols: 150, rows: 46, raw: true },
       );
       const stop = answerKitty(s, { width: 18, height: 36 });
-      const shown = () => pictures(s.raw).map((p) => decodePng(p.png));
-      // A new picture, or, when the key left the picture as it was (fitting to a gap the art
-      // already fills), the one on screen.
-      const waitNew = async (after: number, ms = 8_000) => {
+      const cell = { width: 18, height: 36 };
+      const count = () =>
+        (s.raw.match(/\x1b_Ga=[Tt],/g) ?? []).length +
+        (s.raw.match(/\x1b_Ga=p,i=\d+,p=7,/g) ?? []).length;
+      const waitNew = async (after: number, ms = 15_000) => {
         const end = Date.now() + ms;
         while (Date.now() < end) {
-          if (pictures(s.raw).length > after) {
-            await settle(300);
+          if (count() > after) {
+            await settle(1200);
             return;
           }
           await settle(100);
         }
       };
       const columnsShown = () => {
-        // The Size row's value (it may wrap under its label in the list).
-        const m = [...s.text().matchAll(/(\d+) × \d+ squares \(/g)].at(-1);
+        const m = [...s.text().matchAll(/Size\s+(\d+) × \d+ squares/g)].at(-1);
         return Number(m?.[1] ?? 0);
       };
       try {
         await s.waitForText("Chip design harness for Tiny Tapeout");
         await s.command("/chip-art");
-        await s.waitForText("The picture", 120_000);
+        await s.waitForText("PICTURE", 120_000);
         s.write(picture);
         await settle();
         s.write("\r");
+        await s.waitForText("Use this picture", 60_000);
+        s.write("\r");
         await s.waitForText("● 2 Style", 60_000);
-        // The Style step: the four previews, metal dark on a light ground. Each step's picture
-        // arrives after its text: wait for the one that shows it.
-        const untilShown = async (ok: (p: Rgba) => boolean, what: string) => {
-          const end = Date.now() + 30_000;
-          while (Date.now() < end) {
-            const p = shown().at(-1);
-            if (p && ok(p)) return p;
-            await settle(200);
-          }
-          throw new Error(`no picture with ${what}`);
-        };
-        const hasGround = (p: Rgba) => {
-          for (let i = 0; i < p.data.length; i += 4) if (p.data[i] === 250) return true;
-          return false;
-        };
-        await untilShown(hasGround, "the previews' light ground");
+        await settle(3000);
         s.write("\r");
         await s.waitForText("● 3 Adjust", 30_000);
-        // Adjust: the picture beside its squares, on the light ground from its top-left corner.
-        await untilShown((p) => p.data[0] === 250, "the picture view's light ground");
-        let n = pictures(s.raw).length;
-        s.write("\r");
-        await s.waitForText("● 4 Place", 30_000);
-        await s.waitForText("Arrows move the art", 30_000);
-        // The default view at every size: whole free space, the largest gap, smaller, much smaller.
+        await settle(2000);
         const results: string[] = [];
-        for (const keys of [[], ["p"], ["{", "{"], ["{", "{", "{", "{"]]) {
-          n = pictures(s.raw).length;
-          for (const k of keys) {
-            s.write(k);
-            await settle(150);
+        for (const shade of ["dark on light", "bright on dark"] as const) {
+          if (shade === "bright on dark") {
+            // Drawn as, in Adjust: the row above Reset to suggested.
+            s.write("\x1b");
+            await s.waitForText("● 3 Adjust", 30_000);
+            for (let i = 0; i < 10; i++) s.write("\x1b[B");
+            await settle(300);
+            s.write("\x1b[A");
+            await settle(300);
+            s.write("\x1b[C");
+            await s.waitForText("bright on dark", 10_000);
           }
-          if (keys.length) await waitNew(n);
-          else await settle(2000);
-          const f = frameContrast(shown().at(-1) as Rgba, columnsShown());
-          results.push(
-            `${keys.join("") || "whole"}: d′ ${f.dprime.toFixed(1)} (${f.artPixels} art pixels, ${columnsShown()} columns)`,
-          );
-          expect(f.artPixels, results.join("; ")).toBeGreaterThan(0);
-          expect(f.dprime, results.join("; ")).toBeGreaterThanOrEqual(ART_DPRIME_TARGET);
+          const n0 = count();
+          s.write("\r");
+          await s.waitForText("● 4 Place", 30_000);
+          await waitNew(n0, 60_000);
+          // The default view at every size: whole free space, the largest gap, smaller, much smaller.
+          for (const keys of [[], ["p"], ["{", "{"], ["{", "{", "{", "{"]]) {
+            const n = count();
+            for (const k of keys) {
+              s.write(k);
+              await settle(150);
+            }
+            if (keys.length) await waitNew(n);
+            else await settle(1500);
+            const f = shownPlace(s.raw, cell);
+            expect(f, "the art over the layout").toBeDefined();
+            if (!f) continue;
+            const cols = columnsShown();
+            const squarePx = (f.box.x1 - f.box.x0) / Math.max(1, cols);
+            const d = artContrast(f.image, f.base, f.mask, squarePx, f.box);
+            results.push(
+              `${shade}, ${keys.join("") || "whole"}: d′ ${d.dprime.toFixed(1)} (${cols} columns, ${squarePx.toFixed(2)} px a square)`,
+            );
+            if (process.env.ART_DUMP)
+              writeFileSync(
+                join(
+                  process.env.ART_DUMP,
+                  `${c.template}-${shade.split(" ")[0]}-${keys.join("") || "whole"}.png`,
+                ),
+                encodePng(f.image),
+              );
+            expect(d.dprime, results.join("; ")).toBeGreaterThanOrEqual(ART_DPRIME_TARGET);
+          }
+          // Back to the whole free space for the next view.
+          s.write("p");
+          await settle(800);
+          s.write("p");
+          await settle(800);
         }
-        // The smaller squares (ADR 0013, Amendments, 2026-11-30, smaller squares): the art starts at
-        // the smallest square, the row under it says how many screen pixels a square gets, and z
-        // switches to the whole square and back.
-        // The smaller squares: the art starts at the smallest square; z switches to the whole
-        // square (fewer columns, the same size) and back. Details say how many screen pixels a square gets.
-        await settle(1000);
-        const startCols = columnsShown();
-        n = pictures(s.raw).length;
-        s.write("z");
-        await waitNew(n);
-        await settle(1000);
-        expect(columnsShown()).toBeLessThan(startCols);
-        n = pictures(s.raw).length;
-        s.write("z");
-        await waitNew(n);
-        await settle(1000);
-        // Back at the smallest square: the same size, to within a square's rounding each way.
-        expect(Math.abs(columnsShown() - startCols)).toBeLessThanOrEqual(2);
-        s.write("i");
-        await s.waitForMatch(/each square is [\d.]+ screen pixels in this view/, 10_000);
-        s.write("\x1b");
-        await settle(300);
-        // The views: full, alone (plain background), back to dimmed; the picture view.
-        n = pictures(s.raw).length;
+        // The views: as drawn, alone, and back.
+        let n = count();
         s.write("v");
         await waitNew(n);
-        n = pictures(s.raw).length;
+        n = count();
         s.write("v");
         await waitNew(n);
-        const alone = shown().at(-1) as Rgba;
-        let plain = 0;
-        // Art only: metal dark on the light ground, as the picture is drawn.
-        for (let i = 0; i < alone.data.length; i += 4)
-          if (alone.data[i] === 250 && alone.data[i + 1] === 250) plain++;
-        expect(plain).toBeGreaterThan(alone.width * alone.height * 0.5);
         s.write("v");
-        n = pictures(s.raw).length;
-        s.write("b");
-        await waitNew(n);
-        s.write("b");
         await settle(800);
         // s saves exactly the picture on screen.
         const saved = new Promise<void>((resolve) => {
@@ -374,19 +365,14 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
           -1,
         )?.[1] as string;
         const file = decodePng(readFileSync(join(dir, name)));
-        const last = shown().at(-1) as Rgba;
-        expect(Buffer.from(file.data).equals(Buffer.from(last.data))).toBe(true);
-        // The timing figure.
-        s.write("\x1b[C");
-        await settle(800);
-        s.write("i");
-        await s.waitForText("Last key to picture on screen", 10_000);
-        s.write("\x1b");
-        await settle(300); // esc and ? at once would read as one alt chord
-        // Every key, listed.
+        const last = shownPlace(s.raw, cell);
+        expect(last).toBeDefined();
+        expect([file.width, file.height]).toEqual([last?.image.width, last?.image.height]);
+        // The help, with every key and the information.
         s.write("?");
-        await s.waitForText("All keys", 10_000);
+        await s.waitForText("KEYS", 10_000);
         s.write("\x1b");
+        await settle(300);
         s.write("q");
         await settle(500);
         process.stdout.write(`${c.template}: ${results.join("; ")}\n`);

@@ -1035,6 +1035,40 @@ describe("the real check's setup, offered when it is first needed", () => {
 });
 
 describe("the pictures", () => {
+  it("Style's previews and Adjust's squares show the picture alone, with no power-line bars", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      {
+        root: tmp.path,
+        initial: true,
+        conversion: { invert: true },
+        tui: { columns: 160, rows: 50, written },
+      },
+      k,
+    );
+    press(c, ["p"]); // the whole free space, across the power lines
+    if (c.work?.placement.fit !== "whole") press(c, ["p"]);
+    await c.idle();
+    press(c, [ESC]);
+    await c.idle();
+    const right = sentPictures(written).at(-1);
+    if (!right) throw new Error("no picture");
+    const cleared = squarePalette("dark").cleared;
+    let tinted = 0;
+    for (let i = 0; i < right.data.length; i += 4)
+      if (
+        right.data[i] === cleared[0] &&
+        right.data[i + 1] === cleared[1] &&
+        right.data[i + 2] === cleared[2]
+      )
+        tinted++;
+    expect(tinted).toBe(0);
+    expect(
+      c.shapes?.cleared,
+      "the art itself is still cleared around the power lines",
+    ).toBeGreaterThan(0);
+  });
+
   it("one ground colour: every picture's edges and the cells around it are the same colour", async () => {
     const written: string[] = [];
     const { c } = artPanel(
@@ -1302,7 +1336,9 @@ describe("the previews agree with the shared previews", () => {
       ...(session.space ? { space: session.space } : {}),
       gridNm: 5,
     };
-    const shared = stylePreviews(m, w.kind as never);
+    // The previews show the conversion alone: without the power lines' keep-outs.
+    const noBars = session.space ? { ...m, space: { ...session.space, keepouts: [] } } : m;
+    const shared = stylePreviews(noBars, w.kind as never);
     expect(c.previews?.map((p) => p.conversion)).toEqual(shared.map((p) => p.conversion));
     expect(c.previews?.map((p) => p.quality.word)).toEqual(shared.map((p) => p.quality.word));
     expect(shapesOf(m).metal).toBe(c.shapes?.metal);

@@ -60,6 +60,9 @@ export const CHIP_SIZING: PanelSizing = {
   min: { width: MIN_AREA.columns + FRAME_COLS, height: MIN_AREA.rows + FRAME_ROWS + MAX_NOTES },
 };
 
+/** Columns between the drawing area and a side column (/chip-art's settings list). */
+export const SIDE_GAP = 2;
+
 /** The panel's box and the drawing area's cells inside it. */
 export interface ChipGeometry {
   width: number;
@@ -71,21 +74,36 @@ export interface ChipGeometry {
   areaY: number;
   /** Note rows under the drawing area. */
   notes: number;
+  /** Rows above the drawing area (/chip-art's step bar). */
+  top: number;
+  /** Columns of a side column right of the drawing area, with its gap; 0 without one. */
+  side: number;
 }
 
-/** The geometry in a box, with `notes` note rows; undefined when the area would be too small. */
-export function chipGeometry(box: Size, notes = 0): ChipGeometry | undefined {
-  const imageColumns = Math.min(MAX_PLACEHOLDER_CELLS, box.width - FRAME_COLS);
-  const imageRows = Math.min(MAX_PLACEHOLDER_CELLS, box.height - FRAME_ROWS - notes);
+/**
+ * The geometry in a box, with `notes` note rows, `top` rows above the area and a side column of
+ * `side` columns (its gap included); undefined when the area would be too small.
+ */
+export function chipGeometry(
+  box: Size,
+  notes = 0,
+  layout: { top?: number; side?: number } = {},
+): ChipGeometry | undefined {
+  const top = layout.top ?? 0;
+  const side = layout.side ?? 0;
+  const imageColumns = Math.min(MAX_PLACEHOLDER_CELLS, box.width - FRAME_COLS - side);
+  const imageRows = Math.min(MAX_PLACEHOLDER_CELLS, box.height - FRAME_ROWS - notes - top);
   if (imageColumns < MIN_AREA.columns || imageRows < MIN_AREA.rows) return undefined;
   return {
-    width: imageColumns + FRAME_COLS,
-    height: imageRows + FRAME_ROWS + notes,
+    width: imageColumns + FRAME_COLS + side,
+    height: imageRows + FRAME_ROWS + notes + top,
     imageColumns,
     imageRows,
     areaX: PANEL_PAD_X + 1 + AREA_GAP_X,
-    areaY: PANEL_PAD_Y + 1 + AREA_GAP_Y,
+    areaY: PANEL_PAD_Y + 1 + AREA_GAP_Y + top,
     notes,
+    top,
+    side,
   };
 }
 
@@ -131,6 +149,14 @@ export interface ChipExtra {
   area?: (columns: number, rows: number, ink: Ink) => string[];
   /** The information view's blocks, in place of /view-chip's. */
   info?: { heading: string; text: string[] }[];
+  /** Rows above the drawing area, already inked (a step bar): they take rows from the area. */
+  top?: string[];
+  /** A column right of the drawing area (a settings list): its width and its rows for a height. */
+  side?: { width: number; rows: (height: number, ink: Ink) => string[] };
+  /** Every key of the picture mode for the key list (?), in place of the keys line's longest form. */
+  allKeys?: string[];
+  /** The keys line's forms are complete as given: the longest that fits, nothing added. */
+  keysPlain?: boolean;
 }
 
 /** What the panel draws. */
@@ -154,8 +180,8 @@ export interface ChipViewState {
   infoScroll: number;
   /** Mouse reports reach the panel (Pi's fullscreen mode). */
   mouse: boolean;
-  /** A one-line note: a saved file, a failed render. */
-  note?: { text: string; level: "info" | "error" };
+  /** A one-line note: a saved file, a failed render; `forms` are shorter whole sentences. */
+  note?: { text: string; level: "info" | "error"; forms?: string[] };
   /** Another panel's additions (/chip-art). */
   extra?: ChipExtra;
   /** The last picture written to the terminal: its size and how long the write took. */
@@ -225,6 +251,7 @@ export function keysLine(mode: PanelMode, mouse: boolean, width: number): string
 
 /** Every key of the picture mode, one per row, for the key list (?). */
 export function allKeys(s: Pick<ChipViewState, "extra" | "mouse">): string[] {
+  if (s.extra?.allKeys) return s.extra.allKeys;
   const full = s.extra?.keys?.[0] ?? (s.mouse ? KEYS_MOUSE + KEYS_LONG : KEYS_LONG);
   return [
     ...full.split(" · ").map((k) => k.trim()),
@@ -257,11 +284,25 @@ export function noteLines(
   width = Number.MAX_SAFE_INTEGER,
 ): string[] {
   const out: string[] = [...(s.extra?.rows ?? [])];
-  if (s.note) out.push(ink.fg(s.note.level === "error" ? "error" : "success", s.note.text));
+  if (s.note)
+    out.push(
+      ink.fg(
+        s.note.level === "error" ? "error" : "success",
+        longestFitting([s.note.text, ...(s.note.forms ?? [])], width),
+      ),
+    );
   else if (s.provenance.stale)
     out.push(ink.fg("warning", longestFitting(staleForms(s.provenance.stale), width)));
   if (s.cell.source === "estimated") out.push(ink.fg("warning", longestFitting(CELL_FORMS, width)));
   return out;
+}
+
+/** The rows above the area and the side column's columns (with its gap) a state needs. */
+export function frameExtras(s: Pick<ChipViewState, "extra">): { top: number; side: number } {
+  return {
+    top: s.extra?.top?.length ?? 0,
+    side: s.extra?.side ? s.extra.side.width + SIDE_GAP : 0,
+  };
 }
 
 /** How many note rows a state needs: they take rows from the drawing area. */
@@ -290,7 +331,13 @@ export function chipPanel(s: ChipViewState, ink: Ink): string[] {
   const content = inner - 2 * (1 + AREA_GAP_X);
   const side = " ".repeat(AREA_GAP_X - 1);
   const row = (text: string) => `${side}${fit(text, content)}${side}`;
-  const area = drawingArea(s, ink, content);
+  // The side column shows with the picture; the layer list, information and keys take its room.
+  const sideCol = s.extra?.side && g.side > 0 && s.mode === "picture" ? s.extra.side : undefined;
+  const areaCols = sideCol || (g.side > 0 && s.mode === "picture") ? g.imageColumns : content;
+  const area = drawingArea(s, ink, areaCols);
+  const sideRows = sideCol ? sideCol.rows(g.imageRows, ink).map((l) => fit(l, sideCol.width)) : [];
+  const gap = " ".repeat(SIDE_GAP);
+  const extraCols = sideCol ? content - g.imageColumns - SIDE_GAP - sideCol.width : 0;
   const notes = noteLines(s, ink, content)
     .slice(0, g.notes)
     .map((l) => clip(l, content));
@@ -298,12 +345,22 @@ export function chipPanel(s: ChipViewState, ink: Ink): string[] {
   const mark = s.rendering ? ink.fg("warning", "rendering…") : "";
   const room = content - (mark ? visibleWidth("rendering…") + 2 : 0);
   const extraKeys = s.mode === "picture" ? s.extra?.keys : undefined;
-  const keyText = extraKeys ? keysWithMore(extraKeys, room) : keysLine(s.mode, s.mouse, room);
+  const keyText = extraKeys
+    ? s.extra?.keysPlain
+      ? shortenHint(longestFitting(extraKeys, room), room)
+      : keysWithMore(extraKeys, room)
+    : keysLine(s.mode, s.mouse, room);
   const keys = spread(ink.fg("dim", keyText), mark, content);
   const text = finish([...notes, keys], ink).map(row);
   const blank = Array.from({ length: AREA_GAP_Y }, () => row(""));
+  const top = finish((s.extra?.top ?? []).slice(0, g.top), ink).map((l) => row(l));
   // Placeholder rows go in as they are: finish() would replace their characters.
-  const rows = [...blank, ...area.map((r) => `${side}${r}${side}`), ...blank, ...text];
+  const areaRows = area.map((r, i) =>
+    sideCol
+      ? `${side}${r}${gap}${sideRows[i] ?? " ".repeat(sideCol.width)}${" ".repeat(Math.max(0, extraCols))}${side}`
+      : `${side}${r}${side}`,
+  );
+  const rows = [...blank, ...top, ...areaRows, ...blank, ...text];
   // The die size beside the PDK when the title has room for both; the PDK alone otherwise.
   const hint = s.extra?.hint ?? [`${s.pdk} · ${dieWords(s.layout)}`, s.pdk];
   const box = card(ink, inner, s.extra?.title ?? `Chip · ${s.layout.top}`, hint, rows);

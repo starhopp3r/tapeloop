@@ -94,6 +94,39 @@ export function rememberCheckImage(choice: "declined" | "built", home?: string):
   writeFileSync(p, `${JSON.stringify(j, null, 2)}\n`);
 }
 
+/** The /chip-art steps this person has reached before (art.stepsSeen): the purpose line shows once. */
+export function stepsSeen(home?: string): Set<string> {
+  try {
+    const j = JSON.parse(readFileSync(artSettingsPath(home), "utf8")) as {
+      art?: { stepsSeen?: unknown };
+    };
+    const v = j.art?.stepsSeen;
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+export function markStepSeen(step: string, home?: string): void {
+  const p = artSettingsPath(home);
+  let j: Record<string, unknown> = {};
+  try {
+    j = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
+  } catch {
+    j = {};
+  }
+  const art = typeof j.art === "object" && j.art !== null ? (j.art as Record<string, unknown>) : {};
+  const seen = stepsSeen(home);
+  if (seen.has(step)) return;
+  seen.add(step);
+  j.art = { ...art, stepsSeen: [...seen] };
+  try {
+    mkdirSync(join(p, ".."), { recursive: true });
+    writeFileSync(p, `${JSON.stringify(j, null, 2)}\n`);
+  } catch {
+    // Then the line is shown again next time.
+  }
+}
+
 /** Runs setup commands one after another, logging to .tapeloop/art/setup.log. */
 async function runCommands(
   ctx: ExtensionCommandContext,
@@ -385,6 +418,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
 
   const exportCommands =
     t.target.kind === "analog" ? await analogExport(root, template, t.target.top, ctx) : undefined;
+  const seenSteps = stepsSeen();
 
   try {
     await openPanel<void>(
@@ -472,6 +506,13 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
                   ...(initialWhy ? { initialWhy } : {}),
                   ...(exportCommands ? { exportCommands } : {}),
                   changed: () => model.refresh?.(root),
+                  seen: {
+                    has: (step: string) => seenSteps.has(step),
+                    mark: (step: string) => {
+                      seenSteps.add(step);
+                      markStepSeen(step);
+                    },
+                  },
                 } as Parameters<typeof chipArtComponent>[0],
                 tt,
                 k,

@@ -69,35 +69,56 @@ Open a project with a harden (or an analog project with `gds/` exported) and run
 
 ## /chip-art
 
-Open a project with a harden (sky, ihp or gf) and run `/chip-art`. Have ready in Finder a black-and-white logo, a coloured drawing, a photograph and a small pixel-art PNG. (Checklist rewritten 2026-11-30, ADR 0013, Amendments, and again for the smaller squares the same day; not yet checked by the owner.)
+Open a project with a harden (sky, ihp or gf) and run `/chip-art`. Have ready in Finder a black-and-white logo, a coloured drawing (your own picture from the comparison sheet), a photograph and a small pixel-art PNG, and put one of them in the project folder. (Checklist rewritten 2026-12-01 for the five steps, ADR 0013 and ADR 0006, Amendments; not yet checked by the owner.)
 
-- [ ] The picture step says what kind of picture works and how many squares the space holds. Nothing is offered before a picture.
-- [ ] Drag the picture from Finder onto the terminal at the picture step: the path appears (escaped as the terminal pastes it) and enter opens it. A JPEG and a BMP open too; a text file is refused in plain words.
-- [ ] The conversion step shows the picture beside its squares, solid, and a line saying what it was taken for: the logo starts with brightness and keep lines, the coloured drawing with outline, the photograph shaded, the pixel art as pixel art.
-- [ ] **The art is the clearest thing on screen** in the default view (the art over the layout dimmed), for each picture, at the whole free space and small; it looks the same while a key is held and after you let go.
-- [ ] `v` cycles over the layout dimmed, over the layout as drawn, and alone, and the title says which; `b` shows the picture view in the place step.
-- [ ] ← → move the cut-off; `n` swaps; `t` cycles the four styles; `k` turns keep lines on and off; `(` `)` make lines thinner and thicker; `P` turns pixel art on and off; `[` never goes below the smallest square.
-- [ ] The line under the picture says what survived (the share of the dark parts, what the clean-up changed, the thinnest stroke, strokes lost); on a damaged picture it is in the warning colour.
-- [ ] The squares start at the smallest size (sky130A 0.30 µm, IHP 0.24, GF 0.28); `z` switches to the whole square (0.49, 0.6, 0.38) and back, the art keeping its size and place. The row under the picture says how many screen pixels a square gets; at the whole free space in a laptop-sized window it warns the view is too small and names `b` and `+`. Check that `b` and `+` then show the art's detail.
-- [ ] The photograph (shaded) shows tones as clustered dots, not a speckle.
-- [ ] Placing: the art starts on the whole free space, centred. The power lines' corridors are a thin outline and tint, never brighter than the art; "Power lines clear N% of the picture" is shown, and `g` moves the art to where they clear least.
-- [ ] Move the art off the edge or into the pin band: the status says "Not okay", what is wrong, and which way to go.
-- [ ] Pixel art: it starts at one square a pixel if the drawing is already legal there, else at two with a line saying how many pixels one would change; `]` `[` change the size by whole multiples (at one, the clean-up's additions are orange and its removals red, and counted), `,` `.` turn by quarter turns, `m` mirrors.
-- [ ] In a project whose art was applied before the smaller squares, `/chip-art` reopens it at its old square and says `z` tries the smaller ones; `q` without applying leaves its files unchanged (`git status`).
-- [ ] `w` saves a blank sheet one pixel per square (open it in an image editor: the power lines are transparent); draw on it and open it in `/chip-art`: it lands where the sheet was. `W` saves the art; open it unchanged: the same squares in the same place.
-- [ ] Hold an arrow: the art moves without flashing. Then press `i`: "Picture timing" gives the time from the last key to the picture on screen (write the figure here: ____ s; the terminal's part: ____ s).
-- [ ] The first time the art stops changing with no check image, the panel offers it (about 1.5 GB); "not now" goes back to the art; `R` offers it again; accepted, the real check runs and says clean or names the problem.
-- [ ] Narrow the window: the key line ends with `? all keys` before `q close`; `?` lists every key.
-- [ ] Enter shows the art as it will be written and asks whether to keep a copy of the picture; then the diff; enter writes it. The panel says what to do next, says once that CI's picture will not show the art, and `y` saves TapeLoop's picture to `docs/`. Nothing is committed (`git status`).
-- [ ] `s` saves a picture identical to what is on screen.
-- [ ] `/chip-art` again opens the art where it was left; `x` removes it (the docs picture too) after showing what will be undone, and `git status` is clean again.
-- [ ] Change the font size and drag the window's edge with the panel open, at each step: as for `/view-chip`, everything stays on screen, and the art keeps its position, size and angle.
-- [ ] In Terminal.app: the same controls, with the numbers in place of the picture; `s` saves a picture of the art on the layout and says where.
+The steps and the keys:
+- [ ] A bar at the top shows Picture › Style › Adjust › Place › Apply with the current step marked. The first time you reach each step, one line under it says what the step is for; the second time it does not.
+- [ ] Do the whole thing with ↑ ↓ ← →, Enter and Esc only: pick the picture in the project from the Picture step's list, choose a style, change the cut-off, move the art, write it. You never need a letter.
+- [ ] The hints line shows only choose, change, next (or what Enter does: open, save, write), back, help and close. No bare letter appears in it at any width.
+- [ ] Go back from Place to Picture with Esc and forward again with Enter: the cut-off, the style and the art's position are as you left them.
+- [ ] `?` lists every letter shortcut beside the setting it changes (for example "Keep lines: k on and off"); the letters still work.
+- [ ] A number can be typed on a number row (cut-off, square size, size, angle, left and bottom edge): it shows as you type, Enter takes it, a wrong value says why in words.
+
+Picture and Style:
+- [ ] Drag a picture from Finder onto the terminal at the Picture step: the path appears (escaped as the terminal pastes it) and Enter opens it. A JPEG and a BMP open too; a text file is refused in plain words.
+- [ ] The Style step shows your picture in all four styles side by side, named Brightness, Colour counts as dark, Outline and Shaded (clustered dots), each with Good, Fair or Poor; the suggested one says so. ← → choose, Enter confirms. Narrow the window: two by two, then one at a time, always named.
+- [ ] **Compare with the comparison sheet**: for your picture, each style in the panel looks like that style on the sheet (metal dark on light). "Save a comparison sheet" writes a page into `.tapeloop/art/sheets/`; open it in a browser: the same four pictures, the same names.
+- [ ] The photograph in Shaded (clustered dots) reads as tones, not a speckle or moiré bands, both in the Style step and in Adjust.
+
+Adjust:
+- [ ] Your picture on the left, its squares on the right, **metal dark on light**: your picture's dark hair is dark in the squares too. "Drawn as" switches to metal bright on dark; the title always says which colour is metal.
+- [ ] Only the settings that apply are listed (no keep lines or line weight for Shaded; line weight only with keep lines on). Reset to suggested goes back.
+- [ ] Square size starts at the smallest (sky130A 0.30 µm, IHP 0.24, GF 0.28); ← → step it, shift jumps to the whole square (0.49, 0.6, 0.38) and back, the art keeping its size.
+- [ ] Enlarged, each square is a sharp block of whole screen pixels; in a small window, squares are averaged (grey tones), never uneven blocks.
+
+Place:
+- [ ] On arrival the arrows move the art at once, and the list says "Arrows move the art. Enter: its settings." After Enter the list says "Arrows choose a setting", a row is marked, and the arrows no longer move the art. Esc goes back to moving.
+- [ ] **The art is the clearest thing on screen** over the dimmed layout, for each picture, at the whole free space and small; the title says the metal is white there.
+- [ ] Fit offers the whole free space, the largest gap and the best spot clear of the power lines, each saying how much of the picture the power lines clear.
+- [ ] View offers the art over the dimmed layout, as drawn, the art only (dark on light) and the picture beside its squares.
+- [ ] Move the art off the edge or into the pin band: the headline turns red and says what is wrong and which way to go.
+- [ ] Pixel art: it starts at one square a pixel if already legal there, else at two with a line saying why; Size changes it by whole multiples; Angle by quarter turns; Mirror mirrors.
+
+Status:
+- [ ] Under the picture there are only two lines: the headline (green, amber or red: fits and passes the checks, or the one problem and what to do; the real check as checking, passed or failed) and the quality line (Good, Fair or Poor, the reason and a suggestion). No line ends in "…" at any width.
+- [ ] `i` shows Details: what survived, the clean-up counts, the thinnest stroke kept, what the power lines clear, the real check's time, and how many screen pixels a square gets.
+
+Apply:
+- [ ] The art as it will be written, the files it writes, Keep a copy of the picture (No or Yes), See the changes, and Write the art, which is chosen: one Enter writes. Nothing is committed (`git status`). The panel says what to do next, says once that CI's picture will not show the art, and offers TapeLoop's picture into `docs/`.
+- [ ] The first time the art stops changing with no check image, the panel offers it (about 1.5 GB); "Not now" goes back; Apply's "Set up the real check" offers it again; accepted, the real check runs and the headline says checking, then passed or the problem.
+- [ ] In a project whose art was applied before 2026-11-30 with dithering, `/chip-art` says "Shaded (old dithering), as applied"; closing without applying leaves its files unchanged (`git status`); choosing Shaded gives clustered dots.
+- [ ] `/chip-art` again opens the art where it was left; the Picture step's "Remove the art from this project" shows what will be undone and removes it (the docs picture too); `git status` is clean again.
+
+Everywhere:
+- [ ] Hold an arrow in Place: the art moves without flashing. Then `i`: "Picture timing" gives the time from the last key to the picture on screen (write the figure here: ____ s; the terminal's part: ____ s).
+- [ ] `s` saves a picture identical to what is on screen. The Picture step's "Save a blank sheet to draw on" and Place's "Save the art as a drawing" load back to the same squares.
+- [ ] Change the font size and drag the window's edge with the panel open, at each step: everything stays on screen, the list keeps the chosen row in view, and the art keeps its position, size and angle.
+- [ ] In Terminal.app: the same steps, with the numbers in place of the picture; `s` saves a picture of the art on the layout and says where.
 - [ ] `/view-chip` in a project with art: the layout as drawn first, a row saying the project has art; `v` shows TapeLoop's art view, labelled; the layer list's `o` and `h` work.
 
 ## Every panel fits the window
 
-Open each of these and, with it open, change the font size (cmd+plus, cmd+minus) and drag the window's edge, larger and smaller, quickly, and once to a window too small for it: `/new-project` (at a few steps, with text typed, and its i or F1 information view), `/dash` (with a stage selected and opened), `/pins` (with a label being typed, and its information view), `/shuttle` (and its information view), a guard confirmation (ask the agent to commit), a question from the agent, `/view-chip` (its picture, its layer list and its information view), and `/chip-art` (at the picture, conversion, placing and review steps).
+Open each of these and, with it open, change the font size (cmd+plus, cmd+minus) and drag the window's edge, larger and smaller, quickly, and once to a window too small for it: `/new-project` (at a few steps, with text typed, and its i or F1 information view), `/dash` (with a stage selected and opened), `/pins` (with a label being typed, and its information view), `/shuttle` (and its information view), a guard confirmation (ask the agent to commit), a question from the agent, `/view-chip` (its picture, its layer list and its information view), and `/chip-art` (at each of its five steps, with the Place step in both kinds of focus, and with the changes open in Apply).
 
 - [ ] Every border, the title, the content and the key hints stay on screen, centred, with the panel's padding; nothing is cut at the right or bottom.
 - [ ] Content that does not fit scrolls inside the panel with "↑ N more" or "↓ N more"; the selected row and the key hints stay in view.

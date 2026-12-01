@@ -4,6 +4,16 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Chip art in five steps, one set of styles, and the picture as it will look** (ADR 0013 and ADR 0006, Amendments, 2026-12-01)
+
+- `/chip-art` now goes Picture › Style › Adjust › Place › Apply, with a bar showing where you are. Each step shows the picture and a list of its settings, each with a plain label and its value: ↑↓ choose a setting, ←→ change it, type a number, Enter goes on, Esc goes back, and going back loses nothing. You can do everything with the arrow keys, Enter and Esc; the hints say only choose, change, next, back, help and close. The letter shortcuts still work and `?` lists each one beside the setting it changes.
+- The Style step shows your picture in all four styles side by side at the current size: **Brightness**, **Colour counts as dark**, **Outline** and **Shaded (clustered dots)**, each with Good, Fair or Poor and the suggested one marked. These names are the same in the panel, the documents and `tt_art`, and the style you choose writes exactly the squares its preview shows. One row saves a comparison sheet of all four, as a page in `.tapeloop/art/sheets/`.
+- The picture and the previews draw metal dark on a light ground, like your picture beside them, instead of a negative; Adjust can switch to bright on dark, and the title always says which colour is metal. Enlarged squares get whole screen pixels and shrunk ones are averaged, so shaded art shows tones instead of moiré.
+- In Place, the arrows move the art straight away; Enter opens its settings (size, angle, mirror, fit with what each fit's power lines clear, exact position, view) and Esc goes back to moving. The screen always says which.
+- Apply shows the art, the files and the changes, asks about keeping a copy, and writes on one Enter.
+- Under the picture there are now two lines: whether the art fits and passes the checks (or the one thing to fix), and Good, Fair or Poor with the reason and a suggestion. The figures moved to Details in the information view (`i`). No line is cut off with "…".
+- Art you applied before keeps its files until you apply again; art made with the old dithering says "Shaded (old dithering), as applied", and choosing a style gives today's method.
+
 **Prior designs' real figures** (ADR 0014, Amendments, 2026-11-30, prior-design figures)
 
 - Research now gives each prior Tiny Tapeout design's logic cells, utilisation, tile size and timing at its own clock, read from Tiny Tapeout's shuttle repository at a recorded commit: the figures of the harden that went on the chip, and its final layout measured with the KLayout TapeLoop already uses for `/view-chip` as a cross-check (or for the figures when a project has no published stats). Logic cells leave out fill, decap, tap, endcap and antenna cells; utilisation is logic area over core area; a layout gives no timing. Measured this way, TapeLoop's own hardens on all three PDKs and published designs on all three agree with the harden's figures exactly.

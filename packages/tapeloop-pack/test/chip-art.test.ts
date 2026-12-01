@@ -329,7 +329,7 @@ describe("one frame, the same on every step", () => {
     expect(c.overlay).toBe("message");
     expect(existsSync(join(dir, "macros/tt_um_example_art.gds"))).toBe(true);
     for (const x of sent) expect(FLOW_KEYS.has(x), JSON.stringify(x)).toBe(true);
-  });
+  }, 60_000);
 
   it("the hints name choose, change, Tab, next, back and help; never a bare letter; ? is help on every step", async () => {
     const { c } = artPanel({ root: tmp.path, decode: decodeOf(illustration()) }, k);

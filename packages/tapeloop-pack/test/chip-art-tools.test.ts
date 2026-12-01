@@ -171,6 +171,11 @@ describe("tt_art", () => {
     const text = r?.content[0]?.text ?? "";
     expect(text).toMatch(/Art: art tt_um_octocat_adder_art/);
     expect(text).toMatch(/Files written: macros\/tt_um_octocat_adder_art\.gds/);
+    // The style by its one name (styles.ts), never "dithering on/off".
+    expect(text).toMatch(
+      /; style (Brightness|Colour counts as dark|Outline|Shaded \(clustered dots\)|Shaded \(old dithering\)|Pixel art);/,
+    );
+    expect(text).not.toMatch(/dithering (on|off)/);
     const plain = createdFixture("sky", join(tmp.path, `p${n++}`));
     const r2 = await f.tools
       .get("tt_art")

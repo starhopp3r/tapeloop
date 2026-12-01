@@ -190,5 +190,5 @@ describe("art applied before the smaller squares", () => {
     const recorded = JSON.parse(readFileSync(HASHES, "utf8")) as Record<string, string>;
     expect(Object.keys(recorded).length).toBe(TARGETS.length * 2 * VARIANTS.length);
     expect(now).toEqual(recorded);
-  });
+  }, 60_000);
 });

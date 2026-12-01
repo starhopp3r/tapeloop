@@ -194,6 +194,8 @@ export interface ArtPanelSession extends ChipViewSession {
   initialWhy?: string;
   /** Called after art is applied or removed, so the views refresh. */
   changed?: () => void;
+  /** The timing switch (TAPELOOP_ART_TIMING). */
+  timing?: import("./art-timing.ts").ArtTiming;
   /** The steps this person has reached before (the purpose line shows only the first time). */
   seen?: { has(step: ArtStep): boolean; mark(step: ArtStep): void };
   now?: () => Date;
@@ -435,9 +437,11 @@ export function chipArtComponent(
       return;
     }
     const t = Date.now();
-    shapes = shapesOf(m);
-    status = checkArt(shapes, s.pdk, s.space, s.gridNm);
-    survived = survival(work.raster, work.conversion, work.placement, shapes);
+    const tm = s.timing;
+    shapes = tm ? tm.block("making the squares", () => shapesOf(m)) : shapesOf(m);
+    const sh = shapes;
+    status = checkArt(sh, s.pdk, s.space, s.gridNm);
+    survived = survival(work.raster, work.conversion, work.placement, sh);
     if (check.state === "done" && check.forKey !== artKey(work)) check = { state: "stale" };
     placeStatus = placementStatus(shapes, s.pdk, s.space, realState(), s.gridNm);
     if (
@@ -662,6 +666,7 @@ export function chipArtComponent(
     first,
     {
       pictures: s.pictures,
+      ...(s.timing ? { timing: s.timing } : {}),
       compose,
       extra: (box) => extra(box),
       onKey: (data, mode) => onKey(data, mode),
@@ -1998,7 +2003,10 @@ export function chipArtComponent(
     }
     const key = JSON.stringify([work.sha256, m.conversion, m.placement]);
     if (key === previewsKey && previews) return;
-    previews = stylePreviews(m, kindOf(work));
+    const w = work;
+    previews = s.timing
+      ? s.timing.block("the four style previews", () => stylePreviews(m, kindOf(w)))
+      : stylePreviews(m, kindOf(w));
     previewsKey = key;
   };
 
@@ -2735,6 +2743,25 @@ export function chipArtComponent(
     tui.requestRender();
   };
 
+  /** What a key does now, in words, for the timing switch. */
+  const describeKey = (data: string): string => {
+    const k = (n: string) =>
+      matchesKey(data, n as never) || matchesKey(data, `shift+${n}` as never);
+    if (view.state.mode !== "picture") return `${view.state.mode} view`;
+    if (overlay) return `${overlay.kind}: a key`;
+    if (matchesKey(data, "enter")) return `${step}: enter`;
+    if (matchesKey(data, "escape")) return `${step}: esc`;
+    if (step === "place" && placeFocus === "art" && ["left", "right", "up", "down"].some(k))
+      return "place: move the art";
+    const rows = rowsFor(step);
+    const row = rows[cursorOf(rows)];
+    if (step === "style" && (k("left") || k("right") || k("up") || k("down")))
+      return "style: choose a preview";
+    if (k("up") || k("down")) return `${step}: move through the list`;
+    if (k("left") || k("right")) return `${step}: change ${row?.label ?? "a row"}`;
+    return `${step}: key ${JSON.stringify(data)}`;
+  };
+
   reopen();
   if (!s.initial) goTo("picture");
 
@@ -2806,6 +2833,8 @@ export function chipArtComponent(
       return view.render(box);
     },
     handleInput(data: string) {
+      s.timing?.key(step);
+      if (s.timing?.on) s.timing.label(describeKey(data));
       if (
         !s.pictures &&
         data === "s" &&

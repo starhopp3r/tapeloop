@@ -8,7 +8,7 @@
 // Print, JSON and RPC: the art's state in words, as tt_art gives it; the panel needs the TUI.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { isViewportTUI } from "@earendil-works/pi-tui";
 import {
@@ -47,6 +47,7 @@ import {
   venvBin,
   writePrecheckRecipe,
 } from "@tapeloop/shared";
+import { artTiming } from "./art-timing.ts";
 import { card } from "./box.ts";
 import type { UiCaps } from "./caps.ts";
 import { type ArtWork, type CheckOffer, chipArtComponent } from "./chip-art.ts";
@@ -428,12 +429,17 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
       (tui, theme, _keys, done) => {
         const tt = tui as unknown as TuiLike;
         const k = () => ink(theme, caps);
+        const timingFile = process.env.TAPELOOP_ART_TIMING;
+        const timing = artTiming(timingFile ? resolve(root, timingFile) : undefined);
+        const unwrap = timing.wrapWrite(tt.terminal);
         let inner: ReturnType<typeof chipArtComponent> | undefined;
         let support: GraphicsSupport | undefined;
         let finished = false;
         const finish = () => {
           if (finished) return;
           finished = true;
+          timing.flush();
+          unwrap();
           inner?.dispose();
           server.stop();
           done();
@@ -506,6 +512,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
                   ...(initialWhy ? { initialWhy } : {}),
                   ...(exportCommands ? { exportCommands } : {}),
                   changed: () => model.refresh?.(root),
+                  ...(timing.on ? { timing } : {}),
                   seen: {
                     has: (step: string) => seenSteps.has(step),
                     mark: (step: string) => {

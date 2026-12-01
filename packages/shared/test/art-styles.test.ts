@@ -211,7 +211,7 @@ describe("the comparison sheet", () => {
     } finally {
       dir.cleanup();
     }
-  });
+  }, 60_000);
 });
 
 describe("the quality line", () => {

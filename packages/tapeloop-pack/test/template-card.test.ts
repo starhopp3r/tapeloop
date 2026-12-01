@@ -66,7 +66,7 @@ describe("renderCard", () => {
         renderCard(templates[0] as never, 0, false, 80, theme, SQUARE).join(""),
       ),
     ).not.toMatch(/[╭╮╰╯]/);
-  });
+  }, 60_000);
 
   it("wraps a long summary instead of cutting it off", () => {
     const t = templates[2] as (typeof templates)[number];

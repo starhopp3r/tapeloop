@@ -80,11 +80,17 @@ if (code.includes("for line in sys.stdin")) {
         log(
           `open ${r.gds} ${r.lyp}${r.blank ? ` blank=${r.blank.join(",")}` : ""}${r.editable ? " editable" : ""}`,
         );
+        // The top cell is the layout file's own name, as a harden or an export names it.
+        const top =
+          String(r.gds || "")
+            .split("/")
+            .pop()
+            .replace(/\.gds$/, "") || "tt_um_octocat_adder";
         say({
           id: r.id,
           ok: true,
-          top: "tt_um_octocat_adder",
-          tops: ["tt_um_octocat_adder"],
+          top,
+          tops: [top],
           dbu: 0.001,
           bbox: r.blank || [0, 0, 161, 111.52],
           layers,

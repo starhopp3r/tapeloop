@@ -1,28 +1,24 @@
-// /chip-art's text (ADR 0013): the rows under the picture, each step's keys, the forms and views
-// that take the drawing area's place, and the information view. Pure functions of the panel's
-// state, so they are tested without a terminal. The picture itself is /view-chip's (chip-view.ts).
+// /chip-art's text (ADR 0013; ADR 0006 and ADR 0013, Amendments, 2026-12-01): the step bar, each
+// step's list of settings (a plain label and its value), the hints, the two status lines, the key
+// list (?) with every letter beside the setting it changes, and the information view with its
+// Details. Pure functions of the panel's state, so they are tested without a terminal. The picture
+// itself is drawn by chip-art.ts through /view-chip's panel (chip-view.ts).
 
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
-  type ArtCheckResult,
   type ArtPdk,
+  type ArtQuality,
   type ArtShapes,
-  type ArtStyle,
   type ArtView,
-  type CleanupStats,
-  type Conversion,
-  type FitMode,
   type FreeSpace,
   largestGap,
-  lineWeight,
-  maxSquare,
   minSquare,
   type PictureKind,
-  type Placement,
   type PlacementStatus,
+  qualityForms,
+  STYLES,
   type Survival,
   squareRules,
-  styleOf,
   wholeSquare,
 } from "@tapeloop/shared";
 import { fit } from "./box.ts";
@@ -30,46 +26,359 @@ import { FRAME_COLS, FRAME_ROWS, MIN_AREA } from "./chip-panel.ts";
 import type { Ink } from "./ink.ts";
 import type { PanelSizing } from "./panel-host.ts";
 
-/**
- * Rows /chip-art adds under the drawing area: the values (or the conversion), the placement's
- * status, what survived, the power lines' cost (or the size), the real check, and how many screen
- * pixels a square gets (with a warning when too few to judge the art).
- */
-export const ART_ROWS = 6;
-
-/** Below this many screen pixels a square, the view cannot show the art (ADR 0013, Amendments, 2026-11-30, smaller squares). */
+/** Below this many screen pixels a square, the layout view cannot show the art's detail. */
 export const SMALL_SQUARE_PX = 2;
 
-/** How many screen pixels a square gets in the view, and what to do when it is too few. */
-export function screenRow(pxPerSquare: number | undefined, ink: Ink): string {
-  if (pxPerSquare === undefined) return "";
-  const px = pxPerSquare >= 10 ? Math.round(pxPerSquare).toString() : pxPerSquare.toFixed(1);
-  if (pxPerSquare < SMALL_SQUARE_PX)
-    return ink.fg(
-      "warning",
-      `Each square is ${px} screen pixels here, too small to judge the art: b shows the picture beside its squares, + zooms in.`,
-    );
-  return ink.fg("dim", `Each square is ${px} screen pixels here.`);
-}
+/** The steps, in order, with what each is for (said once, the first time it is reached). */
+export const ART_STEPS = [
+  {
+    id: "picture",
+    name: "Picture",
+    purpose: ["Choose the picture to put on your chip.", "Choose a picture."],
+  },
+  {
+    id: "style",
+    name: "Style",
+    purpose: [
+      "Choose how the picture becomes metal: all four styles, at the current size.",
+      "Choose how the picture becomes metal.",
+      "Choose a style.",
+    ],
+  },
+  {
+    id: "adjust",
+    name: "Adjust",
+    purpose: [
+      "Fine-tune the chosen style: your picture on the left, its squares on the right.",
+      "Fine-tune the chosen style.",
+      "Fine-tune it.",
+    ],
+  },
+  {
+    id: "place",
+    name: "Place",
+    purpose: [
+      "Put the art on your tile: the arrows move it; Enter opens its settings.",
+      "Put the art on your tile.",
+      "Place it.",
+    ],
+  },
+  {
+    id: "apply",
+    name: "Apply",
+    purpose: [
+      "See what will be written, choose whether to keep a copy, then write it.",
+      "See what will be written, then write it.",
+      "Write it.",
+    ],
+  },
+] as const;
+
+export type ArtStep = (typeof ART_STEPS)[number]["id"];
+
+/** Rows under the picture: the headline and the quality line. */
+export const STATUS_ROWS = 2;
+/** The settings list beside the picture: its width, and the panel width it needs. */
+export const SIDE_MIN = 34;
+export const SIDE_MAX = 48;
+/** Below this many columns of content, the list goes under the picture. */
+export const SIDE_FROM = 96;
+/** Rows the list takes under the picture when there is no room beside it. */
+export const LIST_BELOW = 5;
 
 export const CHIP_ART_SIZING: PanelSizing = {
-  want: () => ({ width: 200 + FRAME_COLS, height: 200 + FRAME_ROWS + ART_ROWS + 2 }),
+  want: () => ({ width: 240 + FRAME_COLS, height: 200 + FRAME_ROWS + STATUS_ROWS + 3 }),
   min: {
-    width: MIN_AREA.columns + FRAME_COLS + 10,
-    height: MIN_AREA.rows + FRAME_ROWS + ART_ROWS + 2,
+    width: MIN_AREA.columns + FRAME_COLS + 14,
+    height: MIN_AREA.rows + FRAME_ROWS + STATUS_ROWS + LIST_BELOW + 3,
   },
 };
 
-export type ArtStep =
-  | "picture"
-  | "convert"
-  | "place"
-  | "exact"
-  | "offer"
-  | "reviewArt"
-  | "review"
-  | "export"
-  | "message";
+/** A setting (or an action) in a step's list. */
+export interface ArtRow {
+  id: string;
+  /** The plain label. */
+  label: string;
+  /** The current value, in words. */
+  value?: string;
+  kind: "choice" | "number" | "action" | "text" | "note";
+  /** Action rows: the word Enter does ("open", "save", "write"). */
+  verb?: string;
+  /** Change by one step (or ten, with shift). */
+  change?: (dir: -1 | 1, big: boolean) => void;
+  /** A typed number; returns an error in words, or undefined when taken. */
+  set?: (text: string) => string | undefined;
+  /** A typed number may start with a minus sign. */
+  signed?: boolean;
+  act?: () => void;
+  /** Why it cannot be used now. */
+  disabled?: string;
+  /** Letter shortcuts for this setting, with what they do, for the key list (?). */
+  keys?: string[];
+  /** The conversion and placement fields this row sets (the completeness test). */
+  fields?: string[];
+}
+
+/** The step bar: every step, the current one marked; shorter forms when narrow. */
+export function stepBar(step: ArtStep, width: number, ink: Ink): string {
+  const ascii = ink.caps.glyphs === "ascii";
+  const on = ascii ? "*" : "●";
+  const off = ascii ? "o" : "○";
+  const sep = ascii ? " > " : " › ";
+  const at = ART_STEPS.findIndex((s) => s.id === step);
+  const forms = [
+    ART_STEPS.map((s, i) =>
+      i === at
+        ? ink.fg("accent", `${on} ${i + 1} ${s.name}`)
+        : ink.fg("dim", `${off} ${i + 1} ${s.name}`),
+    ).join(ink.fg("dim", sep)),
+    ART_STEPS.map((s, i) =>
+      i === at ? ink.fg("accent", `${on} ${s.name}`) : ink.fg("dim", s.name),
+    ).join(ink.fg("dim", sep)),
+    ART_STEPS.map((s, i) =>
+      i === at ? ink.fg("accent", `${on} ${s.name}`) : ink.fg("dim", String(i + 1)),
+    ).join(ink.fg("dim", sep)),
+    ink.fg("accent", `Step ${at + 1} of ${ART_STEPS.length}: ${ART_STEPS[at]?.name ?? ""}`),
+  ];
+  return forms.find((f) => visibleWidth(f) <= width) ?? (forms.at(-1) as string);
+}
+
+/** The longest form that fits; forms are whole sentences, so nothing is cut with "…". */
+export function fitForms(forms: readonly string[], width: number): string {
+  return forms.find((f) => visibleWidth(f) <= width) ?? forms.at(-1) ?? "";
+}
+
+/** The rows of a settings list, the chosen one marked; a row wraps rather than being cut. */
+export function listLines(
+  rows: readonly ArtRow[],
+  cursor: number,
+  active: boolean,
+  width: number,
+  ink: Ink,
+  editing?: { id: string; text: string; error?: string | undefined },
+): { lines: string[]; focus: [number, number] } {
+  const ascii = ink.caps.glyphs === "ascii";
+  const mark = ascii ? ">" : "›";
+  const lines: string[] = [];
+  let focus: [number, number] = [0, 0];
+  rows.forEach((r, i) => {
+    const here = i === cursor && active;
+    const start = lines.length;
+    if (r.kind === "note") {
+      for (const l of wrapTextWithAnsi(ink.fg("dim", r.label), width)) lines.push(l);
+      return;
+    }
+    const edit = editing && editing.id === r.id ? editing : undefined;
+    let value = edit ? `${edit.text}${ascii ? "_" : "▏"}` : (r.value ?? "");
+    if (r.disabled && !edit) value = r.disabled;
+    const changeable = here && !edit && !r.disabled && (r.kind === "choice" || r.kind === "number");
+    const [lt, rt] = changeable ? (ascii ? ["< ", " >"] : ["‹ ", " ›"]) : ["", ""];
+    const colour = r.disabled ? "dim" : here ? "accent" : "text";
+    const head = `${here ? ink.fg("accent", mark) : " "} ${ink.fg(colour, r.label)}`;
+    const vc = r.disabled ? "dim" : here ? "accent" : "muted";
+    const one = value ? `${head}  ${ink.fg(vc, `${lt}${value}${rt}`)}` : head;
+    if (visibleWidth(one) <= width) lines.push(one);
+    else {
+      lines.push(...wrapTextWithAnsi(head, width));
+      if (value) {
+        // The value under its label, the arrows kept with its first and last words.
+        const parts = wrapTextWithAnsi(`${lt}${value}${rt}`, Math.max(1, width - 4));
+        for (const l of parts) lines.push(`    ${ink.fg(vc, l)}`);
+      }
+    }
+    if (edit?.error)
+      for (const l of wrapTextWithAnsi(ink.fg("error", edit.error), width - 4))
+        lines.push(`    ${l}`);
+    if (i === cursor) focus = [start, lines.length - 1];
+  });
+  return { lines, focus };
+}
+
+/** The list in a height: the chosen row always in view, "↑ N more" and "↓ N more" at the ends. */
+export function listWindow(
+  lines: readonly string[],
+  focus: [number, number],
+  height: number,
+  width: number,
+  ink: Ink,
+  head: readonly string[] = [],
+): string[] {
+  const room = Math.max(1, height - head.length);
+  const all = [...lines];
+  if (all.length <= room) return [...head, ...all].map((l) => fit(l, width));
+  const view = Math.max(1, room - 2);
+  let top = Math.max(0, Math.min(focus[0], all.length - view));
+  if (focus[1] >= top + view) top = Math.max(0, focus[1] - view + 1);
+  const out = [
+    ...head,
+    ink.fg("dim", top > 0 ? `↑ ${top} more` : ""),
+    ...all.slice(top, top + view),
+    ink.fg("dim", top + view < all.length ? `↓ ${all.length - top - view} more` : ""),
+  ];
+  return out.map((l) => fit(l, width));
+}
+
+/**
+ * The hints line's forms, longest first. It names only: choose, change, next (or what Enter does on
+ * an action row), back, help and close. A bare letter never appears: shortcuts are in the key list.
+ */
+export function hintForms(o: {
+  step: ArtStep;
+  row?: ArtRow;
+  overlay?: "offer" | "diff" | "removal" | "export" | "message";
+  placeFocus?: "art" | "list";
+  editing?: boolean;
+  /** No picture yet: Esc closes from the first step. */
+  first?: boolean;
+}): string[] {
+  const tail = (back: string) => [`${back} · ? help · q close`, `${back} · q close`, back];
+  if (o.editing)
+    return ["type a number · enter change · esc back", "enter change · esc back", "esc back"];
+  if (o.overlay === "diff" || o.overlay === "removal") {
+    const enter = o.overlay === "removal" ? "enter remove · " : "";
+    return [
+      `↑↓ scroll · ${enter}esc back · ? help · q close`,
+      `↑↓ scroll · ${enter}esc back`,
+      "esc back",
+    ];
+  }
+  if (o.overlay) {
+    const verb = o.row?.verb ?? "next";
+    return [`↑↓ choose · enter ${verb} · esc back`, `enter ${verb} · esc back`, "esc back"];
+  }
+  if (o.step === "picture") {
+    const verb = o.row?.kind === "action" ? (o.row.verb ?? "open") : "next";
+    return [
+      `↑↓ choose · enter ${verb} · esc close · F1 help`,
+      `↑↓ choose · enter ${verb} · esc close`,
+      "esc close",
+    ];
+  }
+  if (o.step === "place" && o.placeFocus === "art")
+    return [
+      "←↑↓→ change position · enter next · esc back · ? help · q close",
+      "←↑↓→ change position · enter next · esc back · q close",
+      "←↑↓→ change position · esc back · q close",
+      "esc back · q close",
+    ];
+  if (o.step === "style" && o.row?.kind === "action")
+    return [
+      `↑↓ choose · enter ${o.row.verb ?? "next"} · esc back · ? help · q close`,
+      `enter ${o.row.verb ?? "next"} · esc back · q close`,
+      "esc back · q close",
+    ];
+  if (o.step === "style")
+    return [
+      "←→ choose · enter next · esc back · ? help · q close",
+      "←→ choose · enter next · esc back · q close",
+      ...tail("esc back").slice(1),
+    ];
+  const r = o.row;
+  const enter =
+    r?.kind === "action" && !r.disabled
+      ? `enter ${r.verb ?? "next"}`
+      : o.step === "apply"
+        ? "enter write"
+        : "enter next";
+  const change =
+    r && (r.kind === "choice" || r.kind === "number") && !r.disabled ? "←→ change · " : "";
+  return [
+    `↑↓ choose · ${change}${enter} · esc back · ? help · q close`,
+    `↑↓ choose · ${change}${enter} · esc back · q close`,
+    `${change}${enter} · esc back · q close`,
+    "esc back · q close",
+  ];
+}
+
+/** The headline's forms: that the art fits and passes the checks, or the most important problem. */
+export function headlineForms(o: {
+  hasPicture: boolean;
+  status?: PlacementStatus;
+  check: {
+    state: "absent" | "pdk" | "setup" | "idle" | "running" | "done" | "stale";
+    result?: { ran: boolean; clean: boolean; line: string };
+  };
+}): { forms: string[]; level: "success" | "warning" | "error" | "muted" } {
+  if (!o.hasPicture)
+    return {
+      forms: [
+        "Choose a picture: type its path, drop the file here, or pick one from the list.",
+        "Choose a picture.",
+      ],
+      level: "muted",
+    };
+  const st = o.status;
+  if (st && !st.okay) {
+    const line = st.line.replace(/^Not okay( yet)?: /, "");
+    const cap = line.charAt(0).toUpperCase() + line.slice(1);
+    const first = cap.includes(". ") ? `${cap.slice(0, cap.indexOf(". ") + 1)}` : cap;
+    return {
+      forms: [cap, first, "It does not fit yet: see Place."],
+      level: st.level === "warning" ? "warning" : "error",
+    };
+  }
+  const c = o.check;
+  if (c.state === "done" && c.result?.ran && !c.result.clean)
+    return {
+      forms: [
+        `The real check failed: ${c.result.line.replace(/\.$/, "")}. Change the art and it runs again.`,
+        "The real check failed: change the art and it runs again.",
+        "The real check failed.",
+      ],
+      level: "error",
+    };
+  if (c.state === "running")
+    return {
+      forms: ["Fits the free space; the real check is checking it now.", "Checking."],
+      level: "warning",
+    };
+  if (c.state === "setup")
+    return {
+      forms: [
+        "Fits the free space; the real check's tools are being set up.",
+        "Setting up the real check.",
+      ],
+      level: "warning",
+    };
+  if (c.state === "done" && c.result?.ran && c.result.clean)
+    return {
+      forms: [
+        "Fits and passes the checks: the instant check and the real check with precheck's own rules.",
+        "Fits and passes the checks.",
+      ],
+      level: "success",
+    };
+  if (c.state === "done" && c.result && !c.result.ran)
+    return {
+      forms: [
+        `Fits and passes the instant check. The real check did not run: ${c.result.line.replace(/\.$/, "")}.`,
+        "Fits and passes the instant check.",
+      ],
+      level: "warning",
+    };
+  if (c.state === "absent" || c.state === "pdk")
+    return {
+      forms: [
+        "Fits and passes the instant check. The real check is not set up: Apply offers it.",
+        "Fits and passes the instant check.",
+      ],
+      level: "success",
+    };
+  return {
+    forms: [
+      "Fits and passes the instant check; the real check runs when the art stops changing.",
+      "Fits and passes the instant check.",
+    ],
+    level: "success",
+  };
+}
+
+/** The quality line in a width, in its level's colour. */
+export function qualityLine(q: ArtQuality | undefined, width: number, ink: Ink): string {
+  if (!q) return "";
+  const colour = q.level === "good" ? "success" : q.level === "fair" ? "warning" : "error";
+  return ink.fg(colour, fitForms(qualityForms(q), width));
+}
 
 const µm = (nm: number) => (nm / 1000).toFixed(2);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -77,84 +386,6 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 export function angleWords(angle: number): string {
   if (angle === 0) return "0°";
   return `${Math.abs(angle)}° ${angle > 0 ? "clockwise" : "anticlockwise"}`;
-}
-
-export const STYLE_WORDS: Record<ArtStyle, string> = {
-  brightness: "brightness",
-  colour: "colour counts as dark",
-  outline: "outline",
-  shaded: "shaded (dithered)",
-};
-
-/** The values row: where the art is and how big, its angle and its metal. */
-export function valuesRow(s: ArtShapes, p: Placement, multiple?: number): string {
-  const size = `${s.columns} × ${s.rows} squares of ${s.squareNm / 1000} µm`;
-  const pixel = multiple ? ` · pixel art, each pixel ${multiple} × ${multiple} squares` : "";
-  return `x ${µm(s.box.x0)} y ${µm(s.box.y0)} µm · ${µm(s.box.x1 - s.box.x0)} × ${µm(s.box.y1 - s.box.y0)} µm · ${size}${pixel} · ${angleWords(p.angle)}${p.mirror ? " · mirrored" : ""} · ${Math.round((100 * s.metal) / Math.max(1, s.columns * s.rows))}% metal`;
-}
-
-/** The conversion row: style, cut-off, swap, lines and square size. */
-export function conversionRow(c: Conversion, pdk: ArtPdk): string {
-  const min = minSquare(pdk).size;
-  const whole = wholeSquare(pdk).size;
-  const max = maxSquare(pdk);
-  const limit =
-    c.square <= min
-      ? " (the smallest, legal after clean-up)"
-      : c.square >= max - 1e-9
-        ? " (the largest the rules leave room for)"
-        : Math.abs(c.square - whole) < 1e-9
-          ? " (every shape legal on its own)"
-          : c.square < whole
-            ? " (legal after clean-up)"
-            : "";
-  const style = c.pixel ? "pixel art" : STYLE_WORDS[styleOf(c)];
-  const lines = c.pixel
-    ? ""
-    : c.keepLines
-      ? ` · keep lines, weight ${(c.weight ?? 0) > 0 ? "+" : ""}${c.weight ?? 0}`
-      : " · keep lines off";
-  return `${style} · cut-off ${c.threshold} · ${c.invert ? "light is metal" : "dark is metal"}${lines} · squares ${c.square} µm${limit}`;
-}
-
-/**
- * What survived: the share of the dark parts kept, the thinnest stroke kept, strokes lost, and what
- * the clean-up changed (ADR 0013, Amendments, 2026-11-30, smaller squares).
- */
-export function survivalRow(
-  sv: Survival,
-  c: Conversion,
-  repaired: number,
-  ink: Ink,
-  cleanup?: CleanupStats,
-): string {
-  const thin = c.pixel
-    ? `every pixel is ${sv.thinnestUm.toFixed(2)} µm`
-    : sv.thinnestPx < 1
-      ? "every pixel of the picture is kept at this size"
-      : `strokes thinner than ${sv.thinnestPx.toFixed(1)} px of the picture (${sv.thinnestUm.toFixed(2)} µm) are lost at this size`;
-  const lost =
-    sv.strokes === 0
-      ? ""
-      : sv.lost === 0
-        ? ` · all ${sv.strokes} strokes kept`
-        : ` · ${sv.lost} of ${sv.strokes} strokes lost${sv.lostToPower ? ` (${sv.lostToPower} to power lines)` : ""}`;
-  let rep = "";
-  if (cleanup) {
-    const added = cleanup.added.length;
-    const removed = cleanup.removed.length;
-    rep =
-      added + removed === 0
-        ? " · clean-up changed nothing"
-        : ` · clean-up +${added} −${removed} squares${c.pixel ? " (orange, red)" : ""}`;
-  }
-  const corners =
-    !cleanup && c.pixel && repaired > 0
-      ? ` · ${repaired} squares added where pixels met only at a corner (orange)`
-      : "";
-  // The clean-up's count comes second, so a narrow panel still shows it.
-  const text = `${pct(sv.kept)} of the picture's dark parts survived${rep} · ${thin}${lost}${corners}`;
-  return ink.fg(sv.damaged ? "warning" : "muted", text);
 }
 
 /** The free space's size in squares: the whole of it and the largest unbroken gap. */
@@ -170,139 +401,6 @@ export function capacity(
     Math.max(0, Math.floor((b.y1 - b.y0) / squareNm)),
   ];
   return { whole: sq(r), gap: sq(g) };
-}
-
-/** The conversion step's size row: how big the art is now and how to change it. */
-export function sizeRow(s: ArtShapes, space: FreeSpace | undefined): string {
-  const cap = capacity(space, s.squareNm);
-  const room = cap ? ` The free space holds ${cap.whole[0]} × ${cap.whole[1]} squares.` : "";
-  return `Size: ${s.columns} × ${s.rows} squares (${µm(s.box.x1 - s.box.x0)} × ${µm(s.box.y1 - s.box.y0)} µm).${room} To change the size: enter, then [ and ] ({ } for ten).`;
-}
-
-export function statusRow(st: PlacementStatus, fitMode: FitMode, ink: Ink): string {
-  const mode = fitMode === "gap" ? " (fit: largest gap)" : " (fit: whole free space)";
-  return ink.fg(st.level, st.okay ? `${st.line.replace(/\.$/, "")}${mode}.` : st.line);
-}
-
-/** What the power lines (or, on analog, the layout's own metal) clear, and where they clear least. */
-export function powerRow(
-  kind: "power" | "layout" | undefined,
-  now: number,
-  best: number | undefined,
-  ink: Ink,
-): string {
-  const what = kind === "layout" ? "Your layout's own metal clears" : "Power lines clear";
-  if (now <= 0) return ink.fg("muted", `${what} none of the picture here.`);
-  const there =
-    best !== undefined && best < now - 0.005
-      ? ` g moves it to the nearest place where they clear ${pct(best)}.`
-      : " Nowhere nearby clears less.";
-  return ink.fg(now >= 0.1 ? "warning" : "muted", `${what} ${pct(now)} of the picture.${there}`);
-}
-
-/** The real check's row. */
-export function checkRow(
-  c: {
-    state: "absent" | "pdk" | "setup" | "idle" | "running" | "done" | "stale";
-    result?: ArtCheckResult;
-    why?: string;
-  },
-  ink: Ink,
-): string {
-  if (c.state === "absent" || c.state === "pdk")
-    return ink.fg(
-      "warning",
-      `Real check not set up${c.why ? `: ${c.why}` : ""}. R sets it up; the instant check ran; the harden and CI are the judges.`,
-    );
-  if (c.state === "setup")
-    return ink.fg("dim", "Setting up the real check… (log: .tapeloop/art/setup.log)");
-  if (c.state === "running")
-    return ink.fg("dim", "Real check running: precheck's own rules on the art alone…");
-  if (c.state === "idle" || c.state === "stale" || !c.result)
-    return ink.fg("dim", "Real check: runs when the art stops changing.");
-  if (!c.result.ran) return ink.fg("warning", c.result.line);
-  return ink.fg(c.result.clean ? "success" : "error", c.result.line);
-}
-
-const ALWAYS =
-  "v view · b picture · w blank sheet · W art as pixels · R real check · +/- zoom · l layers · s save · i info · ? all keys · q close";
-
-/** Each step's key forms, the complete one first (chip-panel.ts keysWithMore adds "? all keys"). */
-export function artKeys(
-  step: ArtStep,
-  opts: {
-    panning: boolean;
-    applied: boolean;
-    pictures: boolean;
-    pixel: boolean;
-    offerDocs?: boolean;
-  },
-): string[] {
-  switch (step) {
-    case "picture":
-      return [
-        `type or drop a path · enter open · ${opts.applied ? "x remove the art (path empty) · " : ""}F1 info · esc close`,
-        "enter open · F1 info · esc close",
-        "enter · esc close",
-      ];
-    case "convert": {
-      const lines = opts.pixel
-        ? "P pixel art off"
-        : "t style · k keep lines · ( ) thinner/thicker · P pixel art";
-      return [
-        `←→ cut-off (shift ×10) · n swap · ${lines} · [ ] squares · z smallest/whole squares · enter place · esc back · ${ALWAYS}`,
-        `←→ cut-off · n swap · ${opts.pixel ? "P" : "t k ( ) P"} · [ ] squares · z · enter place · esc back · q close`,
-        "←→ n t k [ ] z enter esc q",
-      ];
-    }
-    case "place":
-      if (opts.panning)
-        return [
-          "←↑↓→ pan · tab move the art again · +/- zoom · f fit view · l layers · i info · s save · ? all keys · q close",
-          "←↑↓→ pan · tab move the art · q close",
-          "←↑↓→ pan · q close",
-        ];
-      return [
-        `←↑↓→ move (shift ×10) · ${opts.pixel ? "[ ] size by whole multiples · , . quarter turn · m mirror" : "[ ] size ({ } ×10) · , . turn (< > 15°)"} · p fit · g least power-line cost · z smallest/whole squares · r reset · e exact · tab pan · enter apply · c convert${opts.applied ? " · x remove" : ""} · ${ALWAYS}`,
-        `←↑↓→ move · [ ] size · ${opts.pixel ? ", . m" : ", ."} turn · p fit · g · enter apply · c convert · q close`,
-        "←↑↓→ [ ] , . p g enter q",
-      ];
-    case "exact":
-      return ["tab next field · enter set · esc cancel", "tab next · enter set · esc cancel"];
-    case "offer":
-      return ["y or enter set it up · n or esc not now", "y set up · n not now"];
-    case "reviewArt":
-      return [
-        "y keep a copy of the picture · n don't · v view · b picture · esc back",
-        "y keep · n don't · esc back",
-      ];
-    case "review":
-      return [
-        "↑↓ scroll · enter write these changes · esc back",
-        "↑↓ scroll · enter write · esc back",
-      ];
-    case "export":
-      return ["enter run the export · esc not now", "enter export · esc not now"];
-    default:
-      return opts.offerDocs
-        ? ["y save the picture to docs/ · enter or esc continue", "y save · esc continue"]
-        : ["enter or esc continue", "esc continue"];
-  }
-}
-
-/** A text field: a label, the value with a cursor, and an error or note under it. */
-export function fieldRows(
-  label: string,
-  value: string,
-  focused: boolean,
-  ink: Ink,
-  width: number,
-): string[] {
-  const shown = value.length > width - 4 ? `…${value.slice(-(width - 5))}` : value;
-  return [
-    ink.fg(focused ? "accent" : "muted", label),
-    `${focused ? ink.fg("accent", "›") : " "} ${shown}${focused ? ink.fg("accent", "▏") : ""}`,
-  ];
 }
 
 /** Wraps paragraphs of text to the area, a blank row between them. */
@@ -368,14 +466,49 @@ export function numbersArea(
 export function pictureAdvice(space: FreeSpace | undefined, squareUm: number): string[] {
   const cap = capacity(space, Math.round(squareUm * 1000));
   return [
-    "Black-and-white drawings work best: strokes at least two squares thick, and no two dark areas joined only at a corner. Text needs about seven squares of height per letter. Photographs and coloured pictures work too; the conversion step offers styles for them.",
+    "Black-and-white drawings work best: strokes at least two squares thick, and no two dark areas joined only at a corner. Text needs about seven squares of height per letter. Photographs and coloured pictures work too: the Style step shows four ways to turn them into metal.",
     cap
-      ? `This chip's free space holds ${cap.whole[0]} × ${cap.whole[1]} squares of ${squareUm} µm; the widest stretch between power lines holds ${cap.gap[0]} × ${cap.gap[1]}. A picture drawn at that many pixels can go on one square per pixel: after opening any picture, w saves a blank sheet of exactly that size.`
+      ? `This chip's free space holds ${cap.whole[0]} × ${cap.whole[1]} squares of ${squareUm} µm; the widest stretch between power lines holds ${cap.gap[0]} × ${cap.gap[1]}. A picture drawn at that many pixels can go on one square per pixel.`
       : "The free space is known once the design is hardened (or, on analog, exported).",
   ];
 }
 
-/** The information view (i, F1): what silicon art is, this PDK's layer and rules, the judges. */
+/** The figures, for the information view's Details (they are not on the panel's face). */
+export function detailsText(o: {
+  shapes: ArtShapes;
+  survival: Survival;
+  kind?: "power" | "layout";
+  screenPx?: number;
+  check?: { line: string; ms?: number } | undefined;
+  pixel: boolean;
+  timing?: string;
+}): string[] {
+  const s = o.shapes;
+  const sv = o.survival;
+  const lines = [
+    `Size: ${s.columns} × ${s.rows} squares of ${s.squareNm / 1000} µm (${µm(s.box.x1 - s.box.x0)} × ${µm(s.box.y1 - s.box.y0)} µm) at x ${µm(s.box.x0)}, y ${µm(s.box.y0)} µm; ${s.metal} metal squares (${Math.round((100 * s.metal) / Math.max(1, s.columns * s.rows))}%), ${s.rects.length} rectangles.`,
+    `Survived: ${pct(sv.kept)} of the picture's dark parts are on metal${sv.strokes ? `; ${sv.strokes - sv.lost} of ${sv.strokes} strokes kept${sv.lostToPower ? ` (${sv.lostToPower} lost to the power lines)` : ""}` : ""}.`,
+    o.pixel
+      ? `Thinnest kept: every pixel of the picture is ${sv.thinnestUm.toFixed(2)} µm on the chip.`
+      : sv.thinnestPx < 1
+        ? "Thinnest kept: every pixel of the picture is kept at this size."
+        : `Thinnest kept: strokes thinner than ${sv.thinnestPx.toFixed(1)} pixels of the picture (${sv.thinnestUm.toFixed(2)} µm) are lost at this size.`,
+    s.cleanup
+      ? `Clean-up: ${s.cleanup.added.length} squares added and ${s.cleanup.removed.length} removed so every shape and hole meets the area rules${s.cleanup.latticeHoles ? `; ${s.cleanup.latticeHoles} holes opened for the solid-metal limit` : ""}.`
+      : `Repairs: ${s.filled} squares added where two met only at a corner${s.holes ? `; ${s.holes} holes opened for the solid-metal limit` : ""}.`,
+    `${o.kind === "layout" ? "Your layout's own metal clears" : "Power lines clear"} ${pct(sv.power)} of the picture (${s.cleared} squares).`,
+    ...(o.check ? [`Real check: ${o.check.line}`] : []),
+    ...(o.screenPx !== undefined
+      ? [
+          `Screen: each square is ${o.screenPx >= 10 ? Math.round(o.screenPx) : o.screenPx.toFixed(1)} screen pixels in this view${o.screenPx < SMALL_SQUARE_PX ? ", too few to show its detail: Adjust shows the squares beside the picture, and + zooms in" : ""}.`,
+        ]
+      : []),
+    ...(o.timing ? [o.timing] : []),
+  ];
+  return lines;
+}
+
+/** The information view (i, F1): Details first, then what silicon art is, this PDK, the judges. */
 export function artInfo(o: {
   pdk: ArtPdk;
   pdkName: string;
@@ -384,6 +517,7 @@ export function artInfo(o: {
   square?: number;
   picture?: PictureKind;
   view?: ArtView;
+  details?: string[];
 }): { heading: string; text: string[] }[] {
   const p = o.pdk;
   const min = minSquare(p);
@@ -398,9 +532,11 @@ export function artInfo(o: {
       ? `Holes: in solid areas ${sr.holeSize === 1 ? "one square is" : `${sr.holeSize} × ${sr.holeSize} squares are`} left out every ${sr.period} squares (${(sr.period * sq).toFixed(2)} µm) at ${sq} µm squares, so no ${sr.limit} µm of metal is solid (${sr.limitRules.map((r) => r.id).join(", ")}); the spacing depends on the square size.`
       : undefined;
   const squareText = sr.whole
-    ? `Squares of ${sq} µm: at ${whole.size} µm and above every shape is legal on its own (${whole.from.map((r) => r.id).join(", ")}). No two squares touch only at a corner, every shape is a rectangle, and runs of squares are merged. z goes to ${min.size} µm, the smallest, legal after clean-up.`
-    : `Squares of ${sq} µm${Math.abs(sq - min.size) < 1e-9 ? `, the smallest the width and spacing allow (${min.from.map((r) => r.id).join(", ")})` : ""}. Below ${whole.size} µm one square is not legal on its own, so the art is legal after clean-up: no two squares touch only at a corner${sr.nShape > 1 ? `; every shape is at least ${sr.nShape} squares (${sr.shapeRule?.id})` : ""}${sr.nHole > 1 ? `; every enclosed hole at least ${sr.nHole} squares (${sr.holeRule?.id})` : ""}. A shape too small grows where the picture is nearly dark and is removed elsewhere${sr.nHole > 1 ? "; a hole too small grows where the picture is nearly light and is filled elsewhere" : ""}. Lone dots and single pixels go: dithered pictures and pixel art change most, and the survival line counts the squares changed. z goes to ${whole.size} µm, where nothing needs cleaning up.`;
-  const blocks: { heading: string; text: string[] }[] = [
+    ? `Squares of ${sq} µm: at ${whole.size} µm and above every shape is legal on its own (${whole.from.map((r) => r.id).join(", ")}). No two squares touch only at a corner, every shape is a rectangle, and runs of squares are merged. ${min.size} µm, the smallest, is legal after clean-up.`
+    : `Squares of ${sq} µm${Math.abs(sq - min.size) < 1e-9 ? `, the smallest the width and spacing allow (${min.from.map((r) => r.id).join(", ")})` : ""}. Below ${whole.size} µm one square is not legal on its own, so the art is legal after clean-up: no two squares touch only at a corner${sr.nShape > 1 ? `; every shape is at least ${sr.nShape} squares (${sr.shapeRule?.id})` : ""}${sr.nHole > 1 ? `; every enclosed hole at least ${sr.nHole} squares (${sr.holeRule?.id})` : ""}. A shape too small grows where the picture is nearly dark and is removed elsewhere${sr.nHole > 1 ? "; a hole too small grows where the picture is nearly light and is filled elsewhere" : ""}. Shaded pictures and pixel art change most; Details counts the squares changed. At ${whole.size} µm nothing needs cleaning up.`;
+  const blocks: { heading: string; text: string[] }[] = [];
+  if (o.details && o.details.length > 0) blocks.push({ heading: "Details", text: o.details });
+  blocks.push(
     {
       heading: "Silicon art",
       text: [
@@ -408,18 +544,26 @@ export function artInfo(o: {
       ],
     },
     {
+      heading: "The styles",
+      text: [
+        ...STYLES.map((s) => `${s.name}: ${s.what}`),
+        "Pixel art (in Adjust): one picture pixel becomes a whole number of squares, nothing resampled; for pictures drawn at the chip's own size.",
+        ...(o.picture ? [`This picture was taken for ${o.picture.why}.`] : []),
+      ],
+    },
+    {
       heading: "Pictures that work",
       text: [
-        "Black and white, with strokes at least two squares thick: thinner strokes are kept one square wide by keep lines (k), but they break up at corners and look thin on the chip. No two dark areas joined only at a corner: the rules forbid it, so TapeLoop adds a square there.",
-        "Text: about seven squares of height for each letter. Photographs: shaded (dithering) shows tones; a high-contrast photograph also works by brightness.",
-        "Pixel art drawn at exactly the number of squares works best of all: one pixel per square, nothing resampled. w saves a blank sheet the size of the space, with the power lines left transparent; draw on it and load it back. W saves the art as it is at one pixel per square, to touch up.",
-        ...(o.picture ? [`This picture was taken for ${o.picture.why}.`] : []),
+        "Black and white, with strokes at least two squares thick: thinner strokes are kept one square wide by keep lines, but they break up at corners and look thin on the chip. No two dark areas joined only at a corner: the rules forbid it, so TapeLoop adds a square there.",
+        "Text: about seven squares of height for each letter. Photographs: Shaded (clustered dots) shows tones; a high-contrast photograph also works with Brightness.",
+        "Pixel art drawn at exactly the number of squares works best of all. The letters w and W save a blank sheet the size of the space, and the art one pixel per square, to draw on and load back.",
       ],
     },
     {
       heading: "What the panel shows",
       text: [
-        "The art is TapeLoop's own drawing over the layout, a solid bright fill, so it is the clearest thing on screen; the layout under it is KLayout's drawing with the PDK's colours. v cycles three views: the art over the layout dimmed (the default), the art over the layout as drawn, and the art alone. b shows the picture beside the squares. The power lines' corridors are a thin outline with a faint tint, the free space a dashed outline.",
+        "The Style, Adjust and Apply steps draw metal dark on a light ground (Adjust can switch to bright on dark), so the squares compare directly with your picture. Enlarged, a square gets a whole number of screen pixels; shrunk, squares are averaged, so shaded art reads as tones.",
+        "The Place step draws the art as TapeLoop's own bright overlay over KLayout's drawing of your layout: dimmed (the default), as drawn, or the art alone. The power lines' corridors are a thin outline with a faint tint, the free space a dashed outline. The title always says which colour is metal.",
       ],
     },
     {
@@ -429,11 +573,8 @@ export function artInfo(o: {
         ...(p.layer.conflict ? [p.layer.conflict] : []),
       ],
     },
-    {
-      heading: "The rules it meets",
-      text: [squareText, ...(holes ? [holes] : []), ...rules],
-    },
-  ];
+    { heading: "The rules it meets", text: [squareText, ...(holes ? [holes] : []), ...rules] },
+  );
   if (o.kind === "digital")
     blocks.push({
       heading: "How TapeLoop places it",
@@ -458,17 +599,29 @@ export function artInfo(o: {
       "The instant check runs on every change: it checks how the squares were made and where they sit.",
       o.checkImage
         ? "The real check runs CI precheck's own Magic and KLayout rules on the art alone, in a few seconds, when the art stops changing."
-        : "The real check (CI precheck's own rules on the art alone) has not run: its tools image is not installed. R sets it up.",
+        : "The real check (CI precheck's own rules on the art alone) has not run: its tools image is not installed. The Apply step offers to set it up.",
       "The harden and the precheck in CI are the final judges.",
     ],
   });
   return blocks;
 }
 
-/** The line weight in words, for tests and the info view. */
-export function weightWords(weight: number): string {
-  const w = lineWeight(weight);
-  return w.grow > 0
-    ? `strokes kept and widened by ${w.grow} square${w.grow > 1 ? "s" : ""}`
-    : `strokes kept where they cover ${Math.round(w.share * 100)}% of a square`;
+/** The key list (?): every key, and each letter beside the setting it changes. */
+export function keyList(
+  steps: readonly { step: ArtStep; rows: readonly ArtRow[] }[],
+  extra: readonly string[],
+): string[] {
+  const out = [
+    "Every step: ↑↓ choose a setting · ←→ change it (shift: ten at a time) · type a number on a number row · Enter next · Esc back · ? this list · i or F1 information and Details · q close.",
+    "Place: the arrows move the art until Enter opens its settings; Esc goes back to moving.",
+  ];
+  for (const { step, rows } of steps) {
+    const withKeys = rows.filter((r) => r.keys && r.keys.length > 0);
+    if (withKeys.length === 0) continue;
+    const name = ART_STEPS.find((s) => s.id === step)?.name ?? step;
+    out.push(`${name}:`);
+    for (const r of withKeys) out.push(`  ${r.label}: ${(r.keys ?? []).join(", ")}`);
+  }
+  out.push(...extra);
+  return out;
 }

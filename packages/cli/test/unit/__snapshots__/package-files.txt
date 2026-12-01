@@ -186,6 +186,7 @@ node_modules/@tapeloop/shared/dist/art/cleanup.js
 node_modules/@tapeloop/shared/dist/art/compose.js
 node_modules/@tapeloop/shared/dist/art/convert.js
 node_modules/@tapeloop/shared/dist/art/decode.js
+node_modules/@tapeloop/shared/dist/art/draw.js
 node_modules/@tapeloop/shared/dist/art/drawing.js
 node_modules/@tapeloop/shared/dist/art/edits.js
 node_modules/@tapeloop/shared/dist/art/gds.js
@@ -199,8 +200,10 @@ node_modules/@tapeloop/shared/dist/art/project.js
 node_modules/@tapeloop/shared/dist/art/rules.js
 node_modules/@tapeloop/shared/dist/art/session.js
 node_modules/@tapeloop/shared/dist/art/settings.js
+node_modules/@tapeloop/shared/dist/art/sheet.js
 node_modules/@tapeloop/shared/dist/art/space.js
 node_modules/@tapeloop/shared/dist/art/state.js
+node_modules/@tapeloop/shared/dist/art/styles.js
 node_modules/@tapeloop/shared/dist/art/survival.js
 node_modules/@tapeloop/shared/dist/ci/artifacts.js
 node_modules/@tapeloop/shared/dist/ci/check.js

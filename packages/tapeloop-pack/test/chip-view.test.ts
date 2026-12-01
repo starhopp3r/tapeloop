@@ -645,7 +645,7 @@ describe("the panel's controller", () => {
     await wait();
     c.handleInput("s");
     expect(c.state.note?.text).toMatch(
-      /^Saved \.tapeloop\/views\/saved\/tt_um_example-\d{8}-\d{6}\.png \(\d+×\d+ px\)$/,
+      /^Saved \.tapeloop\/views\/saved\/tt_um_example-\d{8}-\d{6}\.png \(\d+×\d+ px\)\.$/,
     );
   });
 

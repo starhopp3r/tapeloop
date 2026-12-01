@@ -56,6 +56,7 @@ import {
   cellPixel,
   chipGeometry,
   chipPanel,
+  frameExtras,
   infoLength,
   type ListedLayer,
   noteCount,
@@ -205,8 +206,8 @@ export interface ComposeSpec {
 export interface ChipHooks {
   /** A picture drawn by TapeLoop instead of KLayout's alone; undefined for KLayout's picture. */
   compose?: () => ComposeSpec | undefined;
-  /** Title, rows, keys, drawing-area text and information view, read on every frame. */
-  extra?: () => ChipExtra | undefined;
+  /** Title, rows, keys, drawing-area text and information view, read on every frame for a box. */
+  extra?: (box: Size) => ChipExtra | undefined;
   /** Part of what decides a picture's pixels besides the view (the art's state). */
   key?: () => string;
   /** Run, under the renderer's lock, before a picture is rendered (sets the art's overlay). */
@@ -242,6 +243,7 @@ export function chipViewComponent(
   const die = session.opened.die;
   const cell: CellSize = cellSizeFrom(session.support);
   const probe = { provenance: session.provenance, cell };
+  // The panel's own rows (/chip-art's) are known from the first render, which lays it out again.
   const g0 =
     chipGeometry(first, noteCount(probe)) ??
     (chipGeometry({ width: 1000, height: 1000 }, noteCount(probe)) as ChipGeometry);
@@ -433,6 +435,7 @@ export function chipViewComponent(
       state.note = {
         text: `Rendering failed: ${e instanceof Error ? e.message : String(e)}`,
         level: "error",
+        forms: ["Rendering failed: i says more.", "Rendering failed."],
       };
       shownKey = target; // Not retried until the view changes.
     } finally {
@@ -502,7 +505,7 @@ export function chipViewComponent(
   /** A new box: the panel laid out again now; the picture placed again soon, rendered once settled. */
   const relayout = (box: Size, fromResize = true) => {
     lastBox = box;
-    const g = chipGeometry(box, noteCount(state));
+    const g = chipGeometry(box, noteCount(state), frameExtras(state));
     if (!g) return;
     const before = state.geometry;
     const changed =
@@ -576,8 +579,9 @@ export function chipViewComponent(
     const name = `${session.opened.top}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
     writeFileSync(join(savedDir, name), shownPng);
     state.note = {
-      text: `Saved ${relative(session.root, join(savedDir, name))} (${state.shown.size.width}×${state.shown.size.height} px)`,
+      text: `Saved ${relative(session.root, join(savedDir, name))} (${state.shown.size.width}×${state.shown.size.height} px).`,
       level: "info",
+      forms: [`Saved ${name}.`, "Saved."],
     };
     relayout(lastBox, false);
   };
@@ -639,12 +643,18 @@ export function chipViewComponent(
       return settling;
     },
     render(box: Size): string[] {
-      const extra = hooks.extra?.();
+      const extra = hooks.extra?.(box);
       if (extra) state.extra = extra;
       else delete state.extra;
+      const fx = frameExtras(state);
       if (box.width !== lastBox.width || box.height !== lastBox.height || !started)
         relayout(box, started);
-      else if (noteCount(state) !== state.geometry.notes) relayout(box, false);
+      else if (
+        noteCount(state) !== state.geometry.notes ||
+        fx.top !== state.geometry.top ||
+        fx.side !== state.geometry.side
+      )
+        relayout(box, false);
       if (!started) {
         started = true;
         state.view = fitView(die, size());

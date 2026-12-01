@@ -1,0 +1,337 @@
+/**
+ * Drawing pictures of the art without harsh scaling (ADR 0013, Amendments, 2026-12-01):
+ *
+ * - Enlarged, each square (and each picture pixel) gets a whole number of screen pixels.
+ * - Shrunk, squares (and picture pixels) are averaged over the screen pixel they fall in, so shaded
+ *   art reads as tones and a line thinner than a pixel is a lighter line, not a broken one.
+ * - Never a fractional size by nearest pixel.
+ *
+ * The picture view and the style previews draw metal dark on a light ground by default, so they
+ * compare directly with the picture beside them; `bright` draws metal bright on a dark ground.
+ */
+import type { ArtShapes, Raster } from "./convert.js";
+import type { Rgba } from "./png.js";
+
+export type MetalShade = "dark" | "bright";
+export const METAL_SHADES: readonly MetalShade[] = ["dark", "bright"];
+
+type Rgb = readonly [number, number, number];
+
+export interface SquarePalette {
+  metal: Rgb;
+  ground: Rgb;
+  /** Squares the corner repairs or the clean-up added (pixel art). */
+  repaired: Rgb;
+  /** Squares the clean-up removed (pixel art). */
+  removed: Rgb;
+  /** Squares a power line's corridor cleared: the ground, faintly tinted. */
+  cleared: Rgb;
+}
+
+export function squarePalette(shade: MetalShade): SquarePalette {
+  return shade === "dark"
+    ? {
+        metal: [24, 24, 24],
+        ground: [250, 250, 250],
+        repaired: [230, 120, 0],
+        removed: [225, 80, 90],
+        cleared: [236, 226, 196],
+      }
+    : {
+        metal: [255, 255, 255],
+        ground: [0, 0, 0],
+        repaired: [255, 150, 20],
+        removed: [220, 60, 70],
+        cleared: [34, 28, 12],
+      };
+}
+
+/** The short label that always says which colour is metal. */
+export function metalLabel(shade: MetalShade | "overlay"): string {
+  return shade === "dark" ? "metal is dark" : "metal is white";
+}
+
+/** The settings' words for the two ways of drawing. */
+export function shadeWords(shade: MetalShade): string {
+  return shade === "dark" ? "Metal dark on light" : "Metal bright on dark";
+}
+
+/**
+ * How a grid of `cols` × `rows` cells fits a box of `w` × `h` pixels: enlarged by a whole number
+ * (`per` ≥ 1), or reduced (`per` < 1, averaged). The drawn size is exact.
+ */
+export function cellScale(
+  cols: number,
+  rows: number,
+  w: number,
+  h: number,
+): { per: number; width: number; height: number } {
+  const px = Math.min(w / cols, h / rows);
+  if (px >= 1) {
+    const per = Math.floor(px);
+    return { per, width: cols * per, height: rows * per };
+  }
+  return {
+    per: px,
+    width: Math.max(1, Math.min(w, Math.round(cols * px))),
+    height: Math.max(1, Math.min(h, Math.round(rows * px))),
+  };
+}
+
+/** For each destination pixel along one axis, the source cells it covers and their weights. */
+function areaWeights(src: number, dst: number): { i: number; w: number }[][] {
+  const f = src / dst;
+  const out: { i: number; w: number }[][] = [];
+  for (let d = 0; d < dst; d++) {
+    const a = d * f;
+    const b = (d + 1) * f;
+    const list: { i: number; w: number }[] = [];
+    for (let i = Math.floor(a); i < Math.min(src, Math.ceil(b)); i++) {
+      const w = Math.min(b, i + 1) - Math.max(a, i);
+      if (w > 1e-9) list.push({ i, w: w / f });
+    }
+    out.push(list);
+  }
+  return out;
+}
+
+/**
+ * Resamples a grid of RGBA cells (premultiplied by alpha) to `dw` × `dh`: whole multiples when
+ * enlarging (dw = sw × per), area averages when reducing.
+ */
+function resample(
+  cells: Float32Array,
+  sw: number,
+  sh: number,
+  dw: number,
+  dh: number,
+): Float32Array {
+  const out = new Float32Array(dw * dh * 4);
+  if (dw >= sw && dh >= sh && dw % sw === 0 && dh % sh === 0) {
+    const px = dw / sw;
+    const py = dh / sh;
+    for (let y = 0; y < dh; y++) {
+      const sy = Math.floor(y / py);
+      for (let x = 0; x < dw; x++) {
+        const s = (sy * sw + Math.floor(x / px)) * 4;
+        const o = (y * dw + x) * 4;
+        out[o] = cells[s] ?? 0;
+        out[o + 1] = cells[s + 1] ?? 0;
+        out[o + 2] = cells[s + 2] ?? 0;
+        out[o + 3] = cells[s + 3] ?? 0;
+      }
+    }
+    return out;
+  }
+  // Separable box filter: across, then down.
+  const wx = areaWeights(sw, dw);
+  const wy = areaWeights(sh, dh);
+  const mid = new Float32Array(dw * sh * 4);
+  for (let y = 0; y < sh; y++)
+    for (let x = 0; x < dw; x++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (const { i, w } of wx[x] ?? []) {
+        const s = (y * sw + i) * 4;
+        r += (cells[s] ?? 0) * w;
+        g += (cells[s + 1] ?? 0) * w;
+        b += (cells[s + 2] ?? 0) * w;
+        a += (cells[s + 3] ?? 0) * w;
+      }
+      const o = (y * dw + x) * 4;
+      mid[o] = r;
+      mid[o + 1] = g;
+      mid[o + 2] = b;
+      mid[o + 3] = a;
+    }
+  for (let y = 0; y < dh; y++)
+    for (let x = 0; x < dw; x++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (const { i, w } of wy[y] ?? []) {
+        const s = (i * dw + x) * 4;
+        r += (mid[s] ?? 0) * w;
+        g += (mid[s + 1] ?? 0) * w;
+        b += (mid[s + 2] ?? 0) * w;
+        a += (mid[s + 3] ?? 0) * w;
+      }
+      const o = (y * dw + x) * 4;
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
+      out[o + 3] = a;
+    }
+  return out;
+}
+
+/** Writes resampled cells (premultiplied) over a ground colour at (x0, y0) of an image. */
+function put(
+  img: Rgba,
+  px: Float32Array,
+  dw: number,
+  dh: number,
+  x0: number,
+  y0: number,
+  ground: Rgb,
+): void {
+  for (let y = 0; y < dh; y++) {
+    const yy = y0 + y;
+    if (yy < 0 || yy >= img.height) continue;
+    for (let x = 0; x < dw; x++) {
+      const xx = x0 + x;
+      if (xx < 0 || xx >= img.width) continue;
+      const s = (y * dw + x) * 4;
+      const a = Math.min(1, px[s + 3] ?? 0);
+      const o = (yy * img.width + xx) * 4;
+      img.data[o] = Math.round((px[s] ?? 0) + ground[0] * (1 - a));
+      img.data[o + 1] = Math.round((px[s + 1] ?? 0) + ground[1] * (1 - a));
+      img.data[o + 2] = Math.round((px[s + 2] ?? 0) + ground[2] * (1 - a));
+      img.data[o + 3] = 255;
+    }
+  }
+}
+
+/** A plain image of one colour. */
+export function plainImage(width: number, height: number, c: Rgb): Rgba {
+  const data = new Uint8Array(width * height * 4);
+  for (let k = 0; k < width * height; k++) data.set([c[0], c[1], c[2], 255], k * 4);
+  return { width, height, data };
+}
+
+export interface PxBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * Draws the squares centred in a box of an image: metal, ground, cleared squares faintly tinted,
+ * and (with `showRepairs`) the clean-up's additions and removals in their colours. Returns where
+ * they went and how many screen pixels a square got.
+ */
+export function drawSquares(
+  img: Rgba,
+  box: PxBox,
+  s: Pick<ArtShapes, "columns" | "rows" | "bits"> &
+    Partial<Pick<ArtShapes, "forbidden" | "repaired" | "cleanup">>,
+  shade: MetalShade,
+  showRepairs = false,
+): { box: PxBox; squarePx: number } {
+  const p = squarePalette(shade);
+  const cols = s.columns;
+  const rows = s.rows;
+  const w = Math.max(1, box.x1 - box.x0);
+  const h = Math.max(1, box.y1 - box.y0);
+  const sc = cellScale(cols, rows, w, h);
+  const rep = new Uint8Array(cols * rows);
+  const gone = new Uint8Array(cols * rows);
+  if (showRepairs) {
+    for (const k of s.repaired ?? []) rep[k] = 1;
+    for (const k of s.cleanup?.removed ?? []) gone[k] = 1;
+  }
+  const cells = new Float32Array(cols * rows * 4);
+  for (let k = 0; k < cols * rows; k++) {
+    const c = s.bits[k]
+      ? rep[k]
+        ? p.repaired
+        : p.metal
+      : gone[k]
+        ? p.removed
+        : s.forbidden?.[k]
+          ? p.cleared
+          : p.ground;
+    cells[k * 4] = c[0];
+    cells[k * 4 + 1] = c[1];
+    cells[k * 4 + 2] = c[2];
+    cells[k * 4 + 3] = 1;
+  }
+  const out = resample(cells, cols, rows, sc.width, sc.height);
+  const x0 = box.x0 + Math.floor((w - sc.width) / 2);
+  const y0 = box.y0 + Math.floor((h - sc.height) / 2);
+  put(img, out, sc.width, sc.height, x0, y0, p.ground);
+  return { box: { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height }, squarePx: sc.per };
+}
+
+/**
+ * Draws the original picture centred in a box: enlarged by a whole number, or reduced by averaging
+ * every pixel it covers; transparency shows the ground.
+ */
+export function drawPicture(img: Rgba, box: PxBox, raster: Raster, ground: Rgb): PxBox {
+  const w = Math.max(1, box.x1 - box.x0);
+  const h = Math.max(1, box.y1 - box.y0);
+  const sc = cellScale(raster.width, raster.height, w, h);
+  const n = raster.width * raster.height;
+  const cells = new Float32Array(n * 4);
+  for (let k = 0; k < n; k++) {
+    const a = (raster.rgba[k * 4 + 3] ?? 0) / 255;
+    cells[k * 4] = (raster.rgba[k * 4] ?? 0) * a;
+    cells[k * 4 + 1] = (raster.rgba[k * 4 + 1] ?? 0) * a;
+    cells[k * 4 + 2] = (raster.rgba[k * 4 + 2] ?? 0) * a;
+    cells[k * 4 + 3] = a;
+  }
+  const out = resample(cells, raster.width, raster.height, sc.width, sc.height);
+  const x0 = box.x0 + Math.floor((w - sc.width) / 2);
+  const y0 = box.y0 + Math.floor((h - sc.height) / 2);
+  put(img, out, sc.width, sc.height, x0, y0, ground);
+  return { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height };
+}
+
+/** A frame of `t` pixels just inside a box. */
+export function drawFrame(img: Rgba, b: PxBox, c: Rgb, t: number): void {
+  for (let y = b.y0; y < b.y1; y++)
+    for (let x = b.x0; x < b.x1; x++) {
+      const edge = x < b.x0 + t || x >= b.x1 - t || y < b.y0 + t || y >= b.y1 - t;
+      if (!edge || x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+      img.data.set([c[0], c[1], c[2], 255], (y * img.width + x) * 4);
+    }
+}
+
+/** The frame colour of the chosen style preview: clear on a light and on a dark ground. */
+export const SELECTED_FRAME: Rgb = [235, 140, 20];
+
+/**
+ * The style previews: each preview's squares in its tile (pixel boxes, laid out by the panel so its
+ * name can sit under it), the chosen one framed. The tiles' ground fills the image.
+ */
+export function drawStyleTiles(
+  size: { width: number; height: number },
+  tiles: readonly {
+    box: PxBox;
+    shapes: Pick<ArtShapes, "columns" | "rows" | "bits" | "forbidden">;
+  }[],
+  selected: number,
+  shade: MetalShade,
+  backdrop: Rgb,
+): { image: Rgba; squarePx: number[] } {
+  const p = squarePalette(shade);
+  const img = plainImage(size.width, size.height, backdrop);
+  const px: number[] = [];
+  tiles.forEach((t, i) => {
+    const b = t.box;
+    const frame = Math.max(2, Math.round(Math.min(b.x1 - b.x0, b.y1 - b.y0) / 160));
+    const inset = 2 * frame + 2;
+    const inner = { x0: b.x0 + inset, y0: b.y0 + inset, x1: b.x1 - inset, y1: b.y1 - inset };
+    const sc = cellScale(t.shapes.columns, t.shapes.rows, inner.x1 - inner.x0, inner.y1 - inner.y0);
+    // The tile's ground hugs the drawn squares, so the chosen frame sits around the art itself.
+    const gx0 = inner.x0 + Math.floor((inner.x1 - inner.x0 - sc.width) / 2) - inset;
+    const gy0 = inner.y0 + Math.floor((inner.y1 - inner.y0 - sc.height) / 2) - inset;
+    const ground = {
+      x0: gx0,
+      y0: gy0,
+      x1: gx0 + sc.width + 2 * inset,
+      y1: gy0 + sc.height + 2 * inset,
+    };
+    for (let y = Math.max(0, ground.y0); y < Math.min(size.height, ground.y1); y++)
+      for (let x = Math.max(0, ground.x0); x < Math.min(size.width, ground.x1); x++)
+        img.data.set([p.ground[0], p.ground[1], p.ground[2], 255], (y * size.width + x) * 4);
+    const r = drawSquares(img, inner, t.shapes, shade);
+    px.push(r.squarePx);
+    if (i === selected) drawFrame(img, ground, SELECTED_FRAME, frame);
+  });
+  return { image: img, squarePx: px };
+}

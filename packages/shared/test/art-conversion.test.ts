@@ -572,15 +572,25 @@ describe("the overlay", () => {
       }
   });
 
-  it("the picture view puts the original on the left and the squares, solid, on the right", () => {
-    const v = pictureView(pic, s, { width: 800, height: 400 }, "dark", false);
-    expect(v.squaresBox.x0).toBeGreaterThan(400);
-    expect(v.squarePx).toBeGreaterThanOrEqual(1);
-    let white = 0;
-    for (let y = v.squaresBox.y0; y < v.squaresBox.y1; y++)
-      for (let x = v.squaresBox.x0; x < v.squaresBox.x1; x++)
-        if (v.image.data[(y * 800 + x) * 4] === 255) white++;
-    expect(white).toBeGreaterThan(0);
+  it("the picture view puts the original on the left and the squares, solid, on the right: metal dark on light by default, bright on dark when asked", () => {
+    for (const [shade, metal, ground] of [
+      ["dark", 24, 250],
+      ["bright", 255, 0],
+    ] as const) {
+      const v = pictureView(pic, s, { width: 800, height: 400 }, shade, false);
+      expect(v.squaresBox.x0).toBeGreaterThan(400);
+      expect(v.squarePx).toBeGreaterThanOrEqual(1);
+      let m = 0;
+      let g = 0;
+      for (let y = v.squaresBox.y0; y < v.squaresBox.y1; y++)
+        for (let x = v.squaresBox.x0; x < v.squaresBox.x1; x++) {
+          const c = v.image.data[(y * 800 + x) * 4];
+          if (c === metal) m++;
+          if (c === ground) g++;
+        }
+      expect(m).toBeGreaterThan(0);
+      expect(g).toBeGreaterThan(m);
+    }
   });
 });
 

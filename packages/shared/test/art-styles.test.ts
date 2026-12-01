@@ -286,7 +286,7 @@ describe("drawing without harsh scaling", () => {
     for (const v of values) expect(Math.abs(v - (24 + 250) / 2)).toBeLessThan(20);
   });
 
-  it("blends the art over the layout by how much of each pixel it covers", () => {
+  it("measures how much of each pixel the art covers", () => {
     const region = { left: 0, bottom: 0, right: 10, top: 10, width: 10, height: 10 };
     // A square of half a pixel, and one whose edges fall in the middle of pixels.
     const cov = artCoverage(region, [

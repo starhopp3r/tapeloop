@@ -213,26 +213,22 @@ export function artCoverage(region: Region, rects: readonly NmBox[]): Float32Arr
   return cov;
 }
 
-/**
- * Paints the art over everything, blended by how much of each pixel it covers; repaired squares in
- * their own colour. Returns the pixels at least half covered (the art's mask, for the contrast).
- */
+/** Paints the art: solid, over everything; repaired squares in their own colour. */
 export function paintArt(img: Rgba, region: Region, o: Overlay, p: ArtPalette): Uint8Array {
+  // Over the layout the art is solid on the pixels whose centres it covers, as KLayout places
+  // shapes. Blending partly covered pixels (tried 2026-12-01) made them grey clutter and took the
+  // contrast below ART_DPRIME_TARGET at the whole free space on ihp-sg13cmos5l, gf180mcuD and SKY
+  // analog in the live runs; the picture view, the style previews and the sheet average instead.
   if (o.removed && o.removed.length > 0) {
-    const gone = artCoverage(region, o.removed);
-    for (let k = 0; k < gone.length; k++)
-      if ((gone[k] ?? 0) > 0) blend(img, k, p.removed, 0.6 * (gone[k] ?? 0));
+    const gone = artMask(region, o.removed);
+    for (let k = 0; k < gone.length; k++) if (gone[k]) blend(img, k, p.removed, 0.6);
   }
-  const cov = artCoverage(region, o.rects);
-  const rep = o.repaired && o.repaired.length > 0 ? artCoverage(region, o.repaired) : undefined;
-  const mask = new Uint8Array(cov.length);
-  for (let k = 0; k < cov.length; k++) {
-    const a = cov[k] ?? 0;
-    if (a <= 0) continue;
-    const c = (rep?.[k] ?? 0) >= 0.5 ? p.repaired : p.art;
-    if (a >= 1) img.data.set([c[0], c[1], c[2], 255], k * 4);
-    else blend(img, k, c, a);
-    if (a >= 0.5) mask[k] = 1;
+  const mask = artMask(region, o.rects);
+  const rep = o.repaired && o.repaired.length > 0 ? artMask(region, o.repaired) : undefined;
+  for (let k = 0; k < mask.length; k++) {
+    if (!mask[k]) continue;
+    const c = rep?.[k] ? p.repaired : p.art;
+    img.data.set([c[0], c[1], c[2], 255], k * 4);
   }
   return mask;
 }

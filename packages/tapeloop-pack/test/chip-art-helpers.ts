@@ -140,6 +140,10 @@ export interface ArtPanelOptions {
   square?: number;
   /** The art as left is also the project's applied art. */
   applied?: boolean;
+  /** The art as left: its conversion (default: brightness, cut-off 128, as art made before styles). */
+  conversion?: Partial<ArtWork["conversion"]>;
+  /** The steps reached before; default none (each step's purpose line shows the first time). */
+  seen?: Set<string>;
 }
 
 /** A /chip-art panel on the sky fixture's free space. */
@@ -168,6 +172,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     addInputListener: () => () => {},
   };
   const raster = testRaster();
+  const seen = o.seen ?? new Set<string>();
   const work: ArtWork = {
     imagePath: join(o.root, "logo.png"),
     imageName: "logo.png",
@@ -181,6 +186,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
       invert: false,
       dither: false,
       square: o.square ?? wholeSquare(pdk).size,
+      ...o.conversion,
     },
     placement: { x: 24.2, y: 30, columns: 32, angle: 0, fit: "gap" },
   };
@@ -261,6 +267,10 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
         }
       : {}),
     now: () => new Date("2026-11-28T10:00:00Z"),
+    seen: {
+      has: (step: string) => seen.has(step),
+      mark: (step: string) => void seen.add(step),
+    },
   };
   const c = chipArtComponent(session, tui, ink, done, {
     width: (o.tui?.columns ?? 120) - 2,

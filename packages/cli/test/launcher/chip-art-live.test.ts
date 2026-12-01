@@ -26,7 +26,6 @@ import {
   parseDefLayer,
   type Rgba,
   squareRules,
-  wholeSquare,
   writeGds,
 } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -266,7 +265,7 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         }
       };
       const columnsShown = () => {
-        const m = [...s.text().matchAll(/(\d+) × \d+ squares of [\d.]+ µm/g)].at(-1);
+        const m = [...s.text().matchAll(/Size\s+‹?\s*(\d+) × \d+ squares/g)].at(-1);
         return Number(m?.[1] ?? 0);
       };
       try {
@@ -276,14 +275,24 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         s.write(picture);
         await settle();
         s.write("\r");
-        await s.waitForText("cut-off", 60_000);
-        // The conversion step: the picture beside the squares, on a plain background.
+        await s.waitForText("● 2 Style", 60_000);
+        // The Style step: the four previews, metal dark on a light ground.
         let n = pictures(s.raw).length;
         await waitNew(n - 1);
-        const pv = shown().at(-1) as Rgba;
-        expect(pv.data[0]).toBe(0); // the plain background (dark theme), top-left
+        const tiles = shown().at(-1) as Rgba;
+        let ground = 0;
+        for (let i = 0; i < tiles.data.length; i += 4) if (tiles.data[i] === 250) ground++;
+        expect(ground).toBeGreaterThan(0);
         s.write("\r");
-        await s.waitForText("squares of", 30_000);
+        await s.waitForText("● 3 Adjust", 30_000);
+        // Adjust: the picture beside its squares, on the light ground.
+        n = pictures(s.raw).length;
+        await waitNew(n - 1);
+        const pv = shown().at(-1) as Rgba;
+        expect(pv.data[0]).toBe(250);
+        s.write("\r");
+        await s.waitForText("● 4 Place", 30_000);
+        await s.waitForText("Arrows move the art", 30_000);
         // The default view at every size: whole free space, the largest gap, smaller, much smaller.
         const results: string[] = [];
         for (const keys of [[], ["p"], ["{", "{"], ["{", "{", "{", "{"]]) {
@@ -304,18 +313,23 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         // The smaller squares (ADR 0013, Amendments, 2026-11-30, smaller squares): the art starts at
         // the smallest square, the row under it says how many screen pixels a square gets, and z
         // switches to the whole square and back.
-        const pdk = loadArtData().pdks[c.pdk];
-        if (!pdk) throw new Error(`no art data for ${c.pdk}`);
-        await s.waitForText(`squares of ${minSquare(pdk).size} µm`);
-        await s.waitForMatch(/Each square is [\d.]+ screen pixels here/);
+        // The smaller squares: the art starts at the smallest square; z switches to the whole
+        // square (fewer columns, the same size) and back. Details say how many screen pixels a square gets.
+        const startCols = columnsShown();
         n = pictures(s.raw).length;
         s.write("z");
         await waitNew(n);
-        await s.waitForText(`squares of ${wholeSquare(pdk).size} µm`, 10_000);
+        await settle(500);
+        expect(columnsShown()).toBeLessThan(startCols);
         n = pictures(s.raw).length;
         s.write("z");
         await waitNew(n);
-        await s.waitForText(`squares of ${minSquare(pdk).size} µm`, 10_000);
+        await settle(500);
+        expect(columnsShown()).toBe(startCols);
+        s.write("i");
+        await s.waitForMatch(/each square is [\d.]+ screen pixels in this view/, 10_000);
+        s.write("\x1b");
+        await settle(300);
         // The views: full, alone (plain background), back to dimmed; the picture view.
         n = pictures(s.raw).length;
         s.write("v");
@@ -325,8 +339,9 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         await waitNew(n);
         const alone = shown().at(-1) as Rgba;
         let plain = 0;
+        // Art only: metal dark on the light ground, as the picture is drawn.
         for (let i = 0; i < alone.data.length; i += 4)
-          if (alone.data[i] === 0 && alone.data[i + 1] === 0) plain++;
+          if (alone.data[i] === 250 && alone.data[i + 1] === 250) plain++;
         expect(plain).toBeGreaterThan(alone.width * alone.height * 0.5);
         s.write("v");
         n = pictures(s.raw).length;

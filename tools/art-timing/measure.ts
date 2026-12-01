@@ -59,9 +59,11 @@ for (const d of ["pdk", "venvs"])
   );
 writeFileSync(
   join(home, ".tapeloop", "tapeloop.json"),
-  JSON.stringify({ art: { checkImage: "declined", stepsSeen: [] } }),
+  JSON.stringify({ art: { checkImage: "declined" } }),
 );
-cpSync(resolve(projectArg), work, { recursive: true });
+// Paths on the command line are taken from where the tool was started.
+const here = process.env.INIT_CWD ?? REPO;
+cpSync(resolve(here, projectArg), work, { recursive: true });
 // Start from the Picture step: no applied art, no draft.
 const pj = join(work, ".tapeloop", "project.json");
 const project = JSON.parse(readFileSync(pj, "utf8"));
@@ -69,7 +71,7 @@ delete project.art;
 writeFileSync(pj, `${JSON.stringify(project, null, 2)}\n`);
 rmSync(join(work, ".tapeloop", "art"), { recursive: true, force: true });
 const picture = join(base, "picture.png");
-cpSync(resolve(pictureArg), picture);
+cpSync(resolve(here, pictureArg), picture);
 if (existsSync(out)) rmSync(out);
 
 const pty = spawn(

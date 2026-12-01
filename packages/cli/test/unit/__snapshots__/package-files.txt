@@ -60,11 +60,14 @@ node_modules/@tapeloop/pack/extensions/research/index.ts
 node_modules/@tapeloop/pack/extensions/research/state.ts
 node_modules/@tapeloop/pack/extensions/ui/activity.ts
 node_modules/@tapeloop/pack/extensions/ui/aliases.ts
+node_modules/@tapeloop/pack/extensions/ui/art-timing.ts
 node_modules/@tapeloop/pack/extensions/ui/banner.ts
 node_modules/@tapeloop/pack/extensions/ui/box.ts
 node_modules/@tapeloop/pack/extensions/ui/caps.ts
 node_modules/@tapeloop/pack/extensions/ui/chip-art-command.ts
+node_modules/@tapeloop/pack/extensions/ui/chip-art-frame.ts
 node_modules/@tapeloop/pack/extensions/ui/chip-art-panel.ts
+node_modules/@tapeloop/pack/extensions/ui/chip-art-pictures.ts
 node_modules/@tapeloop/pack/extensions/ui/chip-art-state.ts
 node_modules/@tapeloop/pack/extensions/ui/chip-art.ts
 node_modules/@tapeloop/pack/extensions/ui/chip-panel.ts
@@ -181,6 +184,7 @@ node_modules/@tapeloop/pack/skills/writing-for-agents/SKILL-MECHANICS.md
 node_modules/@tapeloop/pack/skills/writing-for-agents/SKILL.md
 node_modules/@tapeloop/pack/themes/tapeloop-dark.json
 node_modules/@tapeloop/pack/themes/tapeloop-light.json
+node_modules/@tapeloop/shared/dist/art/background.js
 node_modules/@tapeloop/shared/dist/art/check.js
 node_modules/@tapeloop/shared/dist/art/cleanup.js
 node_modules/@tapeloop/shared/dist/art/compose.js
@@ -191,6 +195,8 @@ node_modules/@tapeloop/shared/dist/art/drawing.js
 node_modules/@tapeloop/shared/dist/art/edits.js
 node_modules/@tapeloop/shared/dist/art/gds.js
 node_modules/@tapeloop/shared/dist/art/index.js
+node_modules/@tapeloop/shared/dist/art/job.js
+node_modules/@tapeloop/shared/dist/art/layers.js
 node_modules/@tapeloop/shared/dist/art/output.js
 node_modules/@tapeloop/shared/dist/art/picture.js
 node_modules/@tapeloop/shared/dist/art/plan.js
@@ -205,6 +211,7 @@ node_modules/@tapeloop/shared/dist/art/space.js
 node_modules/@tapeloop/shared/dist/art/state.js
 node_modules/@tapeloop/shared/dist/art/styles.js
 node_modules/@tapeloop/shared/dist/art/survival.js
+node_modules/@tapeloop/shared/dist/art/worker.js
 node_modules/@tapeloop/shared/dist/ci/artifacts.js
 node_modules/@tapeloop/shared/dist/ci/check.js
 node_modules/@tapeloop/shared/dist/ci/evidence.js

@@ -619,6 +619,8 @@ export function chipArtComponent(
       layoutFiles.set(out, "ready");
       return out;
     }
+    // While the size settles, no layout is drawn for a size that may last a moment.
+    if (settling) return undefined;
     layoutFiles.set(out, "pending");
     tm?.begin("layout");
     const hiddenIdx = s.opened.layers

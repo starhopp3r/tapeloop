@@ -336,8 +336,9 @@ export function artInfo(o: {
     {
       heading: "What the panel shows",
       text: [
-        "The Style, Adjust and Apply steps draw metal dark on a light ground (Adjust can switch to bright on dark), so the squares compare directly with your picture. Enlarged, a square gets a whole number of screen pixels; shrunk, squares are averaged, so shaded art reads as tones.",
-        "The Place step draws the art as TapeLoop's own bright overlay over KLayout's drawing of your layout: dimmed (the default), as drawn, or the art alone. The power lines' corridors are a thin outline with a faint tint, the free space a dashed outline. The title always says which colour is metal.",
+        "Every step draws metal the same way: dark on a light ground by default, or bright on dark (Drawn as, in Adjust). Enlarged, a square gets a whole number of screen pixels; shrunk, squares are averaged, so shaded art reads as tones.",
+        "Place and Apply show the art on your chip: KLayout's drawing of your layout, faint behind the art (View: or as drawn, or left out), the power lines' corridors as a faint tint with thin sides, the free space as a dashed outline. The art's edges are blended where a square covers part of a screen pixel, so they stay smooth at any size.",
+        "The art is its own picture over the layout when the terminal can place one picture over another (Ghostty can): moving it moves only that picture. In other terminals the two are sent as one picture.",
       ],
     },
     {

@@ -395,7 +395,8 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
       (tui, theme, _keys, done) => {
         const tt = tui as unknown as TuiLike;
         const k = () => ink(theme, caps);
-        const timingFile = process.env.TAPELOOP_ART_TIMING;
+        // The timing switch: a file path, "~/…" for the home directory, else from the project.
+        const timingFile = process.env.TAPELOOP_ART_TIMING?.replace(/^~(?=\/|$)/, homedir());
         const timing = artTiming(timingFile ? resolve(root, timingFile) : undefined);
         const unwrap = timing.wrapWrite(tt.terminal);
         let inner: ReturnType<typeof chipArtComponent> | undefined;

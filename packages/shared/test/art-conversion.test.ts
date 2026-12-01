@@ -490,7 +490,9 @@ describe("placing", () => {
     expect(dirty.line).toMatch(/Not okay: the real check found problems: 2 problems/);
     m.placement = { ...m.placement, x: m.placement.x - 40 };
     const out = placementStatus(shapesOf(m), sky, space);
-    expect(out.line).toMatch(/Not okay: the art reaches [\d.]+ µm past the left of the free space\./);
+    expect(out.line).toMatch(
+      /Not okay: the art reaches [\d.]+ µm past the left of the free space\./,
+    );
     // Two whole sentences for the panel's two status lines: what is wrong, and which way to go.
     expect(out.status).toMatch(/^The art reaches [\d.]+ µm past the left of the free space\.$/);
     expect(out.advice).toMatch(/^Move it right [\d.]+ µm in Place\.$/);

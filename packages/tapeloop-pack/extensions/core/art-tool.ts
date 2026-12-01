@@ -23,6 +23,7 @@ import {
   runRealCheck,
   slotLimit,
   squareRules,
+  styleLabel,
   toolDirs,
 } from "@tapeloop/shared";
 import { Type } from "typebox";
@@ -57,7 +58,7 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
       const a = state.art;
       const lines = [
         `Art: ${state.line}.`,
-        `Picture ${a.image.name}${a.image.kept ? ` (copy at ${a.image.kept})` : " (no copy in the project)"}; cut-off ${a.conversion.threshold}; ${a.conversion.invert ? "light" : "dark"} is metal; dithering ${a.conversion.dither ? "on" : "off"}; squares ${a.conversion.square} µm; ${a.placement.columns} squares wide at (${a.placement.x}, ${a.placement.y}) µm; angle ${a.placement.angle}° clockwise.`,
+        `Picture ${a.image.name}${a.image.kept ? ` (copy at ${a.image.kept})` : " (no copy in the project)"}; style ${a.conversion.pixel ? "Pixel art" : styleLabel(a.conversion)}; cut-off ${a.conversion.threshold}; ${a.conversion.invert ? "light" : "dark"} parts are metal${a.conversion.keepLines ? `; keep lines on, line weight ${a.conversion.weight ?? 0}` : ""}; squares ${a.conversion.square} µm; ${a.placement.columns} squares wide at (${a.placement.x}, ${a.placement.y}) µm; angle ${a.placement.angle}° clockwise${a.placement.mirror ? ", mirrored" : ""}.`,
         `Files written: ${a.files.map((f) => f.path).join(", ")}.`,
         ...(a.manual.length > 0
           ? [

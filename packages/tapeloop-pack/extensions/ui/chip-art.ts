@@ -1010,7 +1010,8 @@ export function chipArtComponent(
   /** Places the art layer where the art is now: its latest picture, shifted if drawn elsewhere. */
   const settleLayer = () => {
     if (!layers) return;
-    const show = (step === "place" || step === "apply") && mode === "main" && !overlay && Boolean(work);
+    const show =
+      (step === "place" || step === "apply") && mode === "main" && !overlay && Boolean(work);
     const bgNeed = currentNeeds.find((n) => n.slot === "chip");
     const layerNeed = currentNeeds.find((n) => n.slot === "layer");
     const bg = bgNeed ? (store.get(bgNeed.key) ?? lastIn.get("chip")) : undefined;

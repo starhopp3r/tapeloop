@@ -1010,12 +1010,7 @@ export function chipArtComponent(
   /** Places the art layer where the art is now: its latest picture, shifted if drawn elsewhere. */
   const settleLayer = () => {
     if (!layers) return;
-    const show =
-      (step === "place" || step === "apply") &&
-      mode === "main" &&
-      !overlay &&
-      !settling &&
-      Boolean(work);
+    const show = (step === "place" || step === "apply") && mode === "main" && !overlay && Boolean(work);
     const bgNeed = currentNeeds.find((n) => n.slot === "chip");
     const layerNeed = currentNeeds.find((n) => n.slot === "layer");
     const bg = bgNeed ? (store.get(bgNeed.key) ?? lastIn.get("chip")) : undefined;
@@ -3439,9 +3434,11 @@ export function chipArtComponent(
     if (box.width !== lastBox.width || box.height !== lastBox.height) {
       lastBox = box;
       geometry = artGeometry(box);
-      store.hideLayer();
       settleSoon();
       currentNeeds = needsFor(step);
+      // The pictures on screen stay, cut to the new area, until the new size's arrive: the art over
+      // its old background is still where it was on it.
+      settleLayer();
     }
     const g = geometry;
     if (!g) return needsRoomPanel(box, CHIP_ART_SIZING.min, k);

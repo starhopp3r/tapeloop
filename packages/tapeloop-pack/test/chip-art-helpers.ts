@@ -142,8 +142,12 @@ export interface ArtPanelOptions {
   applied?: boolean;
   /** The art as left: its conversion (default: brightness, cut-off 128, as art made before styles). */
   conversion?: Partial<ArtWork["conversion"]>;
-  /** The steps reached before; default none (each step's purpose line shows the first time). */
-  seen?: Set<string>;
+  /** The art as left: where it is (default: the largest gap, at x 24.2, y 30). */
+  placement?: Partial<ArtWork["placement"]>;
+  /** The terminal places one picture over another (relative placements). Default yes. */
+  layers?: boolean;
+  /** Real worker threads instead of this thread. */
+  workers?: boolean;
 }
 
 /** A /chip-art panel on the sky fixture's free space. */
@@ -172,7 +176,6 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     addInputListener: () => () => {},
   };
   const raster = testRaster();
-  const seen = o.seen ?? new Set<string>();
   const work: ArtWork = {
     imagePath: join(o.root, "logo.png"),
     imageName: "logo.png",
@@ -188,7 +191,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
       square: o.square ?? wholeSquare(pdk).size,
       ...o.conversion,
     },
-    placement: { x: 24.2, y: 30, columns: 32, angle: 0, fit: "gap" },
+    placement: { x: 24.2, y: 30, columns: 32, angle: 0, fit: "gap", ...o.placement },
   };
   const target: ArtTarget = {
     root: o.root,
@@ -241,6 +244,8 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     space,
     gridNm: 5,
     pictures: o.pictures !== false,
+    layers: o.layers !== false && o.pictures !== false,
+    ...(o.workers ? {} : { inThread: true }),
     ...(o.decode ? { decode: o.decode } : {}),
     ...(o.exportCommands ? { exportCommands: o.exportCommands } : {}),
     pillow: "13.0.0",
@@ -267,10 +272,6 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
         }
       : {}),
     now: () => new Date("2026-11-28T10:00:00Z"),
-    seen: {
-      has: (step: string) => seen.has(step),
-      mark: (step: string) => void seen.add(step),
-    },
   };
   const c = chipArtComponent(session, tui, ink, done, {
     width: (o.tui?.columns ?? 120) - 2,

@@ -30,6 +30,7 @@ export const TIMING_HEADER = [
   "text_bytes",
   "pictures",
   "moves",
+  "ahead_bytes",
   "blocked_ms",
   "blocked_by",
 ].join("\t");
@@ -60,6 +61,8 @@ export interface Interaction {
   textBytes: number;
   pictures: number;
   moves: number;
+  /** Bytes of pictures made ahead for the steps next to this one, while nothing else happened. */
+  aheadBytes: number;
   blockedMs: number;
   blockedBy: string;
 }
@@ -74,9 +77,11 @@ export interface ArtTiming {
   write(data: string): void;
   /** A piece of work done now; its time counts as blocking. */
   block<T>(name: string, fn: () => T): T;
-  /** Work that runs later (a picture being drawn): the interaction waits for it. */
+  /** Work that runs later (a picture being drawn): the interaction waits for it. On or off. */
   begin(name: string): void;
   end(name: string): void;
+  /** Writes made inside `fn` are pictures made ahead: counted apart, never as the key's answer. */
+  ahead<T>(fn: () => T): T;
   /** For tests: the interactions summed up so far. */
   readonly done: readonly Interaction[];
   /** Sums up the open interaction now. */
@@ -93,6 +98,7 @@ const OFF: ArtTiming = {
   block: (_n, fn) => fn(),
   begin() {},
   end() {},
+  ahead: (fn) => fn(),
   done: [],
   flush() {},
   wrapWrite: () => () => {},
@@ -116,11 +122,12 @@ export function artTiming(
         lastKey: number;
         /** Keys whose first change has not been written yet. */
         waiting: number[];
-        pending: Map<string, number>;
+        pending: Set<string>;
         lastWrite: number;
       })
     | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let aheadDepth = 0;
   try {
     writeFileSync(file, `${TIMING_HEADER}\n`, { flag: "a" });
   } catch {
@@ -147,6 +154,7 @@ export function artTiming(
       textBytes: c.textBytes,
       pictures: c.pictures,
       moves: c.moves,
+      aheadBytes: c.aheadBytes,
       blockedMs: c.blockedMs,
       blockedBy: c.blockedBy,
     };
@@ -166,6 +174,7 @@ export function artTiming(
           it.textBytes,
           it.pictures,
           it.moves,
+          it.aheadBytes,
           it.blockedMs.toFixed(1),
           it.blockedBy || "-",
         ].join("\t")}\n`,
@@ -195,11 +204,12 @@ export function artTiming(
           textBytes: 0,
           pictures: 0,
           moves: 0,
+          aheadBytes: 0,
           blockedMs: 0,
           blockedBy: "",
           lastKey: at,
           waiting: [],
-          pending: new Map(),
+          pending: new Set(),
           lastWrite: at,
         };
       cur.keys++;
@@ -215,6 +225,12 @@ export function artTiming(
       if (!c) return;
       const at = now();
       const kind = writeKind(data);
+      if (aheadDepth > 0) {
+        c.aheadBytes += data.length;
+        c.lastWrite = at;
+        arm();
+        return;
+      }
       c.bytes += data.length;
       if (kind === "text") c.textBytes += data.length;
       if (kind === "picture") c.pictures += (data.match(/\x1b_G[^;\x1b]*a=[Tt]/g) ?? []).length;
@@ -240,14 +256,20 @@ export function artTiming(
       }
     },
     begin(name: string) {
-      if (cur) cur.pending.set(name, (cur.pending.get(name) ?? 0) + 1);
+      cur?.pending.add(name);
     },
     end(name: string) {
       if (!cur) return;
-      const n = (cur.pending.get(name) ?? 0) - 1;
-      if (n > 0) cur.pending.set(name, n);
-      else cur.pending.delete(name);
+      cur.pending.delete(name);
       arm();
+    },
+    ahead<T>(fn: () => T): T {
+      aheadDepth++;
+      try {
+        return fn();
+      } finally {
+        aheadDepth--;
+      }
     },
     flush() {
       if (timer) clearTimeout(timer);

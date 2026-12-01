@@ -1,13 +1,15 @@
-// /chip-art in a real terminal (ADR 0013; ADR 0006 and ADR 0013, Amendments, 2026-12-01), with the
-// stand-in renderer and picture reader (fixtures/fake-klayout.cjs) and a docker that has no images,
-// on sky130A, ihp-sg13cmos5l, gf180mcuD and SKY analog:
-// - the whole flow with the arrow keys, Enter and Esc only: a picture from the project's list, a
-//   style, adjusted, placed, written; the step bar; going back keeps the settings; the Place step's
-//   two kinds of focus said on screen;
-// - the four style previews named at several screen sizes, and the panel wholly on screen at every
-//   size, every frame;
-// - the hints never hold a bare letter, and no line under the picture is cut with "…";
-// - reopening as left and removing exactly; a terminal without pictures.
+// biome-ignore-all lint/suspicious/noControlCharactersInRegex: Kitty graphics commands start with ESC.
+// /chip-art in a real terminal (ADR 0013 and ADR 0006, Amendments, 2026-12-02), with the stand-in
+// renderer and picture reader (fixtures/fake-klayout.cjs) and a docker that has no images, on
+// sky130A, ihp-sg13cmos5l, gf180mcuD and SKY analog:
+// - the whole flow with the arrows, Tab, Enter and Esc only: a picture the project has, a style,
+//   adjusted, placed, written; going back keeps the settings;
+// - one frame on every step: the picture box, the settings column, its help under the rule, the
+//   caption, the two status lines and the keys in the same place on every step, at several sizes;
+//   labels left and values right-aligned in one column; each style's caption directly under its
+//   preview; the panel wholly on screen and the picture only inside its box, every frame;
+// - the hints never hold a bare letter, and no status line is cut with "…";
+// - reopening as left and removing exactly; a terminal without pictures; a narrow terminal.
 // The real tools are in packages/shared/test/integration/art.test.ts and chip-art-live.test.ts.
 import {
   chmodSync,
@@ -25,7 +27,7 @@ import { createdFixture } from "../../../shared/test/helpers.ts";
 import { makeSandbox, type Sandbox } from "../helpers.ts";
 import { answerPlain, kittyTerminal, PLACEHOLDER } from "../kitty-terminal.ts";
 import { PtySession } from "../pty.ts";
-import { frames, LiveScreen, type Screen } from "../screen.ts";
+import { LiveScreen, type Screen } from "../screen.ts";
 
 const FAKE = new URL("../fixtures/fake-klayout.cjs", import.meta.url);
 const FIX = new URL("../../../shared/test/fixtures/", import.meta.url).pathname;
@@ -37,6 +39,7 @@ const RIGHT = "\x1b[C";
 const LEFT = "\x1b[D";
 const ENTER = "\r";
 const ESC = "\x1b";
+const TAB = "\t";
 
 const CASES = [
   { template: "sky", pdk: "sky130A", def: "sky", top: "tt_um_octocat_adder" },
@@ -116,21 +119,114 @@ function panelIn(s: Screen) {
   return { title, bottom, left: [...row].indexOf("╭"), right: [...row].lastIndexOf("╮") };
 }
 
+/** Where everything is in a frame: the rectangles the fixed frame keeps on every step. */
+export interface FrameRects {
+  box: { x0: number; y0: number; x1: number; y1: number };
+  columnX: number;
+  ruleY: number;
+  captionY: number;
+  statusY: number;
+  keysY: number;
+  stepBarY: number;
+  hint: string;
+}
+
+const COLUMN = 38;
+
+function rects(s: Screen): FrameRects | undefined {
+  const f = panelIn(s);
+  if (!f || f.bottom < 0) return undefined;
+  const chars = (y: number) => (s.cells[y] ?? []).map((c) => [...c][0] ?? " ");
+  let y0 = -1;
+  let x0 = -1;
+  for (let y = f.title + 1; y < f.bottom && y0 < 0; y++) {
+    const c = chars(y);
+    const at = c.findIndex((ch, i) => i > f.left + 1 && (ch === "┌" || ch === "+"));
+    if (at >= 0 && at < f.left + 6) {
+      y0 = y;
+      x0 = at;
+    }
+  }
+  if (y0 < 0) return undefined;
+  const top = chars(y0);
+  let x1 = x0 + 1;
+  while (x1 < top.length && top[x1] !== "┐") x1++;
+  let y1 = y0 + 1;
+  while (y1 < f.bottom && chars(y1)[x0] !== "└") y1++;
+  const columnX = x1 + 1 + 3;
+  let ruleY = -1;
+  for (let y = y0; y <= y1; y++)
+    if (
+      chars(y)
+        .slice(columnX + 1, columnX + COLUMN - 1)
+        .join("") === "─".repeat(COLUMN - 2)
+    )
+      ruleY = y;
+  const stepBarY = s.rows.findIndex((r, i) => i > f.title && /[●○] 1 Picture/.test(r));
+  const hint = (s.rows[f.title] ?? "").replace(/^.*─ ([^─]+) ─╮.*$/, "$1").trim();
+  return {
+    box: { x0, y0, x1, y1 },
+    columnX,
+    ruleY,
+    captionY: y1 + 1,
+    statusY: y1 + 3,
+    keysY: f.bottom - 1,
+    stepBarY,
+    hint,
+  };
+}
+
+/** The settings column's rows (between the heading and the rule) in a frame. */
+function columnRows(s: Screen, r: FrameRects): string[] {
+  const out: string[] = [];
+  for (let y = r.box.y0 + 1; y < r.ruleY; y++)
+    out.push((s.cells[y] ?? []).slice(r.columnX, r.columnX + COLUMN).join(""));
+  return out;
+}
+
+/** Problems with the column's alignment: every value ends in the same column. */
+function alignment(rows: readonly string[]): string[] {
+  const bad: string[] = [];
+  for (const row of rows) {
+    const inner = row.replace(/[▌▐]/g, " ");
+    const m = /^ {2}(\S.*?\S|\S)( {2,})(\S.*?)( ›)?\s*$/.exec(inner);
+    if (!m) continue;
+    const end = (m[1]?.length ?? 0) + 2 + (m[2]?.length ?? 0) + (m[3]?.length ?? 0) - 1;
+    if (end !== COLUMN - 5) bad.push(`value ends at ${end}: "${row}"`);
+  }
+  return bad;
+}
+
+/** Each style preview's caption is on the row right under its frame. */
+function captionsUnderPreviews(s: Screen, r: FrameRects): string[] {
+  const bad: string[] = [];
+  let found = 0;
+  for (let y = r.box.y0 + 1; y < r.box.y1; y++) {
+    const c = (s.cells[y] ?? []).map((ch) => [...ch][0] ?? " ");
+    for (let x = r.box.x0 + 1; x < r.box.x1; x++) {
+      if (c[x] !== "└" && c[x] !== "╚") continue;
+      found++;
+      const under = (s.cells[y + 1] ?? []).slice(x, x + 30).join("");
+      if (!STYLES.some((st) => under.trim().startsWith(st.name.split(" ")[0] ?? "")))
+        bad.push(`no caption under the frame at ${x},${y}: "${under}"`);
+    }
+  }
+  if (found === 0) bad.push("no preview frames");
+  return bad;
+}
+
 /** The hints row (the last text row inside the panel). */
 function hintsRow(s: Screen): string {
   const f = panelIn(s);
   if (!f || f.bottom < 1) return "";
-  return (s.rows[f.bottom - 1] ?? "").replace(/^[\s│]+|[\s│]+$/g, "").replace(/\s+rendering…$/, "");
+  return (s.rows[f.bottom - 1] ?? "").replace(/^[\s│]+|[\s│]+$/g, "");
 }
 
-/** A bare letter: a single letter that is not "q" with "close". */
+/** A bare letter in the hints. */
 function bare(hint: string): boolean {
   return hint.split(" · ").some((part) => {
     const t = part.trim().split(/\s+/);
-    return t.some(
-      (tok, i) =>
-        /^[A-Za-z]$/.test(tok) && !(tok === "q" && t[i + 1] === "close") && !(tok === "a" && i > 0),
-    );
+    return t.some((tok, i) => /^[A-Za-z]$/.test(tok) && !(tok === "a" && i > 0));
   });
 }
 
@@ -152,6 +248,50 @@ async function keys(s: PtySession, list: readonly string[], ms = 150): Promise<v
   }
 }
 
+/** A session with the live screen model and the checks every frame gets. */
+function watch(s: PtySession, cols: number, rows: number) {
+  const live = new LiveScreen(cols, rows);
+  const problems: string[] = [];
+  let last: Screen | undefined;
+  const look = async (at: string): Promise<Screen | undefined> => {
+    const all = await live.feed(s.raw);
+    last = all.at(-1) ?? last;
+    for (const [i, sc] of all.entries()) {
+      const f = panelIn(sc);
+      if (!f) continue;
+      if (f.title < 0 || f.bottom < 0 || f.bottom >= live.rows)
+        problems.push(`${at} ${i}: rows ${f.title}–${f.bottom}`);
+      if (f.left < 0 || f.right >= live.cols)
+        problems.push(`${at} ${i}: columns ${f.left}–${f.right}`);
+      const r = rects(sc);
+      for (const [y, row] of sc.rows.entries()) {
+        if (!row.includes(PLACEHOLDER)) continue;
+        const xs = (sc.cells[y] ?? []).flatMap((ch, x) => (ch.startsWith(PLACEHOLDER) ? [x] : []));
+        if (!r || y <= r.box.y0 || y >= r.box.y1 || xs.some((x) => x <= r.box.x0 || x >= r.box.x1))
+          problems.push(
+            `${at} ${i}: picture outside its box at row ${y} (box ${JSON.stringify(r?.box)}, cells ${xs[0]}–${xs.at(-1)})\n${sc.rows.join("\n")}`,
+          );
+      }
+      const h = hintsRow(sc);
+      if (bare(h)) problems.push(`${at} ${i}: a bare letter in "${h}"`);
+      if (r)
+        for (const y of [r.statusY, r.statusY + 1])
+          if ((sc.rows[y] ?? "").includes("…")) problems.push(`${at} ${i}: cut "${sc.rows[y]}"`);
+    }
+    return last;
+  };
+  const until = async (re: RegExp, at: string, ms = 20_000): Promise<Screen> => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      const sc = await look(at);
+      if (sc && re.test(sc.rows.join("\n"))) return sc;
+      await settle(100);
+    }
+    throw new Error(`${at}: ${re} not on screen:\n${(last?.rows ?? []).join("\n")}`);
+  };
+  return { live, problems, look, until, last: () => last };
+}
+
 describe("/chip-art in a terminal", () => {
   let sb: Sandbox;
   beforeEach(() => {
@@ -160,7 +300,7 @@ describe("/chip-art in a terminal", () => {
   afterEach(() => sb.cleanup());
 
   for (const c of CASES)
-    it(`${c.template} (${c.pdk}): the whole flow with the arrows, Enter and Esc alone; the step bar; back keeps the settings; the four previews at several sizes; Place's focus; wholly on screen at every size`, async () => {
+    it(`${c.template} (${c.pdk}): the whole flow with the arrows, Tab, Enter and Esc; one frame on every step, aligned, the captions under their previews, the help in its place; back keeps the settings`, async () => {
       const p = project(sb, c);
       const cols = 150;
       const rows = 46;
@@ -170,112 +310,83 @@ describe("/chip-art in a terminal", () => {
         raw: true,
       });
       const term = kittyTerminal(s);
-      const live = new LiveScreen(cols, rows);
-      const problems: string[] = [];
-      let last: Screen | undefined;
-      const look = async (at: string) => {
-        const all = await live.feed(s.raw);
-        last = all.at(-1) ?? last;
-        for (const [i, sc] of all.entries()) {
-          const f = panelIn(sc);
-          if (!f) continue;
-          if (f.title < 0 || f.bottom < 0 || f.bottom >= live.rows)
-            problems.push(`${at} ${i}: rows ${f.title}–${f.bottom}`);
-          if (f.left < 0 || f.right >= live.cols)
-            problems.push(`${at} ${i}: columns ${f.left}–${f.right}`);
-          for (const [y, r] of sc.rows.entries())
-            if (r.includes(PLACEHOLDER) && (y <= f.title || y >= f.bottom))
-              problems.push(`${at} ${i}: picture outside at ${y}`);
-          const h = hintsRow(sc);
-          if (bare(h)) problems.push(`${at} ${i}: a bare letter in "${h}"`);
-          for (const r of sc.rows.slice(Math.max(0, f.bottom - 4), f.bottom))
-            if (r.replace(/rendering…/g, "").includes("…"))
-              problems.push(`${at} ${i}: cut "${r.trim()}"`);
-        }
-        return (last?.rows ?? []).join("\n");
-      };
-      const until = async (re: RegExp, at: string, ms = 20_000) => {
-        const end = Date.now() + ms;
-        while (Date.now() < end) {
-          if (re.test(await look(at))) return;
-          await settle(100);
-        }
-        throw new Error(`${at}: ${re} not on screen:\n${(last?.rows ?? []).join("\n")}`);
-      };
+      const w = watch(s, cols, rows);
       const sent: string[] = [];
       const press = async (...ks: string[]) => {
         for (const k of ks) sent.push(k);
         await keys(s, ks);
       };
+      const frameAt: Record<string, FrameRects> = {};
+      const steady = async (re: RegExp, at: string) => {
+        await settle(500);
+        const sc = await w.until(re, at);
+        const r = rects(sc);
+        if (!r) throw new Error(`${at}: no frame:\n${sc.rows.join("\n")}`);
+        frameAt[at] = r;
+        if (process.env.SHOW_FRAMES)
+          process.stdout.write(
+            `\n== ${at} ${JSON.stringify(r)}\n${sc.cells.map((l) => l.map((ch) => (ch.startsWith(PLACEHOLDER) ? "#" : ch)).join("")).join("\n")}\n`,
+          );
+        expect(alignment(columnRows(sc, r)), at).toEqual([]);
+        expect(r.ruleY, `${at}: the rule`).toBe(r.box.y1 - 3);
+        expect(r.hint, `${at}: the title's right side`).toBe(
+          `${c.pdk} · ${c.pdk === "sky130A" ? "met4" : "Metal4"}`,
+        );
+        return { sc, r };
+      };
       try {
         await s.waitForText("Chip design harness for Tiny Tapeout");
         await s.command("/chip-art");
-        await until(/● 1 Picture/, "opened", 60_000);
-        // The picture found in the project, chosen with ↓ and opened with Enter.
-        await until(/logo\.png/, "listed");
-        await press(DOWN, ENTER);
-        await until(/● 2 Style/, "style");
-        for (const st of STYLES)
-          await until(new RegExp(st.name.replace(/[()]/g, "\\$&")), `named ${st.id}`);
-        // The four previews at several sizes: named, and the panel in view.
-        for (const [w, h] of [
-          [200, 50],
-          [110, 36],
-          [80, 30],
-          [150, 46],
-        ] as const) {
-          live.resize(w, h);
-          term.resize(w, h);
-          await settle(900);
-          await until(
-            /› (Brightness|Colour counts as dark|Outline|Shaded \(clustered dots\))/,
-            `style at ${w}×${h}`,
-          );
-        }
-        await press(RIGHT, ENTER);
-        await until(/● 3 Adjust/, "adjust");
+        await steady(/● 1 Picture[\s\S]*PICTURE/, "picture, none yet");
+        // "Choose a picture…" is chosen: Enter opens the path field, ↓ the picture the project has.
+        await press(ENTER, DOWN);
+        await w.until(/logo\.png/, "the path field");
+        await press(ENTER);
+        await steady(/Use this picture/, "picture");
+        await press(ENTER);
+        const st = await steady(/● 2 Style[\s\S]*STYLE/, "style");
+        await settle(800);
+        const st2 = (await w.look("style captions")) ?? st.sc;
+        expect(captionsUnderPreviews(st2, st.r)).toEqual([]);
+        // The arrows choose a style; Tab to the settings and back.
+        await press(RIGHT, DOWN, TAB, TAB, LEFT, UP, ENTER);
+        await steady(/● 3 Adjust[\s\S]*ADJUST/, "adjust");
         const cutoff = async () =>
-          Number((await look("cut-off")).match(/Cut-off\s+‹?\s*(\d+)/)?.[1]);
+          Number(
+            (((await w.look("cut-off"))?.rows ?? []).join("\n").match(/Cut-off\s+‹?\s*(\d+)/) ??
+              [])[1],
+          );
         const before = await cutoff();
         await press(RIGHT);
-        await until(new RegExp(`Cut-off\\s+‹ ${before + 1}`), "cut-off changed");
+        await w.until(new RegExp(`Cut-off\\s+‹ ${before + 1}`), "cut-off changed");
         // Back to the picture and forward again: the setting is kept.
         await press(ESC, ESC);
-        await until(/● 1 Picture/, "back to the picture");
+        await w.until(/● 1 Picture/, "back to the picture");
         await press(ENTER, ENTER);
-        await until(/● 3 Adjust/, "forward to adjust");
-        await until(new RegExp(`Cut-off\\s+‹ ${before + 1}`), "cut-off kept");
+        await w.until(/● 3 Adjust/, "forward to adjust");
+        await w.until(new RegExp(`Cut-off\\s+‹ ${before + 1}`), "cut-off kept");
         await press(ENTER);
-        await until(/● 4 Place/, "place");
-        await until(/Arrows move the art\. Enter: its settings\./, "moving");
-        const left = async () => (await look("left edge")).match(/Left edge\s+(-?[\d.]+) µm/)?.[1];
+        await steady(/● 4 Place[\s\S]*PLACE/, "place");
+        const left = async () =>
+          (((await w.look("left edge"))?.rows ?? [])
+            .join("\n")
+            .match(/Left edge\s+(-?[\d.]+) µm/) ?? [])[1];
         const x0 = await left();
         expect(x0).toBeDefined();
         await press(LEFT);
         const end = Date.now() + 10_000;
         while ((await left()) === x0 && Date.now() < end) await settle(100);
         expect(await left()).not.toBe(x0);
+        // Tab gives the arrows to the settings, and back to the art.
+        await press(TAB, DOWN, UP, TAB);
         await press(ENTER);
-        await until(/Arrows choose a setting\./, "the settings");
-        await press(DOWN, UP, ESC);
-        await until(/Arrows move the art\./, "moving again");
-        // Through Place's settings to Apply, and the one confirmation.
-        await press(ENTER, ENTER);
-        await until(/● 5 Apply/, "apply");
-        await until(/Keep a copy of the picture/, "the copy asked");
-        // Resizes in Place and Apply: still wholly on screen.
-        for (const [w, h] of [
-          [100, 34],
-          [70, 26],
-          [150, 46],
-        ] as const) {
-          live.resize(w, h);
-          term.resize(w, h);
-          await settle(900);
-          await look(`apply at ${w}×${h}`);
-        }
+        await steady(/● 5 Apply[\s\S]*APPLY/, "apply");
+        await w.until(/Keep a copy of the picture/, "the copy asked");
+        // Every step's frame in the same place.
+        const all = Object.entries(frameAt);
+        for (const [at, r] of all) expect(r, at).toEqual(all[0]?.[1]);
         await press(ENTER);
-        await until(/Applied\.|Export the layout now\?/, "applied");
+        await w.until(/Applied\.|Export the layout now\?/, "applied");
         await press(ESC);
         await settle(500);
         if (c.def) expect(existsSync(join(p.dir, `macros/${p.cell}.gds`))).toBe(true);
@@ -283,13 +394,70 @@ describe("/chip-art in a terminal", () => {
         const art = JSON.parse(readFileSync(join(p.dir, ".tapeloop/project.json"), "utf8")).art;
         expect(art[0].conversion.threshold).toBe(before + 1);
         expect(JSON.stringify(art)).not.toContain(sb.root);
-        for (const k of sent) expect([UP, DOWN, LEFT, RIGHT, ENTER, ESC]).toContain(k);
-        expect(problems.slice(0, 5).join("\n")).toBe("");
+        for (const k of sent) expect([UP, DOWN, LEFT, RIGHT, ENTER, ESC, TAB]).toContain(k);
+        expect(w.problems.slice(0, 5).join("\n")).toBe("");
       } finally {
         term.stop();
         await s.quit();
       }
     }, 240_000);
+
+  it("one frame at several sizes: on every step the same rectangles, aligned, in view", async () => {
+    const p = project(sb);
+    const s = new PtySession({ ...sb, cwd: p.dir }, ["--tui-mode", "fullscreen"], p.env, {
+      cols: 150,
+      rows: 46,
+      raw: true,
+    });
+    const term = kittyTerminal(s);
+    const w = watch(s, 150, 46);
+    try {
+      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.command("/chip-art");
+      await w.until(/● 1 Picture/, "opened", 60_000);
+      await keys(s, [ENTER, DOWN]);
+      await w.until(/logo\.png/, "listed");
+      await keys(s, [ENTER]);
+      await w.until(/Use this picture/, "read");
+      for (const [cols, rows] of [
+        [200, 56],
+        [120, 40],
+        [90, 30],
+        [150, 46],
+      ] as const) {
+        w.live.resize(cols, rows);
+        term.resize(cols, rows);
+        await settle(900);
+        const seen: [string, FrameRects][] = [];
+        const marks: [string, RegExp][] = [
+          ["picture", /● 1 Picture/],
+          ["style", /● 2 Style/],
+          ["adjust", /● 3 Adjust/],
+          ["place", /● 4 Place/],
+          ["apply", /● 5 Apply/],
+        ];
+        for (const [i, [name, re]] of marks.entries()) {
+          if (i > 0) await keys(s, [ENTER]);
+          await settle(600);
+          const sc = await w.until(re, `${name} at ${cols}×${rows}`);
+          const r = rects(sc);
+          expect(r, `${name} at ${cols}×${rows}`).toBeDefined();
+          if (!r) continue;
+          expect(alignment(columnRows(sc, r)), `${name} at ${cols}×${rows}`).toEqual([]);
+          if (name === "style") expect(captionsUnderPreviews(sc, r)).toEqual([]);
+          seen.push([name, r]);
+        }
+        for (const [name, r] of seen) expect(r, `${name} at ${cols}×${rows}`).toEqual(seen[0]?.[1]);
+        await keys(s, [ESC, ESC, ESC, ESC]);
+        await w.until(/● 1 Picture/, `back at ${cols}×${rows}`);
+      }
+      expect(w.problems.slice(0, 5).join("\n")).toBe("");
+      await keys(s, ["q"]);
+    } finally {
+      term.stop();
+      await s.quit();
+    }
+  }, 240_000);
 
   it("reopens the art as it was left, and removes it exactly with the arrows and Enter", async () => {
     const p = project(sb);
@@ -302,10 +470,13 @@ describe("/chip-art in a terminal", () => {
       await s.waitForText("Chip design harness for Tiny Tapeout");
       await s.command("/chip-art");
       await s.waitForText("● 1 Picture", 60_000);
-      await keys(s, [DOWN, ENTER]);
+      await keys(s, [ENTER, DOWN, ENTER]);
+      await s.waitForText("Use this picture");
+      await keys(s, [ENTER]);
       await s.waitForText("● 2 Style");
-      await keys(s, [ENTER, ENTER, ENTER, ENTER]);
+      await keys(s, [ENTER, ENTER, ENTER]);
       await s.waitForText("● 5 Apply");
+      await settle(800);
       await keys(s, [ENTER]);
       await s.waitForText("Applied.");
       await keys(s, [ESC, "q"]);
@@ -318,8 +489,7 @@ describe("/chip-art in a terminal", () => {
       const listed = fresh(s, "Remove the art from this project");
       await keys(s, [ESC, ESC, ESC]);
       await listed;
-      // ↑ from the first row wraps to the last: the removal.
-      await keys(s, [UP]);
+      await keys(s, [DOWN, DOWN, DOWN, DOWN]);
       const shown = fresh(s, "Remove the art: these changes");
       await keys(s, [ENTER]);
       await shown;
@@ -343,25 +513,45 @@ describe("/chip-art in a terminal", () => {
     }
   }, 180_000);
 
-  it("in a narrow terminal the hints keep the way out, never a bare letter; ? lists every key", async () => {
+  it("in a narrow terminal asks for room, keeping the way out; ? opens the help with every key", async () => {
     const p = project(sb);
     const s = new PtySession({ ...sb, cwd: p.dir }, [], p.env, { cols: 70, rows: 34 });
     const term = kittyTerminal(s);
     try {
       await s.waitForText("Chip design harness for Tiny Tapeout");
       await s.command("/chip-art");
-      await s.waitForText("Picture", 60_000);
-      await keys(s, [DOWN, ENTER]);
-      await s.waitForText("Style");
-      await keys(s, [ENTER, ENTER]);
-      await settle(600);
-      const sc = (await frames(s.raw, 70, 34)).at(-1);
-      const h = sc ? hintsRow(sc) : "";
-      expect(h).toMatch(/q close|esc back/);
-      expect(bare(h)).toBe(false);
+      await s.waitForText("more room", 60_000);
+      term.resize(100, 34);
+      await settle(800);
+      await s.waitForText("● 1 Picture");
       await keys(s, ["?"]);
-      await s.waitForText("All keys");
+      await s.waitForText("KEYS");
+      await keys(s, [ESC, "i"]);
+      await s.waitForText("INFORMATION");
       await keys(s, [ESC, "q"]);
+    } finally {
+      term.stop();
+      await s.quit();
+    }
+  }, 120_000);
+
+  it("without relative placements the art and the layout come as one picture", async () => {
+    const p = project(sb);
+    const s = new PtySession({ ...sb, cwd: p.dir }, [], p.env, { cols: 150, rows: 46 });
+    const term = kittyTerminal(s, { width: 10, height: 20 }, false);
+    try {
+      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.command("/chip-art");
+      await s.waitForText("● 1 Picture", 60_000);
+      await keys(s, [ENTER, DOWN, ENTER]);
+      await s.waitForText("Use this picture");
+      await keys(s, [ENTER, ENTER, ENTER]);
+      await s.waitForText("● 4 Place");
+      await settle(1500);
+      await keys(s, [LEFT]);
+      await settle(1500);
+      expect(s.raw).not.toMatch(/\x1b_Ga=p,i=\d+,p=7,/);
+      await keys(s, ["q"]);
     } finally {
       term.stop();
       await s.quit();
@@ -376,9 +566,9 @@ describe("/chip-art in a terminal", () => {
       await s.waitForText("Chip design harness for Tiny Tapeout");
       await s.command("/chip-art");
       await s.waitForText("Picture", 30_000);
-      await keys(s, [DOWN, ENTER]);
+      await keys(s, [ENTER, DOWN, ENTER]);
       await s.waitForText("cannot show pictures");
-      await keys(s, [ENTER, ENTER]);
+      await keys(s, [ENTER, ENTER, ENTER]);
       const saved = fresh(s, "Saved ");
       await keys(s, ["s"]);
       await saved;

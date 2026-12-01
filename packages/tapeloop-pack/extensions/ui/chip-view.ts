@@ -41,6 +41,8 @@ import {
   type RenderServer,
   type Rgba,
   regionOf,
+  relativeProbe,
+  relativeProbeEnd,
   supportFrom,
   touch,
   transmitPng,
@@ -109,6 +111,39 @@ export function probeTerminal(tui: TuiLike, timeoutMs = 1500): Promise<GraphicsS
     });
     const timer = setTimeout(finishWith, timeoutMs);
     tui.terminal.write(probeSequence(ids.query, ids.feature));
+  });
+}
+
+/**
+ * Asks whether the terminal places one picture relative to another's placeholder cells (Kitty's
+ * relative placements to a virtual placement, ADR 0012, Amendments, 2026-12-02): two invisible 1×1
+ * pictures, the second placed relative to the first with a reply asked for. OK means yes; an error,
+ * or no reply within `timeoutMs`, means no. Both pictures are deleted.
+ */
+export function probeRelative(tui: TuiLike, timeoutMs = 400): Promise<boolean> {
+  const parent = newImageId();
+  const child = newImageId();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      tui.terminal.write(relativeProbeEnd(parent, child));
+      setTimeout(off, 1000).unref?.();
+      resolve(ok);
+    };
+    const off = tui.addInputListener((data) => {
+      const found = parseReplies(data).filter(
+        (r) => r.kind === "graphics" && (r.id === child || r.id === parent),
+      );
+      if (found.length === 0) return undefined;
+      const answer = found.find((r) => r.kind === "graphics" && r.id === child);
+      if (answer && answer.kind === "graphics") finish(answer.message === "OK");
+      return { consume: true };
+    });
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    tui.terminal.write(relativeProbe(parent, child));
   });
 }
 

@@ -120,6 +120,11 @@ pty.onData((d) => {
   text = (text + plain).slice(-200_000);
 });
 
+if (process.env.SCREEN_DUMP)
+  setInterval(
+    () => writeFileSync(process.env.SCREEN_DUMP as string, text.slice(-20000)),
+    500,
+  ).unref();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(re: RegExp | string, ms = 60_000) {
   const end = Date.now() + ms;
@@ -196,16 +201,15 @@ try {
     await act([KEY.esc], 0, 3000); // back to Place
   } else {
     // The new flow: Enter is next, Tab moves between the picture and the settings.
-    await act([KEY.down]); // Choose another picture…
-    await act([KEY.enter]); // the path field
-    pty.write(picture);
+    pty.write(picture); // a path typed (or dropped) opens the path field
     await sleep(300);
-    await act([KEY.enter], 0, 6000); // read it
+    await act([KEY.enter], 0, 6000); // read it; "Use this picture" is chosen
     await act([KEY.enter], 0, 3000); // to Style
     await act([KEY.right]); // choose a preview
     await act([KEY.left]);
     await act([KEY.down]);
     await act(held(KEY.right, 6), 33);
+    await act([KEY.up]);
     await act([KEY.enter], 0, 3000); // to Adjust
     await act([KEY.down]);
     await act([KEY.up]);

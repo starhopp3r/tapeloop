@@ -32,6 +32,11 @@ export interface Ink {
   caps: UiCaps;
   /** Paints a panel row in the panel background (panel.ts); plain with colour off. */
   fill: Fill;
+  /**
+   * A selected row's bar: the text on the theme's selection background (`selectedBg`); plain with
+   * colour off or without the token. Optional so stand-in inks in tests need not give it.
+   */
+  bar?: (text: string) => string;
 }
 
 export function ink(theme: ThemeLike, caps: UiCaps): Ink {
@@ -43,7 +48,31 @@ export function ink(theme: ThemeLike, caps: UiCaps): Ink {
     appearance: theme.appearance ?? "dark",
     caps,
     fill: themeFill(theme, caps.color),
+    bar: (t) => {
+      if (plain || typeof theme.getBgAnsi !== "function") return t;
+      try {
+        return `${(theme.getBgAnsi as (c: string) => string)("selectedBg")}${t}\x1b[49m`;
+      } catch {
+        return t;
+      }
+    },
   };
+}
+
+/**
+ * Text on a colour of TapeLoop's own (the picture area's ground, so the cells around a picture are
+ * the picture's own colour): 24-bit, the nearest of the 256 colours' grey ramp or cube, or plain.
+ */
+export function onColour(
+  caps: Pick<UiCaps, "color">,
+  rgb: readonly [number, number, number],
+  text: string,
+): string {
+  if (caps.color === "none" || text === "") return text;
+  const [r, g, b] = rgb;
+  if (caps.color === "truecolor") return `\x1b[48;2;${r};${g};${b}m${text}\x1b[49m`;
+  const q = (v: number) => Math.round((v / 255) * 5);
+  return `\x1b[48;5;${16 + 36 * q(r) + 6 * q(g) + q(b)}m${text}\x1b[49m`;
 }
 
 /** Width-preserving ASCII stand-ins for the characters TapeLoop's components draw. */

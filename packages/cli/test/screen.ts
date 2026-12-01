@@ -17,6 +17,8 @@ export interface Rect {
 
 export interface Screen {
   rows: string[];
+  /** Each row as one string per cell (a cell's combining marks stay in it). */
+  cells: string[][];
   /** The background of a cell as "mode:colour", or "default". */
   bg(x: number, y: number): string;
 }
@@ -50,8 +52,22 @@ function snapshot(t: InstanceType<typeof Terminal>, rows: number): Screen {
     }
     return row;
   });
+  // xterm.js 5.5's Unicode tables give U+0487 (a row number in Kitty's placeholder diacritics, row
+  // 34) a cell of its own; the protocol, pi-tui and Ghostty count it as combining. It is joined back
+  // to the cell before it, and the row shifted, so the model shows what the terminal shows.
+  const cells = lines.map((l) => {
+    const row: string[] = [];
+    for (let x = 0; x < t.cols; x++) {
+      const ch = l?.getCell(x)?.getChars() || " ";
+      if (ch.startsWith("\u0487") && row.length > 0) row[row.length - 1] += ch;
+      else row.push(ch);
+    }
+    while (row.length < t.cols) row.push(" ");
+    return row;
+  });
   return {
-    rows: lines.map((l) => l?.translateToString(true) ?? ""),
+    cells,
+    rows: cells.map((r) => r.join("").replace(/\s+$/, "")),
     bg: (x, y) => bgs[y]?.[x] ?? "default",
   };
 }

@@ -4,7 +4,7 @@
  * truecolour and greyscale PNGs KLayout and the test renderer write, with or without alpha, and
  * every filter type; it encodes RGBA with no filter.
  */
-import { deflateSync, inflateSync } from "node:zlib";
+import { deflateSync, inflateSync, crc32 as zlibCrc32 } from "node:zlib";
 
 /** An RGBA picture: 4 bytes a pixel, rows top to bottom. */
 export interface Rgba {
@@ -107,6 +107,8 @@ const CRC_TABLE = (() => {
 })();
 
 function crc32(bytes: Uint8Array): number {
+  // Node's own (22.2 and later), the same checksum; the table is kept for older runtimes.
+  if (typeof zlibCrc32 === "function") return zlibCrc32(bytes) >>> 0;
   let c = 0xffffffff;
   for (const b of bytes) c = (CRC_TABLE[(c ^ b) & 0xff] as number) ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
@@ -145,19 +147,28 @@ export function encodePng(img: Rgba, options: number | PngOptions = 1): Buffer {
   ihdr[9] = kind === "rgba" ? 6 : kind === "rgb" ? 2 : 0;
   const stride = img.width * ch;
   const raw = Buffer.alloc((stride + 1) * img.height);
+  const d = img.data;
   for (let y = 0; y < img.height; y++) {
     const at = y * (stride + 1);
     raw[at] = filter;
-    for (let x = 0; x < img.width; x++) {
-      const src = (y * img.width + x) * 4;
-      const dst = at + 1 + x * ch;
-      if (ch === 1) {
-        const r = img.data[src] ?? 0;
-        const g = img.data[src + 1] ?? 0;
-        const b = img.data[src + 2] ?? 0;
-        raw[dst] = Math.round((2126 * r + 7152 * g + 722 * b) / 10000);
-      } else for (let c = 0; c < ch; c++) raw[dst + c] = img.data[src + c] ?? 0;
-    }
+    const row = y * img.width * 4;
+    if (ch === 4) raw.set(d.subarray(row, row + stride), at + 1);
+    else if (ch === 3)
+      for (let x = 0, src = row, dst = at + 1; x < img.width; x++, src += 4, dst += 3) {
+        raw[dst] = d[src] as number;
+        raw[dst + 1] = d[src + 1] as number;
+        raw[dst + 2] = d[src + 2] as number;
+      }
+    else
+      for (let x = 0; x < img.width; x++) {
+        const src = row + x * 4;
+        raw[at + 1 + x] = Math.round(
+          (2126 * (d[src] as number) +
+            7152 * (d[src + 1] as number) +
+            722 * (d[src + 2] as number)) /
+            10000,
+        );
+      }
     if (filter === 1)
       for (let i = stride - 1; i >= ch; i--)
         raw[at + 1 + i] = ((raw[at + 1 + i] ?? 0) - (raw[at + 1 + i - ch] ?? 0)) & 0xff;

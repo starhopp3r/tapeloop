@@ -3,6 +3,7 @@
 // service against a stubbed web, the parser's recipe and sandbox, and the pin checks.
 import { existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { deflateRawSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   acquireSlot,
@@ -17,9 +18,11 @@ import {
   DEFAULT_RESEARCH_SETTINGS,
   DOCUMENT_TYPES,
   detectKind,
+  documentFromHeaders,
   documentSha256,
   download,
   exhaustedUntil,
+  extensionOf,
   Firecrawl,
   FirecrawlError,
   firecrawlApiProblems,
@@ -465,6 +468,47 @@ describe("what a file is", () => {
     await expect(download("file:///etc/passwd", { maxBytes: 1000 })).rejects.toMatchObject({
       reason: "scheme",
     });
+  });
+
+  it("handles literal percent signs in paths/headers without URIError and caps deflated ZIP member size", () => {
+    expect(extensionOf("/tmp/100%_report.pdf")).toBe("pdf");
+    expect(extensionOf("https://a.test/files/100%ZZ.csv")).toBe("csv");
+    expect(
+      documentFromHeaders(
+        "application/octet-stream",
+        'attachment; filename="100%_sheet.xlsx"',
+        "https://a.test/dl",
+      ),
+    ).toBe("xlsx");
+
+    // Build a tiny ZIP whose deflated "mimetype" expands to > 2 MB (> 1 MB cap).
+    const big = Buffer.from(`application/vnd.oasis.opendocument.text${" ".repeat(2 * 1024 * 1024)}`);
+    const comp = deflateRawSync(big);
+    const name = Buffer.from("mimetype");
+    const lfh = Buffer.alloc(30 + name.length);
+    lfh.writeUInt32LE(0x04034b50, 0);
+    lfh.writeUInt16LE(8, 8);
+    lfh.writeUInt32LE(comp.length, 18);
+    lfh.writeUInt32LE(big.length, 22);
+    lfh.writeUInt16LE(name.length, 26);
+    name.copy(lfh, 30);
+    const cdOffset = lfh.length + comp.length;
+    const cd = Buffer.alloc(46 + name.length);
+    cd.writeUInt32LE(0x02014b50, 0);
+    cd.writeUInt16LE(8, 10);
+    cd.writeUInt32LE(comp.length, 20);
+    cd.writeUInt32LE(big.length, 24);
+    cd.writeUInt16LE(name.length, 28);
+    cd.writeUInt32LE(0, 42);
+    name.copy(cd, 46);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(1, 10);
+    eocd.writeUInt32LE(cd.length, 12);
+    eocd.writeUInt32LE(cdOffset, 16);
+    const zip = Buffer.concat([lfh, comp, cd, eocd]);
+    // With maxOutputLength, zipMember refuses >1 MB inflation instead of expanding the bomb.
+    expect(detectKind(zip, "a.odt")).toMatchObject({ kind: "unknown" });
   });
 });
 

@@ -501,6 +501,19 @@ describe("edit and write tools: content checks", () => {
     expect(analyzeCommand("echo ok >&2", ctxFor(), PROJECT)).toEqual([]);
     expect(analyzeCommand("echo ok 2>&1", ctxFor(), PROJECT)).toEqual([]);
   });
+
+  it("follows existing dangling symlinks pointing outside the project", () => {
+    const link = join(PROJECT, "dangling-outside");
+    symlinkSync(join(HOME, "created-via-dangling.txt"), link);
+    expect(fileChangeFindings(ctxFor(), link, undefined, "x")[0]).toMatchObject({
+      id: "write-outside",
+      decision: "ask",
+    });
+    expect(analyzeCommand("echo x > dangling-outside", ctxFor(), PROJECT)[0]).toMatchObject({
+      id: "write-outside",
+      decision: "ask",
+    });
+  });
 });
 
 describe("parseAllowList", () => {

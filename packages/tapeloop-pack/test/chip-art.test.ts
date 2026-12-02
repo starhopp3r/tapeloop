@@ -13,6 +13,7 @@ import {
   DIACRITICS,
   decodePng,
   encodePng,
+  loadTemplates,
   PLACEMENT_FIELDS,
   pngText,
   type Raster,
@@ -21,6 +22,7 @@ import {
   shapesOf,
   squarePalette,
   stylePreviews,
+  toolDirs,
   writeComparisonSheet,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -28,7 +30,7 @@ import { illustration } from "../../shared/test/art-pictures.ts";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { artTiming } from "../extensions/ui/art-timing.ts";
 import { styleTiles } from "../extensions/ui/chip-art.ts";
-import { rememberCheckImage } from "../extensions/ui/chip-art-command.ts";
+import { findArtLyp, rememberCheckImage } from "../extensions/ui/chip-art-command.ts";
 import {
   CHIP_ART_SIZING,
   COLUMN_WIDTH,
@@ -1356,5 +1358,25 @@ describe("remembering the real check's image", () => {
     rememberCheckImage("declined", home);
     const j = JSON.parse(readFileSync(join(home, ".tapeloop", "tapeloop.json"), "utf8"));
     expect(j).toEqual({ ui: { exit: "keep" }, art: { checkImage: "declined" } });
+  });
+
+  it("finds the PDK layer file for /chip-art even before a project has been hardened", () => {
+    const dir = createdFixture("sky", join(tmp.path, "unhardened-lyp"));
+    const template = loadTemplates().find((t) => t.id === "sky");
+    if (!template) throw new Error("no sky");
+    const home = join(tmp.path, "home-lyp");
+    const dirs = toolDirs(home);
+    const techDir = join(
+      dirs.pdks,
+      `librelane-${template.pin.librelane}`,
+      template.pin.pdk,
+      "libs.tech",
+      "klayout",
+      "tech",
+    );
+    mkdirSync(techDir, { recursive: true });
+    const lypFile = join(techDir, `${template.pin.pdk}.lyp`);
+    writeFileSync(lypFile, "<layer-properties/>\n");
+    expect(findArtLyp(dir, template, dirs)).toBe(lypFile);
   });
 });

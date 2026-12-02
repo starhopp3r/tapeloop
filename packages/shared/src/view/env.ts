@@ -44,6 +44,14 @@ export type ChipLayout =
     }
   | { found: false; why: string; how: string };
 
+/** The PDK's KLayout layer properties file, independent of whether a layout exists yet. */
+export function pdkLayerFile(
+  template: Pick<Template, "pin">,
+  dirs: ToolDirs = toolDirs(),
+): string | undefined {
+  return findLyp(pdkRootFor(dirs, template.pin as TemplatePin), template.pin.pdk);
+}
+
 /** The project's layout and the PDK's layer file, or why there is none and how to get one. */
 export function chipLayout(
   root: string,
@@ -71,7 +79,7 @@ export function chipLayout(
         : "Harden the design first (ask the agent to harden, or /harden), then run /view-chip again.",
     };
   const pdkRoot = pdkRootFor(dirs, template.pin as TemplatePin);
-  const lyp = findLyp(pdkRoot, template.pin.pdk);
+  const lyp = pdkLayerFile(template, dirs);
   if (!lyp)
     return {
       found: false,

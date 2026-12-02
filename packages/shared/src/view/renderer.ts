@@ -346,6 +346,9 @@ export class RenderServer {
         reject: hello.reject,
         timer: setTimeout(() => this.fail(new Error("KLayout did not start in time")), 60_000),
       });
+      child.stdin.on("error", (e) => {
+        if (!this.stopped) this.fail(e);
+      });
       child.stdout.setEncoding("utf8");
       child.stdout.on("data", (d: string) => this.onData(d));
       child.stderr.setEncoding("utf8");
@@ -506,10 +509,20 @@ export class RenderServer {
   }
 
   private fail(e: Error): void {
+    live.delete(this);
+    const child = this.child;
+    this.child = undefined;
     for (const [, p] of this.pending) {
       clearTimeout(p.timer);
       p.reject(e);
     }
     this.pending.clear();
+    if (child) {
+      try {
+        child.kill("SIGTERM");
+      } catch {
+        // Already gone.
+      }
+    }
   }
 }

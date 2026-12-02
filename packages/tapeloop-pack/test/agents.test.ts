@@ -317,6 +317,31 @@ describe("runTask", () => {
     });
     expect(s.status).toBe("cancelled");
   });
+
+  it("never rejects when logPath cannot be created and survives log stream errors", async () => {
+    const blocker = join(tmp.path, `blocker-${++n}`);
+    writeFileSync(blocker, "not a dir");
+    const s1 = state();
+    await runTask(s1, {
+      args: nodeArgs(""),
+      env: process.env,
+      logPath: join(blocker, "sub", "events.jsonl"),
+      onChange: () => {},
+    });
+    expect(s1.status).toBe("failed");
+    expect(s1.error).toMatch(/log/i);
+
+    const dirLog = join(tmp.path, `dir-log-${++n}`);
+    mkdirSync(dirLog);
+    const s2 = state();
+    await runTask(s2, {
+      args: nodeArgs(EVENTS),
+      env: process.env,
+      logPath: dirLog,
+      onChange: () => {},
+    });
+    expect(s2.status).toBe("done");
+  });
 });
 
 describe("mapLimit", () => {

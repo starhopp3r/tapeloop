@@ -173,8 +173,19 @@ export function runTask(state: TaskState, o: RunOptions): Promise<void> {
     let buffer = "";
     let log: ReturnType<typeof createWriteStream> | undefined;
     if (o.logPath) {
-      mkdirSync(dirname(o.logPath), { recursive: true });
-      log = createWriteStream(o.logPath);
+      try {
+        mkdirSync(dirname(o.logPath), { recursive: true });
+        log = createWriteStream(o.logPath);
+        log.on("error", () => {
+          log = undefined;
+        });
+      } catch (err) {
+        state.status = "failed";
+        state.error = `Could not open the sub-agent log: ${err instanceof Error ? err.message : String(err)}`;
+        o.onChange();
+        resolve();
+        return;
+      }
     }
     const cancel = () => {
       if (cancelled || child.exitCode !== null || child.signalCode !== null) return;

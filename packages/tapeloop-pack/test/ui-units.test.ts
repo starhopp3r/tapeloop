@@ -52,6 +52,7 @@ import {
   elapsed,
   percent,
   renderFooter,
+  runningSince,
   slack,
   tokens,
 } from "../extensions/ui/footer.ts";
@@ -812,6 +813,27 @@ describe("footer figures", () => {
     expect([slack(3.214), slack(-0.5)]).toEqual(["+3.21 ns", "-0.50 ns"]);
     expect(drcTotal({ magic: 1, route: 2 })).toBe(3);
     expect(drcTotal({})).toBeUndefined();
+  });
+
+  it("reads runningSince from the active run stage rather than an in-progress check stage", () => {
+    const startedAt = "2026-11-24T09:05:00.000Z";
+    const view = {
+      stages: [
+        {
+          id: "info",
+          short: "info",
+          status: "in-progress",
+          view: { mode: "check", evidence: {} },
+        },
+        {
+          id: "harden",
+          short: "harden",
+          status: "in-progress",
+          view: { mode: "run", evidence: { startedAt } },
+        },
+      ],
+    } as unknown as FlowView;
+    expect(runningSince(view)).toBe(Date.parse(startedAt));
   });
 });
 

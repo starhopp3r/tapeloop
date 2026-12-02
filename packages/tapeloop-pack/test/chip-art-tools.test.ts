@@ -29,6 +29,7 @@ import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.t
 import { registerArtTool } from "../extensions/core/art-tool.ts";
 import { projectModel } from "../extensions/core/project.ts";
 import { statusText } from "../extensions/core/tt-status.ts";
+import { artStateWords } from "../extensions/ui/chip-art-state.ts";
 import { dashboardPanel } from "../extensions/ui/dashboard.ts";
 import { flowView } from "../extensions/ui/flow.ts";
 import { ink } from "../extensions/ui/ink.ts";
@@ -147,6 +148,15 @@ describe("the art in the project's status", () => {
       .lines.map((l) => stripTerminalSequences(l))
       .join("\n");
     expect(text).toMatch(/Art\s+tt_um_octocat_adder_art/);
+  });
+
+  it("artStateWords names the style from STYLES rather than old 'dithering on/off'", () => {
+    const { dir } = withArt();
+    const text = artStateWords(status(dir)).join("\n");
+    expect(text).toMatch(
+      /; style (Brightness|Colour counts as dark|Outline|Shaded \(clustered dots\)|Shaded \(old dithering\)|Pixel art);/,
+    );
+    expect(text).not.toMatch(/dithering (on|off)/);
   });
 });
 

@@ -130,6 +130,8 @@ describe("values and times", () => {
     expect(parseTime("30000", 1e-12)).toBe(30000);
     expect(parseTime(undefined, 1e-12)).toBeUndefined();
     expect(() => parseTime("soon", 1e-12)).toThrow(WaveError);
+    expect(() => parseTime("1.2.3ns", 1e-12)).toThrow(WaveError);
+    expect(() => parseTime(".", 1e-12)).toThrow(WaveError);
   });
 });
 

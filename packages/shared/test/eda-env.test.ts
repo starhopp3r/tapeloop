@@ -364,6 +364,10 @@ describe("doctor", () => {
         (id) => byId[id]?.status === "fail",
       ),
     );
+    expect(blockingChecks(checks, "tt_synth").map((c) => c.id)).toEqual(
+      blockingChecks(checks, "tt_lint").map((c) => c.id),
+    );
+    expect(blockingChecks(checks, "tt_synth").length).toBeGreaterThan(0);
   });
 
   it("with tt/ present offers to create the environment and install LibreLane at the pin", async () => {

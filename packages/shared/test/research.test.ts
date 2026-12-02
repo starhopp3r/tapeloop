@@ -1,7 +1,7 @@
 // Deep research's shared code (ADR 0014): settings and the key, the shared limits, Firecrawl's
 // requests, type detection, the document reader and cache, the record, the free sources, the
 // service against a stubbed web, the parser's recipe and sandbox, and the pin checks.
-import { mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -212,6 +212,14 @@ describe("the shared limits", () => {
     });
     stopRun(t.path, "research-x");
     expect(reserveCredits(t.path, "research-x", 1)).toMatchObject({ ok: false, why: "stopped" });
+  });
+
+  it("rejects immediately when acquireSlot is called with an already-aborted signal without consuming a slot", async () => {
+    const path = join(t.path, "aborted-limiter.json");
+    const ac = new AbortController();
+    ac.abort();
+    await expect(acquireSlot({ path }, ac.signal)).rejects.toThrow(/cancelled/i);
+    expect(existsSync(path)).toBe(false);
   });
 });
 

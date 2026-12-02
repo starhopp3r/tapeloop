@@ -319,9 +319,10 @@ export async function runRealCheck(opts: {
     ? readFileSync(join(opts.out, "exit"), "utf8")
         .trim()
         .split("\n")
+        .filter(Boolean)
         .map((l) => l.split(" "))
     : [];
-  if (r.code !== 0 && exits.length === 0)
+  if (exits.length === 0)
     return {
       ran: false,
       clean: false,
@@ -329,7 +330,7 @@ export async function runRealCheck(opts: {
       line: "The real check could not start.",
       seconds,
       outDir: opts.out,
-      error: (r.stderr.trim().split("\n").at(-1) ?? `exit ${r.code}`).slice(0, 300),
+      error: (r.stderr.trim().split("\n").at(-1) || `exit ${r.code}`).slice(0, 300),
     };
   const findings: ArtCheckResult["findings"] = [];
   const broken: string[] = [];

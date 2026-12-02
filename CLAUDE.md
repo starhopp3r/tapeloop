@@ -66,6 +66,7 @@ Leaving out ihp-analog is deliberate for now.
 - Significant decisions get an ADR in docs/adr/.
 - Commit in small steps with clear messages. Do not push unless I ask.
 - Never merge with a check failing, even one already recorded as failing, unless I have said so. (Owner's rule, 2026-12-02.)
+- Every scratch script or program a session starts has a time limit that really ends it, one the program cannot catch or ignore (for example `timeout -s KILL <seconds>`); a limit that only sends a signal the program handles does not count. Before a session reports that it is finished, it lists the processes it started and stops any still running, and its final report says either that none are left or names the ones that are and why. (Owner's rule, 2026-12-03, after nine processes from another session's scratch folder ran for 29 hours, ignored SIGTERM, and slowed the test suites until they timed out.)
 
 ## Open questions
 - **ADR 0001** is decided: see docs/adr/0001-pi-wrapper.md.

@@ -922,6 +922,46 @@ describe("the extension in each mode", () => {
       else expect(wrote).toContain("harden");
     }
   });
+
+  it("clears the running ticker, exit watcher and flow store on session_shutdown", async () => {
+    vi.useFakeTimers();
+    const beforeSigint = process.listenerCount("SIGINT");
+    try {
+      const f = fakePi();
+      ui(f.pi, {
+        caps: { color: "none", glyphs: "unicode" },
+        settings: DEFAULT_UI_SETTINGS,
+      });
+      const setWorkingMessage = vi.fn();
+      const ctx = {
+        mode: "tui",
+        hasUI: true,
+        cwd: buildState("sky", "fresh", fresh()),
+        model: { id: "echo", provider: "faux" },
+        ui: {
+          theme: loadTheme("tapeloop-dark"),
+          notify: vi.fn(),
+          setHeader: vi.fn(),
+          setWidget: vi.fn(),
+          setFooter: vi.fn(),
+          setWorkingIndicator: vi.fn(),
+          setWorkingMessage,
+        },
+      } as unknown as ExtensionContext;
+      await f.fire("session_start", {}, ctx);
+      await f.fire("tool_execution_start", { toolCallId: "t1", toolName: "bash", args: { command: "ls" } }, ctx);
+      vi.advanceTimersByTime(1000);
+      expect(setWorkingMessage).toHaveBeenCalled();
+
+      await f.fire("session_shutdown", {}, ctx);
+      setWorkingMessage.mockClear();
+      vi.advanceTimersByTime(3000);
+      expect(setWorkingMessage).not.toHaveBeenCalled();
+      expect(process.listenerCount("SIGINT")).toBe(beforeSigint);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("sub-agent usage in the footer (ADR 0009)", () => {

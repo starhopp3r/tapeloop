@@ -288,8 +288,10 @@ export function stylePreviews(
       conversion,
       m.placement,
       m.space?.room ?? null,
-      m.space?.keepouts.length ?? 0,
+      m.space?.keepouts ?? [],
+      m.pdk.pdk,
       m.pdk.layer.name,
+      m.gridNm ?? null,
     ]);
     let p = per.get(key);
     if (!p) {
@@ -306,6 +308,10 @@ export function stylePreviews(
         suggested: false,
         current: false,
       };
+      if (per.size >= 32) {
+        const oldest = per.keys().next().value;
+        if (oldest !== undefined) per.delete(oldest);
+      }
       per.set(key, p);
     }
     out.push({

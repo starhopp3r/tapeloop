@@ -71,4 +71,18 @@ describe("setProjectFields", () => {
     const changed = out.split("\n").filter((line, i) => line !== info.split("\n")[i]);
     expect(changed).toHaveLength(4);
   });
+
+  it("handles CRLF line endings and column-0 comments inside sections", () => {
+    const crlf = sample.replace(/\n/g, "\r\n");
+    expect(readProjectField(crlf, "title")).toBe("");
+    const edited = setProjectFields(crlf, { title: "Adder" });
+    expect(readProjectField(edited, "title")).toBe("Adder");
+    expect(edited).toContain('  title:        "Adder" # Project title\r\n');
+
+    const withCol0Comment = 'project:\n  title: "A"\n# column-0 note\n  author: "B"\n';
+    expect(readProjectField(withCol0Comment, "author")).toBe("B");
+    expect(readProjectField(setProjectFields(withCol0Comment, { author: "C" }), "author")).toBe(
+      "C",
+    );
+  });
 });

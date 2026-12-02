@@ -484,6 +484,11 @@ describe("edit and write tools: content checks", () => {
     ]);
     expect(fileChangeFindings(ctxFor(), join(SCRATCH, "x.txt"), undefined, "new")).toEqual([]);
   });
+
+  it("handles escaped quotes inside subshells", () => {
+    const f = analyzeCommand('(echo "\\")"; git push)', ctxFor(), PROJECT);
+    expect(f.map((x) => x.id)).toContain("git-push");
+  });
 });
 
 describe("parseAllowList", () => {

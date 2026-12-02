@@ -418,11 +418,20 @@ export function parseItems(script: string, vars: Record<string, string> = {}): S
       let depth = 1;
       let j = start;
       for (; j < script.length && depth > 0; j++) {
-        if (script[j] === "(") depth++;
-        else if (script[j] === ")") depth--;
-        else if (script[j] === "'" || script[j] === '"') {
-          const end = script.indexOf(script[j] as string, j + 1);
+        const ch = script[j];
+        if (ch === "\\") {
+          j++;
+        } else if (ch === "(") depth++;
+        else if (ch === ")") depth--;
+        else if (ch === "'") {
+          const end = script.indexOf("'", j + 1);
           j = end < 0 ? script.length : end;
+        } else if (ch === '"') {
+          j++;
+          while (j < script.length && script[j] !== '"') {
+            if (script[j] === "\\") j++;
+            j++;
+          }
         }
       }
       const inner = script.slice(start, Math.max(start, j - 1));

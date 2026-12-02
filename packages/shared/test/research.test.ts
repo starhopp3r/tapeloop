@@ -37,6 +37,7 @@ import {
   markOcr,
   ocrLanguages,
   type ParsedDocument,
+  ParseError,
   parsePageRange,
   parseRunArgs,
   parserDockerfile,
@@ -54,6 +55,7 @@ import {
   researchState,
   reserveCredits,
   resetSteps,
+  runParseContainer,
   type ServiceDeps,
   searchArxiv,
   searchGithub,
@@ -1216,6 +1218,23 @@ describe("the parser image and its sandbox", () => {
     expect(classifyParseFailure(1, "Error: conversion error: x", false, limits).reason).toBe(
       "conversion",
     );
+  });
+
+  it("throws ParseError on null or malformed page entries and skips spawning on pre-aborted signal", async () => {
+    expect(() => readParseOutput("null")).toThrow(ParseError);
+    expect(() => readParseOutput('{"pages":[null]}')).toThrow(ParseError);
+
+    const ac = new AbortController();
+    ac.abort();
+    const res = await runParseContainer(
+      [process.execPath, "-e", "process.stdout.write('RAN')"],
+      "tapeloop-test-never",
+      5000,
+      process.cwd(),
+      ac.signal,
+    );
+    expect(res.stdout).toBe("");
+    expect(res.code).not.toBe(0);
   });
 });
 

@@ -117,18 +117,21 @@ export function answerText(details: QuestionDetails): string {
 export async function askWithDialogs(
   ctx: Pick<ExtensionContext, "ui">,
   questions: Question[],
+  signal?: AbortSignal,
 ): Promise<QuestionDetails> {
   const answers: Answer[] = [];
   for (const q of questions) {
+    if (signal?.aborted) return { questions, answers, cancelled: true };
     const labels = q.options.map(
       (o, i) => `${i + 1}. ${o.label}${o.description ? ` (${o.description})` : ""}`,
     );
     const choices = q.allowOther ? [...labels, OTHER_LABEL] : labels;
     const picked = await ctx.ui.select(q.prompt, choices);
-    if (picked === undefined) return { questions, answers, cancelled: true };
+    if (signal?.aborted || picked === undefined) return { questions, answers, cancelled: true };
     if (picked === OTHER_LABEL) {
       const text = await ctx.ui.input(q.prompt, "Your answer");
-      if (text === undefined || text.trim() === "") return { questions, answers, cancelled: true };
+      if (signal?.aborted || text === undefined || text.trim() === "")
+        return { questions, answers, cancelled: true };
       answers.push({ id: q.id, label: text.trim(), wasCustom: true });
       continue;
     }
@@ -365,6 +368,7 @@ export async function askUser(
   signal: AbortSignal | undefined,
   color: UiCaps["color"] = detectCaps().color,
 ): Promise<QuestionDetails> {
+  if (signal?.aborted) return { questions, answers: [], cancelled: true };
   let details: QuestionDetails;
   if (ctx.mode === "tui") {
     details = await openPanel<QuestionDetails>(
@@ -393,7 +397,7 @@ export async function askUser(
       },
     );
   } else if (ctx.hasUI) {
-    details = await askWithDialogs(ctx, questions);
+    details = await askWithDialogs(ctx, questions, signal);
   } else {
     details = {
       questions,

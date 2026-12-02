@@ -68,6 +68,7 @@ import {
 } from "../extensions/ui/pins.ts";
 import {
   answerText,
+  askUser,
   askWithDialogs,
   normalize,
   OTHER_LABEL,
@@ -567,6 +568,34 @@ describe("the question tool", () => {
       questions,
     );
     expect(answerText(d)).toBe("The user cancelled the question without answering.");
+  });
+
+  it("cancels immediately when given an already-aborted signal in TUI or RPC mode", async () => {
+    const ac = new AbortController();
+    ac.abort();
+    const custom = vi.fn(() => new Promise(() => {}));
+    const tuiRes = await askUser(
+      { mode: "tui", hasUI: true, ui: { custom } } as never,
+      questions,
+      ac.signal,
+      "none",
+    );
+    expect(tuiRes).toEqual({ questions, answers: [], cancelled: true });
+    expect(custom).not.toHaveBeenCalled();
+
+    const ac2 = new AbortController();
+    const select = vi.fn().mockImplementationOnce(async () => {
+      ac2.abort();
+      return "1. 1x1";
+    });
+    const rpcRes = await askUser(
+      { mode: "rpc", hasUI: true, ui: { select, input: vi.fn() } } as never,
+      questions,
+      ac2.signal,
+      "none",
+    );
+    expect(rpcRes.cancelled).toBe(true);
+    expect(select).toHaveBeenCalledTimes(1);
   });
 
   it("answers with keys in the TUI component, one tab per question", () => {

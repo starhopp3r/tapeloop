@@ -127,8 +127,13 @@ export function zoom(
   steps: number,
   at?: { x: number; y: number },
 ): View {
+  const delta = Math.round(steps);
+  if (delta === 0) return view;
   const from = levelOf(die, size, view);
-  const to = Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, from + Math.round(steps)));
+  const to =
+    delta > 0
+      ? Math.max(from, Math.min(MAX_LEVEL, from + delta))
+      : Math.min(from, Math.max(MIN_LEVEL, from + delta));
   if (to === from) return view;
   const s0 = view.scale;
   const s1 = s0 / 2 ** ((to - from) / 2);

@@ -143,7 +143,8 @@ export function startsTui(args: readonly string[], tty: boolean): boolean {
   if (!tty) return false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i] as string;
-    if (a === "-p" || a === "--print") return false;
+    if (a === "--") break;
+    if (a === "-p" || a === "--print" || a === "-h" || a === "--help") return false;
     if (a === "--mode" && args[i + 1] !== "text") return false;
     if (a.startsWith("--mode=") && a !== "--mode=text") return false;
     if (

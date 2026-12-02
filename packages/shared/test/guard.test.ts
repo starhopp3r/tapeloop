@@ -489,6 +489,18 @@ describe("edit and write tools: content checks", () => {
     const f = analyzeCommand('(echo "\\")"; git push)', ctxFor(), PROJECT);
     expect(f.map((x) => x.id)).toContain("git-push");
   });
+
+  it("treats bash >&file redirection as a write, while allowing fd duplication >&2", () => {
+    expect(analyzeCommand("echo '{}' >& .tapeloop/state.json", ctxFor(), PROJECT)[0]).toMatchObject(
+      { id: "evidence", decision: "block" },
+    );
+    expect(analyzeCommand("echo x >& /etc/hosts", ctxFor(), PROJECT)[0]).toMatchObject({
+      id: "write-outside",
+      decision: "ask",
+    });
+    expect(analyzeCommand("echo ok >&2", ctxFor(), PROJECT)).toEqual([]);
+    expect(analyzeCommand("echo ok 2>&1", ctxFor(), PROJECT)).toEqual([]);
+  });
 });
 
 describe("parseAllowList", () => {

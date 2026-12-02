@@ -736,6 +736,31 @@ describe("the spec's citations of the research", () => {
       citationProblems("- x (research [F1.3](research.md#f1-3), a claim read by OCR)", GOOD_REPORT),
     ).toEqual([]);
   });
+
+  it("detects claim/OCR marks past 60 chars and matches lowercase or F1.1 vs F1.10 citations accurately", () => {
+    const longReport = [
+      "## Findings",
+      '- <a id="f1-1"></a>**F1.1** This finding has a long descriptive heading before its tag that easily exceeds sixty characters (claim, read by OCR).',
+      '- <a id="f1-10"></a>**F1.10** A separate finding (confirmed).',
+    ].join("\n");
+    expect(reportFindings(longReport)).toEqual([
+      { id: "F1.1", claim: true, ocr: true },
+      { id: "F1.10", claim: false, ocr: false },
+    ]);
+    // Lowercase [f1.1] and F1.10 before F1.1 on the same line:
+    expect(
+      citationProblems(
+        "- note (research [F1.10](research.md#f1-10) and research [f1.1](research.md#f1-1), a claim read by OCR)",
+        longReport,
+      ),
+    ).toEqual([]);
+    expect(
+      citationProblems(
+        "- note (research [F1.10](research.md#f1-10) a claim read by OCR; research [F1.1](research.md#f1-1))",
+        longReport,
+      ),
+    ).toHaveLength(2);
+  });
 });
 
 describe("free sources", () => {

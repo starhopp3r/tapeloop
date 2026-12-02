@@ -329,6 +329,31 @@ describe("thin parts and every source", () => {
       missingSources("## Sources\n\n- https://a.org/1\n- <https://b.org/ds.pdf>\n", log),
     ).toEqual(["https://c.org/x"]);
   });
+
+  it("recognises URLs with balanced parentheses and local document paths copied from sourcesMarkdown", () => {
+    const at = "2026-11-30T10:00:00Z";
+    const log = [
+      {
+        at,
+        kind: "read" as const,
+        target: "https://en.wikipedia.org/wiki/UART_(electronics)",
+        round: 1,
+        pass: "track",
+        track: "Q1",
+      },
+      {
+        at,
+        kind: "read" as const,
+        target: "/docs/board-spec.pdf",
+        round: 1,
+        pass: "track",
+        track: "Q1",
+        what: "document",
+      },
+    ];
+    const report = `## Sources\n\n${sourcesMarkdown(log)}\n`;
+    expect(missingSources(report, log)).toEqual([]);
+  });
 });
 
 describe("the reviewer's gaps that count for a round", () => {

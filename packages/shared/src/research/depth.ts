@@ -523,13 +523,17 @@ export function missingSources(report: string, entries: readonly LogEntry[]): st
   const s = markdownSections(report, "Sources").find((x) => x.title.toLowerCase() === "sources");
   const body = s?.lines.join("\n") ?? "";
   const listed = new Set(
-    [...body.matchAll(/https?:\/\/[^\s)>\]"'`]+/g)].map((m) =>
+    [...body.matchAll(/https?:\/\/(?:[^\s()<>[\]"'`]+|\([^\s()]*\))+/g)].map((m) =>
       sourceKey((m[0] as string).replace(/[.,;:]+$/, "")),
     ),
   );
   const out: string[] = [];
   for (const list of sourcesByTrack(entries).values())
-    for (const r of list) if (!listed.has(r.key)) out.push(r.url);
+    for (const r of list) {
+      if (listed.has(r.key)) continue;
+      if (!/^https?:\/\//i.test(r.url) && body.includes(r.url)) continue;
+      out.push(r.url);
+    }
   return out;
 }
 

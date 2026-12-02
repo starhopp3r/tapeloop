@@ -274,6 +274,8 @@ export function parseNpmPackage(text: string): NpmPackage {
   } catch {
     throw new SourceError("the npm registry did not answer with JSON");
   }
+  if (typeof json !== "object" || json === null || Array.isArray(json))
+    throw new SourceError("the npm registry's answer was not a JSON object");
   const j = json as { "dist-tags"?: { latest?: unknown }; versions?: unknown };
   const latest = j["dist-tags"]?.latest;
   if (typeof latest !== "string" || !VERSION.test(latest))

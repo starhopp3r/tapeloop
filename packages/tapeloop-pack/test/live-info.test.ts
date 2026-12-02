@@ -86,14 +86,19 @@ function fakePi(flags: Record<string, unknown> = {}) {
     getFlag: (name: string) => flags[name],
     on: (name: string, h: (e: unknown, ctx: ExtensionContext) => Promise<void>) => {
       if (name === "session_start") handlers.push(h);
+      if (name === "session_shutdown") shutdownHandlers.push(h);
     },
   };
+  const shutdownHandlers: ((e: unknown, ctx: ExtensionContext) => Promise<void>)[] = [];
   let changed = 0;
   events.on(LIVE_CHANGED, () => changed++);
   return {
     pi: pi as unknown as ExtensionAPI,
     start: async (ctx: ExtensionContext) => {
       for (const h of handlers) await h({}, ctx);
+    },
+    shutdown: async (ctx: ExtensionContext) => {
+      for (const h of shutdownHandlers) await h({}, ctx);
     },
     changed: () => changed,
   };
@@ -151,6 +156,21 @@ describe("the startup check", () => {
     // The answers are cached for the next start.
     const cache = JSON.parse(readFileSync(join(home, "live-info.json"), "utf8"));
     expect(cache.shuttles.data.length).toBeGreaterThan(10);
+  });
+
+  it("does not emit LIVE_CHANGED or notify after session_shutdown, and swallows cache write errors", async () => {
+    const home = join(tmp.path, "shutdown-home");
+    mkdirSync(home, { recursive: true });
+    const f = gatedFetch();
+    const p = fakePi();
+    registerLiveInfo(p.pi, () => undefined, { fetchText: f.fetchText, home: () => home });
+    const { ctx } = ctxFor("tui", tmp.path);
+    await p.start(ctx);
+    expect(p.changed()).toBe(1);
+    await p.shutdown(ctx);
+    f.release();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(p.changed()).toBe(1);
   });
 
   it("print, JSON and RPC read nothing upstream; they show the cached values", async () => {

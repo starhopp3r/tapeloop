@@ -114,7 +114,7 @@ export interface ResearchFinding {
 export function reportFindings(text: string): ResearchFinding[] {
   const out: ResearchFinding[] = [];
   for (const m of text.matchAll(FINDING)) {
-    const rest = (m[3] ?? "").slice(0, 60).toLowerCase();
+    const rest = (m[3] ?? "").toLowerCase();
     out.push({
       id: `F${m[1]}.${m[2]}`,
       claim: /\(claim\b|claim\)/.test(rest),
@@ -125,11 +125,13 @@ export function reportFindings(text: string): ResearchFinding[] {
 }
 
 /** The spec's citations of findings: `research [F2.1](research.md#f2-1)`, each with its line. */
-export function specCitations(spec: string): { id: string; line: string; lineNumber: number }[] {
-  const out: { id: string; line: string; lineNumber: number }[] = [];
+export function specCitations(
+  spec: string,
+): { id: string; line: string; lineNumber: number; index: number }[] {
+  const out: { id: string; line: string; lineNumber: number; index: number }[] = [];
   spec.split("\n").forEach((line, i) => {
     for (const m of line.matchAll(/research,?\s*\[?F(\d+)\.(\d+)\]?/gi))
-      out.push({ id: `F${m[1]}.${m[2]}`, line, lineNumber: i + 1 });
+      out.push({ id: `F${m[1]}.${m[2]}`, line, lineNumber: i + 1, index: m.index ?? 0 });
   });
   return out;
 }
@@ -149,8 +151,7 @@ export function citationProblems(spec: string, report: string): string[] {
       );
       continue;
     }
-    const at = c.line.indexOf(c.id);
-    const near = c.line.slice(at, at + 90).toLowerCase();
+    const near = c.line.slice(c.index, c.index + 90).toLowerCase();
     if (f.claim && !near.includes("claim"))
       problems.push(`docs/spec.md:${c.lineNumber} rests on ${c.id}, a claim, without saying so`);
     if (f.ocr && !near.includes("ocr"))

@@ -172,6 +172,8 @@ describe("the sources", () => {
       ),
     ).toEqual({ published: true, latest: "0.2.0", versions: ["0.1.0", "0.2.0"] });
     expect(() => parseNpmPackage('{"dist-tags":{"latest":"next"}}')).toThrow(SourceError);
+    expect(() => parseNpmPackage("null")).toThrow(SourceError);
+    expect(() => parseNpmPackage("[]")).toThrow(SourceError);
     expect(NPM_ACCEPT).toBe("application/vnd.npm.install-v1+json");
   });
 });

@@ -57,6 +57,26 @@ describe("trying a Pi release", () => {
     expect(
       gateResultFrom({ numTotalTests: 0, numFailedTests: 0, testResults: [] }, "1.7.0", 1).passed,
     ).toBe(false);
+    // A suite that crashes on import has numFailedTests === 0 but success === false / failed suite.
+    const crashedSuite = gateResultFrom(
+      {
+        success: false,
+        numTotalTests: 50,
+        numFailedTests: 0,
+        numFailedTestSuites: 1,
+        testResults: [
+          {
+            name: "/repo/packages/cli/test/broken.test.ts",
+            status: "failed",
+            assertionResults: [],
+          },
+        ],
+      },
+      "1.7.0",
+      12,
+    );
+    expect(crashedSuite.passed).toBe(false);
+    expect(crashedSuite.failed).toEqual(["/repo/packages/cli/test/broken.test.ts"]);
   });
 
   it.skipIf(!integrationEnabled("network"))(

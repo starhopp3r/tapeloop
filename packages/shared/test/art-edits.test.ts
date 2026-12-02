@@ -183,6 +183,17 @@ describe("test/Makefile", () => {
         expect(r.manual.lines).toBe("VERILOG_SOURCES += $(PWD)/tt_um_example_art_blackbox.v");
     }
   });
+
+  it("inserts on a new line and undoes cleanly when the netlist line has no trailing newline", () => {
+    const text = "SIM ?= icarus\nVERILOG_SOURCES += $(PWD)/gate_level_netlist.v";
+    const r = addToMakefile(text, "test/Makefile", P.cell);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.after).toBe(
+      "SIM ?= icarus\nVERILOG_SOURCES += $(PWD)/gate_level_netlist.v\nVERILOG_SOURCES += $(PWD)/tt_um_example_art_blackbox.v",
+    );
+    expect(undo(text, r)).toBe(text);
+  });
 });
 
 describe("the analog top cell", () => {

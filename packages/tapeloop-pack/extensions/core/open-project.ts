@@ -42,10 +42,10 @@ export function customSessionDir(sessionDir: string): string | undefined {
 
 // Shared by every instance of this extension in the process: each session switch loads it again.
 const CREATED = Symbol.for("tapeloop.createdProjects");
-const OPENED = Symbol.for("tapeloop.openedSessionFile");
+const OPENED = Symbol.for("tapeloop.openedSessionFiles");
 type Globals = {
   [CREATED]?: Set<string>;
-  [OPENED]?: string;
+  [OPENED]?: Set<string>;
 };
 const g = globalThis as Globals;
 
@@ -117,7 +117,8 @@ export function prepareProjectSession(
   if (!file || !header) throw new Error("Pi gave no session file for the project");
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(header)}\n`, { flag: "wx" });
-  g[OPENED] = file;
+  g[OPENED] ??= new Set();
+  g[OPENED].add(file);
   return file;
 }
 
@@ -168,6 +169,7 @@ export async function openProject(
     });
   } catch (err) {
     // Pi handles its own failures (fatal ones exit, above); anything thrown here left it as it was.
+    g[OPENED]?.delete(file);
     rmSync(file, { force: true });
     return { opened: false, reason: err instanceof Error ? err.message : String(err) };
   } finally {
@@ -175,6 +177,7 @@ export async function openProject(
     process.off("exit", onExit);
   }
   if (result.cancelled || !replaced) {
+    g[OPENED]?.delete(file);
     rmSync(file, { force: true });
     return { opened: false, reason: "the switch was cancelled by an extension" };
   }
@@ -191,11 +194,14 @@ export function registerOpenProject(pi: ExtensionAPI): void {
     const file = ctx.sessionManager.getSessionFile();
     // The session TapeLoop opened, still without a conversation: only its header and Pi's setup
     // entries (model, thinking level), nothing to resume.
-    if (file && file === g[OPENED] && !hasConversation(ctx)) {
-      try {
-        rmSync(file, { force: true });
-      } catch {
-        // A file left behind is harmless.
+    if (file && g[OPENED]?.has(file)) {
+      g[OPENED].delete(file);
+      if (!hasConversation(ctx)) {
+        try {
+          rmSync(file, { force: true });
+        } catch {
+          // A file left behind is harmless.
+        }
       }
     }
   });

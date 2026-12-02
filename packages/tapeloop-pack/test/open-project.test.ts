@@ -1,9 +1,9 @@
 // Opening a created project in the same TUI (ADR 0002 and ADR 0006, Amendments, 2026-11-26): the
 // session file it switches to, the trust answer, the session directory, and what is said when it
 // fails. The switch itself is tested in a terminal (packages/cli/test/launcher/open-project.test.ts).
-import { mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { loadTemplates, ProjectForm, parseNewArgs } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../shared/test/helpers.ts";
@@ -14,6 +14,7 @@ import {
   markCreated,
   openFailureNote,
   prepareProjectSession,
+  registerOpenProject,
   resumeCommand,
   trustAnswer,
 } from "../extensions/core/open-project.ts";
@@ -76,6 +77,33 @@ describe("the project's session file", () => {
     expect(customSessionDir("")).toBeUndefined();
     expect(customSessionDir(join(agentDir, "sessions", "--Users-x-work--"))).toBeUndefined();
     expect(customSessionDir("/elsewhere/sessions")).toBe("/elsewhere/sessions");
+  });
+
+  it("removes the first empty session file even after a second project session is prepared", async () => {
+    const firstProj = join(tmp.path, "proj-a");
+    const secondProj = join(tmp.path, "proj-b");
+    mkdirSync(firstProj);
+    mkdirSync(secondProj);
+    const s1 = prepareProjectSession(firstProj, ctxWith({}));
+    const s2 = prepareProjectSession(secondProj, ctxWith({}));
+    let shutdown: ((ev: unknown, ctx: unknown) => Promise<void>) | undefined;
+    const pi = {
+      on(ev: string, fn: (ev: unknown, ctx: unknown) => Promise<void>) {
+        if (ev === "session_shutdown") shutdown = fn;
+      },
+    } as unknown as ExtensionAPI;
+    registerOpenProject(pi);
+    await shutdown?.(
+      {},
+      {
+        sessionManager: {
+          getSessionFile: () => s1,
+          getEntries: () => [],
+        },
+      },
+    );
+    expect(existsSync(s1)).toBe(false);
+    expect(existsSync(s2)).toBe(true);
   });
 });
 

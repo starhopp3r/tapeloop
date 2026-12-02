@@ -186,17 +186,17 @@ export function fitBlocks(o: FitInput): { rows: string[]; scroll: number } | und
   const marker = (text: string) => o.ink.fg("dim", fitMarker(text, o.width));
   /** The rows a window starting at `s` shows, with a marker row at each end that hides rows. */
   const at = (s: number) => {
-    const top = s > 0 ? 1 : 0;
+    const top = s > 0 && room >= 2 ? 1 : 0;
     let visible = room - top;
     let bottom = 0;
-    if (s + visible < n) {
+    if (s + visible < n && visible >= 2) {
       bottom = 1;
       visible = room - top - 1;
     }
     return { top, visible, bottom };
   };
   let maxStart = 0;
-  while (maxStart < n - 1 && at(maxStart).bottom === 1) maxStart++;
+  while (maxStart < n - 1 && maxStart + at(maxStart).visible < n) maxStart++;
   let start = Math.max(0, Math.min(Math.floor(o.scroll ?? 0), maxStart));
   if (o.focus) {
     const [fa, fb] = o.focus;

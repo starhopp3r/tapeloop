@@ -159,10 +159,12 @@ export function parseTime(
 ): number | undefined {
   if (text === undefined || text === "") return undefined;
   if (typeof text === "number") return text;
-  const m = /^\s*([\d.]+)\s*(s|ms|us|ns|ps|fs)?\s*$/.exec(text);
+  const m = /^\s*(\d+(?:\.\d+)?|\.\d+)\s*(s|ms|us|ns|ps|fs)?\s*$/.exec(text);
   if (!m)
     throw new WaveError(`Cannot read the time "${text}": give a number, or one with ns, us, ps…`);
   const n = Number(m[1]);
+  if (!Number.isFinite(n))
+    throw new WaveError(`Cannot read the time "${text}": give a number, or one with ns, us, ps…`);
   return m[2] ? Math.round((n * (UNITS[m[2]] as number)) / unitSeconds) : n;
 }
 

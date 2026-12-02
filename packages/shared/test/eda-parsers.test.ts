@@ -375,6 +375,22 @@ describe("layout files", () => {
     expect(def.pins.get("VGND")).toEqual({ name: "VGND", use: "GROUND" });
   });
 
+  it("rotates DEF E (90° CW) and W (90° CCW) pin orientations per LEF/DEF spec", () => {
+    const def = parseDef(
+      [
+        "UNITS DISTANCE MICRONS 1000 ;",
+        "PINS 2 ;",
+        "  - p_west + NET p_west + LAYER met4 ( 0 0 ) ( 1000 500 ) + PLACED ( 10000 20000 ) W ;",
+        "  - p_east + NET p_east + LAYER met4 ( 0 0 ) ( 1000 500 ) + PLACED ( 10000 20000 ) E ;",
+        "END PINS",
+      ].join("\n"),
+    );
+    // W = R90 (90° CCW): (x, y) -> (-y, x) => [-500, 0, 0, 1000] + (10000, 20000)
+    expect(def.pins.get("p_west")?.rect).toEqual({ x1: 9.5, y1: 20, x2: 10, y2: 21 });
+    // E = R270 (90° CW): (x, y) -> (y, -x) => [0, -1000, 500, 0] + (10000, 20000)
+    expect(def.pins.get("p_east")?.rect).toEqual({ x1: 10, y1: 19, x2: 10.5, y2: 20 });
+  });
+
   it("reads layer names from a KLayout .lyp", () => {
     const lyp =
       "<layer-properties><properties><name>met5.drawing - 72/20</name><source>72/20@1</source></properties><properties><name>via4.drawing - 71/44</name><source>71/44@1</source></properties></layer-properties>";

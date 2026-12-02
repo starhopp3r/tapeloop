@@ -90,8 +90,12 @@ describe("startsTui", () => {
       ["--mode", "json"],
       ["--mode=rpc"],
       ["install", "x"],
+      ["-h"],
+      ["--help"],
     ])
       expect(startsTui(args, true), args.join(" ")).toBe(false);
+    expect(startsTui(["--", "-p"], true)).toBe(true);
+    expect(startsTui(["--", "--help"], true)).toBe(true);
   });
 
   it("saves and restores the title with XTWINOPS and resets every mode a TUI may leave on", () => {

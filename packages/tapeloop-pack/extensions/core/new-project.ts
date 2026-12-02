@@ -107,11 +107,10 @@ async function formRequest(
     "new-project",
     formSizing(form),
     (tui, theme, keybindings, done) => {
-      off = onLiveChanged?.(() => tui.requestRender());
       const t = tui as unknown as Parameters<
         Parameters<ExtensionCommandContext["ui"]["custom"]>[0]
       >[0];
-      return projectFormComponent(
+      const comp = projectFormComponent(
         form,
         theme as never,
         keybindings as never,
@@ -129,6 +128,11 @@ async function formRequest(
           githubUser: user,
         },
       );
+      off = onLiveChanged?.(() => {
+        comp.invalidate();
+        tui.requestRender();
+      });
+      return comp;
     },
     { blocked: { kind: "question", message: "New project" }, caps: settingsCaps() },
   );

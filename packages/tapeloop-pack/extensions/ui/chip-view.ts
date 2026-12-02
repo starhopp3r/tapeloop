@@ -41,6 +41,8 @@ import {
   type RenderServer,
   type Rgba,
   regionOf,
+  relativeProbe,
+  relativeProbeEnd,
   supportFrom,
   touch,
   transmitPng,
@@ -109,6 +111,39 @@ export function probeTerminal(tui: TuiLike, timeoutMs = 1500): Promise<GraphicsS
     });
     const timer = setTimeout(finishWith, timeoutMs);
     tui.terminal.write(probeSequence(ids.query, ids.feature));
+  });
+}
+
+/**
+ * Asks whether the terminal places one picture relative to another's placeholder cells (Kitty's
+ * relative placements to a virtual placement, ADR 0012, Amendments, 2026-12-02): two invisible 1×1
+ * pictures, the second placed relative to the first with a reply asked for. OK means yes; an error,
+ * or no reply within `timeoutMs`, means no. Both pictures are deleted.
+ */
+export function probeRelative(tui: TuiLike, timeoutMs = 400): Promise<boolean> {
+  const parent = newImageId();
+  const child = newImageId();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      tui.terminal.write(relativeProbeEnd(parent, child));
+      setTimeout(off, 1000).unref?.();
+      resolve(ok);
+    };
+    const off = tui.addInputListener((data) => {
+      const found = parseReplies(data).filter(
+        (r) => r.kind === "graphics" && (r.id === child || r.id === parent),
+      );
+      if (found.length === 0) return undefined;
+      const answer = found.find((r) => r.kind === "graphics" && r.id === child);
+      if (answer && answer.kind === "graphics") finish(answer.message === "OK");
+      return { consume: true };
+    });
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    tui.terminal.write(relativeProbe(parent, child));
   });
 }
 
@@ -216,6 +251,8 @@ export interface ChipHooks {
   onKey?: (data: string, mode: ChipViewState["mode"]) => boolean | "close";
   /** False in a terminal without pictures: nothing is rendered or sent unless asked. */
   pictures?: boolean;
+  /** The timing switch (TAPELOOP_ART_TIMING): pictures being drawn are announced to it. */
+  timing?: import("./art-timing.ts").ArtTiming;
 }
 
 /** The quiet time after the last change of size before the sharp picture is rendered. */
@@ -375,6 +412,7 @@ export function chipViewComponent(
       return;
     }
     busy = true;
+    hooks.timing?.begin("picture");
     trace("pump", target.length > 200 ? `${target.slice(0, 200)}…` : target);
     state.rendering = true;
     tui.requestRender();
@@ -399,8 +437,14 @@ export function chipViewComponent(
         if (closed) return;
         const t = Date.now();
         const region: Region = { ...box, width: px.width, height: px.height };
-        const img = spec.draw(layout, region);
-        png = encodePng(img, { channels: "rgb", filter: 1, level: 3 });
+        const img = hooks.timing
+          ? hooks.timing.block("drawing the picture", () => spec.draw(layout, region))
+          : spec.draw(layout, region);
+        png = hooks.timing
+          ? hooks.timing.block("encoding the picture", () =>
+              encodePng(img, { channels: "rgb", filter: 1, level: 3 }),
+            )
+          : encodePng(img, { channels: "rgb", filter: 1, level: 3 });
         composeMs = Date.now() - t;
         trace("composed", `${composeMs} ms, ${png.length} bytes`);
       } else {
@@ -440,6 +484,7 @@ export function chipViewComponent(
       shownKey = target; // Not retried until the view changes.
     } finally {
       busy = false;
+      hooks.timing?.end("picture");
       if (!closed) {
         state.rendering = settling || wantKey() !== shownKey;
         tui.requestRender();

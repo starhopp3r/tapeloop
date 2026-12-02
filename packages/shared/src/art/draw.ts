@@ -250,9 +250,33 @@ export function drawSquares(
     cells[k * 4 + 2] = c[2];
     cells[k * 4 + 3] = 1;
   }
-  const out = resample(cells, cols, rows, sc.width, sc.height);
   const x0 = box.x0 + Math.floor((w - sc.width) / 2);
   const y0 = box.y0 + Math.floor((h - sc.height) / 2);
+  if (sc.per >= 1 && Number.isInteger(sc.per)) {
+    // Enlarged by a whole number: each square fills its block (the same pixels as resampling).
+    const per = sc.per;
+    const d = img.data;
+    for (let r = 0; r < rows; r++)
+      for (let q = 0; q < cols; q++) {
+        const k = (r * cols + q) * 4;
+        const c0 = cells[k] as number;
+        const c1 = cells[k + 1] as number;
+        const c2 = cells[k + 2] as number;
+        for (let yy = y0 + r * per; yy < y0 + (r + 1) * per; yy++) {
+          if (yy < 0 || yy >= img.height) continue;
+          for (let xx = x0 + q * per; xx < x0 + (q + 1) * per; xx++) {
+            if (xx < 0 || xx >= img.width) continue;
+            const o = (yy * img.width + xx) * 4;
+            d[o] = c0;
+            d[o + 1] = c1;
+            d[o + 2] = c2;
+            d[o + 3] = 255;
+          }
+        }
+      }
+    return { box: { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height }, squarePx: per };
+  }
+  const out = resample(cells, cols, rows, sc.width, sc.height);
   put(img, out, sc.width, sc.height, x0, y0, p.ground);
   return { box: { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height }, squarePx: sc.per };
 }

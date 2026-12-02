@@ -1,3 +1,4 @@
+export * from "./background.js";
 export * from "./check.js";
 export * from "./cleanup.js";
 export * from "./compose.js";
@@ -7,6 +8,8 @@ export * from "./draw.js";
 export * from "./drawing.js";
 export * from "./edits.js";
 export * from "./gds.js";
+export * from "./job.js";
+export * from "./layers.js";
 export * from "./output.js";
 export * from "./picture.js";
 export * from "./plan.js";

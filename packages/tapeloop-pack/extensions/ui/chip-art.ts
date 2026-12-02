@@ -1,17 +1,23 @@
-// /chip-art's panel (ADR 0013; ADR 0006 and ADR 0013, Amendments, 2026-12-01): /view-chip's
-// picture (chip-view.ts) with the art's five steps, Picture, Style, Adjust, Place and Apply, each
-// with the picture and a list of that step's settings (a plain label and its value). ↑↓ choose a
-// row, ←→ change it, a number can be typed, Enter goes on, Esc goes back; going back never loses a
-// setting. Letter shortcuts stay for people who want them and are listed in the key list (?).
+// /chip-art's panel (ADR 0013; ADR 0006, ADR 0012 and ADR 0013, Amendments, 2026-12-02): five steps,
+// Picture, Style, Adjust, Place and Apply, in one frame that is identical on every step
+// (chip-art-frame.ts): the picture area, the settings column with the selected row's help at its
+// foot, the caption, two status lines and the keys.
 //
-// The Style step shows the picture in all four styles at the current size; choosing one takes its
-// preview's conversion, so the art is the preview's squares exactly (and the comparison sheet's:
-// both come from `stylePreviews`). Style, Adjust and Apply draw metal dark on light by default;
-// Place draws the art as TapeLoop's bright overlay over KLayout's layout. A change of the art is one
-// new frame; the real check runs when the art stops changing.
+// Keys: ↑↓ choose a row, ←→ change it, Enter goes to the next step (on an action row, does it), Esc
+// goes back, ? is help, and on Style and Place Tab moves between the picture and the column. Letter
+// shortcuts stay and are listed in the help.
+//
+// Speed: the panel's thread only handles keys and writes to the terminal. Making the squares,
+// checking them and drawing and encoding the pictures run in a worker thread (`ArtWorker`), the four
+// style previews in a second one, so a key is answered at once and held keys never queue (the newest
+// request replaces any waiting). Every picture sent is kept in the terminal under a key that says
+// what it shows (`PictureStore`), so going back to a step sends no picture. On Place and Apply the
+// art is its own picture placed over the background where the terminal can (relative placements,
+// asked when the panel opens): moving the art moves its placement and never sends the background
+// again. The timing switch (TAPELOOP_ART_TIMING) measures all of it.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, extname, join, relative } from "node:path";
-import { matchesKey } from "@earendil-works/pi-tui";
+import { matchesKey, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import {
   type AppliedArt,
   type ArtCheckResult,
@@ -19,30 +25,30 @@ import {
   type ArtModel,
   type ArtPdk,
   type ArtPlan,
+  type ArtQuality,
   type ArtShapes,
   type ArtStatus,
   type ArtStyle,
   type ArtTarget,
-  type ArtView,
+  ArtWorker,
   analysePicture,
   applyPlan,
   artDir,
   artGds,
-  artPalette,
-  artQuality,
+  artLayer,
   blankSheet,
+  CELL_QUERY,
   type Conversion,
+  cellFromResize,
   checkArt,
   clearDraft,
-  composeArt,
+  compositeLayers,
   type Decoded,
   DRAWING_KEY,
   decodePng,
   defaultConversion,
   describePlan,
   drawingPath,
-  drawPicture,
-  drawStyleTiles,
   encodePng,
   exact,
   exportedArt,
@@ -50,61 +56,82 @@ import {
   fileSha256,
   fitRect,
   fitted,
+  fitView,
+  IN_BAND_RESIZE_OFF,
+  IN_BAND_RESIZE_ON,
+  type JobPicture,
+  type JobShapes,
+  keepInside,
   keptImagePath,
+  type LayerView,
   LINE_WEIGHT_MAX,
   LINE_WEIGHT_MIN,
+  layerBackground,
+  layerGround,
   leastCleared,
-  lineWeight,
   type MetalShade,
   maxSquare,
-  metalLabel,
   minSquare,
   mirrored,
   moved as movedBy,
   type NmBox,
   nativeSize,
-  type Overlay,
+  type PictureKey,
   type PictureKind,
   type Placement,
   type PlacementStatus,
+  type PreviewResult,
   parseDrawingMeta,
-  pictureView,
+  parseReplies,
+  picturePath,
   pixelMultiple,
   pixelStart,
+  placedBox,
   placementStatus,
-  plainImage,
   planApply,
   planRemove,
+  pruneCache,
+  qualityForms,
   type Raster,
   type RealCheckState,
+  type Region,
   type Rgba,
   type Runner,
-  repairedBoxes,
+  regionOf,
   resized,
   resolveDroppedFile,
   retiredMethod,
   runRealCheck,
   STYLES,
-  type StylePreview,
   type Survival,
   sha256 as sha,
-  shadeWords,
   shapesOf,
   squarePalette,
   styleConversion,
   styleLabel,
   styleOf,
-  stylePreviews,
   suggestedConversion,
-  survival,
+  touch,
   turned,
+  type View,
   wholeSquare,
   withSquare,
   writeAppliedArt,
   writeComparisonSheet,
   writeDraft,
   writtenFiles,
+  zoom,
 } from "@tapeloop/shared";
+import type { ArtTiming } from "./art-timing.ts";
+import {
+  type ArtGeometry,
+  artGeometry,
+  CHIP_ART_SIZING,
+  type ColumnRow,
+  columnLines,
+  fitForms,
+  frameRows,
+} from "./chip-art-frame.ts";
 import {
   ART_STEPS,
   type ArtRow,
@@ -113,34 +140,28 @@ import {
   artInfo,
   detailsText,
   diffLines,
-  fitForms,
-  headlineForms,
+  helpLines,
   hintForms,
-  keyList,
-  LIST_BELOW,
-  listLines,
-  listWindow,
+  lineWeightWords,
   numbersArea,
   paragraphs,
   pictureAdvice,
-  qualityLine,
-  SIDE_FROM,
-  SIDE_MAX,
-  SIDE_MIN,
-  STATUS_ROWS,
   scrolled,
-  stepBar,
+  squareWords,
 } from "./chip-art-panel.ts";
-import { type ChipExtra, chipGeometry, FRAME_COLS, SIDE_GAP } from "./chip-panel.ts";
+import { type Held, PictureStore, pictureRow } from "./chip-art-pictures.ts";
 import {
   type ChipViewSession,
-  type ComposeSpec,
-  chipViewComponent,
+  cacheDir,
+  cellSizeFrom,
+  listedLayers,
   type TuiLike,
   trace,
 } from "./chip-view.ts";
-import type { Ink } from "./ink.ts";
-import type { Size } from "./panel-host.ts";
+import { type Ink, onColour } from "./ink.ts";
+import { needsRoomPanel, type Size } from "./panel-host.ts";
+
+export { CHIP_ART_SIZING };
 
 /** How long the art must be still before the real check runs. */
 export const CHECK_SETTLE_MS = 1200;
@@ -148,8 +169,16 @@ export const CHECK_SETTLE_MS = 1200;
 export const DOCS_PICTURE = (cell: string) => `docs/${cell}.png`;
 /** The long side of that picture, in pixels. */
 export const DOCS_PICTURE_SIDE = 2048;
-/** Pictures the Picture step lists from the project, at most. */
+/** Pictures the Picture step offers from the project, at most. */
 export const FOUND_MAX = 8;
+/** A picture not ready after this long gets the "updating" mark. */
+export const UPDATING_MS = 150;
+/** The quiet time after a resize before pictures are drawn for the new size. */
+export const SETTLE_MS = 250;
+/** Pictures for the neighbouring steps are made once no key has come for this long. */
+export const AHEAD_QUIET_MS = 400;
+/** Margin, in pixels, around the squares and the picture on Adjust. */
+const ADJUST_MARGIN = 8;
 
 /**
  * The real check's setup, offered when the first real check is needed (ADR 0013, Amendments,
@@ -179,6 +208,11 @@ export interface ArtPanelSession extends ChipViewSession {
   gridNm: number;
   /** False in a terminal without pictures. */
   pictures: boolean;
+  /**
+   * The terminal places one picture relative to another's placeholder cells (asked when the panel
+   * opens): the art is then its own picture on Place and Apply.
+   */
+  layers?: boolean;
   /** Reads a picture (Pillow); undefined when its environment is not ready. */
   decode?: (path: string) => Promise<Decoded>;
   pillow: string;
@@ -194,9 +228,11 @@ export interface ArtPanelSession extends ChipViewSession {
   initialWhy?: string;
   /** Called after art is applied or removed, so the views refresh. */
   changed?: () => void;
-  /** The steps this person has reached before (the purpose line shows only the first time). */
-  seen?: { has(step: ArtStep): boolean; mark(step: ArtStep): void };
   now?: () => Date;
+  /** The timing switch (TAPELOOP_ART_TIMING). */
+  timing?: ArtTiming;
+  /** The workers' work on this thread (tests that step the panel by hand). */
+  inThread?: boolean;
 }
 
 /** One state of the art: what decides its squares. */
@@ -216,33 +252,30 @@ export function artKey(w: Pick<ArtWork, "sha256" | "conversion" | "placement">):
   return JSON.stringify([w.sha256, w.conversion, w.placement]);
 }
 
-/** The Place step's View setting: the three layout views and the picture beside its squares. */
-export type PlaceView = ArtView | "picture";
-export const PLACE_VIEWS: readonly { id: PlaceView; words: string }[] = [
-  { id: "dimmed", words: "Art over the dimmed layout" },
-  { id: "full", words: "Art over the layout as drawn" },
-  { id: "alone", words: "Art only" },
-  { id: "picture", words: "Picture beside its squares" },
+/** The Place step's View setting. */
+export const PLACE_VIEWS: readonly { id: LayerView; words: string }[] = [
+  { id: "faint", words: "art over the layout" },
+  { id: "full", words: "art over the layout as drawn" },
+  { id: "alone", words: "art alone" },
 ];
 
 /** The Place step's Fit setting. */
 export type FitChoice = "whole" | "gap" | "least";
 export const FIT_CHOICES: readonly { id: FitChoice; words: string }[] = [
-  { id: "whole", words: "Whole free space" },
-  { id: "gap", words: "Largest gap" },
-  { id: "least", words: "Best spot clear of the power lines" },
+  { id: "whole", words: "whole free space" },
+  { id: "gap", words: "largest gap" },
+  { id: "least", words: "best spot" },
 ];
 
 type OverlayKind = "offer" | "diff" | "removal" | "export" | "message";
 interface PanelOverlay {
   kind: OverlayKind;
-  title: string;
-  /** The text in the drawing area's place (inked lines). */
+  heading: string;
+  /** The text in the picture area's place (inked lines). */
   text: (width: number, ink: Ink) => string[];
   rows: ArtRow[];
   cursor: number;
   scroll: number;
-  level?: "info" | "warning" | "error";
 }
 
 const PICTURE_EXT = new Set([".png", ".jpg", ".jpeg", ".bmp"]);
@@ -278,62 +311,51 @@ export function findPictures(root: string, exclude: readonly string[] = []): str
   return out;
 }
 
-/** How the Style step lays out its four previews in the drawing area's cells. */
-export interface TileLayout {
-  mode: "row" | "grid" | "one";
-  /** Each tile's cells: [column, row, columns, rows] within the drawing area. */
+/** The Style step's previews in the area: two by two, each in its frame with its caption under it. */
+export interface StyleTiles {
+  mode: "grid" | "one";
+  /** Each tile's frame in area cells: [column, row, columns, rows] (the frame included). */
   tiles: [number, number, number, number][];
+  /** The picture's cells inside a frame. */
+  inner: { columns: number; rows: number };
 }
 
-/** Label rows each layout needs: under the row and the single tile; above and under the grid. */
-export const LABEL_ROWS = {
-  row: { top: 0, below: 1 },
-  grid: { top: 1, below: 1 },
-  one: { top: 0, below: 1 },
-};
-
-/** The tiles for a drawing area: four in a row, two by two, or one at a time, whichever is largest. */
-export function tileLayout(
-  columns: number,
-  rows: number,
-  cell: { widthPx: number; heightPx: number },
-  aspect: number,
-  n = 4,
-): TileLayout {
-  const size = (cw: number, ch: number) => {
-    const w = cw * cell.widthPx;
-    const h = ch * cell.heightPx;
-    return Math.min(w, h * aspect) * Math.min(h, w / aspect);
-  };
-  const minLabel = 24;
-  const cands: TileLayout[] = [];
-  const rowW = Math.floor(columns / n);
-  if (rowW >= minLabel)
-    cands.push({
-      mode: "row",
-      tiles: Array.from(
-        { length: n },
-        (_, i) => [i * rowW, 0, rowW, rows] as [number, number, number, number],
-      ),
-    });
-  const gw = Math.floor(columns / 2);
-  const gh = Math.floor(rows / 2);
-  if (gw >= minLabel && gh >= 3)
-    cands.push({
+/** The tiles for an area: two by two when each gets at least 3 rows and 10 columns, else one. */
+export function styleTiles(columns: number, rows: number): StyleTiles {
+  const tw = Math.floor((columns - 3) / 2);
+  const th = Math.floor((rows - 6) / 2);
+  if (th >= 3 && tw - 2 >= 10)
+    return {
       mode: "grid",
-      tiles: Array.from(
-        { length: n },
-        (_, i) =>
-          [(i % 2) * gw, Math.floor(i / 2) * gh, gw, gh] as [number, number, number, number],
+      tiles: [0, 1, 2, 3].map(
+        (i) =>
+          [(i % 2) * (tw + 3), Math.floor(i / 2) * (th + 3), tw, th + 2] as [
+            number,
+            number,
+            number,
+            number,
+          ],
       ),
-    });
-  const best = cands.reduce<TileLayout | undefined>((a, b) => {
-    if (!a) return b;
-    const sa = size(a.tiles[0]?.[2] ?? 0, a.tiles[0]?.[3] ?? 0);
-    const sb = size(b.tiles[0]?.[2] ?? 0, b.tiles[0]?.[3] ?? 0);
-    return sb > sa ? b : a;
-  }, undefined);
-  return best ?? { mode: "one", tiles: [[0, 0, columns, rows]] };
+      inner: { columns: tw - 2, rows: th },
+    };
+  return {
+    mode: "one",
+    tiles: [[0, 0, columns, rows - 1]],
+    inner: { columns: columns - 2, rows: rows - 3 },
+  };
+}
+
+type Rgb = readonly [number, number, number];
+
+/** A picture the area shows: its key, the job that makes it, and where it goes. */
+interface Need {
+  key: string;
+  slot: string;
+  /** Area cells it covers: [column, row, columns, rows]. */
+  block: [number, number, number, number];
+  worker: "art" | "previews";
+  picture?: JobPicture;
+  layer?: boolean;
 }
 
 /** The panel's component, inside the panel host. */
@@ -347,57 +369,118 @@ export function chipArtComponent(
   const s = session;
   const root = s.root;
   const now = s.now ?? (() => new Date());
+  const tm = s.timing;
+  const die = s.opened.die;
   let step: ArtStep = "picture";
   let work: ArtWork | undefined;
+  /** The squares, and the art they belong to (they arrive from the worker). */
   let shapes: ArtShapes | undefined;
+  let shapesKey = "";
   let status: ArtStatus | undefined;
-  let placeStatus: PlacementStatus | undefined;
   let survived: Survival | undefined;
+  let quality: ArtQuality | undefined;
+  let best: { now: number; best: number } | undefined;
   let applied = s.applied;
-  let input = "";
   let inputError = "";
   let reading = false;
-  let panning = false;
-  /** The settings that are about the panel, not the art. */
-  let placeView: PlaceView = "dimmed";
+  /** Settings about the panel, not the art. */
+  let placeView: LayerView = "faint";
   let shade: MetalShade = "dark";
-  let placeFocus: "art" | "list" = "art";
   let fitChoice: FitChoice | "custom" = "whole";
+  const focus: Record<ArtStep, "picture" | "column"> = {
+    picture: "column",
+    style: "picture",
+    adjust: "column",
+    place: "picture",
+    apply: "column",
+  };
   let editing: { id: string; text: string; error?: string | undefined } | undefined;
+  let pathField: { text: string; found: number } | undefined;
   let overlay: PanelOverlay | undefined;
+  let mode: "main" | "help" | "layers" = "main";
+  let helpScroll = 0;
+  let layerCursor = 0;
+  const hidden = new Set<string>();
   let notice: { forms: string[]; level: "info" | "error" } | undefined;
   /** Each step's chosen row, by id, so going back finds it where it was. */
-  const cursorId: Partial<Record<ArtStep, string | undefined>> = {};
+  const cursorId: Partial<Record<ArtStep, string>> = {};
   /** The Style step's chosen preview. */
   let styleSel = 0;
-  let previews: StylePreview[] | undefined;
-  let previewsKey = "";
-  /** The step whose purpose line is shown: the first time each is reached. */
-  let purposeFor: ArtStep | undefined;
-  const seenHere = new Set<ArtStep>();
+  let previews: PreviewResult[] | undefined;
+  let previewsFor = "";
   let offeredThisSession = false;
   let check: {
     state: "absent" | "pdk" | "setup" | "idle" | "running" | "done" | "stale";
     result?: ArtCheckResult;
     forKey?: string;
-    why?: string;
     ms?: number;
   } = !s.check.image
-    ? { state: "absent", ...(s.check.why ? { why: s.check.why } : {}) }
+    ? { state: "absent" }
     : !s.check.pdkRoot
-      ? { state: "pdk", ...(s.check.why ? { why: s.check.why } : {}) }
+      ? { state: "pdk" }
       : { state: "idle" };
   let checkTimer: NodeJS.Timeout | undefined;
   let draftTimer: NodeJS.Timeout | undefined;
   let closed = false;
-  /** Pictures found in the project, for the Picture step's list. */
   const found = findPictures(root, [
     ...(applied?.files.map((f) => f.path) ?? []),
     DOCS_PICTURE(s.cell),
   ]);
-  /** Applied art made by an older TapeLoop differs from what this one makes from its settings. */
   let olderFile: boolean | undefined;
-  const fitCache = new Map<string, number>();
+  /** Place's zoom: undefined is the whole chip, fitted. */
+  let placeZoom: View | undefined;
+
+  // ---- the terminal ------------------------------------------------------------------------------
+
+  const writeOut = (data: string) => tui.terminal.write(data);
+  const store = new PictureStore(writeOut);
+  if (tm) store.aheadWrap = (fn) => tm.ahead(fn);
+  const cell = cellSizeFrom(s.support);
+  const cellPx = () => ({
+    widthPx: Math.max(1, Math.round(cell.widthPx)),
+    heightPx: Math.max(1, Math.round(cell.heightPx)),
+  });
+  let lastBox: Size = first;
+  let geometry: ArtGeometry | undefined = artGeometry(first);
+  /** Until the size has been still for SETTLE_MS, no picture is drawn for the new size. */
+  let settling = false;
+  let settleTimer: NodeJS.Timeout | undefined;
+  const layers = Boolean(s.layers) && s.pictures;
+  const artWorker = new ArtWorker(s.inThread ? { inThread: true } : {});
+  const previewWorker = new ArtWorker(s.inThread ? { inThread: true } : {});
+
+  writeOut(IN_BAND_RESIZE_ON);
+  const offInput = tui.addInputListener((data) => {
+    const replies = parseReplies(data);
+    if (replies.length === 0) return undefined;
+    let ours = true;
+    for (const r of replies) {
+      if (r.kind === "resize") {
+        const c = cellFromResize(r);
+        if (c) Object.assign(cell, c, { source: "cell" as const });
+        settleSoon();
+      } else if (r.kind === "cell") {
+        Object.assign(cell, { widthPx: r.widthPx, heightPx: r.heightPx, source: "cell" as const });
+        ours = false;
+      } else ours = false;
+    }
+    if (ours) tui.requestRender();
+    return ours ? { consume: true } : undefined;
+  });
+  const settleSoon = () => {
+    settling = true;
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      settleTimer = undefined;
+      settling = false;
+      if (!closed) {
+        writeOut(CELL_QUERY);
+        refresh();
+        settleLayer();
+      }
+    }, SETTLE_MS);
+    settleTimer.unref?.();
+  };
 
   const model = (w: ArtWork | undefined = work): ArtModel | undefined =>
     w
@@ -417,6 +500,17 @@ export function chipArtComponent(
     return w.kind;
   };
 
+  /** The squares for the art as it stands, made here when the worker has not sent them yet. */
+  const shapesNow = (): ArtShapes | undefined => {
+    if (!work) return undefined;
+    const key = artKey(work);
+    if (shapes && shapesKey === key) return shapes;
+    shapes = shapesOf(model() as ArtModel);
+    shapesKey = key;
+    status = checkArt(shapes, s.pdk, s.space, s.gridNm);
+    return shapes;
+  };
+
   const realState = (): RealCheckState => {
     if (!work) return { state: "none" };
     if (check.state === "running") return { state: "running" };
@@ -425,33 +519,9 @@ export function chipArtComponent(
     return { state: "none" };
   };
 
-  const recompute = () => {
-    const m = model();
-    if (!m || !work) {
-      shapes = undefined;
-      status = undefined;
-      placeStatus = undefined;
-      survived = undefined;
-      return;
-    }
-    const t = Date.now();
-    shapes = shapesOf(m);
-    status = checkArt(shapes, s.pdk, s.space, s.gridNm);
-    survived = survival(work.raster, work.conversion, work.placement, shapes);
-    if (check.state === "done" && check.forKey !== artKey(work)) check = { state: "stale" };
-    placeStatus = placementStatus(shapes, s.pdk, s.space, realState(), s.gridNm);
-    if (
-      applied &&
-      olderFile === undefined &&
-      s.target.kind === "digital" &&
-      JSON.stringify([applied.conversion, applied.placement]) ===
-        JSON.stringify([work.conversion, work.placement])
-    ) {
-      const rec = applied.files.find((f) => f.path === `macros/${s.cell}.gds`);
-      if (rec) olderFile = sha(artGds(s.cell, shapes, s.pdk)) !== rec.sha256;
-    }
-    trace("recomputed", `${Date.now() - t} ms`);
-  };
+  /** Whether the art fits, from the latest squares (the current art's once they arrive). */
+  const placeStatus = (): PlacementStatus | undefined =>
+    shapes ? placementStatus(shapes, s.pdk, s.space, realState(), s.gridNm) : undefined;
 
   const settingsOf = (w: ArtWork) => ({
     cell: s.cell,
@@ -491,26 +561,34 @@ export function chipArtComponent(
 
   // ---- the pictures ------------------------------------------------------------------------------
 
+  /** The picture area in pixels. */
+  const areaPx = (g: ArtGeometry | undefined = geometry) => {
+    const c = cellPx();
+    return g
+      ? { width: g.areaColumns * c.widthPx, height: g.areaRows * c.heightPx }
+      : { width: 0, height: 0 };
+  };
+
+  /** Place's region of the chip: the whole die fitted to the area, or the zoomed view. */
+  const placeRegion = (): Region | undefined => {
+    const px = areaPx();
+    if (px.width <= 0 || px.height <= 0) return undefined;
+    const v = placeZoom ?? fitView(die, px);
+    return { ...regionOf(die, px, v), width: px.width, height: px.height };
+  };
+
   const clipToDie = (b: NmBox): NmBox | undefined => {
-    const die = s.space?.die ?? s.outline;
-    if (!die) return b;
+    const d = s.space?.die ?? s.outline;
+    if (!d) return b;
     const c = {
-      x0: Math.max(b.x0, die.x0),
-      y0: Math.max(b.y0, die.y0),
-      x1: Math.min(b.x1, die.x1),
-      y1: Math.min(b.y1, die.y1),
+      x0: Math.max(b.x0, d.x0),
+      y0: Math.max(b.y0, d.y0),
+      x1: Math.min(b.x1, d.x1),
+      y1: Math.min(b.y1, d.y1),
     };
     return c.x1 > c.x0 && c.y1 > c.y0 ? c : undefined;
   };
-
-  const layoutOverlay = (withArt: boolean): Overlay => ({
-    rects: withArt && shapes ? shapes.rects : [],
-    ...(withArt && shapes && work?.conversion.pixel
-      ? {
-          repaired: repairedBoxes(shapes),
-          ...(shapes.cleanup ? { removed: repairedBoxes(shapes, shapes.cleanup.removed) } : {}),
-        }
-      : {}),
+  const markers = () => ({
     corridors: (s.space?.keepouts ?? []).flatMap((k) => {
       const c = clipToDie(k);
       return c ? [c] : [];
@@ -519,174 +597,613 @@ export function chipArtComponent(
     ...(!s.space && s.outline ? { tile: s.outline } : {}),
   });
 
-  /** Which picture a step shows. */
-  const shownKind = (): "none" | "original" | "styles" | "picture" | "layout" => {
-    if (overlay) return "none";
-    if (!work || !shapes) return step === "picture" ? "none" : "layout";
-    if (step === "picture") return "original";
-    if (step === "style") return "styles";
-    if (step === "adjust" || step === "apply") return "picture";
-    return placeView === "picture" ? "picture" : "layout";
-  };
-
-  /** The label that always says which colour is metal. */
-  const metalWords = (): string => {
-    const k = shownKind();
-    if (k === "original") return "your picture";
-    if (k === "layout") {
-      if (placeView === "alone") return metalLabel(shade);
-      return metalLabel("overlay");
-    }
-    return metalLabel(shade);
-  };
-
-  /** Every picture is drawn by TapeLoop itself (over KLayout's layout in the Place step). */
-  const compose = (): ComposeSpec => {
-    const appearance = ink().appearance;
-    const k = shownKind();
-    const w = work;
-    const sh = shapes;
-    if (k === "original" && w)
-      return {
-        key: JSON.stringify(["original", w.sha256, shade]),
-        layout: false,
-        draw: (_l, region) => {
-          const p = squarePalette(shade);
-          const img = plainImage(region.width, region.height, p.ground);
-          drawPicture(
-            img,
-            { x0: 0, y0: 0, x1: region.width, y1: region.height },
-            w.raster,
-            p.ground,
-          );
-          return img;
-        },
-      };
-    if (k === "styles" && w && previews) {
-      const ps = previews;
-      const sel = styleSel;
-      return {
-        key: JSON.stringify([
-          "styles",
-          previewsKey,
-          sel,
-          shade,
-          view.state.geometry.imageColumns,
-          view.state.geometry.imageRows,
-        ]),
-        layout: false,
-        draw: (_l, region) => {
-          const g = view.state.geometry;
-          const cw = region.width / g.imageColumns;
-          const ch = region.height / g.imageRows;
-          const lay = tileLayout(
-            g.imageColumns,
-            g.imageRows,
-            { widthPx: cw, heightPx: ch },
-            aspectOf(w),
-          );
-          const order = lay.mode === "one" ? [sel] : ps.map((_, i) => i);
-          const tiles = lay.tiles.map((t, i) => {
-            const p = ps[order[i] ?? 0] as StylePreview;
-            return {
-              box: {
-                x0: Math.round(t[0] * cw),
-                y0: Math.round(t[1] * ch),
-                x1: Math.round((t[0] + t[2]) * cw),
-                y1: Math.round((t[1] + t[3]) * ch),
-              },
-              shapes: p.shapes,
-            };
-          });
-          const back =
-            ink().appearance === "light" ? ([235, 235, 235] as const) : ([40, 40, 40] as const);
-          const r = drawStyleTiles(region, tiles, lay.mode === "one" ? 0 : sel, shade, back);
-          noteScreen(Math.min(...r.squarePx));
-          return r.image;
-        },
-      };
-    }
-    if (k === "picture" && w && sh)
-      return {
-        key: JSON.stringify(["picture", artKey(w), shade]),
-        layout: false,
-        draw: (_layout, region) => {
-          const pv = pictureView(w.raster, sh, region, shade, Boolean(w.conversion.pixel));
-          noteScreen(pv.squarePx);
-          return pv.image;
-        },
-      };
-    if (k === "none")
-      return {
-        key: JSON.stringify(["blank", appearance]),
-        layout: false,
-        draw: (_l, region) =>
-          plainImage(region.width, region.height, artPalette(appearance, "alone").plain),
-      };
-    const withArt = Boolean(w && sh);
-    const o = layoutOverlay(withArt);
-    const v = placeView === "picture" ? "dimmed" : placeView;
-    return {
-      key: JSON.stringify([withArt && w ? artKey(w) : "none", v, appearance, shade]),
-      layout: v !== "alone",
-      draw: (layout, region) => {
-        if (sh) noteScreen((region.width * sh.squareNm) / ((region.right - region.left) * 1000));
-        return composeArt(layout, region, o, v, appearance, v === "alone" ? shade : undefined)
-          .image;
-      },
+  /** KLayout's drawing of the layout for Place's region: a file in the cache, made once. */
+  const layoutFiles = new Map<string, "ready" | "pending" | "failed">();
+  let renderLock: Promise<unknown> = Promise.resolve();
+  const layoutFor = (r: Region): string | undefined => {
+    if (!s.layout.gds) return undefined;
+    const key: PictureKey = {
+      gds: s.gdsHash,
+      lyp: s.lypHash,
+      klayout: s.renderer,
+      box: { left: r.left, bottom: r.bottom, right: r.right, top: r.top },
+      size: { width: r.width, height: r.height },
+      hidden: [...hidden].sort(),
     };
+    const dir = cacheDir(root);
+    const out = picturePath(dir, key);
+    const known = layoutFiles.get(out);
+    if (known === "pending" || known === "failed") return undefined;
+    if (known === "ready" || existsSync(out)) {
+      if (known !== "ready") touch(out);
+      layoutFiles.set(out, "ready");
+      return out;
+    }
+    // While the size settles, no layout is drawn for a size that may last a moment.
+    if (settling) return undefined;
+    layoutFiles.set(out, "pending");
+    tm?.begin("layout");
+    const hiddenIdx = s.opened.layers
+      .filter((l) => hidden.has(`${l.layer}/${l.datatype}`))
+      .map((l) => l.index);
+    const run = renderLock.then(() =>
+      s.server.render({ box: key.box, ...key.size, hidden: hiddenIdx, out }),
+    );
+    renderLock = run.catch(() => undefined);
+    run.then(
+      () => {
+        layoutFiles.set(out, "ready");
+        pruneCache(dir);
+        tm?.end("layout");
+        if (!closed) {
+          refresh();
+          aheadSoon();
+        }
+      },
+      (e) => {
+        layoutFiles.set(out, "failed");
+        tm?.end("layout");
+        if (!closed) {
+          say(
+            [
+              `The layout could not be drawn: ${e instanceof Error ? e.message : String(e)}`,
+              "The layout could not be drawn.",
+            ],
+            "error",
+          );
+          tui.requestRender();
+        }
+      },
+    );
+    return undefined;
   };
 
-  const aspectOf = (w: ArtWork) => {
-    const n = nativeSize(w.raster, w.conversion);
-    const sh = shapes;
-    return sh ? sh.columns / sh.rows : n.width / n.height;
+  const regionKey = (r: Region) =>
+    JSON.stringify([r.left, r.bottom, r.right, r.top, r.width, r.height]);
+
+  /** The art's grid in squares as it stands. */
+  const gridOf = (w: ArtWork): [number, number] => {
+    const b = placedBox(model(w) as ArtModel, w.placement);
+    const sq = Math.round(w.conversion.square * 1000);
+    return [Math.round((b.x1 - b.x0) / sq), Math.round((b.y1 - b.y0) / sq)];
   };
 
-  /** Screen pixels a square gets in the frame just drawn (for Details). */
-  let screenPx: number | undefined;
-  const noteScreen = (px: number) => {
-    const before = screenPx;
-    screenPx = px;
-    if (before === undefined || Math.abs(before - px) > 0.05) tui.requestRender();
+  const previewsKeyOf = () =>
+    work
+      ? JSON.stringify([
+          work.sha256,
+          work.conversion,
+          work.placement.columns,
+          work.placement.angle,
+          work.placement.mirror ?? false,
+        ])
+      : "";
+
+  /** The pictures a step shows now. */
+  const needsFor = (st: ArtStep): Need[] => {
+    const g = geometry;
+    if (!g || !s.pictures || mode !== "main" || overlay || !work) return [];
+    const c = cellPx();
+    const A = g.areaColumns;
+    const R = g.areaRows;
+    const px = (cols: number, rows: number) => ({
+      width: cols * c.widthPx,
+      height: rows * c.heightPx,
+    });
+    const w = work;
+    if (st === "picture") {
+      const size = px(A, R);
+      return [
+        {
+          key: JSON.stringify(["original", w.sha256, size, shade]),
+          slot: "picture",
+          block: [0, 0, A, R],
+          worker: "art",
+          picture: { id: "original", kind: "original", ...size, shade },
+        },
+      ];
+    }
+    if (st === "style") {
+      const t = styleTiles(A, R);
+      const size = px(t.inner.columns, t.inner.rows);
+      const pk = previewsKeyOf();
+      return [0, 1, 2, 3].map((i) => {
+        const tile: [number, number, number, number] =
+          t.mode === "grid" ? (t.tiles[i] ?? [0, 0, 0, 0]) : [0, 0, 0, 0];
+        return {
+          key: JSON.stringify(["preview", pk, i, size, shade]),
+          slot: `preview:${i}`,
+          block: [tile[0] + 1, tile[1] + 1, t.inner.columns, t.inner.rows] as [
+            number,
+            number,
+            number,
+            number,
+          ],
+          worker: "previews" as const,
+          picture: { id: "previews", kind: "previews", ...size, shade } as JobPicture,
+        };
+      });
+    }
+    if (st === "adjust") {
+      const L = Math.floor(A / 2);
+      const left = px(L, R);
+      const right = px(A - L, R);
+      const pixel = Boolean(w.conversion.pixel);
+      return [
+        {
+          key: JSON.stringify(["left", w.sha256, gridOf(w), left, right, shade]),
+          slot: "left",
+          block: [0, 0, L, R],
+          worker: "art",
+        },
+        {
+          key: JSON.stringify(["right", artKey(w), right, shade, pixel]),
+          slot: "right",
+          block: [L, 0, A - L, R],
+          worker: "art",
+          picture: {
+            id: "adjust",
+            kind: "adjust",
+            right,
+            left,
+            margin: ADJUST_MARGIN,
+            shade,
+            repairs: pixel,
+          },
+        },
+      ];
+    }
+    // Place and Apply: the chip.
+    const r = placeRegion();
+    if (!r) return [];
+    const layout = placeView === "alone" ? undefined : layoutFor(r);
+    const ready = placeView === "alone" || !s.layout.gds || layout !== undefined;
+    const base = {
+      ...(layout ? { layout } : {}),
+      region: r,
+      overlay: markers(),
+      view: placeView,
+      shade,
+    };
+    if (layers)
+      return [
+        {
+          key: JSON.stringify(["background", layout ?? "", regionKey(r), placeView, shade]),
+          slot: "chip",
+          block: [0, 0, A, R],
+          worker: "art",
+          ...(ready ? { picture: { id: "background", kind: "background", ...base } } : {}),
+        },
+        {
+          key: JSON.stringify(["layer", artKey(w), regionKey(r), placeView, shade]),
+          slot: "layer",
+          block: [0, 0, A, R],
+          worker: "art",
+          layer: true,
+          picture: { id: "layer", kind: "layer", region: r, view: placeView, shade },
+        },
+      ];
+    return [
+      {
+        key: JSON.stringify(["composite", artKey(w), layout ?? "", regionKey(r), placeView, shade]),
+        slot: "chip",
+        block: [0, 0, A, R],
+        worker: "art",
+        ...(ready ? { picture: { id: "composite", kind: "composite", ...base } } : {}),
+      },
+    ];
   };
 
-  const view = chipViewComponent(
-    s,
-    tui,
-    ink,
-    () => {
-      closeArt();
-      done();
-    },
-    first,
-    {
-      pictures: s.pictures,
-      compose,
-      extra: (box) => extra(box),
-      onKey: (data, mode) => onKey(data, mode),
-    },
-  );
+  /** The last picture each slot showed, kept on screen until the new one is ready. */
+  const lastIn = new Map<string, Held>();
+  /** What each layer picture was drawn for: its pixel in the region and the art's box then. */
+  const layerAt = new Map<number, { x: number; y: number; box: NmBox }>();
+  /** The requests in flight, by the keys they will answer. */
+  const asked = { art: "", previews: "" };
+  /** Pictures asked for ahead of time, once each. */
+  const aheadAsked = new Set<string>();
+  let lastKeyAt = 0;
+  let aheadTimer: NodeJS.Timeout | undefined;
+  let waitingSince: number | undefined;
+  let currentNeeds: Need[] = [];
 
-  /** After a change of the art: one new frame now, the real check once the art is still. */
-  const changed = () => {
-    recompute();
-    saveDraftSoon();
-    view.refresh();
-    scheduleCheck();
+  const jobModel = (w: ArtWork) => ({
+    sha: w.sha256,
+    conversion: w.conversion,
+    placement: w.placement,
+    pdk: s.pdk,
+    ...(s.space ? { space: s.space } : {}),
+    ...(s.outline ? { outline: s.outline } : {}),
+    gridNm: s.gridNm,
+  });
+
+  /** Puts what an answer drew into the terminal, under the keys it was asked for. */
+  const takeImages = (
+    a: JobShapes,
+    keys: Record<string, string>,
+    blocks: Record<string, [number, number, number, number]>,
+    stale: boolean,
+    ahead = false,
+  ) => {
+    const keep = [...lastIn.values()].map((h) => h.key);
+    for (const [id, img] of Object.entries(a.images)) {
+      const key = keys[id];
+      if (!key) continue;
+      // A stale answer's large pictures are not sent: the newest request's are on their way.
+      if (stale && (id === "composite" || id === "background")) continue;
+      if (id === "layer") {
+        const h = store.putLayer(
+          key,
+          img.png,
+          { width: img.width, height: img.height, x: img.x ?? 0, y: img.y ?? 0 },
+          keep,
+          ahead,
+        );
+        if (a.shapes) layerAt.set(h.id, { x: img.x ?? 0, y: img.y ?? 0, box: a.shapes.box });
+      } else {
+        const b = blocks[id] ?? [0, 0, 1, 1];
+        store.put(key, img.png, b[2], b[3], { width: img.width, height: img.height }, keep, ahead);
+      }
+    }
+  };
+
+  /** Asks the workers for what the step shows and the terminal does not have yet. */
+  const refresh = () => {
+    if (closed) return;
+    currentNeeds = needsFor(step);
+    // While the size settles, the area is laid out for it at once; its pictures come once settled.
+    if (!settling) request(currentNeeds, false);
+    tui.requestRender();
+  };
+
+  const request = (needs: Need[], prefetch: boolean) => {
+    const w = work;
+    if (!w) return;
+    for (const which of ["art", "previews"] as const) {
+      const worker = which === "art" ? artWorker : previewWorker;
+      const missing = needs.filter(
+        (n) =>
+          n.worker === which &&
+          n.picture &&
+          !store.has(n.key) &&
+          !(prefetch && aheadAsked.has(n.key)),
+      );
+      if (missing.length === 0) continue;
+      const pics = new Map<string, JobPicture>();
+      const keys: Record<string, string> = {};
+      const blocks: Record<string, [number, number, number, number]> = {};
+      for (const n of missing) {
+        const p = n.picture as JobPicture;
+        if (p.kind === "adjust") {
+          keys["adjust:right"] = n.key;
+          blocks["adjust:right"] = n.block;
+          const left = needs.find((x) => x.slot === "left");
+          if (left && !store.has(left.key)) {
+            keys["adjust:left"] = left.key;
+            blocks["adjust:left"] = left.block;
+            pics.set(p.id, p);
+          } else {
+            const { left: _left, ...rest } = p;
+            pics.set(p.id, rest);
+          }
+        } else if (p.kind === "previews") {
+          pics.set(p.id, p);
+          for (const x of needs.filter((y) => y.slot.startsWith("preview:"))) {
+            keys[x.slot] = x.key;
+            blocks[x.slot] = x.block;
+          }
+        } else {
+          pics.set(p.id, p);
+          keys[p.id] = n.key;
+          blocks[p.id] = n.block;
+        }
+      }
+      const sig = JSON.stringify(Object.values(keys).sort());
+      if (asked[which] === sig) continue;
+      if (prefetch && worker.pending) continue;
+      if (prefetch) for (const k2 of Object.values(keys)) aheadAsked.add(k2);
+      asked[which] = sig;
+      worker.setRaster(w.sha256, w.raster);
+      const pictures = [...pics.values()];
+      const shapeless = pictures.every((p) => p.kind === "original" || p.kind === "background");
+      const chip = step === "place" || step === "apply";
+      if (!prefetch) tm?.begin(which);
+      if (!prefetch && waitingSince === undefined) waitingSince = Date.now();
+      const forKey = artKey(w);
+      const kind = which === "previews" ? kindOf(w) : undefined;
+      worker.request(
+        {
+          model: jobModel(w),
+          ...(kind ? { kind } : {}),
+          pictures,
+          ...(which === "art" && chip && !shapeless ? { best: true } : {}),
+          ...(which === "art" && shapeless && !chip ? { noShapes: true } : {}),
+        },
+        {
+          shapes: (a, stale) => {
+            if (closed) return;
+            if (!worker.pending || !stale) tm?.end(which);
+            if (asked[which] === sig) asked[which] = "";
+            if (which === "previews" && a.previews) {
+              if (!stale) {
+                previews = a.previews;
+                previewsFor = JSON.parse(sig).length ? previewsKeyOfFor(forKey) : previewsFor;
+              }
+              const images = Object.fromEntries(
+                a.previews.map((p, i) => [`preview:${i}`, p.image]),
+              );
+              const take = () => takeImages({ ...a, images }, keys, blocks, false, prefetch);
+              if (tm && prefetch) tm.ahead(take);
+              else take();
+            } else {
+              if (a.shapes && work && forKey === artKey(work)) {
+                shapes = a.shapes;
+                shapesKey = forKey;
+                if (a.status) status = a.status;
+                if (check.state === "done" && check.forKey !== forKey) check = { state: "stale" };
+                noteOlder();
+              } else if (a.shapes && !stale) {
+                // An older art's squares still say roughly where it is until the newest arrive.
+                shapes = a.shapes;
+              }
+              const take = () => takeImages(a, keys, blocks, stale, prefetch);
+              if (tm && prefetch) tm.ahead(take);
+              else if (tm) tm.block("sending the pictures", take);
+              else take();
+            }
+            if (!worker.pending || !stale) waitingSince = undefined;
+            settleLayer();
+            tui.requestRender();
+            if (!stale && !closed) {
+              const again = needsFor(step);
+              currentNeeds = again;
+              if (again.some((n) => n.picture && !store.has(n.key))) request(again, false);
+              else aheadSoon();
+            }
+          },
+          figures: (f) => {
+            if (closed || !work || forKey !== artKey(work)) return;
+            if (f.survival) survived = f.survival;
+            if (f.quality) quality = f.quality;
+            if (f.best) best = { now: f.best.now, best: f.best.best };
+            tui.requestRender();
+          },
+          error: (why) => {
+            if (closed) return;
+            tm?.end(which);
+            asked[which] = "";
+            waitingSince = undefined;
+            say([`A picture could not be drawn: ${why}`, "A picture could not be drawn."], "error");
+            tui.requestRender();
+          },
+        },
+      );
+    }
+  };
+  /** The previews' key for the art a request was made for (the art may have changed since). */
+  const previewsKeyOfFor = (forKey: string) =>
+    work && forKey === artKey(work) ? previewsKeyOf() : "";
+
+  /** The neighbouring steps' pictures, once no key has come for AHEAD_QUIET_MS. */
+  const aheadSoon = () => {
+    if (aheadTimer) clearTimeout(aheadTimer);
+    const wait = Math.max(0, AHEAD_QUIET_MS - (Date.now() - lastKeyAt));
+    aheadTimer = setTimeout(() => {
+      aheadTimer = undefined;
+      if (closed) return;
+      if (Date.now() - lastKeyAt < AHEAD_QUIET_MS) aheadSoon();
+      else prefetchNext();
+    }, wait);
+    aheadTimer.unref?.();
+  };
+
+  /** When the step's pictures are in and the workers idle: the neighbouring steps' pictures. */
+  const prefetchNext = () => {
+    const order: ArtStep[] = ["picture", "style", "adjust", "place", "apply"];
+    const i = order.indexOf(step);
+    const next = order[i + 1];
+    const back = order[i - 1];
+    const needs = [...(next ? needsFor(next) : []), ...(back ? needsFor(back) : [])];
+    if (needs.length > 0) request(needs, true);
+  };
+
+  /** Places the art layer where the art is now: its latest picture, shifted if drawn elsewhere. */
+  const settleLayer = () => {
+    if (!layers) return;
+    const show =
+      (step === "place" || step === "apply") && mode === "main" && !overlay && Boolean(work);
+    const bgNeed = currentNeeds.find((n) => n.slot === "chip");
+    const layerNeed = currentNeeds.find((n) => n.slot === "layer");
+    const bg = bgNeed ? (store.get(bgNeed.key) ?? lastIn.get("chip")) : undefined;
+    if (!show || !bg || !layerNeed || !work) {
+      store.hideLayer();
+      return;
+    }
+    const exactLayer = store.get(layerNeed.key);
+    const l = exactLayer ?? lastIn.get("layer");
+    if (!l) return;
+    if (exactLayer) lastIn.set("layer", exactLayer);
+    const at = layerAt.get(l.id);
+    const r = placeRegion();
+    if (!at || !r) return;
+    // Shifted by the move since it was drawn: the exact picture follows from the worker.
+    const box = placedBox(model() as ArtModel, work.placement);
+    const sc = (r.right - r.left) / r.width;
+    const dx = Math.round((box.x0 - at.box.x0) / 1000 / sc);
+    const dy = Math.round(-(box.y1 - at.box.y1) / 1000 / sc);
+    store.placeLayer(l, bg, at.x + dx, at.y + dy, areaPx(), cellPx());
+  };
+
+  // ---- the picture area --------------------------------------------------------------------------
+
+  const ground = (): Rgb =>
+    step === "place" || step === "apply"
+      ? layerGround(placeView, shade)
+      : squarePalette(shade).ground;
+
+  /** Pads a line of text (never placeholder cells) to exactly `width` columns. */
+  const fitTo = (l: string, width: number) => {
+    const w = visibleWidth(l);
+    return w >= width ? l : l + " ".repeat(width - w);
+  };
+
+  const previewCaption = (p: PreviewResult, width: number) =>
+    fitForms(
+      [
+        `${p.name} · ${p.quality.word}${p.suggested ? " · suggested" : ""}${p.unavailable ? " · not for pixel art" : ""}`,
+        `${p.name} · ${p.quality.word}`,
+        p.name,
+        `${p.name.split(" ")[0]} · ${p.quality.word}`,
+        p.name.split(" ")[0] ?? "",
+        "",
+      ],
+      width,
+    );
+
+  const numbersText = () => {
+    const b = work ? placedBox(model() as ArtModel, work.placement) : undefined;
+    const sq = work ? work.conversion.square * 1000 : 1;
+    return [
+      "This terminal cannot show pictures, so the art is described in numbers:",
+      "",
+      b && work
+        ? `${Math.round((b.x1 - b.x0) / sq)} × ${Math.round((b.y1 - b.y0) / sq)} squares of ${work.conversion.square} µm at x ${(b.x0 / 1000).toFixed(2)}, y ${(b.y0 / 1000).toFixed(2)} µm`
+        : "",
+    ];
+  };
+
+  /** The picture area's rows: placeholder cells, or text where there is no picture. */
+  const areaRows = (g: ArtGeometry, k: Ink): string[] => {
+    const A = g.areaColumns;
+    const R = g.areaRows;
+    const blank = (n: number) => " ".repeat(Math.max(0, n));
+    const textArea = (lines: string[]) => {
+      const out = lines.slice(0, R).map((l) => fitTo(l, A));
+      while (out.length < R) out.push(blank(A));
+      return out;
+    };
+    if (mode === "help") return textArea(helpArea(A, R, k));
+    if (mode === "layers") return textArea(layerArea(A, R, k));
+    if (overlay) {
+      const o = overlay;
+      const lines = o.text(A - 2, k).map((l) => ` ${l}`);
+      const scrolls = o.kind === "diff" || o.kind === "removal";
+      if (scrolls) o.scroll = Math.min(o.scroll, Math.max(0, lines.length - (R - 2)));
+      return textArea(scrolled(lines, scrolls ? o.scroll : 0, R, A, k));
+    }
+    if (!work)
+      return textArea(
+        [
+          "",
+          ...paragraphs(
+            [
+              "Choose a picture: type its path or drop the file onto the terminal (PNG, JPEG or BMP), or pick one the project has.",
+              ...pictureAdvice(s.space, defaultConversion(s.pdk).square),
+            ],
+            k,
+            A - 2,
+            "muted",
+          ),
+        ].map((l) => ` ${l}`),
+      );
+    if (!s.pictures) return textArea(numbersArea(numbersText(), k, A, R));
+    const gr = ground();
+    const paint = (t: string) => onColour(k.caps, gr, t);
+    // Each row is built from segments, left to right: text on the ground, or a picture's cells.
+    const segs: { at: number; text: string; width: number }[][] = Array.from(
+      { length: R },
+      () => [],
+    );
+    const put = (row: number, at: number, text: string, width: number) => {
+      if (row < 0 || row >= R || width <= 0) return;
+      // Text never reaches past its width (placeholder cells are made to their width already).
+      const t =
+        text.includes("\u{10EEEE}") || visibleWidth(text) <= width
+          ? text
+          : truncateToWidth(text, width, "");
+      segs[row]?.push({ at, text: t, width });
+    };
+    const slotPicture = (n: Need): Held | undefined => {
+      const h = store.get(n.key);
+      if (h) {
+        lastIn.set(n.slot, h);
+        return h;
+      }
+      const old = lastIn.get(n.slot);
+      return old && old.columns > 0 ? old : undefined;
+    };
+    if (step === "style") {
+      const t = styleTiles(A, R);
+      const order = t.mode === "one" ? [styleSel] : [0, 1, 2, 3];
+      const ascii = k.caps.glyphs === "ascii";
+      order.forEach((i, j) => {
+        const [x, y, w, h] = t.tiles[j] as [number, number, number, number];
+        const sel = i === styleSel;
+        const f = ascii
+          ? { tl: "+", tr: "+", bl: "+", br: "+", h: sel ? "=" : "-", v: sel ? "#" : "|" }
+          : sel
+            ? { tl: "╔", tr: "╗", bl: "╚", br: "╝", h: "═", v: "║" }
+            : { tl: "┌", tr: "┐", bl: "└", br: "┘", h: "─", v: "│" };
+        const colour = (x2: string) =>
+          sel ? k.fg(focus.style === "picture" ? "accent" : "warning", x2) : k.fg("dim", x2);
+        put(y, x, paint(colour(f.tl + f.h.repeat(w - 2) + f.tr)), w);
+        put(y + h - 1, x, paint(colour(f.bl + f.h.repeat(w - 2) + f.br)), w);
+        const need = currentNeeds.find((n) => n.slot === `preview:${i}`);
+        const held = need ? slotPicture(need) : undefined;
+        for (let r = 1; r < h - 1; r++) {
+          put(y + r, x, paint(colour(f.v)), 1);
+          put(y + r, x + 1, held ? pictureRow(held, r - 1, w - 2) : paint(blank(w - 2)), w - 2);
+          put(y + r, x + w - 1, paint(colour(f.v)), 1);
+        }
+        const p = previews?.[i];
+        const cap = p ? previewCaption(p, w - 1) : (STYLES[i]?.name ?? "");
+        const text = t.mode === "one" ? [`‹ ${cap} ›  ${i + 1} of 4`, cap] : [cap];
+        const capLine = fitForms(text, w - 1);
+        put(
+          y + h,
+          x,
+          paint(
+            ` ${k.fg(sel ? "accent" : "text", capLine)}${blank(w - 1 - visibleWidth(capLine))}`,
+          ),
+          w,
+        );
+      });
+    } else {
+      for (const n of currentNeeds) {
+        if (n.layer) continue;
+        const held = slotPicture(n);
+        const [x, y, w, h] = n.block;
+        for (let r = 0; r < h; r++)
+          put(y + r, x, held ? pictureRow(held, r, w) : paint(blank(w)), w);
+      }
+    }
+    return segs.map((row) => {
+      row.sort((a, b) => a.at - b.at);
+      let out = "";
+      let at = 0;
+      for (const sg of row) {
+        if (sg.at < at) continue;
+        if (sg.at > at) out += paint(blank(sg.at - at));
+        out += sg.text;
+        at = sg.at + sg.width;
+      }
+      if (at < A) out += paint(blank(A - at));
+      return out;
+    });
   };
 
   // ---- the real check ----------------------------------------------------------------------------
 
   const runCheck = async (): Promise<ArtCheckResult | undefined> => {
-    if (!work || !shapes || !s.check.image || !s.check.pdkRoot) return undefined;
+    if (!work || !s.check.image || !s.check.pdkRoot) return undefined;
+    const sh = shapesNow();
+    if (!sh) return undefined;
     const key = artKey(work);
     const dir = join(root, ".tapeloop", "art", "check");
     mkdirSync(dir, { recursive: true });
     const gds = join(dir, `${s.cell}.gds`);
-    writeFileSync(gds, artGds(s.cell, shapes, s.pdk, s.target.kind === "digital"));
+    writeFileSync(gds, artGds(s.cell, sh, s.pdk, s.target.kind === "digital"));
     check = { state: "running", forKey: key };
-    recompute();
     tui.requestRender();
     trace("check-start");
     const t = Date.now();
@@ -706,7 +1223,6 @@ export function chipArtComponent(
       work && artKey(work) === key
         ? { state: "done", result, forKey: key, ms: Date.now() - t }
         : { state: "stale" };
-    recompute();
     tui.requestRender();
     return result;
   };
@@ -720,7 +1236,7 @@ export function chipArtComponent(
     offeredThisSession = true;
     openOverlay({
       kind: "offer",
-      title: o.title,
+      heading: "THE REAL CHECK",
       text: (w, k) => [
         k.fg("accent", o.title),
         "",
@@ -744,9 +1260,17 @@ export function chipArtComponent(
           label: "Set it up",
           kind: "action",
           verb: "set up",
+          help: ["Builds the check's tools with the commands shown."],
           act: () => void acceptOffer(),
         },
-        { id: "offer-no", label: "Not now", kind: "action", verb: "close", act: declineOffer },
+        {
+          id: "offer-no",
+          label: "Not now",
+          kind: "action",
+          verb: "close",
+          help: ["Keeps the instant check; Apply offers this again."],
+          act: declineOffer,
+        },
       ],
     });
     return true;
@@ -762,8 +1286,6 @@ export function chipArtComponent(
     if (checkTimer) clearTimeout(checkTimer);
     checkTimer = undefined;
     if (!checkReady()) {
-      // The first real check is needed now: offer its setup once the art is still, unless the
-      // person said no before (then the Apply step offers it).
       if (
         s.check.offer &&
         !s.check.offer.declined &&
@@ -781,6 +1303,8 @@ export function chipArtComponent(
       }
       return;
     }
+    // A check already done for the art as it stands is kept; only a change runs it again.
+    if (check.state === "done" && work && check.forKey === artKey(work)) return;
     if (check.state !== "running") check = { state: "idle" };
     checkTimer = setTimeout(() => {
       checkTimer = undefined;
@@ -802,12 +1326,37 @@ export function chipArtComponent(
     if (checkReady()) {
       check = { state: "idle" };
       scheduleCheck();
-    } else check = { state: s.check.image ? "pdk" : "absent", why: r.line };
+    } else check = { state: s.check.image ? "pdk" : "absent" };
     say([r.line], r.ok ? "info" : "error");
     tui.requestRender();
   };
 
-  // ---- steps -------------------------------------------------------------------------------------
+  // ---- changes -----------------------------------------------------------------------------------
+
+  /** After a change of the art: the text now, the pictures from the worker, the check once still. */
+  const changed = () => {
+    if (!work) return;
+    survived = undefined;
+    quality = undefined;
+    best = undefined;
+    planCache = undefined;
+    saveDraftSoon();
+    refresh();
+    settleLayer();
+    scheduleCheck();
+  };
+
+  const noteOlder = () => {
+    if (!applied || olderFile !== undefined || s.target.kind !== "digital" || !work || !shapes)
+      return;
+    if (
+      JSON.stringify([applied.conversion, applied.placement]) !==
+      JSON.stringify([work.conversion, work.placement])
+    )
+      return;
+    const rec = applied.files.find((f) => f.path === `macros/${s.cell}.gds`);
+    if (rec) olderFile = sha(artGds(s.cell, shapes, s.pdk)) !== rec.sha256;
+  };
 
   /** Whether a picture fits the free space at one square per picture pixel. */
   const fitsAtOne = (width: number, height: number) => {
@@ -817,10 +1366,7 @@ export function chipArtComponent(
     return width * sq <= rect.x1 - rect.x0 && height * sq <= rect.y1 - rect.y0;
   };
 
-  /**
-   * The first placement for a conversion: pixel art by pixelStart (one square per pixel when that
-   * is already legal, else two, with a line saying why); anything else the whole free space.
-   */
+  /** The first placement for a conversion: always inside the free space. */
   const startPlacement = (
     raster: Raster,
     conversion: Conversion,
@@ -834,22 +1380,23 @@ export function chipArtComponent(
       ...(s.outline ? { outline: s.outline } : {}),
       gridNm: s.gridNm,
     };
-    if (!conversion.pixel) return { placement: fitted(base, "whole") };
+    const inside = (p: Placement & { fit: FitMode }) => keepInside({ ...base, placement: p });
+    if (!conversion.pixel) return { placement: inside(fitted(base, "whole")) };
     const st = pixelStart(base);
     if (st.multiple === 2)
       return {
-        placement: st.placement,
+        placement: inside(st.placement),
         note: `Two squares a pixel: at one, the clean-up would change ${st.changedAtOne} pixels. Size in Place goes to one, with the changes shown.`,
       };
     if (st.changedAtOne > 0)
       return {
-        placement: st.placement,
-        note: `One square a pixel (two does not fit): the clean-up changes ${st.changedAtOne} pixels, shown in colour.`,
+        placement: inside(st.placement),
+        note: `One square a pixel, as two does not fit: the clean-up changes ${st.changedAtOne} pixels, shown in colour.`,
       };
-    return { placement: st.placement };
+    return { placement: inside(st.placement) };
   };
 
-  /** The square size, keeping the art's size and centre. */
+  /** The square size, keeping the art's size and centre, then inside the free space. */
   const setSquare = (to: number): void => {
     if (!work) return;
     const min = minSquare(s.pdk).size;
@@ -861,11 +1408,14 @@ export function chipArtComponent(
     );
     const next = withSquare(model() as ArtModel, nm / 1000);
     work.conversion = next.conversion;
-    work.placement = next.placement;
+    work.placement = keepInside({
+      ...(model() as ArtModel),
+      conversion: next.conversion,
+      placement: next.placement,
+    });
     changed();
   };
 
-  /** z: the smallest square and the whole square, keeping the art's size. */
   const switchSquare = (): void => {
     if (!work) return;
     const min = minSquare(s.pdk).size;
@@ -877,6 +1427,7 @@ export function chipArtComponent(
     if (!s.decode) {
       inputError =
         "The picture reader (Pillow) is not set up: close the panel and run /chip-art again to set it up.";
+      tui.requestRender();
       return;
     }
     reading = true;
@@ -890,7 +1441,6 @@ export function chipArtComponent(
       return;
     }
     const kind = analysePicture(d.raster, fitsAtOne);
-    // A drawing TapeLoop saved (w or W) goes back on the squares it came from.
     const meta = parseDrawingMeta(d.text?.[DRAWING_KEY]);
     const minNm = Math.round(minSquare(s.pdk).size * 1000);
     const drawing =
@@ -922,6 +1472,7 @@ export function chipArtComponent(
       kind,
     };
     fitChoice = "whole";
+    let note: string | undefined;
     if (drawing)
       work.placement = {
         x: drawing.x / 1000,
@@ -930,44 +1481,61 @@ export function chipArtComponent(
         angle: 0,
         fit: "whole",
       };
-    const start = drawing ? undefined : startPlacement(d.raster, conversion);
-    if (start) work.placement = start.placement;
+    else {
+      const start = startPlacement(d.raster, conversion);
+      work.placement = start.placement;
+      note = start.note;
+    }
+    shapes = undefined;
+    shapesKey = "";
+    previews = undefined;
+    const name = conversion.pixel
+      ? "Pixel art"
+      : (STYLES.find((x) => x.id === styleOf(conversion))?.name ?? "");
     say(
       drawing
         ? ["A drawing TapeLoop saved: every pixel goes back on the square it came from."]
-        : start?.note
-          ? [start.note]
+        : note
+          ? [note]
           : [
-              `Taken for ${kind.why}: ${conversion.pixel ? "pixel art" : STYLES.find((x) => x.id === styleOf(conversion))?.name} is suggested.`,
-              `${conversion.pixel ? "Pixel art" : STYLES.find((x) => x.id === styleOf(conversion))?.name} is suggested.`,
+              `${name} suits this picture: it was taken for ${kind.why}.`,
+              `${name} suits this picture.`,
             ],
     );
     inputError = "";
-    input = "";
+    pathField = undefined;
     olderFile = false;
-    recompute();
+    cursorId.picture = "use";
     saveDraftSoon();
-    goTo("style");
+    refresh();
+    aheadSoon();
   };
 
-  /** The art as it was left: decoded by the command before the panel opened. */
+  /** The art as it was left: decoded by the command before the panel opened; inside the space. */
   const reopen = () => {
     if (s.initial) {
       work = s.initial;
       kindOf(work);
       fitChoice = work.placement.fit === "gap" ? "gap" : "whole";
-      recompute();
+      const inside = keepInside(model() as ArtModel);
       const notes: string[] = [];
+      if (inside !== work.placement) {
+        work.placement = inside;
+        notes.push(
+          "The art was moved inside the free space, which has changed since it was placed.",
+        );
+      }
       if (applied && retiredMethod(work.conversion))
         notes.push(
-          `${styleLabel(work.conversion)}, as applied: its file stays as it is until you apply again; choosing a style gives today's method.`,
+          `${styleLabel(work.conversion)}, as applied: its file stays as it is until you apply again.`,
         );
       const min = minSquare(s.pdk).size;
       if (applied && work.conversion.square > min + 1e-9)
         notes.push(
-          `Applied at ${work.conversion.square} µm squares; Square size in Adjust goes down to ${min} µm. Nothing changes until you apply again.`,
+          `Applied at ${work.conversion.square} µm squares; Square size in Adjust goes down to ${min} µm.`,
         );
       if (notes.length > 0) say([notes.join(" "), notes[0] as string]);
+      cursorId.picture = "use";
       goTo("place");
       return;
     }
@@ -979,48 +1547,46 @@ export function chipArtComponent(
 
   const goTo = (next: ArtStep) => {
     editing = undefined;
+    pathField = undefined;
     step = next;
-    if (next === "place") placeFocus = "art";
-    // Apply: the one confirmation is Enter, on Write; the copy is asked just above it.
+    if (next === "place") focus.place = "picture";
+    if (next === "style") {
+      focus.style = "picture";
+      if (work) {
+        const cur = styleOf(work.conversion);
+        styleSel = Math.max(
+          0,
+          STYLES.findIndex((x) => x.id === cur),
+        );
+        if (retiredMethod(work.conversion)) styleSel = STYLES.findIndex((x) => x.id === "shaded");
+      }
+    }
     if (next === "apply") cursorId.apply = "write";
-    if (next === "style" && work) {
-      const cur = styleOf(work.conversion);
-      styleSel = Math.max(
-        0,
-        STYLES.findIndex((x) => x.id === cur),
-      );
-      if (retiredMethod(work.conversion)) styleSel = STYLES.findIndex((x) => x.id === "shaded");
-      cursorId.style = STYLES[styleSel]?.id;
-    }
-    const isNew = !seenHere.has(next) && !(s.seen?.has(next) ?? false);
-    purposeFor = isNew ? next : undefined;
-    if (isNew) {
-      seenHere.add(next);
-      s.seen?.mark(next);
-    }
     if (next !== "picture") scheduleCheck();
-    view.refresh();
+    refresh();
+    settleLayer();
   };
-
-  const removalWords = (removal: boolean) =>
-    removal ? "Removing the art changes" : "Applying the art writes";
 
   const openOverlay = (o: Omit<PanelOverlay, "cursor" | "scroll">) => {
     overlay = { ...o, cursor: 0, scroll: 0 };
     editing = undefined;
-    view.refresh();
+    store.hideLayer();
+    refresh();
   };
   const closeOverlay = () => {
     overlay = undefined;
-    view.refresh();
+    refresh();
+    settleLayer();
   };
 
   let planCache: { key: string; plan: ArtPlan } | undefined;
   const planFor = (): ArtPlan | undefined => {
-    if (!work || !shapes) return undefined;
+    if (!work) return undefined;
+    const sh = shapesNow();
+    if (!sh) return undefined;
     const key = JSON.stringify([artKey(work), work.keepCopy, applied?.applied ?? ""]);
     if (planCache?.key === key) return planCache.plan;
-    const plan = planApply(s.target, settingsOf(work), shapes, s.space?.keepouts ?? [], {
+    const plan = planApply(s.target, settingsOf(work), sh, s.space?.keepouts ?? [], {
       ...(work.keepCopy
         ? {
             imageCopy: {
@@ -1041,17 +1607,26 @@ export function chipArtComponent(
     const text = diffLines(describePlan(plan), ink());
     openOverlay({
       kind: "diff",
-      title: "Apply the art: these changes",
+      heading: "THE CHANGES",
       text: (_w, k) => [
         k.fg("accent", "Apply the art: these changes"),
         k.fg(
           "muted",
-          `${removalWords(false)} ${s.target.kind === "digital" ? "macros/, src/config.json, the Verilog and test/Makefile" : "the top cell and one new cell"}. Nothing is committed: the guard asks as usual when you commit.`,
+          `Applying writes ${s.target.kind === "digital" ? "macros/, src/config.json, the Verilog and test/Makefile" : "the top cell and one new cell"}. Nothing is committed: the guard asks as usual when you commit.`,
         ),
         "",
         ...text,
       ],
-      rows: [],
+      rows: [
+        {
+          id: "back",
+          label: "Back to Apply",
+          kind: "action",
+          verb: "back",
+          help: ["Back to the summary, where Write the art writes these changes."],
+          act: closeOverlay,
+        },
+      ],
     });
   };
 
@@ -1061,7 +1636,7 @@ export function chipArtComponent(
     const text = diffLines(describePlan(plan), ink());
     openOverlay({
       kind: "removal",
-      title: "Remove the art: these changes",
+      heading: "REMOVE THE ART",
       text: (_w, k) => [k.fg("accent", "Remove the art: these changes"), ...text],
       rows: [
         {
@@ -1069,16 +1644,23 @@ export function chipArtComponent(
           label: "Remove the art",
           kind: "action",
           verb: "remove",
+          help: ["Undoes exactly what applying wrote. Nothing is committed."],
           act: () => writeRemoval(plan),
+        },
+        {
+          id: "keep",
+          label: "Keep the art",
+          kind: "action",
+          verb: "back",
+          help: ["Back, with nothing changed."],
+          act: closeOverlay,
         },
       ],
     });
   };
 
-  /** The export offer follows a removal: the exported files still hold the art. */
   let exportRemoves = false;
 
-  /** Said once per project: CI's picture will not show the art. */
   const ciNotice = (): string[] => {
     if (s.target.kind !== "digital") return [];
     const mark = join(artDir(root), "ci-picture-notice");
@@ -1101,8 +1683,7 @@ export function chipArtComponent(
   ) => {
     openOverlay({
       kind: "message",
-      title: level === "error" ? "Not written" : "Done",
-      level,
+      heading: level === "error" ? "NOT WRITTEN" : "DONE",
       text: (w, k) =>
         paragraphs(
           lines,
@@ -1117,6 +1698,7 @@ export function chipArtComponent(
           label: "Continue",
           kind: "action",
           verb: "continue",
+          help: ["Back to the steps."],
           act: () => {
             overlay = undefined;
             goTo(after === "place" && !work ? "picture" : after);
@@ -1130,7 +1712,7 @@ export function chipArtComponent(
     const after: ArtStep = exportRemoves ? "picture" : "place";
     openOverlay({
       kind: "export",
-      title: "Export the layout now?",
+      heading: "EXPORT",
       text: (w, k) => [
         k.fg("accent", "Export the layout now?"),
         "",
@@ -1152,6 +1734,7 @@ export function chipArtComponent(
           label: "Export now",
           kind: "action",
           verb: "export",
+          help: ["Runs the two commands shown, with Magic."],
           act: () => void runExport(),
         },
         {
@@ -1159,6 +1742,7 @@ export function chipArtComponent(
           label: "Not now",
           kind: "action",
           verb: "close",
+          help: ["Shows the commands to run yourself."],
           act: () =>
             message(
               [
@@ -1175,24 +1759,25 @@ export function chipArtComponent(
     });
   };
 
-  /** Write: legal art only, after the real check when it can run, then the files. */
+  /** Why the art cannot be written now, with the step to go back to; undefined when it can. */
+  const cannotWrite = (): string | undefined => {
+    if (!work) return "There is no art yet: go back to Picture.";
+    const st = placeStatus();
+    if (st && !st.okay)
+      return `${st.status.replace(/\.$/, "")}: go back to ${/Adjust|style|cut-off/.test(st.advice) ? "Adjust" : "Place"}.`;
+    if (check.state === "done" && check.result?.ran && !check.result.clean)
+      return "The real check failed: go back to Adjust or Place and change the art.";
+    return undefined;
+  };
+
   const doWrite = () => {
-    if (!work || !shapes || !status) return;
-    if (!status.legal) {
-      say(
-        [
-          `Nothing is written: ${placeStatus?.line ?? status.line}`,
-          "Nothing is written: it does not fit yet.",
-        ],
-        "error",
-      );
-      return;
-    }
-    if (check.state === "done" && check.result?.ran && !check.result.clean) {
-      say(
-        [`Nothing is written: ${check.result.line}`, "Nothing is written: the real check failed."],
-        "error",
-      );
+    if (!work) return;
+    const sh = shapesNow();
+    if (!sh) return;
+    status = checkArt(sh, s.pdk, s.space, s.gridNm);
+    const why = cannotWrite();
+    if (why || !status.legal) {
+      say([`Nothing is written. ${why ?? status.line}`, "Nothing is written."], "error");
       return;
     }
     if (checkReady() && !(check.state === "done" && check.forKey === artKey(work))) {
@@ -1227,7 +1812,6 @@ export function chipArtComponent(
       writeAppliedArt(root, [rec]);
       applied = rec;
       olderFile = false;
-      // The draft stays: it holds the picture's path on this computer, so the art reopens as left.
       saveDraft();
       s.changed?.();
       if (s.target.kind === "analog" && s.exportCommands) {
@@ -1253,9 +1837,10 @@ export function chipArtComponent(
           ? [
               {
                 id: "docs-picture",
-                label: `Save a picture of the art on your layout to ${DOCS_PICTURE(s.cell)}`,
+                label: "Save a picture into docs/",
                 kind: "action",
                 verb: "save",
+                help: [`Saves the art over your layout to ${DOCS_PICTURE(s.cell)}.`],
                 act: () => void saveDocsPicture(),
               },
             ]
@@ -1304,10 +1889,10 @@ export function chipArtComponent(
     }
   };
 
-  /** TapeLoop's picture of the art over the whole layout (dimmed), saved into the project. */
+  /** TapeLoop's picture of the art over the whole layout, saved into the project. */
   const saveDocsPicture = async () => {
-    if (!applied || !shapes) return;
-    const die = s.opened.die;
+    const sh = shapesNow();
+    if (!applied || !sh) return;
     const w = die.right - die.left;
     const h = die.top - die.bottom;
     const scale = Math.max(w, h) / DOCS_PICTURE_SIDE;
@@ -1319,10 +1904,12 @@ export function chipArtComponent(
     mkdirSync(dir, { recursive: true });
     const out = join(dir, "chip-art-docs-layout.png");
     try {
-      await view.exclusive(() => s.server.render({ box: die, ...px, hidden: [], out }));
+      await s.server.render({ box: die, ...px, hidden: [], out });
       const layout = decodePng(readFileSync(out));
       const region = { ...die, width: px.width, height: px.height };
-      const img = composeArt(layout, region, { rects: shapes.rects }, "dimmed", "dark").image;
+      const bg = layerBackground(layout, region, markers(), "faint", "dark");
+      const l = artLayer(region, { rects: sh.rects }, "faint", "dark", sh.box);
+      const img = compositeLayers(bg, l);
       const rel = DOCS_PICTURE(s.cell);
       mkdirSync(join(root, "docs"), { recursive: true });
       writeFileSync(join(root, rel), encodePng(img, { channels: "rgb", filter: 1, level: 9 }));
@@ -1373,7 +1960,7 @@ export function chipArtComponent(
     tui.requestRender();
   };
 
-  // ---- drawings and the comparison sheet ---------------------------------------------------------
+  // ---- drawings, the comparison sheet and saving what is on screen ------------------------------
 
   const saveDrawing = (kind: "sheet" | "art") => {
     const dir = artDir(root);
@@ -1394,16 +1981,18 @@ export function chipArtComponent(
         const path = drawingPath(dir, "sheet", s.cell, sheet.meta);
         writeFileSync(path, sheet.png);
         say([
-          `Saved ${relative(root, path)}: ${sheet.columns} × ${sheet.rows} pixels, one per square of ${fit === "gap" ? "the largest gap" : "the free space"}, transparent where power lines run. Draw on it and open it here.`,
+          `Saved ${relative(root, path)}: ${sheet.columns} × ${sheet.rows} pixels, one a square. Draw on it and open it here.`,
           `Saved ${relative(root, path)}.`,
           "Saved the blank sheet.",
         ]);
-      } else if (shapes) {
-        const e = exportedArt(shapes, s.target.pdkName);
+      } else {
+        const sh = shapesNow();
+        if (!sh) return;
+        const e = exportedArt(sh, s.target.pdkName);
         const path = drawingPath(dir, "art", s.cell, e.meta);
         writeFileSync(path, e.png);
         say([
-          `Saved ${relative(root, path)}: the art at one pixel per square (${shapes.columns} × ${shapes.rows}). Touch it up and open it here: it goes back exactly where it was.`,
+          `Saved ${relative(root, path)}: the art at one pixel a square (${sh.columns} × ${sh.rows}). Touch it up and open it here.`,
           `Saved ${relative(root, path)}.`,
           "Saved the art as a drawing.",
         ]);
@@ -1418,23 +2007,90 @@ export function chipArtComponent(
 
   const saveSheet = () => {
     const m = model();
-    if (!m || !work) return;
-    try {
-      const r = writeComparisonSheet(join(artDir(root), "sheets"), m, kindOf(work), shade, {
-        pictureName: work.imageName,
-        pdkName: s.target.pdkName,
-      });
-      say([
-        `Saved the comparison sheet: ${relative(root, r.page)} (open it in a browser).`,
-        `Saved ${relative(root, r.page)}.`,
-        "Saved the comparison sheet.",
-      ]);
-    } catch (e) {
-      say(
-        [`Could not save: ${e instanceof Error ? e.message : String(e)}`, "Could not save."],
-        "error",
-      );
+    const w = work;
+    if (!m || !w) return;
+    say(["Saving the comparison sheet."]);
+    tui.requestRender();
+    setImmediate(() => {
+      if (closed) return;
+      try {
+        const write = () =>
+          writeComparisonSheet(join(artDir(root), "sheets"), m, kindOf(w), shade, {
+            pictureName: w.imageName,
+            pdkName: s.target.pdkName,
+          });
+        const r = tm ? tm.block("the comparison sheet", write) : write();
+        say([
+          `Saved the comparison sheet: ${relative(root, r.page)} (open it in a browser).`,
+          `Saved ${relative(root, r.page)}.`,
+          "Saved the comparison sheet.",
+        ]);
+      } catch (e) {
+        say(
+          [`Could not save: ${e instanceof Error ? e.message : String(e)}`, "Could not save."],
+          "error",
+        );
+      }
+      tui.requestRender();
+    });
+  };
+
+  /** s: the picture area as it is on screen, as one PNG. */
+  const saveShown = () => {
+    const g = geometry;
+    if (!g || !work) return;
+    const px = areaPx(g);
+    const gr = ground();
+    let img: Rgba = {
+      width: px.width,
+      height: px.height,
+      data: new Uint8Array(px.width * px.height * 4),
+    };
+    for (let k = 0; k < px.width * px.height; k++) img.data.set([gr[0], gr[1], gr[2], 255], k * 4);
+    const c = cellPx();
+    for (const n of currentNeeds) {
+      const h = n.layer ? (store.get(n.key) ?? lastIn.get("layer")) : lastIn.get(n.slot);
+      if (!h) continue;
+      const src = decodePng(Buffer.from(h.png));
+      if (n.layer) {
+        const at = layerAt.get(h.id);
+        const r = placeRegion();
+        if (!at || !r) continue;
+        const box = placedBox(model() as ArtModel, work.placement);
+        const sc = (r.right - r.left) / r.width;
+        img = compositeLayers(img, {
+          x: at.x + Math.round((box.x0 - at.box.x0) / 1000 / sc),
+          y: at.y + Math.round(-(box.y1 - at.box.y1) / 1000 / sc),
+          image: src,
+          mask: new Uint8Array(0),
+        });
+        continue;
+      }
+      const ox = n.block[0] * c.widthPx;
+      const oy = n.block[1] * c.heightPx;
+      for (let y = 0; y < src.height; y++)
+        for (let x = 0; x < src.width; x++) {
+          const tx = ox + x;
+          const ty = oy + y;
+          if (tx < 0 || ty < 0 || tx >= img.width || ty >= img.height) continue;
+          const so = (y * src.width + x) * 4;
+          img.data.set(
+            [src.data[so] ?? 0, src.data[so + 1] ?? 0, src.data[so + 2] ?? 0, 255],
+            (ty * img.width + tx) * 4,
+          );
+        }
     }
+    const savedDir = join(root, ".tapeloop", "views", "saved");
+    mkdirSync(savedDir, { recursive: true });
+    const p = (n: number) => String(n).padStart(2, "0");
+    const d = now();
+    const name = `${s.target.top}-art-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+    writeFileSync(join(savedDir, name), encodePng(img, { channels: "rgb", filter: 1, level: 6 }));
+    say([
+      `Saved .tapeloop/views/saved/${name} (${px.width}×${px.height} px).`,
+      `Saved ${name}.`,
+      "Saved the picture.",
+    ]);
   };
 
   // ---- the settings ------------------------------------------------------------------------------
@@ -1454,7 +2110,6 @@ export function chipArtComponent(
     changed();
   };
 
-  /** Pixel art on or off. */
   const setPixel = (on: boolean): void => {
     if (!work || Boolean(work.conversion.pixel) === on) return;
     const kind = kindOf(work);
@@ -1469,8 +2124,8 @@ export function chipArtComponent(
       if (!fitsAtOne(n.width, n.height)) {
         say(
           [
-            `Too large for one square per pixel: ${n.width} × ${n.height} squares, more than the free space holds. Draw it smaller, or save a blank sheet the size of the space (Picture step).`,
-            "Too large for one square per pixel.",
+            `Too large for one square a pixel: ${n.width} × ${n.height} squares, more than the free space holds.`,
+            "Too large for one square a pixel.",
           ],
           "error",
         );
@@ -1495,36 +2150,19 @@ export function chipArtComponent(
     const kind = kindOf(work);
     const style = styleOf(work.conversion);
     const pixel = work.conversion.pixel;
-    setConversion(
-      styleConversion(work.raster, kind, style === "shaded" && pixel ? "brightness" : style, {
+    work.conversion = styleConversion(
+      work.raster,
+      kind,
+      style === "shaded" && pixel ? "brightness" : style,
+      {
         square: minSquare(s.pdk).size,
         invert: false,
         ...(pixel ? { pixel } : {}),
-      }),
+      },
     );
+    work.placement = keepInside(model() as ArtModel);
+    changed();
     say(["Back to the suggested settings for this style.", "Reset."]);
-  };
-
-  /** How much of the picture the power lines clear for each fit, at the current size (cached). */
-  const fitShare = (choice: FitChoice): number | undefined => {
-    const m = model();
-    if (!m || !s.space) return undefined;
-    const key = JSON.stringify([
-      choice,
-      work?.sha256,
-      m.conversion,
-      m.placement.columns,
-      m.placement.angle,
-      m.placement.mirror ?? false,
-      choice === "least" ? [m.placement.x, m.placement.y] : 0,
-    ]);
-    const hit = fitCache.get(key);
-    if (hit !== undefined) return hit;
-    let v: number;
-    if (choice === "least") v = leastCleared(m).best;
-    else v = leastCleared({ ...m, placement: fitted(m, choice) }).now;
-    fitCache.set(key, v);
-    return v;
   };
 
   const applyFit = (choice: FitChoice) => {
@@ -1540,14 +2178,13 @@ export function chipArtComponent(
           "Nothing clears less nearby.",
         ]);
         fitChoice = "least";
-        view.refresh();
+        tui.requestRender();
         return;
       }
       setPlacement(l.placement, "least");
       return;
     }
-    const next = fitted({ ...m, placement: { ...work.placement, fit: choice } }, choice);
-    setPlacement(next, choice);
+    setPlacement(fitted({ ...m, placement: { ...work.placement, fit: choice } }, choice), choice);
   };
 
   const num = (t: string, lo: number, hi: number, what: string, whole = false): number | string => {
@@ -1557,55 +2194,69 @@ export function chipArtComponent(
     if (v < lo || v > hi) return `${what} must be from ${lo} to ${hi}.`;
     return v;
   };
-
   const pct = (v: number | undefined) => (v === undefined ? "" : `${Math.round(v * 100)}%`);
 
-  /** Each step's rows. */
-  /** `all`: every row a step can have, for the key list, whatever the state. */
+  /** Each step's rows; `all`: every row it can have, for the help view. */
   const rowsFor = (st: ArtStep, all = false): ArtRow[] => {
     const w = work;
     const c = w?.conversion;
     const m = model();
     const rows: ArtRow[] = [];
+    const gap = (): ArtRow => ({ id: "gap", label: "", kind: "blank", help: [] });
     if (st === "picture") {
+      rows.push({
+        id: "file",
+        label: "File",
+        value: [w?.imageName ?? "none yet"],
+        kind: "setting",
+        passive: true,
+        help: [],
+      });
       if (w)
         rows.push({
-          id: "current",
-          label: "This picture",
-          value: w.imageName,
+          id: "size",
+          label: "Size",
+          value: [`${w.raster.width} × ${w.raster.height} px`],
+          kind: "setting",
+          passive: true,
+          help: [],
+        });
+      rows.push(gap());
+      if (w)
+        rows.push({
+          id: "use",
+          label: "Use this picture",
           kind: "action",
           verb: "next",
+          help: [`Continue with ${w.imageName}.`],
           act: () => goTo("style"),
         });
       rows.push({
-        id: "path",
-        label: w ? "Another picture" : "Path",
-        value: input === "" ? "type or drop a path" : input,
-        kind: "text",
+        id: "choose",
+        label: w ? "Choose another picture…" : "Choose a picture…",
+        kind: "action",
         verb: "open",
+        help: [
+          "Type or drop the path of a PNG, JPEG or BMP; the up and down arrows go through the project's pictures.",
+        ],
         act: () => {
-          const r = resolveDroppedFile(input, { cwd: root });
-          if (!r.ok) inputError = r.problem;
-          else void loadPicture(r.path);
+          pathField = { text: "", found: -1 };
+          inputError = "";
         },
       });
-      for (const p of found)
-        if (!w || p !== w.imagePath)
-          rows.push({
-            id: `found:${p}`,
-            label: relative(root, p),
-            kind: "action",
-            verb: "open",
-            act: () => void loadPicture(p),
-          });
       rows.push({
         id: "blank-sheet",
         label: "Save a blank sheet to draw on",
         kind: "action",
         verb: "save",
         keys: ["w saves it"],
+        help: [
+          "Saves a white sheet with one pixel for every square of the free space, to draw on and open here.",
+        ],
         act: () => saveDrawing("sheet"),
-        ...(s.space || s.outline ? {} : { disabled: "needs the free space (harden first)" }),
+        ...(s.space || s.outline
+          ? {}
+          : { disabled: "The free space is known once the design is hardened." }),
       });
       if (applied || all)
         rows.push({
@@ -1613,37 +2264,41 @@ export function chipArtComponent(
           label: "Remove the art from this project",
           kind: "action",
           verb: "open",
-          keys: ["x (with the path empty) shows what removing changes"],
+          keys: ["x shows what removing changes"],
+          help: ["Shows what removing the art changes, then removes it when you say so."],
           act: openRemoval,
         });
       return rows;
     }
     if (!w || !c || !m) return rows;
     if (st === "style") {
-      const ps = previews ?? [];
-      STYLES.forEach((info, i) => {
-        const p = ps[i];
-        rows.push({
-          id: info.id,
-          label: info.name,
-          value: p
-            ? `${p.quality.word}${p.suggested ? " · suggested" : ""}${p.unavailable ? " · not for pixel art" : ""}`
-            : "",
-          kind: "choice",
-          keys: i === 0 ? ["t next style", "d Shaded (clustered dots) on and off"] : [],
-          fields: ["style", "dither", "halftone", "threshold", "keepLines", "weight"],
-          ...(p?.unavailable ? { disabled: p.unavailable } : {}),
-        });
+      const p = previews?.[styleSel];
+      const info = STYLES[styleSel];
+      rows.push({
+        id: "style",
+        label: info?.name ?? "",
+        value: [p?.suggested ? "suggested" : ""],
+        kind: "setting",
+        passive: true,
+        help: [],
+        keys: ["t next style", "d Shaded (clustered dots) on and off"],
+        fields: ["style", "dither", "halftone", "threshold", "keepLines", "weight"],
       });
-      const sel = ps[styleSel];
-      if (sel) rows.push({ id: "what", label: STYLES[styleSel]?.what ?? "", kind: "note" });
-      if (retiredMethod(c))
-        rows.push({ id: "was", label: `Now: ${styleLabel(c)}, as applied.`, kind: "note" });
+      rows.push({
+        id: "quality",
+        label: "Quality",
+        value: [p?.unavailable ? "not for pixel art" : (p?.quality.word ?? "working")],
+        kind: "setting",
+        passive: true,
+        help: [],
+      });
+      rows.push(gap());
       rows.push({
         id: "sheet",
         label: "Save a comparison sheet",
         kind: "action",
         verb: "save",
+        help: ["Saves the four styles side by side as a page to open in a browser."],
         act: saveSheet,
       });
       return rows;
@@ -1653,10 +2308,14 @@ export function chipArtComponent(
       rows.push({
         id: "threshold",
         label: "Cut-off",
-        value: `${c.threshold}${style === "shaded" ? " (lighter or darker)" : ""}`,
-        kind: "number",
-        keys: ["← → on this row (shift: ten)"],
+        value: [String(c.threshold)],
+        kind: "setting",
+        keys: ["←→ on this row (shift: ten)"],
         fields: ["threshold"],
+        help:
+          style === "shaded"
+            ? ["Makes the whole picture lighter or darker: every dot grows or shrinks."]
+            : ["How dark a part of the picture must be to become metal."],
         change: (d, big) =>
           setConversion({
             ...c,
@@ -1671,46 +2330,41 @@ export function chipArtComponent(
       });
       rows.push({
         id: "invert",
-        label: "Metal",
-        value: c.invert ? "Light parts" : "Dark parts",
-        kind: "choice",
+        label: "Metal is",
+        value: [c.invert ? "light parts" : "dark parts"],
+        kind: "setting",
         keys: ["n swaps"],
         fields: ["invert"],
+        help: ["Which parts of the picture become metal: the dark ones or the light ones."],
         change: () => setConversion({ ...c, invert: !c.invert }),
       });
       if (all || (!c.pixel && (style !== "shaded" || c.keepLines)))
         rows.push({
           id: "keepLines",
           label: "Keep lines",
-          value: c.keepLines ? "On" : "Off",
-          kind: "choice",
+          value: [c.keepLines ? "on" : "off"],
+          kind: "setting",
           keys: ["k on and off"],
           fields: ["keepLines"],
+          help: ["Keeps strokes thinner than a square as lines one square wide."],
           change: () => setConversion({ ...c, keepLines: !c.keepLines }),
         });
       if (all || (!c.pixel && c.keepLines)) {
         const wgt = c.weight ?? 0;
-        const lw = lineWeight(wgt);
         rows.push({
           id: "weight",
           label: "Line weight",
-          value: `${wgt > 0 ? "+" : ""}${wgt}: ${lw.grow > 0 ? `widened ${lw.grow} square${lw.grow > 1 ? "s" : ""}` : `kept from ${Math.round(lw.share * 100)}% of a square`}`,
-          kind: "number",
-          signed: true,
-          keys: ["( thinner", ") thicker"],
+          value: [lineWeightWords(wgt)],
+          kind: "setting",
+          keys: ["( thinner", ") heavier"],
           fields: ["weight"],
+          help: ["How faint a stroke can be and still be kept: heavier keeps fainter strokes."],
           change: (d) =>
             setConversion({
               ...c,
               keepLines: true,
               weight: Math.max(LINE_WEIGHT_MIN, Math.min(LINE_WEIGHT_MAX, wgt + d)),
             }),
-          set: (t) => {
-            const v = num(t, LINE_WEIGHT_MIN, LINE_WEIGHT_MAX, "The line weight", true);
-            if (typeof v === "string") return v;
-            setConversion({ ...c, keepLines: true, weight: v });
-            return undefined;
-          },
         });
       }
       const min = minSquare(s.pdk).size;
@@ -1719,10 +2373,13 @@ export function chipArtComponent(
       rows.push({
         id: "square",
         label: "Square size",
-        value: `${c.square} µm${Math.abs(c.square - min) < 1e-9 ? ", the smallest" : Math.abs(c.square - whole) < 1e-9 ? ", every shape legal on its own" : ""}`,
-        kind: "number",
+        value: squareWords(c.square, min, whole),
+        kind: "setting",
         keys: ["[ smaller", "] larger", "z the smallest or the whole square"],
         fields: ["square"],
+        help: [
+          "The size of each metal square: smaller shows more detail, larger is legal on its own.",
+        ],
         change: (d, big) => {
           if (big) switchSquare();
           else setSquare(c.square + (d * Math.max(s.gridNm, 10)) / 1000);
@@ -1734,154 +2391,167 @@ export function chipArtComponent(
           return undefined;
         },
       });
+      const mult = c.pixel ? pixelMultiple(m, w.placement) : 0;
       rows.push({
         id: "pixel",
         label: "Pixel art",
-        value: c.pixel
-          ? `On: each picture pixel ${pixelMultiple(m, w.placement)} × ${pixelMultiple(m, w.placement)} squares`
-          : "Off",
-        kind: "choice",
+        value: c.pixel ? [`on, ${mult} square${mult === 1 ? "" : "s"} a pixel`, "on"] : ["off"],
+        kind: "setting",
         keys: ["P on and off"],
         fields: ["pixel"],
+        help: [
+          "Each picture pixel becomes whole squares, nothing resampled: for pictures drawn at the chip's size.",
+        ],
         change: () => setPixel(!c.pixel),
       });
       rows.push({
         id: "shade",
         label: "Drawn as",
-        value: shadeWords(shade),
-        kind: "choice",
+        value: [shade === "dark" ? "dark on light" : "bright on dark"],
+        kind: "setting",
+        help: [
+          "How metal is drawn on every step: dark on a light ground, or bright on a dark one.",
+        ],
         change: () => {
           shade = shade === "dark" ? "bright" : "dark";
-          view.refresh();
+          refresh();
+          settleLayer();
         },
       });
+      rows.push(gap());
       rows.push({
         id: "reset",
         label: "Reset to suggested",
         kind: "action",
         verb: "reset",
         keys: ["r"],
+        help: ["Back to this style's suggested settings for this picture."],
         act: resetSuggested,
       });
       return rows;
     }
     if (st === "place") {
-      const sh = shapes;
       const pixel = Boolean(c.pixel);
+      const b = placedBox(m, w.placement);
+      const sq = Math.round(c.square * 1000);
+      const um = (v: number) => (v / 1000).toFixed(1);
       rows.push({
-        id: "move",
-        label: "Move the art",
-        value: "arrows",
-        kind: "action",
-        verb: "move",
-        keys: ["←↑↓→ while moving (shift: ten squares)", "tab pans the view instead"],
-        fields: ["x", "y"],
-        act: () => {
-          placeFocus = "art";
+        id: "size",
+        label: "Size",
+        value: [`${Math.round((b.x1 - b.x0) / sq)} × ${Math.round((b.y1 - b.y0) / sq)} squares`],
+        second: `${um(b.x1 - b.x0)} × ${um(b.y1 - b.y0)} µm`,
+        kind: "setting",
+        keys: pixel
+          ? ["[ ] one whole multiple smaller or larger"]
+          : ["[ ] one square", "{ } ten squares"],
+        fields: ["columns"],
+        help: pixel
+          ? ["How many squares each picture pixel takes."]
+          : ["How many squares across: the side arrows change it by one, shift by ten."],
+        change: (d, big) => setPlacement(resized(m, d * (big ? 10 : 1))),
+        set: (t) => {
+          const v = num(t, 1, 2000, "The width in squares", true);
+          if (typeof v === "string") return v;
+          setPlacement(exact(m, { width: (v * sq) / 1000 }));
+          return undefined;
         },
       });
-      if (sh) {
-        rows.push({
-          id: "size",
-          label: "Size",
-          value: `${sh.columns} × ${sh.rows} squares (${((sh.box.x1 - sh.box.x0) / 1000).toFixed(2)} × ${((sh.box.y1 - sh.box.y0) / 1000).toFixed(2)} µm)`,
-          kind: "number",
-          keys: pixel
-            ? ["[ ] one whole multiple smaller or larger"]
-            : ["[ ] one square", "{ } ten squares"],
-          fields: ["columns"],
-          change: (d, big) => setPlacement(resized(m, d * (big ? 10 : 1))),
-          set: (t) => {
-            const v = num(t, 1, 2000, "The width in squares", true);
-            if (typeof v === "string") return v;
-            setPlacement(exact(m, { width: (v * Math.round(c.square * 1000)) / 1000 }));
-            return undefined;
-          },
-        });
-        rows.push({
-          id: "angle",
-          label: "Angle",
-          value: angleWords(w.placement.angle),
-          kind: "number",
-          signed: true,
-          keys: pixel ? [", . a quarter turn"] : [", . one degree", "< > fifteen degrees"],
-          fields: ["angle"],
-          change: (d, big) => setPlacement(turned(m, d * (pixel ? 90 : big ? 15 : 1))),
-          set: (t) => {
-            const v = num(t, -360, 360, "The angle");
-            if (typeof v === "string") return v;
-            setPlacement(exact(m, { angle: v }));
-            return undefined;
-          },
-        });
-        rows.push({
-          id: "mirror",
-          label: "Mirror",
-          value: w.placement.mirror ? "On" : "Off",
-          kind: "choice",
-          keys: ["m on and off"],
-          fields: ["mirror"],
-          change: () => setPlacement(mirrored(m), fitChoice),
-        });
-        const cur = fitChoice;
-        rows.push({
-          id: "fit",
-          label: "Fit",
-          value:
-            cur === "custom"
-              ? `Where you put it · power lines clear ${pct(survived?.power)}`
-              : `${FIT_CHOICES.find((f) => f.id === cur)?.words} · power lines clear ${pct(cur === "least" ? (survived?.power ?? fitShare("least")) : fitShare(cur))}`,
-          kind: "choice",
-          keys: [
-            "p the largest gap or the whole free space",
-            "g the best spot clear of the power lines",
-          ],
-          fields: ["fit"],
-          change: (d) => {
-            const i = FIT_CHOICES.findIndex((f) => f.id === cur);
-            const next = FIT_CHOICES[
-              (i < 0 ? 0 : i + d + FIT_CHOICES.length) % FIT_CHOICES.length
-            ] as (typeof FIT_CHOICES)[number];
-            applyFit(next.id);
-          },
-          ...(s.space ? {} : { disabled: "the free space is unknown until a harden" }),
-        });
-        rows.push({
-          id: "x",
-          label: "Left edge",
-          value: `${(sh.box.x0 / 1000).toFixed(2)} µm`,
-          kind: "number",
-          keys: ["e types the exact position"],
-          fields: ["x"],
-          change: (d, big) => setPlacement(movedBy(m, d * (big ? 10 : 1), 0)),
-          set: (t) => {
-            const v = num(t, -1000, 1000, "The left edge");
-            if (typeof v === "string") return v;
-            setPlacement(exact(m, { x: v }));
-            return undefined;
-          },
-        });
-        rows.push({
-          id: "y",
-          label: "Bottom edge",
-          value: `${(sh.box.y0 / 1000).toFixed(2)} µm`,
-          kind: "number",
-          fields: ["y"],
-          change: (d, big) => setPlacement(movedBy(m, 0, d * (big ? 10 : 1))),
-          set: (t) => {
-            const v = num(t, -1000, 1000, "The bottom edge");
-            if (typeof v === "string") return v;
-            setPlacement(exact(m, { y: v }));
-            return undefined;
-          },
-        });
-      }
+      rows.push({
+        id: "angle",
+        label: "Angle",
+        value: [angleWords(w.placement.angle)],
+        kind: "setting",
+        signed: true,
+        keys: pixel ? [", . a quarter turn"] : [", . one degree", "< > fifteen degrees"],
+        fields: ["angle"],
+        help: pixel
+          ? ["Quarter turns: pixel art keeps its pixels square."]
+          : ["Turns the picture before it becomes squares: one degree, or fifteen with shift."],
+        change: (d, big) => setPlacement(turned(m, d * (pixel ? 90 : big ? 15 : 1))),
+        set: (t) => {
+          const v = num(t, -360, 360, "The angle");
+          if (typeof v === "string") return v;
+          setPlacement(exact(m, { angle: v }));
+          return undefined;
+        },
+      });
+      rows.push({
+        id: "mirror",
+        label: "Mirror",
+        value: [w.placement.mirror ? "on" : "off"],
+        kind: "setting",
+        keys: ["m on and off"],
+        fields: ["mirror"],
+        help: ["Flips the picture left to right."],
+        change: () => setPlacement(mirrored(m), fitChoice),
+      });
+      rows.push({
+        id: "fit",
+        label: "Fit",
+        value: [
+          fitChoice === "custom"
+            ? "where you put it"
+            : (FIT_CHOICES.find((f) => f.id === fitChoice)?.words ?? ""),
+        ],
+        kind: "setting",
+        keys: [
+          "p the largest gap or the whole free space",
+          "g the best spot clear of the power lines",
+        ],
+        fields: ["fit"],
+        help: [
+          "Which space the art fills: the whole free space, the largest gap, or the best spot.",
+        ],
+        change: (d) => {
+          const i = FIT_CHOICES.findIndex((f) => f.id === fitChoice);
+          const next = FIT_CHOICES[
+            (i < 0 ? 0 : i + d + FIT_CHOICES.length) % FIT_CHOICES.length
+          ] as (typeof FIT_CHOICES)[number];
+          applyFit(next.id);
+        },
+        ...(s.space ? {} : { disabled: "The free space is known once the design is hardened." }),
+      });
+      rows.push({
+        id: "x",
+        label: "Left edge",
+        value: [`${(b.x0 / 1000).toFixed(2)} µm`],
+        kind: "setting",
+        keys: ["e types the exact position"],
+        fields: ["x"],
+        help: ["Where the art's left edge is: one square a press, ten with shift, or type it."],
+        change: (d, big) => setPlacement(movedBy(m, d * (big ? 10 : 1), 0)),
+        set: (t) => {
+          const v = num(t, -1000, 1000, "The left edge");
+          if (typeof v === "string") return v;
+          setPlacement(exact(m, { x: v }));
+          return undefined;
+        },
+      });
+      rows.push({
+        id: "y",
+        label: "Bottom edge",
+        value: [`${(b.y0 / 1000).toFixed(2)} µm`],
+        kind: "setting",
+        fields: ["y"],
+        help: ["Where the art's bottom edge is: one square a press, ten with shift, or type it."],
+        change: (d, big) => setPlacement(movedBy(m, 0, d * (big ? 10 : 1))),
+        set: (t) => {
+          const v = num(t, -1000, 1000, "The bottom edge");
+          if (typeof v === "string") return v;
+          setPlacement(exact(m, { y: v }));
+          return undefined;
+        },
+      });
       rows.push({
         id: "view",
         label: "View",
-        value: PLACE_VIEWS.find((v) => v.id === placeView)?.words ?? "",
-        kind: "choice",
-        keys: ["v the next view", "b the picture beside its squares"],
+        value: [
+          PLACE_VIEWS.find((v) => v.id === placeView)?.words ?? "",
+          placeView === "full" ? "layout as drawn" : placeView === "alone" ? "art alone" : "layout",
+        ],
+        kind: "setting",
+        keys: ["v the next view", "+ and - zoom on the art", "f the whole chip", "l the layers"],
+        help: ["What is drawn behind the art: the layout faint, the layout as drawn, or nothing."],
         change: (d) => {
           const i = PLACE_VIEWS.findIndex((v) => v.id === placeView);
           placeView = (
@@ -1889,50 +2559,78 @@ export function chipArtComponent(
               (i + d + PLACE_VIEWS.length) % PLACE_VIEWS.length
             ] as (typeof PLACE_VIEWS)[number]
           ).id;
-          view.refresh();
+          refresh();
+          settleLayer();
         },
       });
+      rows.push(gap());
       rows.push({
         id: "drawing",
         label: "Save the art as a drawing",
         kind: "action",
         verb: "save",
         keys: ["W saves it"],
+        help: ["Saves the art with one pixel a square, to touch up and open here."],
         act: () => saveDrawing("art"),
       });
       return rows;
     }
     // apply
+    const b = placedBox(m, w.placement);
+    const um = (v: number) => (v / 1000).toFixed(1);
+    const plan = shapes && shapesKey === artKey(w) ? planFor() : undefined;
+    const nFiles = plan ? plan.files.length + plan.edits.length : 0;
+    const checkWords =
+      check.state === "done" && check.forKey === artKey(w)
+        ? check.result?.ran
+          ? check.result.clean
+            ? "passed"
+            : "failed"
+          : "did not run"
+        : check.state === "running"
+          ? "running"
+          : check.state === "setup"
+            ? "being set up"
+            : check.state === "absent" || check.state === "pdk"
+              ? "not set up"
+              : "not run yet";
+    const info = (id: string, label: string, value: string): ArtRow => ({
+      id,
+      label,
+      value: [value],
+      kind: "setting",
+      passive: true,
+      help: [],
+    });
+    rows.push(info("a-picture", "Picture", w.imageName));
+    rows.push(info("a-style", "Style", c.pixel ? "Pixel art" : styleLabel(c)));
+    rows.push(info("a-size", "Size", `${um(b.x1 - b.x0)} × ${um(b.y1 - b.y0)} µm`));
+    rows.push(info("a-power", "Power lines clear", survived ? pct(survived.power) : "working"));
+    rows.push(info("a-check", "Check", checkWords));
     rows.push({
       id: "keepCopy",
       label: "Keep a copy of the picture",
-      value: w.keepCopy ? "Yes" : "No",
-      kind: "choice",
+      value: [w.keepCopy ? "yes" : "no"],
+      kind: "setting",
       keys: ["y keep a copy", "n don't"],
+      help: w.keepCopy
+        ? [
+            `A copy goes to ${keptImagePath(s.target, s.cell, w.imagePath)}; the repository is usually public.`,
+          ]
+        : ["Without a copy, only the picture's name and fingerprint are recorded."],
       change: () => {
         w.keepCopy = !w.keepCopy;
+        planCache = undefined;
         saveDraftSoon();
       },
     });
-    rows.push({
-      id: "copy-why",
-      label: w.keepCopy
-        ? `A copy goes to ${keptImagePath(s.target, s.cell, w.imagePath)}, so the art can be made again later; the repository is usually public.`
-        : "Without a copy, only the picture's name and fingerprint are recorded.",
-      kind: "note",
-    });
-    const plan = shapes ? planFor() : undefined;
-    if (plan)
-      rows.push({
-        id: "files",
-        label: `Writes ${[...plan.files.map((f) => f.path), ...plan.edits.map((e) => e.path)].join(", ")}. Nothing is committed.`,
-        kind: "note",
-      });
+    rows.push(gap());
     rows.push({
       id: "changes",
-      label: "See the changes",
+      label: nFiles > 0 ? `See the ${nFiles} files and the changes` : "See the files and changes",
       kind: "action",
       verb: "open",
+      help: ["Shows every file applying writes and every line it changes."],
       act: openDiff,
     });
     if (all || (!checkReady() && s.check.offer))
@@ -1942,79 +2640,75 @@ export function chipArtComponent(
         kind: "action",
         verb: "set up",
         keys: ["R runs or sets up the real check"],
-        act: () => {
-          offerCheck();
-        },
+        help: ["Sets up CI precheck's own rules so they check the art here."],
+        act: () => void offerCheck(),
       });
+    const why = cannotWrite();
     rows.push({
       id: "write",
-      label: applied ? "Write the art (replaces the applied art)" : "Write the art",
+      label: "Write the art",
       kind: "action",
       verb: "write",
+      help: why
+        ? [why]
+        : applied
+          ? ["Replaces the art applied earlier.", "Nothing is committed."]
+          : ["Writes the art into the project.", "Nothing is committed."],
       act: doWrite,
-      ...(status && !status.legal
-        ? { disabled: "it does not fit yet: see the line under the picture" }
-        : check.state === "done" && check.result?.ran && !check.result.clean
-          ? { disabled: "the real check failed" }
-          : {}),
+      ...(why ? { disabled: why } : {}),
     });
     return rows;
   };
 
   const rowsNow = (): ArtRow[] => (overlay ? overlay.rows : rowsFor(step));
+  const selectable = (r: ArtRow | undefined) => Boolean(r && r.kind !== "blank" && !r.passive);
 
   const cursorOf = (rows: readonly ArtRow[]): number => {
     if (overlay) return Math.min(overlay.cursor, Math.max(0, rows.length - 1));
-    const id = step === "style" ? (cursorId.style ?? STYLES[styleSel]?.id) : cursorId[step];
-    const i = rows.findIndex((r) => r.id === id && r.kind !== "note");
+    const id = cursorId[step];
+    const i = rows.findIndex((r) => r.id === id && selectable(r));
     if (i >= 0) return i;
-    if (step === "style") return Math.min(styleSel, rows.length - 1);
-    const first = rows.findIndex((r) => r.kind !== "note" && !r.disabled);
-    return Math.max(first, 0);
+    return Math.max(
+      0,
+      rows.findIndex((r) => selectable(r)),
+    );
   };
 
   const moveCursor = (d: -1 | 1) => {
     const rows = rowsNow();
     let i = cursorOf(rows);
-    for (let n = 0; n < rows.length; n++) {
-      i = (i + d + rows.length) % rows.length;
-      const r = rows[i];
-      if (r && r.kind !== "note") break;
-    }
+    let j = i + d;
+    while (j >= 0 && j < rows.length && !selectable(rows[j])) j += d;
+    if (j < 0 || j >= rows.length) return;
+    i = j;
     if (overlay) overlay.cursor = i;
-    else if (step === "style") {
-      if (i < STYLES.length) styleSel = i;
-      cursorId.style = rows[i]?.id;
-      if (i < STYLES.length) view.refresh();
-    } else cursorId[step] = rows[i]?.id;
-  };
-
-  /** The Style step's previews, computed for the art as it stands. */
-  const ensurePreviews = () => {
-    const m = model();
-    if (!m || !work) {
-      previews = undefined;
-      return;
-    }
-    const key = JSON.stringify([work.sha256, m.conversion, m.placement]);
-    if (key === previewsKey && previews) return;
-    previews = stylePreviews(m, kindOf(work));
-    previewsKey = key;
+    else cursorId[step] = rows[i]?.id ?? "";
   };
 
   /** Enter in the Style step: the chosen style's preview becomes the art. */
   const confirmStyle = () => {
     if (!work) return;
-    ensurePreviews();
     const p = previews?.[styleSel];
-    if (!p) return;
-    if (p.unavailable) {
+    if (p?.unavailable) {
       say([p.unavailable]);
       return;
     }
-    if (!p.current) {
-      work.conversion = p.conversion;
-      changed();
+    if (p && previewsFor === previewsKeyOf()) {
+      if (!p.current) {
+        work.conversion = p.conversion;
+        changed();
+      }
+    } else {
+      // The previews are not ready: the style's defaults, which is what its preview shows.
+      const style = STYLES[styleSel]?.id;
+      if (style && (style !== styleOf(work.conversion) || retiredMethod(work.conversion)))
+        setConversion(
+          styleConversion(work.raster, kindOf(work), style, {
+            square: work.conversion.square,
+            invert: work.conversion.invert,
+            ...(work.conversion.pixel ? { pixel: work.conversion.pixel } : {}),
+          }),
+        );
     }
     goTo("adjust");
   };
@@ -2028,8 +2722,16 @@ export function chipArtComponent(
     return text.length > 0 && !/[\x00-\x1f\x7f]/.test(text) ? text : undefined;
   };
 
-  /** Letter shortcuts: each changes the setting it is listed beside in the key list. */
+  /** Letter shortcuts: each does what the setting it is listed beside in the help does. */
   const shortcut = (data: string): boolean => {
+    if (data === "w") {
+      saveDrawing("sheet");
+      return true;
+    }
+    if (data === "x" && applied) {
+      openRemoval();
+      return true;
+    }
     if (!work) return false;
     const c = work.conversion;
     const m = model() as ArtModel;
@@ -2038,15 +2740,20 @@ export function chipArtComponent(
       case "t":
         if (!conv || c.pixel) return false;
         if (step !== "style") goTo("style");
-        moveCursor(1);
-        if (styleSel >= STYLES.length) styleSel = 0;
+        styleSel = (styleSel + 1) % STYLES.length;
         return true;
       case "d": {
         if (!conv || c.pixel) return false;
-        ensurePreviews();
-        const target = styleOf(c) === "shaded" ? "brightness" : "shaded";
+        const target: ArtStyle = styleOf(c) === "shaded" ? "brightness" : "shaded";
         const p = previews?.find((x) => x.style === target);
-        if (p) setConversion(p.conversion);
+        setConversion(
+          p && previewsFor === previewsKeyOf()
+            ? p.conversion
+            : styleConversion(work.raster, kindOf(work), target, {
+                square: c.square,
+                invert: c.invert,
+              }),
+        );
         return true;
       }
       case "k":
@@ -2068,6 +2775,7 @@ export function chipArtComponent(
       case "n":
         if (step === "apply") {
           work.keepCopy = false;
+          planCache = undefined;
           return true;
         }
         if (!conv) return false;
@@ -2076,6 +2784,7 @@ export function chipArtComponent(
       case "y":
         if (step !== "apply") return false;
         work.keepCopy = true;
+        planCache = undefined;
         saveDraftSoon();
         return true;
       case "P":
@@ -2124,7 +2833,7 @@ export function chipArtComponent(
         return true;
       case "e":
         if (step !== "place") return false;
-        placeFocus = "list";
+        focus.place = "column";
         cursorId.place = "x";
         editing = { id: "x", text: "" };
         return true;
@@ -2132,18 +2841,42 @@ export function chipArtComponent(
         if (step !== "place") return false;
         placeView = (
           PLACE_VIEWS[
-            (PLACE_VIEWS.findIndex((v) => v.id === placeView) + 1) % 3
+            (PLACE_VIEWS.findIndex((v) => v.id === placeView) + 1) % PLACE_VIEWS.length
           ] as (typeof PLACE_VIEWS)[number]
         ).id;
-        view.refresh();
+        refresh();
+        settleLayer();
         return true;
-      case "b":
-        if (step !== "place") return false;
-        placeView = placeView === "picture" ? "dimmed" : "picture";
-        view.refresh();
+      case "+":
+      case "=":
+      case "-":
+      case "_":
+      case "f": {
+        if (step !== "place" && step !== "apply") return false;
+        const px = areaPx();
+        const base = placeZoom ?? fitView(die, px);
+        if (data === "f") placeZoom = undefined;
+        else {
+          // Zoom on the art's centre: its pixel in the current view.
+          const b = placedBox(m, work.placement);
+          const at = {
+            x: ((b.x0 + b.x1) / 2000 - die.left) / base.scale - base.cx + px.width / 2,
+            y: ((b.y0 + b.y1) / 2000 - die.bottom) / base.scale - base.cy + px.height / 2,
+          };
+          placeZoom = zoom(die, px, base, data === "+" || data === "=" ? 1 : -1, at);
+        }
+        store.hideLayer();
+        refresh();
+        settleLayer();
         return true;
-      case "w":
-        saveDrawing("sheet");
+      }
+      case "l":
+        if (step !== "place" && step !== "apply") return false;
+        mode = "layers";
+        store.hideLayer();
+        return true;
+      case "s":
+        saveShown();
         return true;
       case "W":
         saveDrawing("art");
@@ -2161,63 +2894,127 @@ export function chipArtComponent(
             "error",
           );
         return true;
-      case "x":
-        if (!applied) return false;
-        openRemoval();
-        return true;
       default:
         return false;
     }
   };
 
-  const onKey = (data: string, mode: string): boolean | "close" => {
-    if (mode !== "picture") return false;
+  const openHelp = (atInfo: boolean) => {
+    mode = "help";
+    helpScroll = 0;
+    store.hideLayer();
+    if (atInfo) {
+      const g = geometry;
+      const lines = g ? helpText(g.areaColumns - 2, ink()) : [];
+      helpScroll = Math.max(
+        0,
+        lines.findIndex((l) => l.includes("INFORMATION")),
+      );
+    }
+  };
+  const closeHelp = () => {
+    mode = "main";
+    refresh();
+    settleLayer();
+  };
+
+  const onKey = (data: string): boolean | "close" => {
     const shift = (k: string) => matchesKey(data, `shift+${k}` as never);
     const arrow = (k: "left" | "right" | "up" | "down") => matchesKey(data, k) || shift(k);
     const esc = matchesKey(data, "escape");
     const enter = matchesKey(data, "enter");
+    const tab = matchesKey(data, "tab");
     notice = undefined;
 
+    if (mode === "help") {
+      if (esc || data === "?" || data === "q" || data === "i" || matchesKey(data, "f1"))
+        closeHelp();
+      else if (matchesKey(data, "up")) helpScroll = Math.max(0, helpScroll - 1);
+      else if (matchesKey(data, "down")) helpScroll++;
+      else if (matchesKey(data, "pageUp")) helpScroll = Math.max(0, helpScroll - 10);
+      else if (matchesKey(data, "pageDown")) helpScroll += 10;
+      return true;
+    }
+    if (mode === "layers") {
+      const ls = listedLayers(s.opened);
+      if (esc || data === "l") closeHelp();
+      else if (matchesKey(data, "up")) layerCursor = Math.max(0, layerCursor - 1);
+      else if (matchesKey(data, "down")) layerCursor = Math.min(ls.length - 1, layerCursor + 1);
+      else if (data === " " || enter) {
+        const l = ls[layerCursor];
+        if (l) {
+          if (hidden.has(l.key)) hidden.delete(l.key);
+          else hidden.add(l.key);
+        }
+      } else if (data === "a") hidden.clear();
+      else if (data === "h") for (const l of ls) hidden.add(l.key);
+      else if (data === "o") {
+        const l = ls[layerCursor];
+        hidden.clear();
+        for (const x of ls) if (x.key !== l?.key) hidden.add(x.key);
+      }
+      return true;
+    }
     // A number being typed.
     if (editing) {
       const e = editing;
-      if (esc) {
-        editing = undefined;
-        return true;
-      }
-      if (matchesKey(data, "backspace")) {
+      if (esc) editing = undefined;
+      else if (matchesKey(data, "backspace")) {
         e.text = e.text.slice(0, -1);
         e.error = undefined;
-        return true;
-      }
-      if (enter) {
+      } else if (enter) {
         const row = rowsNow().find((r) => r.id === e.id);
         const err = row?.set?.(e.text);
         if (err) e.error = err;
         else editing = undefined;
-        return true;
-      }
-      if (/^[-0-9.]$/.test(data)) {
+      } else if (/^[-0-9.]$/.test(data)) {
         e.text += data;
         e.error = undefined;
-        return true;
       }
       return true;
     }
-
+    // The path field (Picture).
+    if (pathField) {
+      const f = pathField;
+      if (esc) {
+        pathField = undefined;
+        inputError = "";
+      } else if (matchesKey(data, "backspace")) f.text = f.text.slice(0, -1);
+      else if (matchesKey(data, "up") || matchesKey(data, "down")) {
+        if (found.length > 0) {
+          const d = matchesKey(data, "down") ? 1 : -1;
+          f.found =
+            f.found < 0
+              ? d > 0
+                ? 0
+                : found.length - 1
+              : (f.found + d + found.length) % found.length;
+          f.text = relative(root, found[f.found] as string);
+          inputError = "";
+        }
+      } else if (enter) {
+        const r = resolveDroppedFile(f.text, { cwd: root });
+        if (!r.ok) inputError = r.problem;
+        else void loadPicture(r.path);
+      } else {
+        const t = printable(data);
+        if (t !== undefined) {
+          f.text += t;
+          inputError = "";
+        }
+      }
+      return true;
+    }
     // Overlays: the offer, the changes, removal, export, messages.
     if (overlay) {
       const o = overlay;
-      if (o.kind === "diff" || o.kind === "removal") {
-        if (matchesKey(data, "up")) o.scroll = Math.max(0, o.scroll - 1);
-        else if (matchesKey(data, "down")) o.scroll++;
-        else if (matchesKey(data, "pageUp")) o.scroll = Math.max(0, o.scroll - 10);
-        else if (matchesKey(data, "pageDown")) o.scroll += 10;
-        else if (esc || (enter && o.kind === "diff")) {
-          // After the changes, the next Enter is the one confirmation: Write is chosen.
-          if (o.kind === "diff") cursorId.apply = "write";
-          closeOverlay();
-        } else if (enter) o.rows[0]?.act?.();
+      const scrolls = o.kind === "diff" || o.kind === "removal";
+      if (scrolls && (matchesKey(data, "pageUp") || matchesKey(data, "pageDown"))) {
+        o.scroll = Math.max(0, o.scroll + (matchesKey(data, "pageDown") ? 10 : -10));
+        return true;
+      }
+      if (o.kind === "diff" && (matchesKey(data, "up") || matchesKey(data, "down"))) {
+        o.scroll = Math.max(0, o.scroll + (matchesKey(data, "down") ? 1 : -1));
         return true;
       }
       if (matchesKey(data, "up")) moveCursor(-1);
@@ -2225,67 +3022,69 @@ export function chipArtComponent(
       else if (enter) o.rows[cursorOf(o.rows)]?.act?.();
       else if (esc) {
         if (o.kind === "offer") declineOffer();
-        else (o.rows.at(-1)?.act ?? closeOverlay)();
+        else if (o.kind === "message") (o.rows.at(-1)?.act ?? closeOverlay)();
+        else closeOverlay();
       } else if (o.kind === "offer" && data === "y") void acceptOffer();
       else if (o.kind === "offer" && data === "n") declineOffer();
       return true;
     }
-
-    // The Picture step: typing goes to the path.
-    if (step === "picture") {
-      if (matchesKey(data, "f1")) return false;
-      if (esc) return "close";
-      if (matchesKey(data, "up")) {
-        moveCursor(-1);
-        return true;
-      }
-      if (matchesKey(data, "down")) {
-        moveCursor(1);
-        return true;
-      }
-      const rows = rowsFor("picture");
-      const row = rows[cursorOf(rows)];
-      if (enter) {
-        if (row?.id === "path" && input === "" && work) goTo("style");
-        else if (!row?.disabled) row?.act?.();
-        return true;
-      }
-      if (matchesKey(data, "backspace")) {
-        input = input.slice(0, -1);
-        cursorId.picture = "path";
-        return true;
-      }
-      if (data === "x" && input === "" && applied && row?.id !== "path") {
-        openRemoval();
-        return true;
-      }
-      if (data === "w" && input === "" && row?.id !== "path") {
-        saveDrawing("sheet");
-        return true;
-      }
-      const text = printable(data);
-      if (text !== undefined) {
-        input += text;
-        inputError = "";
-        cursorId.picture = "path";
-        return true;
-      }
+    if (data === "?") {
+      openHelp(false);
       return true;
     }
-    if (!work) return false;
-
-    // The Place step, moving the art: the arrows move it directly.
-    if (step === "place" && placeFocus === "art") {
-      if (matchesKey(data, "tab")) {
-        panning = !panning;
+    if (data === "i" || matchesKey(data, "f1")) {
+      openHelp(true);
+      return true;
+    }
+    if (data === "q") return "close";
+    // A dropped file (bracketed paste, or a path typed from / or ~) on Picture: the path field.
+    if (
+      step === "picture" &&
+      (data.startsWith("\x1b[200~") || data.startsWith("/") || data.startsWith("~"))
+    ) {
+      const t = printable(data);
+      if (t !== undefined) {
+        pathField = { text: t.trim(), found: -1 };
+        cursorId.picture = "choose";
+        inputError = "";
         return true;
       }
-      if (panning) {
-        if (esc) {
-          panning = false;
+    }
+    if (esc) {
+      if (step === "picture") return "close";
+      goTo(
+        step === "style"
+          ? "picture"
+          : step === "adjust"
+            ? "style"
+            : step === "place"
+              ? "adjust"
+              : "place",
+      );
+      return true;
+    }
+    if (tab && (step === "style" || step === "place")) {
+      focus[step] = focus[step] === "picture" ? "column" : "picture";
+      return true;
+    }
+    if (!work && step !== "picture") return false;
+
+    // The picture takes the keys.
+    if ((step === "style" || step === "place") && focus[step] === "picture") {
+      if (step === "style") {
+        if (arrow("left") || arrow("right")) {
+          styleSel = styleSel % 2 === 0 ? styleSel + 1 : styleSel - 1;
           return true;
         }
-        return false;
+        if (arrow("up") || arrow("down")) {
+          styleSel = (styleSel + 2) % 4;
+          return true;
+        }
+        if (enter) {
+          confirmStyle();
+          return true;
+        }
+        return shortcut(data);
       }
       const m = model() as ArtModel;
       const dirs: ["left" | "right" | "up" | "down", number, number][] = [
@@ -2301,395 +3100,373 @@ export function chipArtComponent(
           return true;
         }
       if (enter) {
-        placeFocus = "list";
-        if (!cursorId.place || cursorId.place === "move") cursorId.place = "size";
-        return true;
-      }
-      if (esc) {
-        goTo("adjust");
+        goTo("apply");
         return true;
       }
       return shortcut(data);
     }
 
+    // The column takes the keys.
     const rows = rowsFor(step);
-    const ci = cursorOf(rows);
-    const row = rows[ci];
-    if (matchesKey(data, "up") || (step === "style" && matchesKey(data, "left"))) {
+    const row = rows[cursorOf(rows)];
+    if (matchesKey(data, "up")) {
       moveCursor(-1);
       return true;
     }
-    if (matchesKey(data, "down") || (step === "style" && matchesKey(data, "right"))) {
+    if (matchesKey(data, "down")) {
       moveCursor(1);
       return true;
     }
-    if (step !== "style" && (arrow("left") || arrow("right"))) {
-      if (row?.change && !row.disabled) {
-        const d = arrow("left") ? -1 : 1;
-        row.change(d, shift(arrow("left") ? "left" : "right"));
-      }
+    if (arrow("left") || arrow("right")) {
+      if (row?.change && !row.disabled)
+        row.change(arrow("left") ? -1 : 1, shift(arrow("left") ? "left" : "right"));
       return true;
     }
     if (enter) {
-      if (step === "style") {
-        if (row && row.kind === "action") row.act?.();
-        else confirmStyle();
+      if (row?.kind === "action") {
+        if (row.disabled) say([row.disabled]);
+        else row.act?.();
         return true;
       }
-      if (row?.kind === "action" && !row.disabled) {
-        row.act?.();
-        return true;
-      }
-      if (row?.kind === "action" && row.disabled) {
-        if (row.id === "write") doWrite();
-        else say([`Not now: ${row.disabled}.`, "Not now."]);
-        return true;
-      }
-      if (step === "adjust") goTo("place");
+      if (step === "style") confirmStyle();
+      else if (step === "adjust") goTo("place");
       else if (step === "place") goTo("apply");
-      else if (step === "apply") doWrite();
       return true;
     }
-    if (esc) {
-      if (step === "place") placeFocus = "art";
-      else goTo(step === "style" ? "picture" : step === "adjust" ? "style" : "place");
-      return true;
-    }
-    // A number typed on a number row.
     if (
-      row?.kind === "number" &&
+      row?.kind === "setting" &&
       row.set &&
       !row.disabled &&
-      (/^[0-9]$/.test(data) || (row.signed && data === "-") || data === ".")
-    )
-      if (/^[0-9]$/.test(data) || row.signed) {
-        editing = { id: row.id, text: data };
-        return true;
-      }
-    if (step === "place" && matchesKey(data, "tab")) {
-      placeFocus = "art";
-      panning = true;
+      (/^[0-9]$/.test(data) || (row.signed && data === "-"))
+    ) {
+      editing = { id: row.id, text: data };
       return true;
     }
-    return shortcut(data);
+    if (shortcut(data)) return true;
+    if (step === "picture") {
+      // Typing on Picture starts a path.
+      const t = printable(data);
+      if (t !== undefined) {
+        pathField = { text: t, found: -1 };
+        cursorId.picture = "choose";
+      }
+      return true;
+    }
+    return false;
   };
 
-  // ---- drawing -----------------------------------------------------------------------------------
+  // ---- the text ----------------------------------------------------------------------------------
 
-  /** Whether the list goes beside the picture, and how wide it is, for a panel box. */
-  const sideWidth = (box: Size): number => {
-    const content = box.width - FRAME_COLS;
-    if (content < SIDE_FROM) return 0;
-    return Math.max(SIDE_MIN, Math.min(SIDE_MAX, Math.round(content * 0.3)));
+  const helpText = (width: number, k: Ink): string[] => {
+    const info = artInfo({
+      pdk: s.pdk,
+      pdkName: s.target.pdkName,
+      kind: s.target.kind,
+      checkImage: Boolean(s.check.image),
+      ...(work ? { square: work.conversion.square } : {}),
+      ...(work?.kind ? { picture: work.kind } : {}),
+      ...(shapes && survived && work
+        ? {
+            details: [
+              `Style: ${work.conversion.pixel ? "Pixel art" : styleLabel(work.conversion)}${applied && olderFile ? "; the applied file was made by an older TapeLoop and stays as it is until you apply again" : ""}.`,
+              ...detailsText({
+                shapes,
+                survival: survived,
+                ...(s.space?.keepoutKind ? { kind: s.space.keepoutKind } : {}),
+                ...(check.result
+                  ? {
+                      check: {
+                        line: `${check.result.line}${check.ms !== undefined ? ` (${(check.ms / 1000).toFixed(1)} s)` : ""}`,
+                      },
+                    }
+                  : {}),
+                pixel: Boolean(work.conversion.pixel),
+              }),
+              `Pictures are made in ${artWorker.where === "worker" ? "a worker thread" : "the panel's own thread"}; ${layers ? "the art is its own picture placed over the layout, so moving it sends only its placement" : "the art and the layout are sent as one picture, as this terminal did not say it can place one picture over another"}.`,
+            ],
+          }
+        : {}),
+    });
+    const lines: string[] = [k.fg("accent", "KEYS")];
+    for (const l of helpLines(
+      (["picture", "style", "adjust", "place", "apply"] as ArtStep[]).map((st) => ({
+        step: st,
+        rows: rowsFor(st, true),
+      })),
+      [
+        "Anywhere: w saves a blank sheet, W the art as a drawing, s the picture on screen, i opens the information below, q closes.",
+      ],
+    ))
+      lines.push(...paragraphs([l], k, width));
+    lines.push("", k.fg("accent", "INFORMATION"));
+    for (const b of info) {
+      lines.push("", k.fg("accent", b.heading));
+      for (const p of b.text) lines.push(...paragraphs([p], k, width));
+    }
+    return lines;
   };
 
-  const listFor = (width: number, k: Ink) => {
+  const helpArea = (A: number, R: number, k: Ink): string[] => {
+    const lines = helpText(A - 2, k).map((l) => ` ${l}`);
+    helpScroll = Math.min(helpScroll, Math.max(0, lines.length - (R - 2)));
+    return scrolled(lines, helpScroll, R, A, k);
+  };
+
+  const layerArea = (A: number, R: number, k: Ink): string[] => {
+    const ls = listedLayers(s.opened);
+    const ascii = k.caps.glyphs === "ascii";
+    const lines = [
+      ` ${k.fg("accent", `Layers with shapes: ${ls.length}${hidden.size ? `, ${hidden.size} hidden` : ""}`)}`,
+      "",
+      ...ls.map((l, i) => {
+        const on = !hidden.has(l.key);
+        const here = i === layerCursor;
+        const box = ascii ? (on ? "[x]" : "[ ]") : on ? "☑" : "☐";
+        return ` ${here ? k.fg("accent", ascii ? ">" : "›") : " "} ${box} ${k.fg(here ? "accent" : on ? "text" : "dim", l.name || l.source)}`;
+      }),
+      "",
+      ` ${k.fg("dim", "a shows all · h hides all · o shows only this one")}`,
+    ];
+    return scrolled(lines, Math.max(0, layerCursor - Math.floor(R / 2)), R, A, k);
+  };
+
+  const columnFor = (g: ArtGeometry, k: Ink): string[] => {
     const rows = rowsNow();
     const cursor = cursorOf(rows);
-    const active = !(step === "place" && placeFocus === "art" && !overlay);
-    return listLines(rows, cursor, active, width, k, editing);
-  };
-
-  const labelsFor = (
-    box: Size,
-    side: number,
-    top: number,
-    notes: number,
-    k: Ink,
-  ): { above: string; below: string } | undefined => {
-    if (!work || !previews || step !== "style" || overlay) return undefined;
-    const g = chipGeometry(box, notes, { top, side: side ? side + SIDE_GAP : 0 });
-    if (!g) return undefined;
-    const lay = tileLayout(g.imageColumns, g.imageRows, view.state.cell, aspectOf(work));
-    const label = (i: number, width: number): string => {
-      const p = previews?.[i];
-      if (!p) return " ".repeat(width);
-      const here = i === styleSel;
-      const mark = here ? (k.caps.glyphs === "ascii" ? "> " : "› ") : "  ";
-      const forms = [
-        `${mark}${p.name} · ${p.quality.word}${p.suggested ? " · suggested" : ""}`,
-        `${mark}${p.name} · ${p.quality.word}`,
-        `${mark}${p.name}`,
-      ];
-      const t = fitForms(forms, width - 1);
-      const pad = Math.max(0, Math.floor((width - [...t].length) / 2));
-      const text = `${" ".repeat(pad)}${t}`;
-      return (
-        (here ? k.fg("accent", text) : k.fg(p.unavailable ? "dim" : "text", text)) +
-        " ".repeat(Math.max(0, width - pad - [...t].length))
-      );
-    };
-    if (lay.mode === "row")
-      return { above: "", below: lay.tiles.map((t, i) => label(i, t[2])).join("") };
-    if (lay.mode === "grid") {
-      const w0 = lay.tiles[0]?.[2] ?? 0;
-      return { above: label(0, w0) + label(1, w0), below: label(2, w0) + label(3, w0) };
-    }
-    const p = previews[styleSel];
-    const one = p
-      ? fitForms(
-          [
-            `‹ ${p.name} · ${p.quality.word}${p.suggested ? " · suggested" : ""} › ${styleSel + 1} of ${STYLES.length}`,
-            `‹ ${p.name} · ${p.quality.word} ›`,
-            p.name,
-          ],
-          g.imageColumns,
-        )
-      : "";
-    return { above: "", below: k.fg("accent", one) };
-  };
-
-  const extra = (box: Size): ChipExtra => {
-    const k = ink();
-    if (step === "style") ensurePreviews();
-    const side = sideWidth(box);
-    const content = box.width - FRAME_COLS;
-    const width = side > 0 ? content - side - SIDE_GAP : content;
-    // Above the picture: the step bar, the step's purpose the first time, the grid's top labels.
-    const top: string[] = [stepBar(step, content, k)];
-    if (purposeFor === step && !overlay)
-      top.push(
-        k.fg("muted", fitForms(ART_STEPS.find((x) => x.id === step)?.purpose ?? [""], content)),
-      );
-    // Under the picture: tile labels, the headline, the quality line, a notice; the list when narrow.
-    const rows: string[] = [];
-    const headline = headlineForms({
-      hasPicture: Boolean(work),
-      ...(placeStatus ? { status: placeStatus } : {}),
-      check: { state: check.state, ...(check.result ? { result: check.result } : {}) },
-    });
-    const q =
-      survived && shapes && work ? artQuality(survived, shapes, work.conversion) : undefined;
-    const statusRows = [
-      k.fg(headline.level, fitForms(headline.forms, width)),
-      step === "picture" && !work
-        ? k.fg(
-            "muted",
-            fitForms([`Free space from ${s.space?.source ?? "the tile's outline"}.`, ""], width),
-          )
-        : qualityLine(q, width, k),
-    ];
-    if (inputError && step === "picture")
-      statusRows[1] = k.fg(
-        "error",
-        fitForms([inputError, "The picture could not be opened."], width),
-      );
-    if (reading && step === "picture") statusRows[1] = k.fg("dim", "Reading the picture.");
-    const noticeRow = notice
-      ? [k.fg(notice.level === "error" ? "error" : "success", fitForms(notice.forms, width))]
-      : [];
-    // Labels need the geometry, which needs the rows: count them first.
-    const belowCount =
-      side > 0 ? 0 : Math.min(LIST_BELOW, Math.max(1, listFor(content, k).lines.length));
-    const labelCount = step === "style" && previews && !overlay ? 1 : 0;
-    const gridTop = (() => {
-      if (!labelCount || !work) return 0;
-      const g = chipGeometry(box, STATUS_ROWS + noticeRow.length + belowCount + 1, {
-        top: top.length + 1,
-        side: side ? side + SIDE_GAP : 0,
-      });
-      if (!g) return 0;
-      return tileLayout(g.imageColumns, g.imageRows, view.state.cell, aspectOf(work)).mode ===
-        "grid"
-        ? 1
-        : 0;
-    })();
-    const belowHead = side === 0 && step === "place" && !overlay ? 1 : 0;
-    const notesCount = STATUS_ROWS + noticeRow.length + belowCount + belowHead + labelCount;
-    const labels = labelsFor(box, side, top.length + gridTop, notesCount, k);
-    if (gridTop) top.push(labels?.above ?? "");
-    if (labelCount) rows.push(labels?.below ?? "");
-    rows.push(...statusRows, ...noticeRow);
-    if (side === 0) {
-      const l = listFor(content, k);
-      // Place: what the arrows do, said above the list here too.
-      const head =
-        step === "place" && !overlay
-          ? [
-              k.fg(
-                "accent",
-                fitForms(
-                  placeFocus === "art"
-                    ? ["Arrows move the art. Enter: its settings.", "Arrows move the art."]
-                    : ["Arrows choose a setting. Esc: move the art.", "Arrows choose a setting."],
-                  content,
-                ),
-              ),
-            ]
-          : [];
-      rows.push(...listWindow(l.lines, l.focus, belowCount + head.length, content, k, head));
-    }
-    const rowsNowList = rowsNow();
-    const row = rowsNowList[cursorOf(rowsNowList)];
-    const keys = hintForms({
-      step,
-      ...(row ? { row } : {}),
-      ...(overlay ? { overlay: overlay.kind } : {}),
-      placeFocus: step === "place" ? placeFocus : "list",
-      editing: Boolean(editing),
-      first: !work,
-    });
-    const metal = metalWords();
-    const area = areaFor();
-    const shownNow = shownKind();
-    return {
-      title: `Chip art · ${s.target.top}`,
-      hint: [
-        `${s.target.pdkName} · ${s.pdk.layer.name} · ${shownNow === "none" && !work ? "no picture yet" : metal}`,
-        `${s.target.pdkName} · ${metal}`,
-        metal,
-      ],
-      top,
-      rows,
-      keys,
-      keysPlain: true,
-      ...(area ? { area } : {}),
-      ...(side > 0
-        ? {
-            side: {
-              width: side,
-              rows: (h: number, ink2: Ink) => {
-                const l = listFor(side, ink2);
-                const head =
-                  step === "place" && !overlay
-                    ? [
-                        ink2.fg(
-                          "accent",
-                          fitForms(
-                            placeFocus === "art"
-                              ? [
-                                  "Arrows move the art. Enter: its settings.",
-                                  "Arrows move the art.",
-                                ]
-                              : [
-                                  "Arrows choose a setting. Esc: move the art.",
-                                  "Arrows choose a setting.",
-                                ],
-                            side,
-                          ),
-                        ),
-                        "",
-                      ]
-                    : overlay
-                      ? [ink2.fg("accent", fitForms([overlay.title], side)), ""]
-                      : [];
-                return listWindow(l.lines, l.focus, h, side, ink2, head);
-              },
-            },
-          }
-        : {}),
-      info: artInfo({
-        pdk: s.pdk,
-        pdkName: s.target.pdkName,
-        kind: s.target.kind,
-        checkImage: Boolean(s.check.image),
-        ...(work ? { square: work.conversion.square } : {}),
-        ...(work?.kind ? { picture: work.kind } : {}),
-        view: placeView === "picture" ? "dimmed" : placeView,
-        ...(shapes && survived && work
+    const pictureActive =
+      !overlay && (step === "style" || step === "place") && focus[step] === "picture";
+    const heading = overlay
+      ? overlay.heading
+      : step === "adjust" && work
+        ? `ADJUST · ${work.conversion.pixel ? "Pixel art" : styleLabel(work.conversion)}`
+        : (ART_STEPS.find((x) => x.id === step)?.name ?? "").toUpperCase();
+    const cr: ColumnRow[] = rows.map((r) => {
+      const field = pathField && r.id === "choose";
+      const typing = editing && editing.id === r.id;
+      return {
+        id: r.id,
+        kind: r.kind,
+        label: field ? "Path" : r.label,
+        ...(r.value ? { value: r.value.filter((v) => v !== "") } : {}),
+        ...(r.second ? { second: r.second } : {}),
+        changeable: Boolean(r.change),
+        dimmed: Boolean(r.disabled),
+        passive: Boolean(r.passive),
+        ...(typing
           ? {
-              details: [
-                ...(work
-                  ? [
-                      `Style: ${work.conversion.pixel ? "Pixel art" : styleLabel(work.conversion)}${applied && olderFile ? "; the applied file was made by an older TapeLoop and stays as it is until you apply again" : ""}.`,
-                    ]
-                  : []),
-                ...detailsText({
-                  shapes,
-                  survival: survived,
-                  ...(s.space?.keepoutKind ? { kind: s.space.keepoutKind } : {}),
-                  ...(screenPx !== undefined ? { screenPx } : {}),
-                  ...(check.result
-                    ? {
-                        check: {
-                          line: `${check.result.line}${check.ms !== undefined ? ` (${(check.ms / 1000).toFixed(1)} s)` : ""}`,
-                        },
-                      }
-                    : {}),
-                  pixel: Boolean(work.conversion.pixel),
-                }),
-              ],
+              editing: {
+                text: editing?.text ?? "",
+                ...(editing?.error ? { error: editing.error } : {}),
+              },
             }
-          : {}),
-      }),
-      ...(view.state.mode === "keys"
-        ? {
-            allKeys: keyList(
-              (["picture", "style", "adjust", "place", "apply"] as ArtStep[]).map((st) => ({
-                step: st,
-                rows: rowsFor(st, true),
-              })),
-              [
-                "View: + and - zoom · f fits the view · l lists the layers (o only this, h hide all, a show all) · s saves the picture on screen.",
-                "Place: tab pans the view with the arrows; tab again moves the art.",
-              ],
-            ),
-          }
-        : {}),
-    };
+          : field
+            ? { editing: { text: pathField?.text ?? "" } }
+            : {}),
+      };
+    });
+    let help: string[];
+    let helpColour: "text" | "warning" | "error" = "text";
+    if (pictureActive && step === "style") help = [STYLES[styleSel]?.what ?? ""];
+    else if (pictureActive)
+      help =
+        survived && survived.power === 0
+          ? ["The power lines clear none of the picture here."]
+          : survived && best
+            ? [
+                `Power lines clear ${pct(survived.power)} of the picture.${best.best < best.now - 0.005 ? ` The best spot clears ${pct(best.best)}.` : " No spot nearby clears less."}`,
+              ]
+            : survived
+              ? [`Power lines clear ${pct(survived.power)} of the picture.`]
+              : ["The arrows move the art one square; with shift, ten."];
+    else {
+      const r = rows[cursor];
+      help = r?.help ?? [];
+      if (r?.disabled) helpColour = "warning";
+      if (pathField && r?.id === "choose" && inputError) {
+        help = [inputError];
+        helpColour = "error";
+      }
+    }
+    return columnLines({
+      heading,
+      rows: cr,
+      cursor,
+      active: !pictureActive,
+      help,
+      helpColour,
+      height: g.columnRows,
+      ink: k,
+    });
   };
 
-  const areaFor = (): ChipExtra["area"] => {
-    if (overlay) {
-      const o = overlay;
-      return (w, h, k) => {
-        const lines = o.text(w, k);
-        if (o.kind === "diff" || o.kind === "removal")
-          o.scroll = Math.min(o.scroll, Math.max(0, lines.length - Math.max(1, h - 2)));
-        return scrolled(lines, o.kind === "diff" || o.kind === "removal" ? o.scroll : 0, h, w, k);
-      };
+  /** The caption under the picture, with the "updating" mark while a picture is late. */
+  const captionFor = (g: ArtGeometry, k: Ink): string => {
+    const A = g.areaColumns;
+    const late = waitingSince !== undefined && Date.now() - waitingSince > UPDATING_MS;
+    const muted = (forms: string[], width = A) => {
+      const markForms = late ? [" · updating", ""] : [""];
+      for (const f of forms)
+        for (const m of markForms)
+          if (visibleWidth(f + m) <= width) return k.fg("muted", f) + (m ? k.fg("warning", m) : "");
+      return k.fg("muted", fitForms(forms, width));
+    };
+    if (mode === "help") return muted(["Help and information.", "Help."]);
+    if (mode === "layers") return muted(["The layers drawn behind the art.", "The layers."]);
+    if (overlay) return "";
+    if (!work) return muted([reading ? "Reading the picture." : "No picture yet.", ""]);
+    const [cols, rws] = gridOf(work);
+    if (step === "picture")
+      return muted([
+        `${work.imageName} · ${work.raster.width} × ${work.raster.height} px`,
+        work.imageName,
+        "",
+      ]);
+    if (step === "style")
+      return muted([
+        `At ${cols} × ${rws} squares of ${work.conversion.square.toFixed(2)} µm.`,
+        `${cols} × ${rws} squares.`,
+        "",
+      ]);
+    if (step === "adjust") {
+      const L = Math.floor(A / 2);
+      const left = fitForms(["Your picture", "Picture", ""], L - 1);
+      const right = fitForms([`On the chip · ${cols} × ${rws} squares`, "On the chip", ""], A - L);
+      return (
+        k.fg("muted", left + " ".repeat(Math.max(1, L - visibleWidth(left))) + right) +
+        (late && visibleWidth(right) + 11 <= A - L ? k.fg("warning", " · updating") : "")
+      );
     }
-    if (step === "picture" && !work)
-      return (w, h, k) =>
-        scrolled(
-          [
-            k.fg("accent", "The picture"),
-            "",
-            ...paragraphs(
-              [
-                "Type its path, or drop the file onto the terminal (PNG, JPEG or BMP); or pick one from the list.",
-              ],
-              k,
-              w,
-              "muted",
-            ),
-            "",
-            ...paragraphs(pictureAdvice(s.space, defaultConversion(s.pdk).square), k, w, "muted"),
-            ...(applied
-              ? [
-                  "",
-                  ...paragraphs(
-                    [
-                      `This project has art (${applied.cell}). Give its picture again to change it, or remove it from the list.`,
-                    ],
-                    k,
-                    w,
-                    "muted",
-                  ),
-                ]
-              : []),
-          ],
-          0,
-          h,
-          w,
-          k,
-        );
-    if (!s.pictures && work && shapes)
-      return (w, h, k) =>
-        numbersArea(
-          [
-            "This terminal cannot show pictures, so the art is shown in numbers:",
-            "",
-            `${shapes?.columns ?? 0} × ${shapes?.rows ?? 0} squares of ${work?.conversion.square} µm at x ${((shapes?.box.x0 ?? 0) / 1000).toFixed(2)}, y ${((shapes?.box.y0 ?? 0) / 1000).toFixed(2)} µm`,
-            `angle ${angleWords(work?.placement.angle ?? 0)}`,
-            "",
-            "s saves a picture of the art over the layout to .tapeloop/views/saved/.",
-          ],
-          k,
-          w,
-          h,
-        );
-    return undefined;
+    const v = PLACE_VIEWS.find((x) => x.id === placeView)?.words ?? "";
+    if (step === "place")
+      return muted([`On the chip: ${v}${placeZoom ? ", zoomed in" : ""}.`, "On the chip.", ""]);
+    return muted([`As it will sit on the chip: ${v}.`, "As it will sit on the chip.", ""]);
+  };
+
+  /** The two status lines: only what matters on this step. */
+  const statusFor = (width: number, k: Ink): [string, string] => {
+    const line = (c: Parameters<Ink["fg"]>[0], forms: string[]) => k.fg(c, fitForms(forms, width));
+    const quiet = (q: ArtQuality | undefined): [string, string] => {
+      if (!q) return [line("dim", ["Working out the quality."]), ""];
+      const c = q.level === "good" ? "success" : q.level === "fair" ? "warning" : "error";
+      const f = qualityForms(q);
+      return [line(c, [f[1] ?? f[0] ?? ""]), q.suggestion ? line("muted", [q.suggestion]) : ""];
+    };
+    let out: [string, string];
+    if (step === "picture") {
+      if (inputError && !pathField)
+        out = [line("error", [inputError, "The picture could not be opened."]), ""];
+      else if (reading) out = [line("muted", ["Reading the picture."]), ""];
+      else
+        out = [
+          line("muted", [
+            work
+              ? `Taken for ${work.kind?.why ?? "a picture"}.`
+              : "Choose a picture to put on your chip.",
+            work ? "Taken for a picture." : "Choose a picture.",
+          ]),
+          line("muted", [
+            "Black-and-white drawings work best, with strokes two squares thick.",
+            "Black-and-white drawings work best.",
+          ]),
+        ];
+    } else if (!work) out = ["", ""];
+    else {
+      const ps = placeStatus();
+      if (step === "style") {
+        const p = previews?.[styleSel];
+        out = p ? quiet(p.quality) : [line("dim", ["Working out the four styles."]), ""];
+      } else if (ps && !ps.okay)
+        out = [
+          line(ps.level === "warning" ? "warning" : "error", [ps.status]),
+          line("muted", [ps.advice]),
+        ];
+      else if (
+        check.state === "done" &&
+        check.forKey === artKey(work) &&
+        check.result?.ran &&
+        !check.result.clean
+      )
+        out = [
+          line("error", [
+            `The real check failed: ${check.result.line.replace(/\.$/, "")}.`,
+            "The real check failed.",
+          ]),
+          line("muted", ["Change the art and it runs again."]),
+        ];
+      else if (step === "adjust") out = quiet(quality);
+      else if (!ps) out = [line("dim", ["Working out the squares."]), ""];
+      else if (step === "place")
+        out = [
+          line("success", [ps.status]),
+          quality && quality.level !== "good" ? quiet(quality)[0] : "",
+        ];
+      else
+        out = [
+          line("success", [ps.status]),
+          checkReady()
+            ? ""
+            : line("muted", [
+                "The real check is not set up: the harden and CI will judge the art.",
+                "The real check is not set up.",
+              ]),
+        ];
+    }
+    // A notice from the last action takes the second line.
+    if (notice) out[1] = line(notice.level === "error" ? "error" : "success", notice.forms);
+    return out;
+  };
+
+  const keysFor = (width: number, k: Ink): string => {
+    const rows = rowsNow();
+    const row = rows[cursorOf(rows)];
+    const forms = hintForms({
+      step,
+      focus: (step === "style" || step === "place") && !overlay ? focus[step] : "column",
+      ...(row ? { row } : {}),
+      ...(editing ? { editing: "number" as const } : pathField ? { editing: "path" as const } : {}),
+      ...(overlay ? { overlay: overlay.kind === "removal" ? "message" : overlay.kind } : {}),
+      ...(mode !== "main" ? { view: mode } : {}),
+    });
+    return k.fg("dim", fitForms(forms, width));
+  };
+
+  const render = (box: Size): string[] => {
+    const k = ink();
+    if (box.width !== lastBox.width || box.height !== lastBox.height) {
+      lastBox = box;
+      geometry = artGeometry(box);
+      settleSoon();
+      currentNeeds = needsFor(step);
+      // The pictures on screen stay, cut to the new area, until the new size's arrive: the art over
+      // its old background is still where it was on it.
+      settleLayer();
+    }
+    const g = geometry;
+    if (!g) return needsRoomPanel(box, CHIP_ART_SIZING.min, k);
+    const draw = () => {
+      const [st1, st2] = statusFor(g.content - 1, k);
+      return frameRows(
+        g,
+        {
+          title: `Chip art · ${s.target.top}`,
+          hint: `${s.target.pdkName} · ${s.pdk.layer.name}`,
+          step: ART_STEPS.findIndex((x) => x.id === step),
+          area: areaRows(g, k),
+          areaActive:
+            !overlay &&
+            mode === "main" &&
+            (step === "style" || step === "place") &&
+            focus[step] === "picture",
+          column: columnFor(g, k),
+          caption: captionFor(g, k),
+          status: st1,
+          advice: st2,
+          keys: keysFor(g.content - 1, k),
+        },
+        k,
+      );
+    };
+    return tm ? tm.block("drawing the frame", draw) : draw();
   };
 
   // ---- life --------------------------------------------------------------------------------------
@@ -2698,41 +3475,38 @@ export function chipArtComponent(
     if (closed) return;
     closed = true;
     if (checkTimer) clearTimeout(checkTimer);
+    if (settleTimer) clearTimeout(settleTimer);
+    if (aheadTimer) clearTimeout(aheadTimer);
     if (draftTimer) {
       clearTimeout(draftTimer);
       saveDraft();
     }
+    artWorker.close();
+    previewWorker.close();
+    offInput();
+    store.clear();
+    writeOut(IN_BAND_RESIZE_OFF);
   };
 
-  /** s in a terminal without pictures: the picture the panel would show, saved to a file. */
-  const saveNumbers = async () => {
-    const dir = join(root, ".tapeloop", "views", "saved");
-    mkdirSync(dir, { recursive: true });
-    const p = (n: number) => String(n).padStart(2, "0");
-    const d = now();
-    const out = join(
-      dir,
-      `${s.target.top}-art-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`,
-    );
-    const r = view.region();
-    const spec = compose();
-    let layout: Rgba | undefined;
-    if (spec.layout) {
-      const cache = join(root, ".tapeloop", "views", "cache");
-      mkdirSync(cache, { recursive: true });
-      const tmp = join(cache, "chip-art-numbers-layout.png");
-      await view.renderTo(tmp);
-      layout = decodePng(readFileSync(tmp));
-    }
-    const img = spec.draw(layout, { ...r.box, width: r.px.width, height: r.px.height });
-    writeFileSync(out, encodePng(img, { channels: "rgb", filter: 1, level: 6 }));
-    say([
-      `Saved ${relative(root, out)} (${r.px.width}×${r.px.height} px).`,
-      `Saved ${relative(root, out)}.`,
-      `Saved ${basename(out)}.`,
-      "Saved the picture.",
-    ]);
-    tui.requestRender();
+  /** What a key does now, in words, for the timing switch. */
+  const describeKey = (data: string): string => {
+    const k = (n: string) =>
+      matchesKey(data, n as never) || matchesKey(data, `shift+${n}` as never);
+    if (mode !== "main") return `${mode} view`;
+    if (overlay) return `${overlay.kind}: a key`;
+    if (matchesKey(data, "enter")) return `${step}: enter`;
+    if (matchesKey(data, "escape")) return `${step}: esc`;
+    if (matchesKey(data, "tab")) return `${step}: tab`;
+    if (pathField) return "picture: typing a path";
+    const pic = (step === "style" || step === "place") && focus[step] === "picture";
+    const arrows = ["left", "right", "up", "down"].some(k);
+    if (pic && step === "place" && arrows) return "place: move the art";
+    if (pic && step === "style" && arrows) return "style: choose a preview";
+    const rows = rowsFor(step);
+    const row = rows[cursorOf(rows)];
+    if (k("up") || k("down")) return `${step}: move through the list`;
+    if (k("left") || k("right")) return `${step}: change ${row?.label ?? "a row"}`;
+    return `${step}: key ${JSON.stringify(data)}`;
   };
 
   reopen();
@@ -2746,16 +3520,21 @@ export function chipArtComponent(
       return work;
     },
     get shapes() {
-      return shapes;
+      return shapesNow();
     },
     get status() {
+      shapesNow();
       return status;
     },
     get placement() {
-      return placeStatus;
+      shapesNow();
+      return placeStatus();
     },
     get survival() {
       return survived;
+    },
+    get quality() {
+      return quality;
     },
     get check() {
       return check;
@@ -2763,8 +3542,8 @@ export function chipArtComponent(
     get placeView() {
       return placeView;
     },
-    get placeFocus() {
-      return placeFocus;
+    get focus() {
+      return step === "style" || step === "place" ? focus[step] : "column";
     },
     get shade() {
       return shade;
@@ -2772,8 +3551,10 @@ export function chipArtComponent(
     get overlay() {
       return overlay?.kind;
     },
+    get mode() {
+      return mode;
+    },
     get previews() {
-      ensurePreviews();
       return previews;
     },
     get styleSel() {
@@ -2782,7 +3563,9 @@ export function chipArtComponent(
     get editing() {
       return editing;
     },
-    /** The chosen row's id in the list now. */
+    get pathField() {
+      return pathField;
+    },
     get cursorRow() {
       const rows = rowsNow();
       return rows[cursorOf(rows)]?.id;
@@ -2790,41 +3573,55 @@ export function chipArtComponent(
     get notice() {
       return notice;
     },
-    /** The rows of a step (the current one by default), for tests. */
+    get geometry() {
+      return geometry;
+    },
+    get store() {
+      return store;
+    },
+    /** True when the art is its own picture over the layout. */
+    get layered() {
+      return layers;
+    },
+    /** The pictures the step shows now, and whether each is in the terminal. */
+    get needs() {
+      return currentNeeds.map((n) => ({
+        key: n.key,
+        slot: n.slot,
+        ready: store.has(n.key),
+        block: n.block,
+      }));
+    },
+    /** True while a picture is being made. */
+    get busy() {
+      return artWorker.pending || previewWorker.pending;
+    },
     rows(st: ArtStep = step) {
       return rowsFor(st);
     },
-    /** The hints line's forms now, for tests. */
-    hints(box: Size = first): string[] {
-      return [...(extra(box).keys ?? [])];
+    hints(box: Size = lastBox): string[] {
+      const g = artGeometry(box);
+      return [keysFor(g ? g.content - 1 : 200, ink())];
     },
-    /** The picture the panel draws now (its spec), for tests. */
-    compose,
-    view,
-    extra,
-    render(box: Size) {
-      return view.render(box);
-    },
+    render,
     handleInput(data: string) {
-      if (
-        !s.pictures &&
-        data === "s" &&
-        step !== "picture" &&
-        !editing &&
-        view.state.mode === "picture"
-      ) {
-        void saveNumbers();
+      lastKeyAt = Date.now();
+      tm?.key(step);
+      if (tm?.on) tm.label(describeKey(data));
+      const r = tm ? tm.block("handling the key", () => onKey(data)) : onKey(data);
+      if (r === "close") {
+        closeArt();
+        done();
         return;
       }
-      view.handleInput(data);
+      tui.requestRender();
     },
-    handleMouse(e: never) {
-      return view.handleMouse(e);
+    handleMouse() {
+      return undefined;
     },
     invalidate() {},
     dispose() {
       closeArt();
-      view.close();
     },
     /** For tests: what waits for the art to be still happens now (the real check, or its offer). */
     async settleNow() {
@@ -2839,6 +3636,18 @@ export function chipArtComponent(
           step !== "picture"
         )
           offerCheck();
+      }
+    },
+    /** For tests: waits until no picture is being made and the size has settled. */
+    async idle(ms = 30_000) {
+      const end = Date.now() + ms;
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 2));
+        if (!artWorker.pending && !previewWorker.pending && !settling) {
+          await new Promise((r) => setTimeout(r, 5));
+          if (!artWorker.pending && !previewWorker.pending && !settling) return;
+        }
+        if (Date.now() > end) throw new Error("the pictures were not made in time");
       }
     },
   };

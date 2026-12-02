@@ -15,7 +15,7 @@ export function answerKitty(s: PtySession, cell = { width: 10, height: 20 }): ()
  * font size change), and, once in-band resize reports are turned on (mode 2048), sends one on
  * resize(), as Ghostty does.
  */
-export function kittyTerminal(s: PtySession, cell = { width: 10, height: 20 }) {
+export function kittyTerminal(s: PtySession, cell = { width: 10, height: 20 }, relative = true) {
   let at = 0;
   let reports = false;
   const timer = setInterval(() => {
@@ -24,6 +24,12 @@ export function kittyTerminal(s: PtySession, cell = { width: 10, height: 20 }) {
     for (const m of raw.matchAll(/\x1b_Gi=(\d+),s=1,v=1,a=q/g)) s.write(`\x1b_Gi=${m[1]};OK\x1b\\`);
     for (const m of raw.matchAll(/\x1b_Ga=q,i=(\d+),e=T,U=1/g))
       s.write(`\x1b_Gi=${m[1]},e=T,U=1;OK\x1b\\`);
+    // Relative placements to a virtual placement (Ghostty 1.4.0 has them): OK to the probe.
+    if (relative)
+      for (const m of raw.matchAll(
+        /\x1b_Ga=p,i=(\d+),p=(\d+),P=\d+,Q=\d+[^\x1b]*q=0[^\x1b]*\x1b\\/g,
+      ))
+        s.write(`\x1b_Gi=${m[1]},p=${m[2]};OK\x1b\\`);
     if (raw.includes("\x1b[16t")) s.write(`\x1b[6;${cell.height};${cell.width}t`);
     if (raw.includes("\x1b[c")) s.write("\x1b[?62;22c");
     if (raw.includes("\x1b[?2048h")) reports = true;
@@ -90,4 +96,84 @@ export function deletions(raw: string): number[] {
 /** A PNG's size from its header. */
 export function pngSize(png: Buffer): { width: number; height: number } {
   return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+}
+
+/** A picture as transmitted, by id: its PNG. Virtual placements are by placeholder text. */
+interface Sent {
+  id: number;
+  png: Buffer;
+  cols?: number;
+  rows?: number;
+}
+
+/** Every picture transmitted (with `a=T` or `a=t`), last one per id. */
+export function transmitted(raw: string): Map<number, Sent> {
+  const out = new Map<number, Sent>();
+  let cur: { id: number; cols?: number; rows?: number; data: string } | undefined;
+  for (const m of raw.matchAll(/\x1b_G([^;\x1b]*);([^\x1b]*)\x1b\\/g)) {
+    const keys = Object.fromEntries((m[1] ?? "").split(",").map((kv) => kv.split("=")));
+    if (keys.a === "T" || keys.a === "t") {
+      cur = {
+        id: Number(keys.i),
+        ...(keys.c ? { cols: Number(keys.c), rows: Number(keys.r) } : {}),
+        data: m[2] ?? "",
+      };
+      if (keys.m !== "1") {
+        out.set(cur.id, { ...cur, png: Buffer.from(cur.data, "base64") });
+        cur = undefined;
+      }
+    } else if (cur && keys.m !== undefined) {
+      cur.data += m[2] ?? "";
+      if (keys.m === "0") {
+        out.set(cur.id, { ...cur, png: Buffer.from(cur.data, "base64") });
+        cur = undefined;
+      }
+    }
+  }
+  return out;
+}
+
+/** The last relative placement in the output still in place: its image, parent and position. */
+export interface Placed {
+  id: number;
+  parent: number;
+  /** Pixels from the parent's top-left cell. */
+  x: number;
+  y: number;
+  source?: { x: number; y: number; width: number; height: number };
+}
+
+export function lastPlacement(
+  raw: string,
+  cell: { width: number; height: number },
+): Placed | undefined {
+  let last: Placed | undefined;
+  for (const m of raw.matchAll(/\x1b_G([^;\x1b]*)\x1b\\/g)) {
+    const keys = Object.fromEntries((m[1] ?? "").split(",").map((kv) => kv.split("=")));
+    if (keys.a === "p" && keys.P && keys.q !== "0")
+      last = {
+        id: Number(keys.i),
+        parent: Number(keys.P),
+        x: Number(keys.H) * cell.width + Number(keys.X ?? 0),
+        y: Number(keys.V) * cell.height + Number(keys.Y ?? 0),
+        ...(keys.w
+          ? {
+              source: {
+                x: Number(keys.x),
+                y: Number(keys.y),
+                width: Number(keys.w),
+                height: Number(keys.h),
+              },
+            }
+          : {}),
+      };
+    else if (
+      keys.a === "d" &&
+      last &&
+      Number(keys.i) === last.id &&
+      (keys.d === "i" || keys.d === "I")
+    )
+      last = undefined;
+  }
+  return last;
 }

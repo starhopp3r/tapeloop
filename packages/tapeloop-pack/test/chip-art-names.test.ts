@@ -31,6 +31,7 @@ const OLD = [
   /shaded \(dithered\)/i,
   /shaded \(dithering\)/i,
   /dithering (on|off)\b/i,
+  /dithering \$\{/i,
   /\bSTYLE_WORDS\b/,
   /"shaded \(/,
 ];

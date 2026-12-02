@@ -281,6 +281,15 @@ describe("viewer advice", () => {
     expect(
       failedRecoveries(records, "other/repo", "missing-artifact", "2026-11-24T03:00:00Z"),
     ).toBe(0);
+    // Millisecond ISO timestamps (Date.toISOString) must compare chronologically against whole-second GitHub timestamps.
+    expect(
+      failedRecoveries(
+        [rec("missing-artifact", "2026-11-24T01:00:00.500Z")],
+        SCRATCH,
+        "missing-artifact",
+        "2026-11-24T01:00:00Z",
+      ),
+    ).toBe(0);
   });
 });
 

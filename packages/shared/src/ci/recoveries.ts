@@ -81,8 +81,14 @@ export function failedRecoveries(
   cause: ViewerCause,
   failedJobStartedAt: string,
 ): number {
-  return records.filter((r) => r.repo === repo && r.cause === cause && r.at < failedJobStartedAt)
-    .length;
+  const failedMs = Date.parse(failedJobStartedAt);
+  return records.filter((r) => {
+    if (r.repo !== repo || r.cause !== cause) return false;
+    const atMs = Date.parse(r.at);
+    return !Number.isNaN(atMs) && !Number.isNaN(failedMs)
+      ? atMs < failedMs
+      : r.at < failedJobStartedAt;
+  }).length;
 }
 
 const VIEWER = `${CI_DIR}/viewer.json`;

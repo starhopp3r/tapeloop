@@ -14,6 +14,7 @@ import {
   decodePng,
   encodePng,
   loadTemplates,
+  MAX_PLACEHOLDER_CELLS,
   PLACEMENT_FIELDS,
   pngText,
   type Raster,
@@ -32,6 +33,7 @@ import { artTiming } from "../extensions/ui/art-timing.ts";
 import { styleTiles } from "../extensions/ui/chip-art.ts";
 import { findArtLyp, rememberCheckImage } from "../extensions/ui/chip-art-command.ts";
 import {
+  artGeometry,
   CHIP_ART_SIZING,
   COLUMN_WIDTH,
   HELP_ROWS,
@@ -40,7 +42,7 @@ import {
 } from "../extensions/ui/chip-art-frame.ts";
 import { ART_STEPS, type ArtStep, artInfo, hintForms } from "../extensions/ui/chip-art-panel.ts";
 import { ink } from "../extensions/ui/ink.ts";
-import { hostComponent, hostOverlayOptions } from "../extensions/ui/panel-host.ts";
+import { hostComponent, hostOverlayOptions, panelBox } from "../extensions/ui/panel-host.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
 import { artPanel, testRaster } from "./chip-art-helpers.ts";
 
@@ -1397,5 +1399,14 @@ describe("remembering the real check's image", () => {
     const lypFile = join(techDir, `${template.pin.pdk}.lyp`);
     writeFileSync(lypFile, "<layer-properties/>\n");
     expect(findArtLyp(dir, template, dirs)).toBe(lypFile);
+  });
+
+  it("caps CHIP_ART_SIZING so picture area never exceeds MAX_PLACEHOLDER_CELLS on huge terminals", () => {
+    const box = panelBox({ width: 500, height: 400 }, CHIP_ART_SIZING);
+    expect(box).toBeDefined();
+    const g = artGeometry(box as { width: number; height: number });
+    expect(g).toBeDefined();
+    expect(g?.areaColumns).toBeLessThanOrEqual(MAX_PLACEHOLDER_CELLS);
+    expect(g?.areaRows).toBeLessThanOrEqual(MAX_PLACEHOLDER_CELLS);
   });
 });

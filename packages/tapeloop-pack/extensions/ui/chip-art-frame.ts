@@ -24,6 +24,7 @@
 // is a full-width bar. The help for the selected row is in the column's last HELP_ROWS rows, under a
 // rule, and never between rows.
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { MAX_PLACEHOLDER_CELLS } from "@tapeloop/shared";
 import { card, fit } from "./box.ts";
 import { finish, type Ink } from "./ink.ts";
 import { PANEL_PAD_X, PANEL_PAD_Y, panel } from "./panel.ts";
@@ -49,7 +50,10 @@ export const FRAME_ROWS = 2 * PANEL_PAD_Y + 2 + 3 + 2 + 2 + 2 + 1;
 export const FRAME_COLS = 2 * PANEL_PAD_X + CARD_COLS + AROUND_AREA;
 
 export const CHIP_ART_SIZING: PanelSizing = {
-  want: () => ({ width: 1000, height: 400 }),
+  want: () => ({
+    width: MAX_PLACEHOLDER_CELLS + FRAME_COLS,
+    height: MAX_PLACEHOLDER_CELLS + FRAME_ROWS,
+  }),
   min: { width: MIN_AREA.columns + FRAME_COLS, height: MIN_AREA.rows + FRAME_ROWS },
 };
 

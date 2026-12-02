@@ -1280,6 +1280,9 @@ describe("the pins against upstream", () => {
   it("compares Debian versions and reads madison", () => {
     expect(compareDebian("4:25.2.3-2+deb13u12", "4:25.2.3-2+deb13u9")).toBe(1);
     expect(compareDebian("4:25.2.3-2+deb13u12", "4:25.2.3-2+deb13u12")).toBe(0);
+    expect(compareDebian("4:25.2.3~rc1-1", "4:25.2.3-1")).toBe(-1);
+    expect(compareDebian("1.0~beta", "1.0")).toBe(-1);
+    expect(compareDebian("1.0", "1.0~beta")).toBe(1);
     expect(
       madisonNewest(
         " lo | 4:25.2.3-2+deb13u9 | trixie | a\n lo | 4:25.2.3-2+deb13u12 | trixie-security | a\n",

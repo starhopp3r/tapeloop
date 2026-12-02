@@ -816,6 +816,25 @@ describe("Place", () => {
       /PLACE Size \d+ × \d+ squares [\d.]+ × [\d.]+ µm Angle 0° Mirror off Fit (whole free space|where you put it|largest gap) Left edge ‹? ?40\.00 µm ?›? Bottom edge [\d.]+ µm View art over the layout/,
     );
   });
+
+  it("returning to a cached position before an in-flight worker finishes does not overwrite shapes with stale ones", async () => {
+    const dir = createdFixture("sky", join(tmp.path, "stale-worker"));
+    const { c } = artPanel(
+      { root: dir, initial: true, target: { top: "tt_um_octocat_adder" } },
+      k,
+    );
+    await c.idle();
+    const x0 = c.work?.placement.x;
+    const box0 = c.shapes?.box;
+    expect(box0).toBeDefined();
+    // Move away (starts worker job for B), then immediately return to cached A.
+    c.handleInput(LEFT);
+    expect(c.work?.placement.x).not.toBe(x0);
+    c.handleInput(RIGHT);
+    expect(c.work?.placement.x).toBe(x0);
+    await c.idle();
+    expect(c.shapes?.box).toEqual(box0);
+  });
 });
 
 describe("Apply", () => {

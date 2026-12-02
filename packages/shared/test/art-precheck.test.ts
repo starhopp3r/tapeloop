@@ -100,6 +100,14 @@ describe("the precheck tools image", () => {
     );
     expect(() => checkScript("other", "/p", "c", "/o")).toThrow();
   });
+
+  it("shell-quotes paths with spaces or metacharacters in checkScript", () => {
+    const script = checkScript("sky130A", "/my chip/a'b.gds", "x_art", "/my out/dir");
+    expect(script).toContain("'/my chip/a'\\''b.gds'");
+    expect(script).toContain("'/my out/dir/exit'");
+    expect(script).toContain("-rd 'input=/my chip/a'\\''b.gds'");
+    expect(script).toContain("-rd 'report=/my out/dir/beol.xml'");
+  });
 });
 
 describe("the pins check (ADR 0013)", () => {

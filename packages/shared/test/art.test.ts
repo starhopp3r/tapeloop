@@ -7,6 +7,7 @@ import {
   type ArtModel,
   analogSpace,
   artGds,
+  artLayer,
   artLef,
   artMag,
   checkArt,
@@ -571,5 +572,33 @@ describe("the real check's reports", () => {
     expect(sky.reduce((n, x) => n + x.count, 0)).toBe(36);
     const gfr = parseRdb(readFileSync(new URL("reports/gf-corner.xml", FIX), "utf8"));
     expect(gfr.map((x) => x.rule).sort()).toEqual(["M4.1", "M4.2a"]);
+  });
+});
+
+describe("artLayer viewport clipping", () => {
+  it("clips the allocated layer image to the viewport region and returns undefined when off-screen", () => {
+    const region = { left: 40, right: 50, bottom: 40, top: 50, width: 100, height: 100 };
+    const hugeBox = { x0: 0, y0: 0, x1: 200_000, y1: 200_000 };
+    const layer = artLayer(
+      region,
+      { rects: [{ x0: 42_000, y0: 42_000, x1: 48_000, y1: 48_000 }] },
+      "faint",
+      "dark",
+      hugeBox,
+    );
+    expect(layer).toBeDefined();
+    expect(layer?.x).toBeGreaterThanOrEqual(0);
+    expect(layer?.y).toBeGreaterThanOrEqual(0);
+    expect(layer?.image.width).toBeLessThanOrEqual(region.width);
+    expect(layer?.image.height).toBeLessThanOrEqual(region.height);
+
+    const offscreen = artLayer(
+      region,
+      { rects: [{ x0: 0, y0: 0, x1: 10_000, y1: 10_000 }] },
+      "faint",
+      "dark",
+      { x0: 0, y0: 0, x1: 10_000, y1: 10_000 },
+    );
+    expect(offscreen).toBeUndefined();
   });
 });

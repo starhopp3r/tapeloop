@@ -196,6 +196,10 @@ export interface PlacementStatus {
   okay: boolean;
   level: "success" | "warning" | "error";
   line: string;
+  /** What is so, in one sentence (the panel's status line). */
+  status: string;
+  /** What to do, in one sentence; empty when nothing needs doing (the panel's advice line). */
+  advice: string;
 }
 
 const µm1 = (n: number) => `${(Math.ceil(n / 10) / 100).toFixed(2)} µm`;
@@ -214,23 +218,31 @@ export function placementStatus(
   gridNm: number = Math.round(pdk.grid * 1000),
 ): PlacementStatus {
   const st = checkArt(s, pdk, space, gridNm);
-  const no = (line: string): PlacementStatus => ({
+  const no = (status: string, advice: string): PlacementStatus => ({
     okay: false,
     level: "error",
-    line: `Not okay: ${line}`,
+    line: `Not okay: ${status.charAt(0).toLowerCase()}${status.slice(1).replace(/\.$/, "")}. ${advice}`,
+    status,
+    advice,
   });
   if (st.state === "empty")
     return no(
-      "no square is metal. Change the cut-off or which parts are metal in Adjust, or choose another style.",
+      "No square is metal.",
+      "Change the cut-off or which parts are metal in Adjust, or choose another style.",
     );
   if (st.state === "unknown")
     return {
       okay: false,
       level: "warning",
       line: "Not okay yet: the free space is unknown until the design is hardened. Harden it, then open /chip-art again.",
+      status: "The free space is unknown until the design is hardened.",
+      advice: "Harden the design, then open /chip-art again.",
     };
   if (st.state === "rule")
-    return no(`${st.line.replace(/^Breaks a rule: /, "it breaks a rule: ")}`);
+    return no(
+      `${st.line.replace(/^Breaks a rule: /, "It breaks a rule: ").replace(/\.?$/, ".")}`,
+      "Change the square size or the style in Adjust.",
+    );
   if (space && (st.state === "outside" || st.state === "covers")) {
     const room = space.room;
     const mb =
@@ -246,28 +258,55 @@ export function placementStatus(
             : { ...r },
         undefined,
       ) ?? s.box;
-    const left = room.x0 - mb.x0;
-    const right = mb.x1 - room.x1;
-    const below = room.y0 - mb.y0;
-    const above = mb.y1 - room.y1;
     const tooWide = s.box.x1 - s.box.x0 > room.x1 - room.x0;
     const tooTall = s.box.y1 - s.box.y0 > room.y1 - room.y0;
-    if (tooWide || tooTall || (left > 0 && right > 0) || (below > 0 && above > 0))
-      return no("the art is larger than the free space. Make it smaller (Size, in Place).");
+    // The metal's reach, and when the metal is inside but the box is not, the box's.
+    const over = (b: NmBox) => ({
+      left: room.x0 - b.x0,
+      right: b.x1 - room.x1,
+      below: room.y0 - b.y0,
+      above: b.y1 - room.y1,
+    });
+    let o = over(mb);
+    if (o.left <= 0 && o.right <= 0 && o.below <= 0 && o.above <= 0) o = over(s.box);
+    if (tooWide || tooTall || (o.left > 0 && o.right > 0) || (o.below > 0 && o.above > 0))
+      return no("The art is larger than the free space.", "Make it smaller with Size, in Place.");
+    const past: string[] = [];
     const ways: string[] = [];
-    if (left > 0) ways.push(`right ${µm1(left)} (→)`);
-    if (right > 0) ways.push(`left ${µm1(right)} (←)`);
-    if (below > 0) ways.push(`up ${µm1(below)} (↑)`);
-    if (above > 0) ways.push(`down ${µm1(above)} (↓)`);
-    const what =
-      st.state === "covers"
-        ? `it covers the pin band (${(space.pinBand ? space.pinBand.y1 - space.pinBand.y0 : 0) / 1000} µm below the top edge, where the router reaches the pins)`
-        : "it reaches outside the free space";
-    return no(`${what}. Move it ${ways.join(" and ")}, or make it smaller.`);
+    if (o.left > 0) {
+      past.push(`${µm1(o.left)} past the left`);
+      ways.push(`right ${µm1(o.left)}`);
+    }
+    if (o.right > 0) {
+      past.push(`${µm1(o.right)} past the right`);
+      ways.push(`left ${µm1(o.right)}`);
+    }
+    if (o.below > 0) {
+      past.push(`${µm1(o.below)} past the bottom`);
+      ways.push(`up ${µm1(o.below)}`);
+    }
+    if (o.above > 0) {
+      past.push(`${µm1(o.above)} past the top`);
+      ways.push(`down ${µm1(o.above)}`);
+    }
+    if (st.state === "covers")
+      return no(
+        `The art covers the pin band, ${(space.pinBand ? space.pinBand.y1 - space.pinBand.y0 : 0) / 1000} µm below the top edge, where the router reaches the pins.`,
+        ways.length > 0 ? `Move it ${ways.join(" and ")} in Place.` : "Move it down in Place.",
+      );
+    return no(
+      past.length > 0
+        ? `The art reaches ${past.join(" and ")} of the free space.`
+        : "The art reaches outside the free space.",
+      ways.length > 0
+        ? `Move it ${ways.join(" and ")} in Place.`
+        : "Move it into the free space in Place.",
+    );
   }
   if (real.state === "dirty")
     return no(
-      `the real check found problems: ${real.line ?? "see its report"}. Change the art and it runs again.`,
+      `The real check found problems: ${(real.line ?? "see its report").replace(/\.$/, "")}.`,
+      "Change the art and the real check runs again.",
     );
   const where = "inside the free space, clear of the pins";
   const checks =
@@ -276,5 +315,16 @@ export function placementStatus(
       : real.state === "running"
         ? "instant check clean, real check running"
         : "instant check clean";
-  return { okay: true, level: "success", line: `Placement okay: ${where}, ${checks}.` };
+  return {
+    okay: true,
+    level: "success",
+    line: `Placement okay: ${where}, ${checks}.`,
+    status:
+      real.state === "clean"
+        ? "Fits and passes the checks."
+        : real.state === "running"
+          ? "Fits and passes the instant check; the real check is running."
+          : "Fits and passes the instant check.",
+    advice: "",
+  };
 }

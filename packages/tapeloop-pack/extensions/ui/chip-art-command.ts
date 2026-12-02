@@ -8,7 +8,7 @@
 // Print, JSON and RPC: the art's state in words, as tt_art gives it; the panel needs the TUI.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { isViewportTUI } from "@earendil-works/pi-tui";
 import {
@@ -47,12 +47,13 @@ import {
   venvBin,
   writePrecheckRecipe,
 } from "@tapeloop/shared";
+import { artTiming } from "./art-timing.ts";
 import { card } from "./box.ts";
 import type { UiCaps } from "./caps.ts";
 import { type ArtWork, type CheckOffer, chipArtComponent } from "./chip-art.ts";
-import { CHIP_ART_SIZING } from "./chip-art-panel.ts";
+import { CHIP_ART_SIZING } from "./chip-art-frame.ts";
 import { artStateWords } from "./chip-art-state.ts";
-import { probeTerminal, type TuiLike } from "./chip-view.ts";
+import { probeRelative, probeTerminal, type TuiLike } from "./chip-view.ts";
 import { confirmDialog } from "./dialogs.ts";
 import { ink } from "./ink.ts";
 import { PANEL_PAD_Y, panel } from "./panel.ts";
@@ -92,39 +93,6 @@ export function rememberCheckImage(choice: "declined" | "built", home?: string):
   j.art = { ...art, checkImage: choice };
   mkdirSync(join(p, ".."), { recursive: true });
   writeFileSync(p, `${JSON.stringify(j, null, 2)}\n`);
-}
-
-/** The /chip-art steps this person has reached before (art.stepsSeen): the purpose line shows once. */
-export function stepsSeen(home?: string): Set<string> {
-  try {
-    const j = JSON.parse(readFileSync(artSettingsPath(home), "utf8")) as {
-      art?: { stepsSeen?: unknown };
-    };
-    const v = j.art?.stepsSeen;
-    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-export function markStepSeen(step: string, home?: string): void {
-  const p = artSettingsPath(home);
-  let j: Record<string, unknown> = {};
-  try {
-    j = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
-  } catch {
-    j = {};
-  }
-  const art = typeof j.art === "object" && j.art !== null ? (j.art as Record<string, unknown>) : {};
-  const seen = stepsSeen(home);
-  if (seen.has(step)) return;
-  seen.add(step);
-  j.art = { ...art, stepsSeen: [...seen] };
-  try {
-    mkdirSync(join(p, ".."), { recursive: true });
-    writeFileSync(p, `${JSON.stringify(j, null, 2)}\n`);
-  } catch {
-    // Then the line is shown again next time.
-  }
 }
 
 /** Runs setup commands one after another, logging to .tapeloop/art/setup.log. */
@@ -418,7 +386,6 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
 
   const exportCommands =
     t.target.kind === "analog" ? await analogExport(root, template, t.target.top, ctx) : undefined;
-  const seenSteps = stepsSeen();
 
   try {
     await openPanel<void>(
@@ -428,12 +395,19 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
       (tui, theme, _keys, done) => {
         const tt = tui as unknown as TuiLike;
         const k = () => ink(theme, caps);
+        // The timing switch: a file path, "~/…" for the home directory, else from the project.
+        const timingFile = process.env.TAPELOOP_ART_TIMING?.replace(/^~(?=\/|$)/, homedir());
+        const timing = artTiming(timingFile ? resolve(root, timingFile) : undefined);
+        const unwrap = timing.wrapWrite(tt.terminal);
         let inner: ReturnType<typeof chipArtComponent> | undefined;
         let support: GraphicsSupport | undefined;
+        let layered = false;
         let finished = false;
         const finish = () => {
           if (finished) return;
           finished = true;
+          timing.flush();
+          unwrap();
           inner?.dispose();
           server.stop();
           done();
@@ -452,7 +426,10 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
               ),
             ),
           );
-        void probeTerminal(tt).then((s) => {
+        void probeTerminal(tt).then(async (s) => {
+          if (finished) return;
+          // Whether the art can be its own picture over the layout (ADR 0012, Amendments, 2026-12-02).
+          layered = canShow(s) ? await probeRelative(tt) : false;
           if (finished) return;
           support = s;
           tui.requestRender();
@@ -491,6 +468,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
                   ...(outline ? { outline } : {}),
                   gridNm,
                   pictures,
+                  layers: layered,
                   ...(decode ? { decode } : {}),
                   pillow: decoder?.pillow ?? pins.art.pillow,
                   run,
@@ -506,13 +484,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
                   ...(initialWhy ? { initialWhy } : {}),
                   ...(exportCommands ? { exportCommands } : {}),
                   changed: () => model.refresh?.(root),
-                  seen: {
-                    has: (step: string) => seenSteps.has(step),
-                    mark: (step: string) => {
-                      seenSteps.add(step);
-                      markStepSeen(step);
-                    },
-                  },
+                  ...(timing.on ? { timing } : {}),
                 } as Parameters<typeof chipArtComponent>[0],
                 tt,
                 k,
@@ -526,8 +498,8 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
             if (inner) inner.handleInput(data);
             else if (data === "q" || data === "\x1b") finish();
           },
-          handleMouse(e: never) {
-            return inner?.handleMouse(e);
+          handleMouse() {
+            return inner?.handleMouse();
           },
           dispose: finish,
         };

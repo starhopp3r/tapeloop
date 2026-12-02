@@ -1,8 +1,9 @@
-// The art stays the clearest thing on screen at the smaller squares (ADR 0013, Amendments,
-// 2026-11-30): d′ ≥ ART_DPRIME_TARGET in the default view (art over the layout, dimmed) on every
-// PDK, at four sizes from the largest gap to the whole free space, for a dithered picture, line
-// art with keep lines and a picture by brightness, in both themes, in a large and a small drawing
-// area, over a dense layout. TAPELOOP_DPRIME_OUT=<file> writes every figure (for the report);
+// The art stays the clearest thing on screen (ADR 0013, Amendments, 2026-11-30 and 2026-12-02):
+// d′ ≥ ART_DPRIME_TARGET in the default view (the art dark on a light ground, the layout faint
+// behind it) and in the bright-on-dark view, on every PDK, at four sizes from the largest gap to the
+// whole free space, for a dithered picture, line art with keep lines and a picture by brightness, in
+// a large and a small drawing area, over a dense layout. The art is the terminal's composite of the
+// two layers the panel sends (layers.ts), its edges blended by coverage: no banding. TAPELOOP_DPRIME_OUT=<file> writes every figure (for the report);
 // TAPELOOP_DPRIME_PICTURE=<png> adds a picture of your own (never committed).
 import { readFileSync, writeFileSync } from "node:fs";
 import {
@@ -10,13 +11,16 @@ import {
   type ArtModel,
   type ArtPdk,
   artContrast,
+  artLayer,
   boxPixels,
   type Conversion,
-  composeArt,
+  compositeLayers,
   decodePng,
   digitalSpace,
   type FreeSpace,
   fitted,
+  layerBackground,
+  layerMask,
   loadArtData,
   maxSpacing,
   minSquare,
@@ -24,7 +28,6 @@ import {
   type Raster,
   resized,
   shapesOf,
-  viewBase,
 } from "@tapeloop/shared";
 import { describe, expect, it } from "vitest";
 import { busyLayout } from "./chip-art-helpers.ts";
@@ -109,7 +112,7 @@ function third(m: ArtModel, f: number) {
 
 const figures: string[] = [];
 
-describe("d′ at the smallest squares", () => {
+describe("d′ at the smallest squares, dark on light and bright on dark", () => {
   for (const [pdkName, def] of Object.entries(DEFS))
     it(`${pdkName}: every picture, size, theme and drawing area reaches d′ ${ART_DPRIME_TARGET}`, {
       timeout: 120_000,
@@ -120,7 +123,7 @@ describe("d′ at the smallest squares", () => {
       for (const pic of PICTURES)
         for (const size of SIZES)
           for (const area of AREAS)
-            for (const appearance of ["dark", "light"] as const) {
+            for (const shade of ["dark", "bright"] as const) {
               const m: ArtModel = {
                 raster: pic.raster(),
                 conversion: {
@@ -153,18 +156,30 @@ describe("d′ at the smallest squares", () => {
                 height: area.height,
               };
               const layout = busyLayout(area.width, area.height);
-              const overlay = { rects: shapes.rects, corridors: sp.keepouts, room: sp.room };
-              const { image, mask } = composeArt(layout, region, overlay, "dimmed", appearance);
-              const base = viewBase(layout, region, "dimmed", appearance);
+              const markers = { corridors: sp.keepouts, room: sp.room };
+              const base = layerBackground(layout, region, markers, "faint", shade);
+              const layer = artLayer(region, { rects: shapes.rects }, "faint", shade, shapes.box);
+              if (!layer) throw new Error("no art layer");
+              const image = compositeLayers(base, layer);
+              const mask = layerMask(region, layer);
               const squarePx = shapes.squareNm / 1000 / scale;
               const d = artContrast(image, base, mask, squarePx, boxPixels(region, shapes.box));
+              // No banding: at a fractional size, squares' edges are blended by coverage.
+              if (Math.abs(squarePx - Math.round(squarePx)) > 0.1) {
+                let partial = 0;
+                for (let i = 3; i < layer.image.data.length; i += 4) {
+                  const a = layer.image.data[i] ?? 0;
+                  if (a > 0 && a < 255) partial++;
+                }
+                expect(partial, "edges blended by coverage").toBeGreaterThan(0);
+              }
               lowest = Math.min(lowest, d.dprime);
               figures.push(
-                `${pdkName}\t${pic.name}\t${size.name}\t${shapes.columns}×${shapes.rows}\t${area.name}\t${appearance}\t${squarePx.toFixed(2)} px/square\td′ ${d.dprime.toFixed(1)}`,
+                `${pdkName}\t${pic.name}\t${size.name}\t${shapes.columns}×${shapes.rows}\t${area.name}\t${shade}\t${squarePx.toFixed(2)} px/square\td′ ${d.dprime.toFixed(1)}`,
               );
               expect(
                 d.dprime,
-                `${pic.name}, ${size.name}, ${area.name}, ${appearance}: ${squarePx.toFixed(2)} px a square`,
+                `${pic.name}, ${size.name}, ${area.name}, ${shade}: ${squarePx.toFixed(2)} px a square`,
               ).toBeGreaterThanOrEqual(ART_DPRIME_TARGET);
             }
       figures.push(`${pdkName}\tlowest d′ ${lowest.toFixed(1)}`);

@@ -25,7 +25,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import type { UiCaps } from "../extensions/ui/caps.ts";
-import { CHIP_ART_SIZING } from "../extensions/ui/chip-art-panel.ts";
+import { CHIP_ART_SIZING } from "../extensions/ui/chip-art-frame.ts";
 import { CHIP_SIZING } from "../extensions/ui/chip-panel.ts";
 import { chipViewComponent } from "../extensions/ui/chip-view.ts";
 import { dashboardPanel, dashboardSizing } from "../extensions/ui/dashboard.ts";
@@ -662,16 +662,16 @@ function chipArtCases(): Case[] {
   const picture = at({ root });
   for (const ch of "/Users/someone/Pictures/a long folder name/logo.png") picture.handleInput(ch);
   const place = at({ root, initial: true });
-  const placeList = at({ root, initial: true }, ["\r", "\x1b[B", "\x1b[B", "\x1b[B"]);
-  const panning = at({ root, initial: true }, ["\t"]);
+  const placeList = at({ root, initial: true }, ["\t", "\x1b[B", "\x1b[B", "\x1b[B"]);
   const style = at({ root, initial: true }, ["\x1b", "\x1b"]);
+  const styleList = at({ root, initial: true }, ["\x1b", "\x1b", "\t"]);
   const adjust = at({ root, initial: true }, ["\x1b"]);
   const typing = at({ root, initial: true }, ["\x1b", "1", "2"]);
-  const apply = at({ root, initial: true }, ["\r", "\r"]);
-  const changes = at({ root, initial: true }, ["\r", "\r", "\x1b[A"]);
+  const apply = at({ root, initial: true }, ["\r"]);
+  const changes = at({ root, initial: true }, ["\r", "\x1b[A"]);
   changes.handleInput("\r");
   for (let i = 0; i < 30; i++) changes.handleInput("\x1b[B");
-  const keyList = at({ root, initial: true }, ["?"]);
+  const help = at({ root, initial: true }, ["?"]);
   const offer = artPanel(
     {
       root,
@@ -693,21 +693,21 @@ function chipArtCases(): Case[] {
   const numbers = at({ root, initial: true, pictures: false });
   const back = at({ root, initial: true }, ["\x1b", "\x1b", "\x1b"]);
   const cases: [string, ReturnType<typeof at>, RegExp, RegExp | undefined][] = [
-    ["the picture's path", picture, /esc close|esc/, undefined],
-    ["placing: moving the art", place, /q close|esc back|esc/, undefined],
-    ["placing: the settings", placeList, /q close|esc back|esc/, /›/],
-    ["panning", panning, /q close|esc back|esc/, undefined],
-    ["the four styles", style, /q close|esc back|esc/, /›/],
-    ["adjusting", adjust, /q close|esc back|esc/, /›/],
-    ["a number typed", typing, /esc back/, undefined],
-    ["applying", apply, /q close|esc back|esc/, /›/],
+    ["the picture's path", picture, /esc cancel|esc/, undefined],
+    ["placing: moving the art", place, /esc back|esc/, undefined],
+    ["placing: the settings", placeList, /esc back|esc/, /▌/],
+    ["the four styles", style, /esc back|esc/, undefined],
+    ["the four styles: the settings", styleList, /esc back|esc/, /▌/],
+    ["adjusting", adjust, /esc back|esc/, /▌/],
+    ["a number typed", typing, /esc cancel|esc/, undefined],
+    ["applying", apply, /esc back|esc/, /▌/],
     ["the changes", changes, /esc back/, undefined],
-    ["every key", keyList, /esc back/, /All keys/],
-    ["the real check's offer", offer, /esc back/, /›/],
-    ["the information view", info, /esc back/, undefined],
+    ["help", help, /esc back/, /KEYS|↑ \d+ more|↓ \d+ more/],
+    ["the real check's offer", offer, /esc back/, /▌/],
+    ["the information", info, /esc back/, undefined],
     ["the layer list", layers, /esc back/, /›/],
-    ["no pictures: the numbers", numbers, /q close|esc back|esc/, undefined],
-    ["back to the picture", back, /esc close|esc/, undefined],
+    ["no pictures: the numbers", numbers, /esc back|esc/, undefined],
+    ["back to the picture", back, /esc close|esc/, /▌/],
   ];
   return cases.map(([name, panel, keys, selected]) => ({
     id: "chip-art" as const,
@@ -716,7 +716,7 @@ function chipArtCases(): Case[] {
     panel,
     keys,
     ...(selected ? { selected } : {}),
-    state: () => [panel.step, panel.work?.placement, panel.view.state.mode, panel.overlay],
+    state: () => [panel.step, panel.work?.placement, panel.mode, panel.overlay, panel.focus],
   }));
 }
 

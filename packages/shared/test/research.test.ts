@@ -21,6 +21,7 @@ import {
   download,
   exhaustedUntil,
   Firecrawl,
+  FirecrawlError,
   firecrawlApiProblems,
   forgetPages,
   htmlToText,
@@ -380,6 +381,21 @@ describe("Firecrawl's requests", () => {
       periodEnd: "2026-12-14T00:00:00Z",
     });
     expect(r.calls[0]?.url).toBe("https://x.test/v2/team/credit-usage");
+  });
+
+  it("throws FirecrawlError on HTTP 200 null or non-JSON body instead of TypeError or silent empty success", async () => {
+    const nullRes = recorder([fakeResponse(200, null)]);
+    const fc1 = new Firecrawl({ key: KEY, baseUrl: "https://x.test/v2", fetchFn: nullRes.fetchFn });
+    await expect(fc1.search("x")).rejects.toThrow(FirecrawlError);
+
+    const htmlRes = recorder([
+      new Response("<html><body>Captive portal</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    ]);
+    const fc2 = new Firecrawl({ key: KEY, baseUrl: "https://x.test/v2", fetchFn: htmlRes.fetchFn });
+    await expect(fc2.search("x")).rejects.toThrow(FirecrawlError);
   });
 });
 

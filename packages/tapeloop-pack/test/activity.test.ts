@@ -4,7 +4,7 @@
 // a real terminal is tested in packages/cli/test/launcher/activity.test.ts.
 import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   categoryOf,
   countsText,
@@ -13,10 +13,12 @@ import {
   foldHint,
   itemRow,
   type LiveState,
+  registerActivityFold,
   type Role,
   roles,
   summaryLine,
 } from "../extensions/ui/activity.ts";
+import { chipRenderers } from "../extensions/ui/renderers.ts";
 import { loadTheme, THEME_NAMES } from "../extensions/ui/themes.ts";
 
 const plain = { dim: (t: string) => t, warning: (t: string) => t };
@@ -472,5 +474,83 @@ describe("an open group's rows", () => {
     await expect(`${out.join("\n")}\n`).toMatchFileSnapshot(
       join(import.meta.dirname, "__snapshots__/ui/activity-rows.txt"),
     );
+  });
+});
+
+describe("folded chip tool lifecycle", () => {
+  it("clears the running interval timer when a streaming chip tool finishes and folds", () => {
+    vi.useFakeTimers();
+    try {
+      const theme = loadTheme(THEME_NAMES[0]);
+      const caps = {
+        color: "truecolor" as const,
+        glyphs: "unicode" as const,
+        graphics: "none" as const,
+        corners: "rounded" as const,
+      };
+      const live: LiveState = {
+        running: true,
+        results: new Map(),
+        progressing: new Set(["c1"]),
+        assistant: {
+          role: "assistant",
+          content: [{ type: "toolCall", id: "c1", name: "tt_harden", arguments: {} }],
+        },
+      };
+      let wrapper:
+        | ((name: string, next: () => ReturnType<typeof chipRenderers>) => ReturnType<typeof chipRenderers>)
+        | undefined;
+      const fakePi = {
+        registerToolRenderer: (fn: typeof wrapper) => {
+          wrapper = fn;
+        },
+        registerCommand: () => {},
+      };
+      registerActivityFold(fakePi as never, {
+        activity: () => "summary",
+        ctx: () => ({ mode: "tui", hasUI: true, sessionManager: { getBranch: () => [] } }) as never,
+        live,
+        clicks: () => false,
+        caps,
+      });
+      expect(wrapper).toBeDefined();
+      const wrapped = wrapper?.("tt_harden", () => chipRenderers("tt_harden", caps));
+      // Pi reads renderShell first in constructor.
+      void wrapped?.renderShell;
+      const state: Record<string, unknown> = {};
+      const invalidate = vi.fn();
+      const context = {
+        toolCallId: "c1",
+        state,
+        outputPad: 0,
+        expanded: false,
+        isError: false,
+        durationMs: 1000,
+        invalidate,
+      };
+      wrapped?.renderCall?.({}, theme, context as never);
+      wrapped?.renderResult?.(
+        { content: [{ type: "text", text: "step 1/5 synthesis" }], details: {} },
+        { isPartial: true, expanded: false },
+        theme,
+        context as never,
+      );
+      vi.advanceTimersByTime(1000);
+      expect(invalidate).toHaveBeenCalled();
+
+      // Tool finishes: activityLive.results records completion so modeOf("c1") becomes "folded".
+      live.results.set("c1", { isError: false, text: "done" });
+      wrapped?.renderResult?.(
+        { content: [{ type: "text", text: "done" }], details: {} },
+        { isPartial: false, expanded: false },
+        theme,
+        context as never,
+      );
+      invalidate.mockClear();
+      vi.advanceTimersByTime(5000);
+      expect(invalidate).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

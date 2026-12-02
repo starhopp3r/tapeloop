@@ -161,6 +161,7 @@ export async function acquireSlot(o: LimiterOptions, signal?: AbortSignal): Prom
   const token = `${process.pid}-${Math.random().toString(36).slice(2)}`;
   const started = now();
   for (;;) {
+    if (signal?.aborted) throw new Error("cancelled");
     let wait = 0;
     const got = withFileLock(o.path, () => {
       const s = readState(o.path, EMPTY_LIMITER);

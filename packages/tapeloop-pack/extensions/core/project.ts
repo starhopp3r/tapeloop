@@ -78,19 +78,25 @@ export interface ProjectModel {
   ): StageRecord;
 }
 
-/** What makes two statuses different for an announcement: identity, statuses and reasons. */
+/** What makes two statuses different for an announcement: identity, project, statuses and reasons. */
 export function statusSignature(status: ProjectStatus): string {
   return JSON.stringify([
     status.identity.root,
     status.identity.template?.id,
     status.identity.pdk,
+    status.identity.manifest?.shuttleChoice,
+    status.project,
     status.stages.map((s) => [
       s.id,
       s.status,
       s.reasons,
+      s.hints,
+      s.action,
+      s.voided?.at,
       Object.values(s.sources).map((sv) => sv.record.id),
     ]),
     status.readiness?.ready,
+    status.notes,
   ]);
 }
 
@@ -144,7 +150,8 @@ export function projectModel(events: EventBus, deps: ProjectModelDeps = {}): Pro
       );
       if (problems.length > 0) return { written: false, problems };
       writeFileAtomic(path, next);
-      this.refresh(cwd);
+      const status = projectStatus(identity(cwd));
+      announce({ root: status.identity.root, reason: "refreshed", status });
       return { written: true, problems: [] };
     },
     startStage(cwd, stage, evidence) {

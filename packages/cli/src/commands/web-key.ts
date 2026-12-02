@@ -47,6 +47,7 @@ export function readHiddenLine(prompt: string): Promise<string | undefined> {
   process.stdout.write(prompt);
   return new Promise((resolve) => {
     let value = "";
+    let esc: "none" | "esc" | "csi" | "ss3" = "none";
     input.setRawMode(true);
     input.resume();
     input.setEncoding("utf8");
@@ -59,6 +60,25 @@ export function readHiddenLine(prompt: string): Promise<string | undefined> {
     };
     const onData = (chunk: string) => {
       for (const ch of chunk) {
+        if (esc === "esc") {
+          if (ch === "[") esc = "csi";
+          else if (ch === "O") esc = "ss3";
+          else esc = "none";
+          continue;
+        }
+        if (esc === "csi") {
+          const code = ch.charCodeAt(0);
+          if (code >= 0x40 && code <= 0x7e) esc = "none";
+          continue;
+        }
+        if (esc === "ss3") {
+          esc = "none";
+          continue;
+        }
+        if (ch === "\u001b") {
+          esc = "esc";
+          continue;
+        }
         if (ch === "\r" || ch === "\n") return done(value);
         if (ch === "\u0003" || ch === "\u0004") return done(undefined);
         if (ch === "\u007f" || ch === "\b") value = value.slice(0, -1);

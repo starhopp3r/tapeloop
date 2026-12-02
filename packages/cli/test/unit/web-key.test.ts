@@ -1,12 +1,13 @@
 // `tapeloop web-key` (ADR 0014, Amendments, 2026-11-29): the key is read without echo, saved in its
 // own file (0600 in a 0700 directory), never printed; a key in tapeloop.json moves there first.
 // Every test runs in a throwaway home directory: never the user's.
+import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { route } from "../../src/args.ts";
-import { runWebKey } from "../../src/commands/web-key.ts";
+import { readHiddenLine, runWebKey } from "../../src/commands/web-key.ts";
 
 const KEY = "fc-TESTKEY0000aaaabbbbccccdddd";
 
@@ -99,5 +100,26 @@ describe("tapeloop web-key", () => {
     await runWebKey(["--remove"], io({ env: { FIRECRAWL_API_KEY: KEY } }));
     expect(lines.join("\n")).toContain("FIRECRAWL_API_KEY is still set");
     expect(lines.join("\n")).not.toContain(KEY);
+  });
+
+  it("ignores bracketed paste and arrow-key escape sequences in hidden input", async () => {
+    const fakeIn = Object.assign(new EventEmitter(), {
+      isTTY: true,
+      setRawMode: () => fakeIn,
+      resume: () => fakeIn,
+      pause: () => fakeIn,
+      setEncoding: () => fakeIn,
+    });
+    const origStdin = Object.getOwnPropertyDescriptor(process, "stdin");
+    const writeSpy = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    Object.defineProperty(process, "stdin", { value: fakeIn, configurable: true });
+    try {
+      const p = readHiddenLine("Key: ");
+      fakeIn.emit("data", `\x1b[200~${KEY}\x1b[D\x1b[201~\r`);
+      expect(await p).toBe(KEY);
+    } finally {
+      if (origStdin) Object.defineProperty(process, "stdin", origStdin);
+      writeSpy.mockRestore();
+    }
   });
 });

@@ -514,6 +514,11 @@ describe("edit and write tools: content checks", () => {
       decision: "ask",
     });
   });
+
+  it("handles non-object JSON (e.g. null) in src/config.json without throwing", () => {
+    const f = fileChangeFindings(ctxFor(), path("src/config.json"), "{}", "null");
+    expect(f[0]).toMatchObject({ id: "config-json", decision: "ask" });
+  });
 });
 
 describe("parseAllowList", () => {

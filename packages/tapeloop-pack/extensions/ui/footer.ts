@@ -53,7 +53,7 @@ export function drcTotal(drc: {
 
 /** When the stage now in progress started, in ms since the epoch. */
 export function runningSince(view: FlowView): number | undefined {
-  const stage = view.stages.find((s) => s.status === "in-progress");
+  const stage = view.stages.find((s) => s.status === "in-progress" && s.view.mode !== "check");
   const started =
     stage?.view.evidence && "startedAt" in stage.view.evidence
       ? stage.view.evidence.startedAt

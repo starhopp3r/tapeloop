@@ -942,9 +942,10 @@ export function chipArtComponent(
                 if (a.status) status = a.status;
                 if (check.state === "done" && check.forKey !== forKey) check = { state: "stale" };
                 noteOlder();
-              } else if (a.shapes && !stale) {
+              } else if (a.shapes && !stale && (!work || shapesKey !== artKey(work))) {
                 // An older art's squares still say roughly where it is until the newest arrive.
                 shapes = a.shapes;
+                shapesKey = forKey;
               }
               const take = () => takeImages(a, keys, blocks, stale, prefetch);
               if (tm && prefetch) tm.ahead(take);

@@ -234,6 +234,18 @@ describe("working copies", () => {
     expect(second.removed.map((r) => r.branch)).toEqual(["tapeloop/r2/2"]);
     expect(git(root, "branch", "--list", "tapeloop/*")).toBe("");
   });
+
+  it("does not remove working copies of another run whose id starts with the same prefix", () => {
+    const root = repo();
+    const a = createWorkingCopy(root, "r1", 1, "HEAD");
+    const other = createWorkingCopy(root, "r1-2", 1, "HEAD");
+
+    const res = removeWorkingCopies(root, "r1");
+    expect(res.removed.map((r) => r.branch)).toEqual([a.branch]);
+    expect(existsSync(a.dir)).toBe(false);
+    expect(existsSync(other.dir)).toBe(true);
+    expect(git(root, "branch", "--list", "tapeloop/*")).toContain(other.branch);
+  });
 });
 
 /** A child that prints JSON events: `node -e <script>`. */

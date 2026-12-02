@@ -7,7 +7,7 @@
  *   /dev/null: allowed;
  * - anywhere else, or somewhere the guard cannot work out: confirmation.
  */
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { globRegex } from "../project/glob.js";
@@ -117,11 +117,21 @@ export function defaultScratchDirs(): string[] {
   return [...new Set([tmpdir(), "/tmp", "/var/tmp"].map(real))];
 }
 
-/** Resolves symbolic links along the longest part of the path that exists. */
-export function resolveReal(path: string): string {
+/** Resolves symbolic links along the longest part of the path that exists (including dangling links). */
+export function resolveReal(path: string, depth = 0): string {
   let dir = path;
   const rest: string[] = [];
   while (!existsSync(dir) && dirname(dir) !== dir) {
+    if (depth < 40) {
+      try {
+        if (lstatSync(dir).isSymbolicLink()) {
+          const target = resolve(dirname(dir), readlinkSync(dir));
+          return resolveReal(join(target, ...rest), depth + 1);
+        }
+      } catch {
+        // Not a link on disk.
+      }
+    }
     rest.unshift(basename(dir));
     dir = dirname(dir);
   }

@@ -443,7 +443,18 @@ export default function ui(pi: ExtensionAPI, deps: UiDeps = {}) {
   });
 
   pi.on("session_shutdown", async () => {
-    if (refreshTimer) clearTimeout(refreshTimer);
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+      refreshTimer = undefined;
+    }
+    if (ticker) {
+      clearInterval(ticker);
+      ticker = undefined;
+    }
+    running.clear();
+    unwatchExit?.();
+    unwatchExit = undefined;
+    store.dispose();
   });
 
   const openDashboard = async (ctx: ExtensionContext) => {

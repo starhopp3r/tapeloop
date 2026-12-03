@@ -299,3 +299,16 @@ The audit of 2026-12-03 (pull request #27) found that `obstructions()` (`package
 **Decided:** only a keep-out that covers the box's whole height cuts it; the art under a shorter one stays in its part's obstruction, and a part whose obstruction would touch a keep-out keeps the art's own rectangles there, as before. New art gets the corrected LEF. Applied art keeps its files, as with the old dithering: nothing rewrites them, and when today's code would write a different LEF from the same settings, Details says "the applied file was made by an older TapeLoop and stays as it is until you apply again" (the GDS was already compared). The 12 recorded cases that change (turned-mirrored and pixel-turned on sky, ihp and gf, whose boxes cross the pins' keep-outs) were re-recorded with the reason in `art-applied-square.test.ts`; their GDS and squares are unchanged. Analog art is a Magic cell with no LEF and is not affected.
 
 **Tests:** `packages/shared/test/art.test.ts` (every square covered when the box reaches into the pin band, no obstruction on a keep-out; it fails on the old code with 37 uncovered rectangles) and `packages/tapeloop-pack/test/chip-art.test.ts` (the note, shown only when the applied LEF differs).
+
+### 2026-12-03: memory in a long /chip-art session (audit review)
+
+The audit (pull request #27) gave the panel's peak RSS as 623 MB before its changes and 468 MB after, from a timing run of unstated length. A ten-minute session (`tools/art-timing/session.ts`, `krishna.png` on the end-to-end sky130A counter project, 200 × 56 cells of 18 × 36 pixels), run with the same script on both builds:
+
+| | Before #27 | After #27 |
+|---|---|---|
+| Peak, TapeLoop process | 1,324 MB | 869 MB |
+| Peak, with its child processes | 1,429 MB | 989 MB |
+| Each loop's peak | 981 rising to 1,324 MB | 744 to 869 MB, no trend |
+| At the end | 1,223 MB | 661 MB |
+
+So #27 stopped a growth over a session (it capped the style previews kept at 32 and the survival analyses at 8; which cap mattered was not separated), and the remaining peak is bounded. Where it goes, at a peak of 823 MB (`--memory`): the main thread's JS heap 133 MB reserved and 28 MB external; the two worker threads 153 MB of heap reserved (5 to 19 MB live) and 223 MB of ArrayBuffers; Node and Pi before the panel opens about 115 MB; about 170 MB freed but not yet returned to the system. The conversion caches each worker keeps for this picture come to about 47 MB (the four kept sample buffers 27 MB, the previews 17 MB, the style metrics 3 MB), and each worker keeps its own. Nothing was changed: halving the kept sample buffers would save about 14 MB a worker at the cost of the cut-off and move times measured above, and the rest is the price of two worker threads.

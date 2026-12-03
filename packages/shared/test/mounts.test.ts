@@ -1,14 +1,14 @@
 // Containers see what the host sees (eda/mounts.ts): the home at the same path, and the real place
 // of anything linked out of it, so links inside a PDK root still resolve in the container.
-import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { homeMounts } from "../src/index.js";
+import { testDir } from "./helpers.ts";
 
 describe("container mounts", () => {
   it("mounts the home, paths outside it, and the real place of a toolchain or PDK root linked out of it", () => {
-    const top = mkdtempSync(join(tmpdir(), "mounts-"));
+    const top = testDir("mounts-");
     const home = join(top, "home");
     const elsewhere = join(top, "disk", "toolchain");
     mkdirSync(join(elsewhere, "pdk", "root"), { recursive: true });

@@ -3,10 +3,11 @@
 // write at the real home: the refusals are proven in a child process whose "real home" is a
 // temporary directory.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { testDir } from "../../packages/shared/test/helpers.ts";
 import {
   allowed,
   LINKED,
@@ -61,7 +62,7 @@ describe("the test home guard", () => {
   });
 
   it("refuses every form of write in a guarded process (a temporary directory stands in for the real home)", () => {
-    const fake = mkdtempSync(join(tmpdir(), "realhome-"));
+    const fake = testDir("realhome-");
     mkdirSync(join(fake, ".tapeloop", "secrets"), { recursive: true });
     mkdirSync(join(fake, ".tapeloop", "toolchain"), { recursive: true });
     const script = `
@@ -101,7 +102,7 @@ describe("the test home guard", () => {
   });
 
   it("after the run, any change to the real home's TapeLoop files fails it, compared by metadata only", () => {
-    const home = mkdtempSync(join(tmpdir(), "realhome-"));
+    const home = testDir("realhome-");
     mkdirSync(join(home, ".tapeloop", "secrets"), { recursive: true });
     mkdirSync(join(home, ".tapeloop", "toolchain"), { recursive: true });
     writeFileSync(join(home, ".tapeloop", "secrets", "firecrawl-api-key"), "fc-test");

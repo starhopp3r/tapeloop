@@ -1,8 +1,8 @@
 // The timing switch (TAPELOOP_ART_TIMING): interactions measured at the application's side.
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { testDir } from "../../shared/test/helpers.ts";
 import { artTiming, TIMING_HEADER, writeKind } from "../extensions/ui/art-timing.ts";
 
 function clock() {
@@ -44,7 +44,7 @@ describe("the timing switch", () => {
   });
 
   it("measures an interaction: first change, final picture, bytes, pictures, the longest block", () => {
-    const dir = mkdtempSync(join(tmpdir(), "art-timing-"));
+    const dir = testDir("art-timing-");
     const file = join(dir, "t.tsv");
     const c = clock();
     const t = artTiming(file, { now: c.now, schedule: c.schedule, quietMs: 600 });
@@ -86,7 +86,7 @@ describe("the timing switch", () => {
 
   it("counts a held key's repeats in one interaction, the worst first change of them", () => {
     const c = clock();
-    const t = artTiming(join(mkdtempSync(join(tmpdir(), "art-timing-")), "t.tsv"), {
+    const t = artTiming(join(testDir("art-timing-"), "t.tsv"), {
       now: c.now,
       schedule: c.schedule,
     });
@@ -102,7 +102,7 @@ describe("the timing switch", () => {
 
   it("counts writes through a wrapped terminal and undoes the wrap", () => {
     const c = clock();
-    const t = artTiming(join(mkdtempSync(join(tmpdir(), "art-timing-")), "t.tsv"), {
+    const t = artTiming(join(testDir("art-timing-"), "t.tsv"), {
       now: c.now,
       schedule: c.schedule,
     });

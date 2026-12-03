@@ -1,10 +1,9 @@
 // Live information (ADR 0011): the sources' readers against answers recorded on 2026-11-27, the
 // view derived from them in every state (fresh, cached, offline, failed, changed shape, closed,
 // moved, a newer TapeLoop), the cache, and the words people and the model see.
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { TAPELOOP_HOME_ENTRIES } from "../src/eda/move-tools.ts";
 import {
   deriveLive,
@@ -42,6 +41,7 @@ import {
   zoneName,
 } from "../src/live/words.ts";
 import { loadTemplates } from "../src/templates.ts";
+import { tempDir } from "./helpers.ts";
 import { LIVE_TEST_NOW } from "./live-clock.setup.ts";
 
 const FIX = new URL("./fixtures/live/", import.meta.url);
@@ -454,7 +454,9 @@ describe("refreshing", () => {
 });
 
 describe("the cache", () => {
-  const dir = mkdtempSync(join(tmpdir(), "tapeloop-live-cache-"));
+  const tmp = tempDir("tapeloop-live-cache-");
+  const dir = tmp.path;
+  afterAll(() => tmp.cleanup());
 
   it("is a name in ~/.tapeloop that Pi does not read", () => {
     expect(TAPELOOP_HOME_ENTRIES).toContain(LIVE_CACHE_NAME);

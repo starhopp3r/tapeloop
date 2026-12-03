@@ -7,7 +7,7 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 **Fixes from the review of the audit** (ADR 0013, ADR 0007 and ADR 0014, Amendments, 2026-12-03)
 
 - Chip art: art whose box reaches into the pin band (white rows at the top of the picture) now gets an obstruction over every square. Before, the squares under each top pin had none, the router brought wiring down onto them, and the harden failed Magic DRC on every digital template. Art you applied before keeps its files until you apply again; Details says when today's TapeLoop would write a different LEF.
-- The guard now asks before `1>&file` writes outside the project, as it does for `>&file`, and before deleting a symbolic link that sits outside the project, even when the link points into it.
+- The guard now asks before `1>&file` writes outside the project, as it does for `>&file`, and before deleting a symbolic link that sits outside the project, even when the link points into it. A shell path such as `link/../file` is judged where the system puts it, beside the link's target.
 
 **Chip art: one steady frame, and fast** (ADR 0013, ADR 0006 and ADR 0012, Amendments, 2026-12-02)
 

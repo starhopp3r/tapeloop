@@ -3,8 +3,7 @@
 // and the user's recorded intention (the shuttle they aim for, whether they hold a tile). Each case
 // the owner named has a test: public tiles, none available, fully reserved, several reservations,
 // a new mark, a shuttle in the API but not on the page, a held tile, and a project with no choice.
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -58,6 +57,7 @@ import {
 } from "../src/project/shuttle-choice.ts";
 import { cleanText, NOTE_MAX } from "../src/shuttle.ts";
 import { loadTemplates } from "../src/templates.ts";
+import { testDir } from "./helpers.ts";
 import { LIVE_TEST_NOW } from "./live-clock.setup.ts";
 
 const FIX = new URL("./fixtures/live/", import.meta.url);
@@ -253,7 +253,7 @@ describe("a mark the code has not seen", () => {
   });
 
   it("drops a cached note that does not check out", () => {
-    const dir = mkdtempSync(join(tmpdir(), "tapeloop-notes-"));
+    const dir = testDir("tapeloop-notes-");
     const path = liveCachePath(dir);
     const good = sources();
     writeLiveCache(path, good);
@@ -381,7 +381,7 @@ describe("an existing project with no choice recorded", () => {
     expect(bad.shuttleChoiceProblem).toMatch(
       /shuttleChoice needs a shuttle id or "later"; it is ignored/,
     );
-    const dir = mkdtempSync(join(tmpdir(), "tapeloop-choice-"));
+    const dir = testDir("tapeloop-choice-");
     const path = join(dir, PROJECT_FILE);
     mkdirSync(join(dir, ".tapeloop"), { recursive: true });
     writeFileSync(path, JSON.stringify(base));

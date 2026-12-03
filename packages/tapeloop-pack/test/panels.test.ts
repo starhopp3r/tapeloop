@@ -749,6 +749,11 @@ describe("every panel stays wholly on screen", () => {
   });
 
   let cached: Case[] | undefined;
+  // The panels close before the folder goes (the file's afterAll): an open one's timers would
+  // otherwise draw into the project again after it was removed.
+  afterAll(() => {
+    for (const c of cached ?? []) (c.panel as { dispose?: () => void }).dispose?.();
+  });
   function allCases(): Case[] {
     cached ??= [
       ...dialogCases(),

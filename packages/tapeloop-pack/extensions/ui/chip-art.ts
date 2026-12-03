@@ -3498,8 +3498,8 @@ export function chipArtComponent(
       clearTimeout(draftTimer);
       saveDraft();
     }
-    artWorker.close();
-    previewWorker.close();
+    void artWorker.close();
+    void previewWorker.close();
     offInput();
     store.clear();
     writeOut(IN_BAND_RESIZE_OFF);

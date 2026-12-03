@@ -52,6 +52,7 @@ import {
   elapsed,
   percent,
   renderFooter,
+  runningSince,
   slack,
   tokens,
 } from "../extensions/ui/footer.ts";
@@ -68,6 +69,7 @@ import {
 } from "../extensions/ui/pins.ts";
 import {
   answerText,
+  askUser,
   askWithDialogs,
   normalize,
   OTHER_LABEL,
@@ -569,6 +571,34 @@ describe("the question tool", () => {
     expect(answerText(d)).toBe("The user cancelled the question without answering.");
   });
 
+  it("cancels immediately when given an already-aborted signal in TUI or RPC mode", async () => {
+    const ac = new AbortController();
+    ac.abort();
+    const custom = vi.fn(() => new Promise(() => {}));
+    const tuiRes = await askUser(
+      { mode: "tui", hasUI: true, ui: { custom } } as never,
+      questions,
+      ac.signal,
+      "none",
+    );
+    expect(tuiRes).toEqual({ questions, answers: [], cancelled: true });
+    expect(custom).not.toHaveBeenCalled();
+
+    const ac2 = new AbortController();
+    const select = vi.fn().mockImplementationOnce(async () => {
+      ac2.abort();
+      return "1. 1x1";
+    });
+    const rpcRes = await askUser(
+      { mode: "rpc", hasUI: true, ui: { select, input: vi.fn() } } as never,
+      questions,
+      ac2.signal,
+      "none",
+    );
+    expect(rpcRes.cancelled).toBe(true);
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+
   it("answers with keys in the TUI component, one tab per question", () => {
     const theme = loadTheme("tapeloop-dark");
     let result: unknown;
@@ -784,6 +814,27 @@ describe("footer figures", () => {
     expect(drcTotal({ magic: 1, route: 2 })).toBe(3);
     expect(drcTotal({})).toBeUndefined();
   });
+
+  it("reads runningSince from the active run stage rather than an in-progress check stage", () => {
+    const startedAt = "2026-11-24T09:05:00.000Z";
+    const view = {
+      stages: [
+        {
+          id: "info",
+          short: "info",
+          status: "in-progress",
+          view: { mode: "check", evidence: {} },
+        },
+        {
+          id: "harden",
+          short: "harden",
+          status: "in-progress",
+          view: { mode: "run", evidence: { startedAt } },
+        },
+      ],
+    } as unknown as FlowView;
+    expect(runningSince(view)).toBe(Date.parse(startedAt));
+  });
 });
 
 describe("rewording Pi's no-models warning", () => {
@@ -920,6 +971,50 @@ describe("the extension in each mode", () => {
       write.mockRestore();
       if (mode === "rpc") expect(notify.mock.calls[0]?.[0]).toContain("harden");
       else expect(wrote).toContain("harden");
+    }
+  });
+
+  it("clears the running ticker, exit watcher and flow store on session_shutdown", async () => {
+    vi.useFakeTimers();
+    const beforeSigint = process.listenerCount("SIGINT");
+    try {
+      const f = fakePi();
+      ui(f.pi, {
+        caps: { color: "none", glyphs: "unicode" },
+        settings: DEFAULT_UI_SETTINGS,
+      });
+      const setWorkingMessage = vi.fn();
+      const ctx = {
+        mode: "tui",
+        hasUI: true,
+        cwd: buildState("sky", "fresh", fresh()),
+        model: { id: "echo", provider: "faux" },
+        ui: {
+          theme: loadTheme("tapeloop-dark"),
+          notify: vi.fn(),
+          setHeader: vi.fn(),
+          setWidget: vi.fn(),
+          setFooter: vi.fn(),
+          setWorkingIndicator: vi.fn(),
+          setWorkingMessage,
+        },
+      } as unknown as ExtensionContext;
+      await f.fire("session_start", {}, ctx);
+      await f.fire(
+        "tool_execution_start",
+        { toolCallId: "t1", toolName: "bash", args: { command: "ls" } },
+        ctx,
+      );
+      vi.advanceTimersByTime(1000);
+      expect(setWorkingMessage).toHaveBeenCalled();
+
+      await f.fire("session_shutdown", {}, ctx);
+      setWorkingMessage.mockClear();
+      vi.advanceTimersByTime(3000);
+      expect(setWorkingMessage).not.toHaveBeenCalled();
+      expect(process.listenerCount("SIGINT")).toBe(beforeSigint);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

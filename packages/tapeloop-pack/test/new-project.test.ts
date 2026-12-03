@@ -3,7 +3,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { PINS_LATER_NOTE, PINS_PUSH_WARNING, type Template } from "@tapeloop/shared";
+import {
+  emptySources,
+  liveSources,
+  PINS_LATER_NOTE,
+  PINS_PUSH_WARNING,
+  setLiveSources,
+  type Template,
+} from "@tapeloop/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fakeGh,
@@ -14,6 +21,7 @@ import {
   tempDir,
 } from "../../shared/test/helpers.ts";
 import { handleNewProject } from "../extensions/core/new-project.ts";
+import { loadTheme } from "../extensions/ui/themes.ts";
 
 interface Recorded {
   ctx: ExtensionCommandContext;
@@ -226,4 +234,72 @@ describe("/new-project in print and JSON modes without --pins", { timeout: 30_00
       expect(git(join(work, "adder"), "rev-list", "--count", "HEAD")).toBe("1");
     },
   );
+});
+
+describe("/new-project TUI live updates", () => {
+  it("invalidates the form render cache when live shuttle information arrives", async () => {
+    const prev = liveSources();
+    setLiveSources(emptySources());
+    try {
+      let notifyLive: (() => void) | undefined;
+      let beforeText = "";
+      let afterText = "";
+      const ctx = {
+        mode: "tui",
+        hasUI: true,
+        cwd: work,
+        shutdown: () => {},
+        ui: {
+          notify: () => {},
+          custom: async (
+            factory: (
+              tui: { terminal: { columns: number; rows: number }; requestRender: () => void },
+              theme: unknown,
+              kb: unknown,
+              done: (v: unknown) => void,
+            ) => { render: (w: number) => string[] },
+          ) => {
+            const tui = { terminal: { columns: 100, rows: 40 }, requestRender: vi.fn() };
+            let resolved: unknown;
+            const comp = factory(tui, loadTheme("tapeloop-dark"), { matches: () => false }, (v) => {
+              resolved = v;
+            });
+            beforeText = comp.render(100).join("\n");
+            setLiveSources({
+              ...emptySources(),
+              shuttles: {
+                at: new Date().toISOString(),
+                data: [
+                  {
+                    id: template.pin.shuttle,
+                    closesAt: "2099-12-31T20:00:00Z",
+                    tilesTotal: 200,
+                    tilesTaken: 42,
+                    tilesHeld: 0,
+                  },
+                ],
+              },
+            });
+            notifyLive?.();
+            afterText = comp.render(100).join("\n");
+            return resolved;
+          },
+        },
+      };
+      await handleNewProject("", ctx as unknown as ExtensionCommandContext, {
+        templates: [template],
+        githubUser: async () => undefined,
+        onLiveChanged: (cb) => {
+          notifyLive = cb;
+          return () => {
+            notifyLive = undefined;
+          };
+        },
+      });
+      expect(afterText).not.toBe(beforeText);
+      expect(afterText).toContain("158");
+    } finally {
+      setLiveSources(prev);
+    }
+  });
 });

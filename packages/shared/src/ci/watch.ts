@@ -89,6 +89,9 @@ export async function watchCommit(
       if (!(err instanceof CiError) || (err.kind !== "rate-limited" && err.kind !== "network")) {
         throw err;
       }
+      if (now() - start >= (options.timeoutMs ?? 90 * 60_000)) {
+        return { end: "timeout", ...(snapshot ? { snapshot } : {}) };
+      }
       backoff = Math.min(backoff * 2, 300_000);
       options.onProgress?.(`${err.message} Waiting ${Math.round(backoff / 1000)} s.`, snapshot);
       await sleep(backoff, options.signal);

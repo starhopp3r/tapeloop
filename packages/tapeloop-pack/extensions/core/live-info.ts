@@ -175,7 +175,14 @@ export function registerLiveInfo(
     );
   };
 
+  let closed = false;
+  pi.on("session_shutdown", async () => {
+    closed = true;
+    lastCtx = undefined;
+  });
+
   pi.on("session_start", async (_event, ctx) => {
+    closed = false;
     lastCtx = ctx;
     const cache = liveCachePath(home());
     if (!started) setLiveSources(readLiveCache(cache), pkg);
@@ -189,12 +196,21 @@ export function registerLiveInfo(
     // Only the TUI reads upstream at startup; print, JSON and RPC make no request on their own.
     if (!enabled || ctx.mode !== "tui") return;
     // In the background: startup never waits for it.
-    void refreshSources(templates(), liveSources(), fetchText, now, pkg).then(({ sources }) => {
-      writeLiveCache(cache, sources);
-      setLiveSources(sources, pkg);
-      pi.events.emit(LIVE_CHANGED, undefined);
-      if (lastCtx) placeNotices(lastCtx);
-    });
+    void refreshSources(templates(), liveSources(), fetchText, now, pkg)
+      .then(({ sources }) => {
+        if (closed) return;
+        try {
+          writeLiveCache(cache, sources);
+        } catch {
+          // A read-only or unavailable home directory must not crash the session.
+        }
+        setLiveSources(sources, pkg);
+        pi.events.emit(LIVE_CHANGED, undefined);
+        if (lastCtx) placeNotices(lastCtx);
+      })
+      .catch(() => {
+        // Background startup check failures are silent by design.
+      });
   });
 
   return {

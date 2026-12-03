@@ -31,6 +31,7 @@ import {
   magUnitNm,
   type OpenedLayout,
   type ProjectStatus,
+  pdkLayerFile,
   pillowSetup,
   precheckBuildCommands,
   precheckImage,
@@ -42,6 +43,7 @@ import {
   runStep,
   shellQuote,
   type Template,
+  type ToolDirs,
   toolDirs,
   toolEnv,
   venvBin,
@@ -111,6 +113,16 @@ async function runCommands(
       return `${shellQuote(argv)} failed (exit ${r.code}); log: ${relative(root, log)}\n${r.tail.slice(-3).join("\n")}`;
   }
   return undefined;
+}
+
+export function findArtLyp(
+  root: string,
+  template: Pick<Template, "kind" | "pin">,
+  dirs?: ToolDirs,
+): string | undefined {
+  const layout = chipLayout(root, template, dirs ? { dirs } : undefined);
+  if (layout.found) return layout.lyp;
+  return pdkLayerFile(template, dirs);
 }
 
 export function registerChipArt(pi: ExtensionAPI, model: ModelLike, caps: UiCaps): void {
@@ -276,14 +288,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
   }
   const space = loadFreeSpace(root, t.target);
   const layout = chipLayout(root, template);
-  const lyp = layout.found ? layout.lyp : undefined;
-  const fallbackLyp = (() => {
-    if (lyp) return lyp;
-    const probe = chipLayout(root, template, {
-      exists: (p) => p.endsWith(".lyp") || existsSync(p),
-    });
-    return probe.found ? probe.lyp : undefined;
-  })();
+  const fallbackLyp = layout.found ? layout.lyp : findArtLyp(root, template, dirs);
   if (!fallbackLyp) {
     say(
       `The ${template.pin.pdk} PDK's KLayout layer file is not installed: run /doctor, then /chip-art again.`,

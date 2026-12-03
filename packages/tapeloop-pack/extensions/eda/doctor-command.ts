@@ -63,13 +63,16 @@ export async function handleDoctor(
 ): Promise<void> {
   const run = deps.run ?? defaultRunner;
   if (args.split(/\s+/).includes("--check-pins")) {
+    const pins = loadPins();
     const findings = await checkPins(loadTemplates(), {
       fetchText: deps.fetchText ?? fetchText,
       run: runIn(run, ctx.cwd),
-      viewer: loadPins().viewer,
-      precheck: loadPins().precheck,
-      art: loadPins().art,
-      research: loadPins().research,
+      analog: pins.analog,
+      simulation: pins.simulation,
+      viewer: pins.viewer,
+      precheck: pins.precheck,
+      art: pins.art,
+      research: pins.research,
     });
     const warn = findings.some((f) => f.status === "warn");
     await say(ctx, formatPinFindings(findings).join("\n"), warn ? "warning" : "info");

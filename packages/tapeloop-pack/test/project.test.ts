@@ -267,6 +267,7 @@ describe("editing info.yaml through the project model", () => {
     const comments = (t: string) => t.split("\n").filter((l) => l.trim().startsWith("#"));
     expect(comments(after)).toEqual(comments(before));
     expect(after.split("\n")).toHaveLength(before.split("\n").length);
+    expect(seen).toHaveLength(2);
     expect(seen.at(-1)?.reason).toBe("refreshed");
   });
 

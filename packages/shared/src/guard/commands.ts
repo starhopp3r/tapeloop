@@ -328,7 +328,14 @@ class Analyzer {
       this.add(secretWordFindings(this.ctx.secret, words, st.cwd, cmd.source));
     }
     for (const r of cmd.redirects) {
-      if ([">", ">>", ">|", "&>", "&>>", "<>"].includes(r.op)) this.write(r.target, st);
+      if (
+        [">", ">>", ">|", "&>", "&>>", "<>"].includes(r.op) ||
+        (r.op === ">&" &&
+          r.fd === undefined &&
+          !(!r.target.dynamic && /^(?:\d+|-)$/.test(r.target.text)))
+      ) {
+        this.write(r.target, st);
+      }
     }
     const argv = cmd.argv;
     const first = argv[0];

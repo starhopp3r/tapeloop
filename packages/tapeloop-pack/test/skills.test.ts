@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadPins } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readAliases } from "../extensions/ui/aliases.ts";
+import { aliasConflict, readAliases } from "../extensions/ui/aliases.ts";
 import {
   checkSkills,
   DEFAULT_PATHS,
@@ -426,5 +426,29 @@ describe("the check catches", () => {
       `${readFileSync(paths.skillMap, "utf8")}\n| \`wizard\` -> \`wizard\` | x | model | ported |\n`,
     );
     expect(problems()).toMatch(/wizard is "ported" but not installed/);
+  });
+
+  it("rejects aliases conflicting with TapeLoop commands (including /agents, /open-activity, /close-activity) or duplicates", () => {
+    for (const cmd of ["agents", "open-activity", "close-activity"]) {
+      expect(aliasConflict({ command: cmd, skill: "x", description: "d" }, new Set())).toMatch(
+        /TapeLoop command/,
+      );
+    }
+    const existing = JSON.parse(readFileSync(paths.aliasesFile, "utf8")) as {
+      aliases: { command: string; skill: string; description: string }[];
+    };
+    writeFileSync(
+      paths.aliasesFile,
+      JSON.stringify({
+        aliases: [
+          ...existing.aliases,
+          { command: "agents", skill: "alpha", description: "shadow" },
+          { command: "beta", skill: "alpha", description: "dup" },
+        ],
+      }),
+    );
+    const p = problems();
+    expect(p).toMatch(/\/agents is a TapeLoop command/);
+    expect(p).toMatch(/\/beta is already registered/);
   });
 });

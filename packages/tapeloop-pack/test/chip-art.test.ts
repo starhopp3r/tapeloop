@@ -13,6 +13,8 @@ import {
   DIACRITICS,
   decodePng,
   encodePng,
+  loadTemplates,
+  MAX_PLACEHOLDER_CELLS,
   PLACEMENT_FIELDS,
   pngText,
   type Raster,
@@ -21,6 +23,7 @@ import {
   shapesOf,
   squarePalette,
   stylePreviews,
+  toolDirs,
   writeComparisonSheet,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -28,8 +31,9 @@ import { illustration } from "../../shared/test/art-pictures.ts";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { artTiming } from "../extensions/ui/art-timing.ts";
 import { styleTiles } from "../extensions/ui/chip-art.ts";
-import { rememberCheckImage } from "../extensions/ui/chip-art-command.ts";
+import { findArtLyp, rememberCheckImage } from "../extensions/ui/chip-art-command.ts";
 import {
+  artGeometry,
   CHIP_ART_SIZING,
   COLUMN_WIDTH,
   HELP_ROWS,
@@ -38,7 +42,7 @@ import {
 } from "../extensions/ui/chip-art-frame.ts";
 import { ART_STEPS, type ArtStep, artInfo, hintForms } from "../extensions/ui/chip-art-panel.ts";
 import { ink } from "../extensions/ui/ink.ts";
-import { hostComponent, hostOverlayOptions } from "../extensions/ui/panel-host.ts";
+import { hostComponent, hostOverlayOptions, panelBox } from "../extensions/ui/panel-host.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
 import { artPanel, testRaster } from "./chip-art-helpers.ts";
 
@@ -814,6 +818,39 @@ describe("Place", () => {
       /PLACE Size \d+ × \d+ squares [\d.]+ × [\d.]+ µm Angle 0° Mirror off Fit (whole free space|where you put it|largest gap) Left edge ‹? ?40\.00 µm ?›? Bottom edge [\d.]+ µm View art over the layout/,
     );
   });
+
+  it("returning to a cached position before an in-flight worker finishes does not overwrite shapes with stale ones", async () => {
+    const dir = createdFixture("sky", join(tmp.path, "stale-worker"));
+    const { c } = artPanel({ root: dir, initial: true, target: { top: "tt_um_octocat_adder" } }, k);
+    await c.idle();
+    const x0 = c.work?.placement.x;
+    const box0 = c.shapes?.box;
+    expect(box0).toBeDefined();
+    // Move away (starts worker job for B), then immediately return to cached A.
+    c.handleInput(LEFT);
+    expect(c.work?.placement.x).not.toBe(x0);
+    c.handleInput(RIGHT);
+    expect(c.work?.placement.x).toBe(x0);
+    await c.idle();
+    expect(c.shapes?.box).toEqual(box0);
+  });
+
+  it("moving the art completely off the visible chip settles cleanly and hides the old layer", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    await c.idle();
+    const before = written.length;
+    // Move far right so the art covers zero pixels in the visible chip region.
+    for (let i = 0; i < 40; i++) c.handleInput(SHIFT_RIGHT);
+    await c.idle(3_000);
+    expect(c.busy).toBe(false);
+    // The layer placement must be hidden when the art covers no visible pixel.
+    const after = written.slice(before).join("");
+    expect(after).toMatch(/a=d,d=i,i=\d+,p=7/);
+  });
 });
 
 describe("Apply", () => {
@@ -1356,5 +1393,34 @@ describe("remembering the real check's image", () => {
     rememberCheckImage("declined", home);
     const j = JSON.parse(readFileSync(join(home, ".tapeloop", "tapeloop.json"), "utf8"));
     expect(j).toEqual({ ui: { exit: "keep" }, art: { checkImage: "declined" } });
+  });
+
+  it("finds the PDK layer file for /chip-art even before a project has been hardened", () => {
+    const dir = createdFixture("sky", join(tmp.path, "unhardened-lyp"));
+    const template = loadTemplates().find((t) => t.id === "sky");
+    if (!template) throw new Error("no sky");
+    const home = join(tmp.path, "home-lyp");
+    const dirs = toolDirs(home);
+    const techDir = join(
+      dirs.pdks,
+      `librelane-${template.pin.librelane}`,
+      template.pin.pdk,
+      "libs.tech",
+      "klayout",
+      "tech",
+    );
+    mkdirSync(techDir, { recursive: true });
+    const lypFile = join(techDir, `${template.pin.pdk}.lyp`);
+    writeFileSync(lypFile, "<layer-properties/>\n");
+    expect(findArtLyp(dir, template, dirs)).toBe(lypFile);
+  });
+
+  it("caps CHIP_ART_SIZING so picture area never exceeds MAX_PLACEHOLDER_CELLS on huge terminals", () => {
+    const box = panelBox({ width: 500, height: 400 }, CHIP_ART_SIZING);
+    expect(box).toBeDefined();
+    const g = artGeometry(box as { width: number; height: number });
+    expect(g).toBeDefined();
+    expect(g?.areaColumns).toBeLessThanOrEqual(MAX_PLACEHOLDER_CELLS);
+    expect(g?.areaRows).toBeLessThanOrEqual(MAX_PLACEHOLDER_CELLS);
   });
 });

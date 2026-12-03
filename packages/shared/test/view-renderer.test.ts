@@ -1,5 +1,7 @@
 // The renderer process behind /view-chip: its protocol, and that it never outlives its use.
-import { describe, expect, it } from "vitest";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
+import { describe, expect, it, vi } from "vitest";
 import { containerLaunch, localLaunch, RENDER_SERVER, RenderServer } from "../src/view/renderer.js";
 
 /** A stand-in for KLayout's server: the same protocol, in Node. */
@@ -81,6 +83,65 @@ describe("RenderServer", () => {
     expect(alive(pid)).toBe(false);
     expect(s.running).toBe(false);
     await expect(s.open("/a", "/b")).rejects.toThrow(/not running/);
+  });
+
+  it("clears running on spawn error, handles stdin EPIPE, and kills the child on startup timeout", async () => {
+    const mkChild = () => {
+      const child = Object.assign(new EventEmitter(), {
+        stdin: new PassThrough(),
+        stdout: new PassThrough(),
+        stderr: new PassThrough(),
+        kill: vi.fn(),
+        pid: 99999,
+      });
+      return child;
+    };
+
+    // 1. Spawn error leaves running === false.
+    const c1 = mkChild();
+    const s1 = new RenderServer({
+      launch: { command: "nope", args: [], where: "local" },
+      cwd: process.cwd(),
+      env: {},
+      spawn: (() => c1) as never,
+    });
+    c1.emit("error", new Error("ENOENT"));
+    await expect(s1.started()).rejects.toThrow(/ENOENT/);
+    expect(s1.running).toBe(false);
+
+    // 2. Stdin error (EPIPE) rejects pending request instead of crashing uncaught.
+    const c2 = mkChild();
+    const s2 = new RenderServer({
+      launch: { command: "fake", args: [], where: "local" },
+      cwd: process.cwd(),
+      env: {},
+      spawn: (() => c2) as never,
+    });
+    c2.stdout.write(`${JSON.stringify({ id: 0, ok: true, klayout: "0.30" })}\n`);
+    await s2.started();
+    const pending = s2.open("/a", "/b");
+    await Promise.resolve();
+    c2.stdin.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
+    await expect(pending).rejects.toThrow(/EPIPE/);
+    expect(s2.running).toBe(false);
+
+    // 3. Startup timeout kills the hung child process.
+    vi.useFakeTimers();
+    try {
+      const c3 = mkChild();
+      const s3 = new RenderServer({
+        launch: { command: "hung", args: [], where: "local" },
+        cwd: process.cwd(),
+        env: {},
+        spawn: (() => c3) as never,
+      });
+      vi.advanceTimersByTime(60_000);
+      await expect(s3.started()).rejects.toThrow(/did not start in time/);
+      expect(c3.kill).toHaveBeenCalledWith("SIGTERM");
+      expect(s3.running).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

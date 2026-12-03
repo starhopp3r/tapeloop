@@ -194,6 +194,9 @@ export const COLOUR_WEIGHT = 1.5;
 /** The colour step between neighbours (largest channel, two pixels apart) that makes an edge. */
 export const EDGE_STEP = 64;
 
+/** Precomputed `b / 255` for Uint8 alpha values — bit-identical to dividing per sample. */
+const DIV255 = Float64Array.from({ length: 256 }, (_, i) => i / 255);
+
 const metricCache = new WeakMap<Raster, Map<ArtStyle, Uint8Array>>();
 
 /**
@@ -201,44 +204,73 @@ const metricCache = new WeakMap<Raster, Map<ArtStyle, Uint8Array>>();
  * once per picture and style.
  */
 export function metricOf(raster: Raster, style: ArtStyle): Uint8Array {
+  // "shaded" uses the same luminance metric as "brightness"; share the cached array.
+  const key: ArtStyle = style === "shaded" ? "brightness" : style;
   let per = metricCache.get(raster);
   if (!per) {
     per = new Map();
     metricCache.set(raster, per);
   }
-  const hit = per.get(style);
+  const hit = per.get(key);
   if (hit) return hit;
   const { width: W, height: H, rgba } = raster;
+  if (key === "outline") {
+    // An edge is a colour step of at least EDGE_STEP between the pixels on either side of a pixel,
+    // across or down (transparency counts as a colour). Edge pixels become black.
+    const out = Uint8Array.from(metricOf(raster, "brightness"));
+    const rowStride = W * 4;
+    for (let y = 0; y < H; y++) {
+      const hasY = y > 0 && y + 1 < H;
+      const rowOff = y * rowStride;
+      const rowK = y * W;
+      for (let x = 0; x < W; x++) {
+        const o = rowOff + x * 4;
+        let edge = false;
+        if (x > 0 && x + 1 < W) {
+          const l = o - 4;
+          const r = o + 4;
+          if (
+            Math.abs((rgba[r] ?? 0) - (rgba[l] ?? 0)) >= EDGE_STEP ||
+            Math.abs((rgba[r + 1] ?? 0) - (rgba[l + 1] ?? 0)) >= EDGE_STEP ||
+            Math.abs((rgba[r + 2] ?? 0) - (rgba[l + 2] ?? 0)) >= EDGE_STEP ||
+            Math.abs((rgba[r + 3] ?? 0) - (rgba[l + 3] ?? 0)) >= EDGE_STEP
+          ) {
+            edge = true;
+          }
+        }
+        if (!edge && hasY) {
+          const u = o - rowStride;
+          const dn = o + rowStride;
+          if (
+            Math.abs((rgba[dn] ?? 0) - (rgba[u] ?? 0)) >= EDGE_STEP ||
+            Math.abs((rgba[dn + 1] ?? 0) - (rgba[u + 1] ?? 0)) >= EDGE_STEP ||
+            Math.abs((rgba[dn + 2] ?? 0) - (rgba[u + 2] ?? 0)) >= EDGE_STEP ||
+            Math.abs((rgba[dn + 3] ?? 0) - (rgba[u + 3] ?? 0)) >= EDGE_STEP
+          ) {
+            edge = true;
+          }
+        }
+        if (edge) out[rowK + x] = 0;
+      }
+    }
+    per.set(key, out);
+    return out;
+  }
   const out = new Uint8Array(W * H);
+  const isColour = key === "colour";
   for (let k = 0; k < W * H; k++) {
     const o = k * 4;
     const r = rgba[o] ?? 0;
     const g = rgba[o + 1] ?? 0;
     const b = rgba[o + 2] ?? 0;
     let v = luminance(r, g, b);
-    if (style === "colour") {
+    if (isColour) {
       const chroma = Math.max(r, g, b) - Math.min(r, g, b);
       v -= COLOUR_WEIGHT * chroma;
     }
     out[k] = Math.max(0, Math.min(255, Math.round(v)));
   }
-  if (style === "outline") {
-    // An edge is a colour step of at least EDGE_STEP between the pixels on either side of a pixel,
-    // across or down (transparency counts as a colour). Edge pixels become black.
-    const ch = (x: number, y: number, c: number) => rgba[(y * W + x) * 4 + c] ?? 0;
-    const edge = new Uint8Array(W * H);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        let d = 0;
-        if (x > 0 && x + 1 < W)
-          for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(ch(x + 1, y, c) - ch(x - 1, y, c)));
-        if (y > 0 && y + 1 < H)
-          for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(ch(x, y + 1, c) - ch(x, y - 1, c)));
-        if (d >= EDGE_STEP) edge[y * W + x] = 1;
-      }
-    for (let k = 0; k < W * H; k++) if (edge[k]) out[k] = 0;
-  }
-  per.set(style, out);
+  per.set(key, out);
   return out;
 }
 
@@ -749,13 +781,13 @@ export function pictureBits(
 const sampleCache = new WeakMap<Raster, Map<string, SampleBuffer>>();
 const SAMPLES_KEPT = 4;
 
-/** Every sample of every square, in the order `sample` takes them: its value and opacity. */
+/** Every sample of every square, in the order `sample` takes them: its value and opacity byte. */
 interface SampleBuffer {
   columns: number;
   rows: number;
   n: number;
   v: Uint8Array;
-  pa: Float64Array;
+  pa: Uint8Array;
   lum: Float64Array;
   alpha: Float64Array;
   /** The last cut-off's dark coverage. */
@@ -774,7 +806,9 @@ export function sampledFor(
     per = new Map();
     sampleCache.set(raster, per);
   }
-  const style = styleOf(conv);
+  const rawStyle = styleOf(conv);
+  // "shaded" and "brightness" have identical metric and opacity, so share the sampled buffer.
+  const style: ArtStyle = rawStyle === "shaded" ? "brightness" : rawStyle;
   const key = JSON.stringify([columns, angle, mirror, style]);
   let b = per.get(key);
   if (b) {
@@ -790,13 +824,14 @@ export function sampledFor(
     // The same sums, in the same order, as `sample`: the values are identical.
     const nn = b.n * b.n;
     const dark = new Float64Array(b.columns * b.rows);
+    const { pa: bpa, v: bv } = b;
     for (let k = 0; k < dark.length; k++) {
       let d = 0;
       const at = k * nn;
       for (let i = 0; i < nn; i++) {
-        const pa = b.pa[at + i] as number;
-        if (pa <= 0) continue;
-        if ((b.v[at + i] as number) < cut) d += pa;
+        const ab = bpa[at + i] as number;
+        if (ab === 0) continue;
+        if ((bv[at + i] as number) < cut) d += DIV255[ab] as number;
       }
       dark[k] = d / nn;
     }
@@ -815,7 +850,7 @@ function sampleBuffer(
   const metric = metricOf(raster, style);
   const { columns: cols, rows } = gridSize(raster, columns, angle);
   const [s, c] = sinCosDeg(angle);
-  const { width: W, height: H } = raster;
+  const { width: W, height: H, rgba } = raster;
   const w = Math.abs(W * c) + Math.abs(H * s);
   const h = Math.abs(W * s) + Math.abs(H * c);
   const stepX = w / cols;
@@ -823,31 +858,64 @@ function sampleBuffer(
   const n = samplesPerSide(Math.max(stepX, stepY), cols * rows);
   const nn = n * n;
   const v = new Uint8Array(cols * rows * nn);
-  const pa = new Float64Array(cols * rows * nn);
+  const pa = new Uint8Array(cols * rows * nn);
   const lum = new Float64Array(cols * rows);
   const alpha = new Float64Array(cols * rows);
+  const halfW = W / 2;
+  const halfH = H / 2;
+  const negHalfW = -w / 2;
+  const negHalfH = -h / 2;
+  const isOutline = style === "outline";
+  // Precompute per-column X projections and per-row Y projections using the exact same operations
+  // as `sample` so sx = X*c + Y*s + W/2 and sy = -X*s + Y*c + H/2 are bit-for-bit identical.
+  const sub = new Float64Array(n);
+  for (let i = 0; i < n; i++) sub[i] = (i + 0.5) / n;
+  const xc = new Float64Array(cols * n);
+  const negXs = new Float64Array(cols * n);
+  for (let q = 0; q < cols; q++) {
+    const base = q * n;
+    for (let i = 0; i < n; i++) {
+      const X = negHalfW + (q + (sub[i] as number)) * stepX;
+      xc[base + i] = X * c;
+      negXs[base + i] = -X * s;
+    }
+  }
+  const ysTab = new Float64Array(rows * n);
+  const ycTab = new Float64Array(rows * n);
   for (let r = 0; r < rows; r++) {
+    const base = r * n;
+    for (let j = 0; j < n; j++) {
+      const Y = negHalfH + (r + (sub[j] as number)) * stepY;
+      ysTab[base + j] = Y * s;
+      ycTab[base + j] = Y * c;
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    const rBase = r * n;
     for (let q = 0; q < cols; q++) {
       const k = r * cols + q;
+      const qBase = q * n;
       let a = 0;
       let l = 0;
       let at = k * nn;
       for (let j = 0; j < n; j++) {
-        const Y = -h / 2 + (r + (j + 0.5) / n) * stepY;
+        const ys = ysTab[rBase + j] as number;
+        const yc = ycTab[rBase + j] as number;
         for (let i = 0; i < n; i++, at++) {
-          const X = -w / 2 + (q + (i + 0.5) / n) * stepX;
-          let sx = X * c + Y * s + W / 2;
-          const sy = -X * s + Y * c + H / 2;
+          let sx = (xc[qBase + i] as number) + ys + halfW;
+          const sy = (negXs[qBase + i] as number) + yc + halfH;
           if (mirror) sx = W - sx;
           const ix = Math.floor(sx);
           const iy = Math.floor(sy);
           if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
           const kk = iy * W + ix;
           const val = metric[kk] ?? 255;
-          const o = opacityOf(raster, style, metric, kk);
-          if (o <= 0) continue;
+          let ab = rgba[kk * 4 + 3] ?? 0;
+          if (isOutline && val === 0 && ab < 255) ab = 255;
+          if (ab === 0) continue;
           v[at] = val;
-          pa[at] = o;
+          pa[at] = ab;
+          const o = DIV255[ab] as number;
           a += o;
           l += o * val;
         }

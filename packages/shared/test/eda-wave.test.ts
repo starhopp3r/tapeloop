@@ -122,12 +122,18 @@ describe("values and times", () => {
     expect(showValue("10000001", 8)).toBe("8'h81 (129)");
     expect(showValue("1x00", 4)).toBe("1x00");
     expect(showValue("1", 1)).toBe("1");
+    const realVcd = parseVcd(
+      "$timescale 1ns $end\n$var real 64 ! v $end\n$enddefinitions $end\n#0\nR1.5 !\n",
+    );
+    expect(waveTable(realVcd, { signals: ["v"] }).rows[0]?.value).toBe("r1.5");
   });
   it("reads times in the dump's units or with a unit", () => {
     expect(parseTime("120ns", 1e-12)).toBe(120000);
     expect(parseTime("30000", 1e-12)).toBe(30000);
     expect(parseTime(undefined, 1e-12)).toBeUndefined();
     expect(() => parseTime("soon", 1e-12)).toThrow(WaveError);
+    expect(() => parseTime("1.2.3ns", 1e-12)).toThrow(WaveError);
+    expect(() => parseTime(".", 1e-12)).toThrow(WaveError);
   });
 });
 

@@ -180,12 +180,16 @@ export interface ArtCheckResult {
   error?: string;
 }
 
+const SAFE_SHELL = /^[A-Za-z0-9_./:@,=+-]+$/;
+const q = (s: string) => (SAFE_SHELL.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
+
 /** The commands the image runs for a PDK: the same scripts and variables CI's precheck passes. */
 export function checkScript(pdk: string, gds: string, cell: string, out: string): string {
   const pc = "/opt/tt-support-tools/precheck";
-  const magic = `cd ${pc} && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" magic_drc.tcl ${gds} ${cell} "$PDK_ROOT" ${out}/magic_drc.txt ${out}/magic_drc.mag > ${out}/magic.log 2>&1; echo "magic $?" >> ${out}/exit`;
+  const exitFile = q(`${out}/exit`);
+  const magic = `cd ${pc} && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" magic_drc.tcl ${q(gds)} ${q(cell)} "$PDK_ROOT" ${q(`${out}/magic_drc.txt`)} ${q(`${out}/magic_drc.mag`)} > ${q(`${out}/magic.log`)} 2>&1; echo "magic $?" >> ${exitFile}`;
   const kl = (name: string, script: string, vars: string[]) =>
-    `klayout -b -r ${script} ${vars.map((v) => `-rd ${v}`).join(" ")} > ${out}/${name}.log 2>&1; echo "${name} $?" >> ${out}/exit`;
+    `klayout -b -r ${script} ${vars.map((v) => `-rd ${q(v)}`).join(" ")} > ${q(`${out}/${name}.log`)} 2>&1; echo "${name} $?" >> ${exitFile}`;
   const zero = kl("zero_area", `${pc}/tech-files/zeroarea.rb.drc`, [
     "zero_area=true",
     `input=${gds}`,
@@ -195,7 +199,7 @@ export function checkScript(pdk: string, gds: string, cell: string, out: string)
   ]);
   if (pdk === "sky130A")
     return [
-      `: > ${out}/exit`,
+      `: > ${exitFile}`,
       magic,
       kl("beol", `${pc}/tech-files/sky130A_mr.drc`, [
         "beol=true",
@@ -215,7 +219,7 @@ export function checkScript(pdk: string, gds: string, cell: string, out: string)
     ].join("\n");
   if (pdk === "ihp-sg13cmos5l")
     return [
-      `: > ${out}/exit`,
+      `: > ${exitFile}`,
       kl("sg13cmos5l", '"$PDK_ROOT/$PDK/libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc"', [
         "sg13cmos5l=true",
         `input=${gds}`,
@@ -227,7 +231,7 @@ export function checkScript(pdk: string, gds: string, cell: string, out: string)
     ].join("\n");
   if (pdk === "gf180mcuD")
     return [
-      `: > ${out}/exit`,
+      `: > ${exitFile}`,
       kl("gf180mcuD", '"$PDK_ROOT/$PDK/libs.tech/klayout/tech/drc/gf180mcu.drc"', [
         `input=${gds}`,
         `topcell=${cell}`,
@@ -315,9 +319,10 @@ export async function runRealCheck(opts: {
     ? readFileSync(join(opts.out, "exit"), "utf8")
         .trim()
         .split("\n")
+        .filter(Boolean)
         .map((l) => l.split(" "))
     : [];
-  if (r.code !== 0 && exits.length === 0)
+  if (exits.length === 0)
     return {
       ran: false,
       clean: false,
@@ -325,7 +330,7 @@ export async function runRealCheck(opts: {
       line: "The real check could not start.",
       seconds,
       outDir: opts.out,
-      error: (r.stderr.trim().split("\n").at(-1) ?? `exit ${r.code}`).slice(0, 300),
+      error: (r.stderr.trim().split("\n").at(-1) || `exit ${r.code}`).slice(0, 300),
     };
   const findings: ArtCheckResult["findings"] = [];
   const broken: string[] = [];

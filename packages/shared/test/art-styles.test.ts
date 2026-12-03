@@ -212,6 +212,59 @@ describe("the comparison sheet", () => {
       dir.cleanup();
     }
   }, 60_000);
+
+  it("does not return stale cached previews when keepout coordinates or PDK rules differ", () => {
+    const m = model();
+    const hit = stylePreviews(
+      {
+        ...m,
+        space: {
+          ...space,
+          keepouts: [
+            {
+              x0: m.placement.x * 1000,
+              y0: m.placement.y * 1000,
+              x1: m.placement.x * 1000 + 200_000,
+              y1: m.placement.y * 1000 + 200_000,
+            },
+          ],
+        },
+      },
+      kind,
+    );
+    const miss = stylePreviews(
+      {
+        ...m,
+        space: {
+          ...space,
+          keepouts: [{ x0: 900_000, y0: 900_000, x1: 901_000, y1: 901_000 }],
+        },
+      },
+      kind,
+    );
+    expect(hit[0]?.shapes.metal).not.toBe(miss[0]?.shapes.metal);
+
+    const ihp = data.pdks["ihp-sg13cmos5l"] as NonNullable<(typeof data.pdks)["ihp-sg13cmos5l"]>;
+    const gf = data.pdks.gf180mcuD as NonNullable<(typeof data.pdks)["gf180mcuD"]>;
+    expect(ihp.layer.name).toBe(gf.layer.name);
+    const bigSpace = {
+      ...space,
+      die: { x0: 0, y0: 0, x1: 500_000, y1: 500_000 },
+      room: { x0: 0, y0: 0, x1: 500_000, y1: 500_000 },
+      keepouts: [],
+    };
+    const mid = {
+      ...m,
+      conversion: { ...m.conversion, square: 0.25 },
+      placement: { ...m.placement, x: 10, y: 10, columns: 40 },
+      space: bigSpace,
+    };
+    const ihpRes = stylePreviews({ ...mid, pdk: ihp }, kind);
+    const gfRes = stylePreviews({ ...mid, pdk: gf }, kind);
+    // Different PDKs (same layer name "Metal4") must not collide in previewCache.
+    expect(ihpRes[0]?.legal).toBe(true);
+    expect(gfRes[0]?.legal).toBe(false);
+  });
 });
 
 describe("the quality line", () => {

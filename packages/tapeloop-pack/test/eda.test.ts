@@ -705,4 +705,28 @@ describe("/doctor", () => {
     }
     expect(writes.join("")).toMatch(/FAIL Docker: the docker command is not installed/);
   });
+
+  it("checks analog and simulation pins too when called with --check-pins", async () => {
+    const f = fakePi();
+    const model = projectModel(f.events);
+    const root = createdFixture("sky", join(tmp.path, `d${n++}`));
+    const notes: string[] = [];
+    const fetched: string[] = [];
+    await handleDoctor(
+      "--check-pins",
+      uiCtx(root, () => false, notes) as unknown as ExtensionCommandContext,
+      {
+        model,
+        home: join(tmp.path, "home"),
+        run: async () => ({ code: 1, stdout: "", stderr: "offline" }),
+        fetchText: async (url) => {
+          fetched.push(url);
+          throw new Error("offline");
+        },
+      },
+    );
+    const out = notes.join("\n");
+    expect(out).toMatch(/CI's gate-level Icarus Verilog/);
+    expect(fetched.filter((u) => u.endsWith("/precheck/default.nix"))).toHaveLength(2);
+  });
 });

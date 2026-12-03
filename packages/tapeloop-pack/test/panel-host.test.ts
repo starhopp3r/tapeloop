@@ -96,6 +96,33 @@ describe("fitBlocks", () => {
       fitBlocks({ head: ["a"], body, foot: ["b", "c"], height: 3, width: 20, ink: k }),
     ).toBeUndefined();
   });
+
+  it("still shows a body row when head and foot leave room for 1 or 2 rows", () => {
+    const one = fitBlocks({
+      head: ["title"],
+      body,
+      foot: ["keys"],
+      focus: [5, 5],
+      height: 3,
+      width: 20,
+      ink: k,
+    });
+    expect(one?.rows.map((r) => stripTerminalSequences(r))).toEqual(["title", "row 5", "keys"]);
+
+    const two = fitBlocks({
+      head: ["title"],
+      body,
+      foot: ["keys"],
+      focus: [5, 5],
+      height: 4,
+      width: 20,
+      ink: k,
+    });
+    expect(two).toBeDefined();
+    const twoRows = (two?.rows ?? []).map((r) => stripTerminalSequences(r));
+    expect(twoRows).toHaveLength(4);
+    expect(twoRows).toContain("row 5");
+  });
 });
 
 describe("shortenHint", () => {

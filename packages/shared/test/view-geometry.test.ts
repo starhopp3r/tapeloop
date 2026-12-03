@@ -108,6 +108,22 @@ describe("zoom", () => {
       prev = r;
     }
   });
+
+  it("never zooms in the wrong direction after a window resize pushes the level past MAX_LEVEL or MIN_LEVEL", () => {
+    const big = { width: 2200, height: 1200 };
+    const small = { width: 400, height: 220 };
+    // Zoom to MAX_LEVEL on big window, then shrink window so levelOf > MAX_LEVEL.
+    const maxBig = viewAt(sky, big, MAX_LEVEL, { x: 80, y: 55 });
+    expect(levelOf(sky, small, maxBig)).toBeGreaterThan(MAX_LEVEL);
+    const zoomedIn = zoom(sky, small, maxBig, 1);
+    expect(zoomedIn.scale).toBeLessThanOrEqual(maxBig.scale);
+
+    // Zoom to MIN_LEVEL on small window, then enlarge window so levelOf < MIN_LEVEL.
+    const minSmall = viewAt(sky, small, MIN_LEVEL, { x: 80, y: 55 });
+    expect(levelOf(sky, big, minSmall)).toBeLessThan(MIN_LEVEL);
+    const zoomedOut = zoom(sky, big, minSmall, -1);
+    expect(zoomedOut.scale).toBeGreaterThanOrEqual(minSmall.scale);
+  });
 });
 
 describe("pan", () => {

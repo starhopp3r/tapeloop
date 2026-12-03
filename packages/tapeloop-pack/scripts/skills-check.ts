@@ -32,6 +32,7 @@ import { fileURLToPath } from "node:url";
 import { loadPins } from "@tapeloop/shared";
 import { parse } from "yaml";
 import {
+  aliasConflict,
   PI_COMMANDS,
   readAliases,
   type SkillAlias,
@@ -484,11 +485,16 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
       );
   }
   const builtIn = piCommands(paths.piDir);
+  const taken = new Set<string>();
   for (const a of aliases) {
     if (builtIn.has(a.command)) {
       problems.push(
         `${rel(paths.aliasesFile)}: /${a.command} is a command built into the pinned Pi version`,
       );
+    } else {
+      const conflict = aliasConflict(a, taken);
+      if (conflict) problems.push(`${rel(paths.aliasesFile)}: ${conflict}`);
+      else taken.add(a.command);
     }
     if (!installed.has(a.skill))
       problems.push(

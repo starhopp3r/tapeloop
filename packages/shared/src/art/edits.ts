@@ -416,8 +416,10 @@ export function addToMakefile(text: string, path: string, cell: string): EditRes
       },
     };
   const i = (at[0] as number) + 1;
-  const ins = `${want}\n`;
-  const offset = lines.slice(0, i).join("\n").length + 1;
+  const lineEnd = lines.slice(0, i).join("\n").length;
+  const hasNewline = lineEnd < text.length && text[lineEnd] === "\n";
+  const offset = hasNewline ? lineEnd + 1 : lineEnd;
+  const ins = hasNewline ? `${want}\n` : `\n${want}`;
   return {
     ok: true,
     after: text.slice(0, offset) + ins + text.slice(offset),

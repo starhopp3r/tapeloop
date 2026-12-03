@@ -33,16 +33,21 @@ function changedKeys(
   newText: string,
   keys: readonly string[],
 ): string[] {
+  const obj = (v: unknown): Record<string, unknown> | undefined =>
+    v !== null && typeof v === "object" && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : undefined;
   let before: Record<string, unknown> = {};
-  let after: Record<string, unknown>;
+  let after: Record<string, unknown> | undefined;
   try {
-    after = JSON.parse(newText) as Record<string, unknown>;
+    after = obj(JSON.parse(newText));
   } catch {
     return [...keys];
   }
+  if (!after) return [...keys];
   if (oldText !== undefined) {
     try {
-      before = JSON.parse(oldText) as Record<string, unknown>;
+      before = obj(JSON.parse(oldText)) ?? {};
     } catch {
       before = {};
     }

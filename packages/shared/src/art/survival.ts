@@ -55,6 +55,7 @@ interface Analysis {
 }
 
 const cache = new WeakMap<Raster, Map<string, Analysis>>();
+const ANALYSIS_KEPT = 8;
 
 function analysis(raster: Raster, conv: Conversion): Analysis {
   const style = styleOf(conv);
@@ -67,53 +68,68 @@ function analysis(raster: Raster, conv: Conversion): Analysis {
     cache.set(raster, per);
   }
   const hit = per.get(key);
-  if (hit) return hit;
+  if (hit) {
+    per.delete(key);
+    per.set(key, hit);
+    return hit;
+  }
   const metric = metricOf(raster, style === "shaded" ? "brightness" : style);
   const { width: W, height: H, rgba } = raster;
   const factor = Math.max(1, Math.ceil(Math.max(W, H) / ANALYSIS_SIDE));
   const w = Math.ceil(W / factor);
   const h = Math.ceil(H / factor);
   const dark = new Float32Array(w * h);
-  for (let y = 0; y < H; y++)
+  const invF2 = 1 / (factor * factor);
+  const isOutline = style === "outline";
+  const invert = conv.invert;
+  for (let y = 0; y < H; y++) {
+    const ay = Math.floor(y / factor) * w;
+    const rowK = y * W;
     for (let x = 0; x < W; x++) {
-      const k = y * W + x;
-      const opaque = (rgba[k * 4 + 3] ?? 0) >= 128 || (style === "outline" && metric[k] === 0);
-      const isDark = opaque && (metric[k] ?? 255) < cut !== conv.invert;
-      if (isDark) {
-        const a = Math.floor(y / factor) * w + Math.floor(x / factor);
-        dark[a] = (dark[a] ?? 0) + 1 / (factor * factor);
+      const k = rowK + x;
+      const m = metric[k] ?? 255;
+      const opaque = (rgba[k * 4 + 3] ?? 0) >= 128 || (isOutline && m === 0);
+      if (opaque && m < cut !== invert) {
+        const a = ay + Math.floor(x / factor);
+        dark[a] = (dark[a] ?? 0) + invF2;
       }
     }
+  }
   const label = new Int32Array(w * h).fill(-1);
   const sizes: number[] = [];
-  const stack: number[] = [];
+  const stack = new Int32Array(w * h);
   for (let k = 0; k < w * h; k++) {
     if (!(dark[k] ?? 0) || (label[k] ?? 0) >= 0) continue;
     const id = sizes.length;
     label[k] = id;
-    stack.push(k);
+    let sp = 0;
+    stack[sp++] = k;
     let n = 0;
-    while (stack.length) {
-      const j = stack.pop() as number;
+    while (sp > 0) {
+      const j = stack[--sp] as number;
       n += dark[j] ?? 0;
-      const y = Math.floor(j / w);
+      const y = (j / w) | 0;
       const x = j - y * w;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx;
-          const yy = y + dy;
-          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-          const kk = yy * w + xx;
+      const y0 = y > 0 ? y - 1 : 0;
+      const y1 = y + 1 < h ? y + 1 : h - 1;
+      const x0 = x > 0 ? x - 1 : 0;
+      const x1 = x + 1 < w ? x + 1 : w - 1;
+      for (let yy = y0; yy <= y1; yy++) {
+        const row = yy * w;
+        for (let xx = x0; xx <= x1; xx++) {
+          const kk = row + xx;
           if ((dark[kk] ?? 0) > 0 && (label[kk] ?? 0) < 0) {
             label[kk] = id;
-            stack.push(kk);
+            stack[sp++] = kk;
           }
         }
+      }
     }
     sizes.push(n);
   }
   const a = { width: w, height: h, factor, dark, label, sizes };
   per.set(key, a);
+  while (per.size > ANALYSIS_KEPT) per.delete(per.keys().next().value as string);
   return a;
 }
 
@@ -193,28 +209,95 @@ export function survival(
   let hit = 0;
   const strokeHit = new Uint8Array(a.sizes.length);
   const strokeFree = new Uint8Array(a.sizes.length);
-  for (let y = 0; y < a.height; y++)
-    for (let x = 0; x < a.width; x++) {
-      const k = y * a.width + x;
-      const d = a.dark[k] ?? 0;
-      if (d <= 0) continue;
-      const sq = squareOfPoint(
-        raster,
-        conv,
-        place,
-        shapes,
-        (x + 0.5) * a.factor,
-        (y + 0.5) * a.factor,
-      );
-      ink += d;
-      const lab = a.label[k] ?? -1;
-      if (sq < 0) continue;
-      if (shapes.bits[sq]) {
-        hit += d;
-        if (lab >= 0) strokeHit[lab] = 1;
+  const rows = shapes.rows;
+  const { bits, forbidden } = shapes;
+  const aW = a.width;
+  const aH = a.height;
+  const aF = a.factor;
+  const aDark = a.dark;
+  const aLabel = a.label;
+  if (conv.pixel) {
+    const block = Math.max(1, Math.floor(conv.pixel.block));
+    const quarter = ((Math.round(place.angle / 90) % 4) + 4) % 4;
+    const pTurnedW = quarter % 2 ? nat.height : nat.width;
+    const m = Math.max(1, Math.floor(cols / pTurnedW));
+    const mirror = Boolean(place.mirror);
+    for (let y = 0; y < aH; y++) {
+      const ny = Math.floor(((y + 0.5) * aF) / block);
+      const row = y * aW;
+      for (let x = 0; x < aW; x++) {
+        const k = row + x;
+        const d = aDark[k] ?? 0;
+        if (d <= 0) continue;
+        ink += d;
+        let nx = Math.floor(((x + 0.5) * aF) / block);
+        if (nx < 0 || ny < 0 || nx >= nat.width || ny >= nat.height) continue;
+        if (mirror) nx = nat.width - 1 - nx;
+        let tx: number;
+        let ty: number;
+        if (quarter === 0) {
+          tx = nx;
+          ty = ny;
+        } else if (quarter === 1) {
+          tx = nat.height - 1 - ny;
+          ty = nx;
+        } else if (quarter === 2) {
+          tx = nat.width - 1 - nx;
+          ty = nat.height - 1 - ny;
+        } else {
+          tx = ny;
+          ty = nat.width - 1 - nx;
+        }
+        const q = tx * m;
+        const r = ty * m;
+        if (q >= cols || r >= rows) continue;
+        const sq = r * cols + q;
+        const lab = aLabel[k] ?? -1;
+        if (bits[sq]) {
+          hit += d;
+          if (lab >= 0) strokeHit[lab] = 1;
+        }
+        if (!forbidden[sq] && lab >= 0) strokeFree[lab] = 1;
       }
-      if (!shapes.forbidden[sq] && lab >= 0) strokeFree[lab] = 1;
     }
+  } else {
+    const { width: W, height: H } = raster;
+    const halfW = W / 2;
+    const halfH = H / 2;
+    const w = Math.abs(W * c) + Math.abs(H * s);
+    const h = Math.abs(W * s) + Math.abs(H * c);
+    const halfw = w / 2;
+    const halfh = h / 2;
+    const mirror = Boolean(place.mirror);
+    for (let y = 0; y < aH; y++) {
+      const sy = (y + 0.5) * aF;
+      const dy = sy - halfH;
+      const dyS = dy * s;
+      const dyC = dy * c;
+      const row = y * aW;
+      for (let x = 0; x < aW; x++) {
+        const k = row + x;
+        const d = aDark[k] ?? 0;
+        if (d <= 0) continue;
+        ink += d;
+        const sx = (x + 0.5) * aF;
+        const px = mirror ? W - sx : sx;
+        const dx = px - halfW;
+        const X = dx * c - dyS;
+        const Y = dx * s + dyC;
+        const q = Math.floor(((X + halfw) / w) * cols);
+        const r = Math.floor(((Y + halfh) / h) * rows);
+        if (q < 0 || r < 0 || q >= cols || r >= rows) continue;
+        const sq = r * cols + q;
+        const lab = aLabel[k] ?? -1;
+        if (bits[sq]) {
+          hit += d;
+          if (lab >= 0) strokeHit[lab] = 1;
+        }
+        if (!forbidden[sq] && lab >= 0) strokeFree[lab] = 1;
+      }
+    }
+  }
   let strokes = 0;
   let lost = 0;
   let lostToPower = 0;

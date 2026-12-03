@@ -16,15 +16,18 @@ interface FieldLine {
   value: string;
   trailing: string;
   comment: string;
+  cr: string;
 }
 
 function sectionBlock(lines: string[], section: string): { start: number; end: number } {
-  const start = lines.findIndex((line) => new RegExp(`^${section}:\\s*(?:#.*)?$`).test(line));
+  const start = lines.findIndex((line) =>
+    new RegExp(`^${section}:[ \\t]*(?:#.*)?\\r?$`).test(line),
+  );
   if (start === -1) throw new Error(`info.yaml has no top-level \`${section}:\` section`);
   let end = start + 1;
   while (end < lines.length) {
     const line = lines[end] as string;
-    if (/^\S/.test(line)) break;
+    if (/^[^\s#]/.test(line)) break;
     end++;
   }
   return { start, end };
@@ -33,7 +36,7 @@ function sectionBlock(lines: string[], section: string): { start: number; end: n
 /** Scalar fields directly under the section, in file order. Nested maps and lists are skipped. */
 function sectionFields(lines: string[], section: string, key = KEY): FieldLine[] {
   const { start, end } = sectionBlock(lines, section);
-  const re = new RegExp(`^( +)(${key}):([ \\t]*)(${VALUE})([ \\t]*)(#.*)?$`);
+  const re = new RegExp(`^( +)(${key}):([ \\t]*)(${VALUE})([ \\t]*)(#[^\\r]*)?(\\r?)$`);
   const hits: FieldLine[] = [];
   let childIndent: string | undefined;
   for (let i = start + 1; i < end; i++) {
@@ -52,6 +55,7 @@ function sectionFields(lines: string[], section: string, key = KEY): FieldLine[]
         value: m[4] as string,
         trailing: m[5] as string,
         comment: m[6] ?? "",
+        cr: m[7] ?? "",
       });
     }
   }
@@ -123,7 +127,7 @@ export function setFields(
         f.indent.length + f.key.length + 1 + f.gap.length + f.value.length + f.trailing.length;
       line = `${head}${" ".repeat(Math.max(1, column - head.length))}${f.comment}`;
     }
-    lines[f.index] = line;
+    lines[f.index] = `${line}${f.cr}`;
   }
   return lines.join("\n");
 }
@@ -168,7 +172,7 @@ export function setList(text: string, section: string, key: string, items: strin
   const first = itemLines[0];
   const itemIndent =
     first === undefined ? `${f.indent}  ` : (/^( *)-/.exec(lines[first] as string)?.[1] ?? "");
-  const fresh = items.map((item) => `${itemIndent}- ${quoteYaml(item)}`);
+  const fresh = items.map((item) => `${itemIndent}- ${quoteYaml(item)}${f.cr}`);
   const at = first ?? f.index + 1;
   const kept = lines.filter((_, i) => !itemLines.includes(i));
   const insertAt = at - itemLines.filter((i) => i < at).length;
@@ -178,6 +182,6 @@ export function setList(text: string, section: string, key: string, items: strin
 
 function setFieldRaw(lines: string[], f: FieldLine, raw: string): string {
   const head = `${f.indent}${f.key}:${f.gap === "" ? " " : f.gap}${raw}`;
-  lines[f.index] = f.comment === "" ? head : `${head} ${f.comment}`;
+  lines[f.index] = `${f.comment === "" ? head : `${head} ${f.comment}`}${f.cr}`;
   return lines.join("\n");
 }

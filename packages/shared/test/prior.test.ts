@@ -21,6 +21,7 @@ import {
   priorDesign,
   priorRow,
   priorTableProblems,
+  REPO,
   type Runner,
   readTarGz,
   researchDirs,
@@ -414,6 +415,31 @@ describe("the source archive of a design hardened on request", () => {
       1e6,
     ).map((f) => f.path);
     expect(files).toEqual(["src/project.v", "Makefile"]);
+  });
+
+  it("drops absolute tar paths, stops on negative octal sizes, and rejects dot segments in REPO", () => {
+    const abs = readTarGz(
+      tarGz([
+        { name: "/src/evil.v", data: "x" },
+        { name: "repo-sha/src/ok.v", data: "y" },
+      ]),
+      1e6,
+    ).map((f) => f.path);
+    expect(abs).toEqual(["src/ok.v"]);
+
+    // Negative octal size (-512) previously caused off += 512 + (-512) === off (infinite loop).
+    const h = Buffer.alloc(512);
+    h.write("repo-sha/src/bad.v", 0);
+    h.write("-0000001000\0", 124);
+    h.write("0", 156);
+    h.write("ustar\0", 257);
+    const badGz = gzipSync(Buffer.concat([h, Buffer.alloc(1024)]));
+    expect(readTarGz(badGz, 1e6)).toEqual([]);
+
+    expect(REPO.test("../..")).toBe(false);
+    expect(REPO.test("./repo")).toBe(false);
+    expect(REPO.test("owner/..")).toBe(false);
+    expect(REPO.test("owner/repo-1.2")).toBe(true);
   });
 
   function prep(

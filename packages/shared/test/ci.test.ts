@@ -281,6 +281,15 @@ describe("viewer advice", () => {
     expect(
       failedRecoveries(records, "other/repo", "missing-artifact", "2026-11-24T03:00:00Z"),
     ).toBe(0);
+    // Millisecond ISO timestamps (Date.toISOString) must compare chronologically against whole-second GitHub timestamps.
+    expect(
+      failedRecoveries(
+        [rec("missing-artifact", "2026-11-24T01:00:00.500Z")],
+        SCRATCH,
+        "missing-artifact",
+        "2026-11-24T01:00:00Z",
+      ),
+    ).toBe(0);
   });
 });
 
@@ -1041,6 +1050,38 @@ describe("watching", () => {
         intervalMs: 1,
       });
       expect(seen.end).toBe("done");
+    } finally {
+      restore();
+      tmp.cleanup();
+    }
+  });
+
+  it("times out instead of looping forever on persistent network errors", async () => {
+    const tmp = tempDir("tapeloop-ci-watch-net-");
+    const restore = isolateGit(tmp.path);
+    try {
+      const dir = createdFixture("sky", tmp.path);
+      git(dir, "init", "-q");
+      git(dir, "remote", "add", "origin", `https://github.com/${SCRATCH}.git`);
+      const { run } = scratchGh({
+        override: (a) =>
+          a.some((x) => x.includes("/actions/runs"))
+            ? { code: 1, stdout: "", stderr: "error connecting to api.github.com" }
+            : undefined,
+      });
+      const ctx = await openCi(dir, sky, run);
+      let t = 0;
+      let sleeps = 0;
+      const res = await watchCommit(ctx, SHA_PASS, {
+        describe: progressLine,
+        now: () => (t += 60_000),
+        timeoutMs: 120_000,
+        sleep: async () => {
+          sleeps++;
+          if (sleeps > 10) throw new Error("watchCommit looped past timeoutMs");
+        },
+      });
+      expect(res.end).toBe("timeout");
     } finally {
       restore();
       tmp.cleanup();

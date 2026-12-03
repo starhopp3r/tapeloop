@@ -234,6 +234,18 @@ describe("working copies", () => {
     expect(second.removed.map((r) => r.branch)).toEqual(["tapeloop/r2/2"]);
     expect(git(root, "branch", "--list", "tapeloop/*")).toBe("");
   });
+
+  it("does not remove working copies of another run whose id starts with the same prefix", () => {
+    const root = repo();
+    const a = createWorkingCopy(root, "r1", 1, "HEAD");
+    const other = createWorkingCopy(root, "r1-2", 1, "HEAD");
+
+    const res = removeWorkingCopies(root, "r1");
+    expect(res.removed.map((r) => r.branch)).toEqual([a.branch]);
+    expect(existsSync(a.dir)).toBe(false);
+    expect(existsSync(other.dir)).toBe(true);
+    expect(git(root, "branch", "--list", "tapeloop/*")).toContain(other.branch);
+  });
 });
 
 /** A child that prints JSON events: `node -e <script>`. */
@@ -304,6 +316,31 @@ describe("runTask", () => {
       onChange: () => {},
     });
     expect(s.status).toBe("cancelled");
+  });
+
+  it("never rejects when logPath cannot be created and survives log stream errors", async () => {
+    const blocker = join(tmp.path, `blocker-${++n}`);
+    writeFileSync(blocker, "not a dir");
+    const s1 = state();
+    await runTask(s1, {
+      args: nodeArgs(""),
+      env: process.env,
+      logPath: join(blocker, "sub", "events.jsonl"),
+      onChange: () => {},
+    });
+    expect(s1.status).toBe("failed");
+    expect(s1.error).toMatch(/log/i);
+
+    const dirLog = join(tmp.path, `dir-log-${++n}`);
+    mkdirSync(dirLog);
+    const s2 = state();
+    await runTask(s2, {
+      args: nodeArgs(EVENTS),
+      env: process.env,
+      logPath: dirLog,
+      onChange: () => {},
+    });
+    expect(s2.status).toBe("done");
   });
 });
 

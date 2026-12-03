@@ -1,8 +1,9 @@
 // Deep research's shared code (ADR 0014): settings and the key, the shared limits, Firecrawl's
 // requests, type detection, the document reader and cache, the record, the free sources, the
 // service against a stubbed web, the parser's recipe and sandbox, and the pin checks.
-import { mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { deflateRawSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   acquireSlot,
@@ -17,10 +18,13 @@ import {
   DEFAULT_RESEARCH_SETTINGS,
   DOCUMENT_TYPES,
   detectKind,
+  documentFromHeaders,
   documentSha256,
   download,
   exhaustedUntil,
+  extensionOf,
   Firecrawl,
+  FirecrawlError,
   firecrawlApiProblems,
   forgetPages,
   htmlToText,
@@ -33,6 +37,7 @@ import {
   markOcr,
   ocrLanguages,
   type ParsedDocument,
+  ParseError,
   parsePageRange,
   parseRunArgs,
   parserDockerfile,
@@ -50,6 +55,7 @@ import {
   researchState,
   reserveCredits,
   resetSteps,
+  runParseContainer,
   type ServiceDeps,
   searchArxiv,
   searchGithub,
@@ -213,6 +219,14 @@ describe("the shared limits", () => {
     stopRun(t.path, "research-x");
     expect(reserveCredits(t.path, "research-x", 1)).toMatchObject({ ok: false, why: "stopped" });
   });
+
+  it("rejects immediately when acquireSlot is called with an already-aborted signal without consuming a slot", async () => {
+    const path = join(t.path, "aborted-limiter.json");
+    const ac = new AbortController();
+    ac.abort();
+    await expect(acquireSlot({ path }, ac.signal)).rejects.toThrow(/cancelled/i);
+    expect(existsSync(path)).toBe(false);
+  });
 });
 
 describe("Firecrawl's requests", () => {
@@ -373,6 +387,21 @@ describe("Firecrawl's requests", () => {
     });
     expect(r.calls[0]?.url).toBe("https://x.test/v2/team/credit-usage");
   });
+
+  it("throws FirecrawlError on HTTP 200 null or non-JSON body instead of TypeError or silent empty success", async () => {
+    const nullRes = recorder([fakeResponse(200, null)]);
+    const fc1 = new Firecrawl({ key: KEY, baseUrl: "https://x.test/v2", fetchFn: nullRes.fetchFn });
+    await expect(fc1.search("x")).rejects.toThrow(FirecrawlError);
+
+    const htmlRes = recorder([
+      new Response("<html><body>Captive portal</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    ]);
+    const fc2 = new Firecrawl({ key: KEY, baseUrl: "https://x.test/v2", fetchFn: htmlRes.fetchFn });
+    await expect(fc2.search("x")).rejects.toThrow(FirecrawlError);
+  });
 });
 
 describe("what a file is", () => {
@@ -441,6 +470,49 @@ describe("what a file is", () => {
     await expect(download("file:///etc/passwd", { maxBytes: 1000 })).rejects.toMatchObject({
       reason: "scheme",
     });
+  });
+
+  it("handles literal percent signs in paths/headers without URIError and caps deflated ZIP member size", () => {
+    expect(extensionOf("/tmp/100%_report.pdf")).toBe("pdf");
+    expect(extensionOf("https://a.test/files/100%ZZ.csv")).toBe("csv");
+    expect(
+      documentFromHeaders(
+        "application/octet-stream",
+        'attachment; filename="100%_sheet.xlsx"',
+        "https://a.test/dl",
+      ),
+    ).toBe("xlsx");
+
+    // Build a tiny ZIP whose deflated "mimetype" expands to > 2 MB (> 1 MB cap).
+    const big = Buffer.from(
+      `application/vnd.oasis.opendocument.text${" ".repeat(2 * 1024 * 1024)}`,
+    );
+    const comp = deflateRawSync(big);
+    const name = Buffer.from("mimetype");
+    const lfh = Buffer.alloc(30 + name.length);
+    lfh.writeUInt32LE(0x04034b50, 0);
+    lfh.writeUInt16LE(8, 8);
+    lfh.writeUInt32LE(comp.length, 18);
+    lfh.writeUInt32LE(big.length, 22);
+    lfh.writeUInt16LE(name.length, 26);
+    name.copy(lfh, 30);
+    const cdOffset = lfh.length + comp.length;
+    const cd = Buffer.alloc(46 + name.length);
+    cd.writeUInt32LE(0x02014b50, 0);
+    cd.writeUInt16LE(8, 10);
+    cd.writeUInt32LE(comp.length, 20);
+    cd.writeUInt32LE(big.length, 24);
+    cd.writeUInt16LE(name.length, 28);
+    cd.writeUInt32LE(0, 42);
+    name.copy(cd, 46);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(1, 10);
+    eocd.writeUInt32LE(cd.length, 12);
+    eocd.writeUInt32LE(cdOffset, 16);
+    const zip = Buffer.concat([lfh, comp, cd, eocd]);
+    // With maxOutputLength, zipMember refuses >1 MB inflation instead of expanding the bomb.
+    expect(detectKind(zip, "a.odt")).toMatchObject({ kind: "unknown" });
   });
 });
 
@@ -667,6 +739,31 @@ describe("the spec's citations of the research", () => {
     expect(
       citationProblems("- x (research [F1.3](research.md#f1-3), a claim read by OCR)", GOOD_REPORT),
     ).toEqual([]);
+  });
+
+  it("detects claim/OCR marks past 60 chars and matches lowercase or F1.1 vs F1.10 citations accurately", () => {
+    const longReport = [
+      "## Findings",
+      '- <a id="f1-1"></a>**F1.1** This finding has a long descriptive heading before its tag that easily exceeds sixty characters (claim, read by OCR).',
+      '- <a id="f1-10"></a>**F1.10** A separate finding (confirmed).',
+    ].join("\n");
+    expect(reportFindings(longReport)).toEqual([
+      { id: "F1.1", claim: true, ocr: true },
+      { id: "F1.10", claim: false, ocr: false },
+    ]);
+    // Lowercase [f1.1] and F1.10 before F1.1 on the same line:
+    expect(
+      citationProblems(
+        "- note (research [F1.10](research.md#f1-10) and research [f1.1](research.md#f1-1), a claim read by OCR)",
+        longReport,
+      ),
+    ).toEqual([]);
+    expect(
+      citationProblems(
+        "- note (research [F1.10](research.md#f1-10) a claim read by OCR; research [F1.1](research.md#f1-1))",
+        longReport,
+      ),
+    ).toHaveLength(2);
   });
 });
 
@@ -1124,6 +1221,23 @@ describe("the parser image and its sandbox", () => {
       "conversion",
     );
   });
+
+  it("throws ParseError on null or malformed page entries and skips spawning on pre-aborted signal", async () => {
+    expect(() => readParseOutput("null")).toThrow(ParseError);
+    expect(() => readParseOutput('{"pages":[null]}')).toThrow(ParseError);
+
+    const ac = new AbortController();
+    ac.abort();
+    const res = await runParseContainer(
+      [process.execPath, "-e", "process.stdout.write('RAN')"],
+      "tapeloop-test-never",
+      5000,
+      process.cwd(),
+      ac.signal,
+    );
+    expect(res.stdout).toBe("");
+    expect(res.code).not.toBe(0);
+  });
 });
 
 describe("doctor's research checks", () => {
@@ -1168,6 +1282,9 @@ describe("the pins against upstream", () => {
   it("compares Debian versions and reads madison", () => {
     expect(compareDebian("4:25.2.3-2+deb13u12", "4:25.2.3-2+deb13u9")).toBe(1);
     expect(compareDebian("4:25.2.3-2+deb13u12", "4:25.2.3-2+deb13u12")).toBe(0);
+    expect(compareDebian("4:25.2.3~rc1-1", "4:25.2.3-1")).toBe(-1);
+    expect(compareDebian("1.0~beta", "1.0")).toBe(-1);
+    expect(compareDebian("1.0", "1.0~beta")).toBe(1);
     expect(
       madisonNewest(
         " lo | 4:25.2.3-2+deb13u9 | trixie | a\n lo | 4:25.2.3-2+deb13u12 | trixie-security | a\n",

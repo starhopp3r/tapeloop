@@ -484,6 +484,41 @@ describe("edit and write tools: content checks", () => {
     ]);
     expect(fileChangeFindings(ctxFor(), join(SCRATCH, "x.txt"), undefined, "new")).toEqual([]);
   });
+
+  it("handles escaped quotes inside subshells", () => {
+    const f = analyzeCommand('(echo "\\")"; git push)', ctxFor(), PROJECT);
+    expect(f.map((x) => x.id)).toContain("git-push");
+  });
+
+  it("treats bash >&file redirection as a write, while allowing fd duplication >&2", () => {
+    expect(analyzeCommand("echo '{}' >& .tapeloop/state.json", ctxFor(), PROJECT)[0]).toMatchObject(
+      { id: "evidence", decision: "block" },
+    );
+    expect(analyzeCommand("echo x >& /etc/hosts", ctxFor(), PROJECT)[0]).toMatchObject({
+      id: "write-outside",
+      decision: "ask",
+    });
+    expect(analyzeCommand("echo ok >&2", ctxFor(), PROJECT)).toEqual([]);
+    expect(analyzeCommand("echo ok 2>&1", ctxFor(), PROJECT)).toEqual([]);
+  });
+
+  it("follows existing dangling symlinks pointing outside the project", () => {
+    const link = join(PROJECT, "dangling-outside");
+    symlinkSync(join(HOME, "created-via-dangling.txt"), link);
+    expect(fileChangeFindings(ctxFor(), link, undefined, "x")[0]).toMatchObject({
+      id: "write-outside",
+      decision: "ask",
+    });
+    expect(analyzeCommand("echo x > dangling-outside", ctxFor(), PROJECT)[0]).toMatchObject({
+      id: "write-outside",
+      decision: "ask",
+    });
+  });
+
+  it("handles non-object JSON (e.g. null) in src/config.json without throwing", () => {
+    const f = fileChangeFindings(ctxFor(), path("src/config.json"), "{}", "null");
+    expect(f[0]).toMatchObject({ id: "config-json", decision: "ask" });
+  });
 });
 
 describe("parseAllowList", () => {

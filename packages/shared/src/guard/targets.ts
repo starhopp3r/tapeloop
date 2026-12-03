@@ -151,6 +151,16 @@ export type Place =
 
 const DEVICES = /^\/dev\/(null|zero|stdout|stderr|stdin|tty|fd\/\d+|random|urandom)$/;
 
+/** A symbolic link's own path, its directory resolved; undefined when `abs` is not a link. */
+function linkItself(abs: string): string | undefined {
+  try {
+    if (!lstatSync(abs).isSymbolicLink()) return undefined;
+  } catch {
+    return undefined;
+  }
+  return join(resolveReal(dirname(abs)), basename(abs));
+}
+
 /** Where an absolute path is, after resolving symbolic links. */
 export function placeOf(
   ctx: GuardContext,
@@ -159,7 +169,26 @@ export function placeOf(
   location = false,
 ): Place {
   if (DEVICES.test(path)) return { kind: "device" };
-  const abs = resolveReal(absolutePath(path));
+  const given = absolutePath(path);
+  // Deleting a symbolic link removes the link where it is, not what it points to: a link outside
+  // the project is judged there even when it points into the project. What it points to is still
+  // judged below, so this only ever asks more (audit review, 2026-12-03).
+  if (op === "delete") {
+    const own = linkItself(given);
+    if (own !== undefined) {
+      const p = placeOfResolved(ctx, own, op, location);
+      if (p.kind === "outside" || p.kind === "unknown" || p.kind === "main") return p;
+    }
+  }
+  return placeOfResolved(ctx, resolveReal(given), op, location);
+}
+
+function placeOfResolved(
+  ctx: GuardContext,
+  abs: string,
+  op: "write" | "delete",
+  location: boolean,
+): Place {
   const root = real(ctx.projectRoot);
   // Deleting the project, or a directory that holds it or TapeLoop's tools, is never "inside".
   if (op === "delete" && !location) {

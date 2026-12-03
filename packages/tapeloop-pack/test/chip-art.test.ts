@@ -4,15 +4,20 @@
 // rows); the Style step's four previews worked out once and kept, their choice the sheet's file; the
 // Place step's art moved by its placement alone, held keys never queuing; Apply's summary and one
 // action; one ground colour; whole pixels or averages; the timing switch; every setting reachable.
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import {
+  type ArtPdk,
+  type ArtShapes,
   artGds,
+  artLef,
   CONVERSION_FIELDS,
   DIACRITICS,
   decodePng,
   encodePng,
+  loadArtData,
   loadTemplates,
   MAX_PLACEHOLDER_CELLS,
   PLACEMENT_FIELDS,
@@ -1271,6 +1276,41 @@ describe("art applied earlier", () => {
     press(c, [ESC, ENTER]);
     expect(c.work?.conversion.halftone).toBe("clustered");
     expect(c.work?.conversion.square).toBe(0.49);
+  });
+});
+
+describe("art applied before the obstructions changed (audit review, 2026-12-03)", () => {
+  it("says the applied file is from an older TapeLoop when today's LEF differs, and only then", async () => {
+    const pdk = loadArtData().pdks.sky130A as ArtPdk;
+    const { c: first, session } = artPanel({ root: tmp.path, initial: true, applied: true }, k);
+    await first.idle();
+    const shapes = first.shapes as ArtShapes;
+    const keepouts = session.space?.keepouts ?? [];
+    const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+    const gds = hash(artGds("tt_um_example_art", shapes, pdk));
+    const lef = hash(Buffer.from(artLef("tt_um_example_art", shapes, pdk, keepouts)));
+    const details = async (lefHash: string) => {
+      const { c } = artPanel(
+        {
+          root: tmp.path,
+          initial: true,
+          applied: true,
+          tui: { columns: 200, rows: 200 },
+          appliedFiles: [
+            { path: "macros/tt_um_example_art.gds", sha256: gds },
+            { path: "macros/tt_um_example_art.lef", sha256: lefHash },
+          ],
+        },
+        k,
+      );
+      await c.idle();
+      c.handleInput("i");
+      return flat(screen(c, 200, 200));
+    };
+    expect(await details("0".repeat(64))).toMatch(
+      /the applied file was made by an older TapeLoop and stays as it is until you apply again/,
+    );
+    expect(await details(lef)).not.toMatch(/made by an older TapeLoop/);
   });
 });
 

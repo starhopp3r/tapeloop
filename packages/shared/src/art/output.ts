@@ -60,8 +60,12 @@ const overlaps = (a: NmBox, b: NmBox) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.
  * not run the box's whole height) is replaced by the art's own rectangles there.
  */
 export function obstructions(s: ArtShapes, keepouts: readonly NmBox[]): NmBox[] {
+  // Only a corridor that runs the box's whole height divides it. A shorter keep-out (a signal pin
+  // at the top edge, when the box reaches into the pin band) used to cut its columns out too,
+  // leaving the art under it without an obstruction, where the router took the art layer down from
+  // the pin (ADR 0013, Amendments, 2026-12-03); it is handled by the test below instead.
   const cuts = keepouts
-    .filter((k) => overlaps(k, s.box))
+    .filter((k) => overlaps(k, s.box) && k.y0 <= s.box.y0 && k.y1 >= s.box.y1)
     .map((k) => [Math.max(k.x0, s.box.x0), Math.min(k.x1, s.box.x1)] as const)
     .sort((a, b) => a[0] - b[0]);
   const edges: number[] = [s.box.x0];

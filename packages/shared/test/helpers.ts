@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { onTestFinished } from "vitest";
 import {
   customizeProject,
   defaultRunner,
@@ -36,6 +37,17 @@ export function fixtureFile(id: string, path: string): string {
 
 export function fixtureManifest(): Record<string, { repository: string; commit: string }> {
   return JSON.parse(readFileSync(join(FIXTURES, "manifest.json"), "utf8"));
+}
+
+/**
+ * A temporary folder for the running test, removed when the test ends, passed or failed. Call it
+ * inside a test; for a folder a whole file shares, use tempDir with afterAll. A run fails when a test
+ * leaves anything in the temporary folder (scripts/test/temp-guard.ts).
+ */
+export function testDir(prefix = "tapeloop-test-"): string {
+  const path = mkdtempSync(join(tmpdir(), prefix));
+  onTestFinished(() => rmSync(path, { recursive: true, force: true }));
+  return path;
 }
 
 export function tempDir(prefix = "tapeloop-shared-"): { path: string; cleanup(): void } {

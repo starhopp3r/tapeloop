@@ -20,7 +20,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type ArtPdk,
   artGds,
@@ -59,15 +59,17 @@ import {
 
 const pdkOn = integrationEnabled("pdk");
 const dockerOn = integrationEnabled("docker");
-// Under the home directory: Docker in Colima (and Docker Desktop's default) shares only that.
+// Under the home directory (the run's throwaway home): Docker in Colima (and Docker Desktop's
+// default) shares only that. Made before the file's first test and removed after its last, also when
+// a test fails; a run fails when anything is left there (scripts/test/temp-guard.ts).
 const base = join(homedir(), ".cache", "tapeloop-tests");
-mkdirSync(base, { recursive: true });
-const tmp = (() => {
-  const path = mkdtempSync(join(base, "art-int-"));
-  return { path, cleanup: () => rmSync(path, { recursive: true, force: true }) };
-})();
+const tmp = { path: "" };
+beforeAll(() => {
+  mkdirSync(base, { recursive: true });
+  tmp.path = mkdtempSync(join(base, "art-int-"));
+});
 afterAll(() => {
-  if (!process.env.TAPELOOP_KEEP_ART_REPORTS) tmp.cleanup();
+  if (tmp.path) rmSync(tmp.path, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 const pins = loadPins();
 const data = loadArtData();

@@ -7,25 +7,29 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   unlinkSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { homesDir, LINKED, REAL_HOME_ENV, realHomeChanges, snapshot } from "./home-guard.ts";
 import {
+  homesLeftovers,
   leftoversMessage,
   REAL_TEMP_ENV,
   removeRunTemp,
   runTempDir,
   TEMP_ENV,
+  THROWAWAY_CACHE,
   tempLeftovers,
 } from "./temp-guard.ts";
 
 export default function setup(): () => void {
   const real = process.env[REAL_HOME_ENV] ?? homedir();
   mkdirSync(homesDir(real), { recursive: true });
+  const homesBefore = new Set(readdirSync(homesDir(real)));
   // Short, so paths under it stay readable in dialogs.
   const home = mkdtempSync(join(homesDir(real), "h-"));
   for (const parts of LINKED) {
@@ -52,6 +56,7 @@ export default function setup(): () => void {
     }
     const left = tempLeftovers(temp);
     removeRunTemp(temp);
+    const leftInCache = tempLeftovers(join(home, ...THROWAWAY_CACHE));
     process.env.HOME = real;
     // The links go first, one by one, so removing the throwaway home can never reach what they
     // point to (the toolchain, Docker's and gh's settings).
@@ -63,13 +68,18 @@ export default function setup(): () => void {
         // not linked
       }
     }
-    rmSync(home, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    const leftInHomes = homesLeftovers(homesDir(real), homesBefore, basename(home));
     const changes = realHomeChanges(before, snapshot(real));
     if (changes.length > 0)
       throw new Error(
         `The test run changed the real home directory's TapeLoop files (compared by metadata only; scripts/test/home-guard.ts):\n${changes.join("\n")}`,
       );
-    const why = leftoversMessage(left);
-    if (why) throw new Error(why);
+    const why = [
+      leftoversMessage(left),
+      leftoversMessage(leftInCache, "~/.cache/tapeloop-tests in the throwaway home"),
+      leftoversMessage(leftInHomes, `the real ${homesDir(real)}`),
+    ].filter(Boolean);
+    if (why.length > 0) throw new Error(why.join("\n\n"));
   };
 }

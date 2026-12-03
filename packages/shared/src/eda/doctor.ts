@@ -135,7 +135,10 @@ export const INSTALL_PAGES = {
  */
 export async function hostChecks(run: BoundRunner): Promise<DoctorCheck[]> {
   const checks: DoctorCheck[] = [];
-  const git = await run("git", ["--version"], { timeoutMs: 10_000 });
+  const [git, gh] = await Promise.all([
+    run("git", ["--version"], { timeoutMs: 10_000 }),
+    run("gh", ["auth", "status"], { timeoutMs: 20_000 }),
+  ]);
   checks.push(
     git.code === 0
       ? { id: "git-installed", name: "git", status: "ok", detail: firstLine(git.stdout) }
@@ -149,7 +152,6 @@ export async function hostChecks(run: BoundRunner): Promise<DoctorCheck[]> {
           ],
         },
   );
-  const gh = await run("gh", ["auth", "status"], { timeoutMs: 20_000 });
   const ghUse =
     "Only GitHub repositories and the CI tools (/ship, /ci-setup, the tt_ci_ tools) need it; local projects work without it.";
   if (gh.code === 127) {
@@ -446,16 +448,22 @@ export function tapeloopImages(pins: Pins): string[] {
  * ~/.tapeloop/toolchain; this says what they cost and how to remove them.
  */
 async function imagesReport(ctx: Ctx): Promise<DoctorCheck> {
+  const refs = tapeloopImages(ctx.deps.pins);
+  const inspected = await Promise.all(
+    refs.map(async (ref) => {
+      const r = await ctx.deps.run("docker", ["image", "inspect", ref, "--format", "{{.Size}}"], {
+        timeoutMs: 20_000,
+        env: ctx.deps.env,
+      });
+      const size = Number(firstLine(r.stdout));
+      return { ref, ok: r.code === 0 && Number.isFinite(size), size };
+    }),
+  );
   const present: { ref: string; size: number }[] = [];
   const missing: string[] = [];
-  for (const ref of tapeloopImages(ctx.deps.pins)) {
-    const r = await ctx.deps.run("docker", ["image", "inspect", ref, "--format", "{{.Size}}"], {
-      timeoutMs: 20_000,
-      env: ctx.deps.env,
-    });
-    const size = Number(firstLine(r.stdout));
-    if (r.code === 0 && Number.isFinite(size)) present.push({ ref, size });
-    else missing.push(ref);
+  for (const item of inspected) {
+    if (item.ok) present.push({ ref: item.ref, size: item.size });
+    else missing.push(item.ref);
   }
   const total = present.reduce((a, b) => a + b.size, 0);
   return {
@@ -606,10 +614,13 @@ export async function doctorChecks(
         env: te.env,
       },
     );
-    const v = await run(venvPython, ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"], {
-      timeoutMs: 30_000,
-      env: te.env,
-    });
+    const v =
+      r.code === 0 && firstLine(r.stdout) !== ""
+        ? r
+        : await run(venvPython, ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"], {
+            timeoutMs: 30_000,
+            env: te.env,
+          });
     const version = firstLine(v.stdout);
     if (v.code === 0 && !versionOk(version)) {
       // An environment made with another Python is rejected and remade.

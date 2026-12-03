@@ -49,29 +49,43 @@ export interface PictureKind {
 export function pixelBlock(r: Raster): number {
   const { width: W, height: H, rgba } = r;
   const same = (a: number, b: number) =>
-    rgba[a * 4] === rgba[b * 4] &&
-    rgba[a * 4 + 1] === rgba[b * 4 + 1] &&
-    rgba[a * 4 + 2] === rgba[b * 4 + 2] &&
-    rgba[a * 4 + 3] === rgba[b * 4 + 3];
+    rgba[a] === rgba[b] &&
+    rgba[a + 1] === rgba[b + 1] &&
+    rgba[a + 2] === rgba[b + 2] &&
+    rgba[a + 3] === rgba[b + 3];
   // The run lengths across and down share a divisor with every block size; their gcd bounds k.
-  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const gcd = (a: number, b: number): number => {
+    let x = a;
+    let y = b;
+    while (y !== 0) {
+      const t = x % y;
+      x = y;
+      y = t;
+    }
+    return x;
+  };
   let g = 0;
   for (let y = 0; y < H && g !== 1; y++) {
     let run = 1;
+    const row = y * W * 4;
     for (let x = 1; x <= W; x++) {
-      if (x < W && same(y * W + x, y * W + x - 1)) run++;
+      if (x < W && same(row + x * 4, row + (x - 1) * 4)) run++;
       else {
         g = gcd(g, run);
+        if (g === 1) break;
         run = 1;
       }
     }
   }
+  const stride = W * 4;
   for (let x = 0; x < W && g !== 1; x++) {
     let run = 1;
+    const col = x * 4;
     for (let y = 1; y <= H; y++) {
-      if (y < H && same(y * W + x, (y - 1) * W + x)) run++;
+      if (y < H && same(y * stride + col, (y - 1) * stride + col)) run++;
       else {
         g = gcd(g, run);
+        if (g === 1) break;
         run = 1;
       }
     }
@@ -81,29 +95,23 @@ export function pixelBlock(r: Raster): number {
   for (let k = g; k > 1; k--) {
     if (g % k !== 0) continue;
     let ok = true;
-    for (let y = 0; y < H && ok; y++)
+    for (let y = 0; y < H && ok; y++) {
+      const byRow = (y - (y % k)) * stride;
+      const yRow = y * stride;
       for (let x = 0; x < W; x++) {
         const bx = x - (x % k);
-        const by = y - (y % k);
-        if (!same(y * W + x, by * W + bx)) {
+        if (!same(yRow + x * 4, byRow + bx * 4)) {
           ok = false;
           break;
         }
       }
+    }
     if (ok) return k;
   }
   return 1;
 }
 
-/** Otsu's threshold of the values over the opaque pixels (the cut that best splits two groups). */
-export function otsu(values: Uint8Array, opaque: (k: number) => boolean): number {
-  const hist = new Float64Array(256);
-  let n = 0;
-  for (let k = 0; k < values.length; k++)
-    if (opaque(k)) {
-      hist[values[k] ?? 255] = (hist[values[k] ?? 255] ?? 0) + 1;
-      n++;
-    }
+function otsuHist(hist: Float64Array, n: number): number {
   if (n === 0) return 128;
   let sum = 0;
   for (let i = 0; i < 256; i++) sum += i * (hist[i] ?? 0);
@@ -115,8 +123,9 @@ export function otsu(values: Uint8Array, opaque: (k: number) => boolean): number
   let last = 128;
   let bestVar = -1;
   for (let t = 0; t < 255; t++) {
-    wB += hist[t] ?? 0;
-    sumB += t * (hist[t] ?? 0);
+    const ht = hist[t] ?? 0;
+    wB += ht;
+    sumB += t * ht;
     if (wB === 0) continue;
     const wF = n - wB;
     if (wF === 0) break;
@@ -132,14 +141,48 @@ export function otsu(values: Uint8Array, opaque: (k: number) => boolean): number
   return Math.max(16, Math.min(240, Math.round((first + last) / 2)));
 }
 
+/** Otsu's threshold of the values over the opaque pixels (the cut that best splits two groups). */
+export function otsu(values: Uint8Array, opaque: (k: number) => boolean): number {
+  const hist = new Float64Array(256);
+  let n = 0;
+  for (let k = 0; k < values.length; k++)
+    if (opaque(k)) {
+      hist[values[k] ?? 255] = (hist[values[k] ?? 255] ?? 0) + 1;
+      n++;
+    }
+  return otsuHist(hist, n);
+}
+
+const thresholdCache = new WeakMap<Raster, Map<ArtStyle, number>>();
+
 /** The starting cut-off for a style: Otsu's over the picture's opaque pixels. */
 export function startingThreshold(r: Raster, style: ArtStyle): number {
   // Shaded: the clustered screen reproduces the picture's own tones at the neutral 128; the cut-off
   // then makes it lighter or darker (ADR 0013, Amendments, 2026-11-30, smaller squares).
   if (style === "shaded") return 128;
   // Outline: the edges are already black; the cut-off decides the dark areas, by brightness.
-  const values = metricOf(r, style === "outline" ? "brightness" : style);
-  return otsu(values, (k) => (r.rgba[k * 4 + 3] ?? 0) >= 128);
+  const key: ArtStyle = style === "outline" ? "brightness" : style;
+  let per = thresholdCache.get(r);
+  if (!per) {
+    per = new Map();
+    thresholdCache.set(r, per);
+  }
+  const hit = per.get(key);
+  if (hit !== undefined) return hit;
+  const values = metricOf(r, key);
+  const { rgba } = r;
+  const hist = new Float64Array(256);
+  let n = 0;
+  for (let k = 0; k < values.length; k++) {
+    if ((rgba[k * 4 + 3] ?? 0) >= 128) {
+      const v = values[k] ?? 255;
+      hist[v] = (hist[v] ?? 0) + 1;
+      n++;
+    }
+  }
+  const t = otsuHist(hist, n);
+  per.set(key, t);
+  return t;
 }
 
 /**
@@ -159,29 +202,48 @@ export function analysePicture(
   let nonWhite = 0;
   let coloured = 0;
   let dark = 0;
-  const near = (a: number, b: number) =>
-    Math.abs((rgba[a] ?? 0) - (rgba[b] ?? 0)) <= 6 &&
-    Math.abs((rgba[a + 1] ?? 0) - (rgba[b + 1] ?? 0)) <= 6 &&
-    Math.abs((rgba[a + 2] ?? 0) - (rgba[b + 2] ?? 0)) <= 6;
-  for (let y = 0; y < H; y++)
+  const rowStride = W * 4;
+  for (let y = 0; y < H; y++) {
+    const rowOff = y * rowStride;
+    const hasDown = y + 1 < H;
     for (let x = 0; x < W; x++) {
-      const o = (y * W + x) * 4;
+      const o = rowOff + x * 4;
       if ((rgba[o + 3] ?? 0) < 128) continue;
       opaque++;
       const R = rgba[o] ?? 0;
       const G = rgba[o + 1] ?? 0;
       const B = rgba[o + 2] ?? 0;
       if (colours.size <= 4096) colours.add((R << 16) | (G << 8) | B);
-      const right = x + 1 < W ? o + 4 : o;
-      const down = y + 1 < H ? o + W * 4 : o;
-      if (near(o, right) && near(o, down)) flat++;
-      const lum = (2126 * R + 7152 * G + 722 * B) / 10000;
-      if (lum < 240) {
+      let isFlat = true;
+      if (x + 1 < W) {
+        const ro = o + 4;
+        if (
+          Math.abs(R - (rgba[ro] ?? 0)) > 6 ||
+          Math.abs(G - (rgba[ro + 1] ?? 0)) > 6 ||
+          Math.abs(B - (rgba[ro + 2] ?? 0)) > 6
+        ) {
+          isFlat = false;
+        }
+      }
+      if (isFlat && hasDown) {
+        const dn = o + rowStride;
+        if (
+          Math.abs(R - (rgba[dn] ?? 0)) > 6 ||
+          Math.abs(G - (rgba[dn + 1] ?? 0)) > 6 ||
+          Math.abs(B - (rgba[dn + 2] ?? 0)) > 6
+        ) {
+          isFlat = false;
+        }
+      }
+      if (isFlat) flat++;
+      const lum10k = 2126 * R + 7152 * G + 722 * B;
+      if (lum10k < 2_400_000) {
         nonWhite++;
         if (Math.max(R, G, B) - Math.min(R, G, B) >= COLOURFUL_CHROMA) coloured++;
-        if (lum < 80) dark++;
+        if (lum10k < 800_000) dark++;
       }
     }
+  }
   const flatness = opaque ? flat / opaque : 1;
   const colourful = nonWhite > 0 && coloured / nonWhite >= COLOURFUL_SHARE;
   const outlines = nonWhite > 0 && dark / nonWhite >= OUTLINE_SHARE;

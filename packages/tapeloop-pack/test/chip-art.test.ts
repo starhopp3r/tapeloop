@@ -834,6 +834,23 @@ describe("Place", () => {
     await c.idle();
     expect(c.shapes?.box).toEqual(box0);
   });
+
+  it("moving the art completely off the visible chip settles cleanly and hides the old layer", async () => {
+    const written: string[] = [];
+    const { c } = artPanel(
+      { root: tmp.path, initial: true, tui: { columns: 160, rows: 50, written } },
+      k,
+    );
+    await c.idle();
+    const before = written.length;
+    // Move far right so the art covers zero pixels in the visible chip region.
+    for (let i = 0; i < 40; i++) c.handleInput(SHIFT_RIGHT);
+    await c.idle(3_000);
+    expect(c.busy).toBe(false);
+    // The layer placement must be hidden when the art covers no visible pixel.
+    const after = written.slice(before).join("");
+    expect(after).toMatch(/a=d,d=i,i=\d+,p=7/);
+  });
 });
 
 describe("Apply", () => {

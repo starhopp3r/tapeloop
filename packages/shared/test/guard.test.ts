@@ -515,6 +515,35 @@ describe("edit and write tools: content checks", () => {
     });
   });
 
+  it("treats n>&file as a write too (bash writes the file for 1>&, zsh for any n), and n>&m- as a move", () => {
+    expect(ids("echo x 1>& /etc/hosts")).toEqual(["ask:write-outside"]);
+    expect(ids("echo x 2>&/etc/hosts")).toEqual(["ask:write-outside"]);
+    expect(ids("echo '{}' 1>& .tapeloop/state.json")).toEqual(["block:evidence"]);
+    expect(ids("echo x 1>&2")).toEqual([]);
+    expect(ids("echo x 1>&2-")).toEqual([]);
+    expect(ids("make 2>&1 >& build.log")).toEqual([]);
+  });
+
+  it("judges deleting a symbolic link where the link is, not only where it points", () => {
+    // A link outside the project pointing into it: rm removes the link, outside the project.
+    writeFileSync(path("pointed-at.txt"), "x");
+    const live = join(HOME, "link-into-project");
+    const dangling = join(HOME, "dangling-into-project");
+    symlinkSync(path("pointed-at.txt"), live);
+    symlinkSync(path("not-yet.txt"), dangling);
+    for (const l of [live, dangling]) {
+      expect(ids(`rm ${l}`)).toEqual(["ask:delete-outside"]);
+      expect(ids(`unlink ${l}`)).toEqual(["ask:delete-outside"]);
+    }
+    // Writing through it still lands in the project.
+    expect(ids(`echo x > ${dangling}`)).toEqual([]);
+    // A link inside the project is still judged by what it points to as well.
+    symlinkSync(join(HOME, "elsewhere.txt"), path("link-out"));
+    expect(ids("rm link-out")).toEqual(["ask:delete-outside"]);
+    symlinkSync(path("pointed-at.txt"), path("link-in"));
+    expect(ids("rm link-in")).toEqual([]);
+  });
+
   it("handles non-object JSON (e.g. null) in src/config.json without throwing", () => {
     const f = fileChangeFindings(ctxFor(), path("src/config.json"), "{}", "null");
     expect(f[0]).toMatchObject({ id: "config-json", decision: "ask" });

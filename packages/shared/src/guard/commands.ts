@@ -328,11 +328,11 @@ class Analyzer {
       this.add(secretWordFindings(this.ctx.secret, words, st.cwd, cmd.source));
     }
     for (const r of cmd.redirects) {
+      // `>&word` and `n>&word` write the file `word` unless it names a descriptor (`2`, `-`, or `2-`
+      // to move one): bash writes it for `>&` and `1>&`, zsh for any n; bash refuses other n.
       if (
         [">", ">>", ">|", "&>", "&>>", "<>"].includes(r.op) ||
-        (r.op === ">&" &&
-          r.fd === undefined &&
-          !(!r.target.dynamic && /^(?:\d+|-)$/.test(r.target.text)))
+        (r.op === ">&" && !(!r.target.dynamic && /^(?:\d+-?|-)$/.test(r.target.text)))
       ) {
         this.write(r.target, st);
       }

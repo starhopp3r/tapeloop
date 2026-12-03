@@ -1,5 +1,3 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,6 +10,7 @@ import {
   splitArgs,
   topModuleSuggestion,
 } from "../src/index.ts";
+import { testDir } from "./helpers.ts";
 
 describe("parseNewArgs", () => {
   it("reads a directory and every option, in both --flag value and --flag=value forms", () => {
@@ -117,7 +116,7 @@ describe("requestFromArgs", () => {
   ];
 
   it("defaults the tile size to the template's and the directory to the title", () => {
-    const work = mkdtempSync(join(tmpdir(), "tapeloop-args-"));
+    const work = testDir("tapeloop-args-");
     const { request } = requestFromArgs(parseNewArgs(base).args, templates, work);
     expect(request?.fields.tiles).toBe("1x2");
     expect(request?.fields.description).toBe("An amplifier");
@@ -130,7 +129,7 @@ describe("requestFromArgs", () => {
     const { request } = requestFromArgs(
       parseNewArgs([...base, "--github", "amp"]).args,
       templates,
-      mkdtempSync(join(tmpdir(), "tapeloop-args-")),
+      testDir("tapeloop-args-"),
     );
     expect(request?.github).toEqual({ repo: "amp", visibility: "private" });
   });
@@ -143,7 +142,7 @@ describe("requestFromArgs", () => {
   });
 
   it("plans the pins later without --pins, writing none (ADR 0002, Amendments, 2026-11-27)", () => {
-    const work = mkdtempSync(join(tmpdir(), "tapeloop-args-"));
+    const work = testDir("tapeloop-args-");
     const i = base.indexOf("--pins");
     const without = [...base.slice(0, i), ...base.slice(i + 2)];
     expect(missingFlags(parseNewArgs(without).args)).toEqual([]);

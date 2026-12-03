@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadTemplates, PINS_LATER_NOTE, parseInfoYaml } from "@tapeloop/shared";
 import { describe, expect, it, vi } from "vitest";
@@ -8,6 +7,7 @@ import {
   localTemplate,
   makeTemplateRepo,
   tempDir,
+  testDir,
 } from "../../../shared/test/helpers.ts";
 import { type NewEnv, runNew, USER_WAIT_MS } from "../../src/commands/new.ts";
 
@@ -103,7 +103,7 @@ describe("runNew", () => {
     const s = env();
     const code = await runNew(
       [
-        join(mkdtempSync(join(tmpdir(), "tapeloop-new-")), "x"),
+        join(testDir("tapeloop-new-"), "x"),
         "--template",
         "sky",
         "--title",

@@ -21,7 +21,7 @@ import type { FetchFn } from "./firecrawl.js";
 import { figuresFromMetrics, metricsFromJson, type PriorFigures } from "./prior.js";
 import type { ResearchDirs } from "./settings.js";
 
-export const REPO = /^[\w.-]{1,100}\/[\w.-]{1,100}$/;
+export const REPO = /^(?!\.{1,2}\/)[\w.-]{1,100}\/(?!\.{1,2}$)[\w.-]{1,100}$/;
 export const COMMIT = /^[0-9a-f]{40}$/;
 const TOP = /^tt_um_[A-Za-z0-9_]{1,100}$/;
 const SOURCE = /^[\w-][\w./-]{0,200}\.(v|sv|vh|svh)$/;
@@ -48,7 +48,10 @@ export function readTarGz(gz: Buffer, maxBytes: number): TarEntry[] {
         .subarray(a, a + n)
         .toString("utf8")
         .replace(/\0.*$/s, "");
-    const size = Number.parseInt(str(124, 12).trim() || "0", 8);
+    const rawSize = str(124, 12).trim();
+    if (rawSize && !/^[0-7]+$/.test(rawSize)) break;
+    const size = rawSize ? Number.parseInt(rawSize, 8) : 0;
+    if (!Number.isSafeInteger(size) || size < 0 || off + 512 + size > tar.length) break;
     const type = String.fromCharCode(h[156] ?? 0);
     const name = (str(345, 155) ? `${str(345, 155)}/` : "") + str(0, 100);
     const body = tar.subarray(off + 512, off + 512 + size);
@@ -62,6 +65,7 @@ export function readTarGz(gz: Buffer, maxBytes: number): TarEntry[] {
     const full = pax ?? name;
     pax = undefined;
     if (type !== "0" && type !== "\0") continue;
+    if (full.startsWith("/")) continue;
     const rel = full.split("/").slice(1).join("/");
     const norm = normalize(rel);
     if (!rel || rel.startsWith("/") || norm.startsWith("..") || norm.includes("/../")) continue;

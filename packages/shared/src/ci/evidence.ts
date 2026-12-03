@@ -220,7 +220,12 @@ export function decideRecords(
       return decide(false, "kept the CI result on the working tree's inputs; this commit's differ");
     }
     const ciTime = job.completed_at ?? outcome.job.run.updated_at;
-    if (ciTime > (existing.finishedAt ?? existing.startedAt)) {
+    const existingTime = existing.finishedAt ?? existing.startedAt;
+    const ciMs = Date.parse(ciTime);
+    const existingMs = Date.parse(existingTime);
+    const newer =
+      !Number.isNaN(ciMs) && !Number.isNaN(existingMs) ? ciMs > existingMs : ciTime > existingTime;
+    if (newer) {
       return decide(true, "recorded over an older CI result; both are stale for the working tree");
     }
     return decide(false, "kept a newer CI result");

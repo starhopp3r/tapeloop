@@ -17,30 +17,59 @@ export const PYPI_LITEPARSE_URL = "https://pypi.org/pypi/liteparse/json";
 export const DEBIAN_MADISON_URL =
   "https://qa.debian.org/madison.php?package=libreoffice-writer-nogui&s=trixie,trixie-updates,trixie-security&text=on";
 
+function debCharOrder(ch: string | undefined): number {
+  if (ch === "~") return -1;
+  if (ch === undefined) return 0;
+  const c = ch.charCodeAt(0);
+  if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) return c;
+  return c + 256;
+}
+
+function compareDebPart(a: string, b: string): number {
+  let ia = 0;
+  let ib = 0;
+  while (ia < a.length || ib < b.length) {
+    // Non-digit prefix: compare character by character with dpkg ordering (~ < end < letters < symbols).
+    while (
+      (ia < a.length && !/\d/.test(a[ia] as string)) ||
+      (ib < b.length && !/\d/.test(b[ib] as string))
+    ) {
+      const ca = ia < a.length && !/\d/.test(a[ia] as string) ? a[ia] : undefined;
+      const cb = ib < b.length && !/\d/.test(b[ib] as string) ? b[ib] : undefined;
+      const d = debCharOrder(ca) - debCharOrder(cb);
+      if (d !== 0) return Math.sign(d);
+      if (ca !== undefined) ia++;
+      if (cb !== undefined) ib++;
+    }
+    // Digit run: compare numerically.
+    const sa = ia;
+    while (ia < a.length && /\d/.test(a[ia] as string)) ia++;
+    const sb = ib;
+    while (ib < b.length && /\d/.test(b[ib] as string)) ib++;
+    const na = ia > sa ? BigInt(a.slice(sa, ia)) : 0n;
+    const nb = ib > sb ? BigInt(b.slice(sb, ib)) : 0n;
+    if (na !== nb) return na < nb ? -1 : 1;
+  }
+  return 0;
+}
+
 /** dpkg-style comparison of two Debian versions (epoch, upstream, revision), enough for the pins. */
 export function compareDebian(a: string, b: string): number {
   const split = (v: string) => {
-    const [epoch, rest] = v.includes(":")
-      ? [Number(v.split(":")[0]), v.slice(v.indexOf(":") + 1)]
-      : [0, v];
-    return { epoch, rest };
+    const colon = v.indexOf(":");
+    const epoch = colon >= 0 ? Number(v.slice(0, colon)) : 0;
+    const rest = colon >= 0 ? v.slice(colon + 1) : v;
+    const dash = rest.lastIndexOf("-");
+    return dash >= 0
+      ? { epoch, upstream: rest.slice(0, dash), revision: rest.slice(dash + 1) }
+      : { epoch, upstream: rest, revision: "0" };
   };
   const pa = split(a);
   const pb = split(b);
   if (pa.epoch !== pb.epoch) return Math.sign(pa.epoch - pb.epoch);
-  const seg = (s: string) => s.match(/\d+|[^\d]+/g) ?? [];
-  const sa = seg(pa.rest);
-  const sb = seg(pb.rest);
-  for (let i = 0; i < Math.max(sa.length, sb.length); i++) {
-    const x = sa[i] ?? "";
-    const y = sb[i] ?? "";
-    if (x === y) continue;
-    if (/^\d+$/.test(x) && /^\d+$/.test(y)) return Math.sign(Number(x) - Number(y));
-    if (x === "") return -1;
-    if (y === "") return 1;
-    return x < y ? -1 : 1;
-  }
-  return 0;
+  const up = compareDebPart(pa.upstream, pb.upstream);
+  if (up !== 0) return up;
+  return compareDebPart(pa.revision, pb.revision);
 }
 
 /** The newest version madison lists. */

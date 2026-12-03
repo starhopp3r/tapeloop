@@ -1,5 +1,7 @@
 // /chip-art's real check (ADR 0013): the precheck tools image's recipe, its build commands and tag,
 // the PDK it needs, the commands it runs per PDK, and the pins check against upstream.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   checkPins,
@@ -18,8 +20,10 @@ import {
   precheckBuildCommands,
   precheckImage,
   precheckOfferWords,
+  runRealCheck,
   toolDirs,
 } from "../src/index.js";
+import { tempDir } from "./helpers.ts";
 
 const pins = loadPins();
 const pin = pins.precheck;
@@ -99,6 +103,50 @@ describe("the precheck tools image", () => {
       "-rd topcell=x_art -rd variant=gf180mcuD -rd run_mode=deep -rd threads=1 -rd decks=all,-density,-antenna",
     );
     expect(() => checkScript("other", "/p", "c", "/o")).toThrow();
+  });
+
+  it("shell-quotes paths with spaces or metacharacters in checkScript", () => {
+    const script = checkScript("sky130A", "/my chip/a'b.gds", "x_art", "/my out/dir");
+    expect(script).toContain("'/my chip/a'\\''b.gds'");
+    expect(script).toContain("'/my out/dir/exit'");
+    expect(script).toContain("-rd 'input=/my chip/a'\\''b.gds'");
+    expect(script).toContain("-rd 'report=/my out/dir/beol.xml'");
+  });
+
+  it("never reports clean:true when docker exits 0 without recording any check results", async () => {
+    const tmp = tempDir("tapeloop-precheck-empty-");
+    try {
+      const out = join(tmp.path, "out");
+      const r1 = await runRealCheck({
+        image: "tapeloop-precheck:test",
+        pdk: "sky130A",
+        pdkRoot: tmp.path,
+        gds: join(tmp.path, "a.gds"),
+        cell: "x_art",
+        out,
+        root: tmp.path,
+        run: async () => ({ code: 0, stdout: "", stderr: "" }),
+      });
+      expect(r1.ran).toBe(false);
+      expect(r1.clean).toBe(false);
+
+      // Empty exit file should also fail rather than claim clean.
+      writeFileSync(join(out, "exit"), "\n");
+      const r2 = await runRealCheck({
+        image: "tapeloop-precheck:test",
+        pdk: "sky130A",
+        pdkRoot: tmp.path,
+        gds: join(tmp.path, "a.gds"),
+        cell: "x_art",
+        out,
+        root: tmp.path,
+        run: async () => ({ code: 0, stdout: "", stderr: "" }),
+      });
+      expect(r2.ran).toBe(false);
+      expect(r2.clean).toBe(false);
+    } finally {
+      tmp.cleanup();
+    }
   });
 });
 

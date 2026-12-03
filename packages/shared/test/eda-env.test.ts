@@ -85,6 +85,25 @@ describe("runStep", () => {
     expect(stripAnsi("\u001b[1mbold\u001b[0m")).toBe("bold");
   });
 
+  it("preserves CRLF-terminated lines and keeps the final state of CR progress lines", async () => {
+    const log = join(tmp.path, "crlf.log");
+    const seen: string[] = [];
+    const res = await runStep(
+      {
+        label: "crlf",
+        command: process.execPath,
+        args: ["-e", "process.stdout.write('hello\\r\\n50%\\r100%\\r\\nworld\\r\\n')"],
+        cwd: tmp.path,
+        env: process.env,
+        log,
+      },
+      { onLine: (l) => seen.push(l) },
+    );
+    expect(res.code).toBe(0);
+    expect(seen).toEqual(["hello", "100%", "world"]);
+    expect(res.tail).toEqual(["hello", "100%", "world"]);
+  });
+
   it("reports a missing program as 127", async () => {
     const res = await runStep({
       label: "x",
@@ -345,6 +364,10 @@ describe("doctor", () => {
         (id) => byId[id]?.status === "fail",
       ),
     );
+    expect(blockingChecks(checks, "tt_synth").map((c) => c.id)).toEqual(
+      blockingChecks(checks, "tt_lint").map((c) => c.id),
+    );
+    expect(blockingChecks(checks, "tt_synth").length).toBeGreaterThan(0);
   });
 
   it("with tt/ present offers to create the environment and install LibreLane at the pin", async () => {

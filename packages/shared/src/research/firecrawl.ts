@@ -151,18 +151,24 @@ export class Firecrawl {
         throw new FirecrawlError(/timeout|abort/i.test(msg) ? "timeout" : "network", msg);
       }
       slot?.release();
-      let json: Record<string, unknown> = {};
+      let parsed: unknown;
+      let validJson = false;
       try {
-        json = (await res.json()) as Record<string, unknown>;
+        parsed = await res.json();
+        validJson = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
       } catch {
         // Not JSON; the status says what happened.
       }
+      const json = validJson ? (parsed as Record<string, unknown>) : {};
       const err = str(json.error) ?? "";
-      if (res.ok && json.success !== false) {
+      if (res.ok && validJson && json.success !== false) {
         if (this.o.limiter) clearExhausted(this.o.limiter.path);
         return json;
       }
-      const message = scrub(err || `HTTP ${res.status}`, this.o.key);
+      const message = scrub(
+        err || (res.ok ? "Firecrawl did not return a JSON object" : `HTTP ${res.status}`),
+        this.o.key,
+      );
       if (res.status === 401) throw new FirecrawlError("auth", message, 401);
       if (res.status === 402) {
         if (this.o.limiter) markExhausted(this.o.limiter.path);

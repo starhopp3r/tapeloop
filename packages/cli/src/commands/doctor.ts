@@ -180,12 +180,13 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   }
   const core = doctorChecks(process.version, io.home);
   for (const c of core) out(`${c.ok ? "ok  " : "FAIL"} ${c.name}: ${c.detail}`);
-  const host = await hostChecks(runIn(run, io.cwd));
-  for (const line of formatDoctor(host)) out(line);
   // Deep research (ADR 0014): the key (never shown), the balance and the parser image.
   const pins = loadPins();
   const settings = readResearchSettings(tapeloopSettingsPath(io.home));
-  const research = await researchChecks({
+  const identity = detectProject(io.cwd, loadTemplates());
+  const deps = { run, ...(io.home ? { home: io.home } : {}) };
+  const hostPromise = hostChecks(runIn(run, io.cwd));
+  const researchPromise = researchChecks({
     run: runIn(run, io.cwd),
     key: resolveKey(process.env, io.home),
     pin: pins.research,
@@ -196,6 +197,12 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
     ),
     ...(io.home ? { home: io.home } : {}),
   });
+  const edaPromise =
+    !io.interactive && identity.template
+      ? edaChecks(identity.root, identity.template, deps)
+      : undefined;
+  const [host, research] = await Promise.all([hostPromise, researchPromise]);
+  for (const line of formatDoctor(host)) out(line);
   for (const line of formatDoctor(research)) out(line);
   const parserFix = research.find((c) => c.id === "research-parser" && c.fix)?.fix;
   if (parserFix && io.interactive) {
@@ -217,7 +224,6 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   }
   let failed = !core.every((c) => c.ok) || host.some((c) => c.status === "fail");
 
-  const identity = detectProject(io.cwd, loadTemplates());
   if (!identity.template) {
     out(
       identity.isTinyTapeout
@@ -228,8 +234,7 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   }
   const template = identity.template;
   out(`Project ${identity.root}: template ${template.id}, ${template.pin.pdk}`);
-  const deps = { run, ...(io.home ? { home: io.home } : {}) };
-  let checks: DoctorCheck[] = await edaChecks(identity.root, template, deps);
+  let checks: DoctorCheck[] = await (edaPromise ?? edaChecks(identity.root, template, deps));
   for (const line of formatDoctor(checks, identity.root)) out(line);
   if (io.interactive) {
     const ask = io.ask ?? askYesNo;

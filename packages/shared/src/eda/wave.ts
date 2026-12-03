@@ -111,7 +111,7 @@ export function parseVcd(text: string, keep?: (name: string) => boolean): Wave {
       if (t === "$comment") until();
     } else if (c === "b" || c === "B" || c === "r" || c === "R") {
       const id = tokens[i++] as string;
-      push(id, c === "r" || c === "R" ? t : t.slice(1).toLowerCase(), time);
+      push(id, c === "r" || c === "R" ? `r${t.slice(1)}` : t.slice(1).toLowerCase(), time);
     } else if ("01xzXZ".includes(c)) {
       push(t.slice(1), c.toLowerCase(), time);
     }
@@ -128,7 +128,7 @@ function extend(bits: string, width: number): string {
 
 /** A value for people: hex with the decimal for known vectors, the bits when any is x or z. */
 export function showValue(value: string, width: number): string {
-  if (width <= 1 || value.startsWith("r") || /[xz]/.test(value)) return value;
+  if (width <= 1 || value.startsWith("r") || !/^[01]+$/.test(value)) return value;
   const n = BigInt(`0b${value}`);
   return `${width}'h${n.toString(16)} (${n.toString(10)})`;
 }
@@ -159,10 +159,12 @@ export function parseTime(
 ): number | undefined {
   if (text === undefined || text === "") return undefined;
   if (typeof text === "number") return text;
-  const m = /^\s*([\d.]+)\s*(s|ms|us|ns|ps|fs)?\s*$/.exec(text);
+  const m = /^\s*(\d+(?:\.\d+)?|\.\d+)\s*(s|ms|us|ns|ps|fs)?\s*$/.exec(text);
   if (!m)
     throw new WaveError(`Cannot read the time "${text}": give a number, or one with ns, us, ps…`);
   const n = Number(m[1]);
+  if (!Number.isFinite(n))
+    throw new WaveError(`Cannot read the time "${text}": give a number, or one with ns, us, ps…`);
   return m[2] ? Math.round((n * (UNITS[m[2]] as number)) / unitSeconds) : n;
 }
 

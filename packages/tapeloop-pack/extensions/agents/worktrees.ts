@@ -101,7 +101,8 @@ export function removeWorkingCopies(
   }
   for (const name of readdirSync(parent).sort()) {
     if (name.startsWith(".")) continue;
-    if (run !== "all" && !name.startsWith(`${run}-`)) continue;
+    if (run !== "all" && !(name.startsWith(`${run}-`) && /^\d+$/.test(name.slice(run.length + 1))))
+      continue;
     const dir = join(parent, name);
     const rel = relative(root, dir);
     const branch =

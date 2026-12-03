@@ -70,6 +70,9 @@ export function runStep(spec: StepSpec, options: StepOptions = {}): Promise<Step
   const grace = options.killGraceMs ?? 10_000;
   mkdirSync(dirname(spec.log), { recursive: true });
   const out = createWriteStream(spec.log, { flags: "a" });
+  out.on("error", () => {
+    // Log stream errors must not crash the process with an uncaught 'error' event.
+  });
   const firstLine = (options.logOffset ?? 0) + 2; // the header line comes first
   out.write(`$ (cd ${shellQuote([spec.cwd])} && ${shellQuote([spec.command, ...spec.args])})\n`);
 
@@ -82,8 +85,9 @@ export function runStep(spec: StepSpec, options: StepOptions = {}): Promise<Step
     let killTimer: NodeJS.Timeout | undefined;
 
     const emit = (raw: string) => {
-      // Progress bars rewrite one line with \r; keep only what the line ends as.
-      const line = stripAnsi(raw.split("\r").at(-1) ?? "");
+      // Progress bars rewrite one line with \r; keep only what the line ends as,
+      // without letting CRLF (\r\n) wipe the whole line.
+      const line = stripAnsi(raw.replace(/\r+$/, "").split("\r").at(-1) ?? "");
       lines++;
       out.write(`${line}\n`);
       tail.push(line);

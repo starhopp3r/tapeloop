@@ -198,7 +198,15 @@ function put(
 /** A plain image of one colour. */
 export function plainImage(width: number, height: number, c: Rgb): Rgba {
   const data = new Uint8Array(width * height * 4);
-  for (let k = 0; k < width * height; k++) data.set([c[0], c[1], c[2], 255], k * 4);
+  const r = c[0];
+  const g = c[1];
+  const b = c[2];
+  for (let o = 0; o < data.length; o += 4) {
+    data[o] = r;
+    data[o + 1] = g;
+    data[o + 2] = b;
+    data[o + 3] = 255;
+  }
   return { width, height, data };
 }
 
@@ -234,6 +242,52 @@ export function drawSquares(
     for (const k of s.repaired ?? []) rep[k] = 1;
     for (const k of s.cleanup?.removed ?? []) gone[k] = 1;
   }
+  const x0 = box.x0 + Math.floor((w - sc.width) / 2);
+  const y0 = box.y0 + Math.floor((h - sc.height) / 2);
+  if (sc.per >= 1 && Number.isInteger(sc.per)) {
+    // Enlarged by a whole number: each square fills its block (the same pixels as resampling).
+    const per = sc.per;
+    const d = img.data;
+    const iw = img.width;
+    const ih = img.height;
+    const bits = s.bits;
+    const forb = s.forbidden;
+    for (let r = 0; r < rows; r++) {
+      const yy0 = Math.max(0, y0 + r * per);
+      const yy1 = Math.min(ih, y0 + (r + 1) * per);
+      if (yy0 >= yy1) continue;
+      const rowOff = r * cols;
+      for (let q = 0; q < cols; q++) {
+        const xx0 = Math.max(0, x0 + q * per);
+        const xx1 = Math.min(iw, x0 + (q + 1) * per);
+        if (xx0 >= xx1) continue;
+        const idx = rowOff + q;
+        const c = bits[idx]
+          ? rep[idx]
+            ? p.repaired
+            : p.metal
+          : gone[idx]
+            ? p.removed
+            : forb?.[idx]
+              ? p.cleared
+              : p.ground;
+        const c0 = c[0];
+        const c1 = c[1];
+        const c2 = c[2];
+        for (let yy = yy0; yy < yy1; yy++) {
+          let o = (yy * iw + xx0) * 4;
+          const end = (yy * iw + xx1) * 4;
+          for (; o < end; o += 4) {
+            d[o] = c0;
+            d[o + 1] = c1;
+            d[o + 2] = c2;
+            d[o + 3] = 255;
+          }
+        }
+      }
+    }
+    return { box: { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height }, squarePx: per };
+  }
   const cells = new Float32Array(cols * rows * 4);
   for (let k = 0; k < cols * rows; k++) {
     const c = s.bits[k]
@@ -250,32 +304,6 @@ export function drawSquares(
     cells[k * 4 + 2] = c[2];
     cells[k * 4 + 3] = 1;
   }
-  const x0 = box.x0 + Math.floor((w - sc.width) / 2);
-  const y0 = box.y0 + Math.floor((h - sc.height) / 2);
-  if (sc.per >= 1 && Number.isInteger(sc.per)) {
-    // Enlarged by a whole number: each square fills its block (the same pixels as resampling).
-    const per = sc.per;
-    const d = img.data;
-    for (let r = 0; r < rows; r++)
-      for (let q = 0; q < cols; q++) {
-        const k = (r * cols + q) * 4;
-        const c0 = cells[k] as number;
-        const c1 = cells[k + 1] as number;
-        const c2 = cells[k + 2] as number;
-        for (let yy = y0 + r * per; yy < y0 + (r + 1) * per; yy++) {
-          if (yy < 0 || yy >= img.height) continue;
-          for (let xx = x0 + q * per; xx < x0 + (q + 1) * per; xx++) {
-            if (xx < 0 || xx >= img.width) continue;
-            const o = (yy * img.width + xx) * 4;
-            d[o] = c0;
-            d[o + 1] = c1;
-            d[o + 2] = c2;
-            d[o + 3] = 255;
-          }
-        }
-      }
-    return { box: { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height }, squarePx: per };
-  }
   const out = resample(cells, cols, rows, sc.width, sc.height);
   put(img, out, sc.width, sc.height, x0, y0, p.ground);
   return { box: { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height }, squarePx: sc.per };
@@ -288,31 +316,136 @@ export function drawSquares(
 export function drawPicture(img: Rgba, box: PxBox, raster: Raster, ground: Rgb): PxBox {
   const w = Math.max(1, box.x1 - box.x0);
   const h = Math.max(1, box.y1 - box.y0);
-  const sc = cellScale(raster.width, raster.height, w, h);
-  const n = raster.width * raster.height;
-  const cells = new Float32Array(n * 4);
-  for (let k = 0; k < n; k++) {
-    const a = (raster.rgba[k * 4 + 3] ?? 0) / 255;
-    cells[k * 4] = (raster.rgba[k * 4] ?? 0) * a;
-    cells[k * 4 + 1] = (raster.rgba[k * 4 + 1] ?? 0) * a;
-    cells[k * 4 + 2] = (raster.rgba[k * 4 + 2] ?? 0) * a;
-    cells[k * 4 + 3] = a;
+  const sw = raster.width;
+  const sh = raster.height;
+  const sc = cellScale(sw, sh, w, h);
+  const dw = sc.width;
+  const dh = sc.height;
+  const x0 = box.x0 + Math.floor((w - dw) / 2);
+  const y0 = box.y0 + Math.floor((h - dh) / 2);
+  const rgba = raster.rgba;
+  if (dw >= sw && dh >= sh && dw % sw === 0 && dh % sh === 0) {
+    const px = dw / sw;
+    const py = dh / sh;
+    const d = img.data;
+    const iw = img.width;
+    const ih = img.height;
+    const gr = ground[0];
+    const gg = ground[1];
+    const gb = ground[2];
+    for (let y = 0; y < dh; y++) {
+      const yy = y0 + y;
+      if (yy < 0 || yy >= ih) continue;
+      const syRow = Math.floor(y / py) * sw;
+      const dstRow = yy * iw;
+      for (let x = 0; x < dw; x++) {
+        const xx = x0 + x;
+        if (xx < 0 || xx >= iw) continue;
+        const s = (syRow + Math.floor(x / px)) * 4;
+        const a = (rgba[s + 3] ?? 0) / 255;
+        const inv = 1 - a;
+        const o = (dstRow + xx) * 4;
+        d[o] = Math.round((rgba[s] ?? 0) * a + gr * inv);
+        d[o + 1] = Math.round((rgba[s + 1] ?? 0) * a + gg * inv);
+        d[o + 2] = Math.round((rgba[s + 2] ?? 0) * a + gb * inv);
+        d[o + 3] = 255;
+      }
+    }
+    return { x0, y0, x1: x0 + dw, y1: y0 + dh };
   }
-  const out = resample(cells, raster.width, raster.height, sc.width, sc.height);
-  const x0 = box.x0 + Math.floor((w - sc.width) / 2);
-  const y0 = box.y0 + Math.floor((h - sc.height) / 2);
-  put(img, out, sc.width, sc.height, x0, y0, ground);
-  return { x0, y0, x1: x0 + sc.width, y1: y0 + sc.height };
+  // Separable box filter directly from raster.rgba, avoiding a full-resolution Float32Array copy.
+  const wx = areaWeights(sw, dw);
+  const wy = areaWeights(sh, dh);
+  const mid = new Float32Array(dw * sh * 4);
+  for (let y = 0; y < sh; y++) {
+    const srcRow = y * sw;
+    const midRow = y * dw;
+    for (let x = 0; x < dw; x++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      const list = wx[x] ?? [];
+      for (let t = 0; t < list.length; t++) {
+        const item = list[t] as { i: number; w: number };
+        const s = (srcRow + item.i) * 4;
+        const al = (rgba[s + 3] ?? 0) / 255;
+        const aw = al * item.w;
+        r += (rgba[s] ?? 0) * aw;
+        g += (rgba[s + 1] ?? 0) * aw;
+        b += (rgba[s + 2] ?? 0) * aw;
+        a += aw;
+      }
+      const o = (midRow + x) * 4;
+      mid[o] = r;
+      mid[o + 1] = g;
+      mid[o + 2] = b;
+      mid[o + 3] = a;
+    }
+  }
+  const d = img.data;
+  const iw = img.width;
+  const ih = img.height;
+  const gr = ground[0];
+  const gg = ground[1];
+  const gb = ground[2];
+  for (let y = 0; y < dh; y++) {
+    const yy = y0 + y;
+    if (yy < 0 || yy >= ih) continue;
+    const list = wy[y] ?? [];
+    const dstRow = yy * iw;
+    for (let x = 0; x < dw; x++) {
+      const xx = x0 + x;
+      if (xx < 0 || xx >= iw) continue;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (let t = 0; t < list.length; t++) {
+        const item = list[t] as { i: number; w: number };
+        const s = (item.i * dw + x) * 4;
+        const wt = item.w;
+        r += (mid[s] ?? 0) * wt;
+        g += (mid[s + 1] ?? 0) * wt;
+        b += (mid[s + 2] ?? 0) * wt;
+        a += (mid[s + 3] ?? 0) * wt;
+      }
+      const alpha = Math.min(1, a);
+      const inv = 1 - alpha;
+      const o = (dstRow + xx) * 4;
+      d[o] = Math.round(r + gr * inv);
+      d[o + 1] = Math.round(g + gg * inv);
+      d[o + 2] = Math.round(b + gb * inv);
+      d[o + 3] = 255;
+    }
+  }
+  return { x0, y0, x1: x0 + dw, y1: y0 + dh };
 }
 
 /** A frame of `t` pixels just inside a box. */
 export function drawFrame(img: Rgba, b: PxBox, c: Rgb, t: number): void {
-  for (let y = b.y0; y < b.y1; y++)
-    for (let x = b.x0; x < b.x1; x++) {
-      const edge = x < b.x0 + t || x >= b.x1 - t || y < b.y0 + t || y >= b.y1 - t;
-      if (!edge || x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
-      img.data.set([c[0], c[1], c[2], 255], (y * img.width + x) * 4);
+  const d = img.data;
+  const iw = img.width;
+  const ih = img.height;
+  const yStart = Math.max(0, b.y0);
+  const yEnd = Math.min(ih, b.y1);
+  const xStart = Math.max(0, b.x0);
+  const xEnd = Math.min(iw, b.x1);
+  const r = c[0];
+  const g = c[1];
+  const bl = c[2];
+  for (let y = yStart; y < yEnd; y++) {
+    const rowEdge = y < b.y0 + t || y >= b.y1 - t;
+    const row = y * iw;
+    for (let x = xStart; x < xEnd; x++) {
+      if (!rowEdge && x >= b.x0 + t && x < b.x1 - t) continue;
+      const o = (row + x) * 4;
+      d[o] = r;
+      d[o + 1] = g;
+      d[o + 2] = bl;
+      d[o + 3] = 255;
     }
+  }
 }
 
 /** The frame colour of the chosen style preview: clear on a light and on a dark ground. */
@@ -350,9 +483,21 @@ export function drawStyleTiles(
       x1: gx0 + sc.width + 2 * inset,
       y1: gy0 + sc.height + 2 * inset,
     };
-    for (let y = Math.max(0, ground.y0); y < Math.min(size.height, ground.y1); y++)
-      for (let x = Math.max(0, ground.x0); x < Math.min(size.width, ground.x1); x++)
-        img.data.set([p.ground[0], p.ground[1], p.ground[2], 255], (y * size.width + x) * 4);
+    const gr = p.ground[0];
+    const gg = p.ground[1];
+    const gb = p.ground[2];
+    const gxStart = Math.max(0, ground.x0);
+    const gxEnd = Math.min(size.width, ground.x1);
+    for (let y = Math.max(0, ground.y0); y < Math.min(size.height, ground.y1); y++) {
+      let o = (y * size.width + gxStart) * 4;
+      const end = (y * size.width + gxEnd) * 4;
+      for (; o < end; o += 4) {
+        img.data[o] = gr;
+        img.data[o + 1] = gg;
+        img.data[o + 2] = gb;
+        img.data[o + 3] = 255;
+      }
+    }
     const r = drawSquares(img, inner, t.shapes, shade);
     px.push(r.squarePx);
     if (i === selected) drawFrame(img, ground, SELECTED_FRAME, frame);

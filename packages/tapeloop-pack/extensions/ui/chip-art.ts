@@ -802,6 +802,9 @@ export function chipArtComponent(
   const asked = { art: "", previews: "" };
   /** Pictures asked for ahead of time, once each. */
   const aheadAsked = new Set<string>();
+  /** Layer keys whose art covered no visible pixel (artLayer returned undefined). */
+  const emptyLayers = new Set<string>();
+  const hasPicture = (key: string) => store.has(key) || emptyLayers.has(key);
   let lastKeyAt = 0;
   let aheadTimer: NodeJS.Timeout | undefined;
   let waitingSince: number | undefined;
@@ -826,12 +829,18 @@ export function chipArtComponent(
     ahead = false,
   ) => {
     const keep = [...lastIn.values()].map((h) => h.key);
+    if (keys.layer && !a.images.layer && !stale) {
+      emptyLayers.delete(keys.layer);
+      emptyLayers.add(keys.layer);
+      if (emptyLayers.size > 64) emptyLayers.delete(emptyLayers.keys().next().value as string);
+    }
     for (const [id, img] of Object.entries(a.images)) {
       const key = keys[id];
       if (!key) continue;
       // A stale answer's large pictures are not sent: the newest request's are on their way.
       if (stale && (id === "composite" || id === "background")) continue;
       if (id === "layer") {
+        emptyLayers.delete(key);
         const h = store.putLayer(
           key,
           img.png,
@@ -865,7 +874,7 @@ export function chipArtComponent(
         (n) =>
           n.worker === which &&
           n.picture &&
-          !store.has(n.key) &&
+          !hasPicture(n.key) &&
           !(prefetch && aheadAsked.has(n.key)),
       );
       if (missing.length === 0) continue;
@@ -942,9 +951,10 @@ export function chipArtComponent(
                 if (a.status) status = a.status;
                 if (check.state === "done" && check.forKey !== forKey) check = { state: "stale" };
                 noteOlder();
-              } else if (a.shapes && !stale) {
+              } else if (a.shapes && !stale && (!work || shapesKey !== artKey(work))) {
                 // An older art's squares still say roughly where it is until the newest arrive.
                 shapes = a.shapes;
+                shapesKey = forKey;
               }
               const take = () => takeImages(a, keys, blocks, stale, prefetch);
               if (tm && prefetch) tm.ahead(take);
@@ -957,7 +967,7 @@ export function chipArtComponent(
             if (!stale && !closed) {
               const again = needsFor(step);
               currentNeeds = again;
-              if (again.some((n) => n.picture && !store.has(n.key))) request(again, false);
+              if (again.some((n) => n.picture && !hasPicture(n.key))) request(again, false);
               else aheadSoon();
             }
           },
@@ -1015,7 +1025,7 @@ export function chipArtComponent(
     const bgNeed = currentNeeds.find((n) => n.slot === "chip");
     const layerNeed = currentNeeds.find((n) => n.slot === "layer");
     const bg = bgNeed ? (store.get(bgNeed.key) ?? lastIn.get("chip")) : undefined;
-    if (!show || !bg || !layerNeed || !work) {
+    if (!show || !bg || !layerNeed || !work || emptyLayers.has(layerNeed.key)) {
       store.hideLayer();
       return;
     }

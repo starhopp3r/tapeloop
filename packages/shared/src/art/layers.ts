@@ -192,10 +192,10 @@ export function artLayer(
 ): ArtLayer | undefined {
   const W = region.width;
   const s = (region.right - region.left) / W;
-  const x0 = Math.floor((box.x0 / 1000 - region.left) / s);
-  const x1 = Math.ceil((box.x1 / 1000 - region.left) / s);
-  const y0 = Math.floor((region.top - box.y1 / 1000) / s);
-  const y1 = Math.ceil((region.top - box.y0 / 1000) / s);
+  const x0 = Math.max(0, Math.floor((box.x0 / 1000 - region.left) / s));
+  const x1 = Math.min(region.width, Math.ceil((box.x1 / 1000 - region.left) / s));
+  const y0 = Math.max(0, Math.floor((region.top - box.y1 / 1000) / s));
+  const y1 = Math.min(region.height, Math.ceil((region.top - box.y0 / 1000) / s));
   const w = x1 - x0;
   const h = y1 - y0;
   if (w <= 0 || h <= 0) return undefined;

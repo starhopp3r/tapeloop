@@ -245,9 +245,9 @@ function orient(o: string, [x1, y1, x2, y2]: Box4): Box4 {
     case "S":
       return [-x2, -y2, -x1, -y1];
     case "E":
-      return [-y2, x1, -y1, x2];
-    case "W":
       return [y1, -x2, y2, -x1];
+    case "W":
+      return [-y2, x1, -y1, x2];
     case "FN":
       return [-x2, y1, -x1, y2];
     case "FS":

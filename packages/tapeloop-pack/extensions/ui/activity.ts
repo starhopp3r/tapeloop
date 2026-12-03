@@ -770,6 +770,7 @@ export function registerActivityFold(pi: ExtensionAPI, deps: FoldDeps): Fold {
     // group's view, so they get their own.
     let lastCall: Component | undefined;
     let lastResult: Component | undefined;
+    let wasPartial = false;
     // This row's block while it is an opened item: Pi's default shell (a Box) or its own (self).
     let block: (Component & { addChild(c: Component): void }) | undefined;
     const learn = (context: { toolCallId: string; invalidate(): void }, drawn: Mode) => {
@@ -793,6 +794,7 @@ export function registerActivityFold(pi: ExtensionAPI, deps: FoldDeps): Fold {
       expanded: boolean,
       ...[result, options, theme, context]: Parameters<Result>
     ) => {
+      wasPartial = options.isPartial;
       const c = ownResult(result, expanded ? { ...options, expanded: true } : options, theme, {
         ...context,
         lastComponent: lastResult,
@@ -861,7 +863,11 @@ export function registerActivityFold(pi: ExtensionAPI, deps: FoldDeps): Fold {
     const result: Result = (...a) => {
       const m = modeOf(rowId);
       if (m === "own") return resultOwn(false, ...a);
-      if (m === "item" && block) block.addChild(resultOwn(true, ...a));
+      if (m === "item" && block) {
+        block.addChild(resultOwn(true, ...a));
+        return EMPTY;
+      }
+      if (wasPartial && !a[1].isPartial) resultOwn(false, ...a);
       return EMPTY;
     };
     return {

@@ -153,6 +153,14 @@ export const DOCUMENT_CONTENT_TYPES: Readonly<Record<string, DocumentType>> = {
   "application/x-iwork-numbers-sffnumbers": "numbers",
 };
 
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 /** The document type a response's headers say, from Content-Type or Content-Disposition's name. */
 export function documentFromHeaders(
   contentType: string,
@@ -164,7 +172,7 @@ export function documentFromHeaders(
   if (byType) return byType;
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
   if (name) {
-    const ext = extname(decodeURIComponent(name)).slice(1).toLowerCase();
+    const ext = extname(safeDecode(name)).slice(1).toLowerCase();
     if ((DOCUMENT_TYPES as readonly string[]).includes(ext)) return ext as DocumentType;
   }
   // A generic binary type at an address that names a document.
@@ -226,7 +234,7 @@ export function extensionOf(name: string): string {
   } catch {
     // A path, not an address.
   }
-  return extname(decodeURIComponent(path)).slice(1).toLowerCase();
+  return extname(safeDecode(path)).slice(1).toLowerCase();
 }
 
 function startsWith(b: Buffer, sig: number[]): boolean {
@@ -286,7 +294,8 @@ function zipMember(b: Buffer, name: string): string | undefined {
   const data = b.subarray(start, start + e.compressedSize);
   try {
     if (e.method === 0) return data.toString("utf8");
-    if (e.method === 8) return inflateRawSync(data).toString("utf8");
+    if (e.method === 8)
+      return inflateRawSync(data, { maxOutputLength: 1_000_000 }).toString("utf8");
   } catch {
     return undefined;
   }

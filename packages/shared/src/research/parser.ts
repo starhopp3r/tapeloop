@@ -239,13 +239,19 @@ export class ParseError extends Error {
 
 /** Reads the parse script's output. Throws ParseError when it is not what the script writes. */
 export function readParseOutput(stdout: string): { totalPages: number; pages: ParsedPage[] } {
-  let json: { total_pages?: unknown; pages?: unknown };
+  let raw: unknown;
   try {
-    json = JSON.parse(stdout) as typeof json;
+    raw = JSON.parse(stdout);
   } catch {
     throw new ParseError("failed", "the parser's output was not readable");
   }
-  const pages = Array.isArray(json.pages) ? (json.pages as Record<string, unknown>[]) : [];
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    throw new ParseError("failed", "the parser's output was not a JSON object");
+  const json = raw as { total_pages?: unknown; pages?: unknown };
+  const rawPages = Array.isArray(json.pages) ? json.pages : [];
+  if (rawPages.some((p) => typeof p !== "object" || p === null || Array.isArray(p)))
+    throw new ParseError("failed", "the parser's output held a malformed page entry");
+  const pages = rawPages as Record<string, unknown>[];
   return {
     totalPages: typeof json.total_pages === "number" ? json.total_pages : pages.length,
     pages: pages.map((p, i) => {
@@ -313,6 +319,9 @@ export function runParseContainer(
   signal?: AbortSignal,
   maxOutput = 256 * 1024 * 1024,
 ): Promise<ContainerRun> {
+  if (signal?.aborted) {
+    return Promise.resolve({ code: 1, stdout: "", stderr: "cancelled", timedOut: false });
+  }
   return new Promise((resolve) => {
     const [cmd, ...args] = argv as [string, ...string[]];
     const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
@@ -340,6 +349,7 @@ export function runParseContainer(
     });
     child.on("error", (err) => {
       clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
       resolve({ code: 127, stdout: "", stderr: err.message, timedOut: false });
     });
     child.on("close", (code) => {

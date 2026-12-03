@@ -17,19 +17,32 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Vitest's JSON report, as far as the result needs it. */
 interface VitestJson {
+  success?: boolean;
   numTotalTests: number;
   numFailedTests: number;
-  testResults: { assertionResults: { fullName?: string; title: string; status: string }[] }[];
+  numFailedTestSuites?: number;
+  testResults: {
+    name?: string;
+    status?: string;
+    assertionResults: { fullName?: string; title: string; status: string }[];
+  }[];
 }
 
 /** The result from vitest's JSON report. */
 export function gateResultFrom(json: VitestJson, version: string, seconds: number): PiGateResult {
-  const failed = json.testResults.flatMap((f) =>
-    f.assertionResults.filter((a) => a.status === "failed").map((a) => a.title),
-  );
+  const failed = json.testResults.flatMap((f) => {
+    const bad = f.assertionResults.filter((a) => a.status === "failed").map((a) => a.title);
+    if (bad.length > 0) return bad;
+    return f.status === "failed" ? [f.name ?? "failed test suite"] : [];
+  });
   return {
     version,
-    passed: json.numFailedTests === 0 && json.numTotalTests > 0,
+    passed:
+      json.success !== false &&
+      (json.numFailedTestSuites ?? 0) === 0 &&
+      json.numFailedTests === 0 &&
+      failed.length === 0 &&
+      json.numTotalTests > 0,
     tests: json.numTotalTests,
     failed,
     seconds,

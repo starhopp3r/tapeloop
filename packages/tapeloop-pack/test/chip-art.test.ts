@@ -7,10 +7,12 @@
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Worker } from "node:worker_threads";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import {
   type ArtPdk,
   type ArtShapes,
+  ArtWorker,
   artGds,
   artLef,
   CONVERSION_FIELDS,
@@ -31,7 +33,7 @@ import {
   toolDirs,
   writeComparisonSheet,
 } from "@tapeloop/shared";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { illustration } from "../../shared/test/art-pictures.ts";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { artTiming } from "../extensions/ui/art-timing.ts";
@@ -1462,5 +1464,38 @@ describe("remembering the real check's image", () => {
     expect(g).toBeDefined();
     expect(g?.areaColumns).toBeLessThanOrEqual(MAX_PLACEHOLDER_CELLS);
     expect(g?.areaRows).toBeLessThanOrEqual(MAX_PLACEHOLDER_CELLS);
+  });
+});
+
+describe("closing the panel", () => {
+  it("ends both worker threads, so their memory goes back (ADR 0013, Amendments, 2026-12-03, memory)", async () => {
+    // The threads each worker had when the panel closed it; a stopped thread's id is -1.
+    const threads: Worker[] = [];
+    const close = ArtWorker.prototype.close;
+    const closing = vi.spyOn(ArtWorker.prototype, "close").mockImplementation(function (
+      this: ArtWorker,
+    ) {
+      const w = (this as unknown as { worker?: Worker }).worker;
+      if (w) threads.push(w);
+      return close.call(this);
+    });
+    try {
+      const { c } = artPanel(
+        { root: tmp.path, workers: true, decode: decodeOf(illustration()) },
+        k,
+      );
+      await openPicture(c);
+      press(c, [ENTER]);
+      render(c);
+      await c.idle();
+      expect(threads).toEqual([]);
+      c.dispose();
+      expect(closing).toHaveBeenCalledTimes(2);
+      expect(threads, "both workers ran in threads of their own").toHaveLength(2);
+      await Promise.all(closing.mock.results.map((r) => r.value));
+      expect(threads.map((t) => t.threadId)).toEqual([-1, -1]);
+    } finally {
+      closing.mockRestore();
+    }
   });
 });

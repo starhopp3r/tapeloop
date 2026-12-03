@@ -27,6 +27,7 @@ export interface JobAnswer {
 }
 
 type Request = { job: Omit<ArtJob, "seq">; answer: JobAnswer };
+const noop = () => {};
 
 export class ArtWorker {
   private worker: Worker | undefined;
@@ -82,11 +83,16 @@ export class ArtWorker {
     return Boolean(this.busy || this.waiting);
   }
 
-  close(): void {
+  /**
+   * Stops all work. The worker thread ends and its memory goes with it; the promise settles once the
+   * thread has stopped (at once without one). Callers need not wait for it.
+   */
+  close(): Promise<void> {
     this.closed = true;
     this.waiting = undefined;
-    void this.worker?.terminate();
+    const w = this.worker;
     this.worker = undefined;
+    return w ? w.terminate().then(noop, noop) : Promise.resolve();
   }
 
   private next(): void {

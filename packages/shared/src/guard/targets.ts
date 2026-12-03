@@ -138,6 +138,23 @@ export function resolveReal(path: string, depth = 0): string {
   return join(real(dir), ...rest);
 }
 
+/**
+ * The path the kernel opens for a path a shell command names: each component in turn, a link
+ * followed where it stands, so `link/..` is the parent of the link's target, not the directory that
+ * holds the link. With `keepLast`, the last name is left unresolved (what `rm` removes). Pi's own
+ * edit and write tools resolve `..` as text, so their paths do not come here.
+ */
+export function physicalPath(raw: string, keepLast = false): string {
+  const parts = raw.split("/").filter((p) => p !== "" && p !== ".");
+  let cur: string = sep;
+  parts.forEach((p, i) => {
+    if (p === "..") cur = dirname(cur);
+    else if (keepLast && i === parts.length - 1) cur = join(cur, p);
+    else cur = resolveReal(join(cur, p));
+  });
+  return cur;
+}
+
 function within(path: string, dir: string): boolean {
   return path === dir || path.startsWith(dir.endsWith(sep) ? dir : dir + sep);
 }
@@ -167,9 +184,12 @@ export function placeOf(
   path: string,
   op: "write" | "delete",
   location = false,
+  physical = false,
 ): Place {
   if (DEVICES.test(path)) return { kind: "device" };
-  const given = absolutePath(path);
+  // A shell command's path: links followed before each `..` (physicalPath); the last name is
+  // resolved below, as for any path.
+  const given = physical ? physicalPath(path, true) : absolutePath(path);
   // Deleting a symbolic link removes the link where it is, not what it points to: a link outside
   // the project is judged there even when it points into the project. What it points to is still
   // judged below, so this only ever asks more (audit review, 2026-12-03).
@@ -242,10 +262,14 @@ export function wordPlace(
   }
   if (!isAbsolute(text)) {
     if (cwd === undefined) return { place: { kind: "unknown", text: word.text } };
-    text = resolve(cwd, text);
+    // Joined as text, without resolving `..`: the kernel follows links first (physicalPath).
+    text = `${cwd}/${text}`;
   }
   // A glob's directory is where files go, not what goes: it is judged as a place.
-  return { place: placeOf(ctx, text, op, location || Boolean(glob)), ...(glob ? { glob } : {}) };
+  return {
+    place: placeOf(ctx, text, op, location || Boolean(glob), true),
+    ...(glob ? { glob } : {}),
+  };
 }
 
 function matches(rule: CompiledRule, rel: string): boolean {

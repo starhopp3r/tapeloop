@@ -1,5 +1,7 @@
 // Vitest's global setup (home-guard.ts): one throwaway HOME for the whole run, with the integration
-// tests' tools linked in; after the run, the real home's TapeLoop files compared by metadata.
+// tests' tools linked in; after the run, the real home's TapeLoop files compared by metadata. It also
+// gives the run a temporary folder of its own and fails the run when a test left anything in it
+// (temp-guard.ts).
 import {
   existsSync,
   lstatSync,
@@ -9,9 +11,17 @@ import {
   symlinkSync,
   unlinkSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { homesDir, LINKED, REAL_HOME_ENV, realHomeChanges, snapshot } from "./home-guard.ts";
+import {
+  leftoversMessage,
+  REAL_TEMP_ENV,
+  removeRunTemp,
+  runTempDir,
+  TEMP_ENV,
+  tempLeftovers,
+} from "./temp-guard.ts";
 
 export default function setup(): () => void {
   const real = process.env[REAL_HOME_ENV] ?? homedir();
@@ -29,7 +39,19 @@ export default function setup(): () => void {
   process.env[REAL_HOME_ENV] = real;
   process.env.HOME = home;
   process.env.USERPROFILE = home;
+  const systemTemp = process.env[REAL_TEMP_ENV] ?? tmpdir();
+  const temp = runTempDir(systemTemp);
+  const tempBefore = Object.fromEntries(TEMP_ENV.map((k) => [k, process.env[k]]));
+  process.env[REAL_TEMP_ENV] = systemTemp;
+  for (const k of TEMP_ENV) process.env[k] = temp;
   return () => {
+    for (const k of TEMP_ENV) {
+      const v = tempBefore[k];
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    const left = tempLeftovers(temp);
+    removeRunTemp(temp);
     process.env.HOME = real;
     // The links go first, one by one, so removing the throwaway home can never reach what they
     // point to (the toolchain, Docker's and gh's settings).
@@ -47,5 +69,7 @@ export default function setup(): () => void {
       throw new Error(
         `The test run changed the real home directory's TapeLoop files (compared by metadata only; scripts/test/home-guard.ts):\n${changes.join("\n")}`,
       );
+    const why = leftoversMessage(left);
+    if (why) throw new Error(why);
   };
 }

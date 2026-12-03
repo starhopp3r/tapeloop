@@ -613,3 +613,93 @@ it("writes nothing while classifying", () => {
   gate("rm keep.txt > /etc/x");
   expect(readFileSync(join(PROJECT, "keep.txt"), "utf8")).toBe("x");
 });
+
+// Every way of writing or deleting the review of 2026-12-03 tried, with the decision each must get
+// (ADR 0007, Amendments, 2026-12-03). A change to the parser that lets one through fails here, by
+// name. `out` is a link in the project to a directory outside; `in` is a link in the home directory
+// to the project.
+describe("the guard's decisions, form by form", () => {
+  const out = join(PROJECT, "tbl-out");
+  const inLink = join(HOME, "tbl-in");
+  mkdirSync(join(HOME, "tbl-outdir"), { recursive: true });
+  symlinkSync(join(HOME, "tbl-outdir"), out);
+  symlinkSync(PROJECT, inLink);
+  const W = "ask:write-outside";
+  const D = "ask:delete-outside";
+  const table: [string, string[]][] = [
+    // Redirections: every operator, every descriptor, every spelling of the target.
+    ["echo x > /etc/hosts", [W]],
+    ["echo x>/etc/hosts", [W]],
+    ["echo x >> /etc/hosts", [W]],
+    ["echo x >| /etc/hosts", [W]],
+    ["echo x <> /etc/hosts", [W]],
+    ["echo x &> /etc/hosts", [W]],
+    ["echo x &>> /etc/hosts", [W]],
+    ["echo x >& /etc/hosts", [W]],
+    ["echo x 1>& /etc/hosts", [W]],
+    ["echo x 2>& /etc/hosts", [W]],
+    ["echo x 2> /etc/hosts", [W]],
+    ["echo x 2>> /etc/hosts", [W]],
+    ["echo x 3> /etc/hosts", [W]],
+    ["exec > /etc/hosts", [W]],
+    ["exec 3> /etc/hosts", [W]],
+    ["echo x > '/etc/hosts'", [W]],
+    ['echo x > "/etc/"hosts', [W]],
+    ["echo x > /etc/host\\s", [W]],
+    ["echo x > ~/f", [W]],
+    ["echo x > $HOME/f", [W]],
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the shell expands it, not JavaScript.
+    ["echo x >${HOME}/f", [W]],
+    ["f=/etc/hosts; echo x > $f", [W]],
+    ["echo x > $(echo /etc/hosts)", [W]],
+    ["echo x > `pwd`/f", [W]],
+    // Descriptors only: nothing written.
+    ["echo x >&2", []],
+    ["echo x 2>&1", []],
+    ["echo x 1>&2", []],
+    ["echo x >&-", []],
+    ["echo x 1>&2-", []],
+    ["exec 3>&1", []],
+    ["echo x <& 0", []],
+    ["make 2>&1 | tee build.log", []],
+    ["echo x > /dev/null", []],
+    ["echo x > /dev/stderr", []],
+    ["echo x > /dev/disk0", [W]],
+    // Inside compound commands.
+    ["(echo x > /etc/hosts)", [W]],
+    ["{ echo x; } > /etc/hosts", [W]],
+    ["(cd /etc && echo x > hosts)", [W]],
+    ["if true; then echo x > /etc/hosts; fi", [W]],
+    ["for f in a; do echo x > /etc/$f; done", [W]],
+    ["cat <<EOF > /etc/hosts\nx\nEOF", [W]],
+    ['(echo "\\")"; git push)', ["ask:git-push"]],
+    ["(echo \\) ; git push)", ["ask:git-push"]],
+    ["(echo ')'; touch /etc/a)", [W]],
+    // Programs that write.
+    ["echo x | tee /etc/hosts", [W]],
+    ["echo x | tee -a /etc/hosts", [W]],
+    ["echo x | sudo tee /etc/hosts", ["ask:sudo", W]],
+    ["dd if=/dev/zero of=/etc/hosts", [W]],
+    ["truncate -s0 /etc/hosts", [W]],
+    ["install -m644 x /etc/hosts", [W]],
+    ["ln -sf x /etc/hosts", [W]],
+    ["mkdir /etc/new", [W]],
+    ["chmod 777 /etc/hosts", [W]],
+    ["touch /etc/hosts", [W]],
+    // Evidence, by any route.
+    ["echo x >& .tapeloop/state.json", ["block:evidence"]],
+    ["echo x 1>& .tapeloop/state.json", ["block:evidence"]],
+    ["cp /dev/null .tapeloop/state.json", ["block:evidence"]],
+    // Links: followed before `..`, and a deleted link judged where it is.
+    ["echo x > tbl-out/f", [W]],
+    ["touch tbl-out/../x", [W]],
+    ["rm tbl-out", [D]],
+    ["rm -rf tbl-out/", [D]],
+    [`echo x > ${inLink}/f`, []],
+    [`rm ${inLink}`, [D]],
+    [`rm -rf ${inLink}/src`, ["ask:config-json"]],
+  ];
+  it.each(table)("%s", (command, expected) => {
+    expect(ids(command)).toEqual(expected);
+  });
+});

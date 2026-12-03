@@ -312,3 +312,14 @@ The audit (pull request #27) gave the panel's peak RSS as 623 MB before its chan
 | At the end | 1,223 MB | 661 MB |
 
 So #27 stopped a growth over a session (it capped the style previews kept at 32 and the survival analyses at 8; which cap mattered was not separated), and the remaining peak is bounded. Where it goes, at a peak of 823 MB (`--memory`): the main thread's JS heap 133 MB reserved and 28 MB external; the two worker threads 153 MB of heap reserved (5 to 19 MB live) and 223 MB of ArrayBuffers; Node and Pi before the panel opens about 115 MB; about 170 MB freed but not yet returned to the system. The conversion caches each worker keeps for this picture come to about 47 MB (the four kept sample buffers 27 MB, the previews 17 MB, the style metrics 3 MB), and each worker keeps its own. Nothing was changed: halving the kept sample buffers would save about 14 MB a worker at the cost of the cut-off and move times measured above, and the rest is the price of two worker threads.
+
+**Closing the panel gives it back** (the owner's question, same day; the sample buffers stay as they are, speed first). `session.ts --cycles 2 --minutes 1.5 --after 60 --memory`, the same picture and project, opening and closing /chip-art twice:
+
+| | Before it opens | Peak, open | 30 s after closing | After a full collection |
+|---|---|---|---|---|
+| Physical footprint (what Activity Monitor shows), first opening | 173 MB | 782 MB | 558 MB | 414 MB |
+| Second opening | | 605 MB | 403 MB | 166 MB |
+| Worker threads alive | 0 | 2 | 0 | 0 |
+| Main thread JS heap used | 50 MB | | | 50 to 51 MB |
+
+Closing ends both worker threads (`ArtWorker.close()`, now a promise that settles when the thread has stopped; the process's OS threads go from 15 back to 13), and after a collection the main thread's heap, external memory and ArrayBuffers are where they were before the panel opened. A heap snapshot then holds no `ArtWorker`, `Worker` or picture. Nothing builds up from one opening to the next: the second ends lower than the first, at the footprint the process had before it ever opened. RSS stays higher (439 to 524 MB), because it still counts pages the allocator has freed but not yet handed back to the system; the footprint does not. The panel's last pictures (about 16 MB of ArrayBuffers) can wait for V8's next major collection, which an idle process may not run for a while; that is collection timing, not memory held. Nothing needed fixing; `chip-art.test.ts` ("closing the panel") checks with real worker threads that closing ends both, and fails if the panel does not close them or a close leaves its thread running.

@@ -46,7 +46,7 @@ if (!projectArg || !pictureArg || !outArg) {
 const cols = Number(opt("cols", "200"));
 const rows = Number(opt("rows", "56"));
 const [cw, ch] = opt("cell", "18x36").split("x").map(Number) as [number, number];
-const out = resolve(outArg);
+const out = resolve(process.env.INIT_CWD ?? REPO, outArg);
 const minutes = Number(opt("minutes", "10"));
 const memory = args.includes("--memory");
 const { spawn } = (await import(NODE_PTY)) as typeof import("@lydell/node-pty");
@@ -68,7 +68,7 @@ writeFileSync(
   JSON.stringify({ art: { checkImage: "declined" } }),
 );
 // Paths on the command line are taken from where the tool was started.
-const here = process.env.INIT_CWD ?? process.cwd();
+const here = process.env.INIT_CWD ?? REPO;
 cpSync(resolve(here, projectArg), work, { recursive: true });
 // Start from the Picture step: no applied art, no draft.
 const pj = join(work, ".tapeloop", "project.json");
@@ -182,7 +182,10 @@ function tree(pid: number): number[] {
   const out = [pid];
   for (let i = 0; i < out.length; i++) {
     try {
-      const kids = execFileSync("pgrep", ["-P", String(out[i])], { encoding: "utf8" }).trim();
+      const kids = execFileSync("pgrep", ["-P", String(out[i])], {
+        encoding: "utf8",
+        cwd: REPO,
+      }).trim();
       if (kids) out.push(...kids.split("\n").map(Number));
     } catch {}
   }
@@ -190,7 +193,10 @@ function tree(pid: number): number[] {
 }
 function rss(pids: number[]): number[] {
   try {
-    const o = execFileSync("ps", ["-o", "pid=,rss=", "-p", pids.join(",")], { encoding: "utf8" });
+    const o = execFileSync("ps", ["-o", "pid=,rss=", "-p", pids.join(",")], {
+      encoding: "utf8",
+      cwd: REPO,
+    });
     return o
       .trim()
       .split("\n")

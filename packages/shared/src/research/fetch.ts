@@ -294,7 +294,8 @@ function zipMember(b: Buffer, name: string): string | undefined {
   const data = b.subarray(start, start + e.compressedSize);
   try {
     if (e.method === 0) return data.toString("utf8");
-    if (e.method === 8) return inflateRawSync(data, { maxOutputLength: 1_000_000 }).toString("utf8");
+    if (e.method === 8)
+      return inflateRawSync(data, { maxOutputLength: 1_000_000 }).toString("utf8");
   } catch {
     return undefined;
   }

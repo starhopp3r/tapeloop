@@ -13,8 +13,8 @@ import {
   foldHint,
   itemRow,
   type LiveState,
-  registerActivityFold,
   type Role,
+  registerActivityFold,
   roles,
   summaryLine,
 } from "../extensions/ui/activity.ts";
@@ -486,7 +486,7 @@ describe("folded chip tool lifecycle", () => {
         color: "truecolor" as const,
         glyphs: "unicode" as const,
         graphics: "none" as const,
-        corners: "rounded" as const,
+        corners: "round" as const,
       };
       const live: LiveState = {
         running: true,
@@ -498,7 +498,10 @@ describe("folded chip tool lifecycle", () => {
         },
       };
       let wrapper:
-        | ((name: string, next: () => ReturnType<typeof chipRenderers>) => ReturnType<typeof chipRenderers>)
+        | ((
+            name: string,
+            next: () => ReturnType<typeof chipRenderers>,
+          ) => ReturnType<typeof chipRenderers>)
         | undefined;
       const fakePi = {
         registerToolRenderer: (fn: typeof wrapper) => {

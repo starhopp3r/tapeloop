@@ -821,10 +821,7 @@ describe("Place", () => {
 
   it("returning to a cached position before an in-flight worker finishes does not overwrite shapes with stale ones", async () => {
     const dir = createdFixture("sky", join(tmp.path, "stale-worker"));
-    const { c } = artPanel(
-      { root: dir, initial: true, target: { top: "tt_um_octocat_adder" } },
-      k,
-    );
+    const { c } = artPanel({ root: dir, initial: true, target: { top: "tt_um_octocat_adder" } }, k);
     await c.idle();
     const x0 = c.work?.placement.x;
     const box0 = c.shapes?.box;

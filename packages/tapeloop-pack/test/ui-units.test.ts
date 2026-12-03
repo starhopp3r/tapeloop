@@ -1000,7 +1000,11 @@ describe("the extension in each mode", () => {
         },
       } as unknown as ExtensionContext;
       await f.fire("session_start", {}, ctx);
-      await f.fire("tool_execution_start", { toolCallId: "t1", toolName: "bash", args: { command: "ls" } }, ctx);
+      await f.fire(
+        "tool_execution_start",
+        { toolCallId: "t1", toolName: "bash", args: { command: "ls" } },
+        ctx,
+      );
       vi.advanceTimersByTime(1000);
       expect(setWorkingMessage).toHaveBeenCalled();
 

@@ -528,6 +528,42 @@ describe("the macro's files", () => {
     expect(lef).toMatch(/SIZE 49\.000 BY 14\.700 ;/);
   });
 
+  it("covers every square when the box reaches into the pin band, where only the pins are keep-outs (audit review, 2026-12-03)", () => {
+    // Apply accepts art whose metal is inside the free space while its box (white rows on top)
+    // reaches into the pin band. The pins' keep-outs do not run the box's height: they must not
+    // cut the art under them out of the obstructions, or the router takes the art layer down from
+    // the pin onto the art (hardens on sky130A, ihp-sg13cmos5l and gf180mcuD failed Magic DRC).
+    const band = digitalSpace(d, { spacingNm: 400, marginNm: 200, pinBandNm: 5000, source: "x" });
+    const W = 300;
+    const T = 8;
+    const R = 20;
+    const rgba = new Uint8Array(W * (T + R) * 4).fill(255);
+    for (let y = T; y < T + R; y++)
+      for (let x = 0; x < W; x += 2) rgba.fill(0, (y * W + x) * 4, (y * W + x) * 4 + 3);
+    const comb = { width: W, height: T + R, rgba };
+    const c = convert(
+      comb,
+      { threshold: 128, invert: false, dither: false, square: 0.49 },
+      { x: (band.room.x0 + 1000) / 1000, y: (band.room.y1 - R * 490) / 1000, columns: W, angle: 0 },
+      { keepouts: band.keepouts },
+    );
+    const pinBand = band.pinBand as NmBox;
+    expect(c.box.y1).toBeGreaterThan(pinBand.y0);
+    expect(Math.max(...c.rects.map((r) => r.y1))).toBeLessThanOrEqual(band.room.y1);
+    const crossed = band.keepouts.filter(
+      (k) => k.x0 < c.box.x1 && c.box.x0 < k.x1 && k.y0 < c.box.y1 && c.box.y0 < k.y1,
+    );
+    expect(crossed.some((k) => k.y0 > c.box.y0)).toBe(true); // a pin's keep-out, not a corridor
+    const obs = obstructions(c, band.keepouts);
+    const uncovered = c.rects.filter(
+      (r) => !obs.some((o) => o.x0 <= r.x0 && o.y0 <= r.y0 && o.x1 >= r.x1 && o.y1 >= r.y1),
+    );
+    expect(uncovered).toEqual([]);
+    for (const o of obs)
+      for (const k of band.keepouts)
+        expect(o.x1 <= k.x0 || o.x0 >= k.x1 || o.y1 <= k.y0 || o.y0 >= k.y1).toBe(true);
+  });
+
   it("writes the GDS with the art from the origin and a prBoundary over its box", () => {
     const lib = readGds(artGds("tt_um_x_art", s, sky));
     const boundary = flattenLayer(lib, "tt_um_x_art", 235, 4);

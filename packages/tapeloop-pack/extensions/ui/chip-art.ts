@@ -36,6 +36,7 @@ import {
   artDir,
   artGds,
   artLayer,
+  artLef,
   blankSheet,
   CELL_QUERY,
   type Conversion,
@@ -1366,6 +1367,12 @@ export function chipArtComponent(
       return;
     const rec = applied.files.find((f) => f.path === `macros/${s.cell}.gds`);
     if (rec) olderFile = sha(artGds(s.cell, shapes, s.pdk)) !== rec.sha256;
+    // The obstructions changed on 2026-12-03 (ADR 0013, Amendments): art whose box reaches into the
+    // pin band keeps its applied LEF, and is told so, until it is applied again.
+    const lef = applied.files.find((f) => f.path === `macros/${s.cell}.lef`);
+    if (lef && !olderFile)
+      olderFile =
+        sha(Buffer.from(artLef(s.cell, shapes, s.pdk, s.space?.keepouts ?? []))) !== lef.sha256;
   };
 
   /** Whether a picture fits the free space at one square per picture pixel. */

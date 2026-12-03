@@ -140,6 +140,8 @@ export interface ArtPanelOptions {
   square?: number;
   /** The art as left is also the project's applied art. */
   applied?: boolean;
+  /** The applied art's recorded files (default none). */
+  appliedFiles?: { path: string; sha256: string }[];
   /** The art as left: its conversion (default: brightness, cut-off 128, as art made before styles). */
   conversion?: Partial<ArtWork["conversion"]>;
   /** The art as left: where it is (default: the largest gap, at x 24.2, y 30). */
@@ -265,7 +267,7 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
             placement: work.placement,
             pillow: "13.0.0",
             applied: "2026-11-28T10:00:00.000Z",
-            files: [],
+            files: o.appliedFiles ?? [],
             insertions: [],
             manual: [],
           },

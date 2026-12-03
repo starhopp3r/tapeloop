@@ -10,7 +10,9 @@ import { offlineTemplates } from "../offline-template.ts";
 import { PtySession } from "../pty.ts";
 import { afterExit, frames, panelAround } from "../screen.ts";
 
-const COLS = 100;
+// Wide enough for a whole project path on one line: under macOS's long temporary folder, and the test
+// run's own folder inside it (scripts/test/temp-guard.ts), a narrower terminal wraps it.
+const COLS = 160;
 const ROWS = 40;
 const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FLAGS = `--template sky --shuttle later --tile none --title Adder --author Octo --description Adds --tiles 1x1 --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"`;

@@ -105,10 +105,12 @@ TapeLoop's tool directory moved from `~/.tapeloop/tools` to `~/.tapeloop/toolcha
 The ihp template's commit `1b6c4c79` (2026-11-25) renamed five of the keys below "DO NOT CHANGE ANYTHING BELOW THIS POINT" in `src/config.json` to LibreLane's current names (`FP_IO_HLENGTH` to `IO_PIN_H_LENGTH`, `FP_IO_VLENGTH` to `IO_PIN_V_LENGTH`, and `FP_PDN_VPITCH`, `FP_PDN_VWIDTH` and `FP_PDN_MULTILAYER` to the same names without `FP_`), and TapeLoop re-pinned to it on 2026-11-27. The `config-json` rule's `keys` still match the template's current file exactly, as `templates.test.ts` checks. A new registry field, `formerKeys`, lists the names an earlier pin used for the same settings. Projects created from `4b1204ab` still have those names, and the guard asks for a change to either list. A name may not be in both, and none of the former names may appear in the template's current file.
 
 
-### 2026-12-03: two gaps left by the audit's guard fixes (audit review)
+### 2026-12-03: gaps left by the audit's guard fixes (audit review)
 
 The review of pull request #27 compared the guard's decisions before and after it on the same commands. Its four fixes changed only what they meant to, except two gaps:
 - **`n>&file`.** The fix for `>&file` covered it only without a descriptor number. Bash writes the file for `1>&file` too (zsh for any number; bash refuses others), so `echo x 1>& /etc/hosts` was still allowed. Now any `>&` whose target is not a descriptor (`2`, `-`, or `2-` to move one) is a write.
 - **Deleting a link.** Following links whose target does not exist yet made a link in the home directory that points into the project count as inside, so `rm ~/link` was allowed although it deletes the link, outside the project (a live link already was). A delete of a link is now judged where the link is as well as where it points; the stricter answer wins, so this only ever asks more.
 
-Tests in `packages/shared/test/guard.test.ts`; `docs/security.md` says both.
+- **A link before `..` (found on the same day, in a wider probe).** The shell's paths were resolved as text first, so `touch link/../x`, with `link` a directory link in the project pointing outside it, counted as `x` in the project; the system follows the link first and writes beside its target. A shell command's path is now resolved one component at a time, links followed where they stand (`physicalPath` in `targets.ts`). Pi's `edit` and `write` tools resolve `..` as text before writing, so their paths are judged as text, as before.
+
+Tests in `packages/shared/test/guard.test.ts`, including a table of every form the review tried (each redirection operator and descriptor, quoting, variables, compound commands, the programs that write, evidence, and links), each with the decision it must get; `docs/security.md` says all three.

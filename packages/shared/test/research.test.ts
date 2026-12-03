@@ -484,7 +484,9 @@ describe("what a file is", () => {
     ).toBe("xlsx");
 
     // Build a tiny ZIP whose deflated "mimetype" expands to > 2 MB (> 1 MB cap).
-    const big = Buffer.from(`application/vnd.oasis.opendocument.text${" ".repeat(2 * 1024 * 1024)}`);
+    const big = Buffer.from(
+      `application/vnd.oasis.opendocument.text${" ".repeat(2 * 1024 * 1024)}`,
+    );
     const comp = deflateRawSync(big);
     const name = Buffer.from("mimetype");
     const lfh = Buffer.alloc(30 + name.length);

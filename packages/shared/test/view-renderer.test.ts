@@ -102,6 +102,7 @@ describe("RenderServer", () => {
     const s1 = new RenderServer({
       launch: { command: "nope", args: [], where: "local" },
       cwd: process.cwd(),
+      env: {},
       spawn: (() => c1) as never,
     });
     c1.emit("error", new Error("ENOENT"));
@@ -113,6 +114,7 @@ describe("RenderServer", () => {
     const s2 = new RenderServer({
       launch: { command: "fake", args: [], where: "local" },
       cwd: process.cwd(),
+      env: {},
       spawn: (() => c2) as never,
     });
     c2.stdout.write(`${JSON.stringify({ id: 0, ok: true, klayout: "0.30" })}\n`);
@@ -130,6 +132,7 @@ describe("RenderServer", () => {
       const s3 = new RenderServer({
         launch: { command: "hung", args: [], where: "local" },
         cwd: process.cwd(),
+        env: {},
         spawn: (() => c3) as never,
       });
       vi.advanceTimersByTime(60_000);

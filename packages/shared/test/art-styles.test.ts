@@ -220,7 +220,14 @@ describe("the comparison sheet", () => {
         ...m,
         space: {
           ...space,
-          keepouts: [{ x0: m.placement.x * 1000, y0: m.placement.y * 1000, x1: m.placement.x * 1000 + 200_000, y1: m.placement.y * 1000 + 200_000 }],
+          keepouts: [
+            {
+              x0: m.placement.x * 1000,
+              y0: m.placement.y * 1000,
+              x1: m.placement.x * 1000 + 200_000,
+              y1: m.placement.y * 1000 + 200_000,
+            },
+          ],
         },
       },
       kind,

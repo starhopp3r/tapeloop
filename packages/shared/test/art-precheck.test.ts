@@ -3,7 +3,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { tempDir } from "./helpers.ts";
 import {
   checkPins,
   PRECHECK_NIX_URL,
@@ -24,6 +23,7 @@ import {
   runRealCheck,
   toolDirs,
 } from "../src/index.js";
+import { tempDir } from "./helpers.ts";
 
 const pins = loadPins();
 const pin = pins.precheck;

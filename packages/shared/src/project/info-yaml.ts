@@ -20,7 +20,9 @@ interface FieldLine {
 }
 
 function sectionBlock(lines: string[], section: string): { start: number; end: number } {
-  const start = lines.findIndex((line) => new RegExp(`^${section}:[ \\t]*(?:#.*)?\\r?$`).test(line));
+  const start = lines.findIndex((line) =>
+    new RegExp(`^${section}:[ \\t]*(?:#.*)?\\r?$`).test(line),
+  );
   if (start === -1) throw new Error(`info.yaml has no top-level \`${section}:\` section`);
   let end = start + 1;
   while (end < lines.length) {

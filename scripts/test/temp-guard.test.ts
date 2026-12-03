@@ -7,7 +7,15 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testDir } from "../../packages/shared/test/helpers.ts";
-import { leftoversMessage, REAL_TEMP_ENV, TEMP_ENV, tempLeftovers } from "./temp-guard.ts";
+import { homesDir } from "./home-guard.ts";
+import {
+  homesLeftovers,
+  leftoversMessage,
+  REAL_TEMP_ENV,
+  TEMP_ENV,
+  THROWAWAY_CACHE,
+  tempLeftovers,
+} from "./temp-guard.ts";
 
 describe("the test run's temporary folder", () => {
   it("is a folder of the run's own inside the system's, for this process and every program it starts", () => {
@@ -48,6 +56,34 @@ describe("the test run's temporary folder", () => {
     expect(why).toContain(`${join(dir, "art-timing-abc")} (deep/u.tsv, t.tsv)`);
     expect(leftoversMessage(left.slice(0, 1))).toMatch(/^Tests left 1 entry /);
     expect(tempLeftovers(join(dir, "missing"))).toEqual([]);
+  });
+});
+
+describe("~/.cache/tapeloop-tests", () => {
+  it("is, for a test, a folder in the run's throwaway home, under the real one", () => {
+    const home = process.env.HOME ?? "";
+    expect(home.startsWith(`${homesDir()}/h-`)).toBe(true);
+    expect(join(home, ...THROWAWAY_CACHE)).toBe(join(home, ".cache", "tapeloop-tests"));
+  });
+
+  it("in the real home: names what a run added, and its own home if something wrote it again, never another run's home", () => {
+    const homes = testDir("temp-guard-homes-");
+    for (const n of ["h-OLD123", "art-int-old", "h-OWN456", "h-RUN789", "art-int-new", "stray"])
+      mkdirSync(join(homes, n));
+    writeFileSync(join(homes, "art-int-new", "report.txt"), "");
+    const before = new Set(["h-OLD123", "art-int-old"]);
+    expect(homesLeftovers(homes, before, "h-OWN456")).toEqual([
+      `${join(homes, "art-int-new")} (report.txt)`,
+      join(homes, "h-OWN456"),
+      join(homes, "stray"),
+    ]);
+    rmSync(join(homes, "h-OWN456"), { recursive: true });
+    rmSync(join(homes, "art-int-new"), { recursive: true });
+    rmSync(join(homes, "stray"), { recursive: true });
+    expect(homesLeftovers(homes, before, "h-OWN456")).toEqual([]);
+    expect(leftoversMessage([join(homes, "stray")], `the real ${homes}`)).toMatch(
+      new RegExp(`^Tests left 1 entry in the real ${homes} `),
+    );
   });
 });
 

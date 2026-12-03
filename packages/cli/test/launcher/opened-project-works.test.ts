@@ -278,6 +278,7 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
     // The tests' throwaway home lies under the real one (Docker mounts only the home directory), so
     // a ~/.agents/skills there is an ancestor's project resource and Pi would ask about trust for
     // this scratch folder: --no-approve ignores such files for this run and saves nothing.
+    let lastScreen = "";
     const s = new PtySession(sb, [...MODEL, "--no-approve"], env, {
       raw: true,
       cols: COLS,
@@ -292,6 +293,7 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
       const end = Date.now() + 40 * 60_000;
       for (;;) {
         const t = await screenText(s);
+        lastScreen = t;
         if (/pong from faux model/.test(t)) break;
         if (/TapeLoop needs to set up tools/.test(t) && /› Yes/.test(t)) {
           // The commands it would run ("$ …"), up to the dialog's choices, read inside the dialog's
@@ -321,8 +323,10 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
     const runs = runDirs(dir);
     const test = runs.find((d) => d.endsWith("-test"));
     const hard = runs.find((d) => d.endsWith("-harden"));
-    expect(test, `runs: ${runs.join(", ")}`).toBeDefined();
-    expect(hard, `runs: ${runs.join(", ")}`).toBeDefined();
+    // The last screen says what a tool answered when a run is missing.
+    const seen = `runs: ${runs.join(", ")}; the last screen:\n${lastScreen.slice(-4000)}`;
+    expect(test, seen).toBeDefined();
+    expect(hard, seen).toBeDefined();
     for (const d of [test, hard] as string[])
       expect(readdirSync(join(dir, ".tapeloop", "runs", d)).length).toBeGreaterThan(0);
     // The results are recorded in the project's state, citing those runs.

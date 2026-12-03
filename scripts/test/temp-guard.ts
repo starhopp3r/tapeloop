@@ -6,6 +6,11 @@
 // program a test starts, writes there. Nothing else on the machine does, so after the run anything
 // still in it was left by a test: the run fails and names each one (tempLeftovers). The folder is
 // removed either way.
+//
+// The same holds for ~/.cache/tapeloop-tests (owner's rule, same day), where tests put what Docker
+// must be able to mount and the throwaway homes live: in the run's throwaway home, the folder a test
+// sees as ~/.cache/tapeloop-tests must be empty at the end (THROWAWAY_CACHE), and in the real home,
+// nothing may be added there but the run's own throwaway home (homesLeftovers).
 import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -27,10 +32,10 @@ export function runTempDir(systemTemp: string): string {
  * What a run left in its temporary folder, as lines naming each entry (sorted) and, for a folder, up
  * to three of the files in it, which usually say which test made it.
  */
-export function tempLeftovers(dir: string): string[] {
+export function tempLeftovers(dir: string, only: (name: string) => boolean = () => true): string[] {
   let names: string[];
   try {
-    names = readdirSync(dir);
+    names = readdirSync(dir).filter(only);
   } catch {
     return [];
   }
@@ -49,10 +54,29 @@ export function tempLeftovers(dir: string): string[] {
   });
 }
 
-/** The failure message for leftovers, or undefined when there are none. */
-export function leftoversMessage(left: string[]): string | undefined {
+/** The failure message for leftovers in `where`, or undefined when there are none. */
+export function leftoversMessage(
+  left: string[],
+  where = "the temporary folder",
+): string | undefined {
   if (left.length === 0) return undefined;
-  return `Tests left ${left.length} ${left.length === 1 ? "entry" : "entries"} in the temporary folder (scripts/test/temp-guard.ts). Remove what a test makes there when it ends, also when it fails (onTestFinished, afterEach or afterAll):\n${left.join("\n")}`;
+  return `Tests left ${left.length} ${left.length === 1 ? "entry" : "entries"} in ${where} (scripts/test/temp-guard.ts). Remove what a test makes there when it ends, also when it fails (onTestFinished, afterEach or afterAll):\n${left.join("\n")}`;
+}
+
+/** The folder a test sees as ~/.cache/tapeloop-tests, inside the run's throwaway home. */
+export const THROWAWAY_CACHE = [".cache", "tapeloop-tests"] as const;
+
+/** A run's throwaway home in the real ~/.cache/tapeloop-tests (home-guard.global.ts makes them). */
+export const RUN_HOME = /^h-[A-Za-z0-9]{6}$/;
+
+/**
+ * What a run added to the real ~/.cache/tapeloop-tests (`homes`), once its own throwaway home
+ * (`own`) has been removed: every entry that was not there before it (`before`), and its own home if
+ * something wrote it again; never another run's home, made while this one ran (each run removes and
+ * checks its own).
+ */
+export function homesLeftovers(homes: string, before: ReadonlySet<string>, own: string): string[] {
+  return tempLeftovers(homes, (n) => !before.has(n) && (n === own || !RUN_HOME.test(n)));
 }
 
 /** Removes the run's temporary folder and everything in it. */

@@ -4,7 +4,12 @@
 // from the code merged in pull request #18 (before the smaller squares), on every PDK and analog,
 // across the styles, keep lines, pixel art, turns and mirroring, at the square that code chose and
 // one grid step coarser. Recording again (TAPELOOP_RECORD_APPLIED_SQUARE=1) is only ever right when
-// that older code is what runs.
+// that older code is what runs, or when a change to the files is a proven fix. Re-recorded once, on
+// 2026-12-03, for such a fix: the 12 turned-mirrored and pixel-turned cases on sky, ihp and gf, whose
+// boxes cross the pins' keep-outs, changed in their LEF only (the GDS and the squares are the same).
+// The pins' keep-outs used to cut the art under them out of the obstructions, and hardens on all
+// three digital templates failed Magic DRC where the router took the art layer down from a pin onto
+// art it could not see (ADR 0013, Amendments, 2026-12-03).
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

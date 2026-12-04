@@ -33,6 +33,7 @@ import {
 import {
   bannerSize,
   COMPACT_FROM,
+  cardPlace,
   compactHeader,
   FULL_FROM,
   PROJECT_HINTS,
@@ -96,6 +97,7 @@ import {
   renderWordmark,
   WORDMARK_COMPACT_WIDTH,
   WORDMARK_FULL_WIDTH,
+  WORDMARK_OUTLINE,
 } from "../extensions/ui/wordmark.ts";
 import { buildState, type UiState } from "./ui-states.ts";
 
@@ -209,13 +211,35 @@ describe("UI settings", () => {
   });
 });
 
+/** The line the banner had under the wordmark until 2026-12-04, removed at every size. */
+const OLD_SUBTITLE = "Chip design harness for Tiny Tapeout";
+
+/** First and last drawn columns of some rows (0-based), from their text without colour. */
+function drawnSpan(rows: readonly string[]): [number, number] {
+  const drawn = rows.filter((r) => r.trim() !== "");
+  return [
+    Math.min(...drawn.map((r) => r.length - r.trimStart().length)),
+    Math.max(...drawn.map((r) => r.trimEnd().length)) - 1,
+  ];
+}
+
+/** A banner's wordmark rows (those above the first blank row) and its card's rows, as text. */
+function bannerParts(lines: readonly string[]) {
+  const text = lines.map((l) => stripTerminalSequences(l));
+  const blank = text.indexOf("");
+  const top = text.findIndex((l) => /^\s*[╭┌+]/.test(l));
+  const bottom = text.findIndex((l, i) => i > top && /^\s*[╰└+]/.test(l));
+  return { text, wordmark: text.slice(0, blank), blank, card: text.slice(top, bottom + 1), top };
+}
+
 describe("the banner", () => {
-  it("is text only: the wordmark with the subtitle directly under it, left-aligned", () => {
+  it("is text only: the wordmark, one blank row, then the card, left-aligned", () => {
     const lines = renderBanner(undefined, 100, dark(), {}).map((l) => stripTerminalSequences(l));
     expect(lines[0]?.startsWith(" ████████╗")).toBe(true);
-    expect(lines[6]).toBe(" Chip design harness for Tiny Tapeout");
-    expect(lines[7]).toBe("");
-    for (const l of lines.slice(0, 7)) expect(l.startsWith(" ")).toBe(true);
+    expect(lines[5]?.startsWith("    ╚═╝")).toBe(true);
+    expect(lines[6]).toBe("");
+    expect(lines[7]?.startsWith(" ╭─ No Tiny Tapeout project here ")).toBe(true);
+    for (const l of lines.slice(0, 6)) expect(l.startsWith(" ")).toBe(true);
     const word = renderWordmark("full", { color: "truecolor", glyphs: "unicode" }, "dark");
     const colours = new Set(word.join("").match(/\x1b\[38;2;[0-9;]+m/g));
     expect([...colours]).toEqual(["\x1b[38;2;236;238;243m"]);
@@ -225,23 +249,124 @@ describe("the banner", () => {
     );
   });
 
-  it("picks the full wordmark from 68 columns, the compact one from 37, and plain text below", () => {
+  it("picks the full wordmark from 68 columns, the compact one from 32, and plain text below", () => {
     const k = dark();
     expect(WORDMARK_FULL_WIDTH).toBe(67);
     expect(WORDMARK_COMPACT_WIDTH).toBe(31);
-    expect([FULL_FROM, COMPACT_FROM]).toEqual([68, 37]);
+    expect(WORDMARK_OUTLINE).toEqual({
+      full: { left: 0, width: 67 },
+      compact: { left: 0, width: 31 },
+    });
+    expect([FULL_FROM, COMPACT_FROM]).toEqual([68, 32]);
     expect(bannerSize(68, k)).toBe("full");
     expect(bannerSize(67, k)).toBe("compact");
-    expect(bannerSize(37, k)).toBe("compact");
-    expect(bannerSize(36, k)).toBe("plain");
+    expect(bannerSize(32, k)).toBe("compact");
+    expect(bannerSize(31, k)).toBe("plain");
     const compact = renderBanner(undefined, 50, k, {}).map((l) => stripTerminalSequences(l));
     expect(compact[0]).toBe(" ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█");
-    expect(compact[3]).toBe(" Chip design harness for Tiny Tapeout");
-    const plain = renderBanner(undefined, 36, k, {}).map((l) => stripTerminalSequences(l));
-    expect(plain.slice(0, 2)).toEqual([" TapeLoop", " Chip design harness for Tiny Tapeo…"]);
-    for (const w of [36, 37, 67, 68]) {
+    expect(compact[3]).toBe("");
+    const plain = renderBanner(undefined, 31, k, {}).map((l) => stripTerminalSequences(l));
+    expect(plain.slice(0, 2)).toEqual([" TapeLoop", ""]);
+    for (const w of [31, 32, 67, 68]) {
       for (const l of renderBanner(undefined, w, k, {}))
         expect(visibleWidth(l)).toBeLessThanOrEqual(w);
+    }
+  });
+
+  it("draws its card from the T's left edge to the P's right edge at each wordmark size", () => {
+    const views: [string, FlowView | undefined][] = [
+      ["outside", undefined],
+      ["sky fresh", viewOf("sky", "fresh")],
+      ["sky progress", viewOf("sky", "progress")],
+      ["sky-analog pins-later", viewOf("sky-analog", "pins-later")],
+      ["gf failed", viewOf("gf", "failed")],
+      ["ihp ready", viewOf("ihp", "ready")],
+    ];
+    const cases: [string, number[]][] = [
+      ["full", [68, 69, 80, 100, 140, 200]],
+      ["compact", [32, 33, 40, 50, 60, 67]],
+    ];
+    for (const [size, widths] of cases) {
+      for (const w of widths) {
+        for (const color of ["truecolor", "none"] as const) {
+          for (const [name, v] of views) {
+            for (const noModel of [false, true]) {
+              const at = `${size} at ${w}, ${color}, ${name}${noModel ? ", no model" : ""}`;
+              const k = dark(color);
+              expect(bannerSize(w, k), at).toBe(size);
+              const { wordmark, blank, card, top, text } = bannerParts(
+                renderBanner(v, w, k, { noModel }),
+              );
+              expect(wordmark, at).toHaveLength(size === "full" ? 6 : 3);
+              // One blank row between the wordmark and the card.
+              expect(top, at).toBe(blank + 1);
+              const [first, last] = drawnSpan(wordmark);
+              expect(first, at).toBe(1);
+              // Every row of the card, both borders included, starts and ends under the wordmark.
+              for (const row of card)
+                expect(drawnSpan([row]), `${at}: ${row}`).toEqual([first, last]);
+              expect(card[0]?.[first], at).toBe("╭");
+              expect(card[0]?.[last], at).toBe("╮");
+              expect(card.at(-1)?.[last], at).toBe("╯");
+              expect(text.join("\n"), at).not.toContain(OLD_SUBTITLE);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("wraps the compact card's rows instead of cutting them, and keeps their padding", () => {
+    const k = dark("none");
+    const { card } = bannerParts(renderBanner(undefined, 40, k, {}));
+    const inside = card.slice(1, -1);
+    for (const r of inside) {
+      expect(r.slice(1, 4)).toMatch(/^│ \S/);
+      expect(r).not.toContain("…");
+    }
+    const flat = inside.map((r) => r.slice(3, -2).trim()).join(" ");
+    expect(flat).toBe(
+      "Start one from a template with /new-project. In a shell: tapeloop new <dir>",
+    );
+    const project = bannerParts(renderBanner(viewOf("sky", "progress"), 40, k, {})).card;
+    expect(project.slice(1, -1).join(" ")).not.toContain("…");
+  });
+
+  it("keeps the card's old width under plain text, wholly in view", () => {
+    const views = [undefined, viewOf("sky", "progress")];
+    const cases: [number, "unicode" | "ascii"][] = [
+      ...[12, 16, 20, 24, 28, 31].map((w) => [w, "unicode"] as [number, "unicode"]),
+      ...[12, 31, 32, 50, 67, 68, 80, 100, 140].map((w) => [w, "ascii"] as [number, "ascii"]),
+    ];
+    for (const [w, glyphs] of cases) {
+      const k = dark("none", glyphs);
+      expect(bannerSize(w, k)).toBe("plain");
+      expect(cardPlace(w, "plain")).toEqual({ left: 1, width: Math.min(w - 2, 64) });
+      for (const v of views) {
+        for (const noModel of [false, true]) {
+          const lines = renderBanner(v, w, k, { noModel });
+          const { card, text } = bannerParts(lines);
+          expect(text[0]).toBe(" TapeLoop");
+          expect(text[1]).toBe("");
+          for (const l of lines) expect(visibleWidth(l), `${w} ${glyphs}`).toBeLessThanOrEqual(w);
+          for (const row of card)
+            expect(drawnSpan([row]), `${w} ${glyphs}: ${row}`).toEqual([1, Math.min(w - 2, 64)]);
+          expect(text.join("\n")).not.toContain(OLD_SUBTITLE);
+        }
+      }
+    }
+  });
+
+  it("never shows the removed line, at any width", () => {
+    for (let w = 8; w <= 140; w++) {
+      for (const glyphs of ["unicode", "ascii"] as const) {
+        for (const v of [undefined, viewOf("sky", "fresh")]) {
+          const text = renderBanner(v, w, dark("none", glyphs), { noModel: w % 2 === 0 })
+            .map((l) => stripTerminalSequences(l))
+            .join("\n");
+          expect(text, `${w} ${glyphs}`).not.toContain("Chip design");
+        }
+      }
     }
   });
 

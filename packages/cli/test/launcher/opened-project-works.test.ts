@@ -97,6 +97,19 @@ function runDirs(root: string): string[] {
   return existsSync(runs) ? readdirSync(runs) : [];
 }
 
+/** The end of each setup run's logs in a project, for a failure's message. */
+function setupLogs(root: string): string {
+  return runDirs(root)
+    .filter((d) => d.endsWith("-setup"))
+    .flatMap((d) => {
+      const run = join(root, ".tapeloop", "runs", d);
+      return readdirSync(run)
+        .sort()
+        .map((f) => `\n--- ${d}/${f}:\n${readFileSync(join(run, f), "utf8").slice(-2000)}`);
+    })
+    .join("");
+}
+
 describe("an opened project is where the agent works", () => {
   let sb: Sandbox | undefined;
   afterEach(() => sb?.cleanup());
@@ -106,8 +119,8 @@ describe("an opened project is where the agent works", () => {
   }, async () => {
     // The old directory must be one the guard asks about. The guard always lets the agent write to
     // /tmp and /var/tmp, where the system's temporary directory is on Linux; there the sandbox goes
-    // to ~/.cache/tapeloop-tests. ($TMPDIR, macOS's, is not passed to the launcher, so it is not
-    // allowed there.) A ~/.agents/skills in the real home makes Pi ask about trust there, as on any
+    // to ~/.cache/tapeloop-tests. (On macOS the launcher's own temporary folder is the run's
+    // launched/, beside the sandbox, not around it: sandboxEnv.) A ~/.agents/skills in the real home makes Pi ask about trust there, as on any
     // directory below it; CI's runners have none.
     const temp = realpathSync(tmpdir());
     sb = sandboxWithModel(/^\/(private\/)?(var\/)?tmp(\/|$)/.test(temp) ? OUTSIDE_TEMP : undefined);
@@ -323,8 +336,9 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
     const runs = runDirs(dir);
     const test = runs.find((d) => d.endsWith("-test"));
     const hard = runs.find((d) => d.endsWith("-harden"));
-    // The last screen says what a tool answered when a run is missing.
-    const seen = `runs: ${runs.join(", ")}; the last screen:\n${lastScreen.slice(-4000)}`;
+    // The last screen says what a tool answered when a run is missing, and a setup run's logs what
+    // its commands printed (a harden whose setup failed returns before making a run of its own).
+    const seen = `runs: ${runs.join(", ")}; the last screen:\n${lastScreen.slice(-4000)}${setupLogs(dir)}`;
     expect(test, seen).toBeDefined();
     expect(hard, seen).toBeDefined();
     for (const d of [test, hard] as string[])

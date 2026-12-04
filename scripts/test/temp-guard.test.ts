@@ -6,10 +6,14 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { makeSandbox, sandboxEnv } from "../../packages/cli/test/helpers.ts";
 import { testDir } from "../../packages/shared/test/helpers.ts";
 import { homesDir } from "./home-guard.ts";
 import {
   homesLeftovers,
+  LAUNCHED,
+  LAUNCHED_CACHES,
+  launchedLeftovers,
   leftoversMessage,
   REAL_TEMP_ENV,
   TEMP_ENV,
@@ -84,6 +88,37 @@ describe("~/.cache/tapeloop-tests", () => {
     expect(leftoversMessage([join(homes, "stray")], `the real ${homes}`)).toMatch(
       new RegExp(`^Tests left 1 entry in the real ${homes} `),
     );
+  });
+});
+
+describe("the TapeLoop processes tests start", () => {
+  it("get the run's launched/ as their temporary folder, beside the sandboxes, never /tmp", () => {
+    const sb = makeSandbox();
+    try {
+      const env = sandboxEnv(sb);
+      const launched = join(tmpdir(), LAUNCHED);
+      for (const k of TEMP_ENV) expect(env[k]).toBe(launched);
+      expect(existsSync(launched)).toBe(true);
+      // The sandbox is not inside it, so the guard (tmpdir(), /tmp, /var/tmp) still asks about it.
+      expect(`${sb.root}/`.startsWith(`${launched}/`)).toBe(false);
+      const seen = execFileSync(
+        process.execPath,
+        ["-e", "process.stdout.write(require('os').tmpdir())"],
+        { encoding: "utf8", env },
+      );
+      expect(seen).toBe(launched);
+    } finally {
+      sb.cleanup();
+    }
+  });
+
+  it("may leave only TapeLoop's own caches there; anything else is named", () => {
+    const run = testDir("temp-guard-launched-");
+    expect(launchedLeftovers(run)).toEqual([]);
+    for (const n of [...LAUNCHED_CACHES, "stray"])
+      mkdirSync(join(run, LAUNCHED, n), { recursive: true });
+    writeFileSync(join(run, LAUNCHED, "stray", "x.tmp"), "");
+    expect(launchedLeftovers(run)).toEqual([`${join(run, LAUNCHED, "stray")} (x.tmp)`]);
   });
 });
 

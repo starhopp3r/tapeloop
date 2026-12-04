@@ -167,7 +167,7 @@ async function act(keys: string[], gap = 0, most = 20_000) {
 const held = (k: string, n: number) => Array.from({ length: n }, () => k);
 
 try {
-  await waitFor("Chip design harness for Tiny Tapeout", 60_000);
+  await waitFor(/████████╗|▀█▀ █▀█ █▀█/, 60_000);
   await sleep(500);
   pty.write("/chip-art");
   await sleep(400);

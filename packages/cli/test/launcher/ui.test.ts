@@ -16,7 +16,7 @@ import {
   UI_STATES,
   type UiState,
 } from "../../../tapeloop-pack/test/ui-states.ts";
-import { makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 
 const CAPTURE_TOOLS = join(import.meta.dirname, "..", "fixtures", "capture-tools.ts");
@@ -70,7 +70,8 @@ async function show(s: Screen): Promise<PtySession> {
           rows: s.rows,
         })
       : new PtySession({ ...sb, cwd }, args, env, { cols: s.cols, rows: s.rows });
-  await session.waitForText(s.screen === "no-model" ? "Warning:" : "Chip design harness");
+  if (s.screen === "no-model") await session.waitForText("Warning:");
+  else await session.waitForMatch(BANNER_DRAWN);
   if (s.screen === "working") {
     session.write("harden the design\r");
     await session.waitForText(s.state === "failed" ? "pong from faux model" : "step 35/74");
@@ -114,7 +115,7 @@ describe("TapeLoop's UI in a real terminal", () => {
     const text = s.text();
     await s.quit();
     expect(text).toContain("████████╗");
-    expect(text).toContain("Chip design harness for Tiny Tapeout");
+    expect(text).not.toContain("Chip design harness");
     expect(text).toContain("No Tiny Tapeout project here");
     expect(text).toContain("no project · /new-project");
     expect(text).not.toMatch(/theme.*(not found|invalid)/i);

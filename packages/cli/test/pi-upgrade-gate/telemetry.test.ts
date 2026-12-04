@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { makeSandbox, readLines, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, makeSandbox, readLines, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 
 const REPORT = "https://pi.dev/api/report-install";
@@ -12,7 +12,7 @@ const REPORT = "https://pi.dev/api/report-install";
 async function firstLaunch(sb: Sandbox, extraEnv: Record<string, string> = {}): Promise<string[]> {
   const tui = new PtySession(sb, [], extraEnv);
   try {
-    await tui.waitForText("Chip design harness for Tiny Tapeout");
+    await tui.waitForMatch(BANNER_DRAWN);
     await new Promise((r) => setTimeout(r, 1_000));
   } finally {
     await tui.quit();

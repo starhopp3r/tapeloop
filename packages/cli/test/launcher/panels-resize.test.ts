@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createdFixture } from "../../../shared/test/helpers.ts";
-import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { LiveScreen, panelAround, type Screen } from "../screen.ts";
 
@@ -116,7 +116,7 @@ describe("every panel through a series of sizes", () => {
   it("the dashboard, with a stage selected", async () => {
     const { s, live } = open(project());
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/dash");
       await s.waitForText("Dashboard");
       s.write("\x1b[B");
@@ -137,7 +137,7 @@ describe("every panel through a series of sizes", () => {
   it("the pin planner with a label being typed, and its information view", async () => {
     const { s, live } = open(project());
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/pins");
       await s.waitForText("Pin planner");
       s.write("\x1b[B");
@@ -160,7 +160,7 @@ describe("every panel through a series of sizes", () => {
   it("the shuttle panel and its information view", async () => {
     const { s, live } = open(project());
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/shuttle");
       await s.waitForText("Shuttle ·");
       s.write("\x1b[B");
@@ -182,7 +182,7 @@ describe("every panel through a series of sizes", () => {
       TAPELOOP_TEST_BASH_CMD: "git commit --allow-empty -q -m 'A note'",
     });
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("go\r");
       await s.waitForText("TapeLoop guard: allow this?", 30_000);
       s.write("\x1b[B");
@@ -219,7 +219,7 @@ describe("every panel through a series of sizes", () => {
       TAPELOOP_TEST_TOOL_ARGS: JSON.stringify(question),
     });
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("go\r");
       await s.waitForText("Which clock should", 30_000);
       s.write("\x1b[B");
@@ -258,7 +258,7 @@ describe("every panel through a series of sizes", () => {
       { type: "ui[0]=a", press: [] },
     ];
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/new-project");
       await s.waitForText("New project · step 1 of", 30_000);
       const problems: string[] = [];

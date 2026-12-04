@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { loadPins, pdkRootFor, STYLES, toolDirs } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createdFixture } from "../../../shared/test/helpers.ts";
-import { makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, makeSandbox, type Sandbox } from "../helpers.ts";
 import { answerPlain, kittyTerminal, PLACEHOLDER } from "../kitty-terminal.ts";
 import { PtySession } from "../pty.ts";
 import { LiveScreen, type Screen } from "../screen.ts";
@@ -335,7 +335,7 @@ describe("/chip-art in a terminal", () => {
         return { sc, r };
       };
       try {
-        await s.waitForText("Chip design harness for Tiny Tapeout");
+        await s.waitForMatch(BANNER_DRAWN);
         await s.command("/chip-art");
         await steady(/● 1 Picture[\s\S]*PICTURE/, "picture, none yet");
         // "Choose a picture…" is chosen: Enter opens the path field, ↓ the picture the project has.
@@ -412,7 +412,7 @@ describe("/chip-art in a terminal", () => {
     const term = kittyTerminal(s);
     const w = watch(s, 150, 46);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/chip-art");
       await w.until(/● 1 Picture/, "opened", 60_000);
       await keys(s, [ENTER, DOWN]);
@@ -467,7 +467,7 @@ describe("/chip-art in a terminal", () => {
     const s = new PtySession({ ...sb, cwd: p.dir }, [], p.env, { cols: 150, rows: 46 });
     const term = kittyTerminal(s);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/chip-art");
       await s.waitForText("● 1 Picture", 60_000);
       await keys(s, [ENTER, DOWN, ENTER]);
@@ -518,7 +518,7 @@ describe("/chip-art in a terminal", () => {
     const s = new PtySession({ ...sb, cwd: p.dir }, [], p.env, { cols: 70, rows: 34 });
     const term = kittyTerminal(s);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/chip-art");
       await s.waitForText("more room", 60_000);
       term.resize(100, 34);
@@ -540,7 +540,7 @@ describe("/chip-art in a terminal", () => {
     const s = new PtySession({ ...sb, cwd: p.dir }, [], p.env, { cols: 150, rows: 46 });
     const term = kittyTerminal(s, { width: 10, height: 20 }, false);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/chip-art");
       await s.waitForText("● 1 Picture", 60_000);
       await keys(s, [ENTER, DOWN, ENTER]);
@@ -563,7 +563,7 @@ describe("/chip-art in a terminal", () => {
     const s = new PtySession({ ...sb, cwd: p.dir }, [], p.env, { cols: 120, rows: 40 });
     const stop = answerPlain(s);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/chip-art");
       await s.waitForText("Picture", 30_000);
       await keys(s, [ENTER, DOWN, ENTER]);

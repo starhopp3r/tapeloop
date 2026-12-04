@@ -26,7 +26,6 @@ const F3: Font = {
 };
 
 const WORD = "TAPELOOP";
-export const SUBTITLE = "Chip design harness for Tiny Tapeout";
 
 function layout(font: Font, rows: number, spacing: string): string[] {
   return Array.from({ length: rows }, (_, r) =>
@@ -39,6 +38,27 @@ const COMPACT = layout(F3, 3, " ");
 
 export const WORDMARK_FULL_WIDTH = FULL[0]?.length ?? 0;
 export const WORDMARK_COMPACT_WIDTH = COMPACT[0]?.length ?? 0;
+
+/** The columns a wordmark's letters cover, outlines included: from its first drawn cell to its last. */
+export interface Outline {
+  /** Columns from the wordmark's start to the T's left edge. */
+  left: number;
+  /** Columns from the T's left edge to the last P's right edge. */
+  width: number;
+}
+
+function outline(rows: readonly string[]): Outline {
+  const drawn = rows.filter((r) => r.trim() !== "");
+  const left = Math.min(...drawn.map((r) => r.length - r.trimStart().length));
+  const right = Math.max(...drawn.map((r) => r.trimEnd().length));
+  return { left, width: right - left };
+}
+
+/** Where each wordmark's letters are, for the box under the banner (ADR 0006, 2026-12-04). */
+export const WORDMARK_OUTLINE: Record<"full" | "compact", Outline> = {
+  full: outline(FULL),
+  compact: outline(COMPACT),
+};
 
 /** The wordmark's rows, coloured. ASCII terminals get the name as plain text. */
 export function renderWordmark(

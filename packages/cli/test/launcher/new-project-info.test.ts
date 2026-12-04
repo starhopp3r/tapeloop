@@ -3,7 +3,7 @@
 // it while the field is empty, F1 at any time, both inside the same panel at the same position and
 // size, and closing it leaves what was typed.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { frames, panelAround } from "../screen.ts";
 
@@ -29,7 +29,7 @@ describe("the pins information view in a terminal", () => {
         return { rect: panelAround(last, HEADER), text: last.rows.join("\n") };
       };
       try {
-        await s.waitForText("Chip design harness for Tiny Tapeout");
+        await s.waitForMatch(BANNER_DRAWN);
         await s.command(
           "/new-project --template sky --shuttle later --tile none --title A --author B --description C",
         );

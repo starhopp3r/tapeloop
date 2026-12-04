@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
 import { offlineTemplates } from "../offline-template.ts";
 import { PtySession } from "../pty.ts";
 import { afterExit, frames, panelAround } from "../screen.ts";
@@ -88,7 +88,7 @@ describe("opening the new project", () => {
     const s = new PtySession(sb, FAUX_ARGS, env, { raw: true, cols: COLS, rows: ROWS });
     const dir = join(sb.root, "adder");
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await toSummary(s, dir);
       const atCreate = s.raw.length;
       s.write("\r");
@@ -117,7 +117,8 @@ describe("opening the new project", () => {
 
       // The new project's welcome screen: banner, card, hints, rail and footer.
       const shown = joined(await screenRows(s));
-      expect(shown).toContain("Chip design harness for Tiny Tapeout");
+      expect(shown).toMatch(BANNER_DRAWN);
+      expect(shown).not.toContain("Chip design harness");
       expect(shown).toMatch(/╭─ Adder ─+ sky130A · 1x1 ─╮/);
       expect(shown).toContain("tt_um_octo_adder");
       expect(shown).toContain("/grill-with-docs");
@@ -157,7 +158,7 @@ describe("opening the new project", () => {
     });
     const dir = join(sb.root, "adder");
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("hello there\r");
       await s.waitForText("pong from faux model");
       await toSummary(s, dir);
@@ -189,7 +190,7 @@ describe("opening the new project", () => {
     });
     const dir = join(sb.root, "adder");
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("hello there\r");
       await s.waitForText("pong from faux model");
       await toSummary(s, dir);
@@ -218,7 +219,7 @@ describe("opening the new project", () => {
     const s = new PtySession(sb, FAUX_ARGS, env, { raw: true, cols: COLS, rows: ROWS });
     const dir = join(sb.root, "adder");
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await toSummary(s, dir);
       s.write("\r");
       await s.waitForText("This session stays in");
@@ -350,7 +351,7 @@ describe("opening the new project", () => {
     const s = new PtySession(sb, [], offlineTemplates(sb), { cols: COLS, rows: ROWS });
     const dir = join(sb.root, "adder");
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await toSummary(s, dir);
       s.write("\r");
       await s.waitForText("Opened");

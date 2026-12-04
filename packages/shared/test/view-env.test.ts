@@ -341,7 +341,7 @@ describe("the KLayout pin in the pins check (ADR 0012)", () => {
 
   it("needs a change when /view-chip's KLayout differs from the KLayout CI's precheck runs", async () => {
     const precheck = {
-      nixImage: "nixos/nix:2.19.1@sha256:" + "0".repeat(64),
+      nixImage: `nixos/nix:2.19.1@sha256:${"0".repeat(64)}`,
       nixpkgs: { base: "c".repeat(40), klayout: "f".repeat(40) },
       magic: "8.3.568",
       ttSupportTools: { repository: "https://example.invalid/tt", commit: "a".repeat(40) },

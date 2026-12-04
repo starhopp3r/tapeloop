@@ -58,9 +58,7 @@ describe("the KLayout pin in the weekly report", () => {
     const item = r.items.find((x) => x.what.includes("KLayout"));
     expect(item?.section).toBe("info");
     const info = r.markdown.slice(r.markdown.indexOf("## Information only"));
-    expect(r.markdown.slice(0, r.markdown.indexOf("## Information only"))).not.toContain(
-      "KLayout",
-    );
+    expect(r.markdown.slice(0, r.markdown.indexOf("## Information only"))).not.toContain("KLayout");
     expect(info).toContain("KLayout's Python module 0.30.14 is on PyPI");
   });
 

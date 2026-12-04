@@ -24,7 +24,13 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { integrationEnabled } from "@tapeloop/shared";
 import { afterEach, describe, expect, it } from "vitest";
-import { FAUX_EXTENSION, makeSandbox, OUTSIDE_TEMP, type Sandbox } from "../helpers.ts";
+import {
+  BANNER_DRAWN,
+  FAUX_EXTENSION,
+  makeSandbox,
+  OUTSIDE_TEMP,
+  type Sandbox,
+} from "../helpers.ts";
 import { offlineTemplates } from "../offline-template.ts";
 import { PtySession } from "../pty.ts";
 import { frames, panelAround } from "../screen.ts";
@@ -80,7 +86,7 @@ function sandboxWithModel(base?: string): Sandbox {
 
 /** Creates the project from the form and waits for its welcome screen. */
 async function createAndOpen(s: PtySession, dir: string): Promise<void> {
-  await s.waitForText("Chip design harness for Tiny Tapeout");
+  await s.waitForMatch(BANNER_DRAWN);
   await s.command(`/new-project ${dir} ${FLAGS}`);
   await s.waitForText("step 12 of 13");
   await settle(300);

@@ -13,6 +13,7 @@ import {
 import { isolateGit } from "../../../shared/test/helpers.ts";
 import { buildState } from "../../../tapeloop-pack/test/ui-states.ts";
 import {
+  BANNER_DRAWN,
   FAUX_ARGS,
   listFiles,
   makeSandbox,
@@ -193,7 +194,7 @@ describe("pi-upgrade-gate", () => {
     it("interactive mode opens the TUI with TapeLoop's header and pack", async () => {
       const tui = new PtySession(sb);
       try {
-        await tui.waitForText("Chip design harness for Tiny Tapeout");
+        await tui.waitForMatch(BANNER_DRAWN);
         await tui.command("/tapeloop");
         await tui.waitForText("TapeLoop pack ");
         // The pack's extensions loaded; Pi's startup listing is hidden (ADR 0006, Amendments).
@@ -287,7 +288,7 @@ describe("pi-upgrade-gate", () => {
     const startup = async (wait: string): Promise<string> => {
       const tui = new PtySession(sb);
       try {
-        await tui.waitForText("Chip design harness for Tiny Tapeout");
+        await tui.waitForMatch(BANNER_DRAWN);
         await tui.waitForText(wait);
         await new Promise((r) => setTimeout(r, 500));
         return tui.text();
@@ -385,7 +386,7 @@ describe("pi-upgrade-gate", () => {
       // No other TapeLoop session is running (the developer's own would postpone a move).
       const tui = new PtySession({ ...sb, cwd }, [], { TAPELOOP_TEST_PS: "" });
       try {
-        await tui.waitForText("Chip design harness for Tiny Tapeout");
+        await tui.waitForMatch(BANNER_DRAWN);
         // The startup listing is hidden (ADR 0006, Amendments): /tapeloop shows the TUI took input.
         await tui.command("/tapeloop");
         await tui.waitForText("TapeLoop pack ");

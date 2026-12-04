@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAUX_ARGS, makeSandbox, runLauncher, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, runLauncher, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { frames } from "../screen.ts";
 
@@ -80,7 +80,7 @@ describe("the agent's activity, folded", () => {
     const s = start(TURN);
     let folded: string[] = [];
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("go\r");
       await s.waitForText("Here is the answer.", 30_000);
       await settle(1000);
@@ -164,7 +164,7 @@ describe("the agent's activity, folded", () => {
       { blocks: [{ text: "Here is the answer." }] },
     ]);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("go\r");
       await s.waitForText("Here is the answer.", 30_000);
       await settle(1000);
@@ -184,7 +184,7 @@ describe("the agent's activity, folded", () => {
       { blocks: [{ text: "Here is the answer." }] },
     ]);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("go\r");
       await s.waitForText("step 2 of 3", 20_000);
       const during = (await rows(s)).join("\n");
@@ -210,7 +210,7 @@ describe("the agent's activity, folded", () => {
     );
     const s = start(TURN);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       s.write("go\r");
       await s.waitForText("Here is the answer.", 30_000);
       await settle(1000);
@@ -299,7 +299,7 @@ describe("groups open to their items, and each item opens on its own", () => {
       { TAPELOOP_TEST_STEPS: JSON.stringify(THREE), TAPELOOP_TEST_SLOW_TOOL: "1" },
       { raw: true, cols, rows: ROWS },
     );
-    await s.waitForText("Chip design harness for Tiny Tapeout");
+    await s.waitForMatch(BANNER_DRAWN);
     s.write("go\r");
     await s.waitForText("Here is the answer.", 30_000);
     await settle(1000);

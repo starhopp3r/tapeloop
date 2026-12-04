@@ -277,7 +277,7 @@ const footprinter = setInterval(() => {
 }, 5000);
 try {
   pid0 = pty.pid;
-  await waitFor("Chip design harness for Tiny Tapeout", 60_000);
+  await waitFor(/████████╗|▀█▀ █▀█ █▀█/, 60_000);
   await sleep(500);
   phase = "before";
   await sleep(15_000);
@@ -334,7 +334,7 @@ try {
       await act([KEY.esc], 0, 3000); // back to Style
     }
     pty.write("q");
-    await waitFor(/Chip design harness|tapeloop/i, 10_000).catch(() => {});
+    await waitFor(/████████╗|▀█▀ █▀█ █▀█|tapeloop/i, 10_000).catch(() => {});
     phase = "closed";
     await sleep((after * 1000) / 2);
     // With --snapshot, the last opening's heap is written right after its collection.

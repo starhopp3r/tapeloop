@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit } from "../../../shared/test/helpers.ts";
 import { buildState } from "../../../tapeloop-pack/test/ui-states.ts";
-import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { frames } from "../screen.ts";
 
@@ -28,7 +28,7 @@ afterAll(() => {
 async function beforeAndAfter(cwd: string, cols: number) {
   const s = new PtySession({ ...sb, cwd }, FAUX_ARGS, {}, { raw: true, cols, rows: ROWS });
   try {
-    await s.waitForText("Chip design harness for Tiny Tapeout");
+    await s.waitForMatch(BANNER_DRAWN);
     await settle(800);
     const before = (await frames(s.raw, cols, ROWS)).at(-1)?.rows ?? [];
     s.write("go\r");

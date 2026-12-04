@@ -229,7 +229,7 @@ await tui(
   [
     {
       expect: [
-        "Chip design harness",
+        "check the tools",
         existsSync(project) ? "Demo counter" : "/new-project",
         "Warning:",
       ],

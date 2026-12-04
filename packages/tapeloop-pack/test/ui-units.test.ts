@@ -358,9 +358,10 @@ describe("the banner", () => {
   });
 
   it("never shows the removed line, at any width", () => {
+    const views = [undefined, viewOf("sky", "fresh")];
     for (let w = 8; w <= 140; w++) {
       for (const glyphs of ["unicode", "ascii"] as const) {
-        for (const v of [undefined, viewOf("sky", "fresh")]) {
+        for (const v of views) {
           const text = renderBanner(v, w, dark("none", glyphs), { noModel: w % 2 === 0 })
             .map((l) => stripTerminalSequences(l))
             .join("\n");

@@ -346,6 +346,29 @@ describe("a user who holds a tile", () => {
   });
 });
 
+describe("words a new user reads (2026-12-04)", () => {
+  it("Decide later says when the template's own shuttle is no place to submit to now", () => {
+    const own = live("sky")?.shuttle.value as LiveShuttle;
+    expect(own.state).toBe("open");
+    expect(shuttleDetail(sky, "later", now)).toEqual([
+      expect.stringMatching(
+        /^Until you choose, TapeLoop uses the template's own shuttle, ttsky26d, which is full: all 512 tiles taken \(closes /,
+      ),
+      "You can choose one at any time, here or with /shuttle.",
+    ]);
+    const ihp = byId("ihp");
+    expect(shuttleDetail(ihp, "later", now)[0]).toMatch(
+      /^Until you choose, TapeLoop uses the template's own shuttle, ttihp27a, which is not open yet, expected /,
+    );
+  });
+
+  it("the coupon sentence is about workshop tiles only, not a prepurchased one", () => {
+    const coupon = /workshop coupon is tied to one shuttle/;
+    expect(tileNote(gf, "ttgf26d", "workshop", now).some((l) => coupon.test(l))).toBe(true);
+    expect(tileNote(gf, "ttgf26d", "prepurchase", now).some((l) => coupon.test(l))).toBe(false);
+  });
+});
+
 describe("an existing project with no choice recorded", () => {
   it("behaves as before: the template's own shuttle, said as before", () => {
     const ps = projectShuttleFrom(sky, undefined, sources(), now);

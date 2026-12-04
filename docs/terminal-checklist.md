@@ -12,10 +12,11 @@ TapeLoop's UI is tested in xterm.js, through replays of real sessions and the PT
 
 Start `tapeloop` in the project, in a window at least 100 columns wide.
 
-- [ ] The banner is text only: the six-row TAPELOOP wordmark, left-aligned, with "Chip design harness for Tiny Tapeout" directly under it and nothing beside it.
+- [ ] The banner is text only: the six-row TAPELOOP wordmark, left-aligned, with nothing under it or beside it; one blank row separates it from the card. (Changed 2026-12-04: the subtitle line is gone. Not yet confirmed in any terminal.)
+- [ ] The card under the banner (the project card, or "No Tiny Tapeout project here" outside a project) is exactly as wide as the wordmark: its left border is in the column of the T's left edge and its right border in the column of the last P's right edge (the `╗` of its second row). (Added 2026-12-04, not yet confirmed in any terminal.)
 - [ ] The wordmark is one colour: near-white on a dark background, near-black on a light one, and its drop shadow lines up with the block letters.
 - [ ] Nothing on the banner moves.
-- [ ] Narrow the window to 67 columns or fewer and restart: the wordmark is the three-row form. At 36 columns or fewer the banner is the plain name and subtitle.
+- [ ] Narrow the window to 67 columns or fewer and restart: the wordmark is the three-row form, and the card is again exactly as wide as it (31 columns), its longer rows wrapped onto more rows, never cut. At 31 columns or fewer the banner is the plain name and the card is the window's width less two columns, wholly in view. (Changed 2026-12-04: the three-row form used to start at 37 columns. Not yet confirmed in any terminal.)
 - [ ] Start with `--use-theme tapeloop-light` on a light background: the wordmark is near-black.
 
 ## Rail and footer

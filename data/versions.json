@@ -46,11 +46,11 @@
     "klayout": "0.30.8",
     "ttSupportTools": {
       "repository": "https://github.com/TinyTapeout/tt-support-tools",
-      "commit": "21568ef7dc774bfadfd3ff6793f36f8437d088b2"
+      "commit": "53ac72e47ea11d042505263ca35e0a7683d12a86"
     },
     "imageSize": "1.5 GB",
     "buildSpace": "3 GB",
-    "verified": "2026-11-27"
+    "verified": "2026-12-04"
   },
   "art": {
     "pillow": "13.0.0",
@@ -97,8 +97,8 @@
   },
   "mattpocockSkills": {
     "repository": "https://github.com/mattpocock/skills",
-    "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823",
-    "verified": "2026-11-24"
+    "commit": "e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1",
+    "verified": "2026-12-04"
   },
   "templates": {
     "ihp": {

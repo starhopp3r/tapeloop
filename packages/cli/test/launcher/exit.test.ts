@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isolateGit } from "../../../shared/test/helpers.ts";
 import { buildState } from "../../../tapeloop-pack/test/ui-states.ts";
-import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { type AfterExit, afterExit } from "../screen.ts";
 
@@ -189,7 +189,7 @@ describe("leaving TapeLoop", () => {
     const all = screen.text.join("\n");
     expect(all).toContain("hello");
     expect(all).toContain("pong from faux model");
-    expect(all).toContain("████████╗");
+    expect(all).toMatch(BANNER_DRAWN);
     const live = liveLines(screen).filter((l) => /^(flow rail|input box|footer|panel)/.test(l));
     expect(live).toEqual([]);
     expect(screen.text.slice(-2)[0]).toContain("To resume this session:");

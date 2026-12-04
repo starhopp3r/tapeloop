@@ -273,10 +273,10 @@
 |  › Decide later                                                                                    |
 |                                                                                                    |
 |  ╭─ Decide later ───────────────────────────────────────────────────────────────────────────────╮  |
-|  │ Until you choose, TapeLoop uses the template's own shuttle, ttihp27a.                        │  |
-|  │ You can choose later with /shuttle.                                                          │  |
+|  │ Until you choose, TapeLoop uses the template's own shuttle, ttihp27a, which is not open yet, │  |
+|  │ expected March 2027.                                                                         │  |
+|  │ You can choose one at any time, here or with /shuttle.                                       │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -640,10 +640,10 @@
 |                                                            |
 | ╭─ Decide later ─────────────────────────────────────────╮ |
 | │ Until you choose, TapeLoop uses the template's own     │ |
-| │ shuttle, ttihp27a.                                     │ |
-| │ You can choose later with /shuttle.                    │ |
+| │ shuttle, ttihp27a, which is not open yet, expected     │ |
+| │ March 2027.                                            │ |
+| │ You can choose one at any time, here or with /shuttle. │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |

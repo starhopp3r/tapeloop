@@ -1,7 +1,7 @@
 {
   "$comment": "The information view of the new-project form's Shuttle and Tile steps and of /shuttle (ADR 0002 and ADR 0011, Amendments, 2026-11-27). Read only through packages/shared/src/project/pin-help.ts (loadShuttleHelp), with the same rules as data/pin-help.json: every block names its sources, a quote is text the source holds (checked by the tests for template and TapeLoop files and by scripts/upstream-report.ts for pages and the API). Sources without sha256 change with every shuttle (the chips page, the API): only their quotes are checked. `when.place` picks sentences about the place: `form`, `shuttle` (/shuttle) or `reference` (the skills' generated SHUTTLES.md). `links` are the addresses TapeLoop shows, pinned here with the source that gives them; never taken from a fetched page. Placeholders: {pdk}, {templateShuttle}, {prepurchase}.",
   "titles": {
-    "form": "Shuttle: what this step asks",
+    "form": "Shuttle and tile: what these steps ask",
     "shuttle": "Shuttle: what /shuttle records",
     "reference": "Shuttles, reservations and tiles"
   },
@@ -126,7 +126,7 @@
       "blocks": [
         {
           "kind": "text",
-          "text": "Some or all of a shuttle's tiles can be held for a group, such as a workshop. When the chips page marks a shuttle as reserved, TapeLoop shows its note as Tiny Tapeout wrote it.",
+          "text": "Some or all of a shuttle's tiles can be held for a group, such as a workshop. A reserved shuttle's note on the chips page may say who for and when unused tiles are released.",
           "sources": [
             { "source": "shuttle-api", "quote": "tiles_reserved" },
             { "source": "tapeloop-shuttle", "quote": "A note the chips page gives on an open run" }

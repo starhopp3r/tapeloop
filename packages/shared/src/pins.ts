@@ -91,7 +91,8 @@ export interface AnalogPin {
 /**
  * The layout renderer /view-chip uses (ADR 0012): KLayout's own Python module (`klayout` on PyPI),
  * installed with pip into a TapeLoop-managed environment, `venvs/klayout-<version>`, as
- * tt-support-tools' requirements are. 0.30.8 is the KLayout CI's precheck runs.
+ * tt-support-tools' requirements are. It follows the KLayout CI's precheck runs its DRC with
+ * (`precheck.klayout`), never PyPI's newest (ADR 0012, Amendments, 2026-12-04).
  */
 export interface ViewerPin {
   /** The exact `klayout` release on PyPI. */

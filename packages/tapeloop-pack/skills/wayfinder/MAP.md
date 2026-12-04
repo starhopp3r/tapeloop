@@ -44,7 +44,7 @@ The spec stage reads only its own sections, so the map does not change its statu
 - **Map**: one issue labelled `wayfinder:map` with the sections above as its body: `gh issue create --label wayfinder:map --title "<effort>" --body-file <file>`. Create the label first if the repository lacks it (`gh label create`).
 - **Ticket**: a child issue with `Part of #<map>` on the first line of its body and the question under `## Question`, labelled `wayfinder:<type>` (`research`, `prototype`, `grilling` or `task`). These are the only labels a map and its tickets carry; triage labels are for build work.
 - **Block**: `Blocked by: #<n>, #<n>` on the second line of the body. Write it in the second pass, with real numbers: a placeholder `#<n>` links to an unrelated issue.
-- **Ready**: open children of the map with no open blocker and no assignee; first in map order wins.
+- **Ready**: list open issues with `gh issue list --state open --limit 1000 --json number,title,body,assignees` (without `--limit` it stops at 30), keep those whose body starts with `Part of #<map>`, and drop any with an assignee or an open issue in its `Blocked by:` line; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body-file <file>` with the answer, `gh issue close <n>`, then edit the map's Decisions so far.
 

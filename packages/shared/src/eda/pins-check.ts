@@ -560,14 +560,16 @@ export async function checkPins(
         );
     }
   }
-  // /view-chip's renderer: the pinned KLayout Python module against the newest on PyPI.
+  // /view-chip's renderer: the pinned KLayout Python module against the newest on PyPI. The pin
+  // follows the KLayout CI's precheck runs its DRC with, not PyPI (ADR 0012, Amendments,
+  // 2026-12-04): a newer release is information; CI's own KLayout moving is checked below.
   if (deps.viewer) {
     const json = await tryFetch(deps.fetchText, PYPI_KLAYOUT_URL);
     const latest = json instanceof Error ? json : pypiLatest(json);
     if (latest instanceof Error)
       warn(null, `Could not read ${PYPI_KLAYOUT_URL}: ${latest.message}`);
     else if (compareRelease(latest, deps.viewer.klayout) > 0)
-      warn(null, klayoutNewerWords(deps.viewer.klayout, latest));
+      info(null, klayoutNewerWords(deps.viewer.klayout, latest), "tool");
     else
       ok(
         null,
@@ -577,6 +579,8 @@ export async function checkPins(
   // /chip-art's real check: the image's two nixpkgs pins and precheck's files (ADR 0013).
   if (deps.precheck) {
     const p = deps.precheck;
+    if (deps.viewer && deps.viewer.klayout !== p.klayout)
+      warn(null, klayoutApartWords(deps.viewer.klayout, p.klayout));
     const nix = await tryFetch(deps.fetchText, PRECHECK_NIX_URL);
     if (nix instanceof Error) warn(null, `Could not read ${PRECHECK_NIX_URL}: ${nix.message}`);
     else {
@@ -590,7 +594,7 @@ export async function checkPins(
       else
         warn(
           null,
-          `Precheck's Nix environment now pins nixpkgs ${base ?? "(not found)"} (Magic) and ${kl ?? "(not found)"} (KLayout); /chip-art's check image was built from ${p.nixpkgs.base} and ${p.nixpkgs.klayout}. Read the versions there, re-pin precheck in data/versions.json (its tag changes, so users are offered the new image), and run the art integration test (ADR 0013).`,
+          `Precheck's Nix environment now pins nixpkgs ${base ?? "(not found)"} (Magic) and ${kl ?? "(not found)"} (KLayout); /chip-art's check image was built from ${p.nixpkgs.base} and ${p.nixpkgs.klayout}. Read the versions there, re-pin precheck in data/versions.json (its tag changes, so users are offered the new image), and run the art integration test (ADR 0013).${kl === p.nixpkgs.klayout ? "" : ` CI's KLayout moved: ${KLAYOUT_FOLLOWS}`}`,
         );
     }
     const lsr = await deps.run("git", ["ls-remote", p.ttSupportTools.repository, "HEAD"], {
@@ -660,9 +664,18 @@ export function pypiLatest(json: string): string | Error {
   }
 }
 
-/** What the pins check says when PyPI has a newer KLayout than /view-chip's pin. */
+/** What moving /view-chip's KLayout pin with CI's involves (ADR 0012). */
+const KLAYOUT_FOLLOWS =
+  "set viewer.klayout in data/versions.json to the KLayout precheck's DRC now runs, after the fidelity test passes with the PDKs installed: TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts (ADR 0012).";
+
+/** Information: PyPI has a newer KLayout than /view-chip's pin, which follows CI, not PyPI. */
 export function klayoutNewerWords(pinned: string, latest: string): string {
-  return `KLayout's Python module ${latest} is on PyPI; /view-chip's renderer is pinned at ${pinned} (viewer.klayout in data/versions.json, the KLayout CI's precheck runs). Before the pin moves, run the fidelity test with the PDKs installed: TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts (ADR 0012).`;
+  return `KLayout's Python module ${latest} is on PyPI; /view-chip's renderer stays at ${pinned} (viewer.klayout in data/versions.json), the KLayout CI's precheck runs its DRC with (tt-support-tools' precheck/default.nix). The pin moves only when CI's KLayout does (ADR 0012).`;
+}
+
+/** Needs a change: /view-chip's KLayout differs from the KLayout CI's precheck runs. */
+export function klayoutApartWords(viewer: string, precheck: string): string {
+  return `/view-chip's renderer is pinned at KLayout ${viewer} (viewer.klayout), but CI's precheck runs KLayout ${precheck} (precheck.klayout in data/versions.json): ${KLAYOUT_FOLLOWS}`;
 }
 
 export function formatPinFindings(findings: readonly PinFinding[]): string[] {

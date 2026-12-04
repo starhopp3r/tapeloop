@@ -337,3 +337,20 @@ Still not run with a real model: project-docs, precheck and `/shuttle-submission
 ### 2026-11-30: grilling until everything is settled (ADR 0014, Amendments)
 
 The owner found the light grilling of a CPU too short: one bundle and one trade-off. grilling and grill-with-docs now map every decision first, by ten default topics (`tt_decisions`, `.tapeloop/grilling.json`), confirm what the project or Tiny Tapeout's documents answer in one batch per topic, ask each judgment alone with its options and costs, ask follow-ups and conflicts next, show the progress on every question, and stop when the user says "That's enough", marking the rest assumed, not agreed. This replaces the light branch of 2026-11-24 ("one bundle", "five questions or fewer") in both processes; full keeps its glossary, ADRs and closing question. A known decision needs a project file or a document as its source, or "default: <reason>" for what a beginner cannot judge, and is one decision. `docs/skill-voice.md` and SETTINGS.md say the same. ADR 0014's amendment of this date has the reasons, the tests and the live runs.
+
+### 2026-12-04: the pin moves to e4d08bbd (the weekly report of 2026-11-30)
+
+`mattpocockSkills.commit` moves from `abeeaf95660b` to `e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1` (upstream main, 2026-12-04), and every ported skill's `upstream-commit` with it. Of the 22 commits between them, the plugin manifest is unchanged (still the 27 skills), and each commit that touches a ported skill was read against TapeLoop's version:
+
+| Upstream | What it changes | TapeLoop |
+|---|---|---|
+| `2b7ab8c` (merged by `6f7f783`) | glossary definitions bold the other terms they name | ported: `domain-modeling/GLOSSARY-FORMAT.md` gains the rule, and the stopwatch example uses it |
+| `8755a4c` | an ADR has no Status field; when the code moves on, write a new ADR, name the old approach under Considered options, delete the old one | ported: `domain-modeling/ADR-FORMAT.md`, in hardware words. This is for users' projects; TapeLoop's own `docs/adr/` keeps amending its ADRs |
+| `793bb19` | the review covers uncommitted and untracked files | ported: `design-review` lists untracked files beside `git diff --stat`, so a new module or testbench is reviewed before `/implement` commits it |
+| `9d775f4` | the issue tracker's frontier query is scoped to the map and not cut at 30 issues | ported in part: TapeLoop links tickets by `Part of #<map>` in the body, not GitHub sub-issues, so upstream's sub-issues query would find nothing; `wayfinder/MAP.md`'s Ready query and `setup-tapeloop/issue-tracker-github.md` now give `--limit 1000` and the filter |
+| `e4d08bb` | the wizard's `tput` calls survive a terminal without dim text under `set -e` | ported: `wizard/template.sh`, upstream's two lines |
+| `9223538`, `70c7fbb`, `bbadaa6`, `255351f` | to-tickets' Parent section | does not apply: TapeLoop's to-tickets has no Parent section |
+| `fe3b143`, `58af1d7` | implement commits before its review; implement-spec comments the reviews on its draft PR | does not apply: TapeLoop reviews the working tree before the guarded commit, and opens no PR there |
+| `12634f6` | GitLab merge request descriptions | does not apply: TapeLoop's tracker is GitHub or local |
+| `1f8d61c`, `1429e4d` | setup's Done step lists no skills; improve-codebase-architecture loads domain-modeling with grilling | already so in `setup-tapeloop` and `improve-rtl-architecture` |
+| `4bf7591`, `adadb05` and the chief-of-staff commits | skills under `skills/in-progress/` | skipped: not among the 27, and perfect-docs is unfinished |

@@ -2,7 +2,7 @@
 
 - **Create an issue**: `gh issue create --title "…" --body-file <file>`. Write the body to a temporary file first.
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
-- **List issues**: `gh issue list --state open --json number,title,labels`.
+- **List issues**: `gh issue list --state open --limit 1000 --json number,title,labels` (without `--limit` it stops at 30).
 - **Sub-issue of a parent**: put `Part of #<parent>` on the first line of the child's body.
 - **Blocking**: put `Blocked by: #<n>, #<n>` on the first line of the body. A ticket is unblocked when every issue it lists is closed.
 - **Comment**: `gh issue comment <number> --body-file <file>`.

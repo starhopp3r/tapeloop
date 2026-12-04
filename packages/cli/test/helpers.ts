@@ -18,6 +18,15 @@ import { launchedTemp, TEMP_ENV } from "../../../scripts/test/temp-guard.ts";
 export const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const LAUNCHER = join(REPO_ROOT, "packages/cli/dist/bin.js");
 export const PACK_ROOT = join(REPO_ROOT, "packages/tapeloop-pack");
+
+/**
+ * TapeLoop's banner is on screen: its command hints, the last thing it draws, which both the
+ * project's and the start screen's hints have. Not the wordmark: in fullscreen mode on Linux, Pi's
+ * lines about downloading fd and ripgrep push the banner's top rows off a short screen before they
+ * are drawn. (Until 2026-12-04 the tests waited for the subtitle under the wordmark, which is gone;
+ * ADR 0006, Amendments.)
+ */
+export const BANNER_DRAWN = /\/doctor +check the to/;
 const FIXTURES = fileURLToPath(new URL("./fixtures/", import.meta.url));
 export const FAUX_EXTENSION = join(FIXTURES, "faux-model.ts");
 const FETCH_RECORDER = join(FIXTURES, "fetch-recorder.mjs");

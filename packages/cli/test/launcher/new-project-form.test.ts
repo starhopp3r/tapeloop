@@ -2,7 +2,7 @@
 // stays on screen, at the same position and size, through every step, a validation error and
 // going back; cancelled at the end, so nothing is fetched.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { frames, panelAround, type Rect } from "../screen.ts";
 
@@ -27,7 +27,7 @@ describe("the new-project form in a terminal", () => {
       let openedAt = 0;
       let lastFrame = 0;
       try {
-        await s.waitForText("Chip design harness for Tiny Tapeout");
+        await s.waitForMatch(BANNER_DRAWN);
         await s.command("/new-project");
         await s.waitForText("New project · step 1 of 12");
         openedAt = s.raw.length;

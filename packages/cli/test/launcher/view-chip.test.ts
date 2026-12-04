@@ -9,7 +9,14 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createdFixture } from "../../../shared/test/helpers.ts";
-import { FAUX_ARGS, makeSandbox, runLauncher, type Sandbox, snapshotTree } from "../helpers.ts";
+import {
+  BANNER_DRAWN,
+  FAUX_ARGS,
+  makeSandbox,
+  runLauncher,
+  type Sandbox,
+  snapshotTree,
+} from "../helpers.ts";
 import {
   answerKitty,
   answerPlain,
@@ -123,7 +130,7 @@ describe("/view-chip in a terminal", () => {
     );
     const stop = answerKitty(s);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/view-chip");
       await s.waitForText("q close", 30_000);
       await settle();
@@ -224,7 +231,7 @@ describe("/view-chip in a terminal", () => {
     };
     const SETTLED = 1100;
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/view-chip");
       await s.waitForText("q close", 30_000);
       await settle();
@@ -325,7 +332,7 @@ describe("/view-chip in a terminal", () => {
     );
     const stop = answerPlain(s);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/view-chip");
       await s.waitForText("This terminal cannot display images", 30_000);
       await s.waitForText("Open the layout in KLayout");
@@ -351,7 +358,7 @@ describe("/view-chip in a terminal", () => {
     );
     const stop = answerKitty(s);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/view-chip");
       await s.waitForText("There is no layout yet", 20_000);
       await s.waitForText("Harden the design first");

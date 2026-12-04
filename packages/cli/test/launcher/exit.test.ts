@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isolateGit } from "../../../shared/test/helpers.ts";
 import { buildState } from "../../../tapeloop-pack/test/ui-states.ts";
-import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { type AfterExit, afterExit } from "../screen.ts";
 
@@ -16,7 +16,7 @@ const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Lines that only a live TapeLoop screen has. */
 const LIVE: [string, RegExp][] = [
-  ["banner", /████|Chip design harness for Tiny Tapeout/],
+  ["banner", /████|▀█▀ █▀█ █▀█/],
   ["project card", /╭─ Adder|tt_um_octocat_adder/],
   ["command hints", /\/grill-with-docs|\/new-project {2}create/],
   ["flow rail", /info {3}spec|●━|○┄/],
@@ -189,7 +189,7 @@ describe("leaving TapeLoop", () => {
     const all = screen.text.join("\n");
     expect(all).toContain("hello");
     expect(all).toContain("pong from faux model");
-    expect(all).toContain("Chip design harness for Tiny Tapeout");
+    expect(all).toMatch(BANNER_DRAWN);
     const live = liveLines(screen).filter((l) => /^(flow rail|input box|footer|panel)/.test(l));
     expect(live).toEqual([]);
     expect(screen.text.slice(-2)[0]).toContain("To resume this session:");

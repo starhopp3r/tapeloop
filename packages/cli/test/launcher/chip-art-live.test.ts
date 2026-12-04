@@ -33,7 +33,7 @@ import {
 } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createdFixture } from "../../../shared/test/helpers.ts";
-import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
 import { answerKitty, lastPlacement, transmitted } from "../kitty-terminal.ts";
 import { PtySession } from "../pty.ts";
 
@@ -277,7 +277,7 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         return Number(m?.[1] ?? 0);
       };
       try {
-        await s.waitForText("Chip design harness for Tiny Tapeout");
+        await s.waitForMatch(BANNER_DRAWN);
         await s.command("/chip-art");
         await s.waitForText("PICTURE", 120_000);
         s.write(picture);

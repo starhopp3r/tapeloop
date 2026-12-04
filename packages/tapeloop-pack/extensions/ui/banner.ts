@@ -1,19 +1,16 @@
-// The welcome banner (Pi's header): the TAPELOOP wordmark with its subtitle directly under it,
-// left-aligned and text only, then the project card and four command hints, or how to start a
-// project. Without a model the card also says how to log in, whether or not Pi's own warning was
-// reworded. Three widths, set by what fits: the six-row wordmark, the three-row one, plain text.
+// The welcome banner (Pi's header): the TAPELOOP wordmark, left-aligned and text only, one blank
+// row, then the project card and four command hints, or how to start a project. Under either
+// wordmark the card is exactly as wide as the wordmark, from the T's left edge to the P's right edge
+// (ADR 0006, Amendments, 2026-12-04). Without a model the card also says how to log in, whether or
+// not Pi's own warning was reworded. Three widths, set by what fits: the six-row wordmark, the
+// three-row one, plain text.
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { LOGIN_HELP_TUI } from "@tapeloop/shared";
 import { card, clip, fit } from "./box.ts";
 import type { FlowView } from "./flow.ts";
 import { finish, type Ink } from "./ink.ts";
 import { hexRgb, MOCK, painter } from "./palette.ts";
-import {
-  renderWordmark,
-  SUBTITLE,
-  WORDMARK_COMPACT_WIDTH,
-  WORDMARK_FULL_WIDTH,
-} from "./wordmark.ts";
+import { renderWordmark, WORDMARK_OUTLINE } from "./wordmark.ts";
 
 const MARGIN = 1;
 
@@ -24,13 +21,17 @@ export interface BannerOptions {
 
 export type BannerSize = "full" | "compact" | "plain";
 
-/** The columns a wordmark needs: the margin, then the wordmark or the subtitle, whichever is wider. */
-const needs = (wordmark: number) => MARGIN + Math.max(wordmark, SUBTITLE.length);
+/** The columns a wordmark needs: the margin, then the wordmark to the last P's right edge. */
+const needs = (size: "full" | "compact") =>
+  MARGIN + WORDMARK_OUTLINE[size].left + WORDMARK_OUTLINE[size].width;
 
 /** The full six-row wordmark from here up (68 columns). */
-export const FULL_FROM = needs(WORDMARK_FULL_WIDTH);
-/** The compact three-row wordmark from here up (37 columns); plain text below. */
-export const COMPACT_FROM = needs(WORDMARK_COMPACT_WIDTH);
+export const FULL_FROM = needs("full");
+/** The compact three-row wordmark from here up (32 columns); plain text below. */
+export const COMPACT_FROM = needs("compact");
+
+/** The card's widest when the banner is plain text, as it was for every size before 2026-12-04. */
+const PLAIN_CARD_MAX = 64;
 
 export function bannerSize(width: number, ink: Ink): BannerSize {
   if (ink.caps.glyphs === "ascii") return "plain";
@@ -38,17 +39,32 @@ export function bannerSize(width: number, ink: Ink): BannerSize {
   return width >= COMPACT_FROM ? "compact" : "plain";
 }
 
-/** The wordmark with the subtitle directly under it, left-aligned. */
+/** The wordmark, left-aligned. */
 function logoBlock(width: number, size: BannerSize, ink: Ink): string[] {
   const pad = " ".repeat(MARGIN);
-  if (size === "plain") {
-    return [
-      clip(`${pad}${ink.bold(nameColor(ink, "TapeLoop"))}`, width),
-      clip(`${pad}${ink.fg("dim", SUBTITLE)}`, width),
-    ];
-  }
-  const word = renderWordmark(size, ink.caps, ink.appearance);
-  return [...word, ink.fg("dim", SUBTITLE)].map((l) => clip(`${pad}${l}`, width));
+  if (size === "plain") return [clip(`${pad}${ink.bold(nameColor(ink, "TapeLoop"))}`, width)];
+  return renderWordmark(size, ink.caps, ink.appearance).map((l) => clip(`${pad}${l}`, width));
+}
+
+/**
+ * Where the card goes: under a wordmark, from the T's left edge to the last P's right edge; under
+ * plain text, from the margin, the width less both margins and at most 64 columns. `left` is the
+ * column the card starts in.
+ */
+export function cardPlace(width: number, size: BannerSize): { left: number; width: number } {
+  if (size === "plain")
+    return { left: MARGIN, width: Math.min(width - MARGIN * 2, PLAIN_CARD_MAX) };
+  const o = WORDMARK_OUTLINE[size];
+  return { left: MARGIN + o.left, width: o.width };
+}
+
+/**
+ * Under a wordmark a row too long for the card wraps at spaces, so the narrow compact card loses
+ * no text; under plain text it is cut, as before.
+ */
+function cardRows(rows: readonly string[], inner: number, size: BannerSize): string[] {
+  if (size === "plain") return [...rows];
+  return rows.flatMap((r) => (visibleWidth(r) > inner ? wrapTextWithAnsi(r, inner) : [r]));
 }
 
 /** Text in the wordmark's colour: near-white on dark themes, near-black on light ones. */
@@ -165,28 +181,34 @@ export function hintLines(hints: readonly [string, string][], width: number, ink
 function infoBlock(
   view: FlowView | undefined,
   width: number,
+  size: BannerSize,
   ink: Ink,
   options: BannerOptions,
 ): string[] {
-  const w = Math.min(width - MARGIN * 2, 64);
-  const pad = (lines: string[]) => lines.map((l) => `${" ".repeat(MARGIN)}${l}`);
-  const login = options.noModel ? loginRows(w - 4, ink) : [];
+  const { left, width: w } = cardPlace(width, size);
+  const inner = w - 4;
+  const pad = (lines: string[]) => lines.map((l) => `${" ".repeat(left)}${l}`);
+  const login = options.noModel ? loginRows(inner, ink) : [];
   if (view?.inProject) {
     const title = view.title || view.topModule || "untitled project";
+    const rows = cardRows([...projectRows(view, ink, inner), ...login], inner, size);
     return [
-      ...pad(card(ink, w, title, view.tag ?? "", [...projectRows(view, ink, w - 4), ...login])),
+      ...pad(card(ink, w, title, view.tag ?? "", rows)),
       "",
       ...hintLines(PROJECT_HINTS, width, ink),
     ];
   }
+  const rows = cardRows(
+    [
+      `Start one from a template with ${ink.fg("accent", "/new-project")}.`,
+      ink.fg("dim", "In a shell: tapeloop new <dir>"),
+      ...login,
+    ],
+    inner,
+    size,
+  );
   return [
-    ...pad(
-      card(ink, w, "No Tiny Tapeout project here", "", [
-        `Start one from a template with ${ink.fg("accent", "/new-project")}.`,
-        ink.fg("dim", "In a shell: tapeloop new <dir>"),
-        ...login,
-      ]),
-    ),
+    ...pad(card(ink, w, "No Tiny Tapeout project here", "", rows)),
     "",
     ...hintLines(START_HINTS, width, ink),
   ];
@@ -199,14 +221,15 @@ export function renderBanner(
   ink: Ink,
   options: BannerOptions,
 ): string[] {
-  const logo = logoBlock(width, bannerSize(width, ink), ink);
+  const size = bannerSize(width, ink);
+  const logo = logoBlock(width, size, ink);
   if (width < 12)
     return finish(
       logo.map((l) => clip(l, width)),
       ink,
     );
   return finish(
-    [...logo, "", ...infoBlock(view, width, ink, options)].map((l) =>
+    [...logo, "", ...infoBlock(view, width, size, ink, options)].map((l) =>
       visibleWidth(l) > width ? clip(l, width) : l,
     ),
     ink,

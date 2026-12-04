@@ -293,14 +293,13 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1      │|
-| │ December)                                                    │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
+| │ December)                                                       │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -313,14 +312,13 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttgf26d · workshop tile · closes in 11 days, Tuesday │|
-| │ 8 December, 04:00 SGT (7 December, 20:00 UTC)                │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─────────────────────────────────────── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttgf26d · workshop tile · closes in 11 days, Tuesday 8  │|
+| │ December, 04:00 SGT (7 December, 20:00 UTC)                     │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -333,15 +331,14 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttgf26d is reserved for ArtScience Museum Singapore; │|
-| │ unused tiles released Sunday 6 December, 04:00 SGT; closes   │|
-| │ in 11 days, Tuesday 8 December, 04:00 SGT                    │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─────────────────────────────────────── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttgf26d is reserved for ArtScience Museum Singapore;    │|
+| │ unused tiles released Sunday 6 December, 04:00 SGT; closes in   │|
+| │ 11 days, Tuesday 8 December, 04:00 SGT                          │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -354,14 +351,13 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d · prepurchased tile · closes in 4 days,     │|
-| │ Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)       │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d · prepurchased tile · closes in 4 days,        │|
+| │ Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)          │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -659,14 +655,15 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes  │|
-| │ 1 December)                                            │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d is full:   │|
+| │ all 512 tiles taken (closes │|
+| │ 1 December)                 │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -680,14 +677,16 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttgf26d · workshop tile · closes in 11 days,   │|
-| │ Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)  │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttgf26d · workshop  │|
+| │ tile · closes in 11 days,   │|
+| │ Tuesday 8 December, 04:00   │|
+| │ SGT                         │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -701,16 +700,19 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttgf26d is reserved for ArtScience Museum      │|
-| │ Singapore; unused tiles released Sunday 6 December,    │|
-| │ 04:00 SGT; closes in 11 days, Tuesday 8 December,      │|
-| │ 04:00 SGT                                              │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttgf26d is reserved │|
+| │ for ArtScience Museum       │|
+| │ Singapore; unused tiles     │|
+| │ released Sunday 6 December, │|
+| │ 04:00 SGT; closes in 11     │|
+| │ days, Tuesday 8 December,   │|
+| │ 04:00 SGT                   │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -724,14 +726,16 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d · prepurchased tile · closes in 4     │|
-| │ days, Tuesday 1 December, 04:00 SGT                    │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d ·          │|
+| │ prepurchased tile · closes  │|
+| │ in 4 days, Tuesday 1        │|
+| │ December, 04:00 SGT         │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -784,14 +788,13 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1      │|
-| │ December) · as of 25 November                                │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
+| │ December) · as of 25 November                                   │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -837,14 +840,16 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes  │|
-| │ 1 December) · as of 25 November                        │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d is full:   │|
+| │ all 512 tiles taken (closes │|
+| │ 1 December) · as of 25      │|
+| │ November                    │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -897,13 +902,12 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d closed on 1 December                        │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d closed on 1 December                           │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -916,14 +920,13 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttgf26d · workshop tile · closes in 7 days, Tuesday  │|
-| │ 8 December, 04:00 SGT (7 December, 20:00 UTC)                │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─────────────────────────────────────── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttgf26d · workshop tile · closes in 7 days, Tuesday 8   │|
+| │ December, 04:00 SGT (7 December, 20:00 UTC)                     │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -936,15 +939,14 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttgf26d is reserved for ArtScience Museum Singapore; │|
-| │ unused tiles released Sunday 6 December, 04:00 SGT; closes   │|
-| │ in 7 days, Tuesday 8 December, 04:00 SGT                     │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─────────────────────────────────────── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttgf26d is reserved for ArtScience Museum Singapore;    │|
+| │ unused tiles released Sunday 6 December, 04:00 SGT; closes in 7 │|
+| │ days, Tuesday 8 December, 04:00 SGT                             │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -957,13 +959,12 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d · prepurchased tile · closed on 1 December  │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d · prepurchased tile · closed on 1 December     │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -1009,13 +1010,14 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d closed on 1 December                  │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d closed on  │|
+| │ 1 December                  │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -1029,14 +1031,16 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttgf26d · workshop tile · closes in 7 days,    │|
-| │ Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)  │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttgf26d · workshop  │|
+| │ tile · closes in 7 days,    │|
+| │ Tuesday 8 December, 04:00   │|
+| │ SGT                         │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -1050,16 +1054,19 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────── gf180mcuD · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttgf26d is reserved for ArtScience Museum      │|
-| │ Singapore; unused tiles released Sunday 6 December,    │|
-| │ 04:00 SGT; closes in 7 days, Tuesday 8 December, 04:00 │|
-| │ SGT                                                    │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ─── gf180mcuD · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttgf26d is reserved │|
+| │ for ArtScience Museum       │|
+| │ Singapore; unused tiles     │|
+| │ released Sunday 6 December, │|
+| │ 04:00 SGT; closes in 7      │|
+| │ days, Tuesday 8 December,   │|
+| │ 04:00 SGT                   │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -1073,14 +1080,15 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d · prepurchased tile · closed on 1     │|
-| │ December                                               │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d ·          │|
+| │ prepurchased tile · closed  │|
+| │ on 1 December               │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -1133,14 +1141,13 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1      │|
-| │ December)                                                    │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
+| │ December)                                                       │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -1186,14 +1193,15 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes  │|
-| │ 1 December)                                            │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d is full:   │|
+| │ all 512 tiles taken (closes │|
+| │ 1 December)                 │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|
@@ -1318,14 +1326,13 @@
 |    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
 |    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
 |    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ────────────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                          │|
-| │ 1 of 9 stages passed · next: RTL design                      │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1      │|
-| │ December)                                                    │|
-| ╰──────────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
+| │ December)                                                       │|
+| ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
 | /implement        build test-first     /ask-tapeloop     what next?|
@@ -1443,14 +1450,15 @@
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
 |  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
 |  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
-| Chip design harness for Tiny Tapeout|
 ||
-| ╭─ Adder ──────────────────────────────── sky130A · 1x1 ─╮|
-| │ tt_um_octocat_adder                                    │|
-| │ 1 of 9 stages passed · next: RTL design                │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes  │|
-| │ 1 December)                                            │|
-| ╰────────────────────────────────────────────────────────╯|
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d is full:   │|
+| │ all 512 tiles taken (closes │|
+| │ 1 December)                 │|
+| ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
 | /to-spec          write the spec|

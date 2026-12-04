@@ -11,7 +11,7 @@ import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, FAUX_ARGS, makeSandbox, type Sandbox } from "../helpers.ts";
 import { answerKitty, pictures } from "../kitty-terminal.ts";
 import { PtySession } from "../pty.ts";
 import { frames } from "../screen.ts";
@@ -59,7 +59,7 @@ describe.skipIf(!PROJECT)("/view-chip live run with the real renderer", () => {
     );
     const stopAnswering = answerKitty(s);
     try {
-      await s.waitForText("Chip design harness for Tiny Tapeout");
+      await s.waitForMatch(BANNER_DRAWN);
       await s.command("/view-chip");
       if (!process.env.VIEW_CHIP_SMOKE_VENV) {
         await s.waitForText("needs KLayout's Python module", 60_000);

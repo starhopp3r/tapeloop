@@ -5,7 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { makeSandbox, type Sandbox } from "../helpers.ts";
+import { BANNER_DRAWN, makeSandbox, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { frames } from "../screen.ts";
 
@@ -22,7 +22,7 @@ async function shown(s: PtySession, cols: number): Promise<string> {
 
 /** Opens the form and answers up to the top module step. */
 async function toTopModule(s: PtySession, title: string): Promise<void> {
-  await s.waitForText("Chip design harness for Tiny Tapeout");
+  await s.waitForMatch(BANNER_DRAWN);
   await s.command("/new-project --shuttle later --tile none");
   await s.waitForText("step 1 of 12");
   s.write("\r");

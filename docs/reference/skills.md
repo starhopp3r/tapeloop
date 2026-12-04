@@ -77,7 +77,7 @@ Ask which TapeLoop skill or tool fits where your chip project stands now. A rout
 
 - Started by: the user
 - Command: `/ask-tapeloop`
-- Origin: mattpocock/skills `ask-matt` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `ask-matt` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/ask-tapeloop/SKILL.md` (with `PHASE-BOUNDARIES.md`, `ROUTES.md`)
 
 ## deep-research
@@ -93,7 +93,7 @@ Research the design just settled, or one question at any time, as a lead researc
 Review the design changes since a base commit on two axes: Spec (does the RTL or circuit do what docs/spec.md or the ticket asks, with the pinout, the clock and every agreed value the same in the spec, info.yaml and the RTL?) and Hardware (synthesizability, reset, latches, clock crossings, pin directions; analog pins, supplies and layout rules). Use when the user wants a review of a branch or work in progress, or when implement finishes.
 
 - Started by: the model, or the user with `/skill:design-review`
-- Origin: mattpocock/skills `code-review` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `code-review` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/design-review/SKILL.md`
 
 ## diagnosing-bugs
@@ -101,7 +101,7 @@ Review the design changes since a base commit on two axes: Spec (does the RTL or
 Diagnose a bug: a failing cocotb test, X on the outputs, a simulation measurement out of bounds, a failed stage. Look at the failing test's waveform first; fix at once when the cause is plain, and fall back to a full diagnosis (shrink, ranked hypotheses, probes) when it is not. Use when the user says debug or diagnose, or reports something failing or wrong.
 
 - Started by: the model, or the user with `/skill:diagnosing-bugs`
-- Origin: mattpocock/skills `diagnosing-bugs` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `diagnosing-bugs` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/diagnosing-bugs/SKILL.md`
 
 ## domain-modeling
@@ -109,7 +109,7 @@ Diagnose a bug: a failing cocotb test, X on the outputs, a simulation measuremen
 Build and sharpen a chip project's vocabulary of signals, registers, units and modes, and record hard-to-reverse design decisions. In full process it writes GLOSSARY.md and ADRs; in light process the names go into docs/spec.md. Use when a design term is fuzzy or overloaded, when writing GLOSSARY.md, or when recording or editing an ADR.
 
 - Started by: the model, or the user with `/skill:domain-modeling`
-- Origin: mattpocock/skills `domain-modeling` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `domain-modeling` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/domain-modeling/SKILL.md` (with `ADR-FORMAT.md`, `GLOSSARY-FORMAT.md`)
 
 ## gate-level-debug
@@ -126,7 +126,7 @@ Stress-test any plan, decision or idea by interview, writing nothing: a pin plan
 
 - Started by: the user
 - Command: `/grill-me`
-- Origin: mattpocock/skills `grill-me` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `grill-me` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/grill-me/SKILL.md`
 
 ## grill-with-docs
@@ -135,7 +135,7 @@ Settle the chip plan with the user until every decision is settled: a decision m
 
 - Started by: the user
 - Command: `/grill-with-docs`
-- Origin: mattpocock/skills `grill-with-docs` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `grill-with-docs` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/grill-with-docs/SKILL.md`
 
 ## grilling
@@ -143,7 +143,7 @@ Settle the chip plan with the user until every decision is settled: a decision m
 Interview the user about a chip plan, design decision or idea until every decision is settled: map every decision first (tt_decisions), confirm what the project already answers in one batch per topic, ask each judgment alone with its options and costs, follow up on new decisions and conflicts, and stop when the user says that's enough, marking the rest assumed. Use when the user wants a design stress-tested, says "grill", or another skill asks for the interview.
 
 - Started by: the model, or the user with `/skill:grilling`
-- Origin: mattpocock/skills `grilling` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `grilling` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/grilling/SKILL.md`
 
 ## handoff
@@ -152,7 +152,7 @@ Write a handoff for the next session: where the chip stands, what was decided, w
 
 - Started by: the user
 - Command: `/handoff`
-- Origin: mattpocock/skills `handoff` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `handoff` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/handoff/SKILL.md`
 
 ## harden
@@ -170,7 +170,7 @@ Build the chip from its spec, a ticket or a checklist item, test-first: tests, R
 
 - Started by: the user
 - Command: `/implement`
-- Origin: mattpocock/skills `implement` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `implement` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/implement/SKILL.md`
 
 ## implement-spec
@@ -179,7 +179,7 @@ Build every item of the spec's Build checklist (or every ticket) in order, test-
 
 - Started by: the user
 - Command: `/implement-spec`
-- Origin: mattpocock/skills `implement-spec` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `implement-spec` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/implement-spec/SKILL.md`
 
 ## improve-rtl-architecture
@@ -188,7 +188,7 @@ Find where the RTL's module structure makes changes or tests hard, propose restr
 
 - Started by: the user
 - Command: `/improve-rtl-architecture`
-- Origin: mattpocock/skills `improve-codebase-architecture` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `improve-codebase-architecture` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/improve-rtl-architecture/SKILL.md` (with `HTML-REPORT.md`)
 
 ## module-design
@@ -196,7 +196,7 @@ Find where the RTL's module structure makes changes or tests hard, propose restr
 Shared vocabulary for splitting RTL into modules with narrow interfaces. Use when deciding how to split a design into modules, what a module's ports and protocol should be, which module a testbench drives as its DUT, or when another skill needs the module-design vocabulary.
 
 - Started by: the model, or the user with `/skill:module-design`
-- Origin: mattpocock/skills `codebase-design` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `codebase-design` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/module-design/SKILL.md` (with `DESIGN-IT-TWICE.md`, `MERGING.md`)
 
 ## pdk-port
@@ -221,7 +221,7 @@ Plan which pins a design uses: the ui inputs, uo outputs, uio bidirectional pins
 Use when writing a pull request body for a chip project: summary, test and harden evidence, the layout render, and the merge danger.
 
 - Started by: the model, or the user with `/skill:pr`
-- Origin: mattpocock/skills `pr` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `pr` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/pr/SKILL.md`
 
 ## precheck
@@ -245,7 +245,7 @@ Write docs/info.md, the page that becomes the project's datasheet on the shuttle
 Build a throwaway prototype that answers one design question before the design commits to it: a Python model to step a state machine, protocol or counter scheme through awkward cases, or rough RTL synthesised with tt_synth to see whether it fits a tile. Use when the user is unsure the logic behaves right, or which tile size a design needs.
 
 - Started by: the model, or the user with `/skill:prototype`
-- Origin: mattpocock/skills `prototype` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `prototype` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/prototype/SKILL.md` (with `ANALOG.md`, `AREA.md`, `LOGIC.md`)
 
 ## research
@@ -253,7 +253,7 @@ Build a throwaway prototype that answers one design question before the design c
 Answer one factual question from primary sources, in a researcher sub-agent that reads and cites each one: a Tiny Tapeout spec page, a template or tt-support-tools file at a commit, a tool's manual, a PDK document, a datasheet. Use when a decision waits on one fact outside the project's files, or the user asks for something to be looked up; for a design or a broad question, deep-research.
 
 - Started by: the model, or the user with `/skill:research`
-- Origin: mattpocock/skills `research` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `research` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/research/SKILL.md`
 
 ## retro
@@ -262,7 +262,7 @@ Look back over a chip design session and propose improvements to the project and
 
 - Started by: the user
 - Command: `/retro`
-- Origin: mattpocock/skills `retro` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `retro` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/retro/SKILL.md`
 
 ## setup-tapeloop
@@ -271,7 +271,7 @@ Configure this chip project for TapeLoop's skills: record the process (light or 
 
 - Started by: the user
 - Command: `/setup-tapeloop`
-- Origin: mattpocock/skills `setup-matt-pocock-skills` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `setup-matt-pocock-skills` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/setup-tapeloop/SKILL.md` (with `SETTINGS.md`, `issue-tracker-github.md`, `issue-tracker-local.md`, `tapeloop-config.md`)
 
 ## shuttle-submission
@@ -288,7 +288,7 @@ At readiness: check the project is ready, then give the submission checklist and
 Test-first chip design. Write the failing testbench before the RTL or the circuit, then just enough design to pass it. Use when building or fixing a behaviour test-first, when the user mentions red-green or test-first, or when writing cocotb tests or ngspice testbenches.
 
 - Started by: the model, or the user with `/skill:tdd`
-- Origin: mattpocock/skills `tdd` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `tdd` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/tdd/SKILL.md` (with `limits.md`, `models.md`, `tests.md`)
 
 ## teach
@@ -297,7 +297,7 @@ Teach chip design over several sessions, from the user's own project: digital (V
 
 - Started by: the user
 - Command: `/teach`
-- Origin: mattpocock/skills `teach` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `teach` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/teach/SKILL.md` (with `GLOSSARY-FORMAT.md`, `LEARNING-RECORD-FORMAT.md`, `MISSION-FORMAT.md`, `RESOURCES-FORMAT.md`)
 
 ## template-select
@@ -322,7 +322,7 @@ Turn a decision you cannot answer alone into a questionnaire for someone who can
 
 - Started by: the user
 - Command: `/to-questionnaire`
-- Origin: mattpocock/skills `to-questionnaire` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `to-questionnaire` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/to-questionnaire/SKILL.md`
 
 ## to-spec
@@ -331,7 +331,7 @@ Turn the design discussion into the chip's specification in docs/spec.md (pinout
 
 - Started by: the user
 - Command: `/to-spec`
-- Origin: mattpocock/skills `to-spec` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `to-spec` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/to-spec/SKILL.md` (with `TEMPLATE.md`)
 
 ## to-tickets
@@ -340,7 +340,7 @@ Break the chip's spec or plan into features, testbenches and harden or layout mi
 
 - Started by: the user
 - Command: `/to-tickets`
-- Origin: mattpocock/skills `to-tickets` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `to-tickets` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/to-tickets/SKILL.md`
 
 ## triage
@@ -349,7 +349,7 @@ Sort what needs attention into work: failed or stale stages, CI failures, unexpl
 
 - Started by: the user
 - Command: `/triage`
-- Origin: mattpocock/skills `triage` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `triage` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/triage/SKILL.md` (with `AGENT-BRIEF.md`, `OUT-OF-SCOPE.md`)
 
 ## wait-what
@@ -358,7 +358,7 @@ Stop: that last message did not land. Re-pitch it with a little context, in Simp
 
 - Started by: the user
 - Command: `/wait-what`
-- Origin: mattpocock/skills `wait-what` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `wait-what` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/wait-what/SKILL.md`
 
 ## wayfinder
@@ -367,7 +367,7 @@ Plan work too big for one session (a design over several tiles, an analog front 
 
 - Started by: the user
 - Command: `/wayfinder`
-- Origin: mattpocock/skills `wayfinder` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `wayfinder` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/wayfinder/SKILL.md` (with `MAP.md`)
 
 ## wizard
@@ -375,7 +375,7 @@ Plan work too big for one session (a design over several tiles, an analog front 
 Write an interactive bash script that walks a person through steps only they can do: installing a chip tool TapeLoop never installs (Magic, KLayout, xschem, ngspice, netgen, Docker, Icarus Verilog), or bringing a design up on the demo board. It shows commands and never runs installs. Use when the next step needs a person's hands or eyes; never for steps the agent can do itself.
 
 - Started by: the model, or the user with `/skill:wizard`
-- Origin: mattpocock/skills `wizard` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `wizard` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/wizard/SKILL.md` (with `template.sh`)
 
 ## writing-for-agents
@@ -383,5 +383,5 @@ Write an interactive bash script that walks a person through steps only they can
 Writing documents an agent reads. Use when creating or editing a skill, or changing a project's AGENTS.md or CLAUDE.md, or proposing a change to TapeLoop's skills.
 
 - Started by: the model, or the user with `/skill:writing-for-agents`
-- Origin: mattpocock/skills `writing-for-agents` at `abeeaf95660b`, rewritten for chip design
+- Origin: mattpocock/skills `writing-for-agents` at `e4d08bbd9e96`, rewritten for chip design
 - Source: `packages/tapeloop-pack/skills/writing-for-agents/SKILL.md` (with `SKILL-MECHANICS.md`)

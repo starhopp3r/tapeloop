@@ -244,6 +244,7 @@ node_modules/@tapeloop/shared/dist/eda/toolenv.js
 node_modules/@tapeloop/shared/dist/eda/wave.js
 node_modules/@tapeloop/shared/dist/grill/decisions.js
 node_modules/@tapeloop/shared/dist/guard/allow.js
+node_modules/@tapeloop/shared/dist/guard/attribution.js
 node_modules/@tapeloop/shared/dist/guard/commands.js
 node_modules/@tapeloop/shared/dist/guard/commit.js
 node_modules/@tapeloop/shared/dist/guard/env.js

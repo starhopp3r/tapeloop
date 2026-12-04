@@ -1,5 +1,5 @@
 /**
- * The launcher sets PI_SKIP_VERSION_CHECK and PI_TELEMETRY for Pi itself (ADR 0001). Pi reads them
+ * The launcher sets PI_SKIP_VERSION_CHECK for Pi itself (ADR 0001). Pi reads them
  * while it runs, so they stay in TapeLoop's own environment, but the processes the agent starts
  * get the values the user had before TapeLoop started: a `pi` the agent runs is the user's own Pi
  * and should behave as the user set it up. This is the same reasoning that keeps PI_PACKAGE_DIR
@@ -10,7 +10,7 @@
  */
 
 /** Variables the launcher sets for Pi that child processes should not inherit. */
-export const LAUNCH_ENV_VARS = ["PI_SKIP_VERSION_CHECK", "PI_TELEMETRY"] as const;
+export const LAUNCH_ENV_VARS = ["PI_SKIP_VERSION_CHECK"] as const;
 
 /**
  * Secrets no child process inherits: the agent's shell and every tool TapeLoop runs (ADR 0014). The

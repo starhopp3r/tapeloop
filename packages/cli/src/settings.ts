@@ -3,7 +3,10 @@ import { join } from "node:path";
 
 /** TapeLoop's own settings, in `~/.tapeloop/tapeloop.json`. Pi's settings live in `~/.tapeloop/agent/`. */
 export interface TapeloopSettings {
-  /** Opt in to Pi's install telemetry and provider attribution headers. Off unless set to true. */
+  /**
+   * Opt in to Pi's provider attribution headers (ADR 0001, Amendments, 2026-12-04). Off unless set
+   * to true. Pi 1.7.0 has no install telemetry, so the name is kept only for the setting's users.
+   */
   telemetry: boolean;
   /**
    * `ui.startupListing`: show Pi's startup listing of loaded context files, skills, prompts and

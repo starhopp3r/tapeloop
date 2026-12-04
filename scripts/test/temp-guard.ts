@@ -11,11 +11,42 @@
 // must be able to mount and the throwaway homes live: in the run's throwaway home, the folder a test
 // sees as ~/.cache/tapeloop-tests must be empty at the end (THROWAWAY_CACHE), and in the real home,
 // nothing may be added there but the run's own throwaway home (homesLeftovers).
-import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+//
+// The TapeLoop processes a test starts get an environment of their own (sandboxEnv in
+// packages/cli/test/helpers.ts), whose temporary folder is the run's `launched/` (launchedTemp), one
+// for the whole run, never /tmp. TapeLoop keeps two caches there, as it does in any temporary folder:
+// jiti's transpiled code and Node's compile cache (LAUNCHED_CACHES). They are TapeLoop's, not a test's
+// leftovers; anything else left in `launched/` fails the run (launchedLeftovers).
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** The environment variables that name the temporary folder (Node reads TMPDIR, Windows the others). */
 export const TEMP_ENV = ["TMPDIR", "TMP", "TEMP"] as const;
+
+/** The run's folder that the TapeLoop processes tests start use as their temporary folder. */
+export const LAUNCHED = "launched";
+
+/** What TapeLoop itself keeps in any temporary folder: jiti's transpiled code, Node's compile cache. */
+export const LAUNCHED_CACHES = ["jiti", "node-compile-cache"] as const;
+
+/**
+ * The temporary folder for a TapeLoop process a test starts: the run's `launched/`, inside the run's
+ * temporary folder (this process's tmpdir()), made when first asked for.
+ */
+export function launchedTemp(): string {
+  const dir = join(tmpdir(), LAUNCHED);
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/** What the launched processes left in the run's `launched/` besides TapeLoop's own caches. */
+export function launchedLeftovers(runTemp: string): string[] {
+  return tempLeftovers(
+    join(runTemp, LAUNCHED),
+    (n) => !(LAUNCHED_CACHES as readonly string[]).includes(n),
+  );
+}
 
 /** The system's temporary folder before the run replaced it. */
 export const REAL_TEMP_ENV = "TAPELOOP_TEST_REAL_TMPDIR";

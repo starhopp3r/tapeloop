@@ -59,6 +59,8 @@ const { spawn } = (await import(NODE_PTY)) as typeof import("@lydell/node-pty");
 // A throwaway home with the real toolchain linked in, as the live tests do.
 const base = mkdtempSync(join(tmpdir(), "art-timing-"));
 const home = join(base, "home");
+const tmp = join(base, "tmp");
+mkdirSync(tmp, { recursive: true });
 const work = join(base, "work");
 mkdirSync(join(home, ".pi", "agent"), { recursive: true });
 mkdirSync(join(home, ".tapeloop", "toolchain"), { recursive: true });
@@ -107,6 +109,8 @@ const pty = spawn(
       HOME: home,
       PATH: process.env.PATH ?? "",
       TERM: "xterm-256color",
+      // Its own temporary folder, removed with the rest, never /tmp (jiti's and Node's caches).
+      TMPDIR: tmp,
       TAPELOOP_ART_TIMING: out,
       ...(memory
         ? {

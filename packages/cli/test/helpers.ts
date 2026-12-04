@@ -13,6 +13,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { launchedTemp, TEMP_ENV } from "../../../scripts/test/temp-guard.ts";
 
 export const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const LAUNCHER = join(REPO_ROOT, "packages/cli/dist/bin.js");
@@ -75,7 +76,11 @@ export function makeSandbox(base: string = tmpdir()): Sandbox {
   };
 }
 
-/** A minimal, hermetic environment: none of the developer's keys or PI_* variables leak in. */
+/**
+ * A minimal, hermetic environment: none of the developer's keys or PI_* variables leak in. Its
+ * temporary folder is the test run's `launched/` (scripts/test/temp-guard.ts), never /tmp: beside the
+ * sandboxes, not around them, so the guard still asks before writes to a sandbox's folders.
+ */
 export function sandboxEnv(
   sb: Sandbox,
   extra: Record<string, string> = {},
@@ -92,6 +97,7 @@ export function sandboxEnv(
     // (~/.local/state/gh), which raced the sandbox's removal on CI (ENOTEMPTY, 2026-11-27).
     GH_TELEMETRY: "0",
     GH_NO_UPDATE_NOTIFIER: "1",
+    ...Object.fromEntries(TEMP_ENV.map((k) => [k, launchedTemp()])),
     ...extra,
   };
 }

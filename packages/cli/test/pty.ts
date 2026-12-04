@@ -2,6 +2,7 @@
 
 import { type IPty, spawn } from "@lydell/node-pty";
 import { FAUX_ARGS, LAUNCHER, type Sandbox, sandboxEnv } from "./helpers.ts";
+import { frames } from "./screen.ts";
 
 const OSC = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 const CSI = /\x1b\[[0-9;?<>=]*[A-Za-z~]/g;
@@ -15,6 +16,8 @@ export class PtySession {
   raw = "";
   private readonly pty: IPty;
   private exited: Promise<number>;
+  private cols: number;
+  private rows: number;
 
   /**
    * By default the TUI starts in regular mode with the offline test model. With `raw`, the
@@ -27,10 +30,12 @@ export class PtySession {
     options: { raw?: boolean; cols?: number; rows?: number } = {},
   ) {
     const argv = options.raw ? args : ["--tui-mode", "regular", ...FAUX_ARGS, ...args];
+    this.cols = options.cols ?? 100;
+    this.rows = options.rows ?? 30;
     this.pty = spawn(process.execPath, [LAUNCHER, ...argv], {
       name: "xterm-256color",
-      cols: options.cols ?? 100,
-      rows: options.rows ?? 30,
+      cols: this.cols,
+      rows: this.rows,
       cwd: sb.cwd,
       env: sandboxEnv(sb, extraEnv),
     });
@@ -61,6 +66,8 @@ export class PtySession {
 
   /** Resizes the terminal, as dragging the window's edge would. */
   resize(cols: number, rows: number): void {
+    this.cols = cols;
+    this.rows = rows;
     this.pty.resize(cols, rows);
   }
 
@@ -75,7 +82,7 @@ export class PtySession {
     while (!this.text().includes(needle) || !this.frameComplete()) {
       if (Date.now() > deadline) {
         throw new Error(
-          `timed out waiting for ${JSON.stringify(needle)}${this.text().includes(needle) ? " (seen, but its frame never ended)" : ""}; screen:\n${this.text()}`,
+          `timed out waiting for ${JSON.stringify(needle)}${this.text().includes(needle) ? " (seen, but its frame never ended)" : ""}${await this.whereItStopped()}`,
         );
       }
       await new Promise((r) => setTimeout(r, 100));
@@ -87,9 +94,26 @@ export class PtySession {
     const deadline = Date.now() + timeoutMs;
     while (!pattern.test(this.text()) || !this.frameComplete()) {
       if (Date.now() > deadline)
-        throw new Error(`timed out waiting for ${pattern}; screen:\n${this.text()}`);
+        throw new Error(`timed out waiting for ${pattern}${await this.whereItStopped()}`);
       await new Promise((r) => setTimeout(r, 100));
     }
+  }
+
+  /**
+   * For a wait that ran out: the screen as the terminal shows it now (its last frame, drawn at the
+   * session's size) and the end of the output, which says where the session stopped. The whole
+   * output from the start, which this message used to give, began with the banner and showed nothing
+   * of the moment the wait ran out (the regular-renderer test, 2026-12-03).
+   */
+  async whereItStopped(): Promise<string> {
+    let screen = "(no frame drawn)";
+    try {
+      const last = (await frames(this.raw, this.cols, this.rows)).at(-1);
+      if (last) screen = last.rows.map((r) => r.trimEnd()).join("\n");
+    } catch (e) {
+      screen = `(the screen could not be drawn: ${String(e)})`;
+    }
+    return `; the screen now:\n${screen}\n--- the last of the output:\n${this.text().slice(-3000)}`;
   }
 
   /** No synchronized-output frame is open: every frame begun has ended. */

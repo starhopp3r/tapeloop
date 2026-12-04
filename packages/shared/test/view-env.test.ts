@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   checkPins,
+  klayoutApartWords,
   klayoutNewerWords,
   PYPI_KLAYOUT_URL,
   pypiLatest,
@@ -328,15 +329,43 @@ describe("the KLayout pin in the pins check (ADR 0012)", () => {
   };
   const viewer = { klayout: "0.30.8", verified: "2026-11-27" };
 
-  it("warns when PyPI has a newer release, and says to re-run the fidelity test before the pin moves", async () => {
+  it("says a newer PyPI release as information: the pin follows CI's precheck, not PyPI", async () => {
     const f = (await checkPins([], { fetchText: pypi("0.30.14"), run: none, viewer })).find((x) =>
       x.message.includes("KLayout"),
     );
-    expect(f).toMatchObject({ status: "warn", topic: "tool", template: null });
+    expect(f).toMatchObject({ status: "info", topic: "tool", template: null });
     expect(f?.message).toContain("KLayout's Python module 0.30.14 is on PyPI");
-    expect(f?.message).toContain("pinned at 0.30.8");
-    expect(f?.message).toContain(
+    expect(f?.message).toContain("stays at 0.30.8");
+    expect(f?.message).toContain("moves only when CI's KLayout does");
+  });
+
+  it("needs a change when /view-chip's KLayout differs from the KLayout CI's precheck runs", async () => {
+    const precheck = {
+      nixImage: `nixos/nix:2.19.1@sha256:${"0".repeat(64)}`,
+      nixpkgs: { base: "c".repeat(40), klayout: "f".repeat(40) },
+      magic: "8.3.568",
+      ttSupportTools: { repository: "https://example.invalid/tt", commit: "a".repeat(40) },
+    };
+    const apart = await checkPins([], {
+      fetchText: pypi("0.30.8"),
+      run: none,
+      viewer,
+      precheck: { ...precheck, klayout: "0.30.9" } as never,
+    });
+    const w = apart.find((x) => x.message.startsWith("/view-chip's renderer is pinned"));
+    expect(w).toMatchObject({ status: "warn", topic: "tool" });
+    expect(w?.message).toContain("CI's precheck runs KLayout 0.30.9");
+    expect(w?.message).toContain(
       "TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts",
+    );
+    const together = await checkPins([], {
+      fetchText: pypi("0.30.8"),
+      run: none,
+      viewer,
+      precheck: { ...precheck, klayout: "0.30.8" } as never,
+    });
+    expect(together.some((x) => x.message.startsWith("/view-chip's renderer is pinned"))).toBe(
+      false,
     );
   });
 
@@ -362,5 +391,6 @@ describe("the KLayout pin in the pins check (ADR 0012)", () => {
     expect(klayoutNewerWords("0.30.8", "0.31.0")).toMatch(
       /^KLayout's Python module 0\.31\.0 is on PyPI/,
     );
+    expect(klayoutApartWords("0.30.8", "0.30.9")).toMatch(/CI's precheck runs KLayout 0\.30\.9/);
   });
 });

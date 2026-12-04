@@ -20,7 +20,7 @@
         "cite": [
           {
             "file": "tech.py",
-            "lines": "81",
+            "lines": "85",
             "at": "tt-support-tools",
             "quote": "project_top_metal_layer = \"met4\""
           },
@@ -38,13 +38,13 @@
         "cite": [
           {
             "file": "precheck/tech_data.py",
-            "lines": "265-266",
+            "lines": "296-297",
             "at": "tt-support-tools",
             "quote": "\"sky130A\": \"prBoundary.boundary\""
           }
         ]
       },
-      "above": "met5, which precheck forbids in a project (tech_data.py:208-213) and Tiny Tapeout's power grid uses",
+      "above": "met5, which precheck forbids in a project (tech_data.py:214-219) and Tiny Tapeout's power grid uses",
       "grid": {
         "value": 0.005,
         "cite": [
@@ -223,7 +223,7 @@
         "cite": [
           {
             "file": "tech.py",
-            "lines": "215",
+            "lines": "230",
             "at": "tt-support-tools",
             "quote": "project_top_metal_layer = \"Metal4\""
           },
@@ -242,13 +242,13 @@
         "cite": [
           {
             "file": "precheck/tech_data.py",
-            "lines": "268",
+            "lines": "299",
             "at": "tt-support-tools",
             "quote": "\"ihp-sg13cmos5l\": \"prBoundary.boundary\""
           }
         ]
       },
-      "above": "TopMetal1, which precheck forbids in an ihp-sg13cmos5l project (tech_data.py:219-223) and Tiny Tapeout's power grid uses",
+      "above": "TopMetal1, which precheck forbids in an ihp-sg13cmos5l project (tech_data.py:225-229) and Tiny Tapeout's power grid uses",
       "grid": {
         "value": 0.005,
         "cite": [
@@ -374,7 +374,7 @@
         "cite": [
           {
             "file": "tech.py",
-            "lines": "259",
+            "lines": "274",
             "at": "tt-support-tools",
             "quote": "project_top_metal_layer = \"Metal4\""
           },
@@ -398,7 +398,7 @@
           }
         ]
       },
-      "above": "Metal5, which precheck forbids in a project (tech_data.py:224-227) and Tiny Tapeout's power grid uses",
+      "above": "Metal5, which precheck forbids in a project (tech_data.py:230-233) and Tiny Tapeout's power grid uses",
       "grid": {
         "value": 0.005,
         "cite": [
@@ -503,7 +503,7 @@
             },
             {
               "file": "precheck/precheck.py",
-              "lines": "164-169",
+              "lines": "209-214",
               "at": "tt-support-tools",
               "quote": "\"all,-density,-antenna\""
             }

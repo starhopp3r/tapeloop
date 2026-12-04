@@ -120,6 +120,34 @@ describe("TapeLoop's UI in a real terminal", () => {
     expect(text).not.toMatch(/theme.*(not found|invalid)/i);
   });
 
+  it("says where it stopped when a wait runs out: the screen as drawn now and the end of the output", async () => {
+    const s = await show({
+      label: "t-wait",
+      state: "outside",
+      screen: "welcome",
+      cols: 100,
+      rows: 30,
+      theme: "dark",
+      depth: "truecolor",
+    });
+    s.write("typed last");
+    await s.waitForText("typed last");
+    const why = await s.waitForText("never shown", 300).then(
+      () => "",
+      (e: Error) => e.message,
+    );
+    await s.quit();
+    const [head = "", screen = "", tail = ""] = why.split(
+      /; the screen now:\n|\n--- the last of the output:\n/,
+    );
+    expect(head).toBe('timed out waiting for "never shown"');
+    // The screen is the terminal's rows, with the editor holding what was typed last.
+    expect(screen.split("\n")).toHaveLength(30);
+    expect(screen).toContain("typed last");
+    expect(tail.length).toBeLessThanOrEqual(3000);
+    expect(tail).toContain("typed last");
+  });
+
   it("shows the project card, the rail and the running stage in a project", async () => {
     const s = await show({
       label: "t-progress",

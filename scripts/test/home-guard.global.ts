@@ -17,6 +17,8 @@ import { basename, dirname, join } from "node:path";
 import { homesDir, LINKED, REAL_HOME_ENV, realHomeChanges, snapshot } from "./home-guard.ts";
 import {
   homesLeftovers,
+  LAUNCHED,
+  launchedLeftovers,
   leftoversMessage,
   REAL_TEMP_ENV,
   removeRunTemp,
@@ -54,7 +56,8 @@ export default function setup(): () => void {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
-    const left = tempLeftovers(temp);
+    const left = tempLeftovers(temp, (n) => n !== LAUNCHED);
+    const leftByLaunched = launchedLeftovers(temp);
     removeRunTemp(temp);
     const leftInCache = tempLeftovers(join(home, ...THROWAWAY_CACHE));
     process.env.HOME = real;
@@ -77,6 +80,10 @@ export default function setup(): () => void {
       );
     const why = [
       leftoversMessage(left),
+      leftoversMessage(
+        leftByLaunched,
+        "the temporary folder of the TapeLoop processes tests start",
+      ),
       leftoversMessage(leftInCache, "~/.cache/tapeloop-tests in the throwaway home"),
       leftoversMessage(leftInHomes, `the real ${homesDir(real)}`),
     ].filter(Boolean);

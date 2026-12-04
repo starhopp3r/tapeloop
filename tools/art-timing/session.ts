@@ -277,7 +277,7 @@ const footprinter = setInterval(() => {
 }, 5000);
 try {
   pid0 = pty.pid;
-  await waitFor(/████████╗|▀█▀ █▀█ █▀█/, 60_000);
+  await waitFor(/\/doctor +check the to/, 60_000);
   await sleep(500);
   phase = "before";
   await sleep(15_000);

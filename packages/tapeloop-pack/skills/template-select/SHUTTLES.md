@@ -18,7 +18,7 @@ The tiles anyone can still get are those neither taken nor held for a reservatio
 
 ## Reserved shuttles and workshop tiles
 
-Some or all of a shuttle's tiles can be held for a group, such as a workshop. When the chips page marks a shuttle as reserved, TapeLoop shows its note as Tiny Tapeout wrote it.
+Some or all of a shuttle's tiles can be held for a group, such as a workshop. A reserved shuttle's note on the chips page may say who for and when unused tiles are released.
 
 At a Tiny Tapeout workshop, an assistant gives you a coupon for a free tile, which you enter when you submit on app.tinytapeout.com.
 

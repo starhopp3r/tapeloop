@@ -242,7 +242,7 @@ describe("pinHelp", () => {
       );
     expect(form.step("pinPlan").info?.title).toBe("Pins: now or later");
     expect(form.step("pins").info?.title).toBe("Pins: what this step asks");
-    expect(form.step("shuttle").info?.title).toBe("Shuttle: what this step asks");
+    expect(form.step("shuttle").info?.title).toBe("Shuttle and tile: what these steps ask");
   });
 });
 

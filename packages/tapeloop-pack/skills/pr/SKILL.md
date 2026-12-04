@@ -5,7 +5,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: pr
-  upstream-commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
+  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
   credits: The upstream skill's Summary section follows Dex Horthy's show-me skill (HumanLayer).
 ---
 

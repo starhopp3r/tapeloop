@@ -204,8 +204,10 @@ describe("the pins check (ADR 0013)", () => {
       f.filter((x) => !/^Could not (read|list) /.test(x.message));
     const moved = mine(await checkPins([], deps({ kl: "e".repeat(40) })));
     expect(moved.find((x) => x.status === "warn")?.message).toMatch(
-      /re-pin precheck in data\/versions\.json/,
+      /re-pin precheck in data\/versions\.json.* CI's KLayout moved: set viewer\.klayout/,
     );
+    const magicOnly = mine(await checkPins([], deps({ base: "e".repeat(40) })));
+    expect(magicOnly.find((x) => x.status === "warn")?.message).not.toMatch(/CI's KLayout moved/);
     const files = mine(
       await checkPins(
         [],

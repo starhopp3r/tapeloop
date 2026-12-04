@@ -14,6 +14,7 @@ import {
   releaseAt,
   reservedFor,
   shuttlePageWords,
+  shuttleWords,
   tilesWords,
 } from "../live/words.js";
 import type { Template } from "../templates.js";
@@ -102,12 +103,19 @@ export function choiceFromAnswers(
  * how old the values are. For "Decide later", what stands in.
  */
 export function shuttleDetail(t: Template, value: string, now: Date = liveNow()): string[] {
-  if (value === "later")
-    return [
-      `Until you choose, TapeLoop uses the template's own shuttle, ${t.pin.shuttle}.`,
-      "You can choose later with /shuttle.",
-    ];
   const live = templateLive(t, now);
+  if (value === "later") {
+    // Say what the stand-in is when it is no place to submit to now (ttsky26d after it closed).
+    const own = live.shuttle.value;
+    const state =
+      own.state === "closed" || own.state === "future" || (own.state === "open" && isFull(own))
+        ? `, which ${own.state === "future" ? "is " : ""}${shuttleWords(own, now)}`
+        : "";
+    return [
+      `Until you choose, TapeLoop uses the template's own shuttle, ${t.pin.shuttle}${state}.`,
+      "You can choose one at any time, here or with /shuttle.",
+    ];
+  }
   const s = live.open.find((x) => x.id === value);
   if (!s) return [`${value}: not shown as open on tinytapeout.com/chips.`];
   const asOf = asOfWords(live.openAsOf, now);
@@ -135,7 +143,11 @@ export function tileNote(
       shuttle && shuttle !== "later"
         ? `With a ${TILE_SHOWN[tile as TileHold]} on ${shuttle}, TapeLoop shows no warnings about tiles left on it.`
         : `With a ${TILE_SHOWN[tile as TileHold]}, TapeLoop shows no warnings about tiles left.`,
-      "Whether a workshop coupon is tied to one shuttle is not documented; ask your workshop assistant.",
+      ...(tile === "workshop"
+        ? [
+            "Whether a workshop coupon is tied to one shuttle is not documented; ask your workshop assistant.",
+          ]
+        : []),
     ];
   if (!shuttle || shuttle === "later") return [];
   const s = templateLive(t, now).open.find((x) => x.id === shuttle);

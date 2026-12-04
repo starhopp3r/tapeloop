@@ -350,7 +350,7 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
       { value: "ttgf26c", label: "ttgf26c · full" },
       { value: "later", label: "Decide later" },
     ]);
-    expect(step.info?.title).toBe("Shuttle: what this step asks");
+    expect(step.info?.title).toBe("Shuttle and tile: what these steps ask");
     expect(f.initial()).toBe("ttgf26d");
     expect(f.shuttleDetail("ttgf26d")).toEqual([
       "ttgf26d: reserved for ArtScience Museum Singapore; unused tiles released Saturday 5 December, 20:00 UTC",
@@ -367,7 +367,7 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
     const step = f.step();
     expect(step.id).toBe("tile");
     expect(step.hint).toContain("Tiles can be prepurchased at app.tinytapeout.com/prepurchase.");
-    expect(step.info?.title).toBe("Shuttle: what this step asks");
+    expect(step.info?.title).toBe("Shuttle and tile: what these steps ask");
     expect(f.tileNote("none")[1]).toBe(
       "Unused tiles are released Saturday 5 December, 20:00 UTC; if any are left, you can get one then.",
     );

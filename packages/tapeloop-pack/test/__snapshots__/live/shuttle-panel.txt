@@ -112,8 +112,8 @@
 |  often none left near the closing time.                                                            |
 |                                                                                                    |
 |  Reserved shuttles and workshop tiles                                                              |
-|  Some or all of a shuttle's tiles can be held for a group, such as a workshop. When the chips      |
-|  page marks a shuttle as reserved, TapeLoop shows its note as Tiny Tapeout wrote it.               |
+|  Some or all of a shuttle's tiles can be held for a group, such as a workshop. A reserved          |
+|  shuttle's note on the chips page may say who for and when unused tiles are released.              |
 |                                                                                                    |
 |  At a Tiny Tapeout workshop, an assistant gives you a coupon for a free tile, which you enter      |
 |  when you submit on app.tinytapeout.com.                                                           |
@@ -272,9 +272,9 @@
 |                                                            |
 | Reserved shuttles and workshop tiles                       |
 | Some or all of a shuttle's tiles can be held for a group,  |
-| such as a workshop. When the chips page marks a shuttle as |
+| such as a workshop. A reserved shuttle's note on the chips |
 |                                                            |
-| lines 1–21 of 65 · ↓ more                                  |
+| lines 1–21 of 64 · ↓ more                                  |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === /shuttle: the information view, scrolled to its end, 60 columns
@@ -305,6 +305,6 @@
 | https://github.com/TinyTapeout/ttgf-verilog-template at    |
 | e0d770f, checked 2026-11-27                                |
 |                                                            |
-| lines 45–65 of 65 · ↑ more                                 |
+| lines 44–64 of 64 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |

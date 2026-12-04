@@ -41,6 +41,22 @@ export function themeArgs(args: readonly string[], agentDir: string): string[] {
 /** TapeLoop's default for Pi's `quietStartup`: Pi's header (TapeLoop's banner) without the listing. */
 export const DEFAULT_QUIET_STARTUP = "header";
 
+/**
+ * The arguments Pi's main() gets when the pack loads: `-e <pack>`, TapeLoop's theme unless the user
+ * chose one, then the user's own. From Pi 1.7.0 a terminal with program resume (OSC 7577) is told to
+ * resume with the extension flags Pi was started with, as typed (Pi `docs/terminal-setup.md`,
+ * "Program resume"), so a resumed command already loads the pack: it is not added twice
+ * (ADR 0001, Amendments, 2026-12-04).
+ */
+export function packArgs(args: readonly string[], pack: string, agentDir: string): string[] {
+  const end = args.indexOf("--");
+  const options = end === -1 ? args : args.slice(0, end);
+  const loaded = options.some(
+    (a, i) => (a === "-e" || a === "--extension") && options[i + 1] === pack,
+  );
+  return [...(loaded ? [] : ["-e", pack]), ...themeArgs(args, agentDir), ...args];
+}
+
 /** The part of Pi's `SettingsManager` that `quietStartup` is read through. */
 export interface QuietStartupReader {
   getQuietStartup(): boolean | "header";
@@ -234,5 +250,5 @@ export async function launchPi(args: string[], options: { loadPack: boolean; hel
 
   if (options.help) process.stdout.write(TAPELOOP_HELP);
   const agentDir = process.env.TAPELOOP_CODING_AGENT_DIR ?? join(home, "agent");
-  await main(options.loadPack ? ["-e", packRoot(), ...themeArgs(args, agentDir), ...args] : args);
+  await main(options.loadPack ? packArgs(args, packRoot(), agentDir) : args);
 }

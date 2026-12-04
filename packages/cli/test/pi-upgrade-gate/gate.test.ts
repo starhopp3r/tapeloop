@@ -126,7 +126,7 @@ describe("pi-upgrade-gate", () => {
       expect(r.stdout).toContain("tapeloop - AI coding assistant");
       expect(r.stdout).toMatch(/^Usage:\n {2}tapeloop \[options\]/m);
       expect(r.stdout).toMatch(
-        /TAPELOOP_CODING_AGENT_DIR\s+- Config directory \(default: ~\/\.tapeloop\/agent\)/,
+        /TAPELOOP_CODING_AGENT_DIR\s+- Config directory \(default: ~\/\.tapeloop\/agent, overridden by --agent-dir\)/,
       );
       expect(r.stdout).not.toMatch(/^ {2}pi /m);
       expect(r.stdout).not.toContain("~/.pi/");
@@ -212,8 +212,9 @@ describe("pi-upgrade-gate", () => {
     it("PI_PACKAGE_DIR and the launcher's own Pi settings do not reach child processes", async () => {
       // In the working directory: the guard asks before writes outside it, and print mode cannot ask.
       const envFile = join(sb.cwd, "child-env.txt");
-      // The user had PI_TELEMETRY=1 and no PI_SKIP_VERSION_CHECK. The launcher sets 0 and 1 for Pi
-      // itself; the agent's shell gets the user's values back (guard extension, docs/security.md).
+      // The user had PI_TELEMETRY=1 and no PI_SKIP_VERSION_CHECK. The launcher sets the version
+      // check for Pi itself; the agent's shell gets the user's values back (guard extension,
+      // docs/security.md). PI_TELEMETRY, which Pi 1.7.0 no longer reads, is left as the user had it.
       const r = await runLauncher(sb, [...FAUX_ARGS, "-p", "run the command"], {
         TAPELOOP_TEST_BASH_CMD: `env > '${envFile}'`,
         PI_TELEMETRY: "1",
@@ -555,8 +556,32 @@ describe("pi-upgrade-gate", () => {
       expect(method(tui, "resetExtensionUI")).toContain("this.extensionOverlays.values()");
       expect(method(tui, "async handleFatalRuntimeError")).toContain("process.exit(1)");
       // No resume note for a session file that is gone (TapeLoop removes an empty opened one).
-      const note = tui.slice(tui.indexOf("export function formatResumeCommand"));
-      expect(note.slice(0, 400)).toContain("!fs.existsSync(sessionFile)");
+      // Pi 1.7.0 builds the note in getResumeArgs, which formatResumeCommand calls.
+      const fn = (name: string) => {
+        const start = tui.indexOf(`\n${name}(`);
+        expect(start, name).toBeGreaterThan(-1);
+        return tui.slice(start, tui.indexOf("\n}\n", start));
+      };
+      expect(fn("export function formatResumeCommand")).toContain("getResumeArgs(");
+      expect(fn("function getResumeArgs")).toContain("!fs.existsSync(sessionFile)");
+      // The note names --agent-dir when the agent directory is not the default, and the launcher
+      // takes --agent-dir (args.ts, takeAgentDir), so the command it prints resumes.
+      expect(fn("function getResumeArgs")).toContain('args.push("--agent-dir"');
+    });
+
+    it("program resume (OSC 7577) repeats the launcher's -e, which a resumed launch does not add again", async () => {
+      // Pi reports the resume and extension flags main() got, as typed; the launcher's packArgs
+      // must recognise its own -e in them, or a resumed TapeLoop loads the pack twice.
+      const { parseArgs } = (await import(
+        join(REPO_ROOT, "node_modules", PI, "dist/cli/args.js")
+      )) as { parseArgs(a: string[]): { resumeFlags: string[] } };
+      const { packArgs } = await import("../../src/launch.ts");
+      const noAgentDir = join(REPO_ROOT, "no-agent-dir"); // no settings: the default theme
+      const first = packArgs([], "/pack", noAgentDir);
+      const flags = parseArgs(first).resumeFlags;
+      expect(flags).toEqual(["-e", "/pack"]);
+      const resumed = packArgs(["--session", "s", ...flags], "/pack", noAgentDir);
+      expect(resumed.filter((a) => a === "/pack")).toHaveLength(1);
     });
   });
 

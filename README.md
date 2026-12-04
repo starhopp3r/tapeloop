@@ -101,7 +101,7 @@ The reference pages are generated from the source (`npm run docs`), and `npm run
 
 ## Telemetry
 
-Off by default. Pi can report installs and add attribution headers to some provider requests, controlled by `PI_TELEMETRY`; the launcher always sets `PI_TELEMETRY=0`, overriding any value you set for your own Pi. To opt in, create `~/.tapeloop/tapeloop.json` with `{ "telemetry": true }`. A test starts the TUI in a fresh home and records every HTTP request to prove that a default run sends none to pi.dev.
+Off by default. Pi sends nothing about your use to pi.dev: it removed install reporting in 1.7.0. It does attribute requests to a few model providers (OpenRouter, NVIDIA and OpenCode) to Pi with request headers; TapeLoop removes those headers unless you opt in by creating `~/.tapeloop/tapeloop.json` with `{ "telemetry": true }`. `PI_TELEMETRY` no longer changes anything. Tests start TapeLoop in a fresh home and record every HTTP request, to prove that a default run sends nothing to pi.dev and no attribution header to OpenRouter, and that opting in lets Pi send them.
 
 ## Startup checks
 

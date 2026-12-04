@@ -13,7 +13,7 @@
 //   it, its directory, or a tree that holds it (shared guard/secret.ts), and for any other tool's
 //   input; the key is cut from every tool's output in the forms keyForms knows.
 // - Tamper detection: a shell command that changes .tapeloop/state.json is undone and reported.
-// - Child environment: the agent's shell gets the user's own PI_TELEMETRY and PI_SKIP_VERSION_CHECK.
+// - Child environment: the agent's shell gets the user's own PI_SKIP_VERSION_CHECK.
 // - After an edit to src/ or info.yaml, the project model's invariants are reported to the model.
 // - The domain prompt (prompt.ts) and the evidence check on claims (claims.ts).
 import { createHash } from "node:crypto";
@@ -783,7 +783,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     };
   });
 
-  // The agent's shell gets the user's own PI_TELEMETRY and PI_SKIP_VERSION_CHECK (guard/env.ts).
+  // The agent's shell gets the user's own PI_SKIP_VERSION_CHECK (guard/env.ts).
   // Only needed under the launcher, which records them; plain Pi keeps its own bash tool.
   if (launchEnvRecorded()) {
     // Only the name, description and parameters are taken from this definition: execute below

@@ -10,7 +10,7 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 
 | Licence | Packages |
 |---|---|
-| MIT | 60 |
+| MIT | 67 |
 | Apache-2.0 | 38 |
 | BSD-3-Clause | 13 |
 | ISC | 6 |
@@ -18,7 +18,7 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | 0BSD | 1 |
 | Unlicense | 1 |
 
-123 packages:
+130 packages:
 
 | Package | Version | Licence |
 |---|---|---|
@@ -26,8 +26,8 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `@aws-sdk/client-bedrock-runtime` | 3.1127.0 | Apache-2.0 |
 | `@aws-sdk/core` | 3.981.2 | Apache-2.0 |
 | `@aws-sdk/credential-provider-env` | 3.972.86 | Apache-2.0 |
-| `@aws-sdk/credential-provider-http` | 3.972.88 | Apache-2.0 |
-| `@aws-sdk/credential-provider-ini` | 3.973.32 | Apache-2.0 |
+| `@aws-sdk/credential-provider-http` | 3.972.89 | Apache-2.0 |
+| `@aws-sdk/credential-provider-ini` | 3.973.33 | Apache-2.0 |
 | `@aws-sdk/credential-provider-login` | 3.972.94 | Apache-2.0 |
 | `@aws-sdk/credential-provider-node` | 3.972.82 | Apache-2.0 |
 | `@aws-sdk/credential-provider-process` | 3.972.86 | Apache-2.0 |
@@ -43,15 +43,15 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `@aws-sdk/types` | 3.975.1 | Apache-2.0 |
 | `@aws-sdk/xml-builder` | 3.972.43 | Apache-2.0 |
 | `@aws/lambda-invoke-store` | 0.3.0 | Apache-2.0 |
-| `@babel/runtime` | 7.29.15 | MIT |
-| `@earendil-works/pi-agent-core` | 1.6.1 | MIT |
-| `@earendil-works/pi-ai` | 1.6.1 | MIT |
-| `@earendil-works/pi-codemode` | 1.6.1 | MIT |
-| `@earendil-works/pi-coding-agent` | 1.6.1 | MIT |
-| `@earendil-works/pi-mcp` | 1.6.1 | MIT |
-| `@earendil-works/pi-schema` | 1.6.1 | MIT |
-| `@earendil-works/pi-telemetry` | 1.6.1 | MIT |
-| `@earendil-works/pi-tui` | 1.6.1 | MIT |
+| `@babel/runtime` | 7.29.17 | MIT |
+| `@earendil-works/pi-agent-core` | 1.7.0 | MIT |
+| `@earendil-works/pi-ai` | 1.7.0 | MIT |
+| `@earendil-works/pi-codemode` | 1.7.0 | MIT |
+| `@earendil-works/pi-coding-agent` | 1.7.0 | MIT |
+| `@earendil-works/pi-mcp` | 1.7.0 | MIT |
+| `@earendil-works/pi-schema` | 1.7.0 | MIT |
+| `@earendil-works/pi-telemetry` | 1.7.0 | MIT |
+| `@earendil-works/pi-tui` | 1.7.0 | MIT |
 | `@google/genai` | 3.6.1 | Apache-2.0 |
 | `@isaacs/nonrecursive-glob-match` | 1.1.0 | BlueOak-1.0.0 |
 | `@protobufjs/aspromise` | 1.1.2 | BSD-3-Clause |
@@ -73,6 +73,13 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `@smithy/signature-v4` | 5.7.5 | Apache-2.0 |
 | `@smithy/types` | 4.20.0 | Apache-2.0 |
 | `@stablelib/base64` | 1.0.1 | MIT |
+| `@stablelib/binary` | 1.0.1 | MIT |
+| `@stablelib/ed25519` | 1.0.3 | MIT |
+| `@stablelib/hash` | 1.0.1 | MIT |
+| `@stablelib/int` | 1.0.1 | MIT |
+| `@stablelib/random` | 1.0.2 | MIT |
+| `@stablelib/sha512` | 1.0.1 | MIT |
+| `@stablelib/wipe` | 1.0.1 | MIT |
 | `@types/node` | 22.20.5 | MIT |
 | `@types/retry` | 0.12.0 | MIT |
 | `agent-base` | 7.1.4 | MIT |
@@ -135,7 +142,7 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `shebang-command` | 2.0.0 | MIT |
 | `shebang-regex` | 3.0.0 | MIT |
 | `signal-exit` | 3.0.7 | ISC |
-| `standardwebhooks` | 1.3.0 | MIT |
+| `standardwebhooks` | 1.4.1 | MIT |
 | `ts-algebra` | 2.0.0 | MIT |
 | `tslib` | 2.9.1 | 0BSD |
 | `typebox` | 1.3.27 | MIT |
@@ -143,5 +150,5 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `undici-types` | 6.21.0 | MIT |
 | `web-streams-polyfill` | 3.3.3 | MIT |
 | `which` | 2.0.2 | ISC |
-| `ws` | 8.23.0 | MIT |
+| `ws` | 8.23.1 | MIT |
 | `yaml` | 2.9.0 | ISC |

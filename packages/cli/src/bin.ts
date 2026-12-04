@@ -1,8 +1,21 @@
 #!/usr/bin/env node
-import { route } from "./args.js";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
+import { route, takeAgentDir } from "./args.js";
+import { STARTUP_DIRECTORY } from "./startup.js";
 
 const out = (line: string) => process.stdout.write(`${line}\n`);
-const r = route(process.argv.slice(2));
+// `--agent-dir <dir>` (Pi 1.7.0) is applied first, as Pi applies it, so the rest routes as usual.
+const taken = takeAgentDir(process.argv.slice(2));
+if ("error" in taken) {
+  process.stderr.write(`tapeloop: ${taken.error}\n`);
+  process.exit(1);
+}
+if (taken.agentDir !== undefined) {
+  const dir = taken.agentDir.replace(/^~(?=$|\/)/, homedir());
+  process.env.TAPELOOP_CODING_AGENT_DIR = resolve(STARTUP_DIRECTORY, dir);
+}
+const r = route(taken.args);
 
 if (r.kind === "version") {
   const { versionLine } = await import("./commands/version.js");

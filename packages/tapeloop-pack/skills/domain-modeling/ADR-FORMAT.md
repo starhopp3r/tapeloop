@@ -16,9 +16,12 @@ That is enough. An ADR records that a decision was made and why; it does not nee
 
 Add these only when they carry something:
 
-- **Status** (`proposed | accepted | superseded by ADR-NNNN`): when the decision may be revisited.
 - **Considered options**: when the rejected options are worth remembering.
 - **Consequences**: when a downstream effect is not obvious (a test that now runs for a million cycles, a pin the datasheet must explain).
+
+## When a decision changes
+
+The RTL, `info.yaml` and the spec say *what* the chip does and stay the source of truth for it; an ADR adds *why*. When the design moves on from an ADR (a pin moved, a second tile taken, the clock divided inside after all), write a new ADR for the new decision, name the old approach under Considered options ("we did this, and dropped it, because …"), and delete the old ADR: git keeps it. Delete too any ADR that no longer meets the test below.
 
 ## When to offer an ADR
 

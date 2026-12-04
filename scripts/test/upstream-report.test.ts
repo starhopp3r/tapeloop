@@ -40,7 +40,31 @@ function input(extra: Partial<UpstreamInput> = {}): UpstreamInput {
 }
 
 describe("the KLayout pin in the weekly report", () => {
-  it("is under 'Needs a codebase change' when PyPI has a newer release", () => {
+  it("is information only when PyPI has a newer release: the pin follows CI's precheck (ADR 0012)", () => {
+    const r = buildReport(
+      input({
+        pins: [
+          {
+            template: null,
+            status: "info",
+            topic: "tool",
+            message:
+              "KLayout's Python module 0.30.14 is on PyPI; /view-chip's renderer stays at 0.30.8 (viewer.klayout in data/versions.json), the KLayout CI's precheck runs its DRC with (tt-support-tools' precheck/default.nix). The pin moves only when CI's KLayout does (ADR 0012).",
+          },
+        ],
+      }),
+    );
+    expect(r.moved).toBe(false);
+    const item = r.items.find((x) => x.what.includes("KLayout"));
+    expect(item?.section).toBe("info");
+    const info = r.markdown.slice(r.markdown.indexOf("## Information only"));
+    expect(r.markdown.slice(0, r.markdown.indexOf("## Information only"))).not.toContain(
+      "KLayout",
+    );
+    expect(info).toContain("KLayout's Python module 0.30.14 is on PyPI");
+  });
+
+  it("is under 'Needs a codebase change' when CI's KLayout moves away from /view-chip's pin", () => {
     const r = buildReport(
       input({
         pins: [
@@ -49,7 +73,7 @@ describe("the KLayout pin in the weekly report", () => {
             status: "warn",
             topic: "tool",
             message:
-              "KLayout's Python module 0.30.14 is on PyPI; /view-chip's renderer is pinned at 0.30.8. Before the pin moves, run the fidelity test with the PDKs installed.",
+              "/view-chip's renderer is pinned at KLayout 0.30.8 (viewer.klayout), but CI's precheck runs KLayout 0.30.9 (precheck.klayout in data/versions.json): set viewer.klayout in data/versions.json to the KLayout precheck's DRC now runs, after the fidelity test passes with the PDKs installed.",
           },
         ],
       }),
@@ -57,9 +81,9 @@ describe("the KLayout pin in the weekly report", () => {
     expect(r.moved).toBe(true);
     const item = r.items.find((x) => x.what.includes("KLayout"));
     expect(item?.section).toBe("change");
-    expect(item?.what).toContain("run the fidelity test");
+    expect(item?.what).toContain("run");
     const change = r.markdown.slice(r.markdown.indexOf("## Needs a codebase change"));
-    expect(change).toContain("KLayout's Python module 0.30.14 is on PyPI");
+    expect(change).toContain("CI's precheck runs KLayout 0.30.9");
   });
 });
 

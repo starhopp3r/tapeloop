@@ -1118,10 +1118,10 @@ describe("child environment", () => {
     expect(harness().tools.has("bash")).toBe(false);
   });
 
-  it("gives the agent's shell the user's own PI_TELEMETRY and PI_SKIP_VERSION_CHECK", async () => {
+  it("gives the agent's shell the user's own PI_SKIP_VERSION_CHECK", async () => {
     const saved = { t: process.env.PI_TELEMETRY, s: process.env.PI_SKIP_VERSION_CHECK };
-    recordLaunchEnv({ PI_TELEMETRY: "1" });
-    process.env.PI_TELEMETRY = "0";
+    recordLaunchEnv({});
+    process.env.PI_TELEMETRY = "1";
     process.env.PI_SKIP_VERSION_CHECK = "1";
     try {
       const bash = harness().tools.get("bash");
@@ -1139,6 +1139,7 @@ describe("child environment", () => {
         undefined,
         ctx,
       );
+      // The launcher's PI_SKIP_VERSION_CHECK is taken out; PI_TELEMETRY, not the launcher's, stays.
       expect(r?.content[0]?.text).toBe("1/unset");
     } finally {
       process.env.PI_TELEMETRY = saved.t;

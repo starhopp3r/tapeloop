@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { withoutPiAttribution } from "@tapeloop/shared";
 import { registerArtTool } from "./art-tool.ts";
 import { registerLiveInfo } from "./live-info.ts";
 import { formatLoaded, loadedResources } from "./loaded.ts";
@@ -39,6 +40,12 @@ export default function core(pi: ExtensionAPI) {
   registerArtTool(pi, model);
   registerPinsTool(pi, model);
   registerShuttle(pi, model);
+
+  // Pi 1.7.0 attributes provider requests to Pi always; TapeLoop keeps that off unless the user
+  // opted in (ADR 0001, Amendments, 2026-12-04).
+  pi.on("before_provider_headers", (event) => {
+    withoutPiAttribution(event.headers);
+  });
 
   // Announce the project's state when a session starts, and again after each agent run, whose
   // edits may have made results stale. refresh() only announces real changes.

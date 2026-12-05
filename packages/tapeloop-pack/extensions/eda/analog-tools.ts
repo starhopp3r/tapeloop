@@ -69,7 +69,7 @@ export function registerAnalogTools(pi: ExtensionAPI, deps: ChipToolDeps): void 
   pi.registerTool({
     name: "tt_analog_drc",
     label: "Analog DRC (Magic)",
-    description: `Runs Magic DRC (style drc(full), Euclidean) on the top cell with the PDK's magicrc: mag/<top>.mag when it exists, else gds/<top>.gds (where a shape Magic cannot read fails it, as in CI). A local pre-flight; CI's precheck repeats Magic and KLayout DRC. Records the drc stage. ${LOGS}`,
+    description: `Runs Magic DRC (style drc(full), Euclidean) on the top cell with the PDK's magicrc: mag/<top>.mag, then the exported gds/<top>.gds that CI's precheck checks, read as precheck reads it (a shape Magic cannot read fails it, as in CI); without a .mag, the GDS alone. Passes only when every file it read is clean; its summary says when there is no export yet or the export is older than a .mag. A local pre-flight; CI's precheck repeats Magic and KLayout DRC. Records the drc stage. ${LOGS}`,
     promptSnippet: "Run Magic DRC on the analog top cell",
     parameters: Type.Object({}),
     executionMode: "sequential",

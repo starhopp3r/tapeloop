@@ -521,7 +521,7 @@
 | New project · step 9 of 12                                 |
 |                                                            |
 | ╭─ Project configuration ────────────────────────────────╮ |
-| │ Template          SkyWater 130, analog and mixed sign… │ |
+| │ Template          SkyWater 130, analog                 │ |
 | │ Shuttle           Decide later                         │ |
 | │ Your tile         no tile yet                          │ |
 | │ Project title     A                                    │ |

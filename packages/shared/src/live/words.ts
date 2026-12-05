@@ -603,36 +603,97 @@ export function movedTemplatesWords(
   now: Date,
   zone: string = liveZone(),
 ): string | undefined {
-  const moved = templates.filter((t) => live[t.id]?.head?.value.moved);
-  if (moved.length === 0) return undefined;
-  const waiting = moved.filter((t) => live[t.id]?.waiting);
-  const rest = moved.filter((t) => !live[t.id]?.waiting);
-  const parts = waiting.map((t) =>
-    waitingWords(t, live[t.id]?.waiting as Dated<TemplateWait>, now, zone),
-  );
-  if (rest.length === 1) {
-    const t = rest[0] as Template;
-    parts.push(movedTemplateWords(t, live[t.id] as TemplateLive, now, zone) as string);
-  } else if (rest.length > 1) parts.push(movedTemplatesBrief(rest) as string);
-  return parts.join(" ");
+  const parts = movedTemplatesParts(templates, live, now, zone);
+  return parts.length > 0 ? parts.map((p) => p[0]).join(" ") : undefined;
 }
 
 /**
- * The notice in its shortest form, for a place without room for a sentence per template (the
- * new-project form at a small size): "Newer versions of the ihp, sky and sky-analog templates are
- * upstream (this TapeLoop was tested with older ones). New projects still use the tested versions;
- * update TapeLoop to get the new ones." With one template, "Newer versions of the …" in the
- * singular. Undefined when none moved.
+ * The combined notice as parts, most important first, each part its forms longest first and every
+ * form whole sentences (ADR 0006, Amendments, 2026-12-05, the second): what the new-project form
+ * shortens by rule (`noticeForms`) instead of cutting a sentence with "…". The first form of each
+ * part, joined, is movedTemplatesWords. Another sentence about the templates belongs here as one
+ * more part, with its own shorter forms. Empty when no template moved.
  */
-export function movedTemplatesBrief(
+export function movedTemplatesParts(
   templates: readonly Template[],
-  live?: Record<string, TemplateLive | undefined>,
-): string | undefined {
-  const moved = live ? templates.filter((t) => live[t.id]?.head?.value.moved) : templates;
-  if (moved.length === 0) return undefined;
-  if (moved.length === 1)
-    return `A newer version of the ${(moved[0] as Template).id} template is upstream (this TapeLoop was tested with an older one). New projects still use the tested version; update TapeLoop to get the new one.`;
-  return `Newer versions of the ${andList(moved.map((t) => t.id))} templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.`;
+  live: Record<string, TemplateLive | undefined>,
+  now: Date,
+  zone: string = liveZone(),
+): string[][] {
+  const moved = templates.filter((t) => live[t.id]?.head?.value.moved);
+  if (moved.length === 0) return [];
+  // A sentence for each template that waits for newer tools, first; then the other moved templates
+  // in one sentence (ADR 0004, Amendments, 2026-12-05, "templates that need newer tools wait").
+  const waiting = moved.filter((t) => live[t.id]?.waiting);
+  const rest = moved.filter((t) => !live[t.id]?.waiting);
+  const parts = waiting.map((t) =>
+    waitingForms(t, live[t.id]?.waiting as Dated<TemplateWait>, now, zone),
+  );
+  if (rest.length === 1) {
+    const t = rest[0] as Template;
+    parts.push([
+      movedTemplateWords(t, live[t.id] as TemplateLive, now, zone) as string,
+      `The ${t.id} template has a newer version upstream. New projects still use the tested version; update TapeLoop to get the new one.`,
+      `The ${t.id} template has a newer version upstream; new projects use the tested one.`,
+      `A newer ${t.id} template is upstream.`,
+      "A newer template is upstream.",
+    ]);
+  } else if (rest.length > 1) {
+    const ids = andList(rest.map((t) => t.id));
+    parts.push([
+      `Newer versions of the ${ids} templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.`,
+      `Newer versions of the ${ids} templates are upstream. New projects still use the tested versions; update TapeLoop to get the new ones.`,
+      `Newer versions of the ${ids} templates are upstream; new projects use the tested ones.`,
+      `Newer ${ids} templates are upstream.`,
+      "Newer templates are upstream.",
+    ]);
+  }
+  return parts;
+}
+
+/**
+ * A waiting template's sentence and its shorter whole forms, longest first: waitingWords, then
+ * "The sky template upstream targets ttsky27a, which needs newer tools.", then "The sky template
+ * waits for newer tools." and "sky waits for newer tools." ("other tools" when LibreLane is not
+ * newer). Each keeps "(as of 3 December)" when the tags were not read within the cache's 6 hours.
+ */
+function waitingForms(
+  t: Template,
+  d: Dated<TemplateWait>,
+  now: Date,
+  zone: string = liveZone(),
+): string[] {
+  const w = d.value;
+  const cmp = w.librelane ? compareToolVersions(w.librelane.ci, w.librelane.here) : undefined;
+  const kind = cmp === 1 ? "newer" : "other";
+  const asOf = asOfWords(d, now, zone);
+  const tail = asOf ? ` (${asOf}).` : ".";
+  return [
+    waitingWords(t, d, now, zone),
+    `The ${t.id} template upstream targets ${w.shuttle}, which needs ${kind} tools${tail}`,
+    `The ${t.id} template waits for ${kind} tools${tail}`,
+    `${t.id} waits for ${kind} tools${tail}`,
+  ];
+}
+
+/**
+ * Every way to say a notice made of parts (movedTemplatesParts), longest first, each one whole
+ * sentences: all the parts at their longest forms, then each shorter form in step, down to every
+ * part at its shortest; then the same without the last part, and so on down to the first part
+ * alone at its shortest. The first that fits the room is the one to show, so a notice is shortened
+ * to whole sentences and never cut.
+ */
+export function noticeForms(parts: readonly (readonly string[])[]): string[] {
+  const out: string[] = [];
+  for (let n = parts.length; n >= 1; n--) {
+    const kept = parts.slice(0, n).filter((p) => p.length > 0);
+    const levels = Math.max(0, ...kept.map((p) => p.length));
+    for (let level = 0; level < levels; level++) {
+      const text = kept.map((p) => p[Math.min(level, p.length - 1)]).join(" ");
+      if (text !== "" && !out.includes(text)) out.push(text);
+    }
+  }
+  return out;
 }
 
 /** The one sentence about a moved template (ADR 0011); its waiting sentence when it waits. */

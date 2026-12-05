@@ -17,7 +17,7 @@
 import { basename } from "node:path";
 import { liveNow, templateLive } from "../live/live.js";
 import { openShuttleWords } from "../live/words.js";
-import type { Template } from "../templates.js";
+import { type Template, templateNames } from "../templates.js";
 import type { NewArgs } from "./args.js";
 import type { GithubTarget, ProjectRequest } from "./create.js";
 import { type GithubUser, topModuleHint } from "./github-user.js";
@@ -566,7 +566,7 @@ export class ProjectForm {
   }
 
   /** The answers before the current step, as label and shown value. */
-  shown(): { label: string; value: string }[] {
+  shown(): { label: string; value: string; forms: string[] }[] {
     return this.steps()
       .slice(0, this.index)
       .flatMap((id) => {
@@ -574,8 +574,25 @@ export class ProjectForm {
         if (v === undefined) return [];
         // "Name pins now" shows as the names themselves, on the next row.
         if (id === "pinPlan" && v === "now") return [];
-        return [{ label: this.step(id).label, value: this.display(id, v) }];
+        const value = this.display(id, v);
+        return [{ label: this.step(id).label, value, forms: this.displayForms(id, v, value) }];
       });
+  }
+
+  /**
+   * An answer's shorter whole forms, longest first, for a row too short for it: the template's
+   * names, a directory as typed without its absolute path; otherwise the value alone.
+   */
+  private displayForms(id: StepId, value: string, shown: string): string[] {
+    if (id === "template") {
+      const t = this.templates.find((x) => x.id === value);
+      return t ? templateNames(t) : [shown];
+    }
+    if (id === "dir") {
+      const typed = shown.split(" → ")[0] ?? shown;
+      return typed !== shown ? [shown, typed] : [shown];
+    }
+    return [shown];
   }
 
   /** An answer as the user would recognise it. */

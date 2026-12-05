@@ -973,6 +973,55 @@ runs:
     expect(parseGlTestIverilog(glTest)).toBe("13.0");
   });
 
+  it("gives a moved tag's finding its data: the commits, what the tag installs, announced dates", async () => {
+    const ihp = tpl("ihp");
+    const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const newPdk = "e73adb4045731ddec21634146d536380057f6a26";
+    const run = fakeRunner({
+      "git ls-remote --tags": {
+        stdout: `${"7".repeat(40)}\trefs/tags/ttihp27a\n${moved}\trefs/tags/ttihp27a^{}\n`,
+      },
+    });
+    const future = `<h3 id="future-chips"></h3><table><tbody><tr><td>TTIHP27a</td><td>March 2027</td></tr></tbody></table>`;
+    const open = `<h3 id="open-for-submission"></h3><table><tbody><tr><td>TTIHP27a</td><td>2026-12-01</td><td>2027-03-02</td></tr></tbody></table>`;
+    const fetching = (chips: string) => async (url: string) => {
+      if (url === "https://tinytapeout.com/chips/") return chips;
+      if (url.endsWith("/ttihp27a/action.yml")) return action("3.1.0.dev8", "3.0.17");
+      if (url.endsWith("/ttihp27a/precheck/action.yml"))
+        return `if [ "$PDK" == "ihp-sg13cmos5l" ]; then\n PDK_VERSION="${newPdk}"\nfi`;
+      throw new Error("offline");
+    };
+    const today = new Date("2026-12-05T12:00:00Z");
+    const tagOf = async (chips: string) =>
+      (await checkPins([ihp], { fetchText: fetching(chips), run, today })).find((f) => f.tag)?.tag;
+    expect(await tagOf(future)).toEqual({
+      shuttle: "ttihp27a",
+      pinned: ihp.pin.shuttleCommit,
+      now: moved,
+      pdk: "ihp-sg13cmos5l",
+      librelane: "3.1.0.dev8",
+      precheckPdk: newPdk,
+    });
+    expect((await tagOf(open))?.announced).toBe("2027-03-02");
+    // What the tag installs is marked with the tag, for the weekly report to hold while waiting.
+    const marked = (await checkPins([ihp], { fetchText: fetching(future), run, today })).filter(
+      (f) => f.atTag === "ttihp27a",
+    );
+    expect(marked.map((f) => f.message)).toEqual([
+      expect.stringMatching(/^tt-gds-action@ttihp27a now installs LibreLane 3\.1\.0\.dev8 /),
+      expect.stringMatching(/^tt-gds-action@ttihp27a precheck installs ihp-sg13cmos5l e73adb40/),
+    ]);
+    // An unmoved tag carries no data.
+    const still = await checkPins([ihp], {
+      fetchText: fetching(future),
+      run: fakeRunner({
+        "git ls-remote --tags": { stdout: `${ihp.pin.shuttleCommit}\trefs/tags/ttihp27a\n` },
+      }),
+      today,
+    });
+    expect(still.some((f) => f.tag)).toBe(false);
+  });
+
   it("checks the analog image's Magic against precheck's Nix environment", async () => {
     const analogPin = loadPins().analog;
     const nix = (sha: string) =>

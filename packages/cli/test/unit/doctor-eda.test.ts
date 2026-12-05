@@ -1,7 +1,7 @@
 // `tapeloop doctor` inside a project: chip tool checks, fixes offered one by one with their exact
 // commands, and `--check-pins`.
 import { join } from "node:path";
-import type { RunResult } from "@tapeloop/shared";
+import { liveCachePath, type RunResult, writeLiveCache } from "@tapeloop/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { createdFixture, tempDir } from "../../../shared/test/helpers.ts";
 import { runDoctor } from "../../src/commands/doctor.ts";
@@ -70,6 +70,52 @@ describe("tapeloop doctor in a project", () => {
     expect(out).toContain("Docker: fixed");
     expect(asked[0]).toBe("Docker: Start Colima's Docker VM. TapeLoop will run:");
     expect(asked.length).toBeGreaterThan(1);
+  });
+
+  it("says in one line when CI runs other tools, from the live cache, with no request of its own", async () => {
+    const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const at = "2026-12-05T08:00:00.000Z";
+    const cacheHome = join(tmp.path, "home-ci");
+    writeLiveCache(liveCachePath(join(cacheHome, ".tapeloop")), {
+      heads: {},
+      npm: {},
+      gdsTags: { at, data: { ttihp27a: moved } },
+      gdsAction: {
+        [moved]: {
+          at,
+          data: {
+            librelane: { "ihp-sg13cmos5l": "3.1.0.dev8" },
+            precheckPdk: { "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26" },
+          },
+        },
+      },
+    });
+    const doctor = async (template: string, now: string) => {
+      const out: string[] = [];
+      const root = createdFixture(template, join(tmp.path, `ci-${template}-${now.slice(0, 10)}`));
+      await runDoctor([], {
+        out: (l) => out.push(l),
+        cwd: root,
+        interactive: false,
+        home: cacheHome,
+        now: new Date(now),
+        run: machine().run,
+        fetchText: async (url) => {
+          throw new Error(`no request expected: ${url}`);
+        },
+      });
+      return out;
+    };
+    const ihp = await doctor("ihp", "2026-12-05T09:00:00Z");
+    expect(ihp.filter((l) => l.includes("CI runs"))).toEqual([
+      "warn CI tools: CI runs newer tools than TapeLoop does here: LibreLane 3.1.0.dev8 (here 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (here 89d42ee6), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.",
+    ]);
+    // An older read says when it was made; a template whose tag did not move says nothing.
+    const later = await doctor("ihp", "2026-12-07T09:00:00Z");
+    expect(later.find((l) => l.includes("CI runs"))).toMatch(/can differ \(as of 5 December\)\.$/);
+    expect((await doctor("sky", "2026-12-05T09:00:00Z")).some((l) => l.includes("CI runs"))).toBe(
+      false,
+    );
   });
 
   it("outside a project checks only Node and Pi", async () => {

@@ -6,6 +6,7 @@ import {
   customizeProject,
   detectProject,
   editInfoYaml,
+  emptySources,
   finishStage,
   formatProjectStatus,
   loadTemplates,
@@ -18,6 +19,7 @@ import {
   STATE_FILE,
   StageError,
   type StageView,
+  setLiveSources,
   startStage,
   type Template,
   writeState,
@@ -810,6 +812,38 @@ describe("formatProjectStatus", () => {
 
   it("says plainly when the directory is not a project", () => {
     expect(formatProjectStatus(status(tmp.path))).toMatch(/^Not a Tiny Tapeout project: /);
+  });
+
+  it("says in one line when CI runs other tools because the template's shuttle tag moved (ADR 0004, Amendments, 2026-12-05)", () => {
+    const ihp = loadTemplates().find((t) => t.id === "ihp") as Template;
+    const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const at = "2026-11-27T08:00:00.000Z";
+    const line =
+      "CI runs newer tools than TapeLoop does here: LibreLane 3.1.0.dev8 (here 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (here 89d42ee6), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.";
+    const dirIhp = createdFixture("ihp", tmp.path);
+    const dirSky = createdFixture("sky", tmp.path);
+    expect(formatProjectStatus(status(dirIhp))).not.toContain("CI runs");
+    setLiveSources({
+      heads: {},
+      npm: {},
+      gdsTags: { at, data: { ttihp27a: moved, ttsky26d: ihp.pin.shuttleCommit } },
+      gdsAction: {
+        [moved]: {
+          at,
+          data: {
+            librelane: { "ihp-sg13cmos5l": "3.1.0.dev8" },
+            precheckPdk: { "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26" },
+          },
+        },
+      },
+    });
+    try {
+      const lines = formatProjectStatus(status(dirIhp)).split("\n");
+      expect(lines.filter((l) => l.startsWith("CI runs"))).toEqual([line]);
+      expect(formatProjectStatus(status(dirSky))).not.toContain("CI runs");
+    } finally {
+      setLiveSources(emptySources());
+    }
   });
 });
 

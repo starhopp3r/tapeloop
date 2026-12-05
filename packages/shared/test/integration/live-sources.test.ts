@@ -7,13 +7,15 @@ import { deriveLive, emptySources, refreshSources } from "../../src/live/live.ts
 import {
   isNote,
   readChips,
+  readGdsActionAt,
+  readGdsActionTags,
   readNpmPackage,
   readRepoHead,
   readShuttleApi,
   SHUTTLE_API_URL,
   shuttleApiShape,
 } from "../../src/live/sources.ts";
-import { openShuttleWords, shuttleFacts } from "../../src/live/words.ts";
+import { ciToolsLine, openShuttleWords, shuttleFacts } from "../../src/live/words.ts";
 import {
   loadShuttleHelp,
   missingLinkMarkup,
@@ -100,6 +102,21 @@ describe.skipIf(!enabled)("the live sources, for real", { timeout: 300_000 }, ()
       expect(await readRepoHead(httpFetch, t.githubRepo)).toMatch(/^[0-9a-f]{40}$/);
   });
 
+  siteIt(
+    "tt-gds-action's tags read as commits, and the action's files at each tag name every template's tools",
+    async (_ctx) => {
+      const httpFetch = patientFetch();
+      const tags = await readGdsActionTags(httpFetch);
+      for (const t of templates) {
+        const commit = tags.get(t.pin.shuttle);
+        expect(commit, `${t.id} ${t.pin.shuttle}`).toMatch(/^[0-9a-f]{40}$/);
+        const tools = await readGdsActionAt(httpFetch, commit as string, [t.pin.pdk]);
+        if (t.pin.librelane) expect(tools.librelane[t.pin.pdk], t.id).toBeTypeOf("string");
+        if (t.pin.precheckPdk) expect(tools.precheckPdk[t.pin.pdk], t.id).toMatch(/^[0-9a-f]{40}$/);
+      }
+    },
+  );
+
   siteIt("the npm registry answers for tapeloop (published or not)", async (_ctx) => {
     const httpFetch = patientFetch();
     const p = await readNpmPackage(httpFetch, "tapeloop");
@@ -115,5 +132,11 @@ describe.skipIf(!enabled)("the live sources, for real", { timeout: 300_000 }, ()
     expect(r.failed).toEqual([]);
     const info = deriveLive(templates, r.sources, new Date());
     for (const t of templates) expect(info.templates[t.id]?.shuttle.source, t.id).toBe("live");
+    // For whoever runs it: what doctor and the project status would say about CI's tools today.
+    for (const t of templates) {
+      const live = info.templates[t.id];
+      const line = live ? ciToolsLine(t, live, new Date()) : undefined;
+      console.log(`${t.id}: ${line ?? "CI runs the pinned tools"}`);
+    }
   });
 });

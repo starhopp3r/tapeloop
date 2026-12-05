@@ -1,6 +1,7 @@
 /**
  * The upstream sources TapeLoop reads for information it only displays (ADR 0011): Tiny Tapeout's
- * shuttles, a template repository's HEAD and TapeLoop's own npm package. One implementation,
+ * shuttles, a template repository's HEAD, tt-gds-action's shuttle tags and what the action
+ * installs at a moved tag (ADR 0004, Amendments, 2026-12-05), and TapeLoop's own npm package. One implementation,
  * shared by the startup check (live.ts), `tapeloop doctor --check-pins` (eda/pins-check.ts) and
  * the weekly report (scripts/upstream-report.ts).
  *
@@ -245,6 +246,202 @@ export function parseRefsHead(text: string): string {
   const sha = /([0-9a-f]{40}) HEAD\0/.exec(text)?.[1];
   if (!sha) throw new SourceError("the repository's refs name no HEAD");
   return sha;
+}
+
+// ---------------------------------------------------------------------------------------------
+// tt-gds-action: the shuttle tags the templates' workflows name, and what the action installs
+
+/** The action every template's workflows run as `TinyTapeout/tt-gds-action@<shuttle>`. */
+export const GDS_ACTION_REPO = "TinyTapeout/tt-gds-action";
+
+const COMMIT = /^[0-9a-f]{40}$/;
+
+/**
+ * Tag name to the commit it points to, from `git ls-remote --tags` (tab-separated) or from a
+ * smart-HTTP ref advertisement (`<pkt-len><sha> refs/tags/<tag>`). An annotated tag is listed twice;
+ * its peeled `^{}` line, the commit, wins.
+ */
+export function parseTagCommits(text: string): Map<string, string> {
+  const out = new Map<string, string>();
+  // The 40 hex characters right before the separator are the object, whatever packet length
+  // precedes them (as parseRefsHead reads HEAD).
+  for (const m of text.matchAll(
+    /([0-9a-f]{40})[\t ]refs\/tags\/([A-Za-z0-9._-]+?)(\^\{\})?(?=\0|\n|$)/gm,
+  )) {
+    const [, sha, tag, peeled] = m as unknown as [string, string, string, string | undefined];
+    if (peeled || !out.has(tag)) out.set(tag, sha);
+  }
+  return out;
+}
+
+export interface ActionDefaults {
+  /** The `librelane-version` input's default, when not empty. */
+  inputDefault?: string;
+  /** PDK-specific defaults from the action's "PDK-specific overrides" shell. */
+  byPdk: Record<string, string>;
+  /** The `else` branch: every other PDK. */
+  otherwise?: string;
+}
+
+/**
+ * The LibreLane version tt-gds-action installs, per PDK. The action sets it in shell:
+ * `if [ "$PDK" == "ihp-sg13cmos5l" ]; then LIBRELANE_VERSION="3.1.0.dev4" else LIBRELANE_VERSION="3.0.14" fi`,
+ * inside `if [ -z "$LIBRELANE_VERSION" ]`. Older refs set the input's default instead.
+ */
+export function parseActionDefaults(yml: string): ActionDefaults {
+  const out: ActionDefaults = { byPdk: {} };
+  const input = /librelane-version:[\s\S]*?default:\s*'([^']*)'/.exec(yml);
+  if (input?.[1]) out.inputDefault = input[1];
+  const lines = yml.split("\n");
+  let pdks: string[] | null = null;
+  let inElse = false;
+  for (const line of lines) {
+    const cond =
+      /^\s*(?:el)?if \[ "\$PDK" == "([^"]+)" \](?:\s*\|\|\s*\[ "\$PDK" == "([^"]+)" \])?/.exec(
+        line,
+      );
+    if (cond) {
+      pdks = [cond[1], cond[2]].filter((x): x is string => Boolean(x));
+      inElse = false;
+      continue;
+    }
+    if (/^\s*else\s*$/.test(line)) {
+      pdks = null;
+      inElse = true;
+      continue;
+    }
+    if (/^\s*fi\s*$/.test(line)) {
+      pdks = null;
+      inElse = false;
+      continue;
+    }
+    const set = /^\s*LIBRELANE_VERSION="([^"$]+)"/.exec(line);
+    if (set) {
+      if (pdks) for (const p of pdks) out.byPdk[p] = set[1] as string;
+      else if (inElse) out.otherwise = set[1] as string;
+    }
+  }
+  return out;
+}
+
+export function actionLibrelane(d: ActionDefaults, pdk: string): string | undefined {
+  return d.byPdk[pdk] ?? d.otherwise ?? d.inputDefault;
+}
+
+/** PDK name to PDK_VERSION in precheck/action.yml. */
+export function parsePrecheckPdks(yml: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  let pdk: string | undefined;
+  for (const line of yml.split("\n")) {
+    const cond = /if \[ "\$PDK" == "([^"]+)" \]/.exec(line);
+    if (cond) {
+      pdk = cond[1];
+      continue;
+    }
+    const v = /PDK_VERSION="([0-9a-f]{40})"/.exec(line);
+    if (v && pdk) {
+      out[pdk] = v[1] as string;
+      pdk = undefined;
+    }
+  }
+  return out;
+}
+
+/** A PDK name as the pins and the action write it: "sky130A", "ihp-sg13cmos5l". */
+export const PDK_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,39}$/;
+/** A tool version of a safe shape: "3.0.14", "3.1.0.dev8", "2.4.2rc1". Nothing else is kept. */
+export const TOOL_VERSION = /^\d{1,4}(\.\d{1,6}){1,3}(\.?(a|b|rc|dev|post)\d{0,6})?$/;
+
+/** What tt-gds-action installs at one commit, for the PDKs asked about; only validated values. */
+export interface GdsActionTools {
+  /** PDK to the LibreLane version action.yml installs for it. */
+  librelane: Record<string, string>;
+  /** PDK to the PDK commit precheck/action.yml installs for it. */
+  precheckPdk: Record<string, string>;
+}
+
+/** A file of tt-gds-action at a commit, on raw.githubusercontent.com. */
+export function gdsActionFileUrl(commit: string, path: string): string {
+  return `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${commit}/${path}`;
+}
+
+/**
+ * The validated tools from action.yml's and precheck/action.yml's text: for `pdks`, and for every
+ * PDK either file names (at most 16), so one read of a commit answers for every template on it.
+ */
+export function gdsActionTools(
+  actionYml: string,
+  precheckYml: string,
+  pdks: readonly string[],
+): GdsActionTools {
+  const defaults = parseActionDefaults(actionYml);
+  const precheck = parsePrecheckPdks(precheckYml);
+  const out: GdsActionTools = { librelane: {}, precheckPdk: {} };
+  const all = [...new Set([...pdks, ...Object.keys(defaults.byPdk), ...Object.keys(precheck)])];
+  for (const pdk of all.slice(0, 16)) {
+    if (!PDK_NAME.test(pdk)) continue;
+    const l = actionLibrelane(defaults, pdk);
+    if (l && TOOL_VERSION.test(l)) out.librelane[pdk] = l;
+    const p = precheck[pdk];
+    if (p && COMMIT.test(p)) out.precheckPdk[pdk] = p;
+  }
+  return out;
+}
+
+/** Reads the commit each of tt-gds-action's tags points to (git's smart HTTP, as readRepoHead). */
+export async function readGdsActionTags(fetchText: LiveFetch): Promise<Map<string, string>> {
+  const tags = parseTagCommits(await fetchText(refsUrl(GDS_ACTION_REPO)));
+  if (tags.size === 0) throw new SourceError("tt-gds-action's refs name no tag");
+  return tags;
+}
+
+/**
+ * Reads what tt-gds-action installs at a commit for `pdks`: action.yml's LibreLane and
+ * precheck/action.yml's PDK. Read by commit, so the answer never changes. Throws when either file
+ * cannot be read or neither names anything for the PDKs.
+ */
+export async function readGdsActionAt(
+  fetchText: LiveFetch,
+  commit: string,
+  pdks: readonly string[],
+): Promise<GdsActionTools> {
+  if (!COMMIT.test(commit)) throw new SourceError("not a commit");
+  const [action, precheck] = await Promise.all([
+    fetchText(gdsActionFileUrl(commit, "action.yml")),
+    fetchText(gdsActionFileUrl(commit, "precheck/action.yml")),
+  ]);
+  const tools = gdsActionTools(action, precheck, pdks);
+  if (Object.keys(tools.librelane).length + Object.keys(tools.precheckPdk).length === 0)
+    throw new SourceError("tt-gds-action names no tool version TapeLoop reads");
+  return tools;
+}
+
+/**
+ * Compares two tool versions ("3.1.0.dev8" with "3.1.0.dev4", "3.0.17" with "3.0.14"): -1, 0 or 1,
+ * or undefined when either is not of TOOL_VERSION's shape. A dev release comes before an alpha,
+ * beta and release candidate, those before the release, and a post release after it.
+ */
+export function compareToolVersions(a: string, b: string): number | undefined {
+  const parse = (v: string) => {
+    if (!TOOL_VERSION.test(v)) return undefined;
+    const m = /^([\d.]+?)\.?(?:(a|b|rc|dev|post)(\d*))?$/.exec(v);
+    if (!m) return undefined;
+    const rank = { dev: 0, a: 1, b: 2, rc: 3, post: 5 } as Record<string, number>;
+    return {
+      release: (m[1] as string).split(".").map(Number),
+      phase: m[2] ? (rank[m[2]] as number) : 4,
+      n: Number(m[3] || 0),
+    };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  if (!x || !y) return undefined;
+  for (let i = 0; i < Math.max(x.release.length, y.release.length); i++) {
+    const d = (x.release[i] ?? 0) - (y.release[i] ?? 0);
+    if (d !== 0) return Math.sign(d);
+  }
+  if (x.phase !== y.phase) return Math.sign(x.phase - y.phase);
+  return Math.sign(x.n - y.n);
 }
 
 // ---------------------------------------------------------------------------------------------

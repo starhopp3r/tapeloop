@@ -56,6 +56,12 @@ import { artPanel, closeArtPanels, testRaster } from "./chip-art-helpers.ts";
 const dark = loadTheme("tapeloop-dark") as never;
 const caps = { color: "truecolor", glyphs: "unicode", corners: "round" } as never;
 const k = () => ink(dark, caps);
+// The panel's squares and pictures are made in worker threads: real work, measured on 2026-12-05.
+// The heaviest tests on the default 5 s budget took 1.1 to 1.6 s at load 50; under 32 spinning
+// threads (load 120 to 140) 4.1 to 5.5 s, two of them past 5 s; under 64 (load 120 to 160) up to
+// 7.6 s; on the throttled CPU of that morning (load 137, the kernel's power budget at 2 to 3 W)
+// thirteen passed 5 s. 30 s is four times the slowest measured.
+vi.setConfig({ testTimeout: 30_000 });
 const tmp = tempDir("tapeloop-chip-art-");
 let restore: () => void;
 beforeAll(() => {
@@ -92,6 +98,17 @@ const screen = (
     .join("\n");
 };
 const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Waits until `ok` holds, and fails saying `what` when it does not within `ms`: for what the panel
+ * does in its own time (a file written, a run started), where a fixed pause guessed the CPU's speed.
+ */
+async function until(ok: () => boolean, what: string, ms = 30_000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!ok()) {
+    if (Date.now() > end) throw new Error(`${what}: not within ${ms / 1000} s`);
+    await wait(10);
+  }
+}
 const flat = (s: string) =>
   s
     .replace(/[▌▐]/g, " ")
@@ -614,7 +631,7 @@ describe("Style", () => {
     press(c, [ENTER, TAB]);
     expect(c.cursorRow).toBe("sheet");
     c.handleInput(ENTER);
-    await wait(50);
+    await until(() => /Saved/.test(flat(screen(c, 200, 60))), "the sheet saved");
     const saved = flat(screen(c, 200, 60)).match(
       /Saved (?:the comparison sheet: )?(\S+index\.html)/,
     )?.[1];
@@ -896,8 +913,10 @@ describe("Apply", () => {
     const renders = server.calls.filter((x) => x.op === "render").length;
     expect(c.cursorRow).toBe("docs-picture");
     c.handleInput(ENTER);
-    await wait(80);
-    expect(server.calls.filter((x) => x.op === "render").length).toBeGreaterThan(renders);
+    await until(
+      () => server.calls.filter((x) => x.op === "render").length > renders,
+      "CI's picture rendered",
+    );
     expect(existsSync(join(dir, "docs/tt_um_example_art.png"))).toBe(true);
     c.handleInput(ENTER);
     expect(c.step).toBe("place");
@@ -974,7 +993,7 @@ describe("Apply", () => {
     expect(c.overlay).toBe("export");
     expect(existsSync(join(dir, "mag/tt_um_example_art.mag"))).toBe(true);
     c.handleInput(ENTER);
-    await wait();
+    await until(() => runs.length > 0, "the export run");
     expect(runs).toEqual(["export"]);
     c.handleInput(ENTER);
     press(c, [ESC, ESC, ESC]);
@@ -1040,7 +1059,7 @@ describe("the real check's setup, offered when it is first needed", () => {
     c.handleInput(ENTER);
     expect(c.overlay).toBe("offer");
     c.handleInput(ENTER);
-    await wait(30);
+    await until(() => o.calls.length >= 2, "the offer's answer and the check run");
     expect(o.calls).toEqual(["decline", "run"]);
     expect(c.check.state).toBe("idle");
   });
@@ -1070,8 +1089,7 @@ describe("the real check's setup, offered when it is first needed", () => {
     c.handleInput(RIGHT);
     await c.idle();
     const pending = c.settleNow();
-    await wait(10);
-    expect(flat(screen(c))).toMatch(/the real check is running/);
+    await until(() => /the real check is running/.test(flat(screen(c))), "the check shown running");
     finish(undefined);
     await pending;
     press(c, [ENTER]);

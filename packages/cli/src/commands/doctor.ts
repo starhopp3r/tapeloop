@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import {
   checkPins,
+  ciToolsCheck,
   type DoctorCheck,
   defaultRunner,
   detectProject,
@@ -12,12 +13,15 @@ import {
   formatFixCommand,
   formatPinFindings,
   hostChecks,
+  liveCachePath,
+  liveShuttleFor,
   loadPins,
   loadTemplates,
   ocrLanguages,
   parserImage,
   planLegacyMove,
   type Runner,
+  readLiveCache,
   readResearchSettings,
   researchChecks,
   researchDirs,
@@ -106,6 +110,8 @@ export interface DoctorIO {
   fetchText?: (url: string) => Promise<string>;
   /** The home directory whose ~/.tapeloop doctor checks; default the user's. */
   home?: string;
+  /** The time live information is shown at; default now. */
+  now?: Date;
 }
 
 export const DOCTOR_USAGE = `Usage: tapeloop doctor [--check-pins]
@@ -234,6 +240,16 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
   }
   const template = identity.template;
   out(`Project ${identity.root}: template ${template.id}, ${template.pin.pdk}`);
+  // What CI runs, from the live cache the TUI keeps (ADR 0011): the CLI makes no request for it.
+  const now = io.now ?? new Date();
+  const cache = liveCachePath(io.home ? join(io.home, ".tapeloop") : tapeloopDir());
+  const ci = ciToolsCheck(
+    template,
+    liveShuttleFor(template, readLiveCache(cache), now),
+    now,
+    identity.shuttle,
+  );
+  if (ci) for (const line of formatDoctor([ci])) out(line);
   let checks: DoctorCheck[] = await (edaPromise ?? edaChecks(identity.root, template, deps));
   for (const line of formatDoctor(checks, identity.root)) out(line);
   if (io.interactive) {

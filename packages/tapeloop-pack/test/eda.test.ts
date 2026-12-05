@@ -10,11 +10,13 @@ import {
   type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import {
+  emptySources,
   type RunResult,
   readState,
   type StepOptions,
   type StepResult,
   type StepSpec,
+  setLiveSources,
   type Template,
   toolDirs,
   toolEnv,
@@ -704,6 +706,59 @@ describe("/doctor", () => {
       process.stderr.write = orig;
     }
     expect(writes.join("")).toMatch(/FAIL Docker: the docker command is not installed/);
+  });
+
+  it("says in one line when CI runs other tools, from the session's live information (ADR 0004, Amendments, 2026-12-05)", async () => {
+    const f = fakePi();
+    const model = projectModel(f.events);
+    const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const at = "2026-11-27T08:00:00.000Z";
+    setLiveSources({
+      heads: {},
+      npm: {},
+      gdsTags: { at, data: { ttihp27a: moved } },
+      gdsAction: {
+        [moved]: {
+          at,
+          data: {
+            librelane: { "ihp-sg13cmos5l": "3.1.0.dev8" },
+            precheckPdk: { "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26" },
+          },
+        },
+      },
+    });
+    const doctor = async (template: string) => {
+      const root = createdFixture(template, join(tmp.path, `d${n++}`));
+      const writes: string[] = [];
+      const orig = process.stderr.write.bind(process.stderr);
+      process.stderr.write = ((s: string, cb?: () => void) => {
+        writes.push(String(s));
+        cb?.();
+        return true;
+      }) as typeof process.stderr.write;
+      try {
+        await handleDoctor("", printCtx(root) as unknown as ExtensionCommandContext, {
+          model,
+          home: join(tmp.path, "home"),
+          run: async () => ({ code: 127, stdout: "", stderr: "" }),
+          fetchText: async (url) => {
+            throw new Error(`no request expected: ${url}`);
+          },
+        });
+      } finally {
+        process.stderr.write = orig;
+      }
+      return writes.join("");
+    };
+    try {
+      const text = await doctor("ihp");
+      expect(text).toContain(
+        "\nwarn CI tools: CI runs newer tools than TapeLoop does here: LibreLane 3.1.0.dev8 (here 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (here 89d42ee6), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.\n",
+      );
+      expect(await doctor("gf")).not.toContain("CI runs");
+    } finally {
+      setLiveSources(emptySources());
+    }
   });
 
   it("checks analog and simulation pins too when called with --check-pins", async () => {

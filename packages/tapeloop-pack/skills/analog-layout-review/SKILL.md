@@ -30,7 +30,7 @@ Account for every warning and error in each summary as [RESULTS.md](../harden/RE
 One line per check, each with its outcome and the evidence: the tool, and the summary's cited line for a failure.
 
 - From `tt_analog_check`'s `checked`, `errors` and `warnings`: `info.yaml`, the GDS and LEF files and their names, the top cell's name, no metal 5 or via4, hierarchy, the LEF's size and every pin against the DEF template for the tile size and supply, the power stripes, the stub.
-- From `tt_analog_drc`: Magic DRC with its count and the rules broken.
+- From `tt_analog_drc`: Magic DRC with its count and the rules broken, for the `.mag` and, apart (`exported`), for the exported GDS CI checks; its `notes` when nothing is exported yet or the export is older than a `.mag`.
 - From `tt_status`: LVS (and which schematic it compared, `schematicSource`), the simulations' verdicts. A stage not run is listed as not run, never as passed.
 
 ## 4. List two: the person's checklist

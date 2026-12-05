@@ -5,12 +5,13 @@
 // Needs TAPELOOP_INTEGRATION with docker and pdk: the analog image built and the precheck PDK
 // installed (tapeloop doctor in a sky-analog project offers both). The project lives under
 // ~/.tapeloop/tmp/, which a Docker VM such as Colima shares.
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+  analogArgv,
   analogDrc,
   analogLvs,
   analogSim,
@@ -101,6 +102,93 @@ describe.skipIf(!enabled)("analog tools, local or in the analog image", () => {
     const good = await drc();
     expect(good.passed, `${good.headline}\n${JSON.stringify(good.summary)}`).toBe(true);
   }, 600_000);
+
+  // A cell a person imports read-only (`gds readonly true`) keeps its GDS, and Magic's `gds write`
+  // copies it into the export byte for byte, so a shape Magic cannot read reaches CI's view while
+  // the .mag stays clean. The stage checks the export too (ADR 0004, Amendments, 2026-12-05, "the
+  // exported GDS"). The person's steps run in Magic in mag/, as the analog-flow skill's STEPS.md says.
+  // File locking stays on, as by default: with "locking disable", Magic 8.3.568 leaves is_locked
+  // unset in dbReadOpen (database/DBio.c:1451, read at 1576) and at times opened the top cell
+  // read-only in the proof (~/tapeloop-live/analog-drc-gds-2026-12-05/).
+  const IMPORT_TCL = [
+    "crashbackups disable",
+    "gds readonly true",
+    "gds read ../import/imp_cell.gds",
+    "load tt_um_tapeloop_analog",
+    "box 20um 20um 20um 20um",
+    "getcell imp_cell",
+    "writeall force imp_cell tt_um_tapeloop_analog",
+    "quit -noprompt",
+  ].join("\n");
+  const EXPORT_TCL = [
+    "crashbackups disable",
+    "load tt_um_tapeloop_analog",
+    "gds write ../gds/tt_um_tapeloop_analog.gds",
+    "quit -noprompt",
+  ].join("\n");
+
+  it("with a .mag, checks the export CI reads and fails on a read-only import's unreadable shape", async () => {
+    // Runs alone too (-t): the doctor and the runner choice look at the main project.
+    if (!existsSync(root)) cpSync(join(FIX, "project"), root, { recursive: true });
+    const top = "tt_um_tapeloop_analog";
+    const c = await ctx("tt_analog_drc");
+    const rc = join(c.env.pdkRoot, c.env.pdk, "libs.tech", "magic", `${c.env.pdk}.magicrc`);
+    /** The fixture with imp_cell imported read-only at (20, 20) um, then exported. */
+    const made = async (label: string, unreadable: boolean) => {
+      const dir = join(base, label);
+      cpSync(join(FIX, "project"), dir, { recursive: true });
+      mkdirSync(join(dir, "import"), { recursive: true });
+      const shapes = [{ x0: 0, y0: 0, x1: 1000, y1: 1000, layer: 68, datatype: 20 }];
+      // met4.blockage, which the sky130A tech file's cifinput does not map.
+      if (unreadable) shapes.push({ x0: 2000, y0: 0, x1: 2700, y1: 3000, layer: 71, datatype: 10 });
+      writeFileSync(
+        join(dir, "import", "imp_cell.gds"),
+        writeGds({ name: "IMPORT", dbu: 0.001, cells: [{ name: "imp_cell", shapes }] }),
+      );
+      for (const [step, tcl] of [
+        ["import", IMPORT_TCL],
+        ["export", EXPORT_TCL],
+      ] as const) {
+        const script = join(dir, "import", `${step}.tcl`);
+        writeFileSync(script, `${tcl}\n`);
+        const cwd = join(dir, "mag");
+        const [cmd, ...args] = analogArgv(
+          c.analog?.magic,
+          ["magic", "-dnull", "-noconsole", "-rcfile", rc, script],
+          {
+            name: `tapeloop-it-${label}-${step}-${process.pid}`,
+            cwd,
+            root: dir,
+            env: { PDK_ROOT: c.env.pdkRoot, PDK: c.env.pdk },
+          },
+        ) as [string, ...string[]];
+        const r = await defaultRunner(cmd, args, { cwd, env: c.env.env, timeoutMs: 300_000 });
+        expect(r.code, `${step}: ${r.stdout}${r.stderr}`).toBe(0);
+        // Read read-only, Magic says nothing about the shape it cannot read.
+        expect(`${r.stdout}${r.stderr}`).not.toContain("Error while reading cell");
+      }
+      expect(readFileSync(join(dir, "mag", "imp_cell.mag"), "utf8")).toContain(
+        "string GDS_FILE ../import/imp_cell.gds",
+      );
+      return analogDrc({ ...c, root: dir, run: createRunDir(dir, "analog_drc") });
+    };
+
+    const bad = await made("import-control", true);
+    // The .mag alone is clean; the export, read as CI reads it, is not.
+    expect(bad.summary).toMatchObject({ file: `mag/${top}.mag`, count: 0, problems: [] });
+    expect(bad.summary.exported).toMatchObject({ file: `gds/${top}.gds`, passed: false, count: 0 });
+    expect(bad.summary.exported?.problems.map((p) => p.message)).toEqual([
+      'Magic could not read the GDS: Error while reading cell "imp_cell": Unknown layer/datatype in boundary, layer=71 type=10',
+    ]);
+    expect(bad.passed, bad.headline).toBe(false);
+    expect(bad.headline).toBe(
+      `DRC failed: mag/${top}.mag is clean; gds/${top}.gds, the export CI checks, has a shape Magic could not read: Unknown layer/datatype in boundary, layer=71 type=10`,
+    );
+
+    const good = await made("import-clean", false);
+    expect(good.passed, `${good.headline}\n${JSON.stringify(good.summary)}`).toBe(true);
+    expect(good.summary.exported).toMatchObject({ passed: true, count: 0, problems: [] });
+  }, 900_000);
 
   it("extracts with Magic and compares with netgen", async () => {
     // The fixture's layout has pins and no devices; a schematic with the same pins and no devices.

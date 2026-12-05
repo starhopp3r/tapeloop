@@ -68,7 +68,7 @@ Aliases for the nine new user skills (none shadowing a Pi command); `ask-tapeloo
 
 ## 6. Live checks
 
-- **Session 1**: on `~/tapeloop-live/pwm-light-2026-11-24`, one design-review with a fresh reviewer, and one two-task implementer run in worktrees ending in two squash merges: one commit dialog each, listing the right files, and `state.json` written only by the parent.
+- **Session 1**: on `~/tapeloop-live/pwm-light-2026-11-24` (the light PWM project, removed before 2026-12-05 (gone from that morning's listing; who removed it is not recorded); the run's results are in ADR 0009, Live check, and its transcripts remain), one design-review with a fresh reviewer, and one two-task implementer run in worktrees ending in two squash merges: one commit dialog each, listing the right files, and `state.json` written only by the parent.
 - **Session 2**: the full run from the brief (planted bug with diagnosing-bugs, implement-spec on two checklist items, design-review, handoff and a new session from it, light grill-with-docs in a fresh project), counting questions per skill.
 
 ## Owner's changes at approval (2026-11-24)

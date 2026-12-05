@@ -15,6 +15,8 @@ const HOME_GUARD = "scripts/test/home-guard.setup.ts";
 export default defineConfig({
   test: {
     globalSetup: ["scripts/test/home-guard.global.ts"],
+    // A test that passed only on a retry is named and fails the run (scripts/test/flaky-reporter.ts).
+    reporters: ["default", "./scripts/test/flaky-reporter.ts"],
     projects: [
       {
         test: {

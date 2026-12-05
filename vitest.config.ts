@@ -1,4 +1,6 @@
+import { availableParallelism } from "node:os";
 import { defineConfig } from "vitest/config";
+import { testWorkers } from "./scripts/test/workers.ts";
 
 const PROCESS_TIMEOUT = 60_000;
 
@@ -9,12 +11,17 @@ const PROCESS_TIMEOUT = 60_000;
  */
 const RETRY = Math.max(0, Math.min(3, Number(process.env.TAPELOOP_TEST_RETRY) || 0));
 
+const WORKERS = testWorkers(process.env, availableParallelism());
+
 // Every test runs in a throwaway home, and no test may write the real one (scripts/test/home-guard.ts).
 const HOME_GUARD = "scripts/test/home-guard.setup.ts";
 
 export default defineConfig({
   test: {
     globalSetup: ["scripts/test/home-guard.global.ts"],
+    // At most 4 test files at once locally, TAPELOOP_TEST_WORKERS to change it; CI keeps Vitest's
+    // default (scripts/test/workers.ts).
+    ...(WORKERS === undefined ? {} : { maxWorkers: WORKERS }),
     // A test that passed only on a retry is named and fails the run (scripts/test/flaky-reporter.ts).
     reporters: ["default", "./scripts/test/flaky-reporter.ts"],
     projects: [

@@ -18,9 +18,11 @@ import {
   checkPdkRoot,
   checkScript,
   loadPins,
+  PRECHECK_MAGIC_DRC_PDKS,
   PRECHECK_TECH_LEF,
   type PrecheckPin,
   parseLefReadLog,
+  parseMagicReadErrors,
   precheckBuildCommands,
   precheckImage,
   precheckOfferWords,
@@ -174,6 +176,48 @@ describe("the precheck tools image", () => {
     expect(parseLefReadLog("LEF read: Processed 20 lines.\n")).toEqual([]);
   });
 
+  // tt-support-tools precheck/precheck.py at 53ac72e: "Magic DRC" runs on sky130A only (575-579),
+  // and fails on MAGIC_READ_ERROR (55) in Magic's output (93-97).
+  it("runs Magic DRC exactly where CI's precheck runs it", () => {
+    expect(PRECHECK_MAGIC_DRC_PDKS).toEqual(["sky130A"]);
+    for (const pdk of ["sky130A", "gf180mcuD", "ihp-sg13cmos5l"]) {
+      const script = checkScript(pdk, "/p/a.gds", "x_art", "/o", { file: "/p/x.lef" });
+      expect(script.includes("magic_drc.tcl"), pdk).toBe(PRECHECK_MAGIC_DRC_PDKS.includes(pdk));
+    }
+    // Its output and errors go to one log, which the check reads for read errors.
+    expect(checkScript("sky130A", "/p/a.gds", "x_art", "/o", { file: "/p/x.lef" })).toContain(
+      "/o/magic_drc.mag > /o/magic.log 2>&1",
+    );
+  });
+
+  it("finds GDS read errors with precheck's pattern: every match, never one with a Warning after it", () => {
+    const log = [
+      'Reading "x_art".',
+      'Error while reading cell "x_art" (byte position 150): Unknown layer/datatype in boundary, layer=71 type=10',
+      'Error while reading cell "x_art" (byte position 196): Warning:  calma units at max scale; value rounded',
+      'Error while reading cell "y" (byte position 300): Unknown layer/datatype in boundary, layer=200 type=0',
+      'Error while reading cell "y" (byte position 900): Unknown layer/datatype in boundary, layer=200 type=0',
+      "[INFO]: Loading x_art",
+    ].join("\n");
+    expect(parseMagicReadErrors(log)).toEqual([
+      {
+        message:
+          'Error while reading cell "x_art": Unknown layer/datatype in boundary, layer=71 type=10',
+        detail: "Unknown layer/datatype in boundary, layer=71 type=10",
+        line: 2,
+        count: 1,
+      },
+      {
+        message:
+          'Error while reading cell "y": Unknown layer/datatype in boundary, layer=200 type=0',
+        detail: "Unknown layer/datatype in boundary, layer=200 type=0",
+        line: 4,
+        count: 2,
+      },
+    ]);
+    expect(parseMagicReadErrors('Reading "x".\nNo errors found.\n')).toEqual([]);
+  });
+
   it("shell-quotes paths with spaces or metacharacters in checkScript", () => {
     const script = checkScript("sky130A", "/my chip/a'b.gds", "x_art", "/my out/dir", {
       file: "/my chip/x art.lef",
@@ -311,6 +355,44 @@ describe("reading the real check's reports (ADR 0013, Amendments, 2026-12-05)", 
     expect(gf.r.findings).toEqual([
       { check: "Magic LEF read", rule: "Bad port geometry: RECT requires 4 values.", count: 1 },
     ]);
+  });
+
+  // The read control of ADR 0013's amendment of 2026-12-05 (GDS read errors): a met4.blockage
+  // (71/10) rectangle in the sky art, which precheck's layer check accepts and the sky130A tech
+  // file's cifinput does not map. Magic skips it, exits 0 and finds no DRC error.
+  it("finds a shape Magic could not read, under Magic DRC, though Magic exited 0 and found no error", async () => {
+    const { r } = await fake("sky130A", {
+      ...skyClean,
+      "magic.log": fix("sky-read-control-magic.log"),
+      exit: skyExit,
+    });
+    expect(r.ran).toBe(true);
+    expect(r.findings).toEqual([
+      {
+        check: "Magic DRC",
+        rule: "Unknown layer/datatype in boundary, layer=71 type=10",
+        count: 1,
+      },
+    ]);
+    expect(r.line).toMatch(
+      /^Real check found 1 problem \(Magic DRC\): Unknown layer\/datatype in boundary, layer=71 type=10 ×1/,
+    );
+    // The clean art's own log has none.
+    const clean = await fake("sky130A", {
+      ...skyClean,
+      "magic.log": fix("sky-clean-magic.log"),
+      exit: skyExit,
+    });
+    expect(clean.r.clean).toBe(true);
+    // As precheck.py, the read error fails the check even when Magic wrote no report.
+    const { "magic_drc.txt": _report, ...noReport } = skyClean;
+    const unread = await fake("sky130A", {
+      ...noReport,
+      "magic.log": fix("sky-read-control-magic.log"),
+      exit: skyExit.replace("magic 0", "magic 1"),
+    });
+    expect(unread.r.ran).toBe(true);
+    expect(unread.r.findings.map((f) => f.check)).toEqual(["Magic DRC"]);
   });
 
   it("finds a GDS the Special CL deck rejects, under Special CL check", async () => {

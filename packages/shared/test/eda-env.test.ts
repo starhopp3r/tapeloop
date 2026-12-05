@@ -1003,6 +1003,14 @@ runs:
       precheckPdk: newPdk,
     });
     expect((await tagOf(open))?.announced).toBe("2027-03-02");
+    // What the tag installs is marked with the tag, for the weekly report to hold while waiting.
+    const marked = (await checkPins([ihp], { fetchText: fetching(future), run, today })).filter(
+      (f) => f.atTag === "ttihp27a",
+    );
+    expect(marked.map((f) => f.message)).toEqual([
+      expect.stringMatching(/^tt-gds-action@ttihp27a now installs LibreLane 3\.1\.0\.dev8 /),
+      expect.stringMatching(/^tt-gds-action@ttihp27a precheck installs ihp-sg13cmos5l e73adb40/),
+    ]);
     // An unmoved tag carries no data.
     const still = await checkPins([ihp], {
       fetchText: fetching(future),

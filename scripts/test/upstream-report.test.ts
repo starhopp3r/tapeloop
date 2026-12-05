@@ -482,11 +482,30 @@ describe("re-pinning a moved shuttle tag (ADR 0004, Amendments, 2026-12-05)", ()
       ...(announced ? { announced } : {}),
     },
   });
+  /** check-pins' warnings about what the tag installs, marked with the tag. */
+  const atTag = [
+    {
+      template: "ihp",
+      status: "warn" as const,
+      topic: "tool" as const,
+      atTag: "ttihp27a",
+      message:
+        "tt-gds-action@ttihp27a now installs LibreLane 3.1.0.dev8 for ihp-sg13cmos5l; the pin is 3.1.0.dev4. The tag has moved.",
+    },
+    {
+      template: "ihp",
+      status: "warn" as const,
+      topic: "tool" as const,
+      atTag: "ttihp27a",
+      message:
+        "tt-gds-action@ttihp27a precheck installs ihp-sg13cmos5l e73adb4045731ddec21634146d536380057f6a26; the pin is 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008.",
+    },
+  ];
   const report = (date: string, body?: string, finding = tagFinding()) =>
     buildReport(
       input({
         date,
-        pins: [finding],
+        pins: [finding, ...atTag],
         ...(body === undefined ? {} : { tagsBefore: recordedTags(body) }),
       }),
     );
@@ -525,7 +544,7 @@ describe("re-pinning a moved shuttle tag (ADR 0004, Amendments, 2026-12-05)", ()
     const item = repin(met);
     expect(item?.section).toBe("change");
     expect(item?.key).toBe(`repin:ttihp27a:${moved}`);
-    expect(item?.what).toBe(
+    expect(item?.what.split("\n")[0]).toBe(
       "**ttihp27a** (ihp): time to re-pin, because the tag has been still for two weekly reports: at `c3bc88b5` since 2026-12-07 (14 days). tt-gds-action's tag ttihp27a points to `c3bc88b5` (the pins record `df73a1e7`), where it installs LibreLane 3.1.0.dev8 for ihp-sg13cmos5l and the ihp-sg13cmos5l PDK `e73adb40` for precheck.",
     );
     expect(item?.how).toContain(`set \`shuttleCommit\` to \`${moved}\``);
@@ -543,19 +562,84 @@ describe("re-pinning a moved shuttle tag (ADR 0004, Amendments, 2026-12-05)", ()
     );
   });
 
+  it("lists the tag's warnings as information while waiting, and they count as nothing moved", () => {
+    const first = report("2026-12-07");
+    expect(first.moved).toBe(false);
+    expect(first.keys).toEqual([]);
+    const info = first.items.filter((i) => i.section === "info").map((i) => i.what);
+    expect(info[0]).toMatch(/^\*\*ttihp27a\*\* \(ihp\): tag still at/);
+    expect(info.slice(1)).toEqual([
+      expect.stringMatching(
+        /^\*\*ihp\*\*: tt-gds-action's tag ttihp27a has moved: .*\(waiting to re-pin ttihp27a, above\)$/,
+      ),
+      expect.stringMatching(
+        /^\*\*ihp\*\*: tt-gds-action@ttihp27a now installs LibreLane 3\.1\.0\.dev8 .*\(waiting/,
+      ),
+      expect.stringMatching(/^\*\*ihp\*\*: tt-gds-action@ttihp27a precheck installs .*\(waiting/),
+    ]);
+    const change = first.markdown.slice(
+      first.markdown.indexOf("## Needs a codebase change"),
+      first.markdown.indexOf("## Information only"),
+    );
+    expect(change).not.toContain("ttihp27a");
+    // An open issue holding only these is closed, keeping the record; a closed one is left alone.
+    const open = { number: 9, state: "OPEN" as const, body: "old body, no record" };
+    expect(decideIssue(first, open, "o")).toEqual({
+      kind: "close",
+      number: 9,
+      body: first.markdown,
+    });
+    expect(decideIssue(first, { ...open, body: first.markdown }, "o")).toEqual({
+      kind: "close",
+      number: 9,
+    });
+    expect(decideIssue(first, { ...open, state: "CLOSED", body: first.markdown }, "o").kind).toBe(
+      "none",
+    );
+  });
+
+  it("resets the date and stays information when the tag moves again while waiting", () => {
+    const first = report("2026-12-07");
+    const moves = report("2026-12-21", first.markdown, tagFinding(later));
+    expect(recordedTags(moves.markdown).ttihp27a).toEqual({ commit: later, since: "2026-12-21" });
+    expect(moves.moved).toBe(false);
+    expect(moves.items.some((i) => i.key.startsWith("repin:"))).toBe(false);
+    expect(waiting(moves)?.what).toContain("since 2026-12-21 (first seen in this report)");
+    // The closed issue's record is updated silently, so the new count carries on.
+    const closed = { number: 9, state: "CLOSED" as const, body: first.markdown };
+    expect(decideIssue(moves, closed, "o")).toEqual({
+      kind: "update",
+      number: 9,
+      body: moves.markdown,
+    });
+  });
+
   it("sends the message once: when the condition becomes met, not in the weeks after", () => {
     const first = report("2026-12-07");
     const week1 = report("2026-12-14", first.markdown);
     const lastOpen = { number: 9, state: "OPEN" as const, body: week1.markdown };
-    // The tag-moved warning was already in the issue: nothing new while waiting.
-    expect(decideIssue(week1, { ...lastOpen, body: first.markdown }, "o").kind).toBe("update");
+    // While waiting nothing needs a change: no message.
+    expect(decideIssue(week1, { ...lastOpen, state: "CLOSED" }, "o").kind).toBe("none");
     const met = report("2026-12-21", week1.markdown);
+    // The re-pin item carries the tag's warnings; they are not items of their own.
+    expect(met.keys).toEqual([`repin:ttihp27a:${moved}`]);
+    expect(repin(met)?.what.split("\n").slice(1)).toEqual([
+      expect.stringMatching(/^ {2}- \*\*ihp\*\*: tt-gds-action's tag ttihp27a has moved/),
+      expect.stringMatching(/^ {2}- \*\*ihp\*\*: tt-gds-action@ttihp27a now installs LibreLane/),
+      expect.stringMatching(/^ {2}- \*\*ihp\*\*: tt-gds-action@ttihp27a precheck installs/),
+    ]);
+    expect(met.items.some((i) => i.key.startsWith("tag-wait:"))).toBe(false);
+    // From a closed issue (the usual state while waiting): a new issue opens, once.
+    expect(decideIssue(met, { ...lastOpen, state: "CLOSED" }, "o").kind).toBe("open");
     const a = decideIssue(met, lastOpen, "o");
     expect(a.kind).toBe("comment");
     if (a.kind === "comment") expect(a.comment).toContain("time to re-pin");
     const after = report("2026-12-28", met.markdown);
     expect(repin(after)?.key).toBe(repin(met)?.key);
     expect(decideIssue(after, { ...lastOpen, body: met.markdown }, "o").kind).toBe("update");
+    expect(decideIssue(after, { ...lastOpen, state: "CLOSED", body: met.markdown }, "o").kind).toBe(
+      "none",
+    );
   });
 
   it("keeps the record in a closed issue's body without a message", () => {

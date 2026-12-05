@@ -1213,7 +1213,12 @@ export function chipArtComponent(
     const dir = join(root, ".tapeloop", "art", "check");
     mkdirSync(dir, { recursive: true });
     const gds = join(dir, `${s.cell}.gds`);
-    writeFileSync(gds, artGds(s.cell, sh, s.pdk, s.target.kind === "digital"));
+    const digital = s.target.kind === "digital";
+    writeFileSync(gds, artGds(s.cell, sh, s.pdk, digital));
+    // The LEF CI's Magic LEF read would read: digital art's own macro LEF, as Apply writes it; on
+    // analog, Magic writes the art cell's LEF as the export does (ADR 0013, Amendments, 2026-12-05).
+    const lef = join(dir, `${s.cell}.lef`);
+    if (digital) writeFileSync(lef, artLef(s.cell, sh, s.pdk, s.space?.keepouts ?? []));
     check = { state: "running", forKey: key };
     tui.requestRender();
     trace("check-start");
@@ -1226,6 +1231,7 @@ export function chipArtComponent(
       gds,
       cell: s.cell,
       out: join(dir, "reports"),
+      lef: digital ? { file: lef } : { export: true },
       root,
     });
     trace("check-end", result.line);

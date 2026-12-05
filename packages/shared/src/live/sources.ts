@@ -1,7 +1,8 @@
 /**
  * The upstream sources TapeLoop reads for information it only displays (ADR 0011): Tiny Tapeout's
- * shuttles, a template repository's HEAD, tt-gds-action's shuttle tags and what the action
- * installs at a moved tag (ADR 0004, Amendments, 2026-12-05), and TapeLoop's own npm package. One implementation,
+ * shuttles, a template repository's HEAD and the tt-gds-action tag its gds.yaml names there,
+ * tt-gds-action's shuttle tags and what the action installs at a moved tag (ADR 0004, Amendments,
+ * 2026-12-05), and TapeLoop's own npm package. One implementation,
  * shared by the startup check (live.ts), `tapeloop doctor --check-pins` (eda/pins-check.ts) and
  * the weekly report (scripts/upstream-report.ts).
  *
@@ -386,6 +387,47 @@ export function gdsActionTools(
     if (p && COMMIT.test(p)) out.precheckPdk[pdk] = p;
   }
   return out;
+}
+
+/** The tt-gds-action ref and `pdk:` input in a template's gds.yaml. */
+export function parseGdsWorkflow(yml: string): { ref?: string; pdk?: string } {
+  const ref = /TinyTapeout\/tt-gds-action(?:\/[A-Za-z_]+)?@([A-Za-z0-9._-]+)/.exec(yml)?.[1];
+  const pdk = /^\s*pdk:\s*([A-Za-z0-9-]+)/m.exec(yml)?.[1];
+  return { ...(ref ? { ref } : {}), ...(pdk ? { pdk } : {}) };
+}
+
+/**
+ * The LibreLane a template's `.devcontainer/Dockerfile` installs (`pip install librelane==3.0.17`),
+ * when it is of a safe shape. A second source for what a template needs, never the deciding one:
+ * the gf template's devcontainer installs an older LibreLane than its CI (CLAUDE.md, Known source
+ * conflicts, 7).
+ */
+export function parseDevcontainerLibrelane(dockerfile: string): string | undefined {
+  const v = /pip3?\s+install\s+(?:[^\n]*\s)?librelane==([0-9][0-9A-Za-z.]*)/.exec(dockerfile)?.[1];
+  return v && TOOL_VERSION.test(v) ? v : undefined;
+}
+
+/** A file of a template repository at a commit, on raw.githubusercontent.com. */
+export function templateFileUrl(githubRepo: string, commit: string, path: string): string {
+  return `https://raw.githubusercontent.com/${githubRepo}/${commit}/${path}`;
+}
+
+/**
+ * Reads the tt-gds-action tag a template's `.github/workflows/gds.yaml` names at a commit (ADR
+ * 0004, Amendments, 2026-12-05, "templates that need newer tools wait"). Read by commit, so the
+ * answer never changes. Throws when the file cannot be read or names no tag of a shuttle's shape.
+ */
+export async function readTemplateWorkflowTag(
+  fetchText: LiveFetch,
+  githubRepo: string,
+  commit: string,
+): Promise<string> {
+  if (!COMMIT.test(commit)) throw new SourceError("not a commit");
+  const ref = parseGdsWorkflow(
+    await fetchText(templateFileUrl(githubRepo, commit, ".github/workflows/gds.yaml")),
+  ).ref;
+  if (!ref || !SHUTTLE_ID.test(ref)) throw new SourceError("gds.yaml names no tt-gds-action tag");
+  return ref;
 }
 
 /** Reads the commit each of tt-gds-action's tags points to (git's smart HTTP, as readRepoHead). */

@@ -541,6 +541,30 @@ describe("setup before a tool runs", () => {
       ?.execute("1", {}, undefined, undefined, printCtx(tmp.path))) as Result;
     expect(elsewhere.content[0]?.text).toMatch(/^tt_harden: no TapeLoop project here\./);
   });
+
+  it("runs the docs check on the analog template too, with its tt-support-tools environment", async () => {
+    const { exec, calls } = fakeExec(() => ({
+      code: 0,
+      lines: ["Documentation check passed successfully."],
+    }));
+    const { f, root } = setup("sky-analog", { exec });
+    const r = (await f.tools
+      .get("tt_docs_check")
+      ?.execute("1", {}, undefined, undefined, printCtx(root))) as Result;
+    expect(r.details).toMatchObject({ stage: "docs", status: "passed" });
+    // tt_tool.py --check-docs with the analog environment's python (no LibreLane, ADR 0004) and no
+    // --pdk, as the template's docs workflow names none.
+    expect(calls[0]?.command).toMatch(/venvs\/tt-support-tools\/bin\/python$/);
+    expect(calls[0]?.args).toEqual([join(root, "tt", "tt_tool.py"), "--check-docs"]);
+    expect(readState(root).state.stages.docs?.local?.result).toBe("passed");
+    // The other digital tools still refuse the analog template.
+    const harden = (await f.tools
+      .get("tt_harden")
+      ?.execute("2", {}, undefined, undefined, printCtx(root))) as Result;
+    expect(harden.content[0]?.text).toBe(
+      "tt_harden is for digital projects; this is the sky-analog template (analog).",
+    );
+  });
 });
 
 describe("tt_analog_check through the extension", () => {

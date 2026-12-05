@@ -598,13 +598,65 @@ export function movedTemplatesWords(
   templates: readonly Template[],
   live: Record<string, TemplateLive | undefined>,
 ): string | undefined {
+  const parts = movedTemplatesParts(templates, live);
+  return parts.length > 0 ? parts.map((p) => p[0]).join(" ") : undefined;
+}
+
+/**
+ * The combined notice as parts, most important first, each part its forms longest first and every
+ * form whole sentences (ADR 0006, Amendments, 2026-12-05, the second): what the new-project form
+ * shortens by rule (`noticeForms`) instead of cutting a sentence with "…". The first form of each
+ * part, joined, is movedTemplatesWords. Another sentence about the templates belongs here as one
+ * more part, with its own shorter forms. Empty when no template moved.
+ */
+export function movedTemplatesParts(
+  templates: readonly Template[],
+  live: Record<string, TemplateLive | undefined>,
+): string[][] {
   const moved = templates.filter((t) => live[t.id]?.head?.value.moved);
-  if (moved.length === 0) return undefined;
+  if (moved.length === 0) return [];
   if (moved.length === 1) {
     const t = moved[0] as Template;
-    return movedTemplateWords(t, live[t.id] as TemplateLive);
+    return [
+      [
+        movedTemplateWords(t, live[t.id] as TemplateLive) as string,
+        `The ${t.id} template has a newer version upstream. New projects still use the tested version; update TapeLoop to get the new one.`,
+        `The ${t.id} template has a newer version upstream; new projects use the tested one.`,
+        `A newer ${t.id} template is upstream.`,
+        "A newer template is upstream.",
+      ],
+    ];
   }
-  return `Newer versions of the ${andList(moved.map((t) => t.id))} templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.`;
+  const ids = andList(moved.map((t) => t.id));
+  return [
+    [
+      `Newer versions of the ${ids} templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.`,
+      `Newer versions of the ${ids} templates are upstream. New projects still use the tested versions; update TapeLoop to get the new ones.`,
+      `Newer versions of the ${ids} templates are upstream; new projects use the tested ones.`,
+      `Newer ${ids} templates are upstream.`,
+      "Newer templates are upstream.",
+    ],
+  ];
+}
+
+/**
+ * Every way to say a notice made of parts (movedTemplatesParts), longest first, each one whole
+ * sentences: all the parts at their longest forms, then each shorter form in step, down to every
+ * part at its shortest; then the same without the last part, and so on down to the first part
+ * alone at its shortest. The first that fits the room is the one to show, so a notice is shortened
+ * to whole sentences and never cut.
+ */
+export function noticeForms(parts: readonly (readonly string[])[]): string[] {
+  const out: string[] = [];
+  for (let n = parts.length; n >= 1; n--) {
+    const kept = parts.slice(0, n).filter((p) => p.length > 0);
+    const levels = Math.max(0, ...kept.map((p) => p.length));
+    for (let level = 0; level < levels; level++) {
+      const text = kept.map((p) => p[Math.min(level, p.length - 1)]).join(" ");
+      if (text !== "" && !out.includes(text)) out.push(text);
+    }
+  }
+  return out;
 }
 
 /** The one sentence about a moved template (ADR 0011). */

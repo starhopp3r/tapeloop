@@ -305,6 +305,7 @@ export {
   type TemplateKind,
   type TemplateStage,
   type TemplateWorkflow,
+  templateNames,
   type WorkflowArtifact,
   type WorkflowJob,
 } from "./templates.js";

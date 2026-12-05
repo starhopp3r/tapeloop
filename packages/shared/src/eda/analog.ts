@@ -69,7 +69,13 @@ import {
   type Rect,
 } from "./parsers/layout.js";
 import { lines } from "./parsers/librelane.js";
-import { parseMagicDrc, parseNetgenLvs, parseNgspice } from "./parsers/results.js";
+import {
+  PRECHECK_MAGIC_DRC_PDKS,
+  parseMagicDrc,
+  parseMagicReadErrors,
+  parseNetgenLvs,
+  parseNgspice,
+} from "./parsers/results.js";
 import type { StepResult } from "./process.js";
 import { projectPath } from "./runs.js";
 
@@ -546,14 +552,17 @@ function magicrc(ctx: ToolContext): string {
 /**
  * TapeLoop's Magic DRC script. It reads the layout (the top .mag, or the GDS when there is no .mag),
  * runs a full DRC with Euclidean distances (style drc(full), as precheck's Magic DRC), and writes a
- * report in the layout of LibreLane's drc.magic.rpt.
+ * report in the layout of LibreLane's drc.magic.rpt. A GDS is read as precheck's `magic_drc.tcl`
+ * reads it (`gds maskhints yes`, `gds read`), not read-only: Magic reports a shape it cannot read
+ * only then (magic 8.3.568 `calma/CalmaRdpt.c:1233`), and CI's Magic DRC fails on that report
+ * (ADR 0004 and ADR 0013, Amendments, 2026-12-05).
  */
 export const MAGIC_DRC_TCL = `# Written by TapeLoop: Magic DRC on the top cell.
 crashbackups disable
 locking disable
 set cell $::env(TL_CELL)
 if {[info exists ::env(TL_GDS)]} {
-  gds readonly true
+  gds maskhints yes
   gds read $::env(TL_GDS)
 } else {
   addpath $::env(TL_MAGDIR)
@@ -683,7 +692,14 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
   }
   const rel = projectPath(ctx.root, report);
   const r = parseMagicDrc(readFileSync(report, "utf8"));
-  const passed = res.code === 0 && r.count === 0;
+  // Where it reads the GDS, as CI's Magic DRC does, a shape Magic could not read fails it, as there
+  // (tt-support-tools precheck/precheck.py:93-97 at 53ac72e), on the PDKs CI runs it on.
+  const unread =
+    useGds && PRECHECK_MAGIC_DRC_PDKS.includes(ctx.env.pdk) && existsSync(res.log)
+      ? parseMagicReadErrors(readFileSync(res.log, "utf8"))
+      : [];
+  const logRel = projectPath(ctx.root, res.log);
+  const passed = res.code === 0 && r.count === 0 && unread.length === 0;
   const summary: DrcSummary = {
     stage: "drc",
     passed,
@@ -693,8 +709,17 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
       .slice(0, 15)
       .map((x) => ({ message: x.message, count: x.count, at: cite(rel, x.line) })),
     report: rel,
-    problems: res.code === 0 ? [] : [stepFailure(ctx, res, "magic")],
+    problems: [
+      ...unread.slice(0, 10).map((e) => ({
+        message: `Magic could not read the GDS: ${e.message}`,
+        ...(e.count > 1 ? { count: e.count } : {}),
+        at: cite(logRel, e.line),
+      })),
+      ...(res.code === 0 ? [] : [stepFailure(ctx, res, "magic")]),
+    ],
   };
+  const more = unread.length > 1 ? ` (and ${unread.length - 1} more)` : "";
+  const unreadWords = `Magic could not read ${gds}: ${unread[0]?.detail ?? ""}${more}`;
   return analogResult(
     ctx,
     "tt_analog_drc",
@@ -703,7 +728,11 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
     res.cancelled,
     passed
       ? `DRC clean (Magic, ${useGds ? gds : f.topMag})`
-      : `DRC: ${r.count ?? "?"} errors in ${r.rules.length} rules`,
+      : unread.length > 0
+        ? r.count
+          ? `DRC: ${r.count} errors in ${r.rules.length} rules; ${unreadWords}`
+          : `DRC failed: ${unreadWords}`
+        : `DRC: ${r.count ?? "?"} errors in ${r.rules.length} rules`,
     summary,
   );
 }

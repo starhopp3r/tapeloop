@@ -65,7 +65,7 @@ Conclusion: no token or key is in the repository or its history. When public, tu
 
 ## Other things to do when going public
 
-- **CI fixtures expire.** GitHub deletes the CI fixture repository's run logs and artifacts on 2027-02-24 (CLAUDE.md, Open questions); the `github` integration test then skips those parts, and the weekly upstream report asks for fresh runs from 30 days before.
+- **CI fixtures expire.** GitHub deletes the CI fixture repository's run logs and artifacts on 2027-02-24 (CLAUDE.md, Open questions); the `github` integration test then skips those parts, and the weekly upstream report asks for fresh runs in every weekly report of the last five weeks (from 35 days before).
 - **Provenance.** `release.yml` adds `npm publish --provenance` automatically once the repository is public (npm requires a public source repository for it).
 - **Scheduled workflows.** GitHub disables a public repository's scheduled workflows after 60 days without activity; the weekly upstream report would stop until re-enabled.
 - **Actions minutes.** Free for public repositories; while private, the CI workflow (about 2.5 minutes a push) and the upstream report (one billed minute a week; its first run took 21 s) count against the account's allowance.

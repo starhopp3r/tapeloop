@@ -6,8 +6,10 @@
  * whether the template repository has moved past the commit this TapeLoop was tested with; and
  * whether a newer TapeLoop is published; and, when tt-gds-action's tag for a template's shuttle has
  * moved from the pinned `shuttleCommit`, which tools CI runs there that differ from the pins (ADR
- * 0004, Amendments, 2026-12-05). A project's shuttle is the user's recorded choice, else
- * the template's own (projectShuttle).
+ * 0004, Amendments, 2026-12-05); and, when a template moved upstream to a commit whose workflows
+ * name a tag that installs other tools than the pins, that it waits (ADR 0004, Amendments,
+ * 2026-12-05, "templates that need newer tools wait"). A project's shuttle is the user's recorded
+ * choice, else the template's own (projectShuttle).
  *
  * What TapeLoop's behaviour or tests depend on stays pinned in data/versions.json and is never
  * changed here: projects are still created from the pinned commit.
@@ -37,6 +39,7 @@ import {
   readNpmPackage,
   readRepoHead,
   readShuttleApi,
+  readTemplateWorkflowTag,
   TOOL_VERSION,
 } from "./sources.js";
 
@@ -59,8 +62,17 @@ export interface LiveSources {
   heads: Record<string, Read<string>>;
   /** By npm package name. */
   npm: Record<string, Read<NpmPackage>>;
-  /** tt-gds-action's tags the templates' workflows name (their pinned shuttles): tag to commit. */
+  /**
+   * tt-gds-action's tags in the series of the templates' pinned shuttles ("ttsky", "ttihp",
+   * "ttgf"): tag to commit. The pinned tags, and the one a moved template's workflows name now.
+   */
   gdsTags?: Read<Record<string, string>>;
+  /**
+   * The tt-gds-action tag a template commit's `.github/workflows/gds.yaml` names, by commit: read
+   * only for a template HEAD that is not the pinned commit, and kept only while a template's HEAD
+   * is that commit. A commit's files never change, so an entry never goes stale.
+   */
+  workflowTags?: Record<string, Read<string>>;
   /**
    * What tt-gds-action installs at a commit, by commit: read only for a tag that no longer points
    * to its `shuttleCommit`, and kept only while a tag points there. A commit's files never change,
@@ -131,6 +143,22 @@ export interface TemplateLive {
    * installs there is known; dated by the tags' read. Absent otherwise.
    */
   ci?: Dated<CiTools>;
+  /**
+   * The template moved upstream to a commit whose workflows name a tt-gds-action tag that installs
+   * other tools than the pins: new projects keep the pinned commit until TapeLoop is updated (ADR
+   * 0004, Amendments, 2026-12-05, "templates that need newer tools wait"). Absent otherwise.
+   */
+  waiting?: Dated<TemplateWait>;
+}
+
+/**
+ * A template that waits: its HEAD, the tag HEAD's workflows name and what CI runs there that
+ * differs from the pins. `shuttle` is that tag, which may be the pinned one (ihp at ttihp27a, moved)
+ * or another (sky at ttsky27a).
+ */
+export interface TemplateWait extends CiTools {
+  /** The template's HEAD commit. */
+  head: string;
 }
 
 /**
@@ -142,7 +170,7 @@ export interface CiTools {
   shuttle: string;
   /** The commit the tag points to now. */
   commit: string;
-  /** The commit the pins record for it (`shuttleCommit`). */
+  /** The commit the pins record for the template's pinned shuttle tag (`shuttleCommit`). */
   pinned: string;
   /** The LibreLane CI installs, and the pinned one TapeLoop's local harden uses. */
   librelane?: { ci: string; here: string };
@@ -255,6 +283,27 @@ export function shuttleSeries(id: string): string | undefined {
 }
 
 /**
+ * What tt-gds-action at `tag` runs for template `t` that differs from its pins: nothing when the
+ * tag's commit is not known, is the pinned `shuttleCommit` (whose tools the pins are), or what the
+ * action installs there is not known; nothing when every tool agrees. Shared by the CI-tools line
+ * (the pinned tag) and a waiting template (the tag its HEAD names).
+ */
+export function toolsAtTag(t: Template, sources: LiveSources, tag: string): CiTools | undefined {
+  const commit = sources.gdsTags?.data[tag];
+  if (!commit || commit === t.pin.shuttleCommit) return undefined;
+  const at = sources.gdsAction?.[commit]?.data;
+  if (!at) return undefined;
+  const ci: CiTools = { shuttle: tag, commit, pinned: t.pin.shuttleCommit };
+  const l = at.librelane[t.pin.pdk];
+  if (t.pin.librelane && l && l !== t.pin.librelane)
+    ci.librelane = { ci: l, here: t.pin.librelane };
+  const p = at.precheckPdk[t.pin.pdk];
+  if (t.pin.precheckPdk && p && p !== t.pin.precheckPdk)
+    ci.precheckPdk = { pdk: t.pin.pdk, ci: p, here: t.pin.precheckPdk };
+  return ci.librelane || ci.precheckPdk ? ci : undefined;
+}
+
+/**
  * The tools CI runs for a template that differ from its pins: nothing when the tag is not known,
  * still points to `shuttleCommit`, or what the action installs there is not known; nothing when
  * every tool agrees.
@@ -265,19 +314,34 @@ export function ciToolsFor(
   now: Date,
 ): Dated<CiTools> | undefined {
   const tags = sources.gdsTags;
-  const commit = tags?.data[t.pin.shuttle];
-  if (!tags || !commit || commit === t.pin.shuttleCommit) return undefined;
-  const at = sources.gdsAction?.[commit]?.data;
-  if (!at) return undefined;
-  const ci: CiTools = { shuttle: t.pin.shuttle, commit, pinned: t.pin.shuttleCommit };
-  const l = at.librelane[t.pin.pdk];
-  if (t.pin.librelane && l && l !== t.pin.librelane)
-    ci.librelane = { ci: l, here: t.pin.librelane };
-  const p = at.precheckPdk[t.pin.pdk];
-  if (t.pin.precheckPdk && p && p !== t.pin.precheckPdk)
-    ci.precheckPdk = { pdk: t.pin.pdk, ci: p, here: t.pin.precheckPdk };
-  if (!ci.librelane && !ci.precheckPdk) return undefined;
+  const ci = tags ? toolsAtTag(t, sources, t.pin.shuttle) : undefined;
+  if (!tags || !ci) return undefined;
   return { value: ci, asOf: tags.at, source: "live", fresh: isFresh(tags.at, now) };
+}
+
+/**
+ * Whether a template waits (ADR 0004, Amendments, 2026-12-05, "templates that need newer tools
+ * wait"): its HEAD is not the pinned commit, and the tt-gds-action tag HEAD's gds.yaml names, at
+ * the commit it points to now, installs other tools for the template's PDK than the pins. Dated by
+ * the older of the HEAD's and the tags' reads.
+ */
+export function waitingFor(
+  t: Template,
+  sources: LiveSources,
+  now: Date,
+): Dated<TemplateWait> | undefined {
+  const head = sources.heads[t.githubRepo];
+  if (!head || head.data === t.pin.commit || !sources.gdsTags) return undefined;
+  const tag = sources.workflowTags?.[head.data]?.data;
+  const tools = tag ? toolsAtTag(t, sources, tag) : undefined;
+  if (!tools) return undefined;
+  const asOf = [head.at, sources.gdsTags.at].sort()[0] as string;
+  return {
+    value: { ...tools, head: head.data },
+    asOf,
+    source: "live",
+    fresh: isFresh(asOf, now),
+  };
 }
 
 /**
@@ -342,6 +406,7 @@ export function deriveLive(
       : { asOf: shuttle.asOf, source: shuttle.source, fresh: shuttle.fresh };
     const head = sources.heads[t.githubRepo];
     const ci = ciToolsFor(t, sources, now);
+    const waiting = waitingFor(t, sources, now);
     out.templates[t.id] = {
       shuttle,
       open,
@@ -359,6 +424,7 @@ export function deriveLive(
           }
         : {}),
       ...(ci ? { ci } : {}),
+      ...(waiting ? { waiting } : {}),
     };
   }
   const pkg = tapeloop ? sources.npm[tapeloop.name] : undefined;
@@ -401,28 +467,42 @@ export interface RefreshResult {
 }
 
 /**
- * The commits of tt-gds-action whose files are wanted: each pinned shuttle tag that no longer
- * points to its `shuttleCommit`, with the PDKs of the templates on it.
+ * The commits of tt-gds-action whose files are wanted, with the PDKs of the templates on each: each
+ * pinned shuttle tag that no longer points to its `shuttleCommit`, and each tag a moved template's
+ * workflows name now (`targets`, template id to tag) whose commit is not the template's
+ * `shuttleCommit`.
  */
 export function movedGdsCommits(
   templates: readonly Template[],
   tags: Record<string, string>,
+  targets: Record<string, string> = {},
 ): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const t of templates) {
-    const commit = tags[t.pin.shuttle];
-    if (!commit || commit === t.pin.shuttleCommit) continue;
-    const pdks = out.get(commit) ?? [];
-    if (!pdks.includes(t.pin.pdk)) pdks.push(t.pin.pdk);
-    out.set(commit, pdks);
+    for (const tag of new Set([t.pin.shuttle, targets[t.id] ?? t.pin.shuttle])) {
+      const commit = tags[tag];
+      if (!commit || commit === t.pin.shuttleCommit) continue;
+      const pdks = out.get(commit) ?? [];
+      if (!pdks.includes(t.pin.pdk)) pdks.push(t.pin.pdk);
+      out.set(commit, pdks);
+    }
   }
   return out;
+}
+
+/** The series of the templates' pinned shuttles, whose tags are kept ("ttsky", "ttihp", "ttgf"). */
+export function gdsTagSeries(templates: readonly Template[]): Set<string> {
+  return new Set(
+    templates.map((t) => shuttleSeries(t.pin.shuttle)).filter((x): x is string => !!x),
+  );
 }
 
 /**
  * Reads every stale source at once, each with its own timeout, and returns the sources with the
  * new answers in place. A failure keeps the source's last good answer. Never throws. After the
- * tags, what tt-gds-action installs is read at each moved tag's commit not already known.
+ * template HEADs, the tag each moved HEAD's gds.yaml names is read once per commit; after the
+ * tags, what tt-gds-action installs is read at each wanted commit (movedGdsCommits) not already
+ * known.
  */
 export async function refreshSources(
   templates: readonly Template[],
@@ -437,6 +517,7 @@ export async function refreshSources(
     heads: { ...sources.heads },
     npm: { ...sources.npm },
     ...(sources.gdsAction ? { gdsAction: { ...sources.gdsAction } } : {}),
+    ...(sources.workflowTags ? { workflowTags: { ...sources.workflowTags } } : {}),
   };
   const failed: RefreshResult["failed"] = [];
   const stamp = <T>(data: T): Read<T> => ({ at: now().toISOString(), data });
@@ -459,10 +540,13 @@ export async function refreshSources(
     want.gdsTags &&
       attempt("tt-gds-action tags", async () => {
         const all = await readGdsActionTags(fetchText);
-        const shuttles = [...new Set(templates.map((t) => t.pin.shuttle))];
+        const series = gdsTagSeries(templates);
         next.gdsTags = stamp(
           Object.fromEntries(
-            shuttles.flatMap((s) => (all.has(s) ? [[s, all.get(s) as string]] : [])),
+            [...all]
+              .filter(([tag]) => /^tt[a-z0-9]{1,16}$/.test(tag))
+              .filter(([tag]) => series.has(shuttleSeries(tag) ?? ""))
+              .sort(([a], [b]) => (a < b ? -1 : 1)),
           ),
         );
       }),
@@ -478,11 +562,34 @@ export async function refreshSources(
       }),
     ),
   ]);
-  // What the action installs at each moved tag: a commit's files never change, so only commits
-  // not read yet are read, and entries no tag points to any more are dropped.
+  // The tag each moved template HEAD's gds.yaml names: read once per commit (a commit's files never
+  // change), and entries no template HEAD is at any more are dropped.
+  const workflows: Record<string, Read<string>> = {};
+  const targets: Record<string, string> = {};
+  await Promise.all(
+    templates.map(async (t) => {
+      const head = next.heads[t.githubRepo]?.data;
+      if (!head || head === t.pin.commit) return;
+      const known = next.workflowTags?.[head] ?? workflows[head];
+      if (known) {
+        workflows[head] = known;
+        targets[t.id] = known.data;
+        return;
+      }
+      await attempt(`${t.githubRepo} gds.yaml at ${head.slice(0, 12)}`, async () => {
+        workflows[head] = stamp(await readTemplateWorkflowTag(fetchText, t.githubRepo, head));
+        targets[t.id] = workflows[head].data;
+      });
+    }),
+  );
+  if (Object.keys(workflows).length > 0) next.workflowTags = workflows;
+  else delete next.workflowTags;
+  // What the action installs at each moved tag and each tag a moved template names: a commit's
+  // files never change, so only commits not read yet are read, and entries no tag points to any
+  // more are dropped.
   const tags = next.gdsTags?.data;
   if (tags) {
-    const moved = movedGdsCommits(templates, tags);
+    const moved = movedGdsCommits(templates, tags, targets);
     const known: Record<string, Read<GdsActionTools>> = {};
     for (const [commit, r] of Object.entries(next.gdsAction ?? {}))
       if (moved.has(commit)) known[commit] = r;
@@ -554,6 +661,9 @@ const isRecordOf = (d: unknown, key: RegExp, value: RegExp): d is Record<string,
   !Array.isArray(d) &&
   Object.entries(d).every(([k, v]) => key.test(k) && typeof v === "string" && value.test(v));
 
+const isShuttleId = (d: unknown): d is string =>
+  typeof d === "string" && /^tt[a-z0-9]{1,16}$/.test(d);
+
 const isTagMap = (d: unknown): d is Record<string, string> =>
   isRecordOf(d, /^tt[a-z0-9]{1,16}$/, SHA);
 
@@ -598,6 +708,10 @@ export function readLiveCache(path: string): LiveSources {
   }
   const tags = readOf(r.gdsTags, isTagMap);
   if (tags) out.gdsTags = tags;
+  for (const [commit, v] of Object.entries((r.workflowTags as Record<string, unknown>) ?? {})) {
+    const w = readOf(v, isShuttleId);
+    if (w && SHA.test(commit)) out.workflowTags = { ...out.workflowTags, [commit]: w };
+  }
   for (const [commit, v] of Object.entries((r.gdsAction as Record<string, unknown>) ?? {})) {
     const a = readOf(v, isGdsTools);
     if (a && SHA.test(commit)) out.gdsAction = { ...out.gdsAction, [commit]: a };

@@ -521,6 +521,29 @@ describe("verdicts: CI results as stage outcomes", () => {
       }
     });
 
+    // Recorded from precheck.py at 53ac72e with a shape Magic cannot read (fixtures/ci/precheck-53ac72e/
+    // README.md): "Magic DRC" fails on it (precheck.py:93-97), and so does the analog drc stage
+    // (ADR 0013, Amendments, 2026-12-05, GDS read errors).
+    it("fails drc when precheck's Magic DRC failed because Magic could not read the GDS", () => {
+      const file = "precheck-53ac72e/magic-read-failed.failed.log";
+      const message =
+        'Magic could not read the GDS: Error while reading cell "tt_um_tapeloop_analog" (byte position 694804): Unknown layer/datatype in boundary, layer=71 type=10';
+      const rows = precheckFromLog(ciFixture(file));
+      expect(rows?.length).toBe(19);
+      expect(rows?.filter((r) => !r.passed)).toEqual([
+        { name: "Magic DRC", passed: false, message },
+      ]);
+      const xml = precheckFromXml(ciFixture(file.replace(".failed.log", ".results.xml")));
+      expect(xml.filter((r) => !r.passed)).toEqual([{ name: "Magic DRC", passed: false, message }]);
+      const s = analogSnapshot();
+      const v = verdicts(s, new Map([[precheckOf(s).job.id, ciFixture(file)]]));
+      const outcomes = v.flatMap((x) => x.outcomes);
+      expect(outcomes.find((o) => o.stage === "precheck")?.passed).toBe(false);
+      const drc = outcomes.find((o) => o.stage === "drc");
+      expect(drc?.passed).toBe(false);
+      expect(drc?.summary).toBe(`gds.yaml precheck failed in CI: Magic DRC (${message})`);
+    });
+
     it("leaves drc alone when precheck failed on something else, or before its checks", () => {
       for (const [file, why] of [
         ["synthetic/precheck-pin-failed.failed.log", /failed on Pin check, not on Magic DRC/],

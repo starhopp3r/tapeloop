@@ -32,7 +32,11 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { LIVE_TEST_NOW } from "../../shared/test/live-clock.setup.ts";
-import { NO_PUBLIC_TILES_NOW, noPublicTileSources } from "../../shared/test/no-public-tiles.ts";
+import {
+  NO_PUBLIC_TILES_NOW,
+  noPublicTileSources,
+  templatesWaitSources,
+} from "../../shared/test/no-public-tiles.ts";
 import {
   LIVE_CHANGED,
   liveNotices,
@@ -269,6 +273,18 @@ describe("the notices", () => {
     ]);
   });
 
+  it("templates that need newer tools wait: a whole sentence for each, both versions (ADR 0004, Amendments, 2026-12-05)", () => {
+    setLiveClock(() => NO_PUBLIC_TILES_NOW);
+    setLiveSources(templatesWaitSources());
+    expect(liveNotices(templates, { kind: "new-project" })).toEqual([
+      {
+        key: "template-moved",
+        level: "info",
+        text: "The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.1.0.dev8 (TapeLoop's pin is 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (TapeLoop's pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated. The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated. The sky-analog template has a newer version upstream (d774a89; this TapeLoop was tested with 301590b). New projects still use the tested version; update TapeLoop to get the new one.",
+      },
+    ]);
+  });
+
   it("a closed project shuttle on 2026-12-04: the date in both zones, and the next shuttle", () => {
     setLiveZone("Asia/Singapore");
     setLiveClock(() => NO_PUBLIC_TILES_NOW);
@@ -383,6 +399,15 @@ describe("the template step, the shuttle and tile steps, and the project card", 
       now: NO_PUBLIC_TILES_NOW.toISOString(),
       sources: () => noPublicTileSources(),
       templates: ["sky", "gf"],
+    },
+    {
+      // The 2026-12-04 cache with the tags and workflows read on 2026-12-05: the ihp and sky
+      // templates wait for newer tools (ADR 0004, Amendments, 2026-12-05). At 100 columns a sentence
+      // per waiting template fits; at 60 their shorter whole forms (noticeForms).
+      name: "templates that wait for newer tools (2026-12-05)",
+      now: NO_PUBLIC_TILES_NOW.toISOString(),
+      sources: () => templatesWaitSources(),
+      templates: ["sky"],
     },
   ];
   const KEY: Record<string, string> = { "\x1b[B": "tui.select.down", "\r": "tui.select.confirm" };
@@ -523,6 +548,19 @@ describe("the template step, the shuttle and tile steps, and the project card", 
     expect(dec4).toContain("ttgf26e · no tiles for the public; 90 held for workshops");
     expect(dec4).toContain("ttgf26d · full");
     expect(dec4).not.toMatch(/ttgf26d · reserved/);
+    const wait = text
+      .split("=== templates that wait")
+      .slice(1)
+      .map((v) => v.replace(/[|│╭╮╰╯─\s]+/g, " "));
+    expect(wait[0]).toContain(
+      "The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
+    );
+    // At 60 columns the notice is shortened by one rule to whole sentences: each waiting template's
+    // shorter sentence, then the others' (ADR 0006, Amendments, 2026-12-05, the second).
+    expect(wait[2]).toContain(
+      "The ihp template upstream targets ttihp27a, which needs newer tools. The sky template upstream targets ttsky27a, which needs newer tools.",
+    );
+    for (const v of wait.slice(0, 3)) expect(v).not.toContain("…");
     // A workshop attendee is never told the shuttle has no tiles or cannot be submitted to.
     const attendeeCard = text.split("a workshop attendee")[1]?.split("===")[0] ?? "";
     expect(attendeeCard).not.toMatch(/full|no tiles|cannot/);

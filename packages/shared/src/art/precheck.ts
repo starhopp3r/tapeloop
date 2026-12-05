@@ -2,7 +2,8 @@
  * The real rule check for art (ADR 0013): CI precheck's own Magic and KLayout, and precheck's own
  * decks, run on the art's GDS alone in a few seconds; and, where CI's precheck runs them, its Magic
  * LEF read on the art's LEF (sky130A, gf180mcuD) and its Special CL deck (sky130A), named as CI's
- * precheck names them (ADR 0013, Amendments, 2026-12-05).
+ * precheck names them (ADR 0013, Amendments, 2026-12-05). Its Magic DRC (sky130A) also fails, as
+ * CI's does, on a shape Magic could not read (ADR 0013, Amendments, 2026-12-05, GDS read errors).
  *
  * The image is optional. It is offered the first time someone uses /chip-art, with its size and
  * commands shown first; without it the instant check runs, the panel says the real check has not
@@ -23,6 +24,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import { homeMounts } from "../eda/mounts.js";
+import { parseMagicReadErrors } from "../eda/parsers/results.js";
 import { pdkInstalled, type ToolDirs } from "../eda/toolenv.js";
 import type { Pins, PrecheckPin, TemplatePin } from "../pins.js";
 import type { Runner } from "../project/run.js";
@@ -451,10 +453,16 @@ export async function runRealCheck(opts: {
     if (!name) continue;
     const check = CHECK_NAMES[name] ?? name;
     if (name === "magic") {
+      // As precheck.py's magic_drc() (precheck.py:93-102 at 53ac72e): a shape Magic could not read
+      // fails the check before its exit status is looked at; Magic still exits 0 after one.
+      const log = read("magic.log");
+      const unread = log === undefined ? [] : parseMagicReadErrors(log);
+      for (const e of unread) findings.push({ check, rule: e.detail, count: e.count });
       const rep = read("magic_drc.txt");
       const parsed = rep === undefined ? [] : parseMagicReport(rep);
       for (const f of parsed) findings.push({ check, ...f });
-      if (rep === undefined || (code !== "0" && parsed.length === 0)) broken.push(check);
+      if (unread.length === 0 && (rep === undefined || (code !== "0" && parsed.length === 0)))
+        broken.push(check);
       continue;
     }
     if (name === "lef_write") {

@@ -17,6 +17,8 @@
 // - The checks CI's precheck added at tt-support-tools 53ac72e (ADR 0013, Amendments, 2026-12-05):
 //   Magic's LEF read on sky130A and gf180mcuD and the Special CL deck on sky130A run there and
 //   nowhere else, on digital and on SKY analog art, with one control each found under its name.
+//   Magic DRC runs only on sky130A, as CI's, and fails there on a shape Magic could not read (a
+//   met4.blockage rectangle), though Magic exits 0 (ADR 0013, Amendments, 2026-12-05, GDS read errors).
 // - What you see is what is written: the panel's preview (the overlay's rectangles) and the
 //   written GDS drawn by /view-chip's renderer give the same picture, within one pixel.
 import { execFileSync } from "node:child_process";
@@ -48,6 +50,7 @@ import {
   mergeRuns,
   minSquare,
   type NmBox,
+  PRECHECK_MAGIC_DRC_PDKS,
   PRECHECK_TECH_LEF,
   parseDefLayer,
   pillowSetup,
@@ -634,7 +637,7 @@ describe.skipIf(!(pdkOn && dockerOn))(
       { label: "ihp-sg13cmos5l", pdk: "ihp-sg13cmos5l", template: "ihp", digital: true },
     ];
     for (const c of CASES)
-      it(`${c.label}: the LEF read and Special CL run exactly where CI runs them, and each control is found under its name`, {
+      it(`${c.label}: Magic DRC, the LEF read and Special CL run exactly where CI runs them, and each control is found under its name`, {
         timeout: 600_000,
       }, async () => {
         const p = data.pdks[c.pdk] as ArtPdk;
@@ -706,6 +709,8 @@ describe.skipIf(!(pdkOn && dockerOn))(
         expect(art.ran.includes("special_cl"), art.ran.join(" ")).toBe(c.pdk === "sky130A");
         expect(art.r.line.includes("Magic LEF read")).toBe(lefRead);
         expect(art.r.line.includes("Special CL check")).toBe(c.pdk === "sky130A");
+        const magicDrc = PRECHECK_MAGIC_DRC_PDKS.includes(c.pdk);
+        expect(art.ran.includes("magic"), art.ran.join(" ")).toBe(magicDrc);
         // The LEF control: its first obstruction rectangle given three values.
         if (lefRead && c.digital) {
           const bad = lefText.replace(/RECT (\S+) (\S+) (\S+) (\S+) ;/, "RECT $1 $2 $3 ;");
@@ -731,6 +736,37 @@ describe.skipIf(!(pdkOn && dockerOn))(
           expect(r.r.ran, r.r.line).toBe(true);
           expect(r.r.findings, r.r.line).toEqual([
             { check: "Special CL check", rule: "hvi.width", count: 1 },
+          ]);
+        }
+        // The read control: a met4.blockage (71/10) rectangle, which precheck's layer check accepts
+        // and the sky130A tech file's cifinput does not map. Magic skips it and exits 0; CI's Magic
+        // DRC fails on its read error (precheck.py:55, 93-97 at 53ac72e), and so does the check.
+        if (magicDrc) {
+          const blockage: GdsShape = {
+            x0: 1000,
+            y0: 1000,
+            x1: 1700,
+            y1: 4000,
+            layer: 71,
+            datatype: 10,
+          };
+          const r = await check(
+            "read-control",
+            writeGds({
+              name: "TEST",
+              dbu: 0.001,
+              cells: [{ name: cell, shapes: [...base, blockage] }],
+            }),
+            c.digital ? lefText : undefined,
+          );
+          expect(r.r.ran, r.r.line).toBe(true);
+          expect(r.ran.find((l) => l === "magic")).toBe("magic");
+          expect(r.r.findings, r.r.line).toEqual([
+            {
+              check: "Magic DRC",
+              rule: "Unknown layer/datatype in boundary, layer=71 type=10",
+              count: 1,
+            },
           ]);
         }
       });

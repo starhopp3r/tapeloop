@@ -189,18 +189,18 @@ describe("the summary and the printed note", () => {
 
 describe("the notice about templates that moved", () => {
   it("names every moved template in one notice", () => {
-    expect(movedTemplatesWords(templates, live())).toBe(
+    expect(movedTemplatesWords(templates, live(), now)).toBe(
       "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
     );
-    expect(movedTemplatesWords([gf], live())).toBeUndefined();
+    expect(movedTemplatesWords([gf], live(), now)).toBeUndefined();
   });
 
   // ADR 0006, Amendments, 2026-12-05 (the second): where the form has no room for it whole, the
   // notice is shortened to whole sentences, never cut with "…".
   const sentence = /^[A-Z].*[.]$/;
   it("has shorter forms, longest first, each whole sentences", () => {
-    const [part] = movedTemplatesParts(templates, live());
-    expect(part?.[0]).toBe(movedTemplatesWords(templates, live()));
+    const [part] = movedTemplatesParts(templates, live(), now);
+    expect(part?.[0]).toBe(movedTemplatesWords(templates, live(), now));
     expect(part?.slice(1)).toEqual([
       "Newer versions of the ihp, sky and sky-analog templates are upstream. New projects still use the tested versions; update TapeLoop to get the new ones.",
       "Newer versions of the ihp, sky and sky-analog templates are upstream; new projects use the tested ones.",
@@ -208,7 +208,7 @@ describe("the notice about templates that moved", () => {
       "Newer templates are upstream.",
     ]);
     const sky = templates.find((t) => t.id === "sky") as (typeof templates)[number];
-    const one = movedTemplatesParts([gf, sky], live())[0] ?? [];
+    const one = movedTemplatesParts([gf, sky], live(), now)[0] ?? [];
     expect(one[0]).toMatch(/^The sky template has a newer version upstream \([0-9a-f]{7}; /);
     expect(one.slice(-2)).toEqual([
       "A newer sky template is upstream.",
@@ -218,11 +218,11 @@ describe("the notice about templates that moved", () => {
     for (const p of [part ?? [], one])
       for (let i = 1; i < p.length; i++)
         expect((p[i] as string).length).toBeLessThan((p[i - 1] as string).length);
-    expect(movedTemplatesParts([gf], live())).toEqual([]);
+    expect(movedTemplatesParts([gf], live(), now)).toEqual([]);
   });
 
   it("gives every way to say a notice of several parts, all of them first, whole sentences only", () => {
-    const moved = movedTemplatesParts(templates, live())[0] ?? [];
+    const moved = movedTemplatesParts(templates, live(), now)[0] ?? [];
     // Another sentence about the templates joins as one more part, with its own shorter form.
     const other = [
       "The ihp template's upstream needs newer tools than this TapeLoop runs.",

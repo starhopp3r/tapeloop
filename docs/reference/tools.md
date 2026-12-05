@@ -185,7 +185,7 @@ No parameters.
 
 *Analog DRC (Magic)*
 
-Runs Magic DRC (style drc(full), Euclidean) on the top cell with the PDK's magicrc: mag/<top>.mag when it exists, else gds/<top>.gds. A local pre-flight; CI's precheck repeats Magic and KLayout DRC. Records the drc stage. Writes full logs to .tapeloop/runs/<timestamp>-<tool>/ and returns a short JSON summary whose items cite a log path and line.
+Runs Magic DRC (style drc(full), Euclidean) on the top cell with the PDK's magicrc: mag/<top>.mag when it exists, else gds/<top>.gds (where a shape Magic cannot read fails it, as in CI). A local pre-flight; CI's precheck repeats Magic and KLayout DRC. Records the drc stage. Writes full logs to .tapeloop/runs/<timestamp>-<tool>/ and returns a short JSON summary whose items cite a log path and line.
 
 No parameters.
 

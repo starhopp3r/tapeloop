@@ -6,6 +6,7 @@ Recorded on 2026-12-05 for ADR 0013's amendment of that day, from real runs of `
 |---|---|
 | `lef-read-failed.*` | The submitted LEF's first obstruction rectangle given three values: only "Magic LEF read" fails. |
 | `special-cl-failed.*` | An hvi rectangle 0.70 µm wide (hvi.width is 0.84 µm) added to the top cell: only "Special CL check" fails. |
+| `magic-read-failed.*` | Recorded later the same day for the amendment on GDS read errors (`~/tapeloop-live/magic-read-errors-2026-12-05/tools/precheck.sh`, image `tapeloop-precheck-full:magic-read`, deleted afterwards): a met4.blockage (71/10) rectangle 0.70 by 3.00 µm added to the top cell, a layer precheck's layer check accepts and the sky130A tech file's cifinput does not map. Magic skips it and exits 0, and only "Magic DRC" fails ("Magic could not read the GDS: …", `precheck.py:93-97`); its timestamps start at 10:15. |
 | `*.results.xml` | `reports/results.xml` as `precheck.py` wrote it (the `precheck_reports` artifact's file), unedited. |
 | `*.failed.log` | The end of `precheck.py`'s output, from its `ERROR: Precheck failed for …` line to the last line, unedited, each line prefixed as `gh run view --log-failed` prefixes a job's lines (`precheck<TAB>Run Tiny Tapeout Precheck<TAB><timestamp> `, the timestamps made up). The earlier lines are KLayout's progress output. |
 

@@ -60,7 +60,7 @@
 |                                                                                                    |
 |  Where this came from                                                                              |
 |  The template's info.yaml and src/project.v:                                                       |
-|  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-11-27              |
+|  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-12-05              |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -138,7 +138,7 @@
 | Where this came from                                       |
 | The template's info.yaml and src/project.v:                |
 | https://github.com/TinyTapeout/ttsky-verilog-template at   |
-| a42e666, checked 2026-11-27                                |
+| a42e666, checked 2026-12-05                                |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -208,7 +208,7 @@
 |                                                                                                    |
 |  Where this came from                                                                              |
 |  The template's info.yaml and src/project.v:                                                       |
-|  https://github.com/TinyTapeout/ttihp-verilog-template at 1b6c4c7, checked 2026-11-27              |
+|  https://github.com/TinyTapeout/ttihp-verilog-template at 1b6c4c7, checked 2026-12-05              |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -286,7 +286,7 @@
 | Where this came from                                       |
 | The template's info.yaml and src/project.v:                |
 | https://github.com/TinyTapeout/ttihp-verilog-template at   |
-| 1b6c4c7, checked 2026-11-27                                |
+| 1b6c4c7, checked 2026-12-05                                |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -356,7 +356,7 @@
 |                                                                                                    |
 |  Where this came from                                                                              |
 |  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttgf-verilog-template  |
-|  at e0d770f, checked 2026-11-27                                                                    |
+|  at e0d770f, checked 2026-12-05                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -434,7 +434,7 @@
 | Where this came from                                       |
 | The template's info.yaml and src/project.v:                |
 | https://github.com/TinyTapeout/ttgf-verilog-template at    |
-| e0d770f, checked 2026-11-27                                |
+| e0d770f, checked 2026-12-05                                |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -504,8 +504,8 @@
 |                                                                                                    |
 |  Where this came from                                                                              |
 |  https://tinytapeout.com/specs/analog/, checked 2026-11-26                                         |
-|  The template's info.yaml: https://github.com/TinyTapeout/ttsky-analog-template at 301590b,        |
-|  checked 2026-11-27                                                                                |
+|  The template's info.yaml: https://github.com/TinyTapeout/ttsky-analog-template at d774a89,        |
+|  checked 2026-12-05                                                                                |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -583,7 +583,7 @@
 | https://tinytapeout.com/specs/analog/, checked 2026-11-26  |
 | The template's info.yaml:                                  |
 | https://github.com/TinyTapeout/ttsky-analog-template at    |
-| 301590b, checked 2026-11-27                                |
+| d774a89, checked 2026-12-05                                |
 |                                                            |
 |                                                            |
 |                                                            |

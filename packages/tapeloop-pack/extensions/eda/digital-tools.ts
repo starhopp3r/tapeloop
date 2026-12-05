@@ -193,7 +193,9 @@ export function registerDigitalTools(pi: ExtensionAPI, deps: ChipToolDeps): void
         {
           name: "tt_docs_check",
           stage: "docs",
-          kind: "digital",
+          // Every template ships the docs workflow, the analog one included (its docs stage is
+          // local too), and tt-support-tools' environment exists for analog templates as well.
+          kind: "any",
           run: (tctx) => docsCheck(tctx, docsWorkflowPdk(tctx.root)),
         },
         deps,

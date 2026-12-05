@@ -188,7 +188,7 @@ describe("the summary and the printed note", () => {
 describe("the notice about templates that moved", () => {
   it("names every moved template in one notice", () => {
     expect(movedTemplatesWords(templates, live(), now)).toBe(
-      "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
+      "Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
     );
     expect(movedTemplatesWords([gf], live(), now)).toBeUndefined();
   });

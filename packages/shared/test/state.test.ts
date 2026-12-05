@@ -780,13 +780,13 @@ describe("formatProjectStatus", () => {
     const text = formatProjectStatus(status(dir));
     const lines = text.split("\n");
     expect(lines[0]).toBe(
-      '"Adder" (tt_um_octocat_adder, 1x2 tiles), sky-analog template (analog), PDK sky130A, shuttle ttsky26d',
+      '"Adder" (tt_um_octocat_adder, 1x2 tiles), sky-analog template (analog), PDK sky130A, shuttle ttsky27a',
     );
     expect(lines[1]).toMatch(
       /^Identity: \.tapeloop\/project\.json \(created by TapeLoop from [0-9a-f]{12}\)$/,
     );
     expect(lines[2]).toMatch(
-      /^Shuttle: the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
+      /^Shuttle: the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttsky27a not open yet, estimated May 2027; as recorded on 2026-12-05 \(upstream not read\)$/,
     );
     expect(lines[3]).toBe("Stages:");
     expect(lines).toHaveLength(4 + 13);

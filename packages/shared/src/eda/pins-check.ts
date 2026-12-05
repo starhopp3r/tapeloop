@@ -26,8 +26,14 @@
 
 import { type LiveSources, liveShuttleFor, type Read } from "../live/live.js";
 import {
+  type ActionDefaults,
+  actionLibrelane,
   compareRelease,
+  GDS_ACTION_REPO,
+  parseActionDefaults,
+  parsePrecheckPdks,
   parseShuttleApi,
+  parseTagCommits,
   readChips,
   readRepoHead,
   SHUTTLE_API_URL,
@@ -48,7 +54,6 @@ import { CHIPS_URL, describeShuttle } from "../shuttle.js";
 import type { Template } from "../templates.js";
 
 export const HARDENING_GUIDE_URL = "https://tinytapeout.com/guides/local-hardening/";
-export const GDS_ACTION_REPO = "TinyTapeout/tt-gds-action";
 
 export type FetchText = (url: string, options?: { accept?: string }) => Promise<string>;
 
@@ -59,12 +64,39 @@ export type FetchText = (url: string, options?: { accept?: string }) => Promise<
  */
 export type PinTopic = "template" | "tool" | "shuttle" | "source";
 
+/**
+ * A pinned shuttle tag that no longer points to its `shuttleCommit`, as data, so the weekly report
+ * can track it without reading the message (ADR 0004, Amendments, 2026-12-05).
+ */
+export interface MovedTag {
+  /** The tag, the template's pinned shuttle ("ttihp27a"). */
+  shuttle: string;
+  /** `shuttleCommit`: the commit the pins record. */
+  pinned: string;
+  /** The commit the tag points to now. */
+  now: string;
+  /** The template's PDK, for what the action installs. */
+  pdk: string;
+  /** The LibreLane the action installs for the PDK at the tag now, when read. */
+  librelane?: string;
+  /** The PDK commit precheck installs at the tag now, when read. */
+  precheckPdk?: string;
+  /**
+   * Tiny Tapeout has given the shuttle's dates: the live reading has a closing date, or shows it
+   * open, while the recorded status has only an expected month. The closing date (YYYY-MM-DD), or
+   * "open" without one.
+   */
+  announced?: string;
+}
+
 export interface PinFinding {
   template: string | null;
   /** "info": worth knowing, nothing to act on yet (a newer shuttle ref the template does not use). */
   status: "ok" | "warn" | "info";
   message: string;
   topic: PinTopic;
+  /** Set on the finding that a pinned shuttle tag moved. */
+  tag?: MovedTag;
 }
 
 function decodeEntities(s: string): string {
@@ -115,79 +147,6 @@ export function rawGithubUrl(blobUrl: string): string {
   );
 }
 
-export interface ActionDefaults {
-  /** The `librelane-version` input's default, when not empty. */
-  inputDefault?: string;
-  /** PDK-specific defaults from the action's "PDK-specific overrides" shell. */
-  byPdk: Record<string, string>;
-  /** The `else` branch: every other PDK. */
-  otherwise?: string;
-}
-
-/**
- * The LibreLane version tt-gds-action installs, per PDK. The action sets it in shell:
- * `if [ "$PDK" == "ihp-sg13cmos5l" ]; then LIBRELANE_VERSION="3.1.0.dev4" else LIBRELANE_VERSION="3.0.14" fi`,
- * inside `if [ -z "$LIBRELANE_VERSION" ]`. Older refs set the input's default instead.
- */
-export function parseActionDefaults(yml: string): ActionDefaults {
-  const out: ActionDefaults = { byPdk: {} };
-  const input = /librelane-version:[\s\S]*?default:\s*'([^']*)'/.exec(yml);
-  if (input?.[1]) out.inputDefault = input[1];
-  const lines = yml.split("\n");
-  let pdks: string[] | null = null;
-  let inElse = false;
-  for (const line of lines) {
-    const cond =
-      /^\s*(?:el)?if \[ "\$PDK" == "([^"]+)" \](?:\s*\|\|\s*\[ "\$PDK" == "([^"]+)" \])?/.exec(
-        line,
-      );
-    if (cond) {
-      pdks = [cond[1], cond[2]].filter((x): x is string => Boolean(x));
-      inElse = false;
-      continue;
-    }
-    if (/^\s*else\s*$/.test(line)) {
-      pdks = null;
-      inElse = true;
-      continue;
-    }
-    if (/^\s*fi\s*$/.test(line)) {
-      pdks = null;
-      inElse = false;
-      continue;
-    }
-    const set = /^\s*LIBRELANE_VERSION="([^"$]+)"/.exec(line);
-    if (set) {
-      if (pdks) for (const p of pdks) out.byPdk[p] = set[1] as string;
-      else if (inElse) out.otherwise = set[1] as string;
-    }
-  }
-  return out;
-}
-
-export function actionLibrelane(d: ActionDefaults, pdk: string): string | undefined {
-  return d.byPdk[pdk] ?? d.otherwise ?? d.inputDefault;
-}
-
-/** PDK name to PDK_VERSION in precheck/action.yml. */
-export function parsePrecheckPdks(yml: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  let pdk: string | undefined;
-  for (const line of yml.split("\n")) {
-    const cond = /if \[ "\$PDK" == "([^"]+)" \]/.exec(line);
-    if (cond) {
-      pdk = cond[1];
-      continue;
-    }
-    const v = /PDK_VERSION="([0-9a-f]{40})"/.exec(line);
-    if (v && pdk) {
-      out[pdk] = v[1] as string;
-      pdk = undefined;
-    }
-  }
-  return out;
-}
-
 /** The tt-gds-action ref and `pdk:` input in a template's gds.yaml. */
 export function parseGdsWorkflow(yml: string): { ref?: string; pdk?: string } {
   const ref = /TinyTapeout\/tt-gds-action(?:\/[A-Za-z_]+)?@([A-Za-z0-9._-]+)/.exec(yml)?.[1];
@@ -213,18 +172,6 @@ export interface PinsCheckDeps {
   research?: ResearchPin;
   /** Today, for the shuttle status's checked date and closing dates. */
   today?: Date;
-}
-
-/** Tag name to the commit it points to, from `git ls-remote --tags` (a peeled `^{}` line wins). */
-export function parseTagCommits(lsRemote: string): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const m of lsRemote.matchAll(
-    /^([0-9a-f]{40})\s+refs\/tags\/([A-Za-z0-9._-]+?)(\^\{\})?$/gm,
-  )) {
-    const [, sha, tag, peeled] = m as unknown as [string, string, string, string | undefined];
-    if (peeled || !out.has(tag)) out.set(tag, sha);
-  }
-  return out;
 }
 
 /** The Icarus Verilog version in gl_test/action.yml's TinyTapeout .deb ("iverilog_13.0-1_amd64.deb"). */
@@ -271,6 +218,21 @@ async function tryFetch(fetchText: FetchText, url: string): Promise<string | Err
   } catch (err) {
     return err instanceof Error ? err : new Error(String(err));
   }
+}
+
+/**
+ * Whether Tiny Tapeout has given a shuttle's dates where the pins record only an expected month:
+ * the live reading (as the startup check derives it) has a closing date or shows the shuttle open,
+ * while the recorded status has no closing date. The closing date (YYYY-MM-DD), "open" without
+ * one, or undefined.
+ */
+export function shuttleAnnounced(t: Template, live: LiveSources, today: Date): string | undefined {
+  if (t.pin.shuttleStatus.closes) return undefined;
+  if (!live.shuttles && !live.chips) return undefined;
+  const now = liveShuttleFor(t, live, today).shuttle;
+  if (now.source !== "live") return undefined;
+  if (now.value.closesAt) return now.value.closesAt.slice(0, 10);
+  return now.value.state === "open" ? "open" : undefined;
 }
 
 /** Compares the pins with upstream. Network failures become findings, never exceptions. */
@@ -442,6 +404,19 @@ export async function checkPins(
         t.id,
         `tt-gds-action's tag ${pin.shuttle} has moved: it points to ${tagSha.slice(0, 12)}, the pin records ${pin.shuttleCommit.slice(0, 12)}. CI follows the tag. Compare: https://github.com/${GDS_ACTION_REPO}/compare/${pin.shuttleCommit}...${tagSha}`,
       );
+      const librelane =
+        at.action instanceof Error ? undefined : actionLibrelane(at.action, pin.pdk);
+      const precheckPdk = at.precheck instanceof Error ? undefined : at.precheck[pin.pdk];
+      const announced = shuttleAnnounced(t, live, today);
+      (findings.at(-1) as PinFinding).tag = {
+        shuttle: pin.shuttle,
+        pinned: pin.shuttleCommit,
+        now: tagSha,
+        pdk: pin.pdk,
+        ...(pin.librelane && librelane ? { librelane } : {}),
+        ...(precheckPdk ? { precheckPdk } : {}),
+        ...(announced ? { announced } : {}),
+      };
     } else {
       ok(t.id, `tt-gds-action's tag ${pin.shuttle} still points to ${tagSha.slice(0, 12)}.`);
     }

@@ -4,7 +4,9 @@
  * for its PDK (open, closed or not yet open, the closing date and the days left, the tiles for the
  * public and those held for reservations, the chips page's notes), those the API alone lists, and
  * whether the template repository has moved past the commit this TapeLoop was tested with; and
- * whether a newer TapeLoop is published. A project's shuttle is the user's recorded choice, else
+ * whether a newer TapeLoop is published; and, when tt-gds-action's tag for a template's shuttle has
+ * moved from the pinned `shuttleCommit`, which tools CI runs there that differ from the pins (ADR
+ * 0004, Amendments, 2026-12-05). A project's shuttle is the user's recorded choice, else
  * the template's own (projectShuttle).
  *
  * What TapeLoop's behaviour or tests depend on stays pinned in data/versions.json and is never
@@ -24,13 +26,18 @@ import {
   type ApiShuttle,
   type ChipsShuttle,
   compareRelease,
+  type GdsActionTools,
   isNote,
   type LiveFetch,
   type NpmPackage,
+  PDK_NAME,
   readChips,
+  readGdsActionAt,
+  readGdsActionTags,
   readNpmPackage,
   readRepoHead,
   readShuttleApi,
+  TOOL_VERSION,
 } from "./sources.js";
 
 /** How long a source's answer counts as fresh: no request is made for it before then. */
@@ -52,6 +59,14 @@ export interface LiveSources {
   heads: Record<string, Read<string>>;
   /** By npm package name. */
   npm: Record<string, Read<NpmPackage>>;
+  /** tt-gds-action's tags the templates' workflows name (their pinned shuttles): tag to commit. */
+  gdsTags?: Read<Record<string, string>>;
+  /**
+   * What tt-gds-action installs at a commit, by commit: read only for a tag that no longer points
+   * to its `shuttleCommit`, and kept only while a tag points there. A commit's files never change,
+   * so an entry never goes stale.
+   */
+  gdsAction?: Record<string, Read<GdsActionTools>>;
 }
 
 export const emptySources = (): LiveSources => ({ heads: {}, npm: {} });
@@ -111,6 +126,28 @@ export interface TemplateLive {
   unlisted: LiveShuttle[];
   /** The template's HEAD when known; `moved` when it is not the pinned commit. */
   head?: Dated<{ sha: string; moved: boolean }>;
+  /**
+   * The tools CI runs that differ from the pins, when the shuttle's tag moved and what the action
+   * installs there is known; dated by the tags' read. Absent otherwise.
+   */
+  ci?: Dated<CiTools>;
+}
+
+/**
+ * What CI runs that TapeLoop's pins do not, because tt-gds-action's tag for the template's shuttle
+ * moved: only the tools that differ (ADR 0004, Amendments, 2026-12-05).
+ */
+export interface CiTools {
+  /** The tag the template's workflows name ("ttihp27a"). */
+  shuttle: string;
+  /** The commit the tag points to now. */
+  commit: string;
+  /** The commit the pins record for it (`shuttleCommit`). */
+  pinned: string;
+  /** The LibreLane CI installs, and the pinned one TapeLoop's local harden uses. */
+  librelane?: { ci: string; here: string };
+  /** The PDK commit CI's precheck installs, and the pinned one. */
+  precheckPdk?: { pdk: string; ci: string; here: string };
 }
 
 export interface TapeloopLive {
@@ -212,6 +249,32 @@ export function shuttleSeries(id: string): string | undefined {
 }
 
 /**
+ * The tools CI runs for a template that differ from its pins: nothing when the tag is not known,
+ * still points to `shuttleCommit`, or what the action installs there is not known; nothing when
+ * every tool agrees.
+ */
+export function ciToolsFor(
+  t: Template,
+  sources: LiveSources,
+  now: Date,
+): Dated<CiTools> | undefined {
+  const tags = sources.gdsTags;
+  const commit = tags?.data[t.pin.shuttle];
+  if (!tags || !commit || commit === t.pin.shuttleCommit) return undefined;
+  const at = sources.gdsAction?.[commit]?.data;
+  if (!at) return undefined;
+  const ci: CiTools = { shuttle: t.pin.shuttle, commit, pinned: t.pin.shuttleCommit };
+  const l = at.librelane[t.pin.pdk];
+  if (t.pin.librelane && l && l !== t.pin.librelane)
+    ci.librelane = { ci: l, here: t.pin.librelane };
+  const p = at.precheckPdk[t.pin.pdk];
+  if (t.pin.precheckPdk && p && p !== t.pin.precheckPdk)
+    ci.precheckPdk = { pdk: t.pin.pdk, ci: p, here: t.pin.precheckPdk };
+  if (!ci.librelane && !ci.precheckPdk) return undefined;
+  return { value: ci, asOf: tags.at, source: "live", fresh: isFresh(tags.at, now) };
+}
+
+/**
  * Derives what is shown from the sources, at `now`. Without a source for a value, the template's
  * recorded `shuttleStatus` stands in, dated by its `checked` day.
  */
@@ -272,6 +335,7 @@ export function deriveLive(
       ? { asOf: asOf as string, source: "live" as const, fresh: isFresh(asOf as string, now) }
       : { asOf: shuttle.asOf, source: shuttle.source, fresh: shuttle.fresh };
     const head = sources.heads[t.githubRepo];
+    const ci = ciToolsFor(t, sources, now);
     out.templates[t.id] = {
       shuttle,
       open,
@@ -288,6 +352,7 @@ export function deriveLive(
             },
           }
         : {}),
+      ...(ci ? { ci } : {}),
     };
   }
   const pkg = tapeloop ? sources.npm[tapeloop.name] : undefined;
@@ -312,11 +377,12 @@ export function staleSources(
   sources: LiveSources,
   now: Date,
   tapeloop?: { name: string },
-): { shuttles: boolean; chips: boolean; heads: string[]; npm: string[] } {
+): { shuttles: boolean; chips: boolean; gdsTags: boolean; heads: string[]; npm: string[] } {
   const stale = (r?: Read<unknown>) => !r || !isFresh(r.at, now);
   return {
     shuttles: stale(sources.shuttles),
     chips: stale(sources.chips),
+    gdsTags: stale(sources.gdsTags),
     heads: [...new Set(templates.map((t) => t.githubRepo))].filter((r) => stale(sources.heads[r])),
     npm: tapeloop && stale(sources.npm[tapeloop.name]) ? [tapeloop.name] : [],
   };
@@ -329,8 +395,28 @@ export interface RefreshResult {
 }
 
 /**
+ * The commits of tt-gds-action whose files are wanted: each pinned shuttle tag that no longer
+ * points to its `shuttleCommit`, with the PDKs of the templates on it.
+ */
+export function movedGdsCommits(
+  templates: readonly Template[],
+  tags: Record<string, string>,
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const t of templates) {
+    const commit = tags[t.pin.shuttle];
+    if (!commit || commit === t.pin.shuttleCommit) continue;
+    const pdks = out.get(commit) ?? [];
+    if (!pdks.includes(t.pin.pdk)) pdks.push(t.pin.pdk);
+    out.set(commit, pdks);
+  }
+  return out;
+}
+
+/**
  * Reads every stale source at once, each with its own timeout, and returns the sources with the
- * new answers in place. A failure keeps the source's last good answer. Never throws.
+ * new answers in place. A failure keeps the source's last good answer. Never throws. After the
+ * tags, what tt-gds-action installs is read at each moved tag's commit not already known.
  */
 export async function refreshSources(
   templates: readonly Template[],
@@ -344,6 +430,7 @@ export async function refreshSources(
     ...sources,
     heads: { ...sources.heads },
     npm: { ...sources.npm },
+    ...(sources.gdsAction ? { gdsAction: { ...sources.gdsAction } } : {}),
   };
   const failed: RefreshResult["failed"] = [];
   const stamp = <T>(data: T): Read<T> => ({ at: now().toISOString(), data });
@@ -363,6 +450,16 @@ export async function refreshSources(
       attempt("chips page", async () => {
         next.chips = stamp([...(await readChips(fetchText)).values()]);
       }),
+    want.gdsTags &&
+      attempt("tt-gds-action tags", async () => {
+        const all = await readGdsActionTags(fetchText);
+        const shuttles = [...new Set(templates.map((t) => t.pin.shuttle))];
+        next.gdsTags = stamp(
+          Object.fromEntries(
+            shuttles.flatMap((s) => (all.has(s) ? [[s, all.get(s) as string]] : [])),
+          ),
+        );
+      }),
     ...want.heads.map((repo) =>
       attempt(repo, async () => {
         next.heads[repo] = stamp(await readRepoHead(fetchText, repo));
@@ -375,6 +472,26 @@ export async function refreshSources(
       }),
     ),
   ]);
+  // What the action installs at each moved tag: a commit's files never change, so only commits
+  // not read yet are read, and entries no tag points to any more are dropped.
+  const tags = next.gdsTags?.data;
+  if (tags) {
+    const moved = movedGdsCommits(templates, tags);
+    const known: Record<string, Read<GdsActionTools>> = {};
+    for (const [commit, r] of Object.entries(next.gdsAction ?? {}))
+      if (moved.has(commit)) known[commit] = r;
+    await Promise.all(
+      [...moved]
+        .filter(([commit]) => !known[commit])
+        .map(([commit, pdks]) =>
+          attempt(`tt-gds-action at ${commit.slice(0, 12)}`, async () => {
+            known[commit] = stamp(await readGdsActionAt(fetchText, commit, pdks));
+          }),
+        ),
+    );
+    if (Object.keys(known).length > 0) next.gdsAction = known;
+    else delete next.gdsAction;
+  }
   return { sources: next, failed };
 }
 
@@ -425,6 +542,21 @@ const isChipsList = (d: unknown): d is ChipsShuttle[] =>
 
 const isSha = (d: unknown): d is string => typeof d === "string" && SHA.test(d);
 
+const isRecordOf = (d: unknown, key: RegExp, value: RegExp): d is Record<string, string> =>
+  typeof d === "object" &&
+  d !== null &&
+  !Array.isArray(d) &&
+  Object.entries(d).every(([k, v]) => key.test(k) && typeof v === "string" && value.test(v));
+
+const isTagMap = (d: unknown): d is Record<string, string> =>
+  isRecordOf(d, /^tt[a-z0-9]{1,16}$/, SHA);
+
+const isGdsTools = (d: unknown): d is GdsActionTools =>
+  typeof d === "object" &&
+  d !== null &&
+  isRecordOf((d as GdsActionTools).librelane, PDK_NAME, TOOL_VERSION) &&
+  isRecordOf((d as GdsActionTools).precheckPdk, PDK_NAME, SHA);
+
 const isNpm = (d: unknown): d is NpmPackage =>
   typeof d === "object" &&
   d !== null &&
@@ -457,6 +589,12 @@ export function readLiveCache(path: string): LiveSources {
   for (const [name, v] of Object.entries((r.npm as Record<string, unknown>) ?? {})) {
     const n = readOf(v, isNpm);
     if (n && /^(@[a-z0-9-]+\/)?[a-z0-9._-]+$/.test(name)) out.npm[name] = n;
+  }
+  const tags = readOf(r.gdsTags, isTagMap);
+  if (tags) out.gdsTags = tags;
+  for (const [commit, v] of Object.entries((r.gdsAction as Record<string, unknown>) ?? {})) {
+    const a = readOf(v, isGdsTools);
+    if (a && SHA.test(commit)) out.gdsAction = { ...out.gdsAction, [commit]: a };
   }
   return out;
 }

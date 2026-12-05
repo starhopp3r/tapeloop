@@ -4,7 +4,9 @@
 // a line for a newcomer when none has a tile for the public, with a box of the highlighted one's
 // details; the second asks whether the user already holds a tile and
 // says what the answer means for that shuttle. i (or F1) opens the shuttle information view in the
-// same panel (data/shuttle-help.json, place "shuttle"); esc, i or F1 returns. The answers are
+// same panel (data/shuttle-help.json, place "shuttle"); esc, i or F1 returns. Where the step leaves
+// something out at its size, the keys say "i more" and the view opens with it in full (ADR 0006,
+// Amendments, 2026-12-05, the third). The answers are
 // written to .tapeloop/project.json by the command (core/shuttle.ts), never by this panel.
 import { Key, matchesKey, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
@@ -155,9 +157,7 @@ function shuttleView(
   const drawn = (withHint: boolean) => {
     const hintRows = withHint ? wholeSentences(hint, width, 3, (l) => k.fg("muted", l)) : [];
     let field = [k.bold(k.fg("text", label)), ...hintRows];
-    const roomFor = () =>
-      rows - (1 + BLOCK_GAP + field.length + BLOCK_GAP) - (BLOCK_GAP + footer(false).length);
-    const room = roomFor();
+    const room = rows - (1 + BLOCK_GAP + field.length + BLOCK_GAP) - (BLOCK_GAP + 1);
     const body = choiceBody({
       // Above the shuttles, when none has a tile for the public, a line saying so (ADR 0011,
       // Amendments, 2026-12-05).

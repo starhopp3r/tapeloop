@@ -376,7 +376,9 @@ function drawings(): Drawn[] {
                 info: {
                   open: () => on(day, () => shuttlePanelInput(input, s, "i", 30)),
                   doc: () =>
-                    on(day, () => shuttlePanelInfo(input, s, box.width, box.height, ink(theme, caps))),
+                    on(day, () =>
+                      shuttlePanelInfo(input, s, box.width, box.height, ink(theme, caps)),
+                    ),
                   close: () => on(day, () => shuttlePanelInput(input, s, "\x1b", 30)),
                 },
               }),
@@ -536,7 +538,8 @@ describe("every step at every size from the smallest up", () => {
           const view = draw(d, screen).join("\n");
           const doc = d.info.doc();
           d.info.close();
-          if (!view.includes(LEFT_OUT_HEADING)) failures.push(`${at}: the view does not open on it`);
+          if (!view.includes(LEFT_OUT_HEADING))
+            failures.push(`${at}: the view does not open on it`);
           const said = squash((doc?.blocks ?? []).map((b) => b.text).join(" "));
           for (const p of missing)
             if (!said.includes(squash(p))) failures.push(`${at}: not in the view: ${p}`);

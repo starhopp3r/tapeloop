@@ -2,9 +2,12 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, it } from "vitest";
 import {
+  choiceForms,
+  choiceLevels,
   endsInEllipsis,
   firstFitting,
   fitForms,
+  formAt,
   hanging,
   sentenceForms,
   sentences,
@@ -80,5 +83,17 @@ describe("endsInEllipsis, the tests' way to find a cut", () => {
     expect(endsInEllipsis("  │ ↑ 2 more                     │")).toBe(false);
     expect(endsInEllipsis("  │ … 3 earlier                  │")).toBe(false);
     expect(endsInEllipsis("  ╭─ Summary ───────────────────╮")).toBe(false);
+  });
+});
+
+describe("a choice's shorter whole forms (ADR 0006, Amendments, 2026-12-05, the third)", () => {
+  it("lists the label, then its forms, one per level, so a list shortens its choices together", () => {
+    const shuttle = choiceForms("ttgf26c · full", ["ttgf26c · full", "ttgf26c"]);
+    const later = choiceForms("Decide later");
+    expect(shuttle).toEqual(["ttgf26c · full", "ttgf26c · full", "ttgf26c"]);
+    expect(choiceLevels([shuttle, later])).toEqual([0, 1, 2]);
+    expect([shuttle, later].map((f) => formAt(f, 1))).toEqual(["ttgf26c · full", "Decide later"]);
+    expect([shuttle, later].map((f) => formAt(f, 2))).toEqual(["ttgf26c", "Decide later"]);
+    expect(choiceLevels([])).toEqual([0]);
   });
 });

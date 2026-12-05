@@ -21,7 +21,9 @@
 // A step with information (Step.info: the shuttle, tile and pins steps) opens it with i while its
 // field is empty, or F1 at any time: the view replaces the step's contents in the same panel
 // (info-view.ts) and esc, i or F1 returns to the step with its text as it was. On a choice step, i
-// opens it at any time.
+// opens it at any time. Where a step leaves something out at its size, the key hints say "i more"
+// (or "F1 more") and the view opens with it in full (left-out.ts; ADR 0006, Amendments, 2026-12-05,
+// the third); a step without a view of its own then gets one, opened with F1 on a text field.
 //
 // A choice may carry a note, one dim line under it: the Pins step's "Plan pins later", the default,
 // says how the pins get planned (ADR 0002, Amendments, 2026-11-27); "Name pins now" goes on to the
@@ -249,17 +251,26 @@ export function projectFormComponent(
   };
 
   /**
+   * Whether i opens the information view: on a choice step, and on an empty text field whose step
+   * has a view of its own (the pin names); elsewhere i is typed and F1 opens it.
+   */
+  function iOpens(): boolean {
+    const step = form.step();
+    return step.kind !== "text" || (input.getValue() === "" && step.info !== undefined);
+  }
+
+  /**
    * The key hints. With `left` (the step left something out), the pointer to the information view
    * ("i more" or "F1 more"), which shortenHint keeps until only the way out is left.
    */
   function keysLine(left = false): string {
     const step = form.step();
     const text = step.kind === "text";
-    const pointer = left ? ` · ${infoKeyHint(text, input.getValue() === "", true)}` : "";
+    const pointer = left ? ` · ${infoKeyHint(text, iOpens(), true)}` : "";
     if (discard) return `enter discard${pointer} · esc keep editing`;
     if (form.asks.length > 0) return `enter yes${pointer} · esc no, change it`;
     const back = form.index > 0 ? " · shift+tab back" : "";
-    const more = step.info || left ? ` · ${infoKeyHint(text, input.getValue() === "", left)}` : "";
+    const more = step.info || left ? ` · ${infoKeyHint(text, iOpens(), left)}` : "";
     // Shortened from the right when narrow (shortenHint), so the information key goes before back.
     if (step.id === "create")
       return `↑↓ choose · enter confirm${summaryMore ? " · pgup/pgdn summary" : ""}${more}${back} · esc cancel`;
@@ -602,10 +613,7 @@ export function projectFormComponent(
       // The information view: the step's own, or what the step left out at its size, which a
       // question's rows may leave out too (its keys answer it, and the pointer says F1 or i).
       const asking = discard || form.asks.length > 0;
-      if (
-        (asking ? leftLast : current.info || leftLast) &&
-        opensInfo(data, text, input.getValue() === "")
-      ) {
+      if ((asking ? leftLast : current.info || leftLast) && opensInfo(data, text, iOpens())) {
         info = { scroll: 0 };
         changed();
         return;

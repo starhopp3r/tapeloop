@@ -150,16 +150,20 @@ function logoPng(): Buffer {
 function shownPlace(
   raw: string,
   cell: { width: number; height: number },
+  from = 0,
 ):
   | {
       image: Rgba;
       base: Rgba;
       mask: Uint8Array;
       box: { x0: number; y0: number; x1: number; y1: number };
+      /** The art's mean brightness (0 to 255) where it covers the layout. */
+      artLight: number;
     }
   | undefined {
   const sent = transmitted(raw);
-  const placed = lastPlacement(raw, cell);
+  // Only a placement written after `from` (a key) counts: one from before is the old art.
+  const placed = lastPlacement(raw.slice(from), cell);
   if (!placed) return undefined;
   const bg = sent.get(placed.parent);
   const layer = sent.get(placed.id);
@@ -168,6 +172,8 @@ function shownPlace(
   const art = decodePng(layer.png);
   const image: Rgba = { width: base.width, height: base.height, data: Uint8Array.from(base.data) };
   const mask = new Uint8Array(base.width * base.height);
+  let light = 0;
+  let lit = 0;
   const src = placed.source ?? { x: 0, y: 0, width: art.width, height: art.height };
   for (let y = 0; y < src.height; y++)
     for (let x = 0; x < src.width; x++) {
@@ -181,7 +187,11 @@ function shownPlace(
         image.data[d + c] = Math.round(
           (image.data[d + c] ?? 0) * (1 - a) + (art.data[s + c] ?? 0) * a,
         );
-      if (a > 0.5) mask[ty * base.width + tx] = 1;
+      if (a > 0.5) {
+        mask[ty * base.width + tx] = 1;
+        light += ((art.data[s] ?? 0) + (art.data[s + 1] ?? 0) + (art.data[s + 2] ?? 0)) / 3;
+        lit++;
+      }
     }
   return {
     image,
@@ -193,6 +203,7 @@ function shownPlace(
       x1: placed.x - src.x + art.width,
       y1: placed.y - src.y + art.height,
     },
+    artLight: lit ? light / lit : 0,
   };
 }
 
@@ -262,13 +273,47 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
       const count = () =>
         (s.raw.match(/\x1b_Ga=[Tt],/g) ?? []).length +
         (s.raw.match(/\x1b_Ga=p,i=\d+,p=7,/g) ?? []).length;
-      const waitNew = async (after: number, ms = 15_000) => {
+      const waitNew = async (after: number, what: string, ms = 120_000) => {
         const end = Date.now() + ms;
-        while (Date.now() < end) {
-          if (count() > after) {
-            await settle(1200);
-            return;
+        while (count() <= after) {
+          if (Date.now() > end)
+            throw new Error(
+              `${what}: no picture or move in ${ms / 1000} s (${count()} so far)${await s.whereItStopped()}`,
+            );
+          await settle(100);
+        }
+      };
+      /**
+       * Waits for the art the terminal shows after a key, and returns it: a placement written after
+       * `from` (the output's length when the key was sent), its picture and the layout's both
+       * received whole, the frame ended, the art drawn `shade`, and as many columns wide as the
+       * column says (a picture for an earlier size is not this one). On a throttled CPU the art's
+       * placement waits behind a picture sent ahead for the next step (written a slice at a time),
+       * seconds after the layout appeared (2026-12-05, load 128: absent 2.7 s after the first new
+       * picture, there 5 s later); a fixed pause guessed that time and lost.
+       */
+      let squarePx0: number | undefined;
+      const artShown = async (from: number, shade: string, what: string, ms = 180_000) => {
+        const end = Date.now() + ms;
+        let seen = "nothing placed";
+        for (;;) {
+          const f = s.frameComplete() ? shownPlace(s.raw, cell, from) : undefined;
+          if (f) {
+            const cols = columnsShown();
+            const squarePx = (f.box.x1 - f.box.x0) / Math.max(1, cols);
+            const dark = f.artLight < 128;
+            const sized =
+              squarePx0 === undefined || Math.abs(squarePx - squarePx0) / squarePx0 < 0.02;
+            if (dark === (shade === "dark on light") && sized) {
+              squarePx0 ??= squarePx;
+              return { f, cols, squarePx };
+            }
+            seen = `art ${f.box.x1 - f.box.x0} px wide for ${cols} columns (${squarePx.toFixed(2)} px a square, ${squarePx0?.toFixed(2) ?? "-"} at first), brightness ${f.artLight.toFixed(0)}`;
           }
+          if (Date.now() > end)
+            throw new Error(
+              `${what}: the art over the layout never came in ${ms / 1000} s; last seen: ${seen}${await s.whereItStopped()}`,
+            );
           await settle(100);
         }
       };
@@ -303,24 +348,20 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
             s.write("\x1b[C");
             await s.waitForText("bright on dark", 10_000);
           }
-          const n0 = count();
+          const enter = s.raw.length;
           s.write("\r");
           await s.waitForText("● 4 Place", 30_000);
-          await waitNew(n0, 60_000);
           // The default view at every size: whole free space, the largest gap, smaller, much smaller.
           for (const keys of [[], ["p"], ["{", "{"], ["{", "{", "{", "{"]]) {
-            const n = count();
+            // One key at a time, each waited for, so the art read is the last key's, never one
+            // between.
+            let shown = await artShown(enter, shade, `${shade}: Place`);
             for (const k of keys) {
+              const from = s.raw.length;
               s.write(k);
-              await settle(150);
+              shown = await artShown(from, shade, `${shade}: after ${k}`);
             }
-            if (keys.length) await waitNew(n);
-            else await settle(1500);
-            const f = shownPlace(s.raw, cell);
-            expect(f, "the art over the layout").toBeDefined();
-            if (!f) continue;
-            const cols = columnsShown();
-            const squarePx = (f.box.x1 - f.box.x0) / Math.max(1, cols);
+            const { f, cols, squarePx } = shown;
             const d = artContrast(f.image, f.base, f.mask, squarePx, f.box);
             results.push(
               `${shade}, ${keys.join("") || "whole"}: d′ ${d.dprime.toFixed(1)} (${cols} columns, ${squarePx.toFixed(2)} px a square)`,
@@ -344,30 +385,21 @@ describe.skipIf(!ON)("/chip-art live with the real tools", () => {
         // The views: as drawn, alone, and back.
         let n = count();
         s.write("v");
-        await waitNew(n);
+        await waitNew(n, "v (as drawn)");
         n = count();
         s.write("v");
-        await waitNew(n);
+        await waitNew(n, "v (alone)");
+        const back = s.raw.length;
         s.write("v");
-        await settle(800);
+        const last = (await artShown(back, "bright on dark", "v (back to dimmed)")).f;
         // s saves exactly the picture on screen.
-        const saved = new Promise<void>((resolve) => {
-          const t = setInterval(() => {
-            if (/Saved \.tapeloop\/views\/saved\/\S+\.png/.test(s.text())) {
-              clearInterval(t);
-              resolve();
-            }
-          }, 100);
-        });
         s.write("s");
-        await saved;
+        await s.waitForMatch(/Saved \.tapeloop\/views\/saved\/\S+\.png/, 60_000);
         const name = [...s.text().matchAll(/Saved (\.tapeloop\/views\/saved\/\S+?\.png)/g)].at(
           -1,
         )?.[1] as string;
         const file = decodePng(readFileSync(join(dir, name)));
-        const last = shownPlace(s.raw, cell);
-        expect(last).toBeDefined();
-        expect([file.width, file.height]).toEqual([last?.image.width, last?.image.height]);
+        expect([file.width, file.height]).toEqual([last.image.width, last.image.height]);
         // The help, with every key and the information.
         s.write("?");
         await s.waitForText("KEYS", 10_000);

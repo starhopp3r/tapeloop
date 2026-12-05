@@ -369,9 +369,17 @@ describe("words a new user reads (2026-12-04)", () => {
   });
 
   it("the coupon sentence is about workshop tiles only, not a prepurchased one", () => {
-    const coupon = /workshop coupon is tied to one shuttle/;
-    expect(tileNote(gf, "ttgf26d", "workshop", now).some((l) => coupon.test(l))).toBe(true);
+    // Tiny Tapeout's FAQ: redeemed tiles cannot move, and a reservation's coupon is redeemed before
+    // the reservation ends (ADR 0002, Amendments, 2026-12-06).
+    const coupon = /Redeem the coupon/;
+    expect(tileNote(gf, "ttgf26d", "workshop", now)).toContain(
+      "Redeem the coupon on ttgf26d early, before any reservation for it ends: redeemed tiles cannot move to another shuttle.",
+    );
+    expect(tileNote(gf, "later", "workshop", now)).toContain(
+      "Redeem the coupon early, on the shuttle you will submit to, before any reservation for it ends: redeemed tiles cannot move to another shuttle.",
+    );
     expect(tileNote(gf, "ttgf26d", "prepurchase", now).some((l) => coupon.test(l))).toBe(false);
+    expect(tileNote(gf, "ttgf26d", "workshop", now).join("\n")).not.toContain("not documented");
   });
 });
 

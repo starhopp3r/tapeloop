@@ -208,10 +208,12 @@ export function pinHelpSections(
 function fill(text: string, template: Template, data: PinHelpData): string {
   const ua = template.pinout.ua ?? 0;
   const prepurchase = data.links?.prepurchase?.url.replace(/^https:\/\//, "") ?? "";
+  const redeem = data.links?.redeem?.url.replace(/^https:\/\//, "") ?? "";
   return text
     .replaceAll("{pdk}", template.pin.pdk)
     .replaceAll("{templateShuttle}", template.pin.shuttle)
     .replaceAll("{prepurchase}", prepurchase)
+    .replaceAll("{redeem}", redeem)
     .replaceAll("{uaCount}", String(ua))
     .replaceAll("{uaLast}", String(Math.max(0, ua - 1)));
 }

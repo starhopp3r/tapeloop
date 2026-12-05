@@ -1,6 +1,14 @@
 // The analog tools: tt_analog_check against a real layout made from the 1x2 pin template
 // (fixtures/analog/project), and the Magic, netgen and ngspice wrappers replaying real reports.
-import { cpSync, mkdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -264,8 +272,12 @@ function ctxFor(root: string, exec: ToolContext["exec"]): ToolContext {
 }
 
 describe("tt_analog_drc", () => {
+  const GDS = `gds/${TOP}.gds`;
+  const MAG = `mag/${TOP}.mag`;
+
   it("runs Magic in the run directory on the top .mag and reads the report", async () => {
     const { root } = project();
+    rmSync(join(root, "gds"), { recursive: true });
     const { exec, calls } = fakeExec((spec) => {
       writeFileSync(
         spec.env.TL_REPORT as string,
@@ -275,12 +287,14 @@ describe("tt_analog_drc", () => {
     });
     const ctx = ctxFor(root, exec);
     const r = await analogDrc(ctx);
+    expect(calls).toHaveLength(1);
     expect(calls[0]?.command).toBe("magic");
     expect(calls[0]?.args.slice(0, 3)).toEqual(["-dnull", "-noconsole", "-rcfile"]);
     expect(calls[0]?.cwd).toBe(ctx.run.dir);
     expect(calls[0]?.env).toMatchObject({ TL_CELL: TOP, TL_MAGDIR: join(root, "mag") });
     expect(r.passed).toBe(false);
     expect(r.summary).toMatchObject({
+      file: MAG,
       count: 2,
       rules: [
         { message: "Metal1 minimum area < 0.083um^2 (met1.6)", count: 1 },
@@ -295,15 +309,14 @@ describe("tt_analog_drc", () => {
   // ADR 0013, Amendments, 2026-12-05). The line is Magic's own, from the read control.
   const READ_ERROR =
     'Error while reading cell "tt_um_tapeloop_analog" (byte position 144): Unknown layer/datatype in boundary, layer=71 type=10';
-  /** Magic leaving a clean report and printing these lines. */
-  const magicSays = (out: string[]) => {
+  const CLEAN = `${TOP}\n----------------------------------------\n[INFO] COUNT: 0\n`;
+  /** Magic leaving, for each run, the report and the output the handler gives. */
+  const magicBy = (handle: (spec: StepSpec) => { out?: string[]; report?: string }) => {
     const calls: StepSpec[] = [];
     const exec = async (spec: StepSpec): Promise<StepResult> => {
       calls.push(spec);
-      writeFileSync(
-        spec.env.TL_REPORT as string,
-        `${TOP}\n----------------------------------------\n[INFO] COUNT: 0\n`,
-      );
+      const { out = [], report = CLEAN } = handle(spec);
+      writeFileSync(spec.env.TL_REPORT as string, report);
       writeFileSync(spec.log, `$ ${spec.command}\n${out.join("\n")}\nTapeLoop: exit 0\n`);
       return {
         code: 0,
@@ -316,6 +329,9 @@ describe("tt_analog_drc", () => {
     };
     return { exec, calls };
   };
+  /** Magic leaving a clean report and printing these lines on every run. */
+  const magicSays = (out: string[]) => magicBy(() => ({ out }));
+  const onGds = (spec: StepSpec) => spec.env.TL_GDS !== undefined;
 
   it("on the GDS, reads it as CI's Magic DRC does and fails on a shape Magic could not read", async () => {
     const { root } = project();
@@ -323,12 +339,16 @@ describe("tt_analog_drc", () => {
     const { exec, calls } = magicSays([`Reading "${TOP}".`, READ_ERROR, "No errors found."]);
     const ctx = ctxFor(root, exec);
     const r = await analogDrc(ctx);
+    expect(calls).toHaveLength(1);
     expect(calls[0]?.env).toMatchObject({ TL_GDS: join(root, "gds", `${TOP}.gds`) });
     const script = readFileSync(join(ctx.run.dir, "drc.tcl"), "utf8");
     expect(script).toContain("gds maskhints yes\n  gds read $::env(TL_GDS)");
     expect(script).not.toContain("gds readonly");
     expect(r.passed).toBe(false);
     expect(r.summary.count).toBe(0);
+    expect(r.summary.file).toBe(GDS);
+    expect(r.summary.exported).toBeUndefined();
+    expect(r.summary.notes).toBeUndefined();
     expect(r.summary.problems).toEqual([
       {
         message: `Magic could not read the GDS: Error while reading cell "${TOP}": Unknown layer/datatype in boundary, layer=71 type=10`,
@@ -336,26 +356,140 @@ describe("tt_analog_drc", () => {
       },
     ]);
     expect(r.headline).toBe(
-      `DRC failed: Magic could not read gds/${TOP}.gds: Unknown layer/datatype in boundary, layer=71 type=10`,
+      `DRC failed: Magic could not read ${GDS}: Unknown layer/datatype in boundary, layer=71 type=10`,
     );
     // Without the error the same run passes.
     const clean = await analogDrc(ctxFor(root, magicSays([`Reading "${TOP}".`]).exec));
     expect(clean.passed).toBe(true);
+    expect(clean.headline).toBe(`DRC clean (Magic, ${GDS})`);
   });
 
-  it("on the .mag, reads no GDS, so a read error line there is not one", async () => {
+  // A cell imported with `gds readonly true` is written into the export byte for byte, so the .mag
+  // can be clean while CI's view is not (ADR 0004, Amendments, 2026-12-05, "the exported GDS").
+  it("with a .mag and an export, checks the export too, as CI reads it, and fails on what only it has", async () => {
     const { root } = project();
-    const r = await analogDrc(ctxFor(root, magicSays([READ_ERROR]).exec));
+    const { exec, calls } = magicBy((spec) => (onGds(spec) ? { out: [READ_ERROR] } : {}));
+    const ctx = ctxFor(root, exec);
+    const r = await analogDrc(ctx);
+    expect(calls.map((c) => [c.env.TL_MAGDIR, c.env.TL_GDS])).toEqual([
+      [join(root, "mag"), undefined],
+      [undefined, join(root, "gds", `${TOP}.gds`)],
+    ]);
+    expect(calls[1]?.env.TL_REPORT).toBe(join(ctx.run.dir, "drc-gds.magic.rpt"));
+    expect(r.steps.map((s) => s.log)).toEqual([
+      expect.stringMatching(/01-magic-drc\.log$/),
+      expect.stringMatching(/02-magic-drc-gds\.log$/),
+    ]);
+    expect(r.passed).toBe(false);
+    // The .mag's result stays as it was; the export's is reported apart.
+    expect(r.summary).toMatchObject({ file: MAG, count: 0, rules: [], problems: [] });
+    expect(r.summary.report).toMatch(/drc\.magic\.rpt$/);
+    expect(r.summary.exported).toEqual({
+      file: GDS,
+      passed: false,
+      count: 0,
+      rules: [],
+      report: expect.stringMatching(/drc-gds\.magic\.rpt$/),
+      problems: [
+        {
+          message: `Magic could not read the GDS: Error while reading cell "${TOP}": Unknown layer/datatype in boundary, layer=71 type=10`,
+          at: { path: expect.stringMatching(/02-magic-drc-gds\.log$/), line: 2 },
+        },
+      ],
+    });
+    expect(r.headline).toBe(
+      `DRC failed: ${MAG} is clean; ${GDS}, the export CI checks, has a shape Magic could not read: Unknown layer/datatype in boundary, layer=71 type=10`,
+    );
+  });
+
+  it("passes only when both the .mag and the export are clean, and says which failed", async () => {
+    const { root } = project();
+    const both = await analogDrc(ctxFor(root, magicSays([]).exec));
+    expect(both.passed).toBe(true);
+    expect(both.summary.exported).toMatchObject({ file: GDS, passed: true, count: 0 });
+    expect(both.headline).toBe(`DRC clean (Magic, ${MAG} and ${GDS}, the export CI checks)`);
+
+    const bad = readFileSync(join(FIX, "reports", "drc-bad.rpt"), "utf8");
+    const magBad = await analogDrc(
+      ctxFor(root, magicBy((spec) => (onGds(spec) ? {} : { report: bad })).exec),
+    );
+    expect(magBad.passed).toBe(false);
+    expect(magBad.summary).toMatchObject({ count: 2, exported: { passed: true, count: 0 } });
+    expect(magBad.headline).toBe(
+      `DRC failed: ${MAG} has 2 errors in 2 rules; ${GDS}, the export CI checks, is clean`,
+    );
+
+    const gdsBad = await analogDrc(
+      ctxFor(root, magicBy((spec) => (onGds(spec) ? { report: bad, out: [READ_ERROR] } : {})).exec),
+    );
+    expect(gdsBad.passed).toBe(false);
+    expect(gdsBad.summary.count).toBe(0);
+    expect(gdsBad.summary.exported?.count).toBe(2);
+    expect(gdsBad.summary.exported?.rules.map((x) => x.message)).toEqual([
+      "Metal1 minimum area < 0.083um^2 (met1.6)",
+      "Metal1 width < 0.14um (met1.1)",
+    ]);
+    expect(gdsBad.headline).toBe(
+      `DRC failed: ${MAG} is clean; ${GDS}, the export CI checks, has 2 errors in 2 rules, and has a shape Magic could not read: Unknown layer/datatype in boundary, layer=71 type=10`,
+    );
+  });
+
+  it("on the .mag, reads no GDS, so a read error line in the .mag's run is not one", async () => {
+    const { root } = project();
+    const r = await analogDrc(
+      ctxFor(root, magicBy((spec) => (onGds(spec) ? {} : { out: [READ_ERROR] })).exec),
+    );
     expect(r.passed).toBe(true);
+    expect(r.summary.problems).toEqual([]);
+  });
+
+  it("says CI's view has not been checked when nothing is exported yet, and still passes a clean .mag", async () => {
+    const { root } = project();
+    rmSync(join(root, "gds"), { recursive: true });
+    const { exec, calls } = magicSays([]);
+    const r = await analogDrc(ctxFor(root, exec));
+    expect(calls).toHaveLength(1);
+    expect(r.passed).toBe(true);
+    expect(r.headline).toBe(`DRC clean (Magic, ${MAG})`);
+    expect(r.summary.exported).toBeUndefined();
+    expect(r.summary.notes).toEqual([
+      `CI's view, ${GDS}, has not been checked yet because it has not been exported: export it from Magic in mag/ with \`gds write ../${GDS}\` (the export step in the analog-flow skill's STEPS.md) and run tt_analog_drc again.`,
+    ]);
+  });
+
+  it("says when the export is older than a .mag, without failing for it", async () => {
+    const { root } = project();
+    const at = (file: string, seconds: number) => utimesSync(join(root, file), seconds, seconds);
+    at(GDS, 1_000_000);
+    at(MAG, 1_000_001); // within a fresh clone's moments: not an edit after the export
+    const close = await analogDrc(ctxFor(root, magicSays([]).exec));
+    expect(close.summary.notes).toBeUndefined();
+    writeFileSync(join(root, "mag", "part.mag"), "magic\n");
+    at("mag/part.mag", 1_000_100);
+    const r = await analogDrc(ctxFor(root, magicSays([]).exec));
+    expect(r.passed).toBe(true);
+    expect(r.summary.notes).toEqual([
+      `${GDS} is older than mag/part.mag, so CI checks an export made before the last layout change: export again (the export step in the analog-flow skill's STEPS.md) before pushing.`,
+    ]);
   });
 
   it("fails when Magic writes no report, whatever its exit code", async () => {
     // Magic exits 0 even when it cannot load its technology file (seen with PDK_ROOT unset).
     const { root } = project();
+    rmSync(join(root, "gds"), { recursive: true });
     const { exec } = fakeExec(() => 0);
     const r = await analogDrc(ctxFor(root, exec));
     expect(r.passed).toBe(false);
     expect(r.headline).toMatch(/^DRC failed/);
+    expect(r.summary.runner).toBeUndefined();
+    // With an export, each file says it was not checked.
+    const both = await analogDrc(ctxFor(project().root, fakeExec(() => 0).exec));
+    expect(both.passed).toBe(false);
+    expect(both.headline).toMatch(
+      new RegExp(
+        `^DRC failed: ${MAG} was not checked: magic exited with 0; ${GDS}, the export CI checks, was not checked: magic exited with 0$`,
+      ),
+    );
   });
 });
 

@@ -1,0 +1,34 @@
+<testsuites>
+  <testsuite name="Tiny Tapeout Prechecks">
+    <testcase name="Magic DRC" time="0.68">
+      <error message="Magic could not read the GDS: Error while reading cell &quot;tt_um_tapeloop_analog&quot; (byte position 694804): Unknown layer/datatype in boundary, layer=71 type=10">Traceback (most recent call last):
+  File "/Users/nikhil/tapeloop-live/magic-read-errors-2026-12-05/precheck-runs/analog-read/tt/precheck/precheck.py", line 694, in main
+    check["check"]()
+  File "/Users/nikhil/tapeloop-live/magic-read-errors-2026-12-05/precheck-runs/analog-read/tt/precheck/precheck.py", line 577, in &lt;lambda&gt;
+    "check": lambda: magic_drc(gds_file, top_module),
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nikhil/tapeloop-live/magic-read-errors-2026-12-05/precheck-runs/analog-read/tt/precheck/precheck.py", line 97, in magic_drc
+    raise PrecheckFailure(f"Magic could not read the GDS: {'; '.join(read_errors)}")
+precheck_failure.PrecheckFailure: Magic could not read the GDS: Error while reading cell "tt_um_tapeloop_analog" (byte position 694804): Unknown layer/datatype in boundary, layer=71 type=10
+</error>
+    </testcase>
+    <testcase name="Magic LEF read" time="0.37" />
+    <testcase name="KLayout FEOL" time="2.93" />
+    <testcase name="KLayout BEOL" time="2.95" />
+    <testcase name="KLayout offgrid" time="2.57" />
+    <testcase name="KLayout pin label overlapping drawing" time="1.89" />
+    <testcase name="KLayout zero area" time="1.13" />
+    <testcase name="KLayout Checks" time="0.01" />
+    <testcase name="Pin check" time="0.01" />
+    <testcase name="Boundary check" time="0.01" />
+    <testcase name="Power pin check" time="0.0" />
+    <testcase name="Layer check" time="0.02" />
+    <testcase name="Cell name check" time="0.0" />
+    <testcase name="urpm/nwell check" time="0.79" />
+    <testcase name="hvtp/nwell check" time="0.78" />
+    <testcase name="lvtn/nwell check" time="0.77" />
+    <testcase name="Special CL check" time="0.88" />
+    <testcase name="Analog pin check" time="0.05" />
+    <testcase name="Verilog syntax check" time="10.31" />
+  </testsuite>
+</testsuites>

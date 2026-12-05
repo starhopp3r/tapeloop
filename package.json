@@ -21,7 +21,8 @@
     "check:skills": "node packages/tapeloop-pack/scripts/check-skills.ts",
     "docs": "npm run build && node scripts/generate-docs.ts",
     "check:docs": "node scripts/generate-docs.ts --check",
-    "pack:release": "npm run build && node scripts/stage-package.ts --pack .release"
+    "pack:release": "npm run build && node scripts/stage-package.ts --pack .release",
+    "merge-pr": "node scripts/merge-pr.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

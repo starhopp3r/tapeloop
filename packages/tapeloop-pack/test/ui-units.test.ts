@@ -593,6 +593,52 @@ describe("tool renderers", () => {
     ).toBe("blocked · tt_harden cannot run yet:");
   });
 
+  it("puts the exported GDS's DRC, CI's view, after the .mag's on tt_analog_drc's line", () => {
+    const k = dark("none");
+    const drc = (summary: Record<string, unknown>) =>
+      outcomeText(
+        "tt_analog_drc",
+        { summary: { stage: "drc", rules: [], problems: [], ...summary } },
+        k,
+      );
+    const gds = { file: "gds/t.gds", rules: [] };
+    expect(drc({ passed: true, file: "mag/t.mag", count: 0 })).toBe(
+      "0 DRC errors · export not checked",
+    );
+    expect(
+      drc({
+        passed: true,
+        file: "mag/t.mag",
+        count: 0,
+        exported: { ...gds, passed: true, count: 0, problems: [] },
+      }),
+    ).toBe("0 DRC errors · export clean");
+    expect(
+      drc({
+        passed: false,
+        file: "mag/t.mag",
+        count: 0,
+        exported: {
+          ...gds,
+          passed: false,
+          count: 0,
+          problems: [{ message: "Magic could not read the GDS: x" }],
+        },
+      }),
+    ).toBe("0 DRC errors · export unreadable shapes");
+    expect(
+      drc({
+        passed: false,
+        file: "mag/t.mag",
+        count: 1,
+        exported: { ...gds, passed: false, count: 3, problems: [] },
+      }),
+    ).toBe("1 DRC error · export 3 DRC errors");
+    // A GDS-only layout, and a result recorded before the export was checked: the count alone.
+    expect(drc({ passed: true, file: "gds/t.gds", count: 0 })).toBe("0 DRC errors");
+    expect(drc({ passed: false, count: 2 })).toBe("2 DRC errors");
+  });
+
   it("draws a running harden as a header, its step and a progress bar, then one line when done", () => {
     const theme = loadTheme("tapeloop-dark");
     const r = chipRenderers("tt_harden", { color: "none", glyphs: "unicode" });

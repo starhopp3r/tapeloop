@@ -1,0 +1,40 @@
+<testsuites>
+  <testsuite name="Tiny Tapeout Prechecks">
+    <testcase name="Magic DRC" time="0.48" />
+    <testcase name="Magic LEF read" time="0.34" />
+    <testcase name="KLayout FEOL" time="2.49" />
+    <testcase name="KLayout BEOL" time="1.66" />
+    <testcase name="KLayout offgrid" time="1.33" />
+    <testcase name="KLayout pin label overlapping drawing" time="1.24" />
+    <testcase name="KLayout zero area" time="1.54" />
+    <testcase name="KLayout Checks" time="0.03" />
+    <testcase name="Pin check" time="0.03" />
+    <testcase name="Boundary check" time="0.03" />
+    <testcase name="Power pin check" time="0.01" />
+    <testcase name="Layer check" time="0.04" />
+    <testcase name="Cell name check" time="0.01" />
+    <testcase name="urpm/nwell check" time="1.45" />
+    <testcase name="hvtp/nwell check" time="1.07" />
+    <testcase name="lvtn/nwell check" time="1.0" />
+    <testcase name="Special CL check" time="1.01">
+      <error message="Klayout special_cl failed with 1 DRC violations">Traceback (most recent call last):
+  File "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-special-cl/tt/precheck/precheck.py", line 694, in main
+    check["check"]()
+  File "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-special-cl/tt/precheck/precheck.py", line 657, in &lt;lambda&gt;
+    "check": lambda: special_cl_check(gds_file, top_module),
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-special-cl/tt/precheck/precheck.py", line 399, in special_cl_check
+    klayout_drc(
+  File "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-special-cl/tt/precheck/precheck.py", line 163, in klayout_drc
+    klayout_custom_drc(check, script, script_vars, ["report", "report_file"])
+  File "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-special-cl/tt/precheck/precheck.py", line 144, in klayout_custom_drc
+    check_drc_report(check, report_file)
+  File "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-special-cl/tt/precheck/precheck.py", line 126, in check_drc_report
+    raise PrecheckFailure(
+precheck_failure.PrecheckFailure: Klayout special_cl failed with 1 DRC violations
+</error>
+    </testcase>
+    <testcase name="Analog pin check" time="0.06" />
+    <testcase name="Verilog syntax check" time="11.2" />
+  </testsuite>
+</testsuites>

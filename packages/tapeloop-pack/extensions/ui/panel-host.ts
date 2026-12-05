@@ -132,16 +132,27 @@ function fitTo(text: string, width: number): string {
 }
 
 /**
+ * The pointer to what a step leaves out at its size, in the key hints: "i more" or "F1 more", the
+ * key that opens the step's information view (ADR 0006, Amendments, 2026-12-05, the third).
+ */
+export const MORE_POINTER = /^(i|F1) more$/;
+
+/**
  * A key hint in `width` columns, shortened in one set order: its parts (separated by " · ") are
  * dropped from the right, but the last part (how to close: "esc cancel", "esc close", "q close") is
- * always kept, so the way out stays in view. Only when that alone is too wide is it cut, with "…".
+ * always kept, so the way out stays in view, and the pointer to what is left out ("i more",
+ * MORE_POINTER) is dropped only after every other part. Only when the way out alone is too wide is
+ * it cut, with "…".
  */
 export function shortenHint(full: string, width: number): string {
   if (visibleWidth(full) <= width) return full;
   const parts = full.split(" · ");
   const last = parts.pop() ?? "";
   while (parts.length > 0) {
-    parts.pop();
+    // The rightmost part that is not the pointer; the pointer when it is all that is left.
+    let at = parts.length - 1;
+    while (at > 0 && MORE_POINTER.test(parts[at] as string)) at--;
+    parts.splice(at, 1);
     const h = [...parts, last].join(" · ");
     if (visibleWidth(h) <= width) return h;
   }

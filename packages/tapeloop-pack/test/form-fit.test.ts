@@ -6,8 +6,12 @@
 //   tile for the public): drawn, not "needs more room", inside its box, the key hints and the
 //   selected row in view, and no line ending in "…" or "..." (a cut); /shuttle the same;
 // - enter and esc do what they say at the smallest sizes and at the usual ones;
-// - the smallest screen at which no step scrolls anything, and the smallest at which every step
-//   shows everything it has, found by drawing, for both days.
+// - the smallest screen at which no step scrolls anything, found by drawing, for both days;
+// - nothing left out silently (ADR 0006, Amendments, 2026-12-05, the third): at every size, what a
+//   step says (its hint, choices and notes, the card, the notice, the shuttle heading and details,
+//   the tile note, an error) is on the step whole, or the step shows the pointer ("i more" or "F1
+//   more") and its information view says it; the pointer shows exactly when something is left out;
+//   and from 60×20 every choice of every step is in view, at a shorter form where it must be.
 //
 // How a cut is told from a scroll marker: a cut ends a row (or a box's title) in "…" once the box's
 // lines and the padding are taken off (endsInEllipsis); the panel host's markers say "↑ 3 more" or
@@ -17,8 +21,13 @@ import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import {
   emptySources,
+  type InfoDoc,
   type LiveSources,
+  liveInfo,
+  liveNow,
   loadTemplates,
+  movedTemplatesParts,
+  noticeForms,
   ProjectForm,
   parseChipsSource,
   parseNewArgs,
@@ -26,15 +35,25 @@ import {
   setLiveClock,
   setLiveSources,
   setLiveZone,
+  shuttleChoicesFor,
+  shuttleDetail,
   shuttleHelp,
+  shuttleStepHeading,
+  TILE_CHOICES,
+  tileNote,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { LIVE_TEST_NOW } from "../../shared/test/live-clock.setup.ts";
-import { NO_PUBLIC_TILES_NOW, noPublicTileSources } from "../../shared/test/no-public-tiles.ts";
+import {
+  NO_PUBLIC_TILES_NOW,
+  noPublicTileSources,
+  templatesWaitSources,
+} from "../../shared/test/no-public-tiles.ts";
 import type { UiCaps } from "../extensions/ui/caps.ts";
 import { endsInEllipsis } from "../extensions/ui/fit-text.ts";
 import { ink } from "../extensions/ui/ink.ts";
+import { LEFT_OUT_HEADING } from "../extensions/ui/left-out.ts";
 import {
   type HostedPanel,
   hostComponent,
@@ -53,10 +72,12 @@ import {
 import {
   SHUTTLE_SIZING,
   shuttlePanel,
+  shuttlePanelHint,
+  shuttlePanelInfo,
   shuttlePanelInput,
   startState,
 } from "../extensions/ui/shuttle-panel.ts";
-import { CARD_LEVELS, renderCard } from "../extensions/ui/template-card.ts";
+import { CARD_LEVELS, cardText, renderCard } from "../extensions/ui/template-card.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
 
 const theme = loadTheme("tapeloop-dark");
@@ -72,9 +93,12 @@ const KEY: Record<string, string> = {
 const keys = { matches: (d: string, a: string) => KEY[d] === a };
 const templates = loadTemplates();
 
-/** The days the form is drawn on. */
-type Day = "recorded" | "open" | "dec4";
-const DAYS: Day[] = ["recorded", "open", "dec4"];
+/**
+ * The days the form is drawn on: the recorded values, an ordinary day, 2026-12-04, and 2026-12-04
+ * with the templates that wait for newer tools (the template step only: the others are as dec4).
+ */
+type Day = "recorded" | "open" | "dec4" | "wait";
+const DAYS: Day[] = ["recorded", "open", "dec4", "wait"];
 const FIX = new URL("../../shared/test/fixtures/live/", import.meta.url);
 /** 2026-11-27, 08:30 UTC: ttsky26e open with tiles for the public, ttsky26d full, the gf shuttles. */
 function openDay(): LiveSources {
@@ -101,8 +125,8 @@ function on<T>(day: Day, f: () => T): T {
     setLiveSources(openDay());
     setLiveClock(() => LIVE_TEST_NOW);
     setLiveZone("Asia/Singapore");
-  } else if (day === "dec4") {
-    setLiveSources(noPublicTileSources());
+  } else if (day === "dec4" || day === "wait") {
+    setLiveSources(day === "wait" ? templatesWaitSources() : noPublicTileSources());
     setLiveClock(() => NO_PUBLIC_TILES_NOW);
     setLiveZone("Asia/Singapore");
   }
@@ -166,6 +190,49 @@ interface Drawn {
   panel: HostedPanel;
   keys: RegExp;
   selected?: RegExp;
+  /**
+   * What the step says, each whole (the test's own list, from the form's and the live words), and
+   * its information view: open, the content as last drawn, close. None for an information view.
+   */
+  says?: () => string[];
+  info?: { open(): void; doc(): InfoDoc | undefined; close(): void };
+}
+
+/** What a step of the form says, each part whole, with `choice` highlighted. */
+function formSays(form: ProjectForm, choice: number): string[] {
+  const s = form.step();
+  const value = s.choices?.[choice]?.value ?? "";
+  const out = [s.hint];
+  for (const c of s.choices ?? []) out.push(c.label, c.note ?? "");
+  if (s.id === "template") {
+    const now = liveNow();
+    const moved = movedTemplatesParts(form.templates, liveInfo(form.templates, now).templates, now);
+    if (moved.length > 0) out.push(noticeForms(moved)[0] ?? "");
+    const t = form.templates[choice];
+    if (t) out.push(...cardText(t));
+  }
+  if (s.id === "shuttle") out.push(form.shuttleHeading() ?? "", ...form.shuttleDetail(value));
+  if (s.id === "tile") out.push(...form.tileNote(value));
+  if (form.asks[0]) out.push(`${form.asks[0].title} ${form.asks[0].message}`);
+  else if (form.error) out.push(form.error);
+  return out.filter((x) => x !== "");
+}
+
+/** The form's checks of what it says and its information view. */
+function formInfo(
+  day: Day,
+  form: ProjectForm,
+  c: ReturnType<typeof projectFormComponent>,
+  also: readonly string[] = [],
+): Pick<Drawn, "says" | "info"> {
+  return {
+    says: () => on(day, () => [...formSays(form, c.choice), ...also]),
+    info: {
+      open: () => on(day, () => c.handleInput("\x1bOP")),
+      doc: () => c.infoDoc,
+      close: () => on(day, () => c.handleInput("\x1b")),
+    },
+  };
 }
 
 /** A form on `day` for template `at`, walked to step `n` with that step's text typed. */
@@ -215,8 +282,10 @@ function drawings(): Drawn[] {
         panel: c,
         keys: /esc cancel/,
         selected: new RegExp(`› ${i + 1}`),
+        ...formInfo(day, form, c),
       });
     });
+    if (day === "wait") continue;
     // Every other step, with gf and sky.
     for (const [id, at] of [
       ["gf", gf],
@@ -233,6 +302,7 @@ function drawings(): Drawn[] {
           sizing: formSizing(form),
           panel: c,
           keys: /esc/,
+          ...formInfo(day, form, c),
           ...(step.type
             ? { selected: new RegExp(step.type.slice(-4).replace(/[[\]]/g, "\\$&")) }
             : {}),
@@ -254,6 +324,13 @@ function drawings(): Drawn[] {
         sizing: formSizing(form),
         panel: c,
         keys: /esc/,
+        ...(name === "discard question"
+          ? formInfo(day, form, c, [
+              "Discard what you entered? The form closes and nothing is created.",
+            ])
+          : /question/.test(name)
+            ? formInfo(day, form, c)
+            : {}),
       });
     }
     const err = formAt(day, gf, 3);
@@ -265,6 +342,7 @@ function drawings(): Drawn[] {
       sizing: formSizing(err.form),
       panel: err.c,
       keys: /esc/,
+      ...formInfo(day, err.form, err.c),
     });
     // /shuttle: both steps and the information view, on gf and sky.
     for (const id of ["gf", "sky"]) {
@@ -278,21 +356,69 @@ function drawings(): Drawn[] {
       ] as const) {
         const s = on(day, () => startState(input));
         if (key) on(day, () => shuttlePanelInput(input, s, key, 30));
+        let box: Size = { width: 0, height: 0 };
         out.push({
           name: `${day}: /shuttle on ${id}, ${name}`,
           day,
           sizing: SHUTTLE_SIZING,
           panel: {
-            render: (b: Size) => shuttlePanel(input, s, b.width, b.height, ink(theme, caps)),
+            render: (b: Size) => {
+              box = b;
+              return shuttlePanel(input, s, b.width, b.height, ink(theme, caps));
+            },
           },
           keys: /esc/,
-          ...(name === "information" ? {} : { selected: /›/ }),
+          ...(name === "information"
+            ? {}
+            : {
+                selected: /›/,
+                says: () => on(day, () => shuttleSays(t, s.step, s.choice, s.shuttle)),
+                info: {
+                  open: () => on(day, () => shuttlePanelInput(input, s, "i", 30)),
+                  doc: () =>
+                    on(day, () =>
+                      shuttlePanelInfo(input, s, box.width, box.height, ink(theme, caps)),
+                    ),
+                  close: () => on(day, () => shuttlePanelInput(input, s, "\x1b", 30)),
+                },
+              }),
         });
       }
     }
   }
   return out;
 }
+
+/** What a /shuttle step says, each part whole. */
+function shuttleSays(
+  t: (typeof templates)[number],
+  step: "shuttle" | "tile",
+  choice: number,
+  shuttle: string | undefined,
+): string[] {
+  const choices =
+    step === "shuttle" ? shuttleChoicesFor(t) : TILE_CHOICES.map((c) => ({ ...c, value: c.value }));
+  const value = choices[choice]?.value ?? "";
+  return [
+    t.label,
+    shuttlePanelHint(t, step),
+    ...choices.map((c) => c.label),
+    ...(step === "shuttle"
+      ? [shuttleStepHeading(t) ?? "", ...shuttleDetail(t, value)]
+      : tileNote(t, shuttle, value)),
+  ].filter((x) => x !== "");
+}
+
+/** Text as compared: without spaces, line breaks and box lines, so wrapped text reads whole. */
+function squash(text: string): string {
+  return text.replace(/[\s│╭╮╰╯─|+-]/gu, "");
+}
+
+/** The pointer to what a step left out, in its key hints. */
+const POINTER = /(?:^|· )(?:i|F1) more(?: ·|$)/;
+
+/** A window of choices: "(3/5)" at the end of a row. */
+const WINDOW = /\(\d+\/\d+\)\s*$/;
 
 /** The smallest screen a sizing is drawn on: the fewest columns, and the fewest rows. */
 function smallest(sizing: PanelSizing): Size {
@@ -369,11 +495,12 @@ describe("the smallest screen the form is drawn on", () => {
 describe("every step at every size from the smallest up", () => {
   const all = drawings();
   for (const day of DAYS) {
-    it(`${day}: drawn, keys and selection in view, no row cut with an ellipsis`, {
-      timeout: 120_000,
+    it(`${day}: drawn, keys and selection in view, no row cut with an ellipsis, nothing left out silently`, {
+      timeout: 300_000,
     }, () => {
       const failures: string[] = [];
       let markers = 0;
+      let left = 0;
       for (const d of all.filter((x) => x.day === day)) {
         const min = smallest(d.sizing);
         for (const screen of screensFrom(min)) {
@@ -392,10 +519,37 @@ describe("every step at every size from the smallest up", () => {
           if (d.selected && !d.selected.test(text)) failures.push(`${at}: no selected row`);
           for (const r of rows) if (endsInEllipsis(r)) failures.push(`${at}: cut: ${r.trim()}`);
           markers += rows.filter((r) => SCROLLED.test(r)).length;
+          // From 60×20, every choice is in view: shorter forms before a window.
+          if (screen.width >= 60 && screen.height >= 20 && rows.some((r) => WINDOW.test(r)))
+            failures.push(`${at}: a window of choices`);
+          if (!d.says) continue;
+          // Nothing left out silently: each part is on the step whole, or the pointer shows and
+          // the information view says it; the pointer shows only then.
+          const shown = squash(rows.join("\n"));
+          const missing = d.says().filter((p) => !shown.includes(squash(p)));
+          const pointed = rows.slice(-3).some((r) => POINTER.test(r.trim()));
+          if (pointed !== missing.length > 0)
+            failures.push(
+              `${at}: ${pointed ? "the pointer shows with nothing left out" : `left out without the pointer: ${missing.join(" | ")}`}`,
+            );
+          if (missing.length === 0 || !d.info) continue;
+          left++;
+          d.info.open();
+          const view = draw(d, screen).join("\n");
+          const doc = d.info.doc();
+          d.info.close();
+          if (!view.includes(LEFT_OUT_HEADING))
+            failures.push(`${at}: the view does not open on it`);
+          const said = squash((doc?.blocks ?? []).map((b) => b.text).join(" "));
+          for (const p of missing)
+            if (!said.includes(squash(p))) failures.push(`${at}: not in the view: ${p}`);
         }
       }
-      // The scroll markers are drawn, and none was taken for a cut.
-      expect(markers).toBeGreaterThan(0);
+      // The scroll markers are drawn, and none was taken for a cut (the template step alone, on
+      // the "wait" day, scrolls nothing).
+      if (day !== "wait") expect(markers).toBeGreaterThan(0);
+      // Something is left out at some size, so the checks above ran.
+      if (day !== "recorded") expect(left).toBeGreaterThan(0);
       expect(failures.slice(0, 40)).toEqual([]);
     });
   }

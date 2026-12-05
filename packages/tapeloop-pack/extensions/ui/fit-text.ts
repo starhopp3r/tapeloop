@@ -75,6 +75,26 @@ export function hanging(
 }
 
 /**
+ * A choice's forms, longest first: its label, then its shorter whole forms (Choice.forms), one per
+ * level, so a list's choices shorten together: a form may repeat the one before it (ADR 0006,
+ * Amendments, 2026-12-05, the third).
+ */
+export function choiceForms(label: string, forms: readonly string[] = []): string[] {
+  return [label, ...forms];
+}
+
+/** The levels a list of choices can be shown at: 0 (every label whole) to its most forms less one. */
+export function choiceLevels(forms: readonly (readonly string[])[]): number[] {
+  const most = Math.max(1, ...forms.map((f) => f.length));
+  return Array.from({ length: most }, (_, i) => i);
+}
+
+/** A choice's form at a level: that level's, else its shortest. */
+export function formAt(forms: readonly string[], level: number): string {
+  return forms[Math.min(level, forms.length - 1)] ?? "";
+}
+
+/**
  * Whether a drawn row ends in an ellipsis, as a cut does: each part between the boxes' vertical
  * lines, without trailing spaces and box-drawing characters, ending in "…" or "...". The panel
  * host's scroll markers ("↑ 3 more", "↓ 3 more") and the answers' "… 2 earlier" do not: they end

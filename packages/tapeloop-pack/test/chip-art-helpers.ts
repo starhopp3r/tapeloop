@@ -153,6 +153,20 @@ export interface ArtPanelOptions {
 }
 
 /** A /chip-art panel on the sky fixture's free space. */
+/** The panels `artPanel` opened that are not closed yet. */
+const openPanels = new Set<{ dispose(): void }>();
+
+/**
+ * Closes every panel `artPanel` opened. Call it after each test (`afterEach(closeArtPanels)`): an
+ * open panel's timers, the draft saved 800 ms after a change above all, otherwise write into the
+ * project after the test's folder was removed, and the folder comes back (the temporary-folder
+ * guard, 2026-12-04). Closing saves the draft at once, while the folder is still there.
+ */
+export function closeArtPanels(): void {
+  for (const c of openPanels) c.dispose();
+  openPanels.clear();
+}
+
 export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = () => {}) {
   const data = loadArtData();
   const pdkName = o.pdkName ?? "sky130A";
@@ -279,5 +293,6 @@ export function artPanel(o: ArtPanelOptions, ink: () => Ink, done: () => void = 
     width: (o.tui?.columns ?? 120) - 2,
     height: (o.tui?.rows ?? 40) - 2,
   });
+  openPanels.add(c);
   return { c, server, session, work, written };
 }

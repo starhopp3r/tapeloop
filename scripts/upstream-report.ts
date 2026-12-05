@@ -116,8 +116,12 @@ export interface CiFixtureState {
   expires: string;
 }
 
-/** Days before the runs expire from which the report asks for fresh runs. */
-export const FIXTURE_WARN_DAYS = 30;
+/**
+ * Days before the runs expire from which every weekly report asks for fresh runs: the last five
+ * weeks (the owner's decision, 2026-12-05). With the report on Mondays and the runs expiring on a
+ * Wednesday, that is five reports, 30, 23, 16, 9 and 2 days before.
+ */
+export const FIXTURE_WARN_DAYS = 35;
 
 const RECREATE =
   'See `packages/shared/test/fixtures/ci/fixture/README.md` ("Recreating the repository").';
@@ -154,11 +158,21 @@ export function fixtureFindings(
       errors: [],
     };
   const days = Math.round((Date.parse(f.expires) - Date.parse(today)) / 86_400_000);
+  // Before the expiry the key carries the report's date, so every report in the window is new to
+  // the last one and sends its message (decideIssue); after it, one message says they are gone.
+  if (days < 0)
+    return {
+      key: `expired:${f.expires}`,
+      items: [
+        `**CI fixture**: GitHub deleted ${name}'s run logs and artifacts on ${f.expires}. Start fresh runs there and refresh the fixtures. ${RECREATE}`,
+      ],
+      errors: [],
+    };
   if (days <= FIXTURE_WARN_DAYS)
     return {
-      key: `expiring:${f.expires}`,
+      key: `expiring:${f.expires}:${today}`,
       items: [
-        `**CI fixture**: GitHub ${days < 0 ? "deleted" : "deletes"} ${name}'s run logs and artifacts on ${f.expires}${days < 0 ? "" : ` (in ${days} days)`}. Start fresh runs there and refresh the fixtures before then. ${RECREATE}`,
+        `**CI fixture**: GitHub deletes ${name}'s run logs and artifacts on ${f.expires} (${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}). Start fresh runs there and refresh the fixtures before then. This report says so every week until then. ${RECREATE}`,
       ],
       errors: [],
     };

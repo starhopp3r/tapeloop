@@ -9,7 +9,8 @@
  *
  * - tt_analog_check: every rule of https://tinytapeout.com/specs/analog/ that can be checked from
  *   the files, plus a checklist of the ones a person must confirm.
- * - tt_analog_drc: Magic DRC with the PDK's magicrc (style drc(full), as precheck's Magic DRC).
+ * - tt_analog_drc: Magic DRC with the PDK's magicrc (style drc(full), as precheck's Magic DRC) on the
+ *   top cell, and on the exported GDS CI checks when there is one.
  * - tt_analog_lvs: Magic extraction, an xschem (or given SPICE) netlist, then netgen with the PDK's
  *   setup file.
  * - tt_analog_sim: ngspice in batch mode on the testbenches declared in docs/spec.md's Verification
@@ -27,6 +28,7 @@ import {
   readFileSync,
   readlinkSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -70,6 +72,7 @@ import {
 } from "./parsers/layout.js";
 import { lines } from "./parsers/librelane.js";
 import {
+  type MagicReadError,
   PRECHECK_MAGIC_DRC_PDKS,
   parseMagicDrc,
   parseMagicReadErrors,
@@ -550,7 +553,8 @@ function magicrc(ctx: ToolContext): string {
 }
 
 /**
- * TapeLoop's Magic DRC script. It reads the layout (the top .mag, or the GDS when there is no .mag),
+ * TapeLoop's Magic DRC script. It reads one layout (the top .mag, or a GDS: the export, or the
+ * layout itself when there is no .mag),
  * runs a full DRC with Euclidean distances (style drc(full), as precheck's Magic DRC), and writes a
  * report in the layout of LibreLane's drc.magic.rpt. A GDS is read as precheck's `magic_drc.tcl`
  * reads it (`gds maskhints yes`, `gds read`), not read-only: Magic reports a shape it cannot read
@@ -594,16 +598,42 @@ puts "TAPELOOP_DRC_COUNT $count"
 quit -noprompt
 `;
 
-export interface DrcSummary {
-  stage: "drc";
+/** One layout file's Magic DRC: what Magic found in it, and whether it passed. */
+export interface DrcFileCheck {
+  /** The project-relative layout Magic read. */
+  file: string;
   passed: boolean;
-  /** Where Magic ran: "local" or "container <image>". */
-  runner?: string;
   count?: number;
   rules: CitedMessage[];
   report?: string;
   problems: CitedMessage[];
 }
+
+export interface DrcSummary {
+  stage: "drc";
+  passed: boolean;
+  /** Where Magic ran: "local" or "container <image>". */
+  runner?: string;
+  /** The layout the first DRC read: `mag/<top>.mag`, or `gds/<top>.gds` when there is no .mag. */
+  file?: string;
+  count?: number;
+  rules: CitedMessage[];
+  report?: string;
+  problems: CitedMessage[];
+  /**
+   * With a .mag and an exported `gds/<top>.gds`: Magic DRC on that GDS, read as CI's precheck reads
+   * it, reported apart from the .mag's (ADR 0004, Amendments, 2026-12-05, "the exported GDS").
+   */
+  exported?: DrcFileCheck;
+  /** What the model should know about CI's view: not exported yet, or exported before a .mag change. */
+  notes?: string[];
+}
+
+/**
+ * How much newer a .mag must be than the export before the result says the export is older: a
+ * fresh clone writes gds/ and then mag/ within moments, which is not an edit after the export.
+ */
+export const EXPORT_OLDER_SLACK_MS = 2000;
 
 function analogResult<S>(
   ctx: ToolContext,
@@ -628,7 +658,143 @@ function analogResult<S>(
   };
 }
 
-/** tt_analog_drc: Magic DRC on the top cell. */
+/** One Magic DRC run on one layout, with what CI's reading of a GDS adds. */
+interface DrcRun {
+  res: StepResult;
+  check: DrcFileCheck;
+  /** Magic's report was written. */
+  reported: boolean;
+  ruleCount: number;
+  unread: MagicReadError[];
+}
+
+/**
+ * Runs TapeLoop's Magic DRC script on one layout file in the run directory: a .mag from its
+ * directory, or a GDS read as precheck reads it, where a shape Magic could not read fails it on the
+ * PDKs CI runs Magic DRC on (tt-support-tools precheck/precheck.py:93-97 at 53ac72e).
+ */
+async function magicDrcOn(
+  ctx: ToolContext,
+  steps: StepRecord[],
+  rc: string,
+  top: string,
+  file: string,
+  name: string,
+  label: string,
+  reportName: string,
+): Promise<DrcRun> {
+  const isGds = file.endsWith(".gds");
+  const report = join(ctx.run.dir, reportName);
+  // Magic runs in the run directory with the layout's directory on its search path.
+  const where = isGds
+    ? { TL_GDS: join(ctx.root, file) }
+    : { TL_MAGDIR: join(ctx.root, dirname(file)) };
+  const res = await toolStep(
+    ctx,
+    steps,
+    "magic",
+    name,
+    label,
+    ["magic", "-dnull", "-noconsole", "-rcfile", rc, join(ctx.run.dir, "drc.tcl")],
+    {
+      cwd: ctx.run.dir,
+      vars: { TL_CELL: top, TL_REPORT: report, ...where },
+      onLine: (l) => {
+        if (/^Loading|^Reading|^Processing/.test(l)) ctx.progress?.(`DRC: ${l.slice(0, 100)}`);
+      },
+    },
+  );
+  if (!existsSync(report)) {
+    return {
+      res,
+      reported: false,
+      ruleCount: 0,
+      unread: [],
+      check: { file, passed: false, rules: [], problems: [stepFailure(ctx, res, "magic")] },
+    };
+  }
+  const rel = projectPath(ctx.root, report);
+  const r = parseMagicDrc(readFileSync(report, "utf8"));
+  const unread =
+    isGds && PRECHECK_MAGIC_DRC_PDKS.includes(ctx.env.pdk) && existsSync(res.log)
+      ? parseMagicReadErrors(readFileSync(res.log, "utf8"))
+      : [];
+  const logRel = projectPath(ctx.root, res.log);
+  return {
+    res,
+    reported: true,
+    ruleCount: r.rules.length,
+    unread,
+    check: {
+      file,
+      passed: res.code === 0 && r.count === 0 && unread.length === 0,
+      ...(r.count === undefined ? {} : { count: r.count }),
+      rules: r.rules
+        .slice(0, 15)
+        .map((x) => ({ message: x.message, count: x.count, at: cite(rel, x.line) })),
+      report: rel,
+      problems: [
+        ...unread.slice(0, 10).map((e) => ({
+          message: `Magic could not read the GDS: ${e.message}`,
+          ...(e.count > 1 ? { count: e.count } : {}),
+          at: cite(logRel, e.line),
+        })),
+        ...(res.code === 0 ? [] : [stepFailure(ctx, res, "magic")]),
+      ],
+    },
+  };
+}
+
+/** Magic's words for the first read error, and how many more. */
+function unreadWords(unread: MagicReadError[]): string {
+  const more = unread.length > 1 ? ` (and ${unread.length - 1} more)` : "";
+  return `${unread[0]?.detail ?? ""}${more}`;
+}
+
+/** What one file's DRC found, after its name in a headline that names both files. */
+function fileWords(run: DrcRun): string {
+  const c = run.check;
+  if (!run.reported) return `was not checked: ${c.problems[0]?.message ?? "Magic failed"}`;
+  if (c.passed) return "is clean";
+  const errors = c.count ? `has ${c.count} errors in ${run.ruleCount} rules` : "";
+  const unread =
+    run.unread.length > 0
+      ? `${run.unread.length > 1 ? "has shapes" : "has a shape"} Magic could not read: ${unreadWords(run.unread)}`
+      : "";
+  const words = [errors, unread].filter(Boolean).join(", and ");
+  return words || `failed: ${c.problems[0]?.message ?? `Magic reported ${c.count ?? "?"} errors`}`;
+}
+
+/** The headline when one file was read: the words this tool has always used. */
+function oneFileHeadline(run: DrcRun, file: string): string {
+  const c = run.check;
+  if (!run.reported) return `DRC failed: ${c.problems[0]?.message ?? "Magic failed"}`;
+  if (c.passed) return `DRC clean (Magic, ${file})`;
+  const unread = `Magic could not read ${file}: ${unreadWords(run.unread)}`;
+  if (run.unread.length > 0)
+    return c.count
+      ? `DRC: ${c.count} errors in ${run.ruleCount} rules; ${unread}`
+      : `DRC failed: ${unread}`;
+  return `DRC: ${c.count ?? "?"} errors in ${run.ruleCount} rules`;
+}
+
+/** The project's most recently modified .mag file (one of drc's `**\/*.mag` inputs). */
+function newestMag(root: string): { file: string; mtimeMs: number } | undefined {
+  let best: { file: string; mtimeMs: number } | undefined;
+  for (const file of projectFiles(root).filter((f) => f.endsWith(".mag"))) {
+    const mtimeMs = statSync(join(root, file)).mtimeMs;
+    if (!best || mtimeMs > best.mtimeMs) best = { file, mtimeMs };
+  }
+  return best;
+}
+
+/**
+ * tt_analog_drc: Magic DRC on the top cell, and on the export CI checks. With `mag/<top>.mag` it
+ * checks the .mag, then, when `gds/<top>.gds` exists, that GDS too, read as precheck reads it: a
+ * cell a person imported with `gds readonly true` is written into the export byte for byte, so a
+ * shape Magic cannot read can sit in the GDS while the .mag is clean (ADR 0004, Amendments,
+ * 2026-12-05, "the exported GDS"). Without a .mag it checks the GDS alone.
+ */
 export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary>> {
   const steps: StepRecord[] = [];
   const f = analogFiles(ctx.root);
@@ -646,93 +812,99 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
   });
   if (!f.top) return refuse("info.yaml has no top_module.");
   const gds = `gds/${f.top}.gds`;
-  const useGds = !f.topMag;
-  if (useGds && !existsSync(join(ctx.root, gds)))
-    return refuse(`neither ${f.top}.mag nor ${gds} exists.`);
+  const hasGds = existsSync(join(ctx.root, gds));
+  if (!f.topMag && !hasGds) return refuse(`neither ${f.top}.mag nor ${gds} exists.`);
   const rc = magicrc(ctx);
   if (!existsSync(rc))
     return refuse(`${rc} does not exist: the PDK is not enabled. Run tapeloop doctor.`);
-  const script = join(ctx.run.dir, "drc.tcl");
-  const report = join(ctx.run.dir, "drc.magic.rpt");
-  writeFileSync(script, MAGIC_DRC_TCL);
-  // Magic runs in the run directory with the layout's directory on its search path.
-  const where = useGds
-    ? { TL_GDS: join(ctx.root, gds) }
-    : { TL_MAGDIR: join(ctx.root, f.magicDir as string) };
-  const res = await toolStep(
+  writeFileSync(join(ctx.run.dir, "drc.tcl"), MAGIC_DRC_TCL);
+  const first = f.topMag ?? gds;
+  const main = await magicDrcOn(
     ctx,
     steps,
-    "magic",
+    rc,
+    f.top,
+    first,
     "magic-drc",
     `Magic DRC on ${f.top}`,
-    ["magic", "-dnull", "-noconsole", "-rcfile", rc, script],
-    {
-      cwd: ctx.run.dir,
-      vars: { TL_CELL: f.top, TL_REPORT: report, ...where },
-      onLine: (l) => {
-        if (/^Loading|^Reading|^Processing/.test(l)) ctx.progress?.(`DRC: ${l.slice(0, 100)}`);
-      },
-    },
+    "drc.magic.rpt",
   );
-  if (!existsSync(report)) {
+  const runner = runnerOf(ctx, "magic");
+  const base = {
+    stage: "drc" as const,
+    ...(main.reported ? { runner } : {}),
+    file: first,
+    ...(main.check.count === undefined ? {} : { count: main.check.count }),
+    rules: main.check.rules,
+    ...(main.check.report ? { report: main.check.report } : {}),
+    problems: main.check.problems,
+  };
+  // Without a .mag the GDS was the layout, so CI's view is what was checked; a cancel ends the run.
+  if (!f.topMag || main.res.cancelled) {
+    const summary: DrcSummary = { ...base, passed: main.check.passed };
     return analogResult(
       ctx,
       "tt_analog_drc",
       steps,
-      false,
-      res.cancelled,
-      `DRC failed: ${stepFailure(ctx, res, "magic").message}`,
-      {
-        stage: "drc",
-        passed: false,
-        rules: [],
-        problems: [stepFailure(ctx, res, "magic")],
-      },
+      main.check.passed,
+      main.res.cancelled,
+      oneFileHeadline(main, first),
+      summary,
     );
   }
-  const rel = projectPath(ctx.root, report);
-  const r = parseMagicDrc(readFileSync(report, "utf8"));
-  // Where it reads the GDS, as CI's Magic DRC does, a shape Magic could not read fails it, as there
-  // (tt-support-tools precheck/precheck.py:93-97 at 53ac72e), on the PDKs CI runs it on.
-  const unread =
-    useGds && PRECHECK_MAGIC_DRC_PDKS.includes(ctx.env.pdk) && existsSync(res.log)
-      ? parseMagicReadErrors(readFileSync(res.log, "utf8"))
-      : [];
-  const logRel = projectPath(ctx.root, res.log);
-  const passed = res.code === 0 && r.count === 0 && unread.length === 0;
+  const exportStep = "the export step in the analog-flow skill's STEPS.md";
+  if (!hasGds) {
+    const magicDir = join(ctx.root, f.magicDir ?? ".");
+    const summary: DrcSummary = {
+      ...base,
+      passed: main.check.passed,
+      notes: [
+        `CI's view, ${gds}, has not been checked yet because it has not been exported: export it from Magic in ${f.magicDir}/ with \`gds write ${relative(magicDir, join(ctx.root, gds))}\` (${exportStep}) and run tt_analog_drc again.`,
+      ],
+    };
+    return analogResult(
+      ctx,
+      "tt_analog_drc",
+      steps,
+      main.check.passed,
+      false,
+      oneFileHeadline(main, first),
+      summary,
+    );
+  }
+  const exported = await magicDrcOn(
+    ctx,
+    steps,
+    rc,
+    f.top,
+    gds,
+    "magic-drc-gds",
+    `Magic DRC on ${gds}, as CI's precheck reads it`,
+    "drc-gds.magic.rpt",
+  );
+  const notes: string[] = [];
+  const mag = newestMag(ctx.root);
+  if (mag && mag.mtimeMs > statSync(join(ctx.root, gds)).mtimeMs + EXPORT_OLDER_SLACK_MS)
+    notes.push(
+      `${gds} is older than ${mag.file}, so CI checks an export made before the last layout change: export again (${exportStep}) before pushing.`,
+    );
+  const passed = main.check.passed && exported.check.passed;
   const summary: DrcSummary = {
-    stage: "drc",
+    ...base,
     passed,
-    runner: runnerOf(ctx, "magic"),
-    ...(r.count === undefined ? {} : { count: r.count }),
-    rules: r.rules
-      .slice(0, 15)
-      .map((x) => ({ message: x.message, count: x.count, at: cite(rel, x.line) })),
-    report: rel,
-    problems: [
-      ...unread.slice(0, 10).map((e) => ({
-        message: `Magic could not read the GDS: ${e.message}`,
-        ...(e.count > 1 ? { count: e.count } : {}),
-        at: cite(logRel, e.line),
-      })),
-      ...(res.code === 0 ? [] : [stepFailure(ctx, res, "magic")]),
-    ],
+    exported: exported.check,
+    ...(notes.length > 0 ? { notes } : {}),
   };
-  const more = unread.length > 1 ? ` (and ${unread.length - 1} more)` : "";
-  const unreadWords = `Magic could not read ${gds}: ${unread[0]?.detail ?? ""}${more}`;
+  const headline = passed
+    ? `DRC clean (Magic, ${first} and ${gds}, the export CI checks)`
+    : `DRC failed: ${first} ${fileWords(main)}; ${gds}, the export CI checks, ${fileWords(exported)}`;
   return analogResult(
     ctx,
     "tt_analog_drc",
     steps,
     passed,
-    res.cancelled,
-    passed
-      ? `DRC clean (Magic, ${useGds ? gds : f.topMag})`
-      : unread.length > 0
-        ? r.count
-          ? `DRC: ${r.count} errors in ${r.rules.length} rules; ${unreadWords}`
-          : `DRC failed: ${unreadWords}`
-        : `DRC: ${r.count ?? "?"} errors in ${r.rules.length} rules`,
+    exported.res.cancelled,
+    headline,
     summary,
   );
 }

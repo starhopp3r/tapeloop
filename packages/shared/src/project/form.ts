@@ -79,6 +79,12 @@ export interface Choice {
   label: string;
   /** One line shown under the choice. */
   note?: string;
+  /**
+   * The label's shorter whole forms, longest first, each saying the same choice: where the choices
+   * do not all fit, they are shown at a shorter form before any is left out of view (ADR 0006,
+   * Amendments, 2026-12-05, the third).
+   */
+  forms?: readonly string[];
 }
 
 export interface Step {
@@ -187,7 +193,11 @@ export class ProjectForm {
           label: "Template",
           hint: "The Tiny Tapeout template the project starts from. Its card lists the shuttles open for its PDK.",
           kind: "choice",
-          choices: this.templates.map((x) => ({ value: x.id, label: x.label })),
+          choices: this.templates.map((x) => ({
+            value: x.id,
+            label: x.label,
+            forms: templateNames(x).slice(1),
+          })),
         };
       case "shuttle":
         return {
@@ -237,6 +247,7 @@ export class ProjectForm {
           choices: (t?.tiles.allowed ?? []).map((size) => ({
             value: size,
             label: t ? tileOption(t, size) : size,
+            forms: [size],
           })),
         };
       case "topModule":
@@ -277,8 +288,8 @@ export class ProjectForm {
           hint: "A local git repository, or a new GitHub repository as well.",
           kind: "choice",
           choices: [
-            { value: "local", label: LOCAL_CHOICE },
-            { value: "github", label: GITHUB_CHOICE },
+            { value: "local", label: LOCAL_CHOICE, forms: ["Local project"] },
+            { value: "github", label: GITHUB_CHOICE, forms: ["New GitHub repository"] },
           ],
         };
       case "repo":

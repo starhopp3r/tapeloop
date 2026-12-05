@@ -28,11 +28,19 @@ import {
 import type { Template } from "../templates.js";
 import type { ShuttleChoice, TileHold } from "./manifest.js";
 
-/** The tile step's answers. */
-export const TILE_CHOICES: readonly { value: TileHold; label: string }[] = [
-  { value: "none", label: "Not yet" },
-  { value: "workshop", label: "Yes, a workshop tile (a coupon from the workshop)" },
-  { value: "prepurchase", label: "Yes, a tile I prepurchased" },
+/** The tile step's answers, each with its shorter whole forms (Choice.forms). */
+export const TILE_CHOICES: readonly {
+  value: TileHold;
+  label: string;
+  forms: readonly string[];
+}[] = [
+  { value: "none", label: "Not yet", forms: [] },
+  {
+    value: "workshop",
+    label: "Yes, a workshop tile (a coupon from the workshop)",
+    forms: ["Yes, a workshop tile", "Yes, workshop"],
+  },
+  { value: "prepurchase", label: "Yes, a tile I prepurchased", forms: ["Yes, prepurchased"] },
 ];
 
 export const TILE_SHOWN: Record<TileHold, string> = {
@@ -57,6 +65,22 @@ export function shortStatus(s: LiveShuttle): string {
     return name ? `reserved for ${name}` : "reserved";
   }
   if (s.tilesLeft === 0) return "no tiles available to the public";
+  return "open";
+}
+
+/**
+ * shortStatus in fewer words, for a choice's shorter form where rows are short: "89 tiles", "90
+ * held", "reserved", "full", "no public tiles", "open". The longer words are in the step's details
+ * and its information view.
+ */
+export function briefStatus(s: LiveShuttle): string {
+  if (s.tilesLeft !== undefined && s.tilesLeft > 0) return `${s.tilesLeft} tiles`;
+  if (isFull(s)) return "full";
+  if (isReservedNow(s)) {
+    const held = s.tilesHeld ?? 0;
+    return s.tilesLeft === 0 && held > 0 ? `${held} held` : "reserved";
+  }
+  if (s.tilesLeft === 0) return "no public tiles";
   return "open";
 }
 
@@ -213,17 +237,22 @@ export function shuttleStepHeading(t: Template, now: Date = liveNow()): string |
   return pdkOutlook(t.pin.pdk, live, now) || undefined;
 }
 
-/** The shuttle choices for a template: the open shuttles, most useful first, then "Decide later". */
+/**
+ * The shuttle choices for a template: the open shuttles, most useful first, then "Decide later".
+ * Each has its shorter whole forms, one per level (Choice.forms): the shuttle with its status in
+ * fewer words, then its name alone.
+ */
 export function shuttleChoicesFor(
   t: Template,
   now: Date = liveNow(),
-): { value: string; label: string }[] {
+): { value: string; label: string; forms: readonly string[] }[] {
   return [
     ...templateLive(t, now).open.map((s) => ({
       value: s.id,
       label: `${s.id} · ${shortStatus(s)}`,
+      forms: [`${s.id} · ${briefStatus(s)}`, s.id],
     })),
-    { value: "later", label: "Decide later" },
+    { value: "later", label: "Decide later", forms: [] },
   ];
 }
 

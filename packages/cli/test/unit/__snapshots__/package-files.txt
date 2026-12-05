@@ -75,6 +75,7 @@ node_modules/@tapeloop/pack/extensions/ui/chip-view.ts
 node_modules/@tapeloop/pack/extensions/ui/dashboard.ts
 node_modules/@tapeloop/pack/extensions/ui/dialogs.ts
 node_modules/@tapeloop/pack/extensions/ui/exit.ts
+node_modules/@tapeloop/pack/extensions/ui/fit-text.ts
 node_modules/@tapeloop/pack/extensions/ui/flow.ts
 node_modules/@tapeloop/pack/extensions/ui/footer.ts
 node_modules/@tapeloop/pack/extensions/ui/index.ts

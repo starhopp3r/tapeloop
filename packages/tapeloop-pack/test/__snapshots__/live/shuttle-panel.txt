@@ -165,7 +165,8 @@
 | tiles held for ArtScience Museum Singapore are left;       |
 | unused tiles are released Sunday 6 December, 04:00 SGT.    |
 | Next: ttgf27a, expected April 2027.                        |
-| › ttgf26d · no tiles for the public; 45 held for ArtScien… |
+| › ttgf26d · no tiles for the public; 45 held for           |
+|   ArtScience Museum Singapore                              |
 |   ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
@@ -176,7 +177,6 @@
 | │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7    │ |
 | │ December, 20:00 UTC)                                   │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |

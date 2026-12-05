@@ -404,7 +404,8 @@ describe("the template step, the shuttle and tile steps, and the project card", 
       // The 2026-12-04 cache with the tags and workflows read on 2026-12-05: the ihp and sky
       // templates wait for newer tools (ADR 0004, Amendments, 2026-12-05). A sentence per waiting
       // template fits at 100 and at 60 columns; with sky-analog pinned at its HEAD (ADR 0005,
-      // Amendments, 2026-12-05) the notice no longer needs its shortest form at 60.
+      // Amendments, 2026-12-05) the notice needs no shorter form at 60 (noticeForms; ADR 0006, Amendments,
+      // 2026-12-05, the second).
       name: "templates that wait for newer tools (2026-12-05)",
       now: NO_PUBLIC_TILES_NOW.toISOString(),
       sources: () => templatesWaitSources(),
@@ -556,6 +557,8 @@ describe("the template step, the shuttle and tile steps, and the project card", 
     expect(wait[0]).toContain(
       "The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
     );
+    // At 60 columns the notice fits whole; where it does not, it is shortened by one rule to whole
+    // sentences (ADR 0006, Amendments, 2026-12-05, the second).
     expect(wait[2]).toContain(
       "The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
     );

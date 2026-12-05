@@ -226,6 +226,17 @@ export interface Template extends TemplateEntry {
   pin: TemplatePin;
 }
 
+/**
+ * A template's names, longest first, each whole: its label ("GlobalFoundries 180, digital
+ * Verilog"), the label's first part with the kind ("GlobalFoundries 180, digital"), its id ("gf").
+ * Where a row is short the first that fits is shown, never a label cut with "…" (ADR 0006,
+ * Amendments, 2026-12-05, the second).
+ */
+export function templateNames(t: Pick<TemplateEntry, "label" | "kind" | "id">): string[] {
+  const first = t.label.split(",")[0]?.trim() ?? t.label;
+  return [...new Set([t.label, `${first}, ${t.kind}`, t.id])];
+}
+
 const ID = /^[a-z][a-z0-9-]*$/;
 const GITHUB_REPO = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)$/;
 const TILE = /^[1-9]\d*x[1-9]\d*$/;

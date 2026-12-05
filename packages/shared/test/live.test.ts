@@ -42,9 +42,10 @@ import {
   ciToolsLine,
   ciToolsWords,
   daysLeft,
-  movedTemplatesBrief,
+  movedTemplatesParts,
   movedTemplatesWords,
   movedTemplateWords,
+  noticeForms,
   openShuttleWords,
   shuttleFacts,
   shuttleLine,
@@ -773,12 +774,21 @@ describe("templates that need newer tools wait (ADR 0004, Amendments, 2026-12-05
     expect(movedTemplateWords(sky, live.templates.sky as never, now)).toBe(SKY);
     // The notice: a whole sentence per waiting template, then the rest; none ends in "…".
     expect(movedTemplatesWords(templates, live.templates, now)).toBe(`${IHP} ${SKY}`);
-    expect(movedTemplatesBrief(templates, live.templates)).toBe(
-      "Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
-    );
-    expect(movedTemplatesBrief([sky], live.templates)).toBe(
-      "A newer version of the sky template is upstream (this TapeLoop was tested with an older one). New projects still use the tested version; update TapeLoop to get the new one.",
-    );
+    // Where the form has no room, each sentence has shorter whole forms, decided by one rule
+    // (noticeForms; ADR 0006, Amendments, 2026-12-05, the second): never "…".
+    const parts = movedTemplatesParts(templates, live.templates, now);
+    expect(parts.map((p) => p[0])).toEqual([IHP, SKY]);
+    expect(parts[1]?.slice(1)).toEqual([
+      "The sky template upstream targets ttsky27a, which needs newer tools.",
+      "The sky template waits for newer tools.",
+      "sky waits for newer tools.",
+    ]);
+    expect(parts[0]?.at(-1)).toBe("ihp waits for newer tools.");
+    const forms = noticeForms(parts);
+    expect(forms[0]).toBe(movedTemplatesWords(templates, live.templates, now));
+    expect(forms).toContain("ihp waits for newer tools. sky waits for newer tools.");
+    expect(forms.at(-1)).toBe("ihp waits for newer tools.");
+    for (const f of forms) expect(f).not.toMatch(/…|\.\.\.$/);
     // A later refresh with stale tags reads neither a commit's gds.yaml nor its action files again.
     const later = new Date(now.getTime() + 7 * 3_600_000);
     const again = waitFetch();

@@ -32,6 +32,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === sky, 100 columns, its view
@@ -68,6 +69,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  esc, i or F1 back                                                                                 |
 |                                                                                                    |
 === sky, 60 columns, the choice
@@ -95,6 +97,7 @@
 |     TapeLoop helps work them out when the spec is written, |
 |     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -140,6 +143,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
+|                                                            |
 | esc, i or F1 back                                          |
 |                                                            |
 === ihp, 100 columns, the choice
@@ -165,6 +169,7 @@
 |  › Plan pins later                                                                                 |
 |      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
 |    Name pins now                                                                                   |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -212,6 +217,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  esc, i or F1 back                                                                                 |
 |                                                                                                    |
 === ihp, 60 columns, the choice
@@ -239,6 +245,7 @@
 |     TapeLoop helps work them out when the spec is written, |
 |     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -284,6 +291,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
+|                                                            |
 | esc, i or F1 back                                          |
 |                                                            |
 === gf, 100 columns, the choice
@@ -309,6 +317,7 @@
 |  › Plan pins later                                                                                 |
 |      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
 |    Name pins now                                                                                   |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -356,6 +365,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  esc, i or F1 back                                                                                 |
 |                                                                                                    |
 === gf, 60 columns, the choice
@@ -383,6 +393,7 @@
 |     TapeLoop helps work them out when the spec is written, |
 |     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -428,6 +439,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
+|                                                            |
 | esc, i or F1 back                                          |
 |                                                            |
 === sky-analog, 100 columns, the choice
@@ -453,6 +465,7 @@
 |  › Plan pins later                                                                                 |
 |      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
 |    Name pins now                                                                                   |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -500,6 +513,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  esc, i or F1 back                                                                                 |
 |                                                                                                    |
 === sky-analog, 60 columns, the choice
@@ -527,6 +541,7 @@
 |     TapeLoop helps work them out when the spec is written, |
 |     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -569,6 +584,7 @@
 | The template's info.yaml:                                  |
 | https://github.com/TinyTapeout/ttsky-analog-template at    |
 | 301590b, checked 2026-11-27                                |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |

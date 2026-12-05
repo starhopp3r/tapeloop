@@ -12,6 +12,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import {
+  creationShuttleNote,
   detectProject,
   emptySources,
   type LiveSources,
@@ -27,7 +28,6 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { LIVE_TEST_NOW } from "../../shared/test/live-clock.setup.ts";
-import { creationShuttleNote } from "../extensions/core/new-project.ts";
 import { PROJECT_CHANGED, projectModel } from "../extensions/core/project.ts";
 import { currentWords, recordChoice, registerShuttle } from "../extensions/core/shuttle.ts";
 import { subagentBlockedTool } from "../extensions/guard/index.ts";
@@ -127,8 +127,9 @@ describe("recording the choice in an existing project", () => {
     expect(text).toBe(
       [
         "Nothing recorded: TapeLoop uses the template's shuttle, ttgf26c.",
-        "Shuttle ttgf26c is full: all 160 tiles taken (closes 7 December).",
-        "Choices: ttgf26d · reserved for ArtScience Museum Singapore; ttgf26c · full; Decide later.",
+        "Shuttle ttgf26c is full: all 160 tiles taken (closes 7 December, 20:00 UTC).",
+        "No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum Singapore are left; unused tiles are released Saturday 5 December, 20:00 UTC. Next: ttgf27a, expected April 2027.",
+        "Choices: ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore; ttgf26c · full; Decide later.",
         "Usage: /shuttle [<shuttle id>|later] [none|workshop|prepurchase]. Without arguments in the TUI, choose in a panel.",
       ].join("\n"),
     );
@@ -243,11 +244,11 @@ describe("print and JSON /new-project: what a person without a tile needs, nothi
   it("says a full shuttle as a warning and a reserved one calmly, and nothing with a tile", () => {
     expect(creationShuttleNote(sky, {})).toEqual({
       level: "warning",
-      text: "Shuttle ttsky26d is full (all 512 tiles taken); a project without a tile on it cannot be added. If you hold one (a prepurchase or a workshop coupon), record it with /shuttle.",
+      text: "Shuttle ttsky26d is full (all 512 tiles taken); a project without a tile on it cannot be added. If you hold one (a prepurchase or a workshop coupon), record it with /shuttle. Open on sky130A with tiles for the public: ttsky26e (89 tiles available, 65 more held for reservations).",
     });
     expect(creationShuttleNote(gf, { shuttle: "ttgf26d" })).toEqual({
       level: "info",
-      text: "Shuttle ttgf26d is reserved for ArtScience Museum Singapore; unused tiles are released Saturday 5 December, 20:00 UTC.",
+      text: "Shuttle ttgf26d has no tiles for the public; 45 are held for ArtScience Museum Singapore; unused tiles are released Saturday 5 December, 20:00 UTC. No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum Singapore are left. Next: ttgf27a, expected April 2027.",
     });
     expect(creationShuttleNote(gf, { shuttle: "ttgf26d", tile: "workshop" })).toBeUndefined();
     expect(creationShuttleNote(sky, { shuttle: "ttsky26d", tile: "prepurchase" })).toBeUndefined();
@@ -255,7 +256,7 @@ describe("print and JSON /new-project: what a person without a tile needs, nothi
     setLiveClock(() => new Date("2026-12-01T09:00:00Z"));
     setLiveSources(sources("2026-12-01T08:30:00.000Z"));
     expect(creationShuttleNote(sky, { shuttle: "later", tile: "workshop" })?.text).toBe(
-      "Shuttle ttsky26d closed on 30 November: a project made now cannot be submitted to it.",
+      "Shuttle ttsky26d closed on 30 November, 20:00 UTC: a project made now cannot be submitted to it. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
     );
   });
 });
@@ -294,7 +295,7 @@ describe("the per-turn prompt and readiness use the chosen shuttle and the tile"
     );
     expect(status.readiness?.shuttle).toMatchObject({ id: "ttsky26d", chosen: false });
     expect(flowView(status).shuttle?.line).toBe(
-      "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November)",
+      "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November, 20:00 UTC)",
     );
   });
 });

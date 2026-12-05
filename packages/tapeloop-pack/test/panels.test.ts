@@ -16,14 +16,20 @@ import { dirname, join, relative } from "node:path";
 import { Editor, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import {
   detectProject,
+  emptySources,
   loadTemplates,
   ProjectForm,
   parseNewArgs,
   projectStatus,
+  setLiveClock,
+  setLiveSources,
+  setLiveZone,
   shuttleHelp,
 } from "@tapeloop/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
+import { LIVE_TEST_NOW } from "../../shared/test/live-clock.setup.ts";
+import { NO_PUBLIC_TILES_NOW, noPublicTileSources } from "../../shared/test/no-public-tiles.ts";
 import type { UiCaps } from "../extensions/ui/caps.ts";
 import { CHIP_ART_SIZING } from "../extensions/ui/chip-art-frame.ts";
 import { CHIP_SIZING } from "../extensions/ui/chip-panel.ts";
@@ -157,6 +163,8 @@ interface Case {
   keys: RegExp;
   /** The selected row, when there is one. */
   selected?: RegExp;
+  /** Other text that must be in view at every size the panel is drawn at. */
+  inView?: RegExp[];
   /** The panel's state, to compare after the sizes. */
   state(): unknown;
 }
@@ -542,6 +550,123 @@ function formCases(): Case[] {
   return cases;
 }
 
+/**
+ * Live information as it was on 2026-12-04, when no shuttle had a tile for the public, around `f`
+ * (ADR 0011, Amendments, 2026-12-05); afterwards the unit tests' fixed clock and no live data.
+ */
+function onDec4<T>(f: () => T): T {
+  setLiveSources(noPublicTileSources());
+  setLiveClock(() => NO_PUBLIC_TILES_NOW);
+  setLiveZone("Asia/Singapore");
+  try {
+    return f();
+  } finally {
+    setLiveSources(emptySources());
+    setLiveClock(() => LIVE_TEST_NOW);
+    setLiveZone("UTC");
+  }
+}
+
+/** A hosted panel drawn on 2026-12-04. */
+function drawnOnDec4(p: HostedPanel): HostedPanel {
+  return { render: (b) => onDec4(() => p.render(b)), dispose: () => p.dispose?.() };
+}
+
+/**
+ * The new-project form and /shuttle on 2026-12-04 (ADR 0006 and ADR 0011, Amendments, 2026-12-05):
+ * every template's card in view on the template step at every size the form is drawn at, and the
+ * summary's Shuttle line in view without scrolling.
+ */
+function noPublicTileCases(): Case[] {
+  const cwd = join(tmp.path, "home", "work-dec4");
+  mkdirSync(cwd, { recursive: true });
+  const formAt = (walk: (c: ReturnType<typeof projectFormComponent>) => void) =>
+    onDec4(() => {
+      const form = new ProjectForm(templates, parseNewArgs([]).args, {
+        cwd,
+        home: join(tmp.path, "home"),
+      });
+      const c = projectFormComponent(
+        form,
+        theme as never,
+        keys,
+        () => {},
+        () => {},
+        { rows: () => 40, caps },
+      );
+      walk(c);
+      return { form, c };
+    });
+  const cases: Case[] = [];
+  templates.forEach((t, i) => {
+    const { form, c } = formAt((c) => {
+      for (let n = 0; n < i; n++) c.handleInput("\x1b[B");
+    });
+    const label = t.label.replace(/[()]/g, "\\$&");
+    cases.push({
+      id: "new-project",
+      name: `2026-12-04: the template step at ${t.id}`,
+      sizing: formSizing(form),
+      panel: drawnOnDec4(c),
+      keys: /esc|enter/,
+      selected: new RegExp(`› ${i + 1}`),
+      // The card's title: the template's own box, never left out.
+      inView: [new RegExp(`[╭┌]─ ${i + 1}  ${label}`)],
+      state: () => [form.index, form.current()],
+    });
+  });
+  for (const id of ["gf", "sky"]) {
+    const at = templates.findIndex((t) => t.id === id);
+    const { form, c } = formAt((c) => {
+      for (let n = 0; n < at; n++) c.handleInput("\x1b[B");
+      c.handleInput("\r"); // the shuttle step, at the most useful shuttle or Decide later
+      c.handleInput("\r"); // the tile step
+      c.handleInput("\r"); // no tile yet
+      for (const v of ["Adder", "Octo Cat", "Adds numbers"]) {
+        for (const ch of v) c.handleInput(ch);
+        c.handleInput("\r");
+      }
+      for (let n = 0; n < 5; n++) c.handleInput("\r"); // tiles, top module, pins, directory, local
+    });
+    if (id === "gf")
+      cases.push({
+        id: "new-project",
+        name: "2026-12-04: the summary for gf",
+        sizing: formSizing(form),
+        panel: drawnOnDec4(c),
+        keys: /esc|enter/,
+        selected: /› Create/,
+        inView: [/Shuttle: ttgf26e/],
+        state: () => [form.index, form.current()],
+      });
+    else
+      cases.push({
+        id: "new-project",
+        name: "2026-12-04: the summary for sky",
+        sizing: formSizing(form),
+        panel: drawnOnDec4(c),
+        keys: /esc|enter/,
+        selected: /› Create/,
+        inView: [/Shuttle: decide later/],
+        state: () => [form.index, form.current()],
+      });
+  }
+  const gf = templates.find((t) => t.id === "gf");
+  if (!gf) throw new Error("gf");
+  const input = onDec4(() => ({ template: gf, info: shuttleHelp(gf, "shuttle") }));
+  const s = onDec4(() => startState(input));
+  cases.push({
+    id: "shuttle",
+    name: "2026-12-04: /shuttle on gf",
+    sizing: SHUTTLE_SIZING,
+    panel: drawnOnDec4({ render: (b) => shuttlePanel(input, s, b.width, b.height, k()) }),
+    keys: /esc cancel/,
+    selected: /›/,
+    state: () => ({ ...s }),
+  });
+  return cases;
+}
+
 function chipCases(): Case[] {
   const die = { left: 0, bottom: 0, right: 161, top: 111.52 };
   const layers = Array.from({ length: 33 }, (_, i) => ({
@@ -762,6 +887,7 @@ describe("every panel stays wholly on screen", () => {
       ...pinsCases(),
       ...shuttleCases(),
       ...formCases(),
+      ...noPublicTileCases(),
       ...chipCases(),
       ...chipArtCases(),
     ];
@@ -807,6 +933,8 @@ describe("every panel stays wholly on screen", () => {
         if (!c.keys.test(text)) failures.push(`${at}: the key hints are not in view`);
         if (c.selected && !c.selected.test(text))
           failures.push(`${at}: the selected row is not in view`);
+        for (const re of c.inView ?? [])
+          if (!re.test(text)) failures.push(`${at}: ${re} is not in view`);
       }
       if (!sawRoom) failures.push(`${c.id} · ${c.name}: never too small in the series`);
       if (!sawPanel) failures.push(`${c.id} · ${c.name}: never drawn in the series`);

@@ -17,6 +17,7 @@ import {
   type ShuttleChoice,
   shuttleChoicesFor,
   shuttleHelp,
+  shuttleStepHeading,
   TILE_CHOICES,
   TILE_HOLDS,
   type TileHold,
@@ -107,11 +108,13 @@ export function currentWords(status: ProjectStatus, now: Date = liveNow()): stri
   const open = shuttleChoicesFor(t, now)
     .map((c) => c.label)
     .join("; ");
+  const heading = shuttleStepHeading(t, now);
   return [
     choice
       ? `Recorded: ${choiceWords(choice)}${choice.chosen ? ` (chosen ${choice.chosen})` : ""}.`
       : `Nothing recorded: TapeLoop uses the template's shuttle, ${t.pin.shuttle}.`,
     `${projectShuttleLine(ps, now)}.`,
+    ...(heading ? [heading] : []),
     `Choices: ${open}.`,
     SHUTTLE_USAGE,
   ].join("\n");
@@ -225,9 +228,10 @@ async function dialogChoice(
   current: ShuttleChoice | undefined,
 ): Promise<{ shuttle: string; tile: TileHold } | undefined> {
   const choices = shuttleChoicesFor(template);
+  const heading = shuttleStepHeading(template);
   const shuttleLabel = await selectDialog(
     ctx,
-    `Shuttle you are aiming for (open on ${template.pin.pdk})${current ? `; recorded: ${choiceWords(current)}` : ""}`,
+    `Shuttle you are aiming for (open on ${template.pin.pdk})${current ? `; recorded: ${choiceWords(current)}` : ""}${heading ? `. ${heading}` : ""}`,
     choices.map((c) => c.label),
   );
   if (shuttleLabel === undefined) return undefined;

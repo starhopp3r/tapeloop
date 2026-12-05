@@ -3,15 +3,18 @@
 // last read from Tiny Tapeout (ADR 0011, amended 2026-11-27): most useful for a newcomer first
 // (public tiles, then reserved, then none available), with its tiles, a reservation's name and
 // release time in local time, and the closing time said once when they share it; "as of 27
-// November" when not fresh. Then the next shuttle when none open has public tiles, a template that
-// moved upstream, and its summary. RPC mode lists the templates with ctx.ui.select instead
+// November" when not fresh. When none has a tile for the public, a line for a newcomer above them
+// says so and what to do (ADR 0011, Amendments, 2026-12-05). Then the next shuttle when none open
+// has public tiles, a template that moved upstream, and its summary. RPC mode lists the templates with ctx.ui.select instead
 // (extensions/core/new-project.ts).
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   liveNow,
+  newcomerWords,
   type OpenEntry,
   openShuttleWords,
+  shuttleGroups,
   shuttleWords,
   type Template,
   templateLive,
@@ -42,6 +45,12 @@ export function cardFrame(): Frame {
   return frameChars(settingsCaps());
 }
 
+/** How far a card is shortened (renderCard): 0 whole, 7 one line. */
+export type CardLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** Every level, whole first. */
+export const CARD_LEVELS: readonly CardLevel[] = [0, 1, 2, 3, 4, 5, 6, 7];
+
 /** One open shuttle as a card row: "· ttgf26d reserved for …", its page and notes when kept. */
 export function entryLine(e: OpenEntry, withPage = true): string {
   const page = withPage && e.page ? ` (see ${e.page})` : "";
@@ -59,10 +68,24 @@ export function cardFacts(t: Template, now: Date = liveNow()) {
   const words = openShuttleWords(t.pin.pdk, live, now);
   const short = openShuttleWords(t.pin.pdk, live, now, { short: true });
   const brief = openShuttleWords(t.pin.pdk, live, now, { short: true, brief: true });
+  // The newcomer line names the next shuttle itself, so the next line is left out with it.
   const next =
-    live.next && words.entries.length > 0
+    live.next && words.entries.length > 0 && !words.newcomer
       ? `Next on ${t.pin.pdk}: ${live.next.id}, ${shuttleWords(live.next, now)}`
       : undefined;
+  const groups = (long: boolean) =>
+    shuttleGroups(live.open, long).map((g) => ({
+      text: `· ${g.ids.join(", ")}: ${g.text}`,
+      rank: g.rank,
+    }));
+  const one =
+    words.entries.length === 0
+      ? words.heading
+      : brief.newcomer
+        ? `${live.open.length} open on ${t.pin.pdk}, no tile for the public now${live.next ? `; next ${live.next.id}${live.next.deadline ? `, ${live.next.deadline}` : ""}` : ""}`
+        : `${live.open.length} open on ${t.pin.pdk}: ${shuttleGroups(live.open)
+            .map((g) => `${g.ids.join(", ")} ${g.text}`)
+            .join("; ")}`;
   return {
     facts: `PDK ${t.pin.pdk} · ${t.kind} · workflows name ${t.pin.shuttle}`,
     /** In the user's time with UTC beside it. */
@@ -74,6 +97,14 @@ export function cardFacts(t: Template, now: Date = liveNow()) {
     headingBrief: brief.heading,
     entriesBrief: brief.entries,
     tone: (words.entries.length === 0 ? "warning" : "muted") as "warning" | "muted",
+    /** The line for a newcomer when no open shuttle has a tile for the public (ADR 0011). */
+    newcomer: words.newcomer,
+    newcomerCompact: newcomerWords(t.pin.pdk, live, now, { compact: true }),
+    /** One line per state, long ("no tiles for the public; 200 held …") or short. */
+    groupsLong: groups(true),
+    groupsShort: groups(false),
+    /** Everything in one line, for the smallest card. */
+    oneLine: one,
     next,
     moved: live.head?.value.moved
       ? `A newer ${t.id} template is upstream; new projects use the version this TapeLoop was tested with`
@@ -116,9 +147,11 @@ export function renderCard(
   /**
    * Where rows are short: leave out the summary (1), then the next shuttle and the moved line (2),
    * then the shuttles' page addresses and notes (3), then release times and the closing date (4:
-   * the Shuttle step still says them). The open shuttles are never left out.
+   * the Shuttle step still says them); then one line per state instead of one per shuttle (5),
+   * then without the fact line and the closing (6), then everything in one line (7). The open
+   * shuttles are never left out, and the card is never dropped (ADR 0006, Amendments, 2026-12-05).
    */
-  compact: 0 | 1 | 2 | 3 | 4 = 0,
+  compact: CardLevel = 0,
 ): string[] {
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
@@ -136,15 +169,31 @@ export function renderCard(
       : wrapTextWithAnsi(heading, inner).length <= 2
         ? heading
         : headingShort;
-  const colour = (e: OpenEntry) => (e.rank <= 1 ? "muted" : e.rank === 2 ? "text" : "dim");
-  const body = [
-    theme.fg("muted", pad(facts, inner)),
-    ...wrap(head, tone),
-    ...entries.flatMap((e) => wrap(entryLine(e, compact < 3), colour(e), "  ")),
-    ...(next && compact < 2 ? wrap(next, "dim") : []),
-    ...(moved && compact < 2 ? wrap(moved, "dim") : []),
-    ...(compact < 1 ? wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)) : []),
-  ];
+  const colour = (rank: number) => (rank <= 1 ? "muted" : rank === 2 ? "text" : "dim");
+  const empty = f.entries.length === 0;
+  let body: string[];
+  if (compact >= 7) {
+    body = [theme.fg(empty || f.newcomer ? "warning" : "muted", pad(f.oneLine, inner))];
+  } else if (compact >= 5) {
+    const newcomer = compact >= 6 ? f.newcomerCompact : f.newcomer;
+    const groups = compact >= 6 ? f.groupsShort : f.groupsLong;
+    body = [
+      ...(compact < 6 ? [theme.fg("muted", pad(facts, inner))] : []),
+      ...(newcomer ? wrap(newcomer, "warning") : []),
+      ...(compact < 6 || empty ? wrap(head, tone) : []),
+      ...groups.flatMap((g) => wrap(g.text, colour(g.rank), "  ")),
+    ];
+  } else {
+    body = [
+      theme.fg("muted", pad(facts, inner)),
+      ...(f.newcomer ? wrap(f.newcomer, "warning") : []),
+      ...wrap(head, tone),
+      ...entries.flatMap((e) => wrap(entryLine(e, compact < 3), colour(e.rank), "  ")),
+      ...(next && compact < 2 ? wrap(next, "dim") : []),
+      ...(moved && compact < 2 ? wrap(moved, "dim") : []),
+      ...(compact < 1 ? wrapTextWithAnsi(t.summary, inner).map((l) => pad(l, inner)) : []),
+    ];
+  }
   return box({
     frame,
     width: Math.max(MIN_BOX_WIDTH, width),

@@ -65,15 +65,15 @@
     },
     "parser": {
       "image": "debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
-      "snapshot": "20261129T000000Z",
-      "libreoffice": "4:25.2.3-2+deb13u12",
+      "snapshot": "20261201T000000Z",
+      "libreoffice": "4:26.8.3.1-0+deb13u1",
       "liteparse": {
-        "version": "2.21.4",
+        "version": "2.22.0",
         "repository": "https://github.com/run-llama/liteparse",
-        "commit": "ca9eed0bb09a62df9cc7e8aaf7176b27289c780c",
+        "commit": "cea490c8e9e284b54645c24b0c1b73c82b1609b5",
         "wheels": {
-          "aarch64": "c4a5947c6cdfe76847822cebf528e4b5c77964367849491b68ef9e2bc4958a8d",
-          "x86_64": "23671d8f9daf1feaf97f85a32c79f4dc81baa77526a210f80318b20228bb3fc0"
+          "aarch64": "5b7578df8200028edf06fdf9656d618bf77f187ec1c969cf2d3053e75d16a0fd",
+          "x86_64": "d4597e804943cd3494b34cd17652e8f09c4820f063f698795b197f3b76a73393"
         }
       },
       "tessdata": {
@@ -81,8 +81,8 @@
         "commit": "e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
         "eng": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba"
       },
-      "imageSize": "930 MB",
-      "verified": "2026-11-29"
+      "imageSize": "945 MB",
+      "verified": "2026-12-05"
     }
   },
   "adaptedSkills": {

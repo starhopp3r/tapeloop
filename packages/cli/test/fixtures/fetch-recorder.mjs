@@ -23,11 +23,30 @@ function liveFile(url) {
 
 const log = process.env.TAPELOOP_TEST_FETCH_LOG;
 
-async function recordingFetch(input) {
+/** The request's header names, lowercased, from a Request and the init's headers. */
+function headerNames(input, init) {
+  const names = new Set();
+  const add = (h) => {
+    if (!h) return;
+    for (const [k] of new Headers(h)) names.add(k.toLowerCase());
+  };
+  if (typeof input === "object" && input !== null && "headers" in input) add(input.headers);
+  add(init?.headers);
+  return [...names].sort();
+}
+
+async function recordingFetch(input, init) {
   const url =
     typeof input === "string" ? input : input instanceof URL ? input.href : String(input.url);
   if (log) appendFileSync(log, `${url}\n`);
   const { pathname, hostname } = new URL(url);
+  // TAPELOOP_TEST_HEADER_LOG records the header names of each request to openrouter.ai, one JSON
+  // array a line, and answers it with an authentication error, so no model runs.
+  const headerLog = process.env.TAPELOOP_TEST_HEADER_LOG;
+  if (headerLog && hostname === "openrouter.ai") {
+    appendFileSync(headerLog, `${JSON.stringify(headerNames(input, init))}\n`);
+    return Response.json({ error: { message: "test: no model", code: 401 } }, { status: 401 });
+  }
   if (hostname === "pi.dev" && pathname === "/api/latest-version") {
     const version = process.env.TAPELOOP_TEST_LATEST_PI ?? "0.0.0";
     return Response.json({ version });

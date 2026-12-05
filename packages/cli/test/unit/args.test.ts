@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { route, updateIncludesSelf } from "../../src/args.ts";
+import { route, takeAgentDir, updateIncludesSelf } from "../../src/args.ts";
 
 describe("route", () => {
   it("starts Pi with the pack when there are no arguments", () => {
@@ -67,5 +67,31 @@ describe("updateIncludesSelf", () => {
     [["-h"]],
   ])("%j does not update Pi", (rest) => {
     expect(updateIncludesSelf(rest)).toBe(false);
+  });
+});
+
+describe("takeAgentDir (Pi 1.7.0's --agent-dir)", () => {
+  it("takes the flag out, so the rest routes as without it", () => {
+    const t = takeAgentDir(["--agent-dir", "/x", "update"]);
+    expect(t).toEqual({ args: ["update"], agentDir: "/x" });
+    if ("args" in t) expect(route(t.args)).toEqual({ kind: "self-update" });
+    expect(takeAgentDir(["new", "--agent-dir", "/x", "dir"])).toEqual({
+      args: ["new", "dir"],
+      agentDir: "/x",
+    });
+  });
+
+  it("the last one wins, and nothing after -- is an option", () => {
+    expect(takeAgentDir(["--agent-dir", "/a", "--agent-dir", "/b"])).toEqual({
+      args: [],
+      agentDir: "/b",
+    });
+    expect(takeAgentDir(["-p", "--", "--agent-dir", "/x"])).toEqual({
+      args: ["-p", "--", "--agent-dir", "/x"],
+    });
+  });
+
+  it("refuses the flag without a directory, as Pi does", () => {
+    expect(takeAgentDir(["--agent-dir"])).toEqual({ error: "--agent-dir requires a directory" });
   });
 });

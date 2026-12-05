@@ -587,23 +587,25 @@ describe("childEnv", () => {
 
   it("leaves the environment alone when the launcher recorded nothing", () => {
     expect(launchEnvRecorded()).toBe(false);
-    expect(childEnv({ PI_TELEMETRY: "0" })).toEqual({ PI_TELEMETRY: "0" });
+    expect(childEnv({ PI_SKIP_VERSION_CHECK: "1" })).toEqual({ PI_SKIP_VERSION_CHECK: "1" });
   });
 
   it("gives child processes the user's own values, or none", () => {
-    recordLaunchEnv({ PI_TELEMETRY: "1" });
-    expect(childEnv({ PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1", PATH: "/bin" })).toEqual({
-      PI_TELEMETRY: "1",
+    recordLaunchEnv({ PI_SKIP_VERSION_CHECK: "0" });
+    expect(childEnv({ PI_SKIP_VERSION_CHECK: "1", PATH: "/bin" })).toEqual({
+      PI_SKIP_VERSION_CHECK: "0",
       PATH: "/bin",
     });
+    resetLaunchEnv();
+    recordLaunchEnv({});
+    expect(childEnv({ PI_SKIP_VERSION_CHECK: "1", PATH: "/bin" })).toEqual({ PATH: "/bin" });
   });
 
   it("applies to TapeLoop's tool environment too", () => {
     recordLaunchEnv({});
     const env = toolEnv(template("sky").pin, {
-      base: { PATH: "/bin", PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" },
+      base: { PATH: "/bin", PI_SKIP_VERSION_CHECK: "1" },
     }).env;
-    expect(env.PI_TELEMETRY).toBeUndefined();
     expect(env.PI_SKIP_VERSION_CHECK).toBeUndefined();
   });
 });

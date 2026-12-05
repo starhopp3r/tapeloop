@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { attributionAllowed } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { applyLaunchEnv, applyProcessMarkers } from "../../src/env.ts";
 import { readSettings, settingsFile } from "../../src/settings.ts";
@@ -57,16 +58,19 @@ describe("readSettings", () => {
 });
 
 describe("launch environment", () => {
-  it("turns telemetry and Pi's version check off by default, overriding the user's value", () => {
+  it("turns Pi's version check off and keeps Pi's attribution headers off by default", () => {
+    // Pi 1.7.0 has no install telemetry and reads no PI_TELEMETRY: the user's value is left alone.
     const env: Record<string, string | undefined> = { PI_TELEMETRY: "1" };
     applyLaunchEnv(env, { telemetry: false, startupListing: false, exit: "clear" });
-    expect(env).toEqual({ PI_TELEMETRY: "0", PI_SKIP_VERSION_CHECK: "1" });
+    expect(env).toEqual({ PI_TELEMETRY: "1", PI_SKIP_VERSION_CHECK: "1" });
+    expect(attributionAllowed()).toBe(false);
   });
 
-  it("turns telemetry on only when opted in", () => {
-    const env: Record<string, string | undefined> = {};
-    applyLaunchEnv(env, { telemetry: true, startupListing: false, exit: "clear" });
-    expect(env.PI_TELEMETRY).toBe("1");
+  it("allows Pi's attribution headers only when opted in", () => {
+    applyLaunchEnv({}, { telemetry: true, startupListing: false, exit: "clear" });
+    expect(attributionAllowed()).toBe(true);
+    applyLaunchEnv({}, { telemetry: false, startupListing: false, exit: "clear" });
+    expect(attributionAllowed()).toBe(false);
   });
 
   it("sets Pi's process markers with TapeLoop's name", () => {

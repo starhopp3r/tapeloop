@@ -15,7 +15,7 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.6.1",
+    "@earendil-works/pi-coding-agent": "1.7.0",
     "@tapeloop/pack": "0.1.0",
     "@tapeloop/shared": "0.1.0"
   }

@@ -58,6 +58,34 @@ export function updateIncludesSelf(rest: readonly string[]): boolean {
   return true; // bare `update` updates Pi
 }
 
+/**
+ * Takes `--agent-dir <dir>` out of a command line, as Pi's own main() does from 1.7.0
+ * (`dist/cli/agent-dir-arg.js`): anywhere before a literal `--`, the last one winning. The launcher
+ * applies it by setting TAPELOOP_CODING_AGENT_DIR before it routes, so `tapeloop --agent-dir X
+ * update` is still recognised as a self-update, and the bundled pack and theme read the same
+ * directory Pi does.
+ */
+export function takeAgentDir(
+  args: readonly string[],
+): { args: string[]; agentDir?: string } | { error: string } {
+  const rest: string[] = [];
+  let agentDir: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] as string;
+    if (arg === "--") {
+      rest.push(...args.slice(i));
+      break;
+    }
+    if (arg !== "--agent-dir") {
+      rest.push(arg);
+      continue;
+    }
+    agentDir = args[++i];
+    if (!agentDir) return { error: "--agent-dir requires a directory" };
+  }
+  return agentDir === undefined ? { args: rest } : { args: rest, agentDir };
+}
+
 export function route(args: readonly string[]): Route {
   const first = args[0];
   if (first === "new") return { kind: "new", args: args.slice(1) };

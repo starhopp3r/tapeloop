@@ -31,7 +31,8 @@
 |  Example                                                                                           |
 |    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
 |                                                                                                    |
-|  lines 1–26 of 38 · ↓ more                                                                         |
+|                                                                                                    |
+|  lines 1–27 of 38 · ↓ more                                                                         |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === sky, 100 columns, scrolled to the end
@@ -40,6 +41,7 @@
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
+|  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
 |    uio_oe.                                                                                         |
 |                                                                                                    |
 |  Inputs, outputs and both                                                                          |
@@ -67,7 +69,7 @@
 |  The template's info.yaml and src/project.v:                                                       |
 |  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-11-27              |
 |                                                                                                    |
-|  lines 13–38 of 38 · ↑ more                                                                        |
+|  lines 12–38 of 38 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === sky, 60 columns, first screen
@@ -102,8 +104,9 @@
 |                                                            |
 | How much to enter                                          |
 | One name is enough to go on. Add or change names later     |
+| with /pins; the spec step goes through them with you.      |
 |                                                            |
-| lines 1–26 of 45 · ↓ more                                  |
+| lines 1–27 of 45 · ↓ more                                  |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === sky, 60 columns, scrolled to the end
@@ -112,6 +115,7 @@
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
+| bit per pin: 1 makes the pin an output, driven by uio_out; |
 | 0 makes it an input, read on uio_in.                       |
 |                                                            |
 | Clock (clk) and reset (rst_n, low to reset) have their own |
@@ -139,7 +143,7 @@
 | https://github.com/TinyTapeout/ttsky-verilog-template at   |
 | a42e666, checked 2026-11-27                                |
 |                                                            |
-| lines 20–45 of 45 · ↑ more                                 |
+| lines 19–45 of 45 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === ihp, 100 columns, first screen
@@ -175,7 +179,8 @@
 |  Example                                                                                           |
 |    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
 |                                                                                                    |
-|  lines 1–26 of 37 · ↓ more                                                                         |
+|                                                                                                    |
+|  lines 1–27 of 37 · ↓ more                                                                         |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === ihp, 100 columns, scrolled to the end
@@ -184,6 +189,7 @@
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
+|  • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].                                                |
 |  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
 |    uio_oe.                                                                                         |
 |                                                                                                    |
@@ -211,7 +217,7 @@
 |  The template's info.yaml and src/project.v:                                                       |
 |  https://github.com/TinyTapeout/ttihp-verilog-template at 1b6c4c7, checked 2026-11-27              |
 |                                                                                                    |
-|  lines 12–37 of 37 · ↑ more                                                                        |
+|  lines 11–37 of 37 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === ihp, 60 columns, first screen
@@ -246,8 +252,9 @@
 |                                                            |
 | How much to enter                                          |
 | One name is enough to go on. Add or change names later     |
+| with /pins; the spec step goes through them with you.      |
 |                                                            |
-| lines 1–26 of 44 · ↓ more                                  |
+| lines 1–27 of 44 · ↓ more                                  |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === ihp, 60 columns, scrolled to the end
@@ -256,6 +263,7 @@
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
+| Your design sets each uio pin's direction with uio_oe, one |
 | bit per pin: 1 makes the pin an output, driven by uio_out; |
 | 0 makes it an input, read on uio_in.                       |
 |                                                            |
@@ -283,7 +291,7 @@
 | https://github.com/TinyTapeout/ttihp-verilog-template at   |
 | 1b6c4c7, checked 2026-11-27                                |
 |                                                            |
-| lines 19–44 of 44 · ↑ more                                 |
+| lines 18–44 of 44 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === gf, 100 columns, first screen
@@ -319,7 +327,8 @@
 |  Example                                                                                           |
 |    ui[0]=button, uo[0]=led, uio[0]=data                                                            |
 |                                                                                                    |
-|  lines 1–26 of 37 · ↓ more                                                                         |
+|                                                                                                    |
+|  lines 1–27 of 37 · ↓ more                                                                         |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === gf, 100 columns, scrolled to the end
@@ -328,6 +337,7 @@
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
+|  • uo[0] to uo[7]: 8 outputs. Verilog: uo_out[7:0].                                                |
 |  • uio[0] to uio[7]: 8 bidirectional pins, each an input or an output. Verilog: uio_in, uio_out,   |
 |    uio_oe.                                                                                         |
 |                                                                                                    |
@@ -355,7 +365,7 @@
 |  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttgf-verilog-template  |
 |  at e0d770f, checked 2026-11-27                                                                    |
 |                                                                                                    |
-|  lines 12–37 of 37 · ↑ more                                                                        |
+|  lines 11–37 of 37 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === gf, 60 columns, first screen
@@ -390,8 +400,9 @@
 |                                                            |
 | How much to enter                                          |
 | One name is enough to go on. Add or change names later     |
+| with /pins; the spec step goes through them with you.      |
 |                                                            |
-| lines 1–26 of 44 · ↓ more                                  |
+| lines 1–27 of 44 · ↓ more                                  |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === gf, 60 columns, scrolled to the end
@@ -400,6 +411,7 @@
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
+| Your design sets each uio pin's direction with uio_oe, one |
 | bit per pin: 1 makes the pin an output, driven by uio_out; |
 | 0 makes it an input, read on uio_in.                       |
 |                                                            |
@@ -427,7 +439,7 @@
 | https://github.com/TinyTapeout/ttgf-verilog-template at    |
 | e0d770f, checked 2026-11-27                                |
 |                                                            |
-| lines 19–44 of 44 · ↑ more                                 |
+| lines 18–44 of 44 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === sky-analog, 100 columns, first screen
@@ -463,7 +475,8 @@
 |  them with you.                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  lines 1–26 of 43 · ↓ more                                                                         |
+|                                                                                                    |
+|  lines 1–27 of 43 · ↓ more                                                                         |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === sky-analog, 100 columns, scrolled to the end
@@ -472,6 +485,7 @@
 |                                                                                                    |
 |  Pins: what this step asks                                                                         |
 |                                                                                                    |
+|  Inputs, outputs and both                                                                          |
 |  Your design sets each uio pin's direction with uio_oe, one bit per pin: 1 makes the pin an        |
 |  output, driven by uio_out; 0 makes it an input, read on uio_in.                                   |
 |                                                                                                    |
@@ -499,7 +513,7 @@
 |  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttsky-analog-template  |
 |  at 301590b, checked 2026-11-27                                                                    |
 |                                                                                                    |
-|  lines 18–43 of 43 · ↑ more                                                                        |
+|  lines 17–43 of 43 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
 |                                                                                                    |
 === sky-analog, 60 columns, first screen
@@ -535,7 +549,8 @@
 | Clock (clk) and reset (rst_n, low to reset) have their own |
 | pins, not named here.                                      |
 |                                                            |
-| lines 1–26 of 51 · ↓ more                                  |
+|                                                            |
+| lines 1–27 of 51 · ↓ more                                  |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === sky-analog, 60 columns, scrolled to the end
@@ -544,6 +559,7 @@
 |                                                            |
 | Pins: what this step asks                                  |
 |                                                            |
+| Clock (clk) and reset (rst_n, low to reset) have their own |
 | pins, not named here.                                      |
 |                                                            |
 | How much to enter                                          |
@@ -571,6 +587,6 @@
 | https://github.com/TinyTapeout/ttsky-analog-template at    |
 | 301590b, checked 2026-11-27                                |
 |                                                            |
-| lines 26–51 of 51 · ↑ more                                 |
+| lines 25–51 of 51 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |

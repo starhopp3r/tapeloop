@@ -1,7 +1,8 @@
 // The /shuttle panel (ADR 0011, Amendments, 2026-11-27): an existing project's shuttle and tile,
 // asked as the new-project form's Shuttle and Tile steps ask them, in one overlay panel. The first
-// step lists the shuttles open for the template's PDK, most useful first, then "Decide later", with
-// a box of the highlighted one's details; the second asks whether the user already holds a tile and
+// step lists the shuttles open for the template's PDK, most useful first, then "Decide later", under
+// a line for a newcomer when none has a tile for the public, with a box of the highlighted one's
+// details; the second asks whether the user already holds a tile and
 // says what the answer means for that shuttle. i (or F1) opens the shuttle information view in the
 // same panel (data/shuttle-help.json, place "shuttle"); esc, i or F1 returns. The answers are
 // written to .tapeloop/project.json by the command (core/shuttle.ts), never by this panel.
@@ -12,6 +13,7 @@ import {
   shuttleChoicesFor,
   shuttleDetail,
   shuttleHelpLink,
+  shuttleStepHeading,
   type Template,
   TILE_CHOICES,
   type TileHold,
@@ -20,7 +22,7 @@ import {
 import { card } from "./box.ts";
 import { type InfoState, infoInput, infoView } from "./info-view.ts";
 import { finish, type Ink } from "./ink.ts";
-import { layout, panel } from "./panel.ts";
+import { BLOCK_GAP, layout, panel } from "./panel.ts";
 import { type PanelSizing, shortenHint } from "./panel-host.ts";
 
 export interface ShuttlePanelState {
@@ -92,7 +94,14 @@ export function shuttlePanelRows(
     k.bold(k.fg("text", label)),
     ...wrapTextWithAnsi(k.fg("muted", hint), width).slice(0, 3),
   ];
-  return finish(layout([[header], field, list, boxed], { rows, footer: keys }), k);
+  // Above the shuttles, when none has a tile for the public, a line saying so (ADR 0011,
+  // Amendments, 2026-12-05); left out only where the list would not fit with it.
+  const heading = shuttleStep ? shuttleStepHeading(t) : undefined;
+  const headed = heading ? [...wrapTextWithAnsi(k.fg("warning", heading), width), ...list] : list;
+  const need = (shown: string[]) =>
+    [[header], field, shown].reduce((n, b) => n + b.length + BLOCK_GAP, 0) + 1;
+  const shown = headed !== list && need(headed) > rows ? list : headed;
+  return finish(layout([[header], field, shown, boxed], { rows, footer: keys }), k);
 }
 
 /** What a key did: nothing more to do, close without saving, or save this choice. */

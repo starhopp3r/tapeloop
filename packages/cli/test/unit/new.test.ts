@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadTemplates, PINS_LATER_NOTE, parseInfoYaml } from "@tapeloop/shared";
+import {
+  emptySources,
+  loadTemplates,
+  PINS_LATER_NOTE,
+  parseInfoYaml,
+  setLiveClock,
+  setLiveSources,
+  setLiveZone,
+} from "@tapeloop/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
   isolateGit,
@@ -9,7 +17,22 @@ import {
   tempDir,
   testDir,
 } from "../../../shared/test/helpers.ts";
+import { LIVE_TEST_NOW } from "../../../shared/test/live-clock.setup.ts";
+import { NO_PUBLIC_TILES_NOW, noPublicTileSources } from "../../../shared/test/no-public-tiles.ts";
 import { type NewEnv, runNew, USER_WAIT_MS } from "../../src/commands/new.ts";
+
+/** Runs `f` on 2026-12-04, 20:30 in Singapore; afterwards the unit tests' clock and no live data. */
+async function onDec4<T>(f: () => Promise<T>): Promise<T> {
+  setLiveClock(() => NO_PUBLIC_TILES_NOW);
+  setLiveZone("Asia/Singapore");
+  try {
+    return await f();
+  } finally {
+    setLiveSources(emptySources());
+    setLiveClock(() => LIVE_TEST_NOW);
+    setLiveZone("UTC");
+  }
+}
 
 function env(over: Partial<NewEnv> = {}) {
   const out: string[] = [];
@@ -156,6 +179,55 @@ describe("runNew", () => {
         readFileSync(join(tmp.path, "named", "info.yaml"), "utf8"),
       ).info;
       expect(namedInfo?.pinout["uo[0]"]).toBe("q");
+    } finally {
+      restore();
+      tmp.cleanup();
+    }
+  }, 30_000);
+
+  it("--help lists the shuttles from the cache it is given, as the TUI would (ADR 0011, Amendments, 2026-12-05)", async () => {
+    const s = env({ liveSources: noPublicTileSources() });
+    expect(await onDec4(() => runNew(["--help"], s.e))).toBe(0);
+    const gf = s.out[0]?.split("\n").find((l) => l.trimStart().startsWith("gf ")) ?? "";
+    expect(gf).toContain("ttgf26e no tiles for the public; 90 held for workshops");
+    expect(gf).toContain("ttgf26d full: all 160 tiles taken");
+    expect(gf).toMatch(
+      /No tile is available to the public on gf180mcuD now: you need a workshop coupon\. Next: ttgf27a, expected April 2027\.$/,
+    );
+    expect(s.out[0]).toContain("no shuttle open on sky130A. Next: ttsky27a");
+    // Without a cache, the recorded values, as before.
+    const recorded = env();
+    await runNew(["--help"], recorded.e);
+    expect(recorded.out[0]).not.toContain("held for workshops");
+  });
+
+  it("says the shuttle's state after creating, before the next step (ADR 0011, Amendments, 2026-12-05)", async () => {
+    const tmp = tempDir("tapeloop-new-note-");
+    const restore = isolateGit(tmp.path);
+    try {
+      const template = localTemplate("sky", makeTemplateRepo("sky", tmp.path));
+      const flags = (dir: string, ...more: string[]) => [
+        join(tmp.path, dir),
+        "--template",
+        "sky",
+        "--title",
+        "T",
+        "--author",
+        "A",
+        "--description",
+        "D",
+        "--top-module",
+        "tt_um_t",
+        ...more,
+      ];
+      const s = env({ cwd: tmp.path, templates: [template], liveSources: noPublicTileSources() });
+      expect(await onDec4(() => runNew(flags("later", "--shuttle", "later"), s.e))).toBe(0);
+      const at = s.out.findIndex((l) => l.startsWith("Warning: Shuttle"));
+      expect(s.out[at]).toBe(
+        "Warning: Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November, 20:00 UTC): a project made now cannot be submitted to it. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
+      );
+      expect(s.out[at + 1]).toMatch(/^Next: cd /);
+      expect(at).toBe(s.out.length - 2);
     } finally {
       restore();
       tmp.cleanup();

@@ -5,18 +5,18 @@
 |  Shuttle                                                                                           |
 |  The shuttle you aim for, among those open on gf180mcuD; recorded as your intention only.          |
 |                                                                                                    |
-|  › ttgf26d · reserved for ArtScience Museum Singapore                                              |
+|  No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum        |
+|  Singapore are left; unused tiles are released Sunday 6 December, 04:00 SGT. Next: ttgf27a,        |
+|  expected April 2027.                                                                              |
+|  › ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore                      |
 |    ttgf26c · full                                                                                  |
 |    Decide later                                                                                    |
 |                                                                                                    |
 |  ╭─ ttgf26d ────────────────────────────────────────────────────────────────────────────────────╮  |
-|  │ ttgf26d: reserved for ArtScience Museum Singapore; unused tiles released Sunday 6 December,  │  |
-|  │ 04:00 SGT                                                                                    │  |
+|  │ ttgf26d: no tiles for the public; 45 held for ArtScience Museum Singapore; unused tiles      │  |
+|  │ released Sunday 6 December, 04:00 SGT                                                        │  |
 |  │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
-|                                                                                                    |
-|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -42,7 +42,7 @@
 |    Yes, a tile I prepurchased                                                                      |
 |                                                                                                    |
 |  ╭─ What this means ────────────────────────────────────────────────────────────────────────────╮  |
-|  │ ttgf26d is reserved for ArtScience Museum Singapore.                                         │  |
+|  │ ttgf26d has no tiles for the public: 45 are held for ArtScience Museum Singapore.            │  |
 |  │ Unused tiles are released Sunday 6 December, 04:00 SGT; if any are left, you can get one     │  |
 |  │ then.                                                                                        │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
@@ -161,21 +161,21 @@
 | The shuttle you aim for, among those open on gf180mcuD;    |
 | recorded as your intention only.                           |
 |                                                            |
-| › ttgf26d · reserved for ArtScience Museum Singapore       |
+| No tile is available to the public on gf180mcuD now: only  |
+| tiles held for ArtScience Museum Singapore are left;       |
+| unused tiles are released Sunday 6 December, 04:00 SGT.    |
+| Next: ttgf27a, expected April 2027.                        |
+| › ttgf26d · no tiles for the public; 45 held for ArtScien… |
 |   ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
 | ╭─ ttgf26d ──────────────────────────────────────────────╮ |
-| │ ttgf26d: reserved for ArtScience Museum Singapore;     │ |
-| │ unused tiles released Sunday 6 December, 04:00 SGT     │ |
+| │ ttgf26d: no tiles for the public; 45 held for          │ |
+| │ ArtScience Museum Singapore; unused tiles released     │ |
+| │ Sunday 6 December, 04:00 SGT                           │ |
 | │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7    │ |
 | │ December, 20:00 UTC)                                   │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
-|                                                            |
-|                                                            |
-|                                                            |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -198,11 +198,11 @@
 |   Yes, a tile I prepurchased                               |
 |                                                            |
 | ╭─ What this means ──────────────────────────────────────╮ |
-| │ ttgf26d is reserved for ArtScience Museum Singapore.   │ |
+| │ ttgf26d has no tiles for the public: 45 are held for   │ |
+| │ ArtScience Museum Singapore.                           │ |
 | │ Unused tiles are released Sunday 6 December, 04:00     │ |
 | │ SGT; if any are left, you can get one then.            │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |

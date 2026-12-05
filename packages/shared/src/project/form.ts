@@ -50,6 +50,7 @@ import {
   shuttleChoicesFor,
   shuttleDetail,
   shuttleProblems,
+  shuttleStepHeading,
   TILE_CHOICES,
   TILE_SHOWN,
   tileNote,
@@ -352,6 +353,12 @@ export class ProjectForm {
   shuttleDetail(value: string, now: Date = liveNow()): string[] {
     const t = this.template();
     return t ? shuttleDetail(t, value, now) : [];
+  }
+
+  /** The line above the shuttle step's list, when no open shuttle has public tiles. */
+  shuttleHeading(now: Date = liveNow()): string | undefined {
+    const t = this.template();
+    return t ? shuttleStepHeading(t, now) : undefined;
   }
 
   /** What the tile step says for an answer, given the shuttle chosen (tileNote). */

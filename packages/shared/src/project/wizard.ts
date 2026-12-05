@@ -3,6 +3,7 @@ import { liveNow, projectShuttle, templateLive } from "../live/live.js";
 import {
   isFull,
   isReservedNow,
+  noPublicTiles,
   releaseAt,
   reservedFor,
   shuttleWords,
@@ -37,7 +38,13 @@ import {
   pinNames,
   pinoutProblems,
 } from "./pinout.js";
-import { releaseWhen, shortStatus, TILE_CHOICES, TILE_SHOWN } from "./shuttle-choice.js";
+import {
+  releaseWhen,
+  shortStatus,
+  shuttleStepHeading,
+  TILE_CHOICES,
+  TILE_SHOWN,
+} from "./shuttle-choice.js";
 
 /** The prompts the wizard needs. The Pi pack adapts ctx.ui to this; tests script it. */
 export interface WizardUI {
@@ -95,23 +102,52 @@ export function shuttleSummary(
 ): string {
   const ps = projectShuttle(t, choice ? { ...choice, chosen: "" } : undefined, now);
   const s = ps.live.value;
-  const name =
-    choice?.shuttle === "later"
-      ? `decide later (the template's ${t.pin.shuttle} stands in)`
-      : ps.id;
+  const later = choice?.shuttle === "later";
+  const name = later ? "decide later" : ps.id;
+  // One parenthesis, its parts joined (ADR 0006, Amendments, 2026-12-05): "decide later (the
+  // template's ttsky26d stands in; it closed on 1 December, 04:00 SGT: a project made now cannot be
+  // submitted to it)".
+  const remarks = later ? [`the template's ${t.pin.shuttle} stands in`] : [];
   const tile = choice && choice.tile !== "none" ? ` · ${TILE_SHOWN[choice.tile]}` : "";
-  if (s.state === "closed")
-    return `${name} (${shuttleWords(s, now)}: a project made now cannot be submitted to it)${tile}`;
-  if (s.state !== "open" || ps.tileHeld) return `${name}${tile}`;
-  if (isFull(s))
-    return `${name} (full: all ${s.tilesTotal} tiles taken; without a tile, a project cannot be added to it)`;
-  if (isReservedNow(s)) {
-    const who = reservedFor(s);
-    const release = releaseAt(s);
-    return `${name} (reserved${who ? ` for ${who}` : ""}${release ? `; unused tiles released ${releaseWhen(release, now)}` : ""})`;
+  if (s.state === "closed") {
+    remarks.push(
+      `${later ? "it " : ""}${shuttleWords(s, now, { short: true })}: a project made now cannot be submitted to it`,
+    );
+  } else if (s.state === "open" && !ps.tileHeld) {
+    if (isFull(s))
+      remarks.push(
+        `full: all ${s.tilesTotal} tiles taken; without a tile, a project cannot be added to it`,
+      );
+    else if (isReservedNow(s) && !(s.tilesLeft === 0 && (s.tilesHeld ?? 0) > 0)) {
+      const who = reservedFor(s);
+      const release = releaseAt(s);
+      remarks.push(
+        `reserved${who ? ` for ${who}` : ""}${release ? `; unused tiles released ${releaseWhen(release, now)}` : ""}`,
+      );
+    } else {
+      // With the API's counts: "no tiles for the public; 90 held for workshops" (ADR 0011,
+      // Amendments, 2026-12-05).
+      const words = tilesWords(s, now, { short: true });
+      if (words) remarks.push(words);
+    }
   }
-  const words = tilesWords(s, now);
-  return words ? `${name} (${words})` : name;
+  return `${name}${remarks.length ? ` (${remarks.join("; ")})` : ""}${tile}`;
+}
+
+/**
+ * Whether the summary's shuttle line is a warning (ADR 0006, Amendments, 2026-12-05): the shuttle
+ * has closed, or, without a tile, the public can get no tile on it now.
+ */
+export function shuttleSummaryWarns(
+  t: Template,
+  choice: Omit<ShuttleChoice, "chosen"> | undefined,
+  now: Date = liveNow(),
+): boolean {
+  const ps = projectShuttle(t, choice ? { ...choice, chosen: "" } : undefined, now);
+  const s = ps.live.value;
+  if (ps.live.source === "none") return false;
+  if (s.state === "closed") return true;
+  return s.state === "open" && !ps.tileHeld && noPublicTiles(s);
 }
 
 /** Summary shown before anything is created. */
@@ -190,8 +226,11 @@ export async function runWizard(
         "error",
       );
     if (shuttle === undefined) {
+      const heading = shuttleStepHeading(template, now);
       const picked = await ui.select(
-        `Shuttle you are aiming for (open on ${template.pin.pdk})`,
+        // With the newcomer's heading when none has a tile for the public (ADR 0011, Amendments,
+        // 2026-12-05).
+        `Shuttle you are aiming for (open on ${template.pin.pdk})${heading ? `. ${heading}` : ""}`,
         options,
       );
       if (picked === undefined) return undefined;

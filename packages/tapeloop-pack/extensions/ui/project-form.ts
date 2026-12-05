@@ -32,14 +32,28 @@
 // what its highlighted answer means for that shuttle (ADR 0002, Amendments, 2026-11-27).
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { Input, Key, matchesKey, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import type { GithubUser, ProjectForm, ProjectRequest } from "@tapeloop/shared";
+import {
+  type GithubUser,
+  liveInfo,
+  movedTemplatesWords,
+  type ProjectForm,
+  type ProjectRequest,
+  shuttleSummaryWarns,
+} from "@tapeloop/shared";
 import { card, type Frame } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
 import { type InfoState, infoInput, infoKeyHint, infoView, opensInfo } from "./info-view.ts";
 import { finish, ink, type ThemeLike } from "./ink.ts";
 import { BLOCK_GAP, layout, panel } from "./panel.ts";
-import { boxPlace, type PanelSizing, panelBox, type Size, shortenHint } from "./panel-host.ts";
-import { type CardTheme, cardNeed, renderCard } from "./template-card.ts";
+import {
+  boxPlace,
+  fitBlocks,
+  type PanelSizing,
+  panelBox,
+  type Size,
+  shortenHint,
+} from "./panel-host.ts";
+import { CARD_LEVELS, type CardTheme, cardNeed, renderCard } from "./template-card.ts";
 
 /**
  * Rows of answers the "Project configuration" box holds at full height: at most ten answers come before a step
@@ -51,10 +65,16 @@ export const ANSWERS_TITLE = "Project configuration";
 /** Rows under a field's hint for its input or choices, an error or a question: a template card fits. */
 export const BODY_ROWS = 12;
 /**
+ * Rows a tall screen adds to the body beyond BODY_ROWS, so a template card lists each open shuttle
+ * on a screen of 46 rows or more (ADR 0006, Amendments, 2026-12-05). The answers box keeps its ten
+ * rows on a 40-row screen.
+ */
+export const BODY_EXTRA_ROWS = 6;
+/**
  * Every row of the panel at full height: padding (2), header and blank (2), the answers box (its
  * rows and 2 borders), blank, label, two hint rows, blank, the body, blank and the keys (2).
  */
-export const FORM_ROWS = 2 + 2 + ANSWER_ROWS + 2 + 1 + 1 + 2 + 1 + BODY_ROWS + 2;
+export const FORM_ROWS = 2 + 2 + ANSWER_ROWS + 2 + 1 + 1 + 2 + 1 + BODY_ROWS + BODY_EXTRA_ROWS + 2;
 
 /** The panel's height for a terminal: the full height, or nine tenths of the screen. */
 export function formHeight(terminalRows: number): number {
@@ -119,6 +139,11 @@ export function projectFormComponent(
   let lastHeight = formHeight(options.rows());
   /** The step's information view, while open. */
   let info: InfoState | undefined;
+  /** The first summary row shown on the last step, and whether rows are hidden (pgup, pgdn). */
+  let summaryScroll = 0;
+  let summaryMore = false;
+  /** The summary box's rows when last drawn, for scrolling by a page. */
+  let summaryPage = 1;
   let focused = false;
   let cache: { key: string; lines: string[] } | undefined;
 
@@ -137,6 +162,7 @@ export function projectFormComponent(
   const load = () => {
     const step = form.step();
     form.entered();
+    summaryScroll = 0;
     if (step.kind === "text") setText(form.draft());
     else
       choice = Math.max(
@@ -201,7 +227,8 @@ export function projectFormComponent(
     const text = step.kind === "text";
     const more = step.info ? ` · ${infoKeyHint(text, input.getValue() === "")}` : "";
     // Shortened from the right when narrow (shortenHint), so the information key goes before back.
-    if (step.id === "create") return `↑↓ choose · enter confirm${more}${back} · esc cancel`;
+    if (step.id === "create")
+      return `↑↓ choose · enter confirm${summaryMore ? " · pgup/pgdn summary" : ""}${more}${back} · esc cancel`;
     if (step.kind === "choice") return `↑↓ choose · enter next${more}${back} · esc cancel`;
     return `enter next${more}${back} · esc cancel`;
   }
@@ -227,33 +254,54 @@ export function projectFormComponent(
         i === choice ? k.fg("accent", `› ${i + 1}  ${c.label}`) : `  ${i + 1}  ${c.label}`,
       );
       const t = form.templates[choice];
-      // The highlighted template's card when nothing else follows: whole, else without its
-      // summary, then without the next shuttle and the moved line, then without page addresses
-      // and notes, then without release times (the open shuttles are never left out), else not at
-      // all.
+      // The highlighted template's card when nothing else follows, always (ADR 0006, Amendments,
+      // 2026-12-05): whole, else shortened in steps (renderCard) under the whole list; where even
+      // one line per state does not fit, under the highlighted template alone; one line at least.
       if (!t || after.length > 0) return [list, after];
-      for (const compact of [0, 1, 2, 3, 4] as const) {
-        const card = renderCard(t, choice, true, w, theme, options.frame, compact);
-        if (list.length + BLOCK_GAP + card.length <= rows) return [list, card];
-      }
-      return [list, after];
+      const label = choices[choice]?.label ?? "";
+      const one = [
+        `${k.fg("accent", `› ${choice + 1}  ${label}`)}${k.fg("muted", `  (${choice + 1} of ${choices.length})`)}`,
+      ];
+      const cardAt = (level: (typeof CARD_LEVELS)[number]) =>
+        renderCard(t, choice, true, w, theme, options.frame, level);
+      const tries: [string[], (typeof CARD_LEVELS)[number][]][] = [
+        [list, CARD_LEVELS.filter((l) => l < 7)],
+        [one, CARD_LEVELS.filter((l) => l < 7)],
+        [list, [7]],
+      ];
+      for (const [shown, levels] of tries)
+        for (const level of levels) {
+          const c = cardAt(level);
+          if (shown.length + BLOCK_GAP + c.length <= rows) return [shown, c];
+        }
+      return [one, cardAt(7)];
     }
     if ((step.id === "shuttle" || step.id === "tile") && after.length === 0) {
       const value = choices[choice]?.value ?? "";
       const list = choices.map((c, i) =>
         i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
       );
+      // Above the shuttles, when none has a tile for the public: a line saying so (ADR 0011,
+      // Amendments, 2026-12-05). Left out only where the list itself would not fit with it.
+      const heading = step.id === "shuttle" ? form.shuttleHeading() : undefined;
+      const headed = heading ? [...wrapTextWithAnsi(k.fg("warning", heading), w), ...list] : list;
       const detail = step.id === "shuttle" ? form.shuttleDetail(value) : form.tileNote(value);
-      if (detail.length === 0) return [list];
+      if (detail.length === 0) return [headed.length <= rows ? headed : list];
       const inner = Math.max(1, w - 4);
       const rowsOf = detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), inner));
       const title =
         step.id === "shuttle" ? (value === "later" ? "Decide later" : value) : "What this means";
       const boxed = card(k, w, title, "", rowsOf);
-      if (list.length + BLOCK_GAP + boxed.length <= rows) return [list, boxed];
-      // Short rows: the details unboxed, cut to the room left.
-      const room = Math.max(0, rows - list.length - BLOCK_GAP);
-      return [list, detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), w)).slice(0, room)];
+      const unboxed = detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), w));
+      // Short rows: the details unboxed, cut to the room left; then without the heading.
+      for (const shown of headed === list ? [list] : [headed, list]) {
+        if (shown.length + BLOCK_GAP + boxed.length <= rows) return [shown, boxed];
+        if (shown.length + BLOCK_GAP < rows || shown === list) {
+          const room = Math.max(0, rows - shown.length - BLOCK_GAP);
+          return [shown, unboxed.slice(0, room)];
+        }
+      }
+      return [list];
     }
     const room = Math.max(1, rows - (after.length > 0 ? after.length + BLOCK_GAP : 0));
     if (choices.some((c) => c.note)) {
@@ -297,30 +345,48 @@ export function projectFormComponent(
     let box: string[];
     let bodyBlocks: string[][];
     if (s.id === "create") {
-      // The summary box keeps room below Create and Cancel for the discard question.
+      // The summary scrolls (pgup, pgdn) with "↑/↓ N more", the shuttle line first, so its
+      // warning is seen before Create on any screen (ADR 0006, Amendments, 2026-12-05). The
+      // discard question takes the place of Create and Cancel (its keys answer it), so the box
+      // keeps its height and the label stays.
       const choices = (s.choices ?? []).map((c, i) =>
         i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
       );
-      const reserve = BLOCK_GAP + 3;
-      const boxRows = Math.max(1, rows - around - BLOCK_GAP - choices.length - reserve);
-      const summary = form
-        .summary()
-        .flatMap((l) => wrapTextWithAnsi(k.fg("text", l), Math.max(1, w - 4)));
-      const shown =
-        summary.length <= boxRows
-          ? summary
-          : [
-              ...summary.slice(0, boxRows - 1),
-              k.fg("muted", `… ${summary.length - boxRows + 1} more lines`),
-            ];
-      box = card(k, w, "Summary", "", pad(shown, boxRows));
-      bodyBlocks = [choices, discard ? discardNote(w) : []];
+      // Rows outside the box: those of every step, with this step's label and hint in place of
+      // the three rows they allow for, and Create and Cancel or the discard question.
+      const below = Math.max(choices.length, discardNote(w).length);
+      const boxRows = Math.max(1, rows - (around - 3 + fieldBlock.length) - below);
+      const inner = Math.max(1, w - 4);
+      const request = form.request();
+      const warns = request ? shuttleSummaryWarns(request.template, request.shuttleChoice) : false;
+      const lines = form.summary();
+      const at = lines.findIndex((l) => l.startsWith("Shuttle:"));
+      const ordered = at > 0 ? [lines[at] as string, ...lines.filter((_, i) => i !== at)] : lines;
+      const summary = ordered.flatMap((l) =>
+        wrapTextWithAnsi(k.fg(warns && l.startsWith("Shuttle:") ? "warning" : "text", l), inner),
+      );
+      summaryPage = boxRows;
+      const fitted = fitBlocks({
+        body: summary,
+        height: boxRows,
+        width: inner,
+        ink: k,
+        scroll: summaryScroll,
+      }) ?? { rows: summary.slice(0, boxRows), scroll: 0 };
+      summaryScroll = fitted.scroll;
+      const more = summary.length > boxRows;
+      if (more !== summaryMore) {
+        summaryMore = more;
+        keys[0] = k.fg("dim", shortenHint(keysLine(), w));
+      }
+      box = card(k, w, "Summary", "", pad(fitted.rows, boxRows));
+      bodyBlocks = [discard ? discardNote(w) : choices];
     } else {
       const answerRows = Math.max(1, Math.min(ANSWER_ROWS, rows - around - BODY_ROWS));
       const answers = form
         .shown()
         .map((a) => `${k.fg("muted", a.label.padEnd(18))}${k.fg("dim", a.value)}`);
-      const shownAnswers =
+      let shownAnswers =
         answers.length === 0
           ? [k.fg("dim", "Nothing yet")]
           : answers.length <= answerRows
@@ -329,11 +395,42 @@ export function projectFormComponent(
                 k.fg("dim", `… ${answers.length - answerRows + 1} earlier`),
                 ...answers.slice(-(answerRows - 1)),
               ];
+      // On the template step, the templates that moved upstream, in one notice, inside the panel
+      // where it can be read (ADR 0011, Amendments, 2026-12-05): under the answers when there is
+      // room, else in place of "Nothing yet", cut to the rows there are.
+      const moved =
+        s.id === "template"
+          ? movedTemplatesWords(form.templates, liveInfo(form.templates).templates)
+          : undefined;
+      if (moved) {
+        const note = wrapTextWithAnsi(k.fg("dim", moved), Math.max(1, w - 4));
+        if (answers.length + 1 + note.length <= answerRows && answers.length > 0)
+          shownAnswers = [...answers, "", ...note];
+        else if (answers.length === 0 && 2 + note.length <= answerRows)
+          shownAnswers = [k.fg("dim", "Nothing yet"), "", ...note];
+        else if (answers.length === 0)
+          shownAnswers =
+            note.length <= answerRows
+              ? note
+              : [...note.slice(0, answerRows - 1), `${note[answerRows - 1] ?? ""}…`];
+      }
       box = card(k, w, ANSWERS_TITLE, "", pad(shownAnswers, answerRows));
-      const room =
+      let room =
         rows -
         (1 + BLOCK_GAP + box.length + BLOCK_GAP + fieldBlock.length + BLOCK_GAP) -
         (BLOCK_GAP + 1);
+      // On a screen too short for the template's card at its smallest (one row for the
+      // highlighted template and a one-line card), the answers box gives way: nothing is answered
+      // before this step, and the card is never left out (ADR 0006, Amendments, 2026-12-05).
+      const t = form.templates[choice];
+      if (s.id === "template" && t && !discard && !form.asks[0] && !form.error) {
+        const least =
+          1 + BLOCK_GAP + renderCard(t, choice, true, w, theme, options.frame, 7).length;
+        if (room < least) {
+          room += box.length + BLOCK_GAP;
+          box = [];
+        }
+      }
       bodyBlocks = body(w, room, theme);
     }
     return finish(layout([[header], box, fieldBlock, ...bodyBlocks], { rows, footer: keys }), k);
@@ -361,7 +458,7 @@ export function projectFormComponent(
       const width = typeof b === "number" ? b : b.width;
       const height = typeof b === "number" ? formHeight(options.rows()) : b.height;
       lastHeight = height;
-      const key = `${width}x${height}:${input.getValue()}:${form.index}:${choice}:${discard}:${form.error}:${form.asks.length}:${focused}:${info ? info.scroll : "-"}`;
+      const key = `${width}x${height}:${input.getValue()}:${form.index}:${choice}:${discard}:${form.error}:${form.asks.length}:${focused}:${info ? info.scroll : "-"}:${summaryScroll}`;
       if (cache?.key === key) return cache.lines;
       const lines = panel({ width, need: formNeed(form), maxRows: height, fill: k.fill }, (inner) =>
         content(inner, height - 2),
@@ -417,6 +514,16 @@ export function projectFormComponent(
         return;
       }
       const choices = step.choices ?? [];
+      if (step.id === "create" && keys.matches(data, "tui.select.pageUp")) {
+        summaryScroll = Math.max(0, summaryScroll - Math.max(1, summaryPage - 2));
+        changed();
+        return;
+      }
+      if (step.id === "create" && keys.matches(data, "tui.select.pageDown")) {
+        summaryScroll += Math.max(1, summaryPage - 2);
+        changed();
+        return;
+      }
       if (keys.matches(data, "tui.select.up")) choice = Math.max(0, choice - 1);
       else if (keys.matches(data, "tui.select.down"))
         choice = Math.min(choices.length - 1, choice + 1);

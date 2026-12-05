@@ -112,7 +112,7 @@ describe("the form's panel", () => {
         const { f, frames } = walk(width, name);
         expect(f.form.current()).toBe("create");
         for (const lines of frames) {
-          expect(lines).toHaveLength(FORM_ROWS);
+          expect(lines).toHaveLength(formHeight(40));
           for (const l of lines) expect(visibleWidth(l)).toBe(width);
           const padX = width >= 66 ? 2 : 1;
           expect(panelProblems(lines, { width, padX, filled: true }), `${name} ${width}`).toEqual(
@@ -138,7 +138,9 @@ describe("the form's panel", () => {
   });
 
   it("keeps its height on a short terminal too, at the most the overlay may take", () => {
-    expect(formHeight(40)).toBe(FORM_ROWS);
+    // The full height needs a screen of 46 rows (ADR 0006, Amendments, 2026-12-05).
+    expect(formHeight(46)).toBe(FORM_ROWS);
+    expect(formHeight(40)).toBe(36);
     expect(formHeight(30)).toBe(27);
     const f = open(undefined, "tapeloop-dark", 30);
     const heights = new Set<number>();
@@ -628,7 +630,7 @@ describe("the pins step's information view", () => {
           f.c.handleInput("i");
           const during = f.c.render(width);
           expect(during).toHaveLength(before.length);
-          expect(during).toHaveLength(FORM_ROWS);
+          expect(during).toHaveLength(formHeight(40));
           for (const l of during) expect(visibleWidth(l)).toBe(width);
           const padX = width >= 66 ? 2 : 1;
           expect(

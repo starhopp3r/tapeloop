@@ -2,9 +2,11 @@ import {
   type CreateDeps,
   createdSummary,
   createProject,
+  creationShuttleNote,
   type GithubUser,
   githubUserWithin,
   joinArgs,
+  type LiveSources,
   loadTemplates,
   missingFlags,
   newUsage,
@@ -12,6 +14,7 @@ import {
   parseNewArgs,
   requestFromArgs,
   sessionGithubUser,
+  setLiveSources,
   type Template,
   topModuleSuggestion,
 } from "@tapeloop/shared";
@@ -31,15 +34,25 @@ export interface NewEnv {
   deps?: CreateDeps;
   /** The GitHub username lookup (github-user.ts); tests replace it. */
   githubUser?: (cwd: string) => Promise<GithubUser | undefined>;
+  /**
+   * The live information the TUI would show: the cache's sources (~/.tapeloop/live-info.json),
+   * read by the launcher. Nothing is fetched here: print paths make no request of their own (ADR
+   * 0011). Left out, the process's sources stand (the recorded values).
+   */
+  liveSources?: LiveSources;
 }
 
 /**
- * `tapeloop new [dir]`. With every required flag it creates the project directly, without Pi.
+ * `tapeloop new [dir]`. With every required flag it creates the project directly, without Pi, and
+ * says the shuttle's state when a person without a tile needs it.
  * Otherwise, in a terminal, it opens Pi's TUI on the `/new-project` wizard, which asks for the
  * rest and exits when done. Without a terminal it lists what is missing.
  */
 export async function runNew(argv: string[], env: NewEnv): Promise<number> {
   const templates = env.templates ?? loadTemplates();
+  // The help's shuttles, the --shuttle check and the note after creating read the cache, as the
+  // TUI does (ADR 0011, Amendments, 2026-12-05).
+  if (env.liveSources) setLiveSources(env.liveSources);
   const usage = newUsage(
     templates.map((t) => t.id),
     templates,
@@ -85,7 +98,20 @@ export async function runNew(argv: string[], env: NewEnv): Promise<number> {
   }
   try {
     const created = await createProject(request, { ...env.deps, log: env.deps?.log ?? env.out });
-    for (const line of createdSummary(created, env.cwd)) env.out(line);
+    const lines = createdSummary(created, env.cwd);
+    // The shuttle, when a person without a tile needs to know (closed, full, no tiles for the
+    // public), before the next step (ADR 0011, Amendments, 2026-12-05).
+    const note = creationShuttleNote(request.template, {
+      shuttle: request.shuttleChoice?.shuttle,
+      tile: request.shuttleChoice?.tile,
+    });
+    if (note)
+      lines.splice(
+        Math.max(1, lines.length - 1),
+        0,
+        note.level === "warning" ? `Warning: ${note.text}` : note.text,
+      );
+    for (const line of lines) env.out(line);
     return 0;
   } catch (err) {
     if (err instanceof ProjectError) {

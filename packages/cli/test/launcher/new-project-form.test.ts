@@ -95,7 +95,8 @@ describe("the new-project form in a terminal", () => {
       ]);
       // The host's rule (panel-host.ts): what the form wants, inside a one-cell margin.
       expect(first?.width).toBe(Math.min(cols - 2, Math.max(Math.floor(cols * 0.8), 62)));
-      expect(first?.height).toBe(35);
+      // Nine tenths of 40 rows: the form wants 41 (ADR 0006, Amendments, 2026-12-05).
+      expect(first?.height).toBe(36);
     }, 90_000);
   }
 });

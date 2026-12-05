@@ -32,6 +32,7 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { LIVE_TEST_NOW } from "../../shared/test/live-clock.setup.ts";
+import { NO_PUBLIC_TILES_NOW, noPublicTileSources } from "../../shared/test/no-public-tiles.ts";
 import {
   LIVE_CHANGED,
   liveNotices,
@@ -230,7 +231,8 @@ describe("the notices", () => {
       {
         key: "shuttle-closed:ttsky26d",
         level: "warning",
-        text: "This project's shuttle ttsky26d closed on 30 November; it can no longer be submitted.",
+        // The zone named, and what comes next on the PDK (ADR 0011, Amendments, 2026-12-05).
+        text: "This project's shuttle ttsky26d closed on 30 November, 20:00 UTC; it can no longer be submitted. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
       },
     ]);
     // With a choice recorded, the notice is about the chosen shuttle.
@@ -249,10 +251,49 @@ describe("the notices", () => {
     setLiveClock(() => new Date("2026-12-01T09:00:00Z"));
     setLiveSources(sourcesAt("2026-12-01T08:00:00.000Z", { [sky.githubRepo]: "e".repeat(40) }));
     const n = liveNotices(templates, { kind: "new-project" });
-    expect(n.map((x) => x.key)).toEqual(["template-moved:sky"]);
+    expect(n.map((x) => x.key)).toEqual(["template-moved"]);
     expect(n[0]?.text).toMatch(
       /New projects still use the tested version; update TapeLoop to get the new one\.$/,
     );
+  });
+
+  it("templates that moved are one notice, all of them named (ADR 0011, Amendments, 2026-12-05)", () => {
+    setLiveClock(() => NO_PUBLIC_TILES_NOW);
+    setLiveSources(noPublicTileSources());
+    expect(liveNotices(templates, { kind: "new-project" })).toEqual([
+      {
+        key: "template-moved",
+        level: "info",
+        text: "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
+      },
+    ]);
+  });
+
+  it("a closed project shuttle on 2026-12-04: the date in both zones, and the next shuttle", () => {
+    setLiveZone("Asia/Singapore");
+    setLiveClock(() => NO_PUBLIC_TILES_NOW);
+    setLiveSources(noPublicTileSources());
+    try {
+      expect(liveNotices(templates, { kind: "project", templateId: "sky" })).toEqual([
+        {
+          key: "shuttle-closed:ttsky26d",
+          level: "warning",
+          text: "This project's shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November, 20:00 UTC); it can no longer be submitted. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
+        },
+      ]);
+      // A gf project whose chosen shuttle closed hears what the newcomer line says.
+      setLiveClock(() => new Date("2026-12-08T09:00:00Z"));
+      const [n] = liveNotices(templates, {
+        kind: "project",
+        templateId: "gf",
+        choice: { shuttle: "ttgf26e", tile: "none", chosen: "2026-12-04" },
+      });
+      expect(n?.text).toBe(
+        "This project's shuttle ttgf26e closed on 8 December, 04:00 SGT (7 December, 20:00 UTC); it can no longer be submitted. No shuttle is open on gf180mcuD. Next: ttgf27a, expected April 2027.",
+      );
+    } finally {
+      setLiveZone("UTC");
+    }
   });
 
   it("a newer TapeLoop, with the command to update; each notice once per session", () => {
@@ -335,6 +376,14 @@ describe("the template step, the shuttle and tile steps, and the project card", 
       },
       templates: ["gf"],
     },
+    {
+      // The real state on 4 December (fixtures/live/cases/live-info-2026-12-04.json): no tile for
+      // the public on any template (ADR 0011, Amendments, 2026-12-05).
+      name: "no tile for the public (2026-12-04)",
+      now: NO_PUBLIC_TILES_NOW.toISOString(),
+      sources: () => noPublicTileSources(),
+      templates: ["sky", "gf"],
+    },
   ];
   const KEY: Record<string, string> = { "\x1b[B": "tui.select.down", "\r": "tui.select.confirm" };
   const keys = { matches: (d: string, a: string) => KEY[d] === a };
@@ -396,10 +445,26 @@ describe("the template step, the shuttle and tile steps, and the project card", 
           const f = formAt(width);
           for (let i = 0; i < index(id); i++) f.c.handleInput("\x1b[B");
           out.push(`=== ${state.name}: the ${id} template card, ${width} columns`, ...f.show());
-          if (state.name === "live data" || state.name.startsWith("two")) {
+          if (
+            state.name === "live data" ||
+            state.name.startsWith("two") ||
+            state.name.startsWith("no tile")
+          ) {
             f.c.handleInput("\r"); // the shuttle step, at the most useful shuttle
             out.push(`=== ${state.name}: the ${id} shuttle step, ${width} columns`, ...f.show());
-            if (id === "gf" && state.name.startsWith("two")) {
+            if (id === "gf" && state.name.startsWith("no tile")) {
+              // ttgf26d: full by the API's counts, though the chips page still marks it reserved.
+              for (let i = 0; i < 3; i++) f.c.handleInput("\x1b[B");
+              out.push(
+                `=== ${state.name}: the gf shuttle step at ttgf26d, ${width} columns`,
+                ...f.show(),
+              );
+              f.c.handleInput("\r");
+              out.push(
+                `=== ${state.name}: the gf tile step on ttgf26d, no tile yet, ${width} columns`,
+                ...f.show(),
+              );
+            } else if (id === "gf" && state.name.startsWith("two")) {
               f.c.handleInput("\x1b[B"); // ttgf26c, with the mark TapeLoop has not seen
               out.push(
                 `=== ${state.name}: the gf shuttle step at ttgf26c, ${width} columns`,
@@ -439,13 +504,25 @@ describe("the template step, the shuttle and tile steps, and the project card", 
     expect(text).toContain("ttsky26e 89 tiles available, 65 more held for reservations");
     expect(text).toContain("ttsky26d full: all 512 tiles taken");
     expect(text).toContain(
-      "ttgf26d reserved for ArtScience Museum Singapore; unused tiles released",
+      "ttgf26d: no tiles for the public; 45 held for ArtScience Museum Singapore; unused tiles",
     );
     expect(text).toContain("Shuttle ttgf26d · workshop tile · closes in 11 days");
     expect(text).toContain("as of 25 November");
     expect(text).toContain("No shuttle is open on sky130A. Next: ttsky27a");
     expect(text).toContain("A newer sky template is upstream");
-    expect(text).not.toMatch(/ttgf26e/);
+    // ttgf26e is in the API only on 27 November; on 4 December the chips page lists it.
+    expect(text.split("=== no tile")[0]).not.toMatch(/ttgf26e/);
+    const dec4 = text
+      .split("=== no tile")
+      .slice(1)
+      .join("")
+      .replace(/[|│╭╮╰╯─\s]+/g, " ");
+    expect(dec4).toContain(
+      "No tile is available to the public on gf180mcuD now: you need a workshop coupon. Next: ttgf27a, expected April 2027.",
+    );
+    expect(dec4).toContain("ttgf26e · no tiles for the public; 90 held for workshops");
+    expect(dec4).toContain("ttgf26d · full");
+    expect(dec4).not.toMatch(/ttgf26d · reserved/);
     // A workshop attendee is never told the shuttle has no tiles or cannot be submitted to.
     const attendeeCard = text.split("a workshop attendee")[1]?.split("===")[0] ?? "";
     expect(attendeeCard).not.toMatch(/full|no tiles|cannot/);

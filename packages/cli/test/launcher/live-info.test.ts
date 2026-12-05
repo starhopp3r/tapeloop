@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateGit } from "../../../shared/test/helpers.ts";
 import { buildState } from "../../../tapeloop-pack/test/ui-states.ts";
-import { FAUX_ARGS, makeSandbox, readLines, type Sandbox } from "../helpers.ts";
+import { FAUX_ARGS, makeSandbox, readLines, runLauncher, type Sandbox } from "../helpers.ts";
 import { PtySession } from "../pty.ts";
 import { frames } from "../screen.ts";
 
@@ -116,7 +116,7 @@ describe("live information at startup", () => {
       const rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
       const card = cardRow(rows);
       expect(flat(rows.slice(card, card + 6))).toContain(
-        "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November)",
+        "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November, 20:00 UTC)",
       );
     } finally {
       await s.quit();
@@ -171,15 +171,38 @@ describe("live information at startup", () => {
         if (rows.some((r) => r.includes("it can no longer be submitted."))) break;
         await new Promise((r) => setTimeout(r, 200));
       }
-      // One line, said once.
-      const lines = rows.filter((r) => r.includes("This project's shuttle"));
-      expect(lines).toEqual([
-        expect.stringContaining(
-          "This project's shuttle ttsky26d closed on 30 November; it can no longer be submitted.",
-        ),
-      ]);
+      // One notice, said once. It is said at startup, from the recorded values (the sources answer
+      // later): Tiny Tapeout's own date, and what is known of the PDK (ADR 0011, Amendments,
+      // 2026-12-05); the recorded values know no next sky130A shuttle.
+      expect(rows.filter((r) => r.includes("This project's shuttle"))).toHaveLength(1);
+      expect(flat(rows)).toContain(
+        "This project's shuttle ttsky26d closed on 30 November; it can no longer be submitted. No shuttle is open on sky130A.",
+      );
     } finally {
       await s.quit();
     }
+  });
+
+  it("tapeloop new --help reads the cache from disk and asks nothing upstream (ADR 0011, Amendments, 2026-12-05)", async () => {
+    const home = join(sb.root, "home-new-help");
+    mkdirSync(join(home, ".tapeloop"), { recursive: true });
+    copyFileSync(
+      new URL("cases/live-info-2026-12-04.json", FIX),
+      join(home, ".tapeloop", "live-info.json"),
+    );
+    const fetchLog = join(sb.root, "fetch-new-help.log");
+    const r = await runLauncher({ ...sb, home, fetchLog }, ["new", "--help"], {
+      TAPELOOP_TEST_NOW: "2026-12-04T12:30:00Z",
+      TZ: "Asia/Singapore",
+    });
+    expect(r.code).toBe(0);
+    const gf = r.stdout.split("\n").find((l) => l.trimStart().startsWith("gf ")) ?? "";
+    expect(gf).toContain("closing in 4 days, Tuesday 8 December, 04:00 SGT");
+    expect(gf).toContain("ttgf26e no tiles for the public; 90 held for workshops");
+    expect(gf).toContain(
+      "No tile is available to the public on gf180mcuD now: you need a workshop coupon. Next: ttgf27a, expected April 2027.",
+    );
+    expect(r.stdout).toContain("no shuttle open on sky130A. Next: ttsky27a");
+    expect(readLines(fetchLog)).toEqual([]);
   });
 });

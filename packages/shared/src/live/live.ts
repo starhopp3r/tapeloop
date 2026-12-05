@@ -189,12 +189,18 @@ const tilesOf = (a: ApiShuttle) => ({
 
 /**
  * How useful an open shuttle is to someone without a tile: 0 public tiles left, 1 not known,
- * 2 reserved (held tiles or a reserving note, none for the public now), 3 none available.
+ * 2 reserved (held tiles or a reserving note, none for the public now), 3 none available. The
+ * API's counts win over the chips page's note: with none held and every tile taken it is full (3),
+ * even while the page still marks it reserved (ttgf26d on 2026-12-04; ADR 0011, Amendments,
+ * 2026-12-05).
  */
 export function usefulness(s: LiveShuttle): number {
   if (s.tilesLeft !== undefined && s.tilesLeft > 0) return 0;
   if (s.tilesLeft === undefined) return s.reserved ? 2 : 1;
-  return s.reserved || (s.tilesHeld ?? 0) > 0 ? 2 : 3;
+  if ((s.tilesHeld ?? 0) > 0) return 2;
+  const allTaken =
+    s.tilesTotal !== undefined && s.tilesTaken !== undefined && s.tilesTaken >= s.tilesTotal;
+  return s.reserved && !allTaken ? 2 : 3;
 }
 
 /** Most useful first, then the earliest closing, then by id. */

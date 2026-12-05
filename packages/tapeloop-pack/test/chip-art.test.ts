@@ -92,6 +92,17 @@ const screen = (
     .join("\n");
 };
 const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Waits until `ok` holds, and fails saying `what` when it does not within `ms`: for what the panel
+ * does in its own time (a file written, a run started), where a fixed pause guessed the CPU's speed.
+ */
+async function until(ok: () => boolean, what: string, ms = 30_000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!ok()) {
+    if (Date.now() > end) throw new Error(`${what}: not within ${ms / 1000} s`);
+    await wait(10);
+  }
+}
 const flat = (s: string) =>
   s
     .replace(/[▌▐]/g, " ")
@@ -614,7 +625,7 @@ describe("Style", () => {
     press(c, [ENTER, TAB]);
     expect(c.cursorRow).toBe("sheet");
     c.handleInput(ENTER);
-    await wait(50);
+    await until(() => /Saved/.test(flat(screen(c, 200, 60))), "the sheet saved");
     const saved = flat(screen(c, 200, 60)).match(
       /Saved (?:the comparison sheet: )?(\S+index\.html)/,
     )?.[1];
@@ -896,8 +907,10 @@ describe("Apply", () => {
     const renders = server.calls.filter((x) => x.op === "render").length;
     expect(c.cursorRow).toBe("docs-picture");
     c.handleInput(ENTER);
-    await wait(80);
-    expect(server.calls.filter((x) => x.op === "render").length).toBeGreaterThan(renders);
+    await until(
+      () => server.calls.filter((x) => x.op === "render").length > renders,
+      "CI's picture rendered",
+    );
     expect(existsSync(join(dir, "docs/tt_um_example_art.png"))).toBe(true);
     c.handleInput(ENTER);
     expect(c.step).toBe("place");
@@ -974,7 +987,7 @@ describe("Apply", () => {
     expect(c.overlay).toBe("export");
     expect(existsSync(join(dir, "mag/tt_um_example_art.mag"))).toBe(true);
     c.handleInput(ENTER);
-    await wait();
+    await until(() => runs.length > 0, "the export run");
     expect(runs).toEqual(["export"]);
     c.handleInput(ENTER);
     press(c, [ESC, ESC, ESC]);
@@ -1040,7 +1053,7 @@ describe("the real check's setup, offered when it is first needed", () => {
     c.handleInput(ENTER);
     expect(c.overlay).toBe("offer");
     c.handleInput(ENTER);
-    await wait(30);
+    await until(() => o.calls.length >= 2, "the offer's answer and the check run");
     expect(o.calls).toEqual(["decline", "run"]);
     expect(c.check.state).toBe("idle");
   });
@@ -1070,8 +1083,7 @@ describe("the real check's setup, offered when it is first needed", () => {
     c.handleInput(RIGHT);
     await c.idle();
     const pending = c.settleNow();
-    await wait(10);
-    expect(flat(screen(c))).toMatch(/the real check is running/);
+    await until(() => /the real check is running/.test(flat(screen(c))), "the check shown running");
     finish(undefined);
     await pending;
     press(c, [ENTER]);

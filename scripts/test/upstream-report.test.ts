@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   buildReport,
   type CiFixtureState,
+  type LastIssue,
   compareVersions,
   decideIssue,
+  FIXTURE_WARN_DAYS,
+  fixtureFindings,
   type PiGateResult,
   portedFilesChanged,
   recordedKeys,
@@ -374,11 +377,72 @@ describe("the CI fixture repository", () => {
     expect(r.items[0]?.what).toMatch(/no longer has the recorded runs 1, 2, 3 for `eecd5d8`/);
   });
 
-  it("asks for fresh runs within 30 days of the expiry, and after it", () => {
-    const soon = buildReport(input({ date: "2027-02-01", ciFixture: fixture() }));
-    expect(soon.items[0]?.what).toMatch(/deletes .* on 2027-02-24 \(in 23 days\)/);
-    const late = buildReport(input({ date: "2027-03-01", ciFixture: fixture() }));
-    expect(late.items[0]?.what).toMatch(/deleted .* on 2027-02-24\. Start fresh runs/);
+  it("warns from 35 days before the expiry, not 36", () => {
+    expect(fixtureFindings(fixture(), "2027-01-19").items).toEqual([]);
+    expect(fixtureFindings(fixture(), "2027-01-20").items[0]).toMatch(
+      /deletes .* on 2027-02-24 \(in 35 days\)/,
+    );
+    expect(FIXTURE_WARN_DAYS).toBe(35);
+  });
+
+  it("says today, tomorrow and then that the runs are gone", () => {
+    expect(fixtureFindings(fixture(), "2027-02-23").items[0]).toMatch(/2027-02-24 \(tomorrow\)/);
+    expect(fixtureFindings(fixture(), "2027-02-24").items[0]).toMatch(/2027-02-24 \(today\)/);
+    const late = fixtureFindings(fixture(), "2027-02-25");
+    expect(late.items[0]).toMatch(/deleted .* on 2027-02-24\. Start fresh runs/);
+    expect(late.key).toBe("expired:2027-02-24");
+    expect(fixtureFindings(fixture(), "2027-03-01").key).toBe("expired:2027-02-24");
+  });
+
+  // The weekly report runs on Mondays (.github/workflows/upstream.yml, cron "17 6 * * 1").
+  it("sends a message in every weekly report of the last five weeks, and none before", () => {
+    const mondays = ["2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15"];
+    const sent: [string, string][] = [];
+    let last: LastIssue | undefined;
+    for (const date of [...mondays, "2027-02-22", "2027-03-01", "2027-03-08"]) {
+      const report = buildReport(input({ date, ciFixture: fixture() }));
+      const action = decideIssue(report, last, "owner");
+      sent.push([date, action.kind]);
+      if (action.kind === "open") last = { number: 7, state: "OPEN", body: action.body };
+      if (action.kind === "comment" || action.kind === "update")
+        last = { number: 7, state: "OPEN", body: action.body };
+      if (action.kind !== "none" && action.kind !== "close") {
+        const item = report.items.find((i) => i.key.startsWith("fixture:"));
+        expect(item?.section).toBe("change");
+      }
+    }
+    expect(sent).toEqual([
+      ["2027-01-18", "none"],
+      ["2027-01-25", "open"],
+      ["2027-02-01", "comment"],
+      ["2027-02-08", "comment"],
+      ["2027-02-15", "comment"],
+      ["2027-02-22", "comment"],
+      ["2027-03-01", "comment"],
+      ["2027-03-08", "update"],
+    ]);
+  });
+
+  it("mentions the owner in each weekly message, also after the issue was closed", () => {
+    const first = decideIssue(
+      buildReport(input({ date: "2027-01-25", ciFixture: fixture() })),
+      undefined,
+      "owner",
+    );
+    expect(first.kind).toBe("open");
+    const closed: LastIssue = {
+      number: 7,
+      state: "CLOSED",
+      body: (first as { body: string }).body,
+    };
+    const next = decideIssue(
+      buildReport(input({ date: "2027-02-01", ciFixture: fixture() })),
+      closed,
+      "owner",
+    );
+    expect(next.kind).toBe("open");
+    expect((next as { body: string }).body).toMatch(/^@owner /);
+    expect((next as { body: string }).body).toMatch(/\(in 23 days\)/);
   });
 
   it("lists a failed read under what could not be checked", () => {

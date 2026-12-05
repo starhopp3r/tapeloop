@@ -9,7 +9,7 @@
   },
   "sky-analog": {
     "repository": "https://github.com/TinyTapeout/ttsky-analog-template",
-    "commit": "301590bc02ffeabc2bb176489de9db0818a4b958"
+    "commit": "d774a89a9a5ff415f9c220ef304ccd0ee45256cc"
   },
   "gf": {
     "repository": "https://github.com/TinyTapeout/ttgf-verilog-template",

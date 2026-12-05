@@ -190,7 +190,7 @@ describe("the summary and the printed note", () => {
 describe("the notice about templates that moved", () => {
   it("names every moved template in one notice", () => {
     expect(movedTemplatesWords(templates, live(), now)).toBe(
-      "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
+      "Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
     );
     expect(movedTemplatesWords([gf], live(), now)).toBeUndefined();
   });
@@ -202,9 +202,9 @@ describe("the notice about templates that moved", () => {
     const [part] = movedTemplatesParts(templates, live(), now);
     expect(part?.[0]).toBe(movedTemplatesWords(templates, live(), now));
     expect(part?.slice(1)).toEqual([
-      "Newer versions of the ihp, sky and sky-analog templates are upstream. New projects still use the tested versions; update TapeLoop to get the new ones.",
-      "Newer versions of the ihp, sky and sky-analog templates are upstream; new projects use the tested ones.",
-      "Newer ihp, sky and sky-analog templates are upstream.",
+      "Newer versions of the ihp and sky templates are upstream. New projects still use the tested versions; update TapeLoop to get the new ones.",
+      "Newer versions of the ihp and sky templates are upstream; new projects use the tested ones.",
+      "Newer ihp and sky templates are upstream.",
       "Newer templates are upstream.",
     ]);
     const sky = templates.find((t) => t.id === "sky") as (typeof templates)[number];

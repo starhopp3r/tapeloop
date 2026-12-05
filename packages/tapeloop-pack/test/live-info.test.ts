@@ -268,7 +268,7 @@ describe("the notices", () => {
       {
         key: "template-moved",
         level: "info",
-        text: "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
+        text: "Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
       },
     ]);
   });
@@ -280,7 +280,7 @@ describe("the notices", () => {
       {
         key: "template-moved",
         level: "info",
-        text: "The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.1.0.dev8 (TapeLoop's pin is 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (TapeLoop's pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated. The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated. The sky-analog template has a newer version upstream (d774a89; this TapeLoop was tested with 301590b). New projects still use the tested version; update TapeLoop to get the new one.",
+        text: "The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.1.0.dev8 (TapeLoop's pin is 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (TapeLoop's pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated. The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
       },
     ]);
   });
@@ -402,8 +402,10 @@ describe("the template step, the shuttle and tile steps, and the project card", 
     },
     {
       // The 2026-12-04 cache with the tags and workflows read on 2026-12-05: the ihp and sky
-      // templates wait for newer tools (ADR 0004, Amendments, 2026-12-05). At 100 columns a sentence
-      // per waiting template fits; at 60 their shorter whole forms (noticeForms).
+      // templates wait for newer tools (ADR 0004, Amendments, 2026-12-05). A sentence per waiting
+      // template fits at 100 and at 60 columns; with sky-analog pinned at its HEAD (ADR 0005,
+      // Amendments, 2026-12-05) the notice needs no shorter form at 60 (noticeForms; ADR 0006, Amendments,
+      // 2026-12-05, the second).
       name: "templates that wait for newer tools (2026-12-05)",
       now: NO_PUBLIC_TILES_NOW.toISOString(),
       sources: () => templatesWaitSources(),
@@ -555,10 +557,10 @@ describe("the template step, the shuttle and tile steps, and the project card", 
     expect(wait[0]).toContain(
       "The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
     );
-    // At 60 columns the notice is shortened by one rule to whole sentences: each waiting template's
-    // shorter sentence, then the others' (ADR 0006, Amendments, 2026-12-05, the second).
+    // At 60 columns the notice fits whole; where it does not, it is shortened by one rule to whole
+    // sentences (ADR 0006, Amendments, 2026-12-05, the second).
     expect(wait[2]).toContain(
-      "The ihp template upstream targets ttihp27a, which needs newer tools. The sky template upstream targets ttsky27a, which needs newer tools.",
+      "The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
     );
     for (const v of wait.slice(0, 3)) expect(v).not.toContain("…");
     // A workshop attendee is never told the shuttle has no tiles or cannot be submitted to.

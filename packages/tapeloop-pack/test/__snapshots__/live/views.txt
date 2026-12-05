@@ -1509,9 +1509,9 @@
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                                                  │  |
 |  │                                                                                              │  |
-|  │ Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was      │  |
-|  │ tested with older ones). New projects still use the tested versions; update TapeLoop to get  │  |
-|  │ the new ones.                                                                                │  |
+|  │ Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with      │  |
+|  │ older ones). New projects still use the tested versions; update TapeLoop to get the new      │  |
+|  │ ones.                                                                                        │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -1583,9 +1583,9 @@
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                                                  │  |
 |  │                                                                                              │  |
-|  │ Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was      │  |
-|  │ tested with older ones). New projects still use the tested versions; update TapeLoop to get  │  |
-|  │ the new ones.                                                                                │  |
+|  │ Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with      │  |
+|  │ older ones). New projects still use the tested versions; update TapeLoop to get the new      │  |
+|  │ ones.                                                                                        │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -1750,10 +1750,10 @@
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ Nothing yet                                            │ |
 | │                                                        │ |
-| │ Newer versions of the ihp, sky and sky-analog          │ |
-| │ templates are upstream (this TapeLoop was tested with  │ |
-| │ older ones). New projects still use the tested         │ |
-| │ versions; update TapeLoop to get the new ones.         │ |
+| │ Newer versions of the ihp and sky templates are        │ |
+| │ upstream (this TapeLoop was tested with older ones).   │ |
+| │ New projects still use the tested versions; update     │ |
+| │ TapeLoop to get the new ones.                          │ |
 | │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
@@ -1824,10 +1824,10 @@
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ Nothing yet                                            │ |
 | │                                                        │ |
-| │ Newer versions of the ihp, sky and sky-analog          │ |
-| │ templates are upstream (this TapeLoop was tested with  │ |
-| │ older ones). New projects still use the tested         │ |
-| │ versions; update TapeLoop to get the new ones.         │ |
+| │ Newer versions of the ihp and sky templates are        │ |
+| │ upstream (this TapeLoop was tested with older ones).   │ |
+| │ New projects still use the tested versions; update     │ |
+| │ TapeLoop to get the new ones.                          │ |
 | │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
@@ -1998,8 +1998,8 @@
 |  │ pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated.  │  |
 |  │ The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's   │  |
 |  │ pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.    │  |
-|  │ The sky-analog template has a newer version upstream (d774a89; this TapeLoop was tested with │  |
-|  │ 301590b). New projects still use the tested version; update TapeLoop to get the new one.     │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
 |  │                                                                                              │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
@@ -2047,15 +2047,15 @@
 | New project · step 1 of 12                                 |
 |                                                            |
 | ╭─ Project configuration ────────────────────────────────╮ |
-| │ The ihp template upstream targets ttihp27a, which      │ |
-| │ needs newer tools. The sky template upstream targets   │ |
-| │ ttsky27a, which needs newer tools. The sky-analog      │ |
-| │ template has a newer version upstream. New projects    │ |
-| │ still use the tested version; update TapeLoop to get   │ |
-| │ the new one.                                           │ |
-| │                                                        │ |
-| │                                                        │ |
-| │                                                        │ |
+| │ The ihp template upstream targets ttihp27a, whose CI   │ |
+| │ now runs LibreLane 3.1.0.dev8 (TapeLoop's pin is       │ |
+| │ 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for    │ |
+| │ precheck (TapeLoop's pin is 89d42ee6); new projects    │ |
+| │ keep the tested template 1b6c4c79 until TapeLoop is    │ |
+| │ updated. The sky template upstream now targets         │ |
+| │ ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's   │ |
+| │ pin is 3.0.14); new projects keep the tested template  │ |
+| │ a42e6662 until TapeLoop is updated.                    │ |
 | │                                                        │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |

@@ -909,6 +909,34 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
   );
 }
 
+/**
+ * Magic: the analog spec's export of the top cell (`gds write ../gds/<top>.gds` and `lef write
+ * ../lef/<top>.lef -pinonly`), run in the Magic directory; /chip-art runs it after applying art.
+ *
+ * With `locking disable`, Magic 8.3.568 reads `is_locked` unset when it opens a .mag
+ * (`database/DBio.c:1451`, read at 1576), and opened the top cell read-only in 12 of 20 runs
+ * (~/tapeloop-live/magic-locking-2026-12-06/). A read-only top cell never becomes the edit cell
+ * (`dbwind/DBWprocs.c:564-568`), and `lef write` writes the LEF's header (VERSION, BUSBITCHARS,
+ * DIVIDERCHAR) only for the edit cell (`lef/lefCmd.c:442-443`), so the export's LEF lost its header
+ * in those runs. Making the top cell writeable and loading it again makes it the edit cell every
+ * time. Nothing here saves a .mag. Extraction and DRC do not use the edit cell: 20 extractions with
+ * 12 read-only gave one netlist (ADR 0004, Amendments, 2026-12-06).
+ */
+export function magicExportTcl(top: string): string {
+  return [
+    "# Written by TapeLoop: the analog spec's export of the top cell.",
+    "crashbackups disable",
+    "locking disable",
+    `load ${top}`,
+    `cellname writeable ${top} true`,
+    `load ${top}`,
+    `gds write ../gds/${top}.gds`,
+    `lef write ../lef/${top}.lef -pinonly`,
+    "quit -noprompt",
+    "",
+  ].join("\n");
+}
+
 /** Magic: extract the top cell to a SPICE netlist for LVS. */
 export const MAGIC_EXTRACT_TCL = `# Written by TapeLoop: extract the top cell for LVS.
 # Runs in the run directory, so the .ext files and the netlist stay out of the project.

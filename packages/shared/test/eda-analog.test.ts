@@ -22,6 +22,7 @@ import {
   createRunDir,
   linkPdk,
   loadTemplates,
+  magicExportTcl,
   parseLef,
   planAnalogSim,
   runWithoutTapeloop,
@@ -490,6 +491,25 @@ describe("tt_analog_drc", () => {
         `^DRC failed: ${MAG} was not checked: magic exited with 0; ${GDS}, the export CI checks, was not checked: magic exited with 0$`,
       ),
     );
+  });
+});
+
+describe("the analog export Magic runs for /chip-art", () => {
+  // A read-only top cell is never Magic's edit cell, and `lef write` writes the LEF's header only
+  // for the edit cell (ADR 0004, Amendments, 2026-12-06). The real run is in the integration test.
+  it("makes the top cell the edit cell before exporting, and saves nothing", () => {
+    const lines = magicExportTcl("tt_um_x").split("\n");
+    const first = lines.indexOf("load tt_um_x");
+    expect(first).toBeGreaterThan(-1);
+    expect(lines.slice(first, first + 5)).toEqual([
+      "load tt_um_x",
+      "cellname writeable tt_um_x true",
+      "load tt_um_x",
+      "gds write ../gds/tt_um_x.gds",
+      "lef write ../lef/tt_um_x.lef -pinonly",
+    ]);
+    expect(lines.at(-2)).toBe("quit -noprompt");
+    expect(lines.join("\n")).not.toMatch(/\b(save|writeall)\b/);
   });
 });
 

@@ -1,6 +1,8 @@
 /**
  * The real rule check for art (ADR 0013): CI precheck's own Magic and KLayout, and precheck's own
- * decks, run on the art's GDS alone in a few seconds.
+ * decks, run on the art's GDS alone in a few seconds; and, where CI's precheck runs them, its Magic
+ * LEF read on the art's LEF (sky130A, gf180mcuD) and its Special CL deck (sky130A), named as CI's
+ * precheck names them (ADR 0013, Amendments, 2026-12-05).
  *
  * The image is optional. It is offered the first time someone uses /chip-art, with its size and
  * commands shown first; without it the instant check runs, the panel says the real check has not
@@ -183,13 +185,64 @@ export interface ArtCheckResult {
 const SAFE_SHELL = /^[A-Za-z0-9_./:@,=+-]+$/;
 const q = (s: string) => (SAFE_SHELL.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
 
+/**
+ * The LEF Magic's LEF read reads (ADR 0013, Amendments, 2026-12-05). CI's precheck reads the
+ * submitted LEF; the art's part of it is, on digital, the macro LEF TapeLoop writes
+ * (macros/<cell>.lef), and on analog what Magic's export writes for the art cell
+ * (`lef write <file> -pinonly`, the spec page's command), so the check has Magic write it the same way.
+ */
+export type CheckLef = { file: string } | { export: true };
+
+/**
+ * The tech LEF CI's Magic LEF read loads first, per PDK; the PDKs it is listed for are the PDKs CI
+ * runs the LEF read on (tt-support-tools `precheck/tech_data.py:180-183`, `tech_lef`, and
+ * `precheck/precheck.py:580-584` at `53ac72e`): sky130A and gf180mcuD, not ihp-sg13cmos5l.
+ */
+export const PRECHECK_TECH_LEF: Readonly<Record<string, string>> = {
+  sky130A: "libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef",
+  gf180mcuD: "libs.ref/gf180mcu_fd_sc_mcu7t5v0/techlef/gf180mcu_fd_sc_mcu7t5v0__nom.tlef",
+};
+
+/**
+ * Each part of the check by the name CI's precheck gives it in its log, its results.md and
+ * results.xml (`precheck/precheck.py:574-681` at `53ac72e`, `checks`). `lef_write` is not a precheck
+ * check: on analog it writes the LEF the LEF read then reads.
+ */
+export const CHECK_NAMES: Readonly<Record<string, string>> = {
+  magic: "Magic DRC",
+  lef_write: "Magic LEF write",
+  magic_lef_read: "Magic LEF read",
+  beol: "KLayout BEOL",
+  offgrid: "KLayout offgrid",
+  zero_area: "KLayout zero area",
+  special_cl: "Special CL check",
+  sg13cmos5l: "KLayout SG13CMOS5L DRC",
+  gf180mcuD: "KLayout GF180MCU DRC",
+};
+
+/** The Tcl the check gives Magic on analog: the export's LEF of the art cell alone. */
+const LEF_WRITE_TCL = [
+  "gds read [lindex $argv end-2]",
+  "load [lindex $argv end-1]",
+  "lef write [lindex $argv end] -pinonly",
+  "quit -noprompt",
+].join("\n");
+
 /** The commands the image runs for a PDK: the same scripts and variables CI's precheck passes. */
-export function checkScript(pdk: string, gds: string, cell: string, out: string): string {
+export function checkScript(
+  pdk: string,
+  gds: string,
+  cell: string,
+  out: string,
+  lef: CheckLef,
+): string {
   const pc = "/opt/tt-support-tools/precheck";
   const exitFile = q(`${out}/exit`);
-  const magic = `cd ${pc} && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" magic_drc.tcl ${q(gds)} ${q(cell)} "$PDK_ROOT" ${q(`${out}/magic_drc.txt`)} ${q(`${out}/magic_drc.mag`)} > ${q(`${out}/magic.log`)} 2>&1; echo "magic $?" >> ${exitFile}`;
-  const kl = (name: string, script: string, vars: string[]) =>
-    `klayout -b -r ${script} ${vars.map((v) => `-rd ${q(v)}`).join(" ")} > ${q(`${out}/${name}.log`)} 2>&1; echo "${name} $?" >> ${exitFile}`;
+  const rc = '-rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc"';
+  const magic = `cd ${pc} && magic -noconsole -dnull ${rc} magic_drc.tcl ${q(gds)} ${q(cell)} "$PDK_ROOT" ${q(`${out}/magic_drc.txt`)} ${q(`${out}/magic_drc.mag`)} > ${q(`${out}/magic.log`)} 2>&1; echo "magic $?" >> ${exitFile}`;
+  /** A KLayout deck run; a variable given as { raw } is passed to the shell unquoted. */
+  const kl = (name: string, script: string, vars: (string | { raw: string })[]) =>
+    `klayout -b -r ${script} ${vars.map((v) => `-rd ${typeof v === "string" ? q(v) : v.raw}`).join(" ")} > ${q(`${out}/${name}.log`)} 2>&1; echo "${name} $?" >> ${exitFile}`;
   const zero = kl("zero_area", `${pc}/tech-files/zeroarea.rb.drc`, [
     "zero_area=true",
     `input=${gds}`,
@@ -197,10 +250,33 @@ export function checkScript(pdk: string, gds: string, cell: string, out: string)
     `report=${out}/zero_area.xml`,
     `report_file=${out}/zero_area.xml`,
   ]);
+  // Magic's LEF read, as precheck.py's magic_lef_read() runs it (precheck.py:59-78, 105-119): batch
+  // Magic with the PDK's magicrc, precheck's magic_lef_read.tcl by its absolute path, the tech LEF,
+  // then the LEF; standard input from /dev/null, its output and errors in one log.
+  const lefRead = (): string[] => {
+    const techLef = PRECHECK_TECH_LEF[pdk];
+    if (!techLef) return [];
+    const steps: string[] = [];
+    let file: string;
+    if ("file" in lef) file = lef.file;
+    else {
+      file = `${out}/${cell}.lef`;
+      const tcl = q(`${out}/lef_write.tcl`);
+      steps.push(
+        `printf '%s\\n' ${LEF_WRITE_TCL.split("\n").map(q).join(" ")} > ${tcl}`,
+        `cd ${q(out)} && magic -noconsole -dnull ${rc} ${tcl} ${q(gds)} ${q(cell)} ${q(file)} < /dev/null > ${q(`${out}/lef_write.log`)} 2>&1; echo "lef_write $?" >> ${exitFile}`,
+      );
+    }
+    steps.push(
+      `cd ${pc} && magic -noconsole -dnull ${rc} ${pc}/magic_lef_read.tcl "$PDK_ROOT/$PDK/${techLef}" ${q(file)} < /dev/null > ${q(`${out}/magic_lef_read.log`)} 2>&1; echo "magic_lef_read $?" >> ${exitFile}`,
+    );
+    return steps;
+  };
   if (pdk === "sky130A")
     return [
       `: > ${exitFile}`,
       magic,
+      ...lefRead(),
       kl("beol", `${pc}/tech-files/sky130A_mr.drc`, [
         "beol=true",
         `input=${gds}`,
@@ -216,6 +292,16 @@ export function checkScript(pdk: string, gds: string, cell: string, out: string)
         `report_file=${out}/offgrid.xml`,
       ]),
       zero,
+      // The foundry's extra checks, as special_cl_check() runs them (precheck.py:396-404, through
+      // klayout_drc at 147-163): thr is os.cpu_count() there, the processors here.
+      kl("special_cl", `${pc}/tech-files/sky130_special_cl.drc`, [
+        "special_cl=true",
+        `input=${gds}`,
+        { raw: "thr=$(nproc)" },
+        `top_cell=${cell}`,
+        `report=${out}/special_cl.xml`,
+        `report_file=${out}/special_cl.xml`,
+      ]),
     ].join("\n");
   if (pdk === "ihp-sg13cmos5l")
     return [
@@ -232,6 +318,7 @@ export function checkScript(pdk: string, gds: string, cell: string, out: string)
   if (pdk === "gf180mcuD")
     return [
       `: > ${exitFile}`,
+      ...lefRead(),
       kl("gf180mcuD", '"$PDK_ROOT/$PDK/libs.tech/klayout/tech/drc/gf180mcu.drc"', [
         `input=${gds}`,
         `topcell=${cell}`,
@@ -244,6 +331,20 @@ export function checkScript(pdk: string, gds: string, cell: string, out: string)
       zero,
     ].join("\n");
   throw new Error(`no real check for ${pdk}`);
+}
+
+/**
+ * Findings in Magic's LEF read: each error line, by its message, with the pattern precheck.py
+ * fails the check on (`MAGIC_LEF_READ_ERROR`, precheck.py:56, "Same patterns as LibreLane's
+ * MagicOutputProcessor"). Magic exits 0 after such errors, so its exit status alone says nothing.
+ */
+export function parseLefReadLog(text: string): { rule: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const m of text.matchAll(/LEF read.*\(Error\).*/g)) {
+    const rule = (/\(Error\):\s*(.*)$/.exec(m[0])?.[1] ?? m[0]).trim() || m[0];
+    counts.set(rule, (counts.get(rule) ?? 0) + 1);
+  }
+  return [...counts].map(([rule, count]) => ({ rule, count }));
 }
 
 /** Findings in a KLayout report database: each category and how many items it has. */
@@ -277,7 +378,10 @@ export function parseMagicReport(text: string): { rule: string; count: number }[
   return out;
 }
 
-/** Runs the real check on one GDS in the image and reads its reports. */
+/**
+ * Runs the real check on one GDS (and, where CI's precheck reads the LEF, its LEF) in the image and
+ * reads its reports.
+ */
 export async function runRealCheck(opts: {
   run: Runner;
   image: string;
@@ -286,6 +390,8 @@ export async function runRealCheck(opts: {
   gds: string;
   cell: string;
   out: string;
+  /** The LEF the Magic LEF read reads, on the PDKs CI's precheck reads it on. */
+  lef: CheckLef;
   home?: string;
   root: string;
 }): Promise<ArtCheckResult> {
@@ -293,8 +399,13 @@ export async function runRealCheck(opts: {
   mkdirSync(opts.out, { recursive: true });
   const uid = process.getuid?.();
   const gid = process.getgid?.();
-  const mounts = homeMounts(home, [opts.root, opts.pdkRoot, opts.out]);
-  const script = checkScript(opts.pdk, opts.gds, opts.cell, opts.out);
+  const mounts = homeMounts(home, [
+    opts.root,
+    opts.pdkRoot,
+    opts.out,
+    ...("file" in opts.lef ? [opts.lef.file] : []),
+  ]);
+  const script = checkScript(opts.pdk, opts.gds, opts.cell, opts.out, opts.lef);
   const start = Date.now();
   const r = await opts.run(
     "docker",
@@ -334,26 +445,53 @@ export async function runRealCheck(opts: {
     };
   const findings: ArtCheckResult["findings"] = [];
   const broken: string[] = [];
+  const read = (f: string) =>
+    existsSync(join(opts.out, f)) ? readFileSync(join(opts.out, f), "utf8") : undefined;
   for (const [name, code] of exits) {
     if (!name) continue;
+    const check = CHECK_NAMES[name] ?? name;
     if (name === "magic") {
-      const rep = join(opts.out, "magic_drc.txt");
-      const parsed = existsSync(rep) ? parseMagicReport(readFileSync(rep, "utf8")) : [];
-      for (const f of parsed) findings.push({ check: "Magic DRC", ...f });
-      if (!existsSync(rep)) broken.push("Magic");
-      else if (code !== "0" && parsed.length === 0) broken.push("Magic");
+      const rep = read("magic_drc.txt");
+      const parsed = rep === undefined ? [] : parseMagicReport(rep);
+      for (const f of parsed) findings.push({ check, ...f });
+      if (rep === undefined || (code !== "0" && parsed.length === 0)) broken.push(check);
       continue;
     }
-    const xml = join(opts.out, `${name}.xml`);
-    if (!existsSync(xml) || code !== "0") {
-      broken.push(`KLayout ${name}`);
+    if (name === "lef_write") {
+      if (code !== "0" || !existsSync(join(opts.out, `${opts.cell}.lef`))) broken.push(check);
       continue;
     }
-    for (const f of parseRdb(readFileSync(xml, "utf8")))
-      findings.push({ check: `KLayout ${name}`, ...f });
+    if (name === "magic_lef_read") {
+      // As precheck.py: an error line fails the check; a non-zero exit without one means Magic
+      // could not read the file at all, which here is the check's own fault, not the art's.
+      const log = read("magic_lef_read.log");
+      const parsed = log === undefined ? [] : parseLefReadLog(log);
+      for (const f of parsed) findings.push({ check, ...f });
+      if (log === undefined || (code !== "0" && parsed.length === 0)) broken.push(check);
+      continue;
+    }
+    const xml = read(`${name}.xml`);
+    if (xml === undefined || code !== "0") {
+      broken.push(check);
+      continue;
+    }
+    for (const f of parseRdb(xml)) findings.push({ check, ...f });
   }
   const total = findings.reduce((n, f) => n + f.count, 0);
-  const which = opts.pdk === "sky130A" ? "Magic and KLayout" : "KLayout";
+  // What ran, in few words: "Magic DRC, Magic LEF read, KLayout rules and Special CL check" on sky130A.
+  const groups = [
+    ...new Set(
+      exits
+        .map(([n]) => n)
+        .filter((n): n is string => !!n && n !== "lef_write")
+        .map((n) => {
+          const c = CHECK_NAMES[n] ?? n;
+          return c.startsWith("KLayout ") ? "KLayout rules" : c;
+        }),
+    ),
+  ];
+  const which =
+    groups.length > 1 ? `${groups.slice(0, -1).join(", ")} and ${groups.at(-1)}` : groups.join("");
   const s = `${seconds.toFixed(1)} s`;
   if (broken.length > 0)
     return {
@@ -364,14 +502,15 @@ export async function runRealCheck(opts: {
       seconds,
       outDir: opts.out,
     };
+  const failing = [...new Set(findings.map((f) => f.check))];
   return {
     ran: true,
     clean: total === 0,
     findings,
     line:
       total === 0
-        ? `Real check clean: precheck's ${which} rules found nothing (${s}).`
-        : `Real check found ${total} problem${total === 1 ? "" : "s"}: ${findings
+        ? `Real check clean: precheck's ${which} found nothing (${s}).`
+        : `Real check found ${total} problem${total === 1 ? "" : "s"} (${failing.join(", ")}): ${findings
             .slice(0, 3)
             .map((f) => `${f.rule} ×${f.count}`)
             .join(", ")} (${s}).`,

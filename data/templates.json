@@ -843,7 +843,13 @@
               "precheck",
               {
                 "stage": "drc",
-                "precheckChecks": ["Magic DRC", "KLayout FEOL", "KLayout BEOL"]
+                "precheckChecks": [
+                  "Magic DRC",
+                  "Magic LEF read",
+                  "KLayout FEOL",
+                  "KLayout BEOL",
+                  "Special CL check"
+                ]
               }
             ],
             "artifacts": [

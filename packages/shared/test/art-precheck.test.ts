@@ -1,6 +1,6 @@
 // /chip-art's real check (ADR 0013): the precheck tools image's recipe, its build commands and tag,
 // the PDK it needs, the commands it runs per PDK, and the pins check against upstream.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -13,10 +13,14 @@ import {
 } from "../src/eda/pins-check.js";
 import {
   buildScript,
+  CHECK_NAMES,
+  type CheckLef,
   checkPdkRoot,
   checkScript,
   loadPins,
+  PRECHECK_TECH_LEF,
   type PrecheckPin,
+  parseLefReadLog,
   precheckBuildCommands,
   precheckImage,
   precheckOfferWords,
@@ -91,26 +95,94 @@ describe("the precheck tools image", () => {
   });
 
   it("runs precheck's own scripts and variables for each PDK", () => {
-    const sky = checkScript("sky130A", "/p/a.gds", "x_art", "/o");
+    const lef = { file: "/p/a.lef" };
+    const sky = checkScript("sky130A", "/p/a.gds", "x_art", "/o", lef);
     expect(sky).toContain("magic_drc.tcl /p/a.gds x_art");
     expect(sky).toContain("tech-files/sky130A_mr.drc -rd beol=true -rd input=/p/a.gds -rd thr=1");
     expect(sky).toContain("-rd offgrid=true");
     expect(sky).toContain("zeroarea.rb.drc -rd zero_area=true");
-    const ihp = checkScript("ihp-sg13cmos5l", "/p/a.gds", "x_art", "/o");
+    const ihp = checkScript("ihp-sg13cmos5l", "/p/a.gds", "x_art", "/o", lef);
     expect(ihp).toContain('ihp-sg13cmos5l.drc" -rd sg13cmos5l=true -rd input=/p/a.gds -rd thr=1');
-    const gf = checkScript("gf180mcuD", "/p/a.gds", "x_art", "/o");
+    const gf = checkScript("gf180mcuD", "/p/a.gds", "x_art", "/o", lef);
     expect(gf).toContain(
       "-rd topcell=x_art -rd variant=gf180mcuD -rd run_mode=deep -rd threads=1 -rd decks=all,-density,-antenna",
     );
-    expect(() => checkScript("other", "/p", "c", "/o")).toThrow();
+    expect(() => checkScript("other", "/p", "c", "/o", lef)).toThrow();
+  });
+
+  // tt-support-tools precheck/precheck.py at 53ac72e: magic_lef_read() at 105-119 (run_magic at
+  // 59-78), tech_lef at tech_data.py:180-183, the check's techs at precheck.py:580-584;
+  // special_cl_check() at 396-404 (klayout_drc at 147-163), its techs at 655-659.
+  it("runs Magic's LEF read on sky130A and gf180mcuD, as precheck.py does, and not on ihp", () => {
+    const read = (pdk: string) =>
+      checkScript(pdk, "/p/a.gds", "x_art", "/o", { file: "/p/x_art.lef" })
+        .split("\n")
+        .filter((l) => l.includes("magic_lef_read"));
+    expect(read("sky130A")).toEqual([
+      'cd /opt/tt-support-tools/precheck && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" /opt/tt-support-tools/precheck/magic_lef_read.tcl "$PDK_ROOT/$PDK/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef" /p/x_art.lef < /dev/null > /o/magic_lef_read.log 2>&1; echo "magic_lef_read $?" >> /o/exit',
+    ]);
+    expect(read("gf180mcuD")).toEqual([
+      'cd /opt/tt-support-tools/precheck && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" /opt/tt-support-tools/precheck/magic_lef_read.tcl "$PDK_ROOT/$PDK/libs.ref/gf180mcu_fd_sc_mcu7t5v0/techlef/gf180mcu_fd_sc_mcu7t5v0__nom.tlef" /p/x_art.lef < /dev/null > /o/magic_lef_read.log 2>&1; echo "magic_lef_read $?" >> /o/exit',
+    ]);
+    expect(read("ihp-sg13cmos5l")).toEqual([]);
+    expect(Object.keys(PRECHECK_TECH_LEF).sort()).toEqual(["gf180mcuD", "sky130A"]);
+  });
+
+  it("on analog, has Magic write the art cell's LEF as the export does, then reads that", () => {
+    const sky = checkScript("sky130A", "/p/a.gds", "x_art", "/o", { export: true });
+    const lines = sky.split("\n");
+    const w = lines.findIndex((l) => l.includes("lef_write.tcl /p/a.gds x_art /o/x_art.lef"));
+    expect(w).toBeGreaterThan(0);
+    expect(lines[w]).toContain("cd /o && magic -noconsole -dnull");
+    expect(lines[w]).toContain('echo "lef_write $?" >> /o/exit');
+    expect(lines[w - 1]).toBe(
+      "printf '%s\\n' 'gds read [lindex $argv end-2]' 'load [lindex $argv end-1]' 'lef write [lindex $argv end] -pinonly' 'quit -noprompt' > /o/lef_write.tcl",
+    );
+    expect(lines[w + 1]).toContain("magic_lef_read.tcl");
+    expect(lines[w + 1]).toContain('__nom.tlef" /o/x_art.lef < /dev/null');
+    // ihp has no LEF read, so nothing is written either.
+    expect(checkScript("ihp-sg13cmos5l", "/p/a.gds", "x", "/o", { export: true })).not.toContain(
+      "lef",
+    );
+  });
+
+  it("runs the Special CL deck on sky130A only, with precheck.py's variables", () => {
+    const sky = checkScript("sky130A", "/p/a.gds", "x_art", "/o", { file: "/p/x.lef" });
+    expect(sky).toContain(
+      'klayout -b -r /opt/tt-support-tools/precheck/tech-files/sky130_special_cl.drc -rd special_cl=true -rd input=/p/a.gds -rd thr=$(nproc) -rd top_cell=x_art -rd report=/o/special_cl.xml -rd report_file=/o/special_cl.xml > /o/special_cl.log 2>&1; echo "special_cl $?" >> /o/exit',
+    );
+    for (const pdk of ["gf180mcuD", "ihp-sg13cmos5l"])
+      expect(checkScript(pdk, "/p/a.gds", "x_art", "/o", { file: "/p/x.lef" })).not.toContain(
+        "special_cl",
+      );
+  });
+
+  it("finds each LEF read error as precheck.py does, by its message", () => {
+    const log = [
+      'LEF read, Line 252 (Message): Unknown keyword "ANTENNAMODEL" in LEF file; ignoring.',
+      "LEF read: Processed 801 lines.",
+      `LEF read, Line 15 (Error): Don't know how to parse layer "met9"`,
+      "LEF read, Line 15 (Error): Try adding this name to the LEF techfile section",
+      `LEF read, Line 19 (Error): Don't know how to parse layer "met9"`,
+      "LEF read, Line 18 (Warning):    Macro does not define size:  computing from geometry",
+      "LEF Read: encountered 3 errors total.",
+    ].join("\n");
+    expect(parseLefReadLog(log)).toEqual([
+      { rule: `Don't know how to parse layer "met9"`, count: 2 },
+      { rule: "Try adding this name to the LEF techfile section", count: 1 },
+    ]);
+    expect(parseLefReadLog("LEF read: Processed 20 lines.\n")).toEqual([]);
   });
 
   it("shell-quotes paths with spaces or metacharacters in checkScript", () => {
-    const script = checkScript("sky130A", "/my chip/a'b.gds", "x_art", "/my out/dir");
+    const script = checkScript("sky130A", "/my chip/a'b.gds", "x_art", "/my out/dir", {
+      file: "/my chip/x art.lef",
+    });
     expect(script).toContain("'/my chip/a'\\''b.gds'");
     expect(script).toContain("'/my out/dir/exit'");
     expect(script).toContain("-rd 'input=/my chip/a'\\''b.gds'");
     expect(script).toContain("-rd 'report=/my out/dir/beol.xml'");
+    expect(script).toContain(`__nom.tlef" '/my chip/x art.lef' < /dev/null`);
   });
 
   it("never reports clean:true when docker exits 0 without recording any check results", async () => {
@@ -124,6 +196,7 @@ describe("the precheck tools image", () => {
         gds: join(tmp.path, "a.gds"),
         cell: "x_art",
         out,
+        lef: { file: join(tmp.path, "a.lef") },
         root: tmp.path,
         run: async () => ({ code: 0, stdout: "", stderr: "" }),
       });
@@ -139,6 +212,7 @@ describe("the precheck tools image", () => {
         gds: join(tmp.path, "a.gds"),
         cell: "x_art",
         out,
+        lef: { file: join(tmp.path, "a.lef") },
         root: tmp.path,
         run: async () => ({ code: 0, stdout: "", stderr: "" }),
       });
@@ -147,6 +221,129 @@ describe("the precheck tools image", () => {
     } finally {
       tmp.cleanup();
     }
+  });
+});
+
+// The reports below are the real check's own, from the controls of ADR 0013's amendment of
+// 2026-12-05 (fixtures/art/README.md): what each part writes, read back as the panel and tt_art do.
+describe("reading the real check's reports (ADR 0013, Amendments, 2026-12-05)", () => {
+  const FIX = new URL("fixtures/art/reports/", import.meta.url);
+  const fix = (f: string) => readFileSync(new URL(f, FIX), "utf8");
+  /** Runs the check with a fake docker that leaves these files (name to content) in the out dir. */
+  const fake = async (
+    pdk: string,
+    files: Record<string, string>,
+    lef: CheckLef = { file: "/l" },
+  ) => {
+    const tmp = tempDir("tapeloop-precheck-read-");
+    try {
+      const out = join(tmp.path, "out");
+      const cmds: string[][] = [];
+      const r = await runRealCheck({
+        image: "tapeloop-precheck:test",
+        pdk,
+        pdkRoot: tmp.path,
+        gds: join(tmp.path, "x_art.gds"),
+        cell: "x_art",
+        out,
+        lef,
+        root: tmp.path,
+        run: async (cmd, args) => {
+          cmds.push([cmd, ...args]);
+          for (const [f, text] of Object.entries(files)) writeFileSync(join(out, f), text);
+          return { code: 0, stdout: "", stderr: "" };
+        },
+      });
+      return { r, cmds };
+    } finally {
+      tmp.cleanup();
+    }
+  };
+  const empty = fix("sky-clean-zero_area.xml");
+  const skyClean = {
+    "magic_drc.txt": fix("sky-clean-magic_drc.txt"),
+    "magic_lef_read.log": fix("sky-clean-magic_lef_read.log"),
+    "beol.xml": empty,
+    "offgrid.xml": empty,
+    "zero_area.xml": empty,
+    "special_cl.xml": empty,
+  };
+  const skyExit = "magic 0\nmagic_lef_read 0\nbeol 0\noffgrid 0\nzero_area 0\nspecial_cl 0\n";
+
+  it("names every part as CI's precheck does, and says what ran when nothing is found", async () => {
+    const { r } = await fake("sky130A", { ...skyClean, exit: skyExit });
+    expect(r.ran).toBe(true);
+    expect(r.clean).toBe(true);
+    expect(r.line).toMatch(
+      /^Real check clean: precheck's Magic DRC, Magic LEF read, KLayout rules and Special CL check found nothing \(/,
+    );
+    expect(CHECK_NAMES).toMatchObject({
+      magic: "Magic DRC",
+      magic_lef_read: "Magic LEF read",
+      beol: "KLayout BEOL",
+      offgrid: "KLayout offgrid",
+      zero_area: "KLayout zero area",
+      special_cl: "Special CL check",
+      sg13cmos5l: "KLayout SG13CMOS5L DRC",
+      gf180mcuD: "KLayout GF180MCU DRC",
+    });
+  });
+
+  it("finds a LEF Magic's LEF read rejects, under Magic LEF read, on sky130A and gf180mcuD", async () => {
+    const sky = await fake("sky130A", {
+      ...skyClean,
+      "magic_lef_read.log": fix("sky-lef-control-magic_lef_read.log"),
+      exit: skyExit,
+    });
+    expect(sky.r.ran).toBe(true);
+    expect(sky.r.findings).toEqual([
+      { check: "Magic LEF read", rule: "Bad port geometry: RECT requires 4 values.", count: 1 },
+    ]);
+    expect(sky.r.line).toMatch(
+      /^Real check found 1 problem \(Magic LEF read\): Bad port geometry: RECT requires 4 values\. ×1/,
+    );
+    const gf = await fake("gf180mcuD", {
+      "magic_lef_read.log": fix("gf-lef-control-magic_lef_read.log"),
+      "gf180mcuD.xml": empty,
+      "zero_area.xml": empty,
+      exit: "magic_lef_read 0\ngf180mcuD 0\nzero_area 0\n",
+    });
+    expect(gf.r.findings).toEqual([
+      { check: "Magic LEF read", rule: "Bad port geometry: RECT requires 4 values.", count: 1 },
+    ]);
+  });
+
+  it("finds a GDS the Special CL deck rejects, under Special CL check", async () => {
+    const { r } = await fake("sky130A", {
+      ...skyClean,
+      "special_cl.xml": fix("sky-special-cl-control.xml"),
+      exit: skyExit,
+    });
+    expect(r.findings).toEqual([{ check: "Special CL check", rule: "hvi.width", count: 1 }]);
+    expect(r.line).toMatch(/^Real check found 1 problem \(Special CL check\): hvi\.width ×1/);
+  });
+
+  it("says the check did not finish when Magic could not read the LEF at all, or could not write it", async () => {
+    const unread = await fake("sky130A", {
+      ...skyClean,
+      "magic_lef_read.log": "Cannot read /l\n",
+      exit: skyExit.replace("magic_lef_read 0", "magic_lef_read 1"),
+    });
+    expect(unread.r.ran).toBe(false);
+    expect(unread.r.line).toContain("Magic LEF read failed to run");
+    const unwritten = await fake(
+      "sky130A",
+      { ...skyClean, exit: `magic 0\nlef_write 1\n${skyExit.slice("magic 0\n".length)}` },
+      { export: true },
+    );
+    expect(unwritten.r.ran).toBe(false);
+    expect(unwritten.r.line).toContain("Magic LEF write failed to run");
+  });
+
+  it("mounts a LEF outside the home directory into the container", async () => {
+    const { cmds } = await fake("gf180mcuD", {}, { file: "/elsewhere/x_art.lef" });
+    const args = cmds[0] ?? [];
+    expect(args.join(" ")).toContain("-v /elsewhere/x_art.lef:/elsewhere/x_art.lef");
   });
 });
 

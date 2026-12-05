@@ -1,5 +1,6 @@
-// A test that fails only under load must not block a release (2026-11-30): the release workflow
-// retries tests up to twice; pull requests' CI and local runs do not, so a flaky test still shows.
+// The release workflow retries a failed test up to twice (2026-11-30), only to tell a flaky test from
+// a failing one: since 2026-12-05 a test that passed only on a retry is named and fails the run
+// (scripts/test/flaky-reporter.ts). Pull requests' CI and local runs do not retry.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,5 +19,10 @@ describe("retries are for the release workflow only", () => {
     const config = readFileSync(join(ROOT, "vitest.config.ts"), "utf8");
     expect(config).toContain("Number(process.env.TAPELOOP_TEST_RETRY) || 0");
     expect(config.match(/retry: RETRY/g)).toHaveLength(3);
+  });
+
+  it("every run names a test that passed only on a retry and fails, through the flaky reporter", () => {
+    const config = readFileSync(join(ROOT, "vitest.config.ts"), "utf8");
+    expect(config).toContain('reporters: ["default", "./scripts/test/flaky-reporter.ts"]');
   });
 });

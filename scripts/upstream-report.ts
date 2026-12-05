@@ -40,7 +40,32 @@ export interface Finding {
   message: string;
   /** check-pins' topic (PinTopic): which section the finding belongs in. */
   topic?: "template" | "tool" | "shuttle" | "source";
+  /** check-pins' MovedTag: a pinned shuttle tag that no longer points to its `shuttleCommit`. */
+  tag?: {
+    shuttle: string;
+    pinned: string;
+    now: string;
+    pdk: string;
+    librelane?: string;
+    precheckPdk?: string;
+    /** Tiny Tapeout has given the shuttle's dates: the closing date, or "open". */
+    announced?: string;
+  };
 }
+
+/** Since when a moved tag has pointed at its current commit, as the issue body records it. */
+export interface TagRecord {
+  commit: string;
+  /** The date of the first report that saw the tag at this commit (YYYY-MM-DD). */
+  since: string;
+}
+
+/**
+ * "The tag has been still for two weekly reports" (the owner's re-pin condition, ADR 0004,
+ * Amendments, 2026-12-05): the commit was first seen by one report and found unchanged by the two
+ * weekly reports after it, so at least this many days after the first report recorded it.
+ */
+export const REPIN_STILL_DAYS = 14;
 
 export interface UpstreamInput {
   date: string;
@@ -68,6 +93,11 @@ export interface UpstreamInput {
   shuttleHelp?: PinHelpPage[];
   /** The CI fixture repository the github integration test reads. */
   ciFixture?: CiFixtureState;
+  /**
+   * The moved tags as the last report's issue body recorded them (`<!-- upstream-tags: … -->`,
+   * recordedTags), by tag: carried forward while a tag stays at the same commit.
+   */
+  tagsBefore?: Record<string, TagRecord>;
 }
 
 /** The CI fixture repository as recorded (fixture.json) and as GitHub has it now. */
@@ -248,6 +278,90 @@ const HOW = {
     'See `packages/shared/test/fixtures/ci/fixture/README.md` ("Recreating the repository").',
 };
 
+/** "TTIHP27a" for "ttihp27a", as Tiny Tapeout writes a shuttle's name. */
+export function shuttleName(id: string): string {
+  return id.replace(/^([a-z]+)(?=\d)/, (m) => m.toUpperCase());
+}
+
+const dayMs = 86_400_000;
+const addDays = (day: string, n: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + n * dayMs).toISOString().slice(0, 10);
+
+/** What a moved tag installs, for the report: "LibreLane 3.1.0.dev8 and the ihp-sg13cmos5l PDK e73adb40 for precheck". */
+function installsWords(tags: NonNullable<Finding["tag"]>[]): string {
+  const parts: string[] = [];
+  for (const t of tags) {
+    if (t.librelane && !parts.includes(`LibreLane ${t.librelane} for ${t.pdk}`))
+      parts.push(`LibreLane ${t.librelane} for ${t.pdk}`);
+    const p = t.precheckPdk ? `the ${t.pdk} PDK \`${t.precheckPdk.slice(0, 8)}\` for precheck` : "";
+    if (p && !parts.includes(p)) parts.push(p);
+  }
+  return parts.length ? parts.join(" and ") : "tools TapeLoop could not read";
+}
+
+/**
+ * The moved tags: for each, since when it has pointed at its commit (carried forward from the last
+ * report's record while the commit is the same, else today), and whether the owner's re-pin
+ * condition is met: Tiny Tapeout has given the shuttle's dates, or the tag has been still for
+ * REPIN_STILL_DAYS. Pure.
+ */
+export function movedTags(input: Pick<UpstreamInput, "date" | "pins" | "tagsBefore">): {
+  shuttle: string;
+  commit: string;
+  pinned: string;
+  since: string;
+  days: number;
+  templates: string[];
+  tags: NonNullable<Finding["tag"]>[];
+  announced?: string;
+  still: boolean;
+}[] {
+  const byShuttle = new Map<string, { templates: string[]; tags: NonNullable<Finding["tag"]>[] }>();
+  for (const f of input.pins) {
+    if (!f.tag) continue;
+    const e = byShuttle.get(f.tag.shuttle) ?? { templates: [], tags: [] };
+    if (f.template && !e.templates.includes(f.template)) e.templates.push(f.template);
+    e.tags.push(f.tag);
+    byShuttle.set(f.tag.shuttle, e);
+  }
+  return [...byShuttle]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([shuttle, e]) => {
+      const first = e.tags[0] as NonNullable<Finding["tag"]>;
+      const before = input.tagsBefore?.[shuttle];
+      const since = before && before.commit === first.now ? before.since : input.date;
+      const days = Math.max(0, Math.round((Date.parse(input.date) - Date.parse(since)) / dayMs));
+      const announced = e.tags.find((t) => t.announced)?.announced;
+      return {
+        shuttle,
+        commit: first.now,
+        pinned: first.pinned,
+        since,
+        days,
+        templates: e.templates,
+        tags: e.tags,
+        ...(announced ? { announced } : {}),
+        still: days >= REPIN_STILL_DAYS,
+      };
+    });
+}
+
+/** The record the issue body keeps: `ttihp27a=<commit>@2026-12-07 …`. */
+export function tagsRecordText(tags: { shuttle: string; commit: string; since: string }[]): string {
+  return tags.map((t) => `${t.shuttle}=${t.commit}@${t.since}`).join(" ");
+}
+
+/** The moved tags an issue body records (`<!-- upstream-tags: … -->`), by tag. */
+export function recordedTags(body: string): Record<string, TagRecord> {
+  const m = /<!-- upstream-tags: ([^>]*?) ?-->/.exec(body);
+  const out: Record<string, TagRecord> = {};
+  for (const entry of (m?.[1] ?? "").split(" ")) {
+    const e = /^(tt[a-z0-9]{1,16})=([0-9a-f]{40})@(\d{4}-\d{2}-\d{2})$/.exec(entry);
+    if (e) out[e[1] as string] = { commit: e[2] as string, since: e[3] as string };
+  }
+  return out;
+}
+
 function gateWords(g: PiGateResult): string {
   if (g.error) return `The pi-upgrade-gate suite could not run against ${g.version}: ${g.error}`;
   if (g.passed)
@@ -284,6 +398,33 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
         key: `shuttle:${f.template ?? "-"}:${digest(f.message)}`,
         what: `${who(f)}${f.message}`,
       });
+  }
+  // Moved shuttle tags: the owner re-pins when Tiny Tapeout gives the shuttle's dates or the tag has
+  // been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05).
+  const tags = movedTags(input);
+  for (const m of tags) {
+    const name = shuttleName(m.shuttle);
+    const which = m.templates.length ? ` (${m.templates.join(", ")})` : "";
+    const at = `tt-gds-action's tag ${m.shuttle} points to \`${m.commit.slice(0, 8)}\` (the pins record \`${m.pinned.slice(0, 8)}\`), where it installs ${installsWords(m.tags)}`;
+    if (m.announced || m.still) {
+      const why = m.announced
+        ? `Tiny Tapeout has given ${name}'s dates (${m.announced === "open" ? "it is open" : `it closes ${m.announced}`})`
+        : `the tag has been still for two weekly reports: at \`${m.commit.slice(0, 8)}\` since ${m.since} (${m.days} days)`;
+      items.push({
+        section: "change",
+        key: `repin:${m.shuttle}:${m.commit}`,
+        what: `**${m.shuttle}**${which}: time to re-pin, because ${why}. ${at}.`,
+        why: "The owner decided to re-pin a moving shuttle tag when Tiny Tapeout gives the shuttle's dates or the tag has been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05). Until then TapeLoop's doctor and project status tell users CI runs other tools.",
+        how: `In \`data/versions.json\`, for each template on the tag${which}: set \`shuttleCommit\` to \`${m.commit}\`, set \`librelane\` and \`precheckPdk\` to what the tag installs, and record \`verified\` (ADR 0004, Amendments, 2026-11-25, "Shuttle tags re-pinned"). ${HOW.tool} Then \`tapeloop doctor --check-pins\` should say the tag still points to the pinned commit.`,
+      });
+    } else {
+      const on = addDays(m.since, REPIN_STILL_DAYS);
+      items.push({
+        section: "info",
+        key: `repin-wait:${m.shuttle}:${m.commit}`,
+        what: `**${m.shuttle}**${which}: tag still at \`${m.commit.slice(0, 8)}\` since ${m.since} (${m.days === 0 ? "first seen in this report" : `${m.days} day${m.days === 1 ? "" : "s"}`}); re-pin when Tiny Tapeout gives ${name}'s dates or on ${on}. ${at}.`,
+      });
+    }
   }
   // Pi.
   if (err(input.pi.latest))
@@ -467,6 +608,7 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
     "</details>",
     "",
     `<!-- upstream-keys: ${keys.join(" ")} -->`,
+    ...(tags.length ? [`<!-- upstream-tags: ${tagsRecordText(tags)} -->`] : []),
     "",
   ].join("\n");
   return { moved: change.length > 0, items, errors, keys, markdown: md };
@@ -477,6 +619,11 @@ export function recordedKeys(body: string): string[] {
   const m = /<!-- upstream-keys: ([^>]*?) ?-->/.exec(body);
   return m?.[1] ? m[1].split(" ").filter(Boolean) : [];
 }
+
+const sortedTags = (r: Record<string, TagRecord>) =>
+  Object.entries(r)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([shuttle, t]) => ({ shuttle, ...t }));
 
 export interface LastIssue {
   number: number;
@@ -505,12 +652,19 @@ export function decideIssue(
   const mention = owner ? `@${owner} ` : "";
   const before = new Set(last ? recordedKeys(last.body) : []);
   const fresh = report.items.filter((i) => i.section === "change" && !before.has(i.key));
+  // The moved tags' record lives in the last issue's body, so a closed issue's body is updated
+  // silently (no message) when the record changes; GitHub sends no notification for a body edit.
+  const tagsChanged =
+    last !== undefined &&
+    tagsRecordText(sortedTags(recordedTags(last.body))) !==
+      tagsRecordText(sortedTags(recordedTags(report.markdown)));
   if (!report.moved) {
     if (last?.state === "OPEN") return { kind: "close", number: last.number };
+    if (last && tagsChanged) return { kind: "update", number: last.number, body: report.markdown };
     return { kind: "none", why: "nothing needs a codebase change" };
   }
   if (fresh.length === 0) {
-    if (last?.state === "OPEN")
+    if (last?.state === "OPEN" || (last && tagsChanged))
       return { kind: "update", number: last.number, body: report.markdown };
     return { kind: "none", why: "nothing changed since the last report" };
   }
@@ -766,7 +920,34 @@ function gh(args: string[], input?: string): string {
   return execFileSync("gh", args, { encoding: "utf8", input, stdio: ["pipe", "pipe", "inherit"] });
 }
 
-function updateIssue(report: Report): void {
+/** The newest issue labelled `upstream`, open or closed, or undefined when gh cannot say. */
+function readLastIssue(): LastIssue | undefined {
+  try {
+    const list = JSON.parse(
+      execFileSync(
+        "gh",
+        [
+          "issue",
+          "list",
+          "--label",
+          ISSUE_LABEL,
+          "--state",
+          "all",
+          "--json",
+          "number,state,body",
+          "--limit",
+          "1",
+        ],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      ),
+    ) as LastIssue[];
+    return list[0];
+  } catch {
+    return undefined;
+  }
+}
+
+function updateIssue(report: Report, last: LastIssue | undefined): void {
   gh([
     "label",
     "create",
@@ -777,24 +958,10 @@ function updateIssue(report: Report): void {
     "What moved upstream since the pins",
     "--force",
   ]);
-  const latest = JSON.parse(
-    gh([
-      "issue",
-      "list",
-      "--label",
-      ISSUE_LABEL,
-      "--state",
-      "all",
-      "--json",
-      "number,state,body",
-      "--limit",
-      "1",
-    ]),
-  ) as LastIssue[];
   // The repository's owner gets the issue: assigned and mentioned, so GitHub's own notifications
   // email them (no mail credentials anywhere). The workflow passes github.repository_owner.
   const owner = process.env.REPORT_OWNER?.trim() || undefined;
-  const action = decideIssue(report, latest[0], owner);
+  const action = decideIssue(report, last, owner);
   switch (action.kind) {
     case "open": {
       const url = gh(
@@ -870,10 +1037,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.stdout.write(`${await newestPi()}\n`);
   } else {
     const out = opt("--out");
-    const report = buildReport(await gather(), readGate(opt("--pi-gate")));
+    // The last issue first: its body records since when each moved tag has been still.
+    const last = readLastIssue();
+    const report = buildReport(
+      { ...(await gather()), tagsBefore: last ? recordedTags(last.body) : {} },
+      readGate(opt("--pi-gate")),
+    );
     if (out) writeFileSync(out, report.markdown);
     process.stdout.write(`${report.markdown}\n`);
-    if (args.includes("--issue")) updateIssue(report);
+    if (args.includes("--issue")) updateIssue(report, last);
     // A GitHub Actions step summary, when there is one.
     if (process.env.GITHUB_STEP_SUMMARY)
       writeFileSync(process.env.GITHUB_STEP_SUMMARY, report.markdown, { flag: "a" });

@@ -1079,6 +1079,50 @@ describe("the real check's setup, offered when it is first needed", () => {
   });
 });
 
+describe("the real check's LEF (ADR 0013, Amendments, 2026-12-05)", () => {
+  /** Runs the panel's real check once and gives the shell script docker was given. */
+  const scriptOf = async (target?: { kind: "analog"; top: string; mag: string }) => {
+    const { c, session } = artPanel(
+      {
+        root: tmp.path,
+        initial: true,
+        check: { image: "img", pdkRoot: "/pdk" },
+        ...(target ? { target } : {}),
+      },
+      k,
+    );
+    const scripts: string[] = [];
+    session.run = async (_cmd, args) => {
+      scripts.push(args.at(-1) ?? "");
+      return { code: 0, stdout: "", stderr: "" };
+    };
+    c.handleInput(RIGHT);
+    await c.idle();
+    await c.settleNow();
+    return scripts.find((x) => x.includes("magic_lef_read")) ?? "";
+  };
+
+  it("on digital, writes the art's macro LEF as Apply would and has Magic's LEF read read it", async () => {
+    const script = await scriptOf();
+    const lef = join(tmp.path, ".tapeloop", "art", "check", "tt_um_example_art.lef");
+    expect(script).toContain(
+      `magic_lef_read.tcl "$PDK_ROOT/$PDK/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef" ${lef}`,
+    );
+    expect(script).not.toContain("lef_write");
+    expect(readFileSync(lef, "utf8")).toMatch(/MACRO tt_um_example_art\n {2}CLASS COVER ;/);
+    expect(script).toContain("sky130_special_cl.drc");
+  });
+
+  it("on analog, has Magic write the art cell's LEF as the export does, and reads that", async () => {
+    const top = "tt_um_example";
+    const script = await scriptOf({ kind: "analog", top, mag: `mag/${top}.mag` });
+    expect(script).toContain("lef_write.tcl");
+    expect(script).toContain(
+      `${join(tmp.path, ".tapeloop", "art", "check", "reports")}/tt_um_example_art.lef < /dev/null`,
+    );
+  });
+});
+
 describe("the pictures", () => {
   it("Style's previews and Adjust's squares show the picture alone, with no power-line bars", async () => {
     const written: string[] = [];

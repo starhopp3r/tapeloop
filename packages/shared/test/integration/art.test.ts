@@ -14,6 +14,9 @@
 //   square and 5 nm under it, and the pipeline without the clean-up: each fires, or passes, as
 //   docs/plans/chip-art-squares.md found. IHP's area rule (Mn.d) is not in precheck: there the lone
 //   square passes, and only TapeLoop's own check keeps it.
+// - The checks CI's precheck added at tt-support-tools 53ac72e (ADR 0013, Amendments, 2026-12-05):
+//   Magic's LEF read on sky130A and gf180mcuD and the Special CL deck on sky130A run there and
+//   nowhere else, on digital and on SKY analog art, with one control each found under its name.
 // - What you see is what is written: the panel's preview (the overlay's rectangles) and the
 //   written GDS drawn by /view-chip's renderer give the same picture, within one pixel.
 import { execFileSync } from "node:child_process";
@@ -23,7 +26,9 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type ArtPdk,
+  type ArtShapes,
   artGds,
+  artLef,
   artMask,
   type Conversion,
   checkPdkRoot,
@@ -43,6 +48,7 @@ import {
   mergeRuns,
   minSquare,
   type NmBox,
+  PRECHECK_TECH_LEF,
   parseDefLayer,
   pillowSetup,
   precheckImage,
@@ -238,6 +244,29 @@ function gdsOf(cell: string, shapes: GdsShape[]): Buffer {
   return writeGds({ name: "TEST", dbu: 0.001, cells: [{ name: cell, shapes }] });
 }
 
+/**
+ * The macro LEF TapeLoop would write for these shapes (artLef), in the GDS's own coordinates: what
+ * the real check's Magic LEF read reads on sky130A and gf180mcuD (ADR 0013, Amendments, 2026-12-05).
+ */
+function lefOf(cell: string, shapes: GdsShape[], p: ArtPdk, keepouts: NmBox[] = []): string {
+  const [L, D] = p.layer.gds;
+  const rects = shapes.filter((q) => q.layer === L && q.datatype === D);
+  const box = {
+    x0: 0,
+    y0: 0,
+    x1: Math.max(...rects.map((q) => q.x1)),
+    y1: Math.max(...rects.map((q) => q.y1)),
+  };
+  return artLef(cell, { box, rects } as unknown as ArtShapes, p, keepouts);
+}
+
+/** Writes the LEF beside the GDS and gives it as the check's LEF. */
+function lefFile(gds: string, text: string): { file: string } {
+  const file = gds.replace(/\.gds$/, ".lef");
+  writeFileSync(file, text);
+  return { file };
+}
+
 // ---- the tests ---------------------------------------------------------------------------------
 
 describe.skipIf(!pdkOn)("pictures read with the pinned Pillow", () => {
@@ -380,6 +409,7 @@ describe.skipIf(!(pdkOn && dockerOn))("legal at any setting, by CI precheck's ow
           gds,
           cell: "art_variants",
           out: join(dir, `reports-${sq}`),
+          lef: lefFile(gds, lefOf("art_variants", shapes, p, space.keepouts)),
           root: tmp.path,
         });
         expect(r.ran, r.line).toBe(true);
@@ -388,20 +418,18 @@ describe.skipIf(!(pdkOn && dockerOn))("legal at any setting, by CI precheck's ow
       // The negative control: two minimum squares touching only at a corner.
       const sq = Math.round(wholeSquare(p).size * 1000);
       const bad = join(dir, "bad.gds");
-      writeFileSync(
-        bad,
-        gdsOf("bad", [
-          { x0: 1000, y0: 1000, x1: 1000 + sq, y1: 1000 + sq, layer: L, datatype: D },
-          {
-            x0: 1000 + sq,
-            y0: 1000 + sq,
-            x1: 1000 + 2 * sq,
-            y1: 1000 + 2 * sq,
-            layer: L,
-            datatype: D,
-          },
-        ]),
-      );
+      const badShapes: GdsShape[] = [
+        { x0: 1000, y0: 1000, x1: 1000 + sq, y1: 1000 + sq, layer: L, datatype: D },
+        {
+          x0: 1000 + sq,
+          y0: 1000 + sq,
+          x1: 1000 + 2 * sq,
+          y1: 1000 + 2 * sq,
+          layer: L,
+          datatype: D,
+        },
+      ];
+      writeFileSync(bad, gdsOf("bad", badShapes));
       const b = await runRealCheck({
         run: defaultRunner,
         image: img.tag,
@@ -410,6 +438,7 @@ describe.skipIf(!(pdkOn && dockerOn))("legal at any setting, by CI precheck's ow
         gds: bad,
         cell: "bad",
         out: join(dir, "bad-reports"),
+        lef: lefFile(bad, lefOf("bad", badShapes, p)),
         root: tmp.path,
       });
       expect(b.ran).toBe(true);
@@ -498,6 +527,7 @@ describe.skipIf(!(pdkOn && dockerOn))(
             gds,
             cell: name,
             out: join(dir, name),
+            lef: lefFile(gds, lefOf(name, shapes, p)),
             root: tmp.path,
           });
           expect(r.ran, `${name}: ${r.line}`).toBe(true);
@@ -586,6 +616,123 @@ describe.skipIf(!(pdkOn && dockerOn))(
         ];
         const ok = await check("answers", answers);
         expect(ok.findings, `${findings.join("; ")}; answers: ${ok.line}`).toEqual([]);
+      });
+  },
+);
+
+// tt-support-tools precheck/precheck.py at 53ac72e runs "Magic LEF read" on sky130A and gf180mcuD
+// (580-584, techs list(tech_lef), tech_data.py:180-183) and "Special CL check" on sky130A (655-659);
+// the real check runs them there and nowhere else (ADR 0013, Amendments, 2026-12-05).
+describe.skipIf(!(pdkOn && dockerOn))(
+  "the checks CI's precheck added at 53ac72e, one control each",
+  () => {
+    const img = precheckImage(pins.precheck, toolDirs());
+    const CASES: { label: string; pdk: string; template: string; digital: boolean }[] = [
+      { label: "sky130A", pdk: "sky130A", template: "sky", digital: true },
+      { label: "SKY analog", pdk: "sky130A", template: "sky-analog", digital: false },
+      { label: "gf180mcuD", pdk: "gf180mcuD", template: "gf", digital: true },
+      { label: "ihp-sg13cmos5l", pdk: "ihp-sg13cmos5l", template: "ihp", digital: true },
+    ];
+    for (const c of CASES)
+      it(`${c.label}: the LEF read and Special CL run exactly where CI runs them, and each control is found under its name`, {
+        timeout: 600_000,
+      }, async () => {
+        const p = data.pdks[c.pdk] as ArtPdk;
+        const pin = pins.templates[c.template];
+        if (!pin) throw new Error(`no pin for ${c.template}`);
+        if (!(await imagePresent(defaultRunner, tmp.path, img.tag)))
+          throw new Error(
+            `${img.tag} is not built: open /chip-art once and accept the check image`,
+          );
+        const root = checkPdkRoot(toolDirs(), pin);
+        if (!root.ready) throw new Error(`${c.pdk} at precheck's version is not in ${root.root}`);
+        const dir = join(tmp.path, `new-checks-${c.template}`);
+        mkdirSync(dir, { recursive: true });
+        const sq = minSquare(p).size;
+        const shapes = convert(
+          PICTURES[2]?.r as Raster,
+          { threshold: 128, invert: false, dither: false, square: sq },
+          { x: 5, y: 5, columns: 60, angle: 0 },
+          { rules: squareRules(p, sq) },
+        );
+        const cell = "tt_um_x_art";
+        const lefText = artLef(cell, shapes, p, []);
+        const [L, D] = p.layer.gds;
+        const [bl, bd] = p.boundary.gds;
+        const w = shapes.box.x1 - shapes.box.x0;
+        const h = shapes.box.y1 - shapes.box.y0;
+        const base: GdsShape[] = shapes.rects.map((q) => ({
+          x0: q.x0 - shapes.box.x0,
+          y0: q.y0 - shapes.box.y0,
+          x1: q.x1 - shapes.box.x0,
+          y1: q.y1 - shapes.box.y0,
+          layer: L,
+          datatype: D,
+        }));
+        if (c.digital) base.push({ x0: 0, y0: 0, x1: w, y1: h, layer: bl, datatype: bd });
+        const check = async (name: string, gdsBytes: Buffer, lef: string | undefined) => {
+          const gds = join(dir, name, `${cell}.gds`);
+          mkdirSync(join(dir, name), { recursive: true });
+          writeFileSync(gds, gdsBytes);
+          const out = join(dir, name, "reports");
+          const r = await runRealCheck({
+            run: defaultRunner,
+            image: img.tag,
+            pdk: c.pdk,
+            pdkRoot: root.root,
+            gds,
+            cell,
+            out,
+            lef: lef === undefined ? { export: true } : lefFile(gds, lef),
+            root: tmp.path,
+          });
+          const ran = readFileSync(join(out, "exit"), "utf8")
+            .trim()
+            .split("\n")
+            .map((l) => l.split(" ")[0]);
+          return { r, ran };
+        };
+        // The art as the panel checks it: digital with its prBoundary and its own LEF, analog
+        // without, and Magic writing its LEF as the export does.
+        const art = await check(
+          "art",
+          artGds(cell, shapes, p, c.digital),
+          c.digital ? lefText : undefined,
+        );
+        expect(art.r.ran, art.r.line).toBe(true);
+        expect(art.r.findings, art.r.line).toEqual([]);
+        const lefRead = c.pdk in PRECHECK_TECH_LEF;
+        expect(art.ran.includes("magic_lef_read"), art.ran.join(" ")).toBe(lefRead);
+        expect(art.ran.includes("special_cl"), art.ran.join(" ")).toBe(c.pdk === "sky130A");
+        expect(art.r.line.includes("Magic LEF read")).toBe(lefRead);
+        expect(art.r.line.includes("Special CL check")).toBe(c.pdk === "sky130A");
+        // The LEF control: its first obstruction rectangle given three values.
+        if (lefRead && c.digital) {
+          const bad = lefText.replace(/RECT (\S+) (\S+) (\S+) (\S+) ;/, "RECT $1 $2 $3 ;");
+          const r = await check("lef-control", artGds(cell, shapes, p, true), bad);
+          expect(r.r.ran, r.r.line).toBe(true);
+          expect(r.r.findings, r.r.line).toEqual([
+            {
+              check: "Magic LEF read",
+              rule: "Bad port geometry: RECT requires 4 values.",
+              count: 1,
+            },
+          ]);
+        }
+        // The Special CL control: an hvi rectangle 0.70 µm wide (hvi.width is 0.84 µm,
+        // sky130_special_cl.drc:14-17; the FEOL deck's hvi.1 is 0.6 µm).
+        if (c.pdk === "sky130A") {
+          const hvi: GdsShape = { x0: 1000, y0: 1000, x1: 1700, y1: 4000, layer: 75, datatype: 20 };
+          const r = await check(
+            "special-cl-control",
+            writeGds({ name: "TEST", dbu: 0.001, cells: [{ name: cell, shapes: [...base, hvi] }] }),
+            c.digital ? lefText : undefined,
+          );
+          expect(r.r.ran, r.r.line).toBe(true);
+          expect(r.r.findings, r.r.line).toEqual([
+            { check: "Special CL check", rule: "hvi.width", count: 1 },
+          ]);
+        }
       });
   },
 );

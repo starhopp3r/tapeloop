@@ -103,6 +103,12 @@ The github integration test read `starhopp3r/tapeloop-e2e-fallback-2026-11-25`. 
 
 Two safeguards: the integration test first asks GitHub for the repository and its recorded runs, and fails with a message that names the repository, says the github tests and the release workflow need it, and points at "Recreating the repository" (unit-tested with a fake gh); and the weekly upstream report checks the same, plus a reminder from 30 days before the runs expire.
 
+### 2026-12-05: the fixture reminder every week of the last five weeks
+
+The owner's decision: one message is not enough. The weekly upstream report (`scripts/upstream-report.ts`, `fixtureFindings`) now asks for fresh CI fixture runs in every report from 35 days before `fixture.json`'s `expires` (`FIXTURE_WARN_DAYS`), and each of those reports sends a message: the item's key carries the report's date (`fixture:expiring:<expires>:<date>`), so `decideIssue` finds it new each week and comments on the open issue, or opens one, mentioning the owner. With the report on Mondays and the runs expiring on Wednesday 2027-02-24, that is five messages (2027-01-25, 02-01, 02-08, 02-15 and 02-22), then one more when they have expired (`fixture:expired:<expires>`), after which the issue body keeps saying so. Tests cover 36 and 35 days, tomorrow, today, after the expiry, the eight Mondays around it, and a message after the owner closed the issue (`scripts/test/upstream-report.test.ts`).
+
+How the runs can be refreshed is in `packages/shared/test/fixtures/ci/fixture/README.md` ("Refreshing the runs before they expire"). Three of the four need only new workflow runs; the run whose viewer fails with Pages not enabled needs Pages turned off and on again, a repository setting, so no script was added (the owner asked for one only if workflow runs alone would do).
+
 ### 2026-12-05: two more precheck checks fail the analog drc stage
 
 tt-support-tools `53ac72e` added "Magic LEF read" (sky130A, gf180mcuD) and "Special CL check" (sky130A) to `precheck.py`. By the owner's decision of 2026-12-05, sky-analog's `precheckChecks` lists them beside Magic DRC and KLayout FEOL and BEOL, so a failed LEF read or Special CL check in CI fails the analog drc stage as well as precheck. The parsers already matched a check by its exact name; the test uses two real `precheck.py` reports, each failing only one of the new checks (ADR 0013, Amendments, 2026-12-05). This changes the Decision's "those three" and the Consequences' list.

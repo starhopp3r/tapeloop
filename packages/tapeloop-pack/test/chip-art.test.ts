@@ -33,7 +33,7 @@ import {
   toolDirs,
   writeComparisonSheet,
 } from "@tapeloop/shared";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { illustration } from "../../shared/test/art-pictures.ts";
 import { createdFixture, isolateGit, tempDir } from "../../shared/test/helpers.ts";
 import { artTiming } from "../extensions/ui/art-timing.ts";
@@ -51,7 +51,7 @@ import { ART_STEPS, type ArtStep, artInfo, hintForms } from "../extensions/ui/ch
 import { ink } from "../extensions/ui/ink.ts";
 import { hostComponent, hostOverlayOptions, panelBox } from "../extensions/ui/panel-host.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
-import { artPanel, testRaster } from "./chip-art-helpers.ts";
+import { artPanel, closeArtPanels, testRaster } from "./chip-art-helpers.ts";
 
 const dark = loadTheme("tapeloop-dark") as never;
 const caps = { color: "truecolor", glyphs: "unicode", corners: "round" } as never;
@@ -61,6 +61,7 @@ let restore: () => void;
 beforeAll(() => {
   restore = isolateGit(tmp.path);
 });
+afterEach(closeArtPanels);
 afterAll(() => {
   restore();
   tmp.cleanup();
@@ -1541,5 +1542,44 @@ describe("closing the panel", () => {
     } finally {
       closing.mockRestore();
     }
+  });
+});
+
+// A test's folder came back after its afterAll removed it, once in a full run (2026-12-04): a panel
+// left open saved its draft 800 ms after the test's last change, into the removed folder.
+describe("nothing is written once a panel is closed", () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("closing saves the draft at once and leaves no timer to write later", async () => {
+    const own = tempDir("tapeloop-chip-art-closed-");
+    const { c } = artPanel({ root: own.path, decode: decodeOf(illustration()) }, k);
+    await openPicture(c);
+    closeArtPanels();
+    expect(existsSync(join(own.path, ".tapeloop/art/draft.json"))).toBe(true);
+    own.cleanup();
+    await sleep(1200);
+    expect(existsSync(own.path), "the folder came back").toBe(false);
+  });
+
+  // The panel already ignores a picture read that ends after it closed (chip-art.ts, the picture
+  // handler's "if (closed) return"); this keeps it so.
+  it("a picture read after the panel closed schedules no draft", async () => {
+    const own = tempDir("tapeloop-chip-art-late-");
+    let release = () => {};
+    const late = new Promise<void>((r) => {
+      release = r;
+    });
+    const slow = async () => {
+      await late;
+      return decodeOf(illustration())();
+    };
+    const { c } = artPanel({ root: own.path, decode: slow }, k);
+    for (const ch of "/x/k.png") c.handleInput(ch);
+    c.handleInput(ENTER);
+    c.dispose();
+    own.cleanup();
+    release();
+    await sleep(1200);
+    expect(existsSync(own.path), "the folder came back").toBe(false);
   });
 });

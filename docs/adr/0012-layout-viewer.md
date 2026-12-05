@@ -231,3 +231,11 @@ The weekly report of 2026-11-30 filed KLayout 0.30.14 on PyPI under "Needs a cod
 - **Nothing needs a newer release.** 0.30.8 on PyPI is not yanked, lists no vulnerabilities, and has wheels for CPython 3.10 to 3.14 on macOS and manylinux, x86_64 and arm64.
 - **Decided** (the owner's brief of 2026-12-04): a newer release on PyPI is information only. "Needs a codebase change" appears only when CI's own KLayout moves: the precheck nixpkgs revision for KLayout changes (that finding now also says to move `viewer.klayout`), or `viewer.klayout` and `precheck.klayout` differ (`klayoutApartWords`, no network needed). Moving the pin still needs the fidelity test with the PDKs installed.
 - **A risk this does not cover, for the owner:** KLayout's maintainer has deleted old releases from PyPI before for space (KLayout/klayout#1670), which is why tt-support-tools moved its precheck requirement to a range (`b7b993ac`, 2026-10-29). If 0.30.8 disappeared, a new install of the renderer would fail and neither check would say so.
+
+### 2026-12-05: the owner accepts the risk that 0.30.8 leaves PyPI
+
+The owner's decision on the risk above: **accepted, with the LibreLane image as the fallback.** The pin stays at 0.30.8 for the reason the 2026-12-04 amendment gives, and nothing is built against the release disappearing.
+
+What a user sees if it does, as the code stands (`extensions/ui/view-chip-command.ts`, `prepareRenderer`, which /chip-art shares): the managed environment's `pip install klayout==0.30.8` fails after the commands were shown and agreed to; the failure is logged in `.tapeloop/views/setup.log`; then the first pinned LibreLane image Docker already has, checked to hold KLayout's Python module (`presentRendererImage`, `packages/shared/src/view/env.ts`), draws the layout, with a warning line naming the failure and the image's KLayout. Without such an image, /view-chip says it cannot render, why, the commands that would set the module up, and that TapeLoop does not pull a LibreLane image just to draw a picture. An environment already made keeps working: only a new install needs PyPI.
+
+If it happens, the way out is the one the 2026-12-04 amendment describes for any move: a pin CI's own KLayout allows, the fidelity test with the PDKs installed (`RELEASE.md`), then `viewer.klayout` moved.

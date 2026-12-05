@@ -11,6 +11,8 @@
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   liveNow,
+  liveSources,
+  liveZone,
   newcomerWords,
   type OpenEntry,
   openShuttleWords,
@@ -18,9 +20,11 @@ import {
   shuttleWords,
   type Template,
   templateLive,
+  templateNames,
 } from "@tapeloop/shared";
 import { box, boxNeed, type Frame, frameChars, MIN_BOX_WIDTH } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
+import { firstFitting, sentenceForms } from "./fit-text.ts";
 import type { PanelTheme } from "./panel.ts";
 import { readUiSettings } from "./settings.ts";
 
@@ -63,7 +67,35 @@ export function entryLine(e: OpenEntry, withPage = true): string {
  * the card is a warning unless no shuttle is open for the PDK at all: a full or reserved shuttle
  * is said as what it is (ADR 0011, Amendments, 2026-11-27).
  */
-export function cardFacts(t: Template, now: Date = liveNow()) {
+export function cardFacts(t: Template, now: Date = liveNow()): CardFacts {
+  // Worked out once a minute for the same live information: a card is drawn at several levels on
+  // every frame, and the words take milliseconds each time.
+  const sources = liveSources();
+  let byKey = factsCache.get(sources);
+  if (!byKey || byKey.size > 64) {
+    byKey = new Map();
+    factsCache.set(sources, byKey);
+  }
+  const key = `${t.id}|${t.pin.commit}|${Math.floor(now.getTime() / 60_000)}|${liveZone()}`;
+  const known = byKey.get(key);
+  if (known) return known;
+  const made = computeCardFacts(t, now);
+  byKey.set(key, made);
+  return made;
+}
+
+/** A card's fact lines, by live information and then by template and minute. */
+const factsCache = new WeakMap<object, Map<string, CardFacts>>();
+
+/** What cardFacts gives. */
+export type CardFacts = ReturnType<typeof computeCardFacts>;
+
+/** The fact line: what the template is, from the registry and the pins (never live). */
+export function factsLine(t: Template): string {
+  return `PDK ${t.pin.pdk} · ${t.kind} · workflows name ${t.pin.shuttle}`;
+}
+
+function computeCardFacts(t: Template, now: Date) {
   const live = templateLive(t, now);
   const words = openShuttleWords(t.pin.pdk, live, now);
   const short = openShuttleWords(t.pin.pdk, live, now, { short: true });
@@ -78,16 +110,31 @@ export function cardFacts(t: Template, now: Date = liveNow()) {
       text: `· ${g.ids.join(", ")}: ${g.text}`,
       rank: g.rank,
     }));
+  const n = live.open.length;
+  // The one line, longest first, each form whole (ADR 0006, Amendments, 2026-12-05, the second).
   const one =
     words.entries.length === 0
-      ? words.heading
+      ? [...sentenceForms(words.heading), `No shuttle is open on ${t.pin.pdk}.`, "None open."]
       : brief.newcomer
-        ? `${live.open.length} open on ${t.pin.pdk}, no tile for the public now${live.next ? `; next ${live.next.id}${live.next.deadline ? `, ${live.next.deadline}` : ""}` : ""}`
-        : `${live.open.length} open on ${t.pin.pdk}: ${shuttleGroups(live.open)
-            .map((g) => `${g.ids.join(", ")} ${g.text}`)
-            .join("; ")}`;
+        ? [
+            ...(live.next
+              ? [
+                  `${n} open on ${t.pin.pdk}, no tile for the public now; next ${live.next.id}${live.next.deadline ? `, ${live.next.deadline}` : ""}`,
+                ]
+              : []),
+            `${n} open on ${t.pin.pdk}, no tile for the public now`,
+            `${n} open, no tile for the public`,
+          ]
+        : [
+            `${n} open on ${t.pin.pdk}: ${shuttleGroups(live.open)
+              .map((g) => `${g.ids.join(", ")} ${g.text}`)
+              .join("; ")}`,
+            `${n} open on ${t.pin.pdk}`,
+          ];
   return {
-    facts: `PDK ${t.pin.pdk} · ${t.kind} · workflows name ${t.pin.shuttle}`,
+    facts: factsLine(t),
+    /** The fact line's shorter whole forms, longest first. */
+    factsForms: [factsLine(t), `PDK ${t.pin.pdk} · ${t.kind}`, `PDK ${t.pin.pdk}`],
     /** In the user's time with UTC beside it. */
     heading: words.heading,
     /** The user's time alone, where there is no room for both. */
@@ -103,7 +150,7 @@ export function cardFacts(t: Template, now: Date = liveNow()) {
     /** One line per state, long ("no tiles for the public; 200 held …") or short. */
     groupsLong: groups(true),
     groupsShort: groups(false),
-    /** Everything in one line, for the smallest card. */
+    /** Everything in one line, for the smallest card: its forms, longest first. */
     oneLine: one,
     next,
     moved: live.head?.value.moved
@@ -125,11 +172,25 @@ export const SHUTTLE_LINE_COLUMNS = 55;
  */
 export function cardNeed(templates: readonly Template[]): number {
   return Math.max(
-    ...templates.map((t, i) => {
-      const { facts } = cardFacts(t);
-      return boxNeed(`${i + 1}  ${t.label}`, undefined, [facts, "x".repeat(SHUTTLE_LINE_COLUMNS)]);
-    }),
+    ...templates.map((t, i) =>
+      boxNeed(`${i + 1}  ${t.label}`, undefined, [factsLine(t), "x".repeat(SHUTTLE_LINE_COLUMNS)]),
+    ),
   );
+}
+
+/**
+ * A card's titles, longest first, each whole: "4  GlobalFoundries 180, digital Verilog", then the
+ * label's first part with the kind ("4  GlobalFoundries 180, digital"), then the template's id
+ * ("4  gf"). The first that fits the top border is shown (ADR 0006, Amendments, 2026-12-05, the
+ * second).
+ */
+export function cardTitles(t: Template, index: number): string[] {
+  return templateNames(t).map((name) => `${index + 1}  ${name}`);
+}
+
+/** The newcomer's heading in the panels' heading colour: bold, in the accent colour. */
+export function headingInk(theme: Pick<CardTheme, "fg" | "bold">, text: string): string {
+  return theme.bold(theme.fg("accent", text));
 }
 
 /**
@@ -156,12 +217,18 @@ export function renderCard(
   const border = (s: string) => (selected ? theme.fg("accent", s) : theme.fg("dim", s));
   const inner = Math.max(1, width - 4);
   const f = cardFacts(t);
-  const { facts, heading, headingShort, tone, next, moved } = f;
+  const { heading, headingShort, tone, next, moved } = f;
   const entries = compact >= 4 ? f.entriesBrief : f.entries;
-  const wrap = (text: string, color: "muted" | "text" | "warning" | "dim", indent = "") =>
+  type Tone = "muted" | "text" | "warning" | "dim" | "heading";
+  // The newcomer's line is a heading, not a warning (ADR 0006, Amendments, 2026-12-05, the second).
+  const paint = (color: Tone, text: string) =>
+    color === "heading" ? headingInk(theme, text) : theme.fg(color, text);
+  const wrap = (text: string, color: Tone, indent = "") =>
     wrapTextWithAnsi(text, Math.max(1, inner - indent.length)).map((l, i) =>
-      theme.fg(color, pad(`${i === 0 ? "" : indent}${l}`, inner)),
+      paint(color, pad(`${i === 0 ? "" : indent}${l}`, inner)),
     );
+  // A line with shorter whole forms: the first that fits on one row, else the shortest wrapped.
+  const line = (forms: readonly string[], color: Tone) => wrap(firstFitting(forms, inner), color);
   // UTC beside the user's time when the heading fits in two rows; else the user's time alone.
   const head =
     compact >= 4
@@ -173,20 +240,20 @@ export function renderCard(
   const empty = f.entries.length === 0;
   let body: string[];
   if (compact >= 7) {
-    body = [theme.fg(empty || f.newcomer ? "warning" : "muted", pad(f.oneLine, inner))];
+    body = line(f.oneLine, empty ? "warning" : f.newcomer ? "heading" : "muted");
   } else if (compact >= 5) {
     const newcomer = compact >= 6 ? f.newcomerCompact : f.newcomer;
     const groups = compact >= 6 ? f.groupsShort : f.groupsLong;
     body = [
-      ...(compact < 6 ? [theme.fg("muted", pad(facts, inner))] : []),
-      ...(newcomer ? wrap(newcomer, "warning") : []),
+      ...(compact < 6 ? line(f.factsForms, "muted") : []),
+      ...(newcomer ? wrap(newcomer, "heading") : []),
       ...(compact < 6 || empty ? wrap(head, tone) : []),
       ...groups.flatMap((g) => wrap(g.text, colour(g.rank), "  ")),
     ];
   } else {
     body = [
-      theme.fg("muted", pad(facts, inner)),
-      ...(f.newcomer ? wrap(f.newcomer, "warning") : []),
+      ...line(f.factsForms, "muted"),
+      ...(f.newcomer ? wrap(f.newcomer, "heading") : []),
       ...wrap(head, tone),
       ...entries.flatMap((e) => wrap(entryLine(e, compact < 3), colour(e.rank), "  ")),
       ...(next && compact < 2 ? wrap(next, "dim") : []),
@@ -197,7 +264,7 @@ export function renderCard(
   return box({
     frame,
     width: Math.max(MIN_BOX_WIDTH, width),
-    title: `${index + 1}  ${t.label}`,
+    title: firstFitting(cardTitles(t, index), Math.max(1, width - 6)),
     rows: body,
     border,
     titleStyle: (s) => (selected ? theme.bold(theme.fg("accent", s)) : theme.fg("accent", s)),

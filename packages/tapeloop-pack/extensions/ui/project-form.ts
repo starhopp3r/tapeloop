@@ -31,19 +31,21 @@
 // "Decide later", with a box of the highlighted one's details under the list; the tile step says
 // what its highlighted answer means for that shuttle (ADR 0002, Amendments, 2026-11-27).
 import type { KeybindingsManager } from "@earendil-works/pi-coding-agent";
-import { Input, Key, matchesKey, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { Input, Key, matchesKey, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   type GithubUser,
   liveInfo,
-  movedTemplatesWords,
+  movedTemplatesParts,
+  noticeForms,
   type ProjectForm,
   type ProjectRequest,
   shuttleSummaryWarns,
 } from "@tapeloop/shared";
 import { card, type Frame } from "./box.ts";
 import { detectCaps, type UiCaps } from "./caps.ts";
+import { firstFitting, fitForms, hanging, wholeSentences, windowChoices } from "./fit-text.ts";
 import { type InfoState, infoInput, infoKeyHint, infoView, opensInfo } from "./info-view.ts";
-import { finish, ink, type ThemeLike } from "./ink.ts";
+import { finish, type Ink, ink, type ThemeLike } from "./ink.ts";
 import { BLOCK_GAP, layout, panel } from "./panel.ts";
 import {
   boxPlace,
@@ -53,6 +55,7 @@ import {
   type Size,
   shortenHint,
 } from "./panel-host.ts";
+import { choiceBody } from "./shuttle-panel.ts";
 import { CARD_LEVELS, type CardTheme, cardNeed, renderCard } from "./template-card.ts";
 
 /**
@@ -237,31 +240,55 @@ export function projectFormComponent(
    * The step's body as blocks, which layout() puts one gap apart: the input or the choices, then
    * the template's card, the error, the open question or the discard ask. `rows` is the room.
    */
+  /** What is asked or said under the field: the discard question, the open question or the error. */
+  function question(w: number): string[] {
+    const out: string[] = [];
+    if (discard) out.push(...discardNote(w));
+    else if (form.asks[0]) {
+      out.push(k.bold(k.fg("accent", form.asks[0].title)));
+      for (const l of wrapTextWithAnsi(form.asks[0].message, w)) out.push(k.fg("text", l));
+    } else if (form.error) {
+      for (const l of wrapTextWithAnsi(form.error, w)) out.push(k.fg("warning", l));
+    }
+    return out;
+  }
+
   function body(w: number, rows: number, theme: CardTheme): string[][] {
     const step = form.step();
-    const after: string[] = [];
-    if (discard) after.push(...discardNote(w));
-    else if (form.asks[0]) {
-      after.push(k.bold(k.fg("accent", form.asks[0].title)));
-      for (const l of wrapTextWithAnsi(form.asks[0].message, w)) after.push(k.fg("text", l));
-    } else if (form.error) {
-      for (const l of wrapTextWithAnsi(form.error, w)) after.push(k.fg("warning", l));
-    }
+    const after = question(w);
     if (step.kind === "text") return [input.render(w), after];
     const choices = step.choices ?? [];
+    // A choice too long for a row wraps under its label, never cut (ADR 0006, Amendments,
+    // 2026-12-05, the second).
+    const accent = (l: string) => k.fg("accent", l);
     if (step.id === "template") {
-      const list = choices.map((c, i) =>
-        i === choice ? k.fg("accent", `› ${i + 1}  ${c.label}`) : `  ${i + 1}  ${c.label}`,
+      const groups = choices.map((c, i) =>
+        i === choice
+          ? hanging(`› ${i + 1}  `, c.label, w, accent)
+          : hanging(`  ${i + 1}  `, c.label, w),
       );
+      const list = groups.flat();
       const t = form.templates[choice];
       // The highlighted template's card when nothing else follows, always (ADR 0006, Amendments,
       // 2026-12-05): whole, else shortened in steps (renderCard) under the whole list; where even
       // one line per state does not fit, under the highlighted template alone; one line at least.
-      if (!t || after.length > 0) return [list, after];
+      if (!t || after.length > 0)
+        return [
+          windowChoices(
+            groups,
+            choice,
+            Math.max(1, rows - (after.length > 0 ? after.length + BLOCK_GAP : 0)),
+            (l) => k.fg("muted", l),
+          ),
+          after,
+        ];
       const label = choices[choice]?.label ?? "";
-      const one = [
-        `${k.fg("accent", `› ${choice + 1}  ${label}`)}${k.fg("muted", `  (${choice + 1} of ${choices.length})`)}`,
-      ];
+      const lead = `› ${choice + 1}  `;
+      const of = `  (${choice + 1} of ${choices.length})`;
+      const one =
+        visibleWidth(`${lead}${label}${of}`) <= w
+          ? [`${k.fg("accent", `${lead}${label}`)}${k.fg("muted", of)}`]
+          : hanging(lead, label, w, accent);
       const cardAt = (level: (typeof CARD_LEVELS)[number]) =>
         renderCard(t, choice, true, w, theme, options.frame, level);
       const tries: [string[], (typeof CARD_LEVELS)[number][]][] = [
@@ -278,51 +305,35 @@ export function projectFormComponent(
     }
     if ((step.id === "shuttle" || step.id === "tile") && after.length === 0) {
       const value = choices[choice]?.value ?? "";
-      const list = choices.map((c, i) =>
-        i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
-      );
-      // Above the shuttles, when none has a tile for the public: a line saying so (ADR 0011,
-      // Amendments, 2026-12-05). Left out only where the list itself would not fit with it.
-      const heading = step.id === "shuttle" ? form.shuttleHeading() : undefined;
-      const headed = heading ? [...wrapTextWithAnsi(k.fg("warning", heading), w), ...list] : list;
-      const detail = step.id === "shuttle" ? form.shuttleDetail(value) : form.tileNote(value);
-      if (detail.length === 0) return [headed.length <= rows ? headed : list];
-      const inner = Math.max(1, w - 4);
-      const rowsOf = detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), inner));
-      const title =
-        step.id === "shuttle" ? (value === "later" ? "Decide later" : value) : "What this means";
-      const boxed = card(k, w, title, "", rowsOf);
-      const unboxed = detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), w));
-      // Short rows: the details unboxed, cut to the room left; then without the heading.
-      for (const shown of headed === list ? [list] : [headed, list]) {
-        if (shown.length + BLOCK_GAP + boxed.length <= rows) return [shown, boxed];
-        if (shown.length + BLOCK_GAP < rows || shown === list) {
-          const room = Math.max(0, rows - shown.length - BLOCK_GAP);
-          return [shown, unboxed.slice(0, room)];
-        }
-      }
-      return [list];
+      return choiceBody({
+        // Above the shuttles, when none has a tile for the public: a line saying so (ADR 0011,
+        // Amendments, 2026-12-05), in the heading colour.
+        heading: step.id === "shuttle" ? form.shuttleHeading() : undefined,
+        labels: choices.map((c) => c.label),
+        selected: choice,
+        detail: step.id === "shuttle" ? form.shuttleDetail(value) : form.tileNote(value),
+        title:
+          step.id === "shuttle" ? (value === "later" ? "Decide later" : value) : "What this means",
+        width: w,
+        rows,
+        k,
+      });
     }
     const room = Math.max(1, rows - (after.length > 0 ? after.length + BLOCK_GAP : 0));
+    const groups = choices.map((c, i) =>
+      i === choice ? hanging("› ", c.label, w, accent) : hanging("  ", c.label, w),
+    );
+    // Choices with notes: each note under its choice, when they all fit.
     if (choices.some((c) => c.note)) {
-      // Choices with notes: each note under its choice, when they all fit.
-      const list = choices.flatMap((c, i) => [
-        i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
+      const noted = choices.flatMap((c, i) => [
+        ...(groups[i] ?? []),
         ...(c.note
           ? wrapTextWithAnsi(c.note, Math.max(1, w - 4)).map((l) => k.fg("muted", `    ${l}`))
           : []),
       ]);
-      if (list.length <= room) return [list, after];
+      if (noted.length <= room) return [noted, after];
     }
-    const visible = choices.length > room ? Math.max(1, room - 1) : choices.length;
-    const start = Math.max(0, Math.min(choice - Math.floor(visible / 2), choices.length - visible));
-    const list: string[] = [];
-    for (let i = start; i < Math.min(choices.length, start + visible); i++) {
-      const c = choices[i] as { label: string };
-      list.push(i === choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`);
-    }
-    if (choices.length > visible) list.push(k.fg("muted", `  (${choice + 1}/${choices.length})`));
-    return [list, after];
+    return [windowChoices(groups, choice, room, (l) => k.fg("muted", l)), after];
   }
 
   /**
@@ -336,8 +347,9 @@ export function projectFormComponent(
     const header = k.bold(k.fg("accent", `New project · step ${step} of ${total}`));
     const s = form.step();
     if (info && s.info) return finish(infoView(s.info, info, w, rows, k, [header]), k);
-    const hint = wrapTextWithAnsi(k.fg("muted", s.hint), w).slice(0, 2);
-    const fieldBlock = [k.bold(k.fg("text", s.label)), ...hint];
+    // Whole sentences from the hint's start, as many as two rows hold; never cut mid-sentence.
+    const hint = wholeSentences(s.hint, w, 2, (l) => k.fg("muted", l));
+    let fieldBlock = [k.bold(k.fg("text", s.label)), ...hint];
     const keys = [k.fg("dim", shortenHint(keysLine(), w))];
     // Rows every step spends outside its box and body: header, the gaps, the box's borders, the
     // label, two hint rows, and the keys with their gap.
@@ -383,36 +395,26 @@ export function projectFormComponent(
       bodyBlocks = [discard ? discardNote(w) : choices];
     } else {
       const answerRows = Math.max(1, Math.min(ANSWER_ROWS, rows - around - BODY_ROWS));
-      const answers = form
-        .shown()
-        .map((a) => `${k.fg("muted", a.label.padEnd(18))}${k.fg("dim", a.value)}`);
+      const iw = Math.max(1, w - 4);
+      const answers = form.shown().map((a) => answerRowsOf(k, a.label, a.forms, iw));
       let shownAnswers =
-        answers.length === 0
-          ? [k.fg("dim", "Nothing yet")]
-          : answers.length <= answerRows
-            ? answers
-            : [
-                k.fg("dim", `… ${answers.length - answerRows + 1} earlier`),
-                ...answers.slice(-(answerRows - 1)),
-              ];
+        answers.length === 0 ? [k.fg("dim", "Nothing yet")] : lastAnswers(k, answers, answerRows);
       // On the template step, the templates that moved upstream, in one notice, inside the panel
-      // where it can be read (ADR 0011, Amendments, 2026-12-05): under the answers when there is
-      // room, else in place of "Nothing yet", cut to the rows there are.
-      const moved =
+      // where it can be read (ADR 0011, Amendments, 2026-12-05): under the answers when it fits
+      // whole; else, with nothing answered yet, in place of "Nothing yet", shortened by rule to
+      // the longest of its whole-sentence forms that fits (noticeForms), never cut with "…"
+      // (ADR 0006, Amendments, 2026-12-05, the second).
+      const parts =
         s.id === "template"
-          ? movedTemplatesWords(form.templates, liveInfo(form.templates).templates)
-          : undefined;
-      if (moved) {
-        const note = wrapTextWithAnsi(k.fg("dim", moved), Math.max(1, w - 4));
-        if (answers.length + 1 + note.length <= answerRows && answers.length > 0)
-          shownAnswers = [...answers, "", ...note];
-        else if (answers.length === 0 && 2 + note.length <= answerRows)
-          shownAnswers = [k.fg("dim", "Nothing yet"), "", ...note];
-        else if (answers.length === 0)
-          shownAnswers =
-            note.length <= answerRows
-              ? note
-              : [...note.slice(0, answerRows - 1), `${note[answerRows - 1] ?? ""}…`];
+          ? movedTemplatesParts(form.templates, liveInfo(form.templates).templates)
+          : [];
+      if (parts.length > 0) {
+        const forms = noticeForms(parts);
+        const dim = (l: string) => k.fg("dim", l);
+        const whole = wrapTextWithAnsi(forms[0] as string, iw).map(dim);
+        if (shownAnswers.length + 1 + whole.length <= answerRows)
+          shownAnswers = [...shownAnswers, "", ...whole];
+        else if (answers.length === 0) shownAnswers = fitForms(forms, iw, answerRows, dim);
       }
       box = card(k, w, ANSWERS_TITLE, "", pad(shownAnswers, answerRows));
       let room =
@@ -429,6 +431,25 @@ export function projectFormComponent(
         if (room < least) {
           room += box.length + BLOCK_GAP;
           box = [];
+        }
+      }
+      // A question or an error under the field is always in view with the field's own row (the
+      // input, or the selected choice) and the keys that answer it: where rows are short the
+      // answers box gives way, then the hint (ADR 0006, Amendments, 2026-12-05, the second).
+      const asked = question(w);
+      if (asked.length > 0) {
+        // The field's own rows: the input, or the selected choice (wrapped) and where it is.
+        const c = s.choices?.[choice];
+        const lead = s.id === "template" ? `› ${choice + 1}  ` : "› ";
+        const own = s.kind === "text" || !c ? 1 : hanging(lead, c.label, w).length + 1;
+        const least = own + BLOCK_GAP + asked.length;
+        if (room < least && box.length > 0) {
+          room += box.length + BLOCK_GAP;
+          box = [];
+        }
+        if (room < least && fieldBlock.length > 1) {
+          room += fieldBlock.length - 1;
+          fieldBlock = fieldBlock.slice(0, 1);
         }
       }
       bodyBlocks = body(w, room, theme);
@@ -539,6 +560,55 @@ export function projectFormComponent(
       cache = undefined;
     },
   };
+}
+
+/** The width of the answers box's label column. */
+const LABEL_COLUMN = 18;
+
+/**
+ * An answer's rows in the answers box, `width` columns: the label in its column and the value
+ * beside it (its longest whole form that fits, else its shortest), wrapped under itself when long; where that leaves the value fewer than 16 columns,
+ * the label on its own row and the value under it. Never cut (ADR 0006, Amendments, 2026-12-05,
+ * the second).
+ */
+function answerRowsOf(
+  k: Pick<Ink, "fg">,
+  label: string,
+  forms: readonly string[],
+  width: number,
+): string[] {
+  const col = LABEL_COLUMN;
+  // The answer's longest whole form that fits beside the label, else its shortest, wrapped.
+  const value = firstFitting(forms, width - col);
+  if (width - col >= 16)
+    return wrapTextWithAnsi(value, width - col).map((r, i) =>
+      i === 0
+        ? `${k.fg("muted", label.padEnd(col))}${k.fg("dim", r)}`
+        : `${" ".repeat(col)}${k.fg("dim", r)}`,
+    );
+  return [
+    k.fg("muted", label),
+    ...wrapTextWithAnsi(value, Math.max(1, width - 2)).map((r) => `  ${k.fg("dim", r)}`),
+  ];
+}
+
+/** The last answers that fit in `rows`, each whole, under "… N earlier" when any are left out. */
+function lastAnswers(
+  k: Pick<Ink, "fg">,
+  answers: readonly (readonly string[])[],
+  rows: number,
+): string[] {
+  const all = answers.flat();
+  if (all.length <= rows) return all;
+  const kept: (readonly string[])[] = [];
+  let used = 0;
+  for (let i = answers.length - 1; i >= 0; i--) {
+    const a = answers[i] ?? [];
+    if (used + a.length > rows - 1) break;
+    kept.unshift(a);
+    used += a.length;
+  }
+  return [k.fg("dim", `… ${answers.length - kept.length} earlier`), ...kept.flat()];
 }
 
 /** Exactly `n` rows: cut, or padded with blank rows. */

@@ -488,6 +488,39 @@ describe("verdicts: CI results as stage outcomes", () => {
       expect(drc?.summary).toMatch(/Magic DRC \(Magic DRC failed\), KLayout FEOL/);
     });
 
+    // Recorded from precheck.py at tt-support-tools 53ac72e (fixtures/ci/precheck-53ac72e/README.md):
+    // the checks it added fail the analog drc stage too (ADR 0013, Amendments, 2026-12-05).
+    it("fails drc when precheck failed only on Magic LEF read, or only on Special CL check", () => {
+      expect(
+        analog.workflows.flatMap((w) => w.jobs).find((j) => j.id === "precheck"),
+      ).toBeDefined();
+      for (const [file, name, message] of [
+        [
+          "precheck-53ac72e/lef-read-failed.failed.log",
+          "Magic LEF read",
+          "Magic could not read the LEF: LEF read, Line 432 (Error): Bad port geometry: RECT requires 4 values.",
+        ],
+        [
+          "precheck-53ac72e/special-cl-failed.failed.log",
+          "Special CL check",
+          "Klayout special_cl failed with 1 DRC violations",
+        ],
+      ] as const) {
+        const rows = precheckFromLog(ciFixture(file));
+        expect(rows?.length).toBe(19);
+        expect(rows?.filter((r) => !r.passed)).toEqual([{ name, passed: false, message }]);
+        const xml = precheckFromXml(ciFixture(file.replace(".failed.log", ".results.xml")));
+        expect(xml.filter((r) => !r.passed)).toEqual([{ name, passed: false, message }]);
+        const s = analogSnapshot();
+        const v = verdicts(s, new Map([[precheckOf(s).job.id, ciFixture(file)]]));
+        const outcomes = v.flatMap((x) => x.outcomes);
+        expect(outcomes.find((o) => o.stage === "precheck")?.passed).toBe(false);
+        const drc = outcomes.find((o) => o.stage === "drc");
+        expect(drc?.passed, file).toBe(false);
+        expect(drc?.summary).toBe(`gds.yaml precheck failed in CI: ${name} (${message})`);
+      }
+    });
+
     it("leaves drc alone when precheck failed on something else, or before its checks", () => {
       for (const [file, why] of [
         ["synthetic/precheck-pin-failed.failed.log", /failed on Pin check, not on Magic DRC/],

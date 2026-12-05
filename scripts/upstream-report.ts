@@ -53,6 +53,23 @@ export interface Finding {
     /** Tiny Tapeout has given the shuttle's dates: the closing date, or "open". */
     announced?: string;
   };
+  /**
+   * check-pins' WaitingTemplate: the template moved upstream to a commit whose workflows name a
+   * tag that installs other tools than the pins (ADR 0004, Amendments, 2026-12-05, "templates
+   * that need newer tools wait").
+   */
+  waits?: {
+    head: string;
+    shuttle: string;
+    commit: string;
+    pdk: string;
+    librelane?: { ci: string; here: string };
+    precheckPdk?: { ci: string; here: string };
+    devcontainer?: string;
+    announced?: string;
+  };
+  /** check-pins' `atMain`: the PDK of a finding about what tt-gds-action's main installs. */
+  atMain?: string;
 }
 
 /** Since when a moved tag has pointed at its current commit, as the issue body records it. */
@@ -83,7 +100,8 @@ export interface UpstreamInput {
   };
   cocotb: {
     verified: readonly string[];
-    templates: { id: string; version: string | Error }[];
+    /** Each digital template's cocotb at HEAD, and at the pinned commit when read. */
+    templates: { id: string; version: string | Error; pinned?: string | Error }[];
     latest: string | Error;
   };
   /** The pages data/pin-help.json is written from: their text's SHA-256 now, and lost quotes. */
@@ -315,51 +333,109 @@ function installsWords(tags: NonNullable<Finding["tag"]>[]): string {
   return parts.length ? parts.join(" and ") : "tools TapeLoop could not read";
 }
 
+type MovedTagData = NonNullable<Finding["tag"]>;
+type WaitData = NonNullable<Finding["waits"]>;
+
 /**
- * The moved tags: for each, since when it has pointed at its commit (carried forward from the last
- * report's record while the commit is the same, else today), and whether the owner's re-pin
- * condition is met: Tiny Tapeout has given the shuttle's dates, or the tag has been still for
- * REPIN_STILL_DAYS. Pure.
+ * The tags the report tracks: each pinned shuttle tag that moved, and each tag a waiting template's
+ * HEAD names (ADR 0004, Amendments, 2026-12-05, "templates that need newer tools wait"). For each,
+ * since when it has pointed at its commit (carried forward from the last report's record while the
+ * commit is the same, else today), and whether the owner's re-pin condition is met: Tiny Tapeout
+ * has given the shuttle's dates, or the tag has been still for REPIN_STILL_DAYS. Pure.
  */
 export function movedTags(input: Pick<UpstreamInput, "date" | "pins" | "tagsBefore">): {
   shuttle: string;
   commit: string;
-  pinned: string;
+  /** The pinned `shuttleCommit`, for a pinned tag that moved; absent for a tag only targeted. */
+  pinned?: string;
   since: string;
   days: number;
   templates: string[];
-  tags: NonNullable<Finding["tag"]>[];
+  tags: MovedTagData[];
+  /** The templates waiting on this tag. */
+  waits: { template: string; wait: WaitData }[];
   announced?: string;
   still: boolean;
 }[] {
-  const byShuttle = new Map<string, { templates: string[]; tags: NonNullable<Finding["tag"]>[] }>();
+  const byShuttle = new Map<
+    string,
+    { templates: string[]; tags: MovedTagData[]; waits: { template: string; wait: WaitData }[] }
+  >();
+  const entry = (shuttle: string) => {
+    const e = byShuttle.get(shuttle) ?? { templates: [], tags: [], waits: [] };
+    byShuttle.set(shuttle, e);
+    return e;
+  };
   for (const f of input.pins) {
-    if (!f.tag) continue;
-    const e = byShuttle.get(f.tag.shuttle) ?? { templates: [], tags: [] };
-    if (f.template && !e.templates.includes(f.template)) e.templates.push(f.template);
-    e.tags.push(f.tag);
-    byShuttle.set(f.tag.shuttle, e);
+    if (f.tag) {
+      const e = entry(f.tag.shuttle);
+      if (f.template && !e.templates.includes(f.template)) e.templates.push(f.template);
+      e.tags.push(f.tag);
+    }
+    if (f.waits && f.template) {
+      const e = entry(f.waits.shuttle);
+      if (!e.templates.includes(f.template)) e.templates.push(f.template);
+      e.waits.push({ template: f.template, wait: f.waits });
+    }
   }
   return [...byShuttle]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([shuttle, e]) => {
-      const first = e.tags[0] as NonNullable<Finding["tag"]>;
+      const commit = e.tags[0]?.now ?? (e.waits[0]?.wait.commit as string);
       const before = input.tagsBefore?.[shuttle];
-      const since = before && before.commit === first.now ? before.since : input.date;
+      const since = before && before.commit === commit ? before.since : input.date;
       const days = Math.max(0, Math.round((Date.parse(input.date) - Date.parse(since)) / dayMs));
-      const announced = e.tags.find((t) => t.announced)?.announced;
+      const announced =
+        e.tags.find((t) => t.announced)?.announced ??
+        e.waits.find((w) => w.wait.announced)?.wait.announced;
       return {
         shuttle,
-        commit: first.now,
-        pinned: first.pinned,
+        commit,
+        ...(e.tags[0] ? { pinned: e.tags[0].pinned } : {}),
         since,
         days,
         templates: e.templates,
         tags: e.tags,
+        waits: e.waits,
         ...(announced ? { announced } : {}),
         still: days >= REPIN_STILL_DAYS,
       };
     });
+}
+
+/** What a waiting template's tag installs that differs from the pins, with the pins beside it. */
+function waitInstallsWords(w: WaitData): string {
+  const parts: string[] = [];
+  if (w.librelane)
+    parts.push(`LibreLane ${w.librelane.ci} for ${w.pdk} (the pin is ${w.librelane.here})`);
+  if (w.precheckPdk)
+    parts.push(
+      `the ${w.pdk} PDK \`${w.precheckPdk.ci.slice(0, 8)}\` for precheck (the pin is \`${w.precheckPdk.here.slice(0, 8)}\`)`,
+    );
+  return parts.join(" and ");
+}
+
+/**
+ * The sentences about a tracked tag: where it points and what it installs, and for each template
+ * waiting on it, its HEAD and what its devcontainer installs (the second source).
+ */
+function trackedWords(m: ReturnType<typeof movedTags>[number]): string {
+  const out: string[] = [];
+  if (m.tags.length)
+    out.push(
+      `tt-gds-action's tag ${m.shuttle} points to \`${m.commit.slice(0, 8)}\` (the pins record \`${(m.pinned ?? "").slice(0, 8)}\`), where it installs ${installsWords(m.tags)}`,
+    );
+  for (const { template, wait } of m.waits) {
+    const dev = wait.devcontainer
+      ? `; its devcontainer installs LibreLane ${wait.devcontainer}`
+      : "";
+    out.push(
+      m.tags.length
+        ? `The ${template} template's HEAD \`${wait.head.slice(0, 8)}\` needs these tools${dev}`
+        : `The ${template} template's HEAD \`${wait.head.slice(0, 8)}\` now targets tt-gds-action's tag ${m.shuttle}, which points to \`${m.commit.slice(0, 8)}\`, where it installs ${waitInstallsWords(wait)}${dev}`,
+    );
+  }
+  return out.join(". ");
 }
 
 /** The record the issue body keeps: `ttihp27a=<commit>@2026-12-07 …`. */
@@ -376,6 +452,45 @@ export function recordedTags(body: string): Record<string, TagRecord> {
     if (e) out[e[1] as string] = { commit: e[2] as string, since: e[3] as string };
   }
   return out;
+}
+
+/**
+ * How to re-pin a tracked tag: each waiting template with its tools in one change (and its cocotb,
+ * when HEAD moved it), each other template on a moved pinned tag as before.
+ */
+function repinHow(
+  m: ReturnType<typeof movedTags>[number],
+  cocotb: UpstreamInput["cocotb"],
+): string {
+  const parts: string[] = [];
+  const waiting = new Set(m.waits.map((w) => w.template));
+  const others = m.templates.filter((t) => !waiting.has(t));
+  for (const { template, wait } of m.waits) {
+    const tools = [
+      wait.librelane ? `\`librelane\` to ${wait.librelane.ci}` : "",
+      wait.precheckPdk ? `\`precheckPdk\` to \`${wait.precheckPdk.ci}\`` : "",
+    ].filter(Boolean);
+    const moved = !m.tags.length;
+    parts.push(
+      `Re-pin the ${template} template and its tools together, in one change: in \`data/versions.json\` set its \`commit\` to \`${wait.head}\`${moved ? `, \`shuttle\` to \`${m.shuttle}\` with its \`shuttleStatus\` from tinytapeout.com/chips` : ""}, \`shuttleCommit\` to \`${m.commit}\`, ${tools.join(" and ")} (what the tag installs${wait.devcontainer ? `; the template's devcontainer installs LibreLane ${wait.devcontainer}` : ""}), and \`verified\`.`,
+    );
+    const c = cocotb.templates.find((t) => t.id === template);
+    if (c && !err(c.version) && c.pinned !== undefined && !err(c.pinned) && c.pinned !== c.version)
+      parts.push(
+        `cocotb moves from ${c.pinned} to ${c.version} on ${template} (test/requirements.txt): check \`COCOTB_TESTCASE_VERIFIED\` before re-pinning (${cocotb.verified.includes(c.version) ? `${c.version} is in it` : `${c.version} is not in it yet`}).`,
+      );
+  }
+  if (m.tags.length && others.length)
+    parts.push(
+      `In \`data/versions.json\`, for each ${m.waits.length ? "other " : ""}template on the tag (${others.join(", ")}): set \`shuttleCommit\` to \`${m.commit}\`, set \`librelane\` and \`precheckPdk\` to what the tag installs, and record \`verified\` (ADR 0004, Amendments, 2026-11-25, "Shuttle tags re-pinned").`,
+    );
+  if (m.waits.length) parts.push(HOW.template);
+  parts.push(HOW.tool);
+  if (m.tags.length)
+    parts.push(
+      "Then `tapeloop doctor --check-pins` should say the tag still points to the pinned commit.",
+    );
+  return parts.join(" ");
 }
 
 function gateWords(g: PiGateResult): string {
@@ -395,18 +510,37 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
   const items: ReportItem[] = [];
   const errors: string[] = [];
   const who = (f: Finding) => (f.template ? `**${f.template}**: ` : "");
-  // Moved shuttle tags (ADR 0004, Amendments, 2026-12-05): their warnings (the tag moved, LibreLane
-  // and the precheck PDK at the tag) are information while the re-pin condition waits, and are
-  // carried by the re-pin item once it is met; they are never items of their own that need a change.
+  // Moved shuttle tags and the tags waiting templates name (ADR 0004, Amendments, 2026-12-05):
+  // their warnings (the tag moved, LibreLane and the precheck PDK at the tag, the template moved,
+  // and tt-gds-action main's LibreLane for a PDK whose template waits) are information while the
+  // re-pin condition waits, and are carried by the re-pin item once it is met; they are never items
+  // of their own that need a change.
   const tags = movedTags(input);
   const tagWarnings = new Map<string, Finding[]>(tags.map((m) => [m.shuttle, []]));
+  // tt-gds-action main never decides what a template's CI runs: the tag its workflows name does
+  // (the owner's decision 2026-12-05, applied to every PDK). main's findings are information: under
+  // the tracked tag of a template of that PDK (one that waits, or whose pinned tag moved), else on
+  // their own; they become a change only through that tag's re-pin item.
+  const waitingOn = (pdk: string) =>
+    (
+      tags.find((m) => m.waits.some((w) => w.wait.pdk === pdk)) ??
+      tags.find((m) => m.tags.some((t) => t.pdk === pdk))
+    )?.shuttle;
 
   // check-pins: templates, tools and refs need a change; shuttles are shown to users live.
   for (const f of input.pins) {
-    const onTag =
-      f.status === "warn" ? tagWarnings.get(f.tag?.shuttle ?? f.atTag ?? "") : undefined;
+    const held = f.waits?.shuttle ?? f.tag?.shuttle ?? f.atTag ?? (f.atMain && waitingOn(f.atMain));
+    const onTag = f.status === "warn" && held ? tagWarnings.get(held) : undefined;
     if (onTag) {
       onTag.push(f);
+      continue;
+    }
+    if (f.atMain && f.status === "warn") {
+      items.push({
+        section: "info",
+        key: `main:${f.template ?? "-"}:${digest(f.message)}`,
+        what: `${who(f)}${f.message} No template's CI uses main yet: it counts only once a template's tag installs it.`,
+      });
       continue;
     }
     const topic = f.topic ?? (/^Could not (read|list) /.test(f.message) ? "source" : "tool");
@@ -426,13 +560,14 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
         what: `${who(f)}${f.message}`,
       });
   }
-  // Moved shuttle tags: the owner re-pins when Tiny Tapeout gives the shuttle's dates or the tag has
-  // been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05).
+  // Tracked tags: the owner re-pins when Tiny Tapeout gives the shuttle's dates or the tag has
+  // been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05);
+  // a template that waits on the tag is re-pinned with it, the template and the tools together.
   for (const m of tags) {
     const warnings = tagWarnings.get(m.shuttle) ?? [];
     const name = shuttleName(m.shuttle);
     const which = m.templates.length ? ` (${m.templates.join(", ")})` : "";
-    const at = `tt-gds-action's tag ${m.shuttle} points to \`${m.commit.slice(0, 8)}\` (the pins record \`${m.pinned.slice(0, 8)}\`), where it installs ${installsWords(m.tags)}`;
+    const at = trackedWords(m);
     if (m.announced || m.still) {
       const why = m.announced
         ? `Tiny Tapeout has given ${name}'s dates (${m.announced === "open" ? "it is open" : `it closes ${m.announced}`})`
@@ -444,8 +579,8 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
           `**${m.shuttle}**${which}: time to re-pin, because ${why}. ${at}.`,
           ...warnings.map((f) => `  - ${who(f)}${f.message}`),
         ].join("\n"),
-        why: "The owner decided to re-pin a moving shuttle tag when Tiny Tapeout gives the shuttle's dates or the tag has been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05). Until then TapeLoop's doctor and project status tell users CI runs other tools.",
-        how: `In \`data/versions.json\`, for each template on the tag${which}: set \`shuttleCommit\` to \`${m.commit}\`, set \`librelane\` and \`precheckPdk\` to what the tag installs, and record \`verified\` (ADR 0004, Amendments, 2026-11-25, "Shuttle tags re-pinned"). ${HOW.tool} Then \`tapeloop doctor --check-pins\` should say the tag still points to the pinned commit.`,
+        why: `The owner decided to re-pin a moving shuttle tag when Tiny Tapeout gives the shuttle's dates or the tag has been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05).${m.waits.length ? ' A template change that needs newer tools than TapeLoop pins waits for the same condition and is re-pinned with its tools ("templates that need newer tools wait", the same day).' : ""} Until then TapeLoop's doctor, project status and new-project notice tell users.`,
+        how: repinHow(m, input.cocotb),
       });
     } else {
       const on = addDays(m.since, REPIN_STILL_DAYS);
@@ -754,7 +889,12 @@ async function gather(): Promise<UpstreamInput> {
     pathToFileURL(join(ROOT, "packages/shared/dist/index.js")).href
   )) as {
     checkPins: (t: unknown[], d: object) => Promise<Finding[]>;
-    loadTemplates: () => { id: string; kind: string; repository: string }[];
+    loadTemplates: () => {
+      id: string;
+      kind: string;
+      repository: string;
+      pin: { commit: string };
+    }[];
     loadPins: () => {
       pi: { package: string; version: string };
       mattpocockSkills: { commit: string };
@@ -835,18 +975,21 @@ async function gather(): Promise<UpstreamInput> {
   });
 
   const digital = templates.filter((t) => t.kind === "digital");
+  const cocotbAt = (t: (typeof digital)[number], ref: string) =>
+    attempt(async () => {
+      const repo = t.repository.replace("https://github.com/", "");
+      const req = await fetchText(
+        `https://raw.githubusercontent.com/${repo}/${ref}/test/requirements.txt`,
+      );
+      const v = /^\s*cocotb\s*==\s*([0-9][0-9A-Za-z.+-]*)/m.exec(req)?.[1];
+      if (!v) throw new Error("no cocotb==<version> line in test/requirements.txt");
+      return v;
+    });
   const cocotbTemplates = await Promise.all(
     digital.map(async (t) => ({
       id: t.id,
-      version: await attempt(async () => {
-        const repo = t.repository.replace("https://github.com/", "");
-        const req = await fetchText(
-          `https://raw.githubusercontent.com/${repo}/HEAD/test/requirements.txt`,
-        );
-        const v = /^\s*cocotb\s*==\s*([0-9][0-9A-Za-z.+-]*)/m.exec(req)?.[1];
-        if (!v) throw new Error("no cocotb==<version> line in test/requirements.txt");
-        return v;
-      }),
+      version: await cocotbAt(t, "HEAD"),
+      pinned: await cocotbAt(t, t.pin.commit),
     })),
   );
   const cocotbLatest = await attempt(async () => {

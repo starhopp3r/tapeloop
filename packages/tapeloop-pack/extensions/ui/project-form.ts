@@ -35,6 +35,8 @@ import { Input, Key, matchesKey, wrapTextWithAnsi } from "@earendil-works/pi-tui
 import {
   type GithubUser,
   liveInfo,
+  liveNow,
+  movedTemplatesBrief,
   movedTemplatesWords,
   type ProjectForm,
   type ProjectRequest,
@@ -397,14 +399,23 @@ export function projectFormComponent(
               ];
       // On the template step, the templates that moved upstream, in one notice, inside the panel
       // where it can be read (ADR 0011, Amendments, 2026-12-05): under the answers when there is
-      // room, else in place of "Nothing yet", cut to the rows there are.
-      const moved =
-        s.id === "template"
-          ? movedTemplatesWords(form.templates, liveInfo(form.templates).templates)
-          : undefined;
-      if (moved) {
-        const note = wrapTextWithAnsi(k.fg("dim", moved), Math.max(1, w - 4));
-        if (answers.length + 1 + note.length <= answerRows && answers.length > 0)
+      // room, else in place of "Nothing yet". A sentence per template that waits when it fits,
+      // else the notice's shortest form (ADR 0004, Amendments, 2026-12-05, "templates that need
+      // newer tools wait"); cut to the rows there are only when even that does not fit.
+      if (s.id === "template") {
+        const now = liveNow();
+        const live = liveInfo(form.templates, now).templates;
+        const wrap = (text: string | undefined) =>
+          text ? wrapTextWithAnsi(k.fg("dim", text), Math.max(1, w - 4)) : [];
+        const fits = (note: string[]) =>
+          answers.length > 0
+            ? answers.length + 1 + note.length <= answerRows
+            : note.length <= answerRows;
+        const full = wrap(movedTemplatesWords(form.templates, live, now));
+        const note = fits(full) ? full : wrap(movedTemplatesBrief(form.templates, live));
+        if (note.length === 0) {
+          // Nothing moved.
+        } else if (answers.length + 1 + note.length <= answerRows && answers.length > 0)
           shownAnswers = [...answers, "", ...note];
         else if (answers.length === 0 && 2 + note.length <= answerRows)
           shownAnswers = [k.fg("dim", "Nothing yet"), "", ...note];

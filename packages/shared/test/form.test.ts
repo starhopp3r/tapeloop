@@ -349,9 +349,11 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
       {
         value: "ttgf26d",
         label: "ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore",
+        // Shorter whole forms, longest first, for a list with little room (ADR 0006, Amendments).
+        forms: ["ttgf26d · 45 held", "ttgf26d"],
       },
-      { value: "ttgf26c", label: "ttgf26c · full" },
-      { value: "later", label: "Decide later" },
+      { value: "ttgf26c", label: "ttgf26c · full", forms: ["ttgf26c · full", "ttgf26c"] },
+      { value: "later", label: "Decide later", forms: [] },
     ]);
     expect(step.info?.title).toBe("Shuttle and tile: what these steps ask");
     expect(f.initial()).toBe("ttgf26d");

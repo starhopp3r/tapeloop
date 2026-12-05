@@ -14,6 +14,7 @@ import { finish, type Ink, type InkColor } from "./ink.ts";
 import { panel } from "./panel.ts";
 import type { PanelSizing } from "./panel-host.ts";
 import { nodeGlyph } from "./rail.ts";
+import { exportedWords } from "./renderers.ts";
 
 export const DASH_TITLE = "Dashboard";
 
@@ -129,7 +130,7 @@ function analogPanels(view: FlowView, inner: number, ink: Ink): string[] {
     row(
       "DRC",
       d
-        ? `${ink.fg(d.passed ? "text" : "error", d.count === undefined ? "no count" : `${d.count} errors`)}${d.report ? ink.fg("dim", `  ${d.report}`) : ""}`
+        ? `${ink.fg(d.passed ? "text" : "error", d.count === undefined ? "no count" : `${d.count} errors`)}${exportedWords(d, ink)}${d.report ? ink.fg("dim", `  ${d.report}`) : ""}`
         : ink.fg("dim", "not run (tt_analog_drc)"),
       ink,
     ),

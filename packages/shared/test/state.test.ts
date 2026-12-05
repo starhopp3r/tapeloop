@@ -436,6 +436,19 @@ describe("analog staleness", () => {
     });
   });
 
+  // tt_analog_drc also checks the exported GDS, CI's view, so a new export makes DRC stale (drc's
+  // inputs, `gds/**`; ADR 0004, Amendments, 2026-12-05, "the exported GDS").
+  it("a new export makes DRC stale, since it checks the export CI reads, not LVS or simulation", () => {
+    write(dir, "gds/tt_um_octocat_adder.gds", "g2");
+    expect(table(dir)).toMatchObject({
+      simulation: "passed",
+      drc: "stale",
+      lvs: "passed",
+      "post-layout-sim": "passed",
+      export: "stale",
+    });
+  });
+
   it("the analog template's src/user_config.tcl output is ignored", () => {
     write(dir, "src/user_config.tcl", "set x 1");
     expect(stage(dir, "export").status).toBe("passed");

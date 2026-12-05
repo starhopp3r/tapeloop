@@ -57,8 +57,10 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
       - run: npm run check
-      # A test that fails only under the runner's load is retried, up to twice, so it cannot block a
-      # release; pull requests' CI runs without retries, so a flaky test still shows there.
+      # A failed test is retried, up to twice, only to tell a flaky test from a failing one: a test
+      # that passed only on a retry is named as flaky and fails the run all the same
+      # (scripts/test/flaky-reporter.ts; owner's rule, 2026-12-05). Pull requests' CI runs without
+      # retries.
       - run: npm test
         env:
           TAPELOOP_TEST_RETRY: "2"

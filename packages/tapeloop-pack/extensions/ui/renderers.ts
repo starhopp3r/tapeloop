@@ -131,6 +131,22 @@ function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
+/**
+ * After the DRC count of a .mag: what the exported GDS, CI's view, gave, or that it is not exported
+ * yet (ADR 0004, Amendments, 2026-12-05, "the exported GDS"). Nothing for a GDS-only layout.
+ */
+export function exportedWords(d: DrcSummary, ink: Ink): string {
+  const e = d.exported;
+  if (!e) return d.file?.endsWith(".mag") ? ink.fg("dim", " · export not checked") : "";
+  if (e.passed) return ink.fg("dim", " · export clean");
+  const what = e.problems.some((p) => p.message.startsWith("Magic could not read the GDS"))
+    ? "unreadable shapes"
+    : e.count
+      ? count(e.count, "DRC error")
+      : "failed";
+  return ink.fg("dim", " · ") + ink.fg("error", `export ${what}`);
+}
+
 export function outcomeText(name: string, details: ChipDetails & CiDetails, ink: Ink): string {
   const s = details.summary as Record<string, unknown> | undefined;
   const g = ink.caps.glyphs === "ascii";
@@ -197,9 +213,11 @@ export function outcomeText(name: string, details: ChipDetails & CiDetails, ink:
   }
   if (name === "tt_analog_drc") {
     const d = s as unknown as DrcSummary;
-    return ink.fg(
-      d.passed ? "text" : "error",
-      d.count === undefined ? "no DRC count" : count(d.count, "DRC error"),
+    return (
+      ink.fg(
+        d.passed ? "text" : "error",
+        d.count === undefined ? "no DRC count" : count(d.count, "DRC error"),
+      ) + exportedWords(d, ink)
     );
   }
   if (name === "tt_analog_lvs") {

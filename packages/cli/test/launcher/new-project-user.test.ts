@@ -11,7 +11,6 @@ import { frames } from "../screen.ts";
 
 const SHIFT_TAB = "\x1b[Z";
 const BACKSPACE = "\x7f";
-const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ENV = { GIT_CONFIG_NOSYSTEM: "1" };
 
 /** The terminal's screen now, as text with runs of spaces collapsed. */
@@ -41,20 +40,21 @@ async function toTopModule(s: PtySession, title: string): Promise<void> {
 
 /** Back from the top module step to the title, which is replaced; then forward to the top module. */
 async function retitle(s: PtySession, from: string, to: string): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    s.write(SHIFT_TAB);
-    await settle(200);
-  }
-  await s.waitForText("step 4 of 12");
+  // Each wait is for text drawn after its key: "step 4 of 12" and the rest were on screen before,
+  // and a wait the old text satisfied read the form a step early (step 7 for 8, load 137,
+  // 2026-12-05).
+  let at = s.mark();
+  for (let i = 0; i < 4; i++) s.write(SHIFT_TAB);
+  await s.waitForText("step 4 of 12", 45_000, at);
+  at = s.mark();
   s.write(BACKSPACE.repeat(from.length));
   s.write(`${to}\r`);
-  await s.waitForText("step 5 of 12");
-  for (let i = 0; i < 3; i++) {
+  await s.waitForText("step 5 of 12", 45_000, at);
+  for (const step of [6, 7, 8]) {
+    at = s.mark();
     s.write("\r");
-    await settle(200);
+    await s.waitForText(`step ${step} of 12`, 45_000, at);
   }
-  await s.waitForText("step 8 of 12");
-  await settle(300);
 }
 
 describe("the top module suggestion in a terminal", () => {
@@ -76,8 +76,9 @@ describe("the top module suggestion in a terminal", () => {
       // The user's edit, accepted, then a new title: the edit stays.
       s.write("_v2\r");
       await s.waitForText("step 9 of 12");
+      const back = s.mark();
       s.write(SHIFT_TAB);
-      await s.waitForText("step 8 of 12");
+      await s.waitForText("step 8 of 12", 45_000, back);
       await retitle(s, "Smol GPU", "Big GPU");
       const rows = await shown(s, 100);
       expect(rows).toContain("> tt_um_star_hopp3r_smol_gpu_v2");
@@ -102,8 +103,9 @@ describe("the top module suggestion in a terminal", () => {
       // Accepted as suggested, then a new title: the suggestion follows it.
       s.write("\r");
       await s.waitForText("step 9 of 12");
+      const back = s.mark();
       s.write(SHIFT_TAB);
-      await s.waitForText("step 8 of 12");
+      await s.waitForText("step 8 of 12", 45_000, back);
       await retitle(s, "Smol GPU", "Big GPU");
       expect(await shown(s, 60)).toContain("> tt_um_big_gpu");
       s.write("\x1b");

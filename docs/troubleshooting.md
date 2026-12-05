@@ -60,7 +60,9 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **A shuttle I expected is not offered.** TapeLoop offers only the shuttles tinytapeout.com/chips shows as open. Tiny Tapeout's shuttle API can list one the chips page does not (ttgf26e on 27 November 2026); TapeLoop does not offer it. Ask Tiny Tapeout, or your workshop assistant, if you were told to use it.
 
-**Does my template's workflow have to name the shuttle I submit to?** Tiny Tapeout's documentation does not say whether the shuttle in a template's workflows (`tt-gds-action@ttgf26c` in `.github/workflows/gds.yaml`) must match the shuttle a project is submitted to, nor whether a workshop coupon is tied to one shuttle. TapeLoop records your choice without changing the workflow. At a workshop, ask your workshop assistant.
+**Does my template's workflow have to name the shuttle I submit to?** Tiny Tapeout's documentation does not say whether the shuttle in a template's workflows (`tt-gds-action@ttgf26c` in `.github/workflows/gds.yaml`) must match the shuttle a project is submitted to. TapeLoop records your choice without changing the workflow. At a workshop, ask your workshop assistant.
+
+**Is my workshop coupon tied to one shuttle?** Yes. Tiny Tapeout's FAQ (https://tinytapeout.com/faq/, "What is a coupon?" and the questions after it) says redeemed items cannot be moved to another shuttle, and a reservation's coupons only work on the shuttle that holds the reservation. Redeem it early, at https://app.tinytapeout.com/redeem or while creating the project, and before the reservation ends: after that the coupon works on that shuttle only while it has free tiles.
 
 **"This project's shuttle … closed on …; it can no longer be submitted."** The project's shuttle (the one you chose, else the template's) has closed. The notice goes on with what is open on the PDK, or the next shuttle and when it is expected; `/shuttle` lists the shuttles still open. The date is in your time zone with Tiny Tapeout's own (UTC) beside it when they differ, so "1 December, 04:00 SGT (30 November, 20:00 UTC)" is the chips page's 30 November.
 

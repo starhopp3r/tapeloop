@@ -291,7 +291,7 @@ describe("the shuttle information (data/shuttle-help.json)", () => {
     expect(missingQuotes(shuttle, "shuttle-api", api)).toEqual([]);
   });
 
-  it("says plainly the two things Tiny Tapeout does not document, and to ask the workshop assistant", () => {
+  it("says plainly what Tiny Tapeout does not document, how a workshop coupon works, and to ask the workshop assistant", () => {
     for (const t of templates)
       for (const place of SHUTTLE_HELP_PLACES) {
         const text = shuttleHelp(t, place)
@@ -300,8 +300,13 @@ describe("the shuttle information (data/shuttle-help.json)", () => {
         expect(text).toContain(
           `Whether the shuttle your template's workflows name (tt-gds-action@${t.pin.shuttle} in .github/workflows/gds.yaml) must match the shuttle you submit to.`,
         );
-        expect(text).toContain("Whether a workshop coupon is tied to one shuttle.");
-        expect(text).toContain("ask your workshop assistant about both");
+        // Tiny Tapeout's FAQ says how coupons work since 2026-12-02 (ADR 0002, Amendments, 2026-12-06).
+        expect(text).not.toContain("Whether a workshop coupon is tied to one shuttle.");
+        expect(text).toContain("A reservation's coupon works only on its shuttle");
+        expect(text).toContain(
+          "Redeem it early, on your shuttle, at app.tinytapeout.com/redeem or while creating your project",
+        );
+        expect(text).toContain("At a workshop, ask your workshop assistant.");
         expect(text).toContain(
           "A tile is taken when it is in a submitted design or already paid for.",
         );

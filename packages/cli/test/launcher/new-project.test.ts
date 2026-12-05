@@ -62,7 +62,11 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     rpc.send({ id: "again", type: "prompt", message: "/new-project --template sky" });
     // The shuttle the user aims for, and whether they hold a tile (ADR 0002, Amendments, 2026-11-27).
     const shuttle = await answer("select", { value: "Decide later" });
-    expect(shuttle.title).toBe("Shuttle you are aiming for (open on sky130A)");
+    // With the newcomer's heading when no shuttle has a tile for the public (ADR 0011, Amendments,
+    // 2026-12-05).
+    expect(shuttle.title).toMatch(
+      /^Shuttle you are aiming for \(open on sky130A\)(\. No shuttle is open on sky130A\.[^]*)?$/,
+    );
     expect((shuttle.options as string[]).at(-1)).toBe("Decide later");
     const tile = await answer("select", {
       value: "Yes, a workshop tile (a coupon from the workshop)",
@@ -103,7 +107,7 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     expect(summary.message).toContain("Top module: tt_um_octo_adder");
     // Once the template's shuttle has closed (ttsky26d on 30 November 2026), the line says so.
     expect(summary.message).toMatch(
-      /Shuttle: decide later \(the template's ttsky26d stands in\)( \(closed on [^)]*\))? · workshop tile/,
+      /Shuttle: decide later \(the template's ttsky26d stands in(; it closed on [^:]*: a project made now cannot be submitted to it)?\) · workshop tile/,
     );
     expect(summary.message).toContain("Description: Adds numbers");
     expect(summary.message).toContain("Pins: ui[0]=a, uo[0]=sum");

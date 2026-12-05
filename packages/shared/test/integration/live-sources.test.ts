@@ -15,7 +15,12 @@ import {
   SHUTTLE_API_URL,
   shuttleApiShape,
 } from "../../src/live/sources.ts";
-import { ciToolsLine, openShuttleWords, shuttleFacts } from "../../src/live/words.ts";
+import {
+  ciToolsLine,
+  movedTemplatesWords,
+  openShuttleWords,
+  shuttleFacts,
+} from "../../src/live/words.ts";
 import {
   loadShuttleHelp,
   missingLinkMarkup,
@@ -138,5 +143,13 @@ describe.skipIf(!enabled)("the live sources, for real", { timeout: 300_000 }, ()
       const line = live ? ciToolsLine(t, live, new Date()) : undefined;
       console.log(`${t.id}: ${line ?? "CI runs the pinned tools"}`);
     }
+    // A moved template's gds.yaml names a tag of a shuttle's shape, and the notice says each that
+    // waits in a whole sentence (ADR 0004, Amendments, 2026-12-05).
+    for (const t of templates) {
+      const head = r.sources.heads[t.githubRepo]?.data;
+      if (head && head !== t.pin.commit)
+        expect(r.sources.workflowTags?.[head]?.data, t.id).toMatch(/^tt[a-z0-9]{1,16}$/);
+    }
+    console.log(`notice: ${movedTemplatesWords(templates, info.templates, new Date()) ?? "none"}`);
   });
 });

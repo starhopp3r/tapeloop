@@ -373,7 +373,7 @@ export function artInfo(o: {
     text: [
       "The instant check runs on every change: it checks how the squares were made and where they sit.",
       o.checkImage
-        ? "The real check runs CI precheck's own Magic and KLayout rules on the art alone, in a few seconds, when the art stops changing."
+        ? "The real check runs CI precheck's own Magic and KLayout rules on the art alone, and its Magic LEF read and Special CL check where CI runs them, in a few seconds, when the art stops changing."
         : "The real check (CI precheck's own rules on the art alone) has not run: its tools image is not installed. The Apply step offers to set it up.",
       "The harden and the precheck in CI are the final judges.",
     ],

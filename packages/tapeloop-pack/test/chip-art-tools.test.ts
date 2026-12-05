@@ -1,7 +1,7 @@
 // Silicon art in the project's status (ADR 0013): tt_status's line, the dashboard's row, whether
 // the art has been hardened since it was applied, and the agent's tt_art, which reads and checks
 // but never places art.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   createEventBus,
@@ -193,6 +193,19 @@ describe("tt_art", () => {
         cwd: plain,
       } as ExtensionContext);
     expect(r2?.content[0]?.text).toMatch(/no silicon art.*\/chip-art/);
+  });
+
+  it("does not run the real check without the macro LEF where CI's precheck reads the LEF", async () => {
+    const { dir } = withArt();
+    rmSync(join(dir, "macros", "tt_um_octocat_adder_art.lef"));
+    const f = fakePi();
+    registerArtTool(f.pi, projectModel(f.events));
+    const r = await f.tools
+      .get("tt_art")
+      ?.execute("1", { action: "check" }, undefined, undefined, { cwd: dir } as ExtensionContext);
+    expect(r?.content[0]?.text).toMatch(
+      /Real check not run: macros\/tt_um_octocat_adder_art\.lef is missing, and CI's precheck reads the LEF on sky130A/,
+    );
   });
 
   it("offers only status and check: it cannot place, change or remove art", () => {

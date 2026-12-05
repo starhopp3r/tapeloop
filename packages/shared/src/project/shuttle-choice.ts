@@ -191,9 +191,13 @@ export function tileNote(
       shuttle && shuttle !== "later"
         ? `With a ${TILE_SHOWN[tile as TileHold]} on ${shuttle}, TapeLoop shows no warnings about tiles left on it.`
         : `With a ${TILE_SHOWN[tile as TileHold]}, TapeLoop shows no warnings about tiles left.`,
+      // Tiny Tapeout's FAQ (2026-12-02): redeemed items cannot move to another shuttle, and a
+      // reservation's coupon must be redeemed before the reservation ends (data/shuttle-help.json).
       ...(tile === "workshop"
         ? [
-            "Whether a workshop coupon is tied to one shuttle is not documented; ask your workshop assistant.",
+            shuttle && shuttle !== "later"
+              ? `Redeem the coupon on ${shuttle} early, before any reservation for it ends: redeemed tiles cannot move to another shuttle.`
+              : "Redeem the coupon early, on the shuttle you will submit to, before any reservation for it ends: redeemed tiles cannot move to another shuttle.",
           ]
         : []),
     ];

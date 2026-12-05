@@ -26,7 +26,8 @@ The user submits on Tiny Tapeout's website; TapeLoop never acts there. This skil
 - **No tile, reserved shuttle**: say calmly for whom it is reserved (Tiny Tapeout's text, quoted) and when unused tiles are released, in local time; the user can submit then if any are left.
 - **No tile, full shuttle** (every tile taken): say it first and plainly. A project without a tile cannot be added; if the user does hold one, record it with `/shuttle`.
 - **Tiles held but no reservation named**: give the shuttle's own page `tt_status` names for the details; never state a release time it does not give.
-- Tiny Tapeout's documentation does not say whether the shuttle the template's workflows name must match the shuttle the project is submitted to, nor whether a workshop coupon is tied to one shuttle. Say so if the user is submitting to another shuttle on the same PDK, and suggest asking the workshop assistant; never promise either way.
+- Tiny Tapeout's documentation does not say whether the shuttle the template's workflows name must match the shuttle the project is submitted to. Say so if the user is submitting to another shuttle on the same PDK, and suggest asking the workshop assistant; never promise either way.
+- A workshop coupon is tied to one shuttle. Tiny Tapeout's FAQ says redeemed items cannot move to another shuttle, a reservation's coupons work only on the shuttle that holds it, and after the reservation ends the coupon works there only while the shuttle has free tiles. With a workshop tile, tell the user to redeem it early, on the shuttle they will submit to.
 
 **The project's shuttle has closed** (by `tt_status`): say so plainly at the top of the reply, before any checklist: the project is ready, but nothing can be submitted to that shuttle; name the other open shuttles `tt_status` lists, if any, as facts, and Tiny Tapeout's estimate for the next one. The choices are to aim for another open shuttle (`/shuttle`), to wait, or to move the design to a template whose shuttle is open (`/pdk-port`, digital designs only). Then give the checklist as what to do next.
 
@@ -36,7 +37,7 @@ Give it as a numbered list, filled in with this project's values:
 
 1. The GitHub repository's URL (`git remote get-url origin`), and that its latest commit is the one CI passed on.
 2. The GDS and docs actions pass on that commit (`tt_status`: harden or export, docs, precheck, viewer).
-3. Go to https://app.tinytapeout.com/projects/create (the submit stage's link is https://app.tinytapeout.com/), sign in with GitHub, create a project and paste the repository URL. With a workshop tile, type the coupon from the workshop assistant into the coupon field and apply it.
+3. Go to https://app.tinytapeout.com/projects/create (the submit stage's link is https://app.tinytapeout.com/), sign in with GitHub, create a project and paste the repository URL. With a workshop tile, type the coupon from the workshop assistant into the coupon field and apply it, unless it is already redeemed at https://app.tinytapeout.com/redeem.
 4. Press "Submit a new revision": until then the design is "not yet part of the tapeout".
 5. Tiles: `info.yaml`'s `tiles` is what is paid for; the price is on the calculator, https://app.tinytapeout.com/calculator. On analog projects, `analog_pins` is the number of `ua` pins paid for and connected, and analog slots per shuttle are limited.
 6. Every later change needs passing Actions and a new revision, up to the closing date; leave time for the Actions to run.

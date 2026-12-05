@@ -210,8 +210,8 @@
 |                                                                                                    |
 |  ╭─ What this means ────────────────────────────────────────────────────────────────────────────╮  |
 |  │ With a workshop tile on ttgf26d, TapeLoop shows no warnings about tiles left on it.          │  |
-|  │ Whether a workshop coupon is tied to one shuttle is not documented; ask your workshop        │  |
-|  │ assistant.                                                                                   │  |
+|  │ Redeem the coupon on ttgf26d early, before any reservation for it ends: redeemed tiles       │  |
+|  │ cannot move to another shuttle.                                                              │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
 |                                                                                                    |
@@ -586,10 +586,10 @@
 | ╭─ What this means ──────────────────────────────────────╮ |
 | │ With a workshop tile on ttgf26d, TapeLoop shows no     │ |
 | │ warnings about tiles left on it.                       │ |
-| │ Whether a workshop coupon is tied to one shuttle is    │ |
-| │ not documented; ask your workshop assistant.           │ |
+| │ Redeem the coupon on ttgf26d early, before any         │ |
+| │ reservation for it ends: redeemed tiles cannot move to │ |
+| │ another shuttle.                                       │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |

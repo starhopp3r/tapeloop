@@ -20,9 +20,9 @@ The tiles anyone can still get are those neither taken nor held for a reservatio
 
 Some or all of a shuttle's tiles can be held for a group, such as a workshop. A reserved shuttle's note on the chips page may say who for and when unused tiles are released.
 
-At a Tiny Tapeout workshop, an assistant gives you a coupon for a free tile, which you enter when you submit on app.tinytapeout.com.
+A workshop tile is a coupon from the workshop assistant. Redeem it early, on your shuttle, at app.tinytapeout.com/redeem or while creating your project: redeemed tiles cannot move.
 
-Tiles a reservation leaves unused are released to everyone at the time the chips page gives, which TapeLoop shows in your time zone. Where Tiny Tapeout gives no time, TapeLoop does not guess: the shuttle's own page on app.tinytapeout.com lists its reservations.
+Unused reserved tiles are released to everyone at the time the chips page gives (in your time zone). A reservation's coupon works only on its shuttle, and after the release only while tiles are free. Without a time, TapeLoop does not guess: the shuttle's page on app.tinytapeout.com lists its reservations.
 
 ## Prepurchased tiles
 
@@ -31,9 +31,8 @@ Tiles for open shuttles can be prepurchased at app.tinytapeout.com/prepurchase.
 ## What Tiny Tapeout does not say
 
 - Whether the shuttle your template's workflows name (tt-gds-action@<shuttle> in .github/workflows/gds.yaml) must match the shuttle you submit to. The documentation says only that a design hardened for one process cannot go on a shuttle of another.
-- Whether a workshop coupon is tied to one shuttle.
 
-At a workshop, ask your workshop assistant about both.
+At a workshop, ask your workshop assistant.
 
 ## What TapeLoop records
 
@@ -46,7 +45,7 @@ The user sets them with /shuttle, or the agent records what they say with tt_shu
 - https://tinytapeout.com/guides/advanced-workshop/submit-your-design/, checked 2026-11-27
 - https://tinytapeout.com/chips/, checked 2026-11-27
 - https://app.tinytapeout.com/api/shuttles/submission-stats, checked 2026-11-27
-- https://tinytapeout.com/faq/, checked 2026-11-27
+- https://tinytapeout.com/faq/, checked 2026-12-06
 - Each template's .github/workflows/gds.yaml at its pinned commit, checked 2026-11-27
 
 ## The shuttle each template's workflows name

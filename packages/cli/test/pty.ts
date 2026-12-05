@@ -50,9 +50,22 @@ export class PtySession {
     return this.pty.pid;
   }
 
-  /** Screen output with escape sequences removed. */
-  text(): string {
-    return this.raw.replace(OSC, "").replace(CSI, "").replace(ESC, "");
+  /**
+   * Screen output with escape sequences removed; from `from` (a `mark()`), only what came after it.
+   */
+  text(from = 0): string {
+    return (from > 0 ? this.raw.slice(from) : this.raw)
+      .replace(OSC, "")
+      .replace(CSI, "")
+      .replace(ESC, "");
+  }
+
+  /**
+   * The output so far, as a mark for `waitForText(…, from)`: text already on screen before the mark
+   * (a step the form shows again on the way back) does not satisfy a wait after it.
+   */
+  mark(): number {
+    return this.raw.length;
   }
 
   /** Terminal titles set through OSC 0. */
@@ -77,12 +90,12 @@ export class PtySession {
    * several chunks; under load the rest of a frame arrived after the first chunk matched, and an
    * assertion on the same frame read a half-drawn screen (the /chip-art test, 2026-11-30).
    */
-  async waitForText(needle: string, timeoutMs = 45_000): Promise<void> {
+  async waitForText(needle: string, timeoutMs = 45_000, from = 0): Promise<void> {
     const deadline = Date.now() + timeoutMs;
-    while (!this.text().includes(needle) || !this.frameComplete()) {
+    while (!this.text(from).includes(needle) || !this.frameComplete()) {
       if (Date.now() > deadline) {
         throw new Error(
-          `timed out waiting for ${JSON.stringify(needle)}${this.text().includes(needle) ? " (seen, but its frame never ended)" : ""}${await this.whereItStopped()}`,
+          `timed out waiting for ${JSON.stringify(needle)}${from > 0 ? " after the mark" : ""}${this.text(from).includes(needle) ? " (seen, but its frame never ended)" : this.text().includes(needle) ? " (seen only before the mark)" : ""}${await this.whereItStopped()}`,
         );
       }
       await new Promise((r) => setTimeout(r, 100));

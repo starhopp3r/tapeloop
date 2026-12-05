@@ -15,6 +15,11 @@
       "url": "https://app.tinytapeout.com/shuttles/{id}",
       "source": "chips",
       "html": "href=\"https://app.tinytapeout.com/shuttles/"
+    },
+    "redeem": {
+      "url": "https://app.tinytapeout.com/redeem",
+      "source": "faq",
+      "quote": "Go to app.tinytapeout.com/redeem and sign in with GitHub"
     }
   },
   "sources": {
@@ -32,8 +37,8 @@
     "faq": {
       "kind": "page",
       "url": "https://tinytapeout.com/faq/",
-      "checked": "2026-11-27",
-      "sha256": "b403c1d4973eca7810cb98410097368d3af6e5ae8a484723d86fb021310343d4"
+      "checked": "2026-12-06",
+      "sha256": "8f3aae3b1a6a4f78af706cf4f6f2d39b68fa249d9d515d64706dd2a2d2939bd9"
     },
     "shuttle-api": {
       "kind": "api",
@@ -134,18 +139,27 @@
         },
         {
           "kind": "text",
-          "text": "At a Tiny Tapeout workshop, an assistant gives you a coupon for a free tile, which you enter when you submit on app.tinytapeout.com.",
+          "text": "A workshop tile is a coupon from the workshop assistant. Redeem it early, on your shuttle, at {redeem} or while creating your project: redeemed tiles cannot move.",
           "sources": [
             {
               "source": "advanced-workshop",
               "quote": "Ask an assistant for your coupon and type it in the coupon field"
-            }
+            },
+            { "source": "faq", "quote": "Redeemed items cannot be moved to another shuttle" },
+            { "source": "faq", "quote": "You do not need a finished design to redeem." }
           ]
         },
         {
           "kind": "text",
-          "text": "Tiles a reservation leaves unused are released to everyone at the time the chips page gives, which TapeLoop shows in your time zone. Where Tiny Tapeout gives no time, TapeLoop does not guess: the shuttle's own page on app.tinytapeout.com lists its reservations.",
-          "sources": [{ "source": "tapeloop-words", "quote": "TapeLoop never guesses one." }]
+          "text": "Unused reserved tiles are released to everyone at the time the chips page gives (in your time zone). A reservation's coupon works only on its shuttle, and after the release only while tiles are free. Without a time, TapeLoop does not guess: the shuttle's page on app.tinytapeout.com lists its reservations.",
+          "sources": [
+            { "source": "tapeloop-words", "quote": "TapeLoop never guesses one." },
+            { "source": "faq", "quote": "only work on the shuttle that holds the reservation" },
+            {
+              "source": "faq",
+              "quote": "Your coupon will still work on the same shuttle, but only while the shuttle has free tiles."
+            }
+          ]
         }
       ]
     },
@@ -179,18 +193,8 @@
           ]
         },
         {
-          "kind": "bullet",
-          "text": "Whether a workshop coupon is tied to one shuttle.",
-          "sources": [
-            {
-              "source": "advanced-workshop",
-              "quote": "Ask an assistant for your coupon and type it in the coupon field"
-            }
-          ]
-        },
-        {
           "kind": "text",
-          "text": "At a workshop, ask your workshop assistant about both.",
+          "text": "At a workshop, ask your workshop assistant.",
           "sources": [
             { "source": "advanced-workshop", "quote": "Ask an assistant for your coupon" }
           ]

@@ -74,8 +74,8 @@
 |                                                                                                    |
 |  ╭─ What this means ────────────────────────────────────────────────────────────────────────────╮  |
 |  │ With a workshop tile on ttgf26d, TapeLoop shows no warnings about tiles left on it.          │  |
-|  │ Whether a workshop coupon is tied to one shuttle is not documented; ask your workshop        │  |
-|  │ assistant.                                                                                   │  |
+|  │ Redeem the coupon on ttgf26d early, before any reservation for it ends: redeemed tiles       │  |
+|  │ cannot move to another shuttle.                                                              │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
 |                                                                                                    |
@@ -115,8 +115,8 @@
 |  Some or all of a shuttle's tiles can be held for a group, such as a workshop. A reserved          |
 |  shuttle's note on the chips page may say who for and when unused tiles are released.              |
 |                                                                                                    |
-|  At a Tiny Tapeout workshop, an assistant gives you a coupon for a free tile, which you enter      |
-|  when you submit on app.tinytapeout.com.                                                           |
+|  A workshop tile is a coupon from the workshop assistant. Redeem it early, on your shuttle, at     |
+|  app.tinytapeout.com/redeem or while creating your project: redeemed tiles cannot move.            |
 |                                                                                                    |
 |                                                                                                    |
 |  lines 1–21 of 49 · ↓ more                                                                         |
@@ -128,12 +128,12 @@
 |                                                                                                    |
 |  Shuttle: what /shuttle records                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  What Tiny Tapeout does not say                                                                    |
 |  • Whether the shuttle your template's workflows name (tt-gds-action@ttgf26c in                    |
 |    .github/workflows/gds.yaml) must match the shuttle you submit to. The documentation says only   |
 |    that a design hardened for one process cannot go on a shuttle of another.                       |
-|  • Whether a workshop coupon is tied to one shuttle.                                               |
-|  At a workshop, ask your workshop assistant about both.                                            |
+|  At a workshop, ask your workshop assistant.                                                       |
 |                                                                                                    |
 |  What TapeLoop records                                                                             |
 |  Your answers go into .tapeloop/project.json as what you intend. No template file or workflow      |
@@ -146,7 +146,7 @@
 |  https://tinytapeout.com/guides/advanced-workshop/submit-your-design/, checked 2026-11-27          |
 |  https://tinytapeout.com/chips/, checked 2026-11-27                                                |
 |  https://app.tinytapeout.com/api/shuttles/submission-stats, checked 2026-11-27                     |
-|  https://tinytapeout.com/faq/, checked 2026-11-27                                                  |
+|  https://tinytapeout.com/faq/, checked 2026-12-06                                                  |
 |  The template's .github/workflows/gds.yaml: https://github.com/TinyTapeout/ttgf-verilog-template   |
 |  at e0d770f, checked 2026-11-27                                                                    |
 |                                                                                                    |
@@ -231,10 +231,10 @@
 | ╭─ What this means ──────────────────────────────────────╮ |
 | │ With a workshop tile on ttgf26d, TapeLoop shows no     │ |
 | │ warnings about tiles left on it.                       │ |
-| │ Whether a workshop coupon is tied to one shuttle is    │ |
-| │ not documented; ask your workshop assistant.           │ |
+| │ Redeem the coupon on ttgf26d early, before any         │ |
+| │ reservation for it ends: redeemed tiles cannot move to │ |
+| │ another shuttle.                                       │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -274,7 +274,7 @@
 | Some or all of a shuttle's tiles can be held for a group,  |
 | such as a workshop. A reserved shuttle's note on the chips |
 |                                                            |
-| lines 1–21 of 64 · ↓ more                                  |
+| lines 1–21 of 65 · ↓ more                                  |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |
 === /shuttle: the information view, scrolled to its end, 60 columns
@@ -283,8 +283,8 @@
 |                                                            |
 | Shuttle: what /shuttle records                             |
 |                                                            |
-| • Whether a workshop coupon is tied to one shuttle.        |
-| At a workshop, ask your workshop assistant about both.     |
+|   go on a shuttle of another.                              |
+| At a workshop, ask your workshop assistant.                |
 |                                                            |
 | What TapeLoop records                                      |
 | Your answers go into .tapeloop/project.json as what you    |
@@ -300,11 +300,11 @@
 | https://tinytapeout.com/chips/, checked 2026-11-27         |
 | https://app.tinytapeout.com/api/shuttles/submission-stats, |
 | checked 2026-11-27                                         |
-| https://tinytapeout.com/faq/, checked 2026-11-27           |
+| https://tinytapeout.com/faq/, checked 2026-12-06           |
 | The template's .github/workflows/gds.yaml:                 |
 | https://github.com/TinyTapeout/ttgf-verilog-template at    |
 | e0d770f, checked 2026-11-27                                |
 |                                                            |
-| lines 44–64 of 64 · ↑ more                                 |
+| lines 45–65 of 65 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
 |                                                            |

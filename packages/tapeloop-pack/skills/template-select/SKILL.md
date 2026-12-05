@@ -35,7 +35,7 @@ Every shuttle `tt_status` lists as open for a PDK is a place the user can aim fo
 - **Full**: only when `tt_status` says every tile is taken (taken counts tiles in submitted designs and tiles already paid for). Someone who holds a tile there (a prepurchase or a workshop coupon) is still in the right place.
 - **No tiles available to the public** without a reservation named: say exactly that, and that tiles may be held for workshops.
 - **None open on the PDK**: say so plainly, with the next one `tt_status` names and Tiny Tapeout's estimate, and that the dates may change. The user may still create the project: TapeLoop never refuses a template for it.
-- Tiny Tapeout's documentation does not say whether the shuttle a template's workflows name must match the shuttle a project is submitted to, nor whether a workshop coupon is tied to one shuttle. Say so if it matters, never promise either way, and suggest asking the workshop assistant.
+- Tiny Tapeout's documentation does not say whether the shuttle a template's workflows name must match the shuttle a project is submitted to. Say so if it matters, never promise either way, and suggest asking the workshop assistant. A workshop coupon is tied to one shuttle: Tiny Tapeout's FAQ says redeemed items cannot move, and a reservation's coupons work only on its shuttle (`SHUTTLES.md`).
 - Quote deadlines and release times in the user's local time, with UTC beside it, as `tt_status` labels them; never mix the two.
 
 ## 4. What differs

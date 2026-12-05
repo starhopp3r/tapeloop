@@ -232,7 +232,8 @@ describe("the panel", () => {
     }
     const text = `${out.join("\n")}\n`;
     expect(text).toContain("What Tiny Tapeout does not say");
-    expect(text).toContain("ask your workshop assistant about both");
+    expect(text).toContain("At a workshop, ask your workshop assistant.");
+    expect(text).toContain("app.tinytapeout.com/redeem");
     expect(text).toContain("app.tinytapeout.com/prepurchase");
     await expect(text).toMatchFileSnapshot(
       join(import.meta.dirname, "__snapshots__/live/shuttle-panel.txt"),

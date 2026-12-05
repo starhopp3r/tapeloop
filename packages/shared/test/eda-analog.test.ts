@@ -290,6 +290,65 @@ describe("tt_analog_drc", () => {
     expect(r.headline).toBe("DRC: 2 errors in 2 rules");
   });
 
+  // CI's Magic DRC reads the GDS and fails on a shape Magic could not read (tt-support-tools
+  // precheck/precheck.py:93-97 at 53ac72e); so does the stage, where it reads the GDS (ADR 0004 and
+  // ADR 0013, Amendments, 2026-12-05). The line is Magic's own, from the read control.
+  const READ_ERROR =
+    'Error while reading cell "tt_um_tapeloop_analog" (byte position 144): Unknown layer/datatype in boundary, layer=71 type=10';
+  /** Magic leaving a clean report and printing these lines. */
+  const magicSays = (out: string[]) => {
+    const calls: StepSpec[] = [];
+    const exec = async (spec: StepSpec): Promise<StepResult> => {
+      calls.push(spec);
+      writeFileSync(
+        spec.env.TL_REPORT as string,
+        `${TOP}\n----------------------------------------\n[INFO] COUNT: 0\n`,
+      );
+      writeFileSync(spec.log, `$ ${spec.command}\n${out.join("\n")}\nTapeLoop: exit 0\n`);
+      return {
+        code: 0,
+        cancelled: false,
+        log: spec.log,
+        lines: out.length,
+        firstLine: 2,
+        tail: [],
+      };
+    };
+    return { exec, calls };
+  };
+
+  it("on the GDS, reads it as CI's Magic DRC does and fails on a shape Magic could not read", async () => {
+    const { root } = project();
+    rmSync(join(root, "mag"), { recursive: true });
+    const { exec, calls } = magicSays([`Reading "${TOP}".`, READ_ERROR, "No errors found."]);
+    const ctx = ctxFor(root, exec);
+    const r = await analogDrc(ctx);
+    expect(calls[0]?.env).toMatchObject({ TL_GDS: join(root, "gds", `${TOP}.gds`) });
+    const script = readFileSync(join(ctx.run.dir, "drc.tcl"), "utf8");
+    expect(script).toContain("gds maskhints yes\n  gds read $::env(TL_GDS)");
+    expect(script).not.toContain("gds readonly");
+    expect(r.passed).toBe(false);
+    expect(r.summary.count).toBe(0);
+    expect(r.summary.problems).toEqual([
+      {
+        message: `Magic could not read the GDS: Error while reading cell "${TOP}": Unknown layer/datatype in boundary, layer=71 type=10`,
+        at: { path: expect.stringMatching(/01-magic-drc\.log$/), line: 3 },
+      },
+    ]);
+    expect(r.headline).toBe(
+      `DRC failed: Magic could not read gds/${TOP}.gds: Unknown layer/datatype in boundary, layer=71 type=10`,
+    );
+    // Without the error the same run passes.
+    const clean = await analogDrc(ctxFor(root, magicSays([`Reading "${TOP}".`]).exec));
+    expect(clean.passed).toBe(true);
+  });
+
+  it("on the .mag, reads no GDS, so a read error line there is not one", async () => {
+    const { root } = project();
+    const r = await analogDrc(ctxFor(root, magicSays([READ_ERROR]).exec));
+    expect(r.passed).toBe(true);
+  });
+
   it("fails when Magic writes no report, whatever its exit code", async () => {
     // Magic exits 0 even when it cannot load its technology file (seen with PDK_ROOT unset).
     const { root } = project();

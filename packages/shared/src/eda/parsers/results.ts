@@ -268,6 +268,49 @@ export function parseMagicDrc(text: string): DrcResult {
   return { ...(count === undefined ? {} : { count }), rules };
 }
 
+/**
+ * The PDKs CI's precheck runs "Magic DRC" on, and so the PDKs where a GDS Magic cannot read fails
+ * it (tt-support-tools `precheck/precheck.py:575-579` at `53ac72e`, `"techs": ["sky130A"]`).
+ */
+export const PRECHECK_MAGIC_DRC_PDKS: readonly string[] = ["sky130A"];
+
+export interface MagicReadError {
+  /** Magic's line without its byte position: `Error while reading cell "<cell>": <what>`. */
+  message: string;
+  /** What Magic could not read, its words after the byte position. */
+  detail: string;
+  /** The first line it appears on, 1-based. */
+  line: number;
+  count: number;
+}
+
+/**
+ * GDS read errors in Magic's output, with the pattern CI's precheck fails "Magic DRC" on
+ * (`MAGIC_READ_ERROR`, tt-support-tools `precheck/precheck.py:55` at `53ac72e`, "Same patterns as
+ * LibreLane's MagicOutputProcessor", applied at 93-97): Magic skips a shape it cannot read (a
+ * layer and datatype its tech file's cifinput does not map) and still exits 0. Python's `.` is
+ * `[^\n]` here, and every match counts, as `findall` does. Magic reports such a layer once per cell
+ * and only when the GDS is not read read-only (`calmaLayerError`, magic 8.3.568
+ * `calma/CalmaRdpt.c:1219-1244`).
+ */
+export function parseMagicReadErrors(text: string): MagicReadError[] {
+  const out = new Map<string, MagicReadError>();
+  let line = 1;
+  let at = 0;
+  for (const m of text.matchAll(/Error while reading cell(?![^\n]*Warning:)[^\n]*/g)) {
+    for (let i = at; i < m.index; i++) if (text.charCodeAt(i) === 10) line++;
+    at = m.index;
+    const message = m[0].replace(/\s*\(byte position \d+\)/, "").trim();
+    const detail = (
+      /^Error while reading cell(?: "[^"]*")?:?\s*(.*)$/.exec(message)?.[1] ?? ""
+    ).trim();
+    const seen = out.get(message);
+    if (seen) seen.count++;
+    else out.set(message, { message, detail: detail || message, line, count: 1 });
+  }
+  return [...out.values()];
+}
+
 export interface SpiceResult {
   errors: LogFinding[];
   warnings: LogFinding[];

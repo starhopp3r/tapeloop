@@ -8,8 +8,8 @@
  [38;2;111;116;128m╭─ [39m[38;2;127;177;232mBandgap reference[39m[38;2;111;116;128m ──────────────────────[39m[38;2;111;116;128m [39m[38;2;111;116;128msky130A analog · 1x2[39m[38;2;111;116;128m ─╮[39m
  [38;2;111;116;128m│ [39m[38;2;201;204;211mtt_um_octocat_bandgap[39m                                          [38;2;111;116;128m │[39m
  [38;2;111;116;128m│ [39m[38;2;111;116;128m11 of 12 stages passed · next: [39m[38;2;232;129;127mGDS viewer page (failed)[39m        [38;2;111;116;128m │[39m
- [38;2;111;116;128m│ [39m[38;2;224;185;106mShuttle ttsky26d closes in 3 days, 30 November · as of 27[39m      [38;2;111;116;128m │[39m
- [38;2;111;116;128m│ [39m[38;2;224;185;106mNovember[39m                                                       [38;2;111;116;128m │[39m
+ [38;2;111;116;128m│ [39m[38;2;111;116;128mShuttle ttsky27a not open yet, expected May 2027 · as of 5[39m     [38;2;111;116;128m │[39m
+ [38;2;111;116;128m│ [39m[38;2;111;116;128mDecember[39m                                                       [38;2;111;116;128m │[39m
  [38;2;111;116;128m╰─────────────────────────────────────────────────────────────────╯[39m
 
  [38;2;127;177;232m/grill-with-docs[39m  [38;2;111;116;128mplan the chip[39m        [38;2;127;177;232m/to-spec        [39m  [38;2;111;116;128mwrite the spec[39m
@@ -51,7 +51,7 @@
 [38;2;111;116;128m│ [39m         [38;2;201;204;211mrun.[39m                                                                                   [38;2;111;116;128m │[39m
 [38;2;111;116;128m│ [39m[38;2;111;116;128m         [39m[38;2;111;116;128mlog line 212: No artifacts named "github-pages" were found for this workflow           [38;2;111;116;128m │[39m
 [38;2;111;116;128m│ [39m         [38;2;111;116;128mrun[39m                                                                                    [38;2;111;116;128m │[39m
-[38;2;111;116;128m│ [39m[38;2;111;116;128mre-run   [39m[38;2;111;116;128mtt-gds-action@ttsky26d uploads every attempt's Pages artifact under one name,          [38;2;111;116;128m │[39m
+[38;2;111;116;128m│ [39m[38;2;111;116;128mre-run   [39m[38;2;111;116;128mtt-gds-action@ttsky27a uploads every attempt's Pages artifact under one name,          [38;2;111;116;128m │[39m
 [38;2;111;116;128m│ [39m         [38;2;111;116;128mso a re-run would find the first attempt's artifact.[39m                                   [38;2;111;116;128m │[39m
 [38;2;111;116;128m│ [39m[38;2;111;116;128moffer    [39m[38;2;201;204;211mTapeLoop can start a fresh run of the gds workflow. Ask the agent                      [38;2;111;116;128m │[39m
 [38;2;111;116;128m│ [39m         [38;2;201;204;211m(tt_ci_recover) or run /ship; it asks before running anything.[39m                         [38;2;111;116;128m │[39m

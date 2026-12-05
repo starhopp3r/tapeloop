@@ -23,6 +23,13 @@ const theme: CardTheme = {
   bold: (text) => `\x1b[1m${text}\x1b[22m`,
 };
 const templates = loadTemplates();
+/** The recorded status's date as the card writes it ("5 December"): each template's own check. */
+const asOf = (t: (typeof templates)[number]) =>
+  new Date(`${t.pin.shuttleStatus.checked}T12:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 
 describe("renderCard", () => {
   it("shows the label, PDK, kind, the workflows' shuttle, the shuttles open for the PDK and how old they are, and the summary", () => {
@@ -33,7 +40,7 @@ describe("renderCard", () => {
       // No source read in unit tests: the recorded status, dated (ADR 0011).
       expect(text).toMatch(
         new RegExp(
-          `(Open on ${t.pin.pdk}, closing in \\d+ days, \\d+ [A-Z][a-z]+ \\(as of 27 November\\):.*\\n.*· ${t.pin.shuttle} open|No shuttle is open on ${t.pin.pdk}. Next: ${t.pin.shuttle}, not open yet, expected [A-Z][a-z]+ \\d{4} · as of 27 November)`,
+          `(Open on ${t.pin.pdk}, closing in \\d+ days, \\d+ [A-Z][a-z]+ \\(as of ${asOf(t)}\\):.*\\n.*· ${t.pin.shuttle} open|No shuttle is open on ${t.pin.pdk}. Next: ${t.pin.shuttle}, not open yet, expected [A-Z][a-z]+ \\d{4} · as of ${asOf(t)})`,
         ),
       );
       expect(text).toContain(t.summary);

@@ -264,7 +264,7 @@ describe("the notices", () => {
       {
         key: "template-moved",
         level: "info",
-        text: "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
+        text: "Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
       },
     ]);
   });

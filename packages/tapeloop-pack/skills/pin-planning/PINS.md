@@ -35,7 +35,7 @@ Tiny Tapeout's GPIO page gives pin limits for SKY130 chips only, and no official
 - https://tinytapeout.com/specs/gpio/, checked 2026-11-26
 - https://tinytapeout.com/hdl/important/, checked 2026-11-26
 - https://tinytapeout.com/specs/, checked 2026-11-26
-- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttihp-verilog-template at 1b6c4c7, checked 2026-11-27
+- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttihp-verilog-template at 1b6c4c7, checked 2026-12-05
 
 ## SkyWater 130, digital Verilog (`sky`)
 
@@ -70,7 +70,7 @@ Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.
 
 - https://tinytapeout.com/specs/gpio/, checked 2026-11-26
 - https://tinytapeout.com/hdl/important/, checked 2026-11-26
-- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-11-27
+- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-12-05
 
 ## SkyWater 130, analog and mixed signal (`sky-analog`)
 
@@ -108,7 +108,7 @@ Clock (clk) and reset (rst_n, low to reset) have their own pins, not named here.
 - https://tinytapeout.com/specs/analog/, checked 2026-11-26
 - https://tinytapeout.com/specs/gpio/, checked 2026-11-26
 - https://tinytapeout.com/hdl/important/, checked 2026-11-26
-- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttsky-analog-template at 301590b, checked 2026-11-27
+- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttsky-analog-template at d774a89, checked 2026-12-05
 
 ## GlobalFoundries 180, digital Verilog (`gf`)
 
@@ -141,4 +141,4 @@ Tiny Tapeout's GPIO page gives pin limits for SKY130 chips only, and no official
 - https://tinytapeout.com/specs/gpio/, checked 2026-11-26
 - https://tinytapeout.com/hdl/important/, checked 2026-11-26
 - https://tinytapeout.com/specs/, checked 2026-11-26
-- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttgf-verilog-template at e0d770f, checked 2026-11-27
+- The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttgf-verilog-template at e0d770f, checked 2026-12-05

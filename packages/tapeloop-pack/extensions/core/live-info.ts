@@ -112,7 +112,7 @@ export function liveNotices(
   }
   if (place.kind === "new-project") {
     // One notice for every template that moved (ADR 0011, Amendments, 2026-12-05).
-    const moved = movedTemplatesWords(templates, info.templates);
+    const moved = movedTemplatesWords(templates, info.templates, now);
     if (moved) out.push({ key: "template-moved", level: "info", text: moved });
   }
   return out;

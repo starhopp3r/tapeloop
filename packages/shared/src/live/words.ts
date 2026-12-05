@@ -15,6 +15,7 @@ import {
   liveZone,
   type ProjectShuttle,
   type TemplateLive,
+  type TemplateWait,
   usefulness,
 } from "./live.js";
 import { compareToolVersions } from "./sources.js";
@@ -590,28 +591,96 @@ export function pdkOutlook(
 
 /**
  * The one notice about templates that moved upstream, all of them together (ADR 0011, Amendments,
- * 2026-12-05): "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop
- * was tested with older ones). New projects still use the tested versions; update TapeLoop to get
- * the new ones." With one template, its sentence (movedTemplateWords). Undefined when none moved.
+ * 2026-12-05): first one whole sentence for each template that waits (waitingWords; ADR 0004,
+ * Amendments, 2026-12-05, "templates that need newer tools wait"), then the others: "Newer versions
+ * of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older
+ * ones). New projects still use the tested versions; update TapeLoop to get the new ones." With one
+ * other template, its sentence (movedTemplateWords). Undefined when none moved.
  */
 export function movedTemplatesWords(
   templates: readonly Template[],
   live: Record<string, TemplateLive | undefined>,
+  now: Date,
+  zone: string = liveZone(),
 ): string | undefined {
   const moved = templates.filter((t) => live[t.id]?.head?.value.moved);
   if (moved.length === 0) return undefined;
-  if (moved.length === 1) {
-    const t = moved[0] as Template;
-    return movedTemplateWords(t, live[t.id] as TemplateLive);
-  }
+  const waiting = moved.filter((t) => live[t.id]?.waiting);
+  const rest = moved.filter((t) => !live[t.id]?.waiting);
+  const parts = waiting.map((t) =>
+    waitingWords(t, live[t.id]?.waiting as Dated<TemplateWait>, now, zone),
+  );
+  if (rest.length === 1) {
+    const t = rest[0] as Template;
+    parts.push(movedTemplateWords(t, live[t.id] as TemplateLive, now, zone) as string);
+  } else if (rest.length > 1) parts.push(movedTemplatesBrief(rest) as string);
+  return parts.join(" ");
+}
+
+/**
+ * The notice in its shortest form, for a place without room for a sentence per template (the
+ * new-project form at a small size): "Newer versions of the ihp, sky and sky-analog templates are
+ * upstream (this TapeLoop was tested with older ones). New projects still use the tested versions;
+ * update TapeLoop to get the new ones." With one template, "Newer versions of the …" in the
+ * singular. Undefined when none moved.
+ */
+export function movedTemplatesBrief(
+  templates: readonly Template[],
+  live?: Record<string, TemplateLive | undefined>,
+): string | undefined {
+  const moved = live ? templates.filter((t) => live[t.id]?.head?.value.moved) : templates;
+  if (moved.length === 0) return undefined;
+  if (moved.length === 1)
+    return `A newer version of the ${(moved[0] as Template).id} template is upstream (this TapeLoop was tested with an older one). New projects still use the tested version; update TapeLoop to get the new one.`;
   return `Newer versions of the ${andList(moved.map((t) => t.id))} templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.`;
 }
 
-/** The one sentence about a moved template (ADR 0011). */
-export function movedTemplateWords(t: Template, live: TemplateLive): string | undefined {
+/** The one sentence about a moved template (ADR 0011); its waiting sentence when it waits. */
+export function movedTemplateWords(
+  t: Template,
+  live: TemplateLive,
+  now: Date,
+  zone: string = liveZone(),
+): string | undefined {
   const head = live.head;
   if (!head?.value.moved) return undefined;
+  if (live.waiting) return waitingWords(t, live.waiting, now, zone);
   return `The ${t.id} template has a newer version upstream (${head.value.sha.slice(0, 7)}; this TapeLoop was tested with ${t.pin.commit.slice(0, 7)}). New projects still use the tested version; update TapeLoop to get the new one.`;
+}
+
+/** Each tool that differs, with the pinned one beside it: "LibreLane 3.0.17 (here 3.0.14)". */
+function toolsWords(ci: CiTools, pinned: string): string {
+  const parts: string[] = [];
+  if (ci.librelane) parts.push(`LibreLane ${ci.librelane.ci} (${pinned} ${ci.librelane.here})`);
+  if (ci.precheckPdk)
+    parts.push(
+      `the ${ci.precheckPdk.pdk} PDK ${ci.precheckPdk.ci.slice(0, 8)} for precheck (${pinned} ${ci.precheckPdk.here.slice(0, 8)})`,
+    );
+  return parts.join(" and ");
+}
+
+/**
+ * The one sentence for a template that waits (ADR 0004, Amendments, 2026-12-05, "templates that
+ * need newer tools wait"), with both versions of each tool that differs: "The sky template upstream
+ * now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects
+ * keep the tested template a42e6662 until TapeLoop is updated." When HEAD names the pinned tag,
+ * which moved: "The ihp template upstream targets ttihp27a, whose CI now runs …". "(as of 3
+ * December)" when not read within the cache's 6 hours.
+ */
+export function waitingWords(
+  t: Template,
+  d: Dated<TemplateWait>,
+  now: Date,
+  zone: string = liveZone(),
+): string {
+  const w = d.value;
+  const tools = toolsWords(w, "TapeLoop's pin is");
+  const target =
+    w.shuttle === t.pin.shuttle
+      ? `targets ${w.shuttle}, whose CI now runs ${tools}`
+      : `now targets ${w.shuttle}, whose CI runs ${tools}`;
+  const asOf = asOfWords(d, now, zone);
+  return `The ${t.id} template upstream ${target}; new projects keep the tested template ${t.pin.commit.slice(0, 8)} until TapeLoop is updated${asOf ? ` (${asOf})` : ""}.`;
 }
 
 /**
@@ -624,16 +693,10 @@ export function movedTemplateWords(t: Template, live: TemplateLive): string | un
  */
 export function ciToolsWords(d: Dated<CiTools>, now: Date, zone: string = liveZone()): string {
   const ci = d.value;
-  const parts: string[] = [];
-  if (ci.librelane) parts.push(`LibreLane ${ci.librelane.ci} (here ${ci.librelane.here})`);
-  if (ci.precheckPdk)
-    parts.push(
-      `the ${ci.precheckPdk.pdk} PDK ${ci.precheckPdk.ci.slice(0, 8)} for precheck (here ${ci.precheckPdk.here.slice(0, 8)})`,
-    );
   const cmp = ci.librelane ? compareToolVersions(ci.librelane.ci, ci.librelane.here) : undefined;
   const kind = cmp === 1 ? "newer" : cmp === -1 ? "older" : "other";
   const asOf = asOfWords(d, now, zone);
-  return `CI runs ${kind} tools than TapeLoop does here: ${parts.join(" and ")}, because tt-gds-action's ${ci.shuttle} tag moved; local and CI results can differ${asOf ? ` (${asOf})` : ""}.`;
+  return `CI runs ${kind} tools than TapeLoop does here: ${toolsWords(ci, "here")}, because tt-gds-action's ${ci.shuttle} tag moved; local and CI results can differ${asOf ? ` (${asOf})` : ""}.`;
 }
 
 /**

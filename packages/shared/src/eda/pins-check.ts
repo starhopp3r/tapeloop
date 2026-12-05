@@ -9,7 +9,10 @@
  *   ref, for the LibreLane version the action installs per PDK;
  * - precheck/action.yml at the shuttle ref, for the PDK version precheck installs;
  * - each template repository's HEAD (live/sources.ts readRepoHead, as the startup check reads it),
- *   and its gds.yaml there, for a new commit, shuttle or PDK;
+ *   and its gds.yaml there, for a new commit, shuttle or PDK; when HEAD moved, what the tag its
+ *   gds.yaml names installs (action.yml and precheck/action.yml at that tag) and the LibreLane its
+ *   `.devcontainer/Dockerfile` installs, to say whether the template waits for newer tools (ADR
+ *   0004, Amendments, 2026-12-05, "templates that need newer tools wait");
  * - for analog templates, tt-support-tools' precheck/default.nix on main (the ref precheck checks
  *   out by default), whose base nixpkgs gives CI's Magic: the analog image's Magic pin follows it;
  * - `git ls-remote --tags` of tt-gds-action, for the commit each pinned shuttle tag points to now
@@ -24,13 +27,15 @@
  * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
  */
 
-import { type LiveSources, liveShuttleFor, type Read } from "../live/live.js";
+import { type LiveSources, liveShuttleById, liveShuttleFor, type Read } from "../live/live.js";
 import {
   type ActionDefaults,
   actionLibrelane,
   compareRelease,
   GDS_ACTION_REPO,
   parseActionDefaults,
+  parseDevcontainerLibrelane,
+  parseGdsWorkflow,
   parsePrecheckPdks,
   parseShuttleApi,
   parseTagCommits,
@@ -38,6 +43,8 @@ import {
   readRepoHead,
   SHUTTLE_API_URL,
   shuttleApiShape,
+  TOOL_VERSION,
+  templateFileUrl,
 } from "../live/sources.js";
 import { shuttleWords, tilesWords } from "../live/words.js";
 import type {
@@ -89,6 +96,30 @@ export interface MovedTag {
   announced?: string;
 }
 
+/**
+ * A template that waits (ADR 0004, Amendments, 2026-12-05, "templates that need newer tools
+ * wait"): its HEAD moved, and the tt-gds-action tag HEAD's gds.yaml names installs, at the commit
+ * it points to now, other tools for the template's PDK than the pins. Only the tools that differ.
+ */
+export interface WaitingTemplate {
+  /** The template's HEAD commit. */
+  head: string;
+  /** The tag HEAD's workflows name ("ttsky27a"); may be the pinned shuttle tag, moved. */
+  shuttle: string;
+  /** The commit the tag points to now. */
+  commit: string;
+  /** The template's PDK. */
+  pdk: string;
+  /** The LibreLane the tag installs for the PDK, and the pin. */
+  librelane?: { ci: string; here: string };
+  /** The PDK commit the tag's precheck installs, and the pin. */
+  precheckPdk?: { ci: string; here: string };
+  /** The LibreLane HEAD's `.devcontainer/Dockerfile` installs, when read: a second source. */
+  devcontainer?: string;
+  /** Tiny Tapeout has given the dates of the shuttle the tag is named after (as MovedTag's). */
+  announced?: string;
+}
+
 export interface PinFinding {
   template: string | null;
   /** "info": worth knowing, nothing to act on yet (a newer shuttle ref the template does not use). */
@@ -103,6 +134,13 @@ export interface PinFinding {
    * lists these as information (ADR 0004, Amendments, 2026-12-05).
    */
   atTag?: string;
+  /** Set on the finding that a template moved, when it waits for newer tools. */
+  waits?: WaitingTemplate;
+  /**
+   * Set on a finding about what tt-gds-action's main installs: the PDK. While a template of that PDK
+   * waits, the weekly report lists it as information (ADR 0004, Amendments, 2026-12-05).
+   */
+  atMain?: string;
 }
 
 function decodeEntities(s: string): string {
@@ -151,13 +189,6 @@ export function rawGithubUrl(blobUrl: string): string {
     /^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//,
     "https://raw.githubusercontent.com/$1/",
   );
-}
-
-/** The tt-gds-action ref and `pdk:` input in a template's gds.yaml. */
-export function parseGdsWorkflow(yml: string): { ref?: string; pdk?: string } {
-  const ref = /TinyTapeout\/tt-gds-action(?:\/[A-Za-z_]+)?@([A-Za-z0-9._-]+)/.exec(yml)?.[1];
-  const pdk = /^\s*pdk:\s*([A-Za-z0-9-]+)/m.exec(yml)?.[1];
-  return { ...(ref ? { ref } : {}), ...(pdk ? { pdk } : {}) };
 }
 
 export interface PinsCheckDeps {
@@ -230,12 +261,21 @@ async function tryFetch(fetchText: FetchText, url: string): Promise<string | Err
  * Whether Tiny Tapeout has given a shuttle's dates where the pins record only an expected month:
  * the live reading (as the startup check derives it) has a closing date or shows the shuttle open,
  * while the recorded status has no closing date. The closing date (YYYY-MM-DD), "open" without
- * one, or undefined.
+ * one, or undefined. `id` is the template's pinned shuttle by default; for another (the one a
+ * moved template targets), the pins record nothing, so only the live reading counts.
  */
-export function shuttleAnnounced(t: Template, live: LiveSources, today: Date): string | undefined {
-  if (t.pin.shuttleStatus.closes) return undefined;
+export function shuttleAnnounced(
+  t: Template,
+  live: LiveSources,
+  today: Date,
+  id: string = t.pin.shuttle,
+): string | undefined {
+  if (id === t.pin.shuttle && t.pin.shuttleStatus.closes) return undefined;
   if (!live.shuttles && !live.chips) return undefined;
-  const now = liveShuttleFor(t, live, today).shuttle;
+  const now =
+    id === t.pin.shuttle
+      ? liveShuttleFor(t, live, today).shuttle
+      : liveShuttleById(id, t, live, today);
   if (now.source !== "live") return undefined;
   if (now.value.closesAt) return now.value.closesAt.slice(0, 10);
   return now.value.state === "open" ? "open" : undefined;
@@ -323,6 +363,26 @@ export async function checkPins(
     string,
     { action: ActionDefaults | Error; precheck: Record<string, string> | Error }
   >();
+  /** What tt-gds-action installs at a ref (a tag): action.yml's defaults and precheck's PDKs. */
+  const atRef = async (ref: string) => {
+    let at = refCache.get(ref);
+    if (!at) {
+      const a = await tryFetch(
+        deps.fetchText,
+        `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${ref}/action.yml`,
+      );
+      const p = await tryFetch(
+        deps.fetchText,
+        `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${ref}/precheck/action.yml`,
+      );
+      at = {
+        action: a instanceof Error ? a : parseActionDefaults(a),
+        precheck: p instanceof Error ? p : parsePrecheckPdks(p),
+      };
+      refCache.set(ref, at);
+    }
+    return at;
+  };
   for (const t of templates) {
     const pin = t.pin;
     // The guide.
@@ -352,27 +412,13 @@ export async function checkPins(
           t.id,
           `tt-gds-action main installs LibreLane ${v ?? "(none found)"} for ${pin.pdk}; the pin is ${pin.librelane}. The template's own ref decides what its CI uses.`,
         );
+        (findings.at(-1) as PinFinding).atMain = pin.pdk;
       } else {
         ok(t.id, `tt-gds-action main installs LibreLane ${v} for ${pin.pdk}.`);
       }
     }
     // tt-gds-action at the pinned shuttle ref. Refs are tags and can be moved.
-    let at = refCache.get(pin.shuttle);
-    if (!at) {
-      const a = await tryFetch(
-        deps.fetchText,
-        `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${pin.shuttle}/action.yml`,
-      );
-      const p = await tryFetch(
-        deps.fetchText,
-        `https://raw.githubusercontent.com/${GDS_ACTION_REPO}/${pin.shuttle}/precheck/action.yml`,
-      );
-      at = {
-        action: a instanceof Error ? a : parseActionDefaults(a),
-        precheck: p instanceof Error ? p : parsePrecheckPdks(p),
-      };
-      refCache.set(pin.shuttle, at);
-    }
+    const at = await atRef(pin.shuttle);
     if (at.action instanceof Error) {
       warn(t.id, `Could not read tt-gds-action@${pin.shuttle}: ${at.action.message}`);
     } else if (pin.librelane) {
@@ -512,7 +558,7 @@ export async function checkPins(
     }
     const wf = await tryFetch(
       deps.fetchText,
-      `https://raw.githubusercontent.com/${t.githubRepo}/${sha}/.github/workflows/gds.yaml`,
+      templateFileUrl(t.githubRepo, sha, ".github/workflows/gds.yaml"),
     );
     const facts = wf instanceof Error ? {} : parseGdsWorkflow(wf);
     const moved = [
@@ -524,6 +570,37 @@ export async function checkPins(
       `${t.githubRepo} has moved: HEAD ${sha.slice(0, 12)}, pin ${pin.commit.slice(0, 12)}${moved.length ? ` (${moved.join(", ")})` : ""}. Compare: https://github.com/${t.githubRepo}/compare/${pin.commit}...${sha}`,
       "template",
     );
+    // Does the template wait for newer tools? What the tag HEAD's gds.yaml names installs at the
+    // commit it points to now, against the pins (ADR 0004, Amendments, 2026-12-05).
+    const target = facts.ref;
+    const targetSha = target ? tagCommits.get(target) : undefined;
+    if (target && targetSha && targetSha !== pin.shuttleCommit) {
+      const there = await atRef(target);
+      const l = there.action instanceof Error ? undefined : actionLibrelane(there.action, pin.pdk);
+      const p = there.precheck instanceof Error ? undefined : there.precheck[pin.pdk];
+      const waits: WaitingTemplate = {
+        head: sha,
+        shuttle: target,
+        commit: targetSha,
+        pdk: pin.pdk,
+      };
+      if (pin.librelane && l && TOOL_VERSION.test(l) && l !== pin.librelane)
+        waits.librelane = { ci: l, here: pin.librelane };
+      if (pin.precheckPdk && p && /^[0-9a-f]{40}$/.test(p) && p !== pin.precheckPdk)
+        waits.precheckPdk = { ci: p, here: pin.precheckPdk };
+      if (waits.librelane || waits.precheckPdk) {
+        const docker = await tryFetch(
+          deps.fetchText,
+          templateFileUrl(t.githubRepo, sha, ".devcontainer/Dockerfile"),
+        );
+        const devcontainer =
+          docker instanceof Error ? undefined : parseDevcontainerLibrelane(docker);
+        if (devcontainer) waits.devcontainer = devcontainer;
+        const announced = shuttleAnnounced(t, live, today, target);
+        if (announced) waits.announced = announced;
+        (findings.at(-1) as PinFinding).waits = waits;
+      }
+    }
   }
   if (deps.analog && templates.some((t) => t.kind === "analog")) {
     const nix = await tryFetch(deps.fetchText, PRECHECK_NIX_URL);

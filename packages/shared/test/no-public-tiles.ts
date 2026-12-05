@@ -18,8 +18,9 @@ export function noPublicTileSources(): LiveSources {
  * The 2026-12-04 cache with what TapeLoop read from tt-gds-action and the templates' gds.yaml on
  * 2026-12-05 (ADR 0004, Amendments, 2026-12-05, "templates that need newer tools wait"): the sky
  * template's HEAD names ttsky27a and the ihp template's ttihp27a, both at c3bc88b5, which installs
- * LibreLane 3.0.17 (3.1.0.dev8 and the PDK e73adb40 for ihp-sg13cmos5l); the sky-analog
- * template's HEAD names ttsky27a too and needs nothing new. Stamped an hour before
+ * LibreLane 3.0.17 (3.1.0.dev8 and the PDK e73adb40 for ihp-sg13cmos5l). The sky-analog
+ * template is pinned at its HEAD (d774a89a, ADR 0005, Amendments, 2026-12-05), so no gds.yaml of
+ * it is read. Stamped an hour before
  * NO_PUBLIC_TILES_NOW, so fresh with the rest.
  */
 export function templatesWaitSources(): LiveSources {
@@ -35,7 +36,6 @@ export function templatesWaitSources(): LiveSources {
     workflowTags: {
       "9b7c4c5441c83268b3e53596b471a4e92a3e2ab5": { at, data: "ttsky27a" },
       "3b87b05b738e62103995470f655c4d218d6407fb": { at, data: "ttihp27a" },
-      d774a89a9a5ff415f9c220ef304ccd0ee45256cc: { at, data: "ttsky27a" },
     },
     gdsAction: {
       [tag]: {

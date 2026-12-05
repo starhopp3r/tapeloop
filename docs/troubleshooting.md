@@ -184,7 +184,7 @@ Problems seen in TapeLoop's real runs (the end-to-end test of 2026-11-25, [e2e-r
 
 **"Firecrawl's credits for this month are used up".** The free plan answered 402. Research carries on with the free sources and documents until Firecrawl's month restarts (`tapeloop doctor` shows the balance and the date). TapeLoop never buys credits.
 
-**"Not read: … the parser image (tapeloop-parser:…) is not built".** Documents (PDF datasheets, Word, Excel, PowerPoint, OpenDocument, RTF, CSV and iWork files) are parsed only in TapeLoop's parser container. It is offered, with its size (about 930 MB) and command, the first time a document needs parsing in the main session; declined, it is not offered again until TapeLoop restarts. `tapeloop doctor` offers the build too, and lists the command that removes it.
+**"Not read: … the parser image (tapeloop-parser:…) is not built".** Documents (PDF datasheets, Word, Excel, PowerPoint, OpenDocument, RTF, CSV and iWork files) are parsed only in TapeLoop's parser container. It is offered, with its size (about 945 MB) and command, the first time a document needs parsing in the main session; declined, it is not offered again until TapeLoop restarts. `tapeloop doctor` offers the build too, and lists the command that removes it.
 
 **"Not read: … Docker is not running".** Start Docker Desktop or colima, then ask again; a researcher reports such documents and the lead reads the important ones in its follow-up pass.
 

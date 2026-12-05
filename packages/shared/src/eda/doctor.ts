@@ -14,6 +14,8 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { precheckImage } from "../art/precheck.js";
+import type { TemplateLive } from "../live/live.js";
+import { ciToolsLine } from "../live/words.js";
 import { loadPins, type Pins } from "../pins.js";
 import { type BoundRunner, type Runner, runIn } from "../project/run.js";
 import { parserImage } from "../research/parser.js";
@@ -1259,6 +1261,21 @@ async function analogToolChecks(ctx: Ctx): Promise<void> {
 }
 
 /** A plain-text report, one line per check, with each offered fix's commands. */
+/**
+ * CI runs other tools than TapeLoop's pins because tt-gds-action's tag moved (ADR 0004, Amendments,
+ * 2026-12-05): one plain line with both versions, from live information already read (the cache or
+ * the session's), never a request of its own. A warning, never a failure: nothing local is wrong.
+ */
+export function ciToolsCheck(
+  t: Template,
+  live: TemplateLive,
+  now: Date,
+  workflowShuttle?: string,
+): DoctorCheck | undefined {
+  const line = ciToolsLine(t, live, now, workflowShuttle);
+  return line ? { id: "ci-tools", name: "CI tools", status: "warn", detail: line } : undefined;
+}
+
 export function formatDoctor(checks: readonly DoctorCheck[], root?: string): string[] {
   const mark: Record<CheckStatus, string> = {
     ok: "ok  ",

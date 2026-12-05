@@ -10,7 +10,9 @@ import {
   type LastIssue,
   type PiGateResult,
   portedFilesChanged,
+  REPIN_STILL_DAYS,
   recordedKeys,
+  recordedTags,
   type UpstreamInput,
 } from "../upstream-report.ts";
 
@@ -521,5 +523,211 @@ describe("the issue, and when a message goes out", () => {
     );
     expect(info.moved).toBe(false);
     expect(decideIssue(info, undefined, "o").kind).toBe("none");
+  });
+});
+
+describe("re-pinning a moved shuttle tag (ADR 0004, Amendments, 2026-12-05)", () => {
+  const pinned = "df73a1e7b52e940423ff55f9354b2b8140d38cb7";
+  const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+  const later = "1234567890abcdef1234567890abcdef12345678";
+  /** check-pins' finding for ihp's moved tag, with what the tag installs. */
+  const tagFinding = (now = moved, announced?: string) => ({
+    template: "ihp",
+    status: "warn" as const,
+    topic: "tool" as const,
+    message: `tt-gds-action's tag ttihp27a has moved: it points to ${now.slice(0, 12)}, the pin records ${pinned.slice(0, 12)}. CI follows the tag.`,
+    tag: {
+      shuttle: "ttihp27a",
+      pinned,
+      now,
+      pdk: "ihp-sg13cmos5l",
+      librelane: "3.1.0.dev8",
+      precheckPdk: "e73adb4045731ddec21634146d536380057f6a26",
+      ...(announced ? { announced } : {}),
+    },
+  });
+  /** check-pins' warnings about what the tag installs, marked with the tag. */
+  const atTag = [
+    {
+      template: "ihp",
+      status: "warn" as const,
+      topic: "tool" as const,
+      atTag: "ttihp27a",
+      message:
+        "tt-gds-action@ttihp27a now installs LibreLane 3.1.0.dev8 for ihp-sg13cmos5l; the pin is 3.1.0.dev4. The tag has moved.",
+    },
+    {
+      template: "ihp",
+      status: "warn" as const,
+      topic: "tool" as const,
+      atTag: "ttihp27a",
+      message:
+        "tt-gds-action@ttihp27a precheck installs ihp-sg13cmos5l e73adb4045731ddec21634146d536380057f6a26; the pin is 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008.",
+    },
+  ];
+  const report = (date: string, body?: string, finding = tagFinding()) =>
+    buildReport(
+      input({
+        date,
+        pins: [finding, ...atTag],
+        ...(body === undefined ? {} : { tagsBefore: recordedTags(body) }),
+      }),
+    );
+  const repin = (r: ReturnType<typeof buildReport>) =>
+    r.items.find((i) => i.key.startsWith("repin:"));
+  const waiting = (r: ReturnType<typeof buildReport>) =>
+    r.items.find((i) => i.key.startsWith("repin-wait:"));
+
+  it("records today on the first sighting, and says how far along it is", () => {
+    const r = report("2026-12-07");
+    expect(recordedTags(r.markdown)).toEqual({ ttihp27a: { commit: moved, since: "2026-12-07" } });
+    expect(r.markdown).toContain(`<!-- upstream-tags: ttihp27a=${moved}@2026-12-07 -->`);
+    expect(repin(r)).toBeUndefined();
+    expect(waiting(r)?.section).toBe("info");
+    expect(waiting(r)?.what).toBe(
+      "**ttihp27a** (ihp): tag still at `c3bc88b5` since 2026-12-07 (first seen in this report); re-pin when Tiny Tapeout gives TTIHP27a's dates or on 2026-12-21. tt-gds-action's tag ttihp27a points to `c3bc88b5` (the pins record `df73a1e7`), where it installs LibreLane 3.1.0.dev8 for ihp-sg13cmos5l and the ihp-sg13cmos5l PDK `e73adb40` for precheck.",
+    );
+  });
+
+  it("carries the date forward while the commit stays, and resets it when the tag moves", () => {
+    const first = report("2026-12-07");
+    const second = report("2026-12-14", first.markdown);
+    expect(recordedTags(second.markdown).ttihp27a?.since).toBe("2026-12-07");
+    expect(waiting(second)?.what).toContain("since 2026-12-07 (7 days); re-pin when");
+    const moves = report("2026-12-14", first.markdown, tagFinding(later));
+    expect(recordedTags(moves.markdown)).toEqual({
+      ttihp27a: { commit: later, since: "2026-12-14" },
+    });
+  });
+
+  it("is met after two weekly reports found the tag still (14 days), not after 13", () => {
+    expect(REPIN_STILL_DAYS).toBe(14);
+    const body = report("2026-12-07").markdown;
+    expect(repin(report("2026-12-20", body))).toBeUndefined();
+    const met = report("2026-12-21", body);
+    const item = repin(met);
+    expect(item?.section).toBe("change");
+    expect(item?.key).toBe(`repin:ttihp27a:${moved}`);
+    expect(item?.what.split("\n")[0]).toBe(
+      "**ttihp27a** (ihp): time to re-pin, because the tag has been still for two weekly reports: at `c3bc88b5` since 2026-12-07 (14 days). tt-gds-action's tag ttihp27a points to `c3bc88b5` (the pins record `df73a1e7`), where it installs LibreLane 3.1.0.dev8 for ihp-sg13cmos5l and the ihp-sg13cmos5l PDK `e73adb40` for precheck.",
+    );
+    expect(item?.how).toContain(`set \`shuttleCommit\` to \`${moved}\``);
+    expect(waiting(met)).toBeUndefined();
+    expect(met.moved).toBe(true);
+  });
+
+  it("is met at once when Tiny Tapeout gives the shuttle's dates", () => {
+    const r = report("2026-12-07", undefined, tagFinding(moved, "2027-03-02"));
+    expect(repin(r)?.what).toMatch(
+      /^\*\*ttihp27a\*\* \(ihp\): time to re-pin, because Tiny Tapeout has given TTIHP27a's dates \(it closes 2027-03-02\)\./,
+    );
+    expect(repin(report("2026-12-07", undefined, tagFinding(moved, "open")))?.what).toContain(
+      "(it is open)",
+    );
+  });
+
+  it("lists the tag's warnings as information while waiting, and they count as nothing moved", () => {
+    const first = report("2026-12-07");
+    expect(first.moved).toBe(false);
+    expect(first.keys).toEqual([]);
+    const info = first.items.filter((i) => i.section === "info").map((i) => i.what);
+    expect(info[0]).toMatch(/^\*\*ttihp27a\*\* \(ihp\): tag still at/);
+    expect(info.slice(1)).toEqual([
+      expect.stringMatching(
+        /^\*\*ihp\*\*: tt-gds-action's tag ttihp27a has moved: .*\(waiting to re-pin ttihp27a, above\)$/,
+      ),
+      expect.stringMatching(
+        /^\*\*ihp\*\*: tt-gds-action@ttihp27a now installs LibreLane 3\.1\.0\.dev8 .*\(waiting/,
+      ),
+      expect.stringMatching(/^\*\*ihp\*\*: tt-gds-action@ttihp27a precheck installs .*\(waiting/),
+    ]);
+    const change = first.markdown.slice(
+      first.markdown.indexOf("## Needs a codebase change"),
+      first.markdown.indexOf("## Information only"),
+    );
+    expect(change).not.toContain("ttihp27a");
+    // An open issue holding only these is closed, keeping the record; a closed one is left alone.
+    const open = { number: 9, state: "OPEN" as const, body: "old body, no record" };
+    expect(decideIssue(first, open, "o")).toEqual({
+      kind: "close",
+      number: 9,
+      body: first.markdown,
+    });
+    expect(decideIssue(first, { ...open, body: first.markdown }, "o")).toEqual({
+      kind: "close",
+      number: 9,
+    });
+    expect(decideIssue(first, { ...open, state: "CLOSED", body: first.markdown }, "o").kind).toBe(
+      "none",
+    );
+  });
+
+  it("resets the date and stays information when the tag moves again while waiting", () => {
+    const first = report("2026-12-07");
+    const moves = report("2026-12-21", first.markdown, tagFinding(later));
+    expect(recordedTags(moves.markdown).ttihp27a).toEqual({ commit: later, since: "2026-12-21" });
+    expect(moves.moved).toBe(false);
+    expect(moves.items.some((i) => i.key.startsWith("repin:"))).toBe(false);
+    expect(waiting(moves)?.what).toContain("since 2026-12-21 (first seen in this report)");
+    // The closed issue's record is updated silently, so the new count carries on.
+    const closed = { number: 9, state: "CLOSED" as const, body: first.markdown };
+    expect(decideIssue(moves, closed, "o")).toEqual({
+      kind: "update",
+      number: 9,
+      body: moves.markdown,
+    });
+  });
+
+  it("sends the message once: when the condition becomes met, not in the weeks after", () => {
+    const first = report("2026-12-07");
+    const week1 = report("2026-12-14", first.markdown);
+    const lastOpen = { number: 9, state: "OPEN" as const, body: week1.markdown };
+    // While waiting nothing needs a change: no message.
+    expect(decideIssue(week1, { ...lastOpen, state: "CLOSED" }, "o").kind).toBe("none");
+    const met = report("2026-12-21", week1.markdown);
+    // The re-pin item carries the tag's warnings; they are not items of their own.
+    expect(met.keys).toEqual([`repin:ttihp27a:${moved}`]);
+    expect(repin(met)?.what.split("\n").slice(1)).toEqual([
+      expect.stringMatching(/^ {2}- \*\*ihp\*\*: tt-gds-action's tag ttihp27a has moved/),
+      expect.stringMatching(/^ {2}- \*\*ihp\*\*: tt-gds-action@ttihp27a now installs LibreLane/),
+      expect.stringMatching(/^ {2}- \*\*ihp\*\*: tt-gds-action@ttihp27a precheck installs/),
+    ]);
+    expect(met.items.some((i) => i.key.startsWith("tag-wait:"))).toBe(false);
+    // From a closed issue (the usual state while waiting): a new issue opens, once.
+    expect(decideIssue(met, { ...lastOpen, state: "CLOSED" }, "o").kind).toBe("open");
+    const a = decideIssue(met, lastOpen, "o");
+    expect(a.kind).toBe("comment");
+    if (a.kind === "comment") expect(a.comment).toContain("time to re-pin");
+    const after = report("2026-12-28", met.markdown);
+    expect(repin(after)?.key).toBe(repin(met)?.key);
+    expect(decideIssue(after, { ...lastOpen, body: met.markdown }, "o").kind).toBe("update");
+    expect(decideIssue(after, { ...lastOpen, state: "CLOSED", body: met.markdown }, "o").kind).toBe(
+      "none",
+    );
+  });
+
+  it("keeps the record in a closed issue's body without a message", () => {
+    const first = report("2026-12-07");
+    // A closed issue from before the record existed: the body is updated silently.
+    const closed = {
+      number: 9,
+      state: "CLOSED" as const,
+      body: first.markdown.replace(/<!-- upstream-tags: [^>]*-->/, ""),
+    };
+    expect(decideIssue(first, closed, "o")).toEqual({
+      kind: "update",
+      number: 9,
+      body: first.markdown,
+    });
+    // Once the record is there and nothing changed, nothing is done.
+    const week1 = report("2026-12-14", first.markdown);
+    expect(decideIssue(week1, { ...closed, body: first.markdown }, "o").kind).toBe("none");
+  });
+
+  it("says nothing for templates whose tags did not move", () => {
+    const r = buildReport(input());
+    expect(r.items.some((i) => i.key.startsWith("repin"))).toBe(false);
+    expect(r.markdown).not.toContain("upstream-tags");
+    expect(recordedTags(r.markdown)).toEqual({});
   });
 });

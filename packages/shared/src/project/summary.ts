@@ -3,7 +3,7 @@
  * shows status in plain text. One line per stage, so the model can always afford to read it.
  */
 import { liveNow, templateLive } from "../live/live.js";
-import { shuttleFacts } from "../live/words.js";
+import { ciToolsLine, shuttleFacts } from "../live/words.js";
 import type { ProjectStatus, StageRecord, StageView, VoidRun } from "./state.js";
 
 const WIDTH = 130;
@@ -155,6 +155,13 @@ export function formatProjectStatus(status: ProjectStatus): string {
           `Also open on ${t.pin.pdk}: ${shuttleFacts(s.id, { value: s, ...live.openAsOf }, now)}`,
         );
     }
+  }
+  // CI runs other tools than the pins when tt-gds-action's tag moved (ADR 0004, Amendments,
+  // 2026-12-05). Not clipped: it carries both versions of each tool.
+  if (t) {
+    const now = liveNow();
+    const ci = ciToolsLine(t, templateLive(t, now), now, identity.shuttle);
+    if (ci) lines.push(ci);
   }
   for (const note of [...identity.notes, ...status.notes]) lines.push(clip(`Note: ${note}`));
   if (!t) return lines.join("\n");

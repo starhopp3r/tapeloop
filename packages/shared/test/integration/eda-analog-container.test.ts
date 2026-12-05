@@ -5,7 +5,7 @@
 // Needs TAPELOOP_INTEGRATION with docker and pdk: the analog image built and the precheck PDK
 // installed (tapeloop doctor in a sky-analog project offers both). The project lives under
 // ~/.tapeloop/tmp/, which a Docker VM such as Colima shares.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,7 @@ import {
   type Template,
   type ToolContext,
   toolEnv,
+  writeGds,
 } from "../../src/index.ts";
 
 const enabled = integrationEnabled("docker") && integrationEnabled("pdk");
@@ -65,6 +66,40 @@ describe.skipIf(!enabled)("analog tools, local or in the analog image", () => {
       throw new Error(`${r.headline}\n${JSON.stringify(r.summary)}`);
     expect(r.summary.count).toBeTypeOf("number");
     expect(r.summary.runner).toMatch(/^(local|container tapeloop-analog:[0-9a-f]{12})$/);
+  }, 600_000);
+
+  // CI's Magic DRC fails on a shape Magic could not read (tt-support-tools precheck/precheck.py:93-97
+  // at 53ac72e); so does the stage where it reads the GDS (ADR 0004 and ADR 0013, Amendments,
+  // 2026-12-05). The control: a met4.blockage (71/10) rectangle, which the sky130A tech file's
+  // cifinput does not map; Magic skips it and exits 0.
+  it("on a GDS without a .mag, fails on a shape Magic could not read, and passes without it", async () => {
+    // Runs alone too (-t): the doctor and the runner choice look at the main project.
+    if (!existsSync(root)) cpSync(join(FIX, "project"), root, { recursive: true });
+    const gdsOnly = join(base, "gds-only");
+    cpSync(join(FIX, "project"), gdsOnly, { recursive: true });
+    rmSync(join(gdsOnly, "mag"), { recursive: true });
+    const top = "tt_um_tapeloop_analog";
+    const met4 = { x0: 0, y0: 0, x1: 3000, y1: 3000, layer: 71, datatype: 20 };
+    const blockage = { x0: 4000, y0: 0, x1: 4700, y1: 3000, layer: 71, datatype: 10 };
+    const at = (shapes: (typeof met4)[]) =>
+      writeFileSync(
+        join(gdsOnly, "gds", `${top}.gds`),
+        writeGds({ name: "TEST", dbu: 0.001, cells: [{ name: top, shapes }] }),
+      );
+    const drc = async () => {
+      const c = await ctx("tt_analog_drc");
+      return analogDrc({ ...c, root: gdsOnly, run: createRunDir(gdsOnly, "analog_drc") });
+    };
+    at([met4, blockage]);
+    const bad = await drc();
+    expect(bad.passed, bad.headline).toBe(false);
+    expect(bad.summary.count).toBe(0);
+    expect(bad.summary.problems.map((p) => p.message)).toEqual([
+      `Magic could not read the GDS: Error while reading cell "${top}": Unknown layer/datatype in boundary, layer=71 type=10`,
+    ]);
+    at([met4]);
+    const good = await drc();
+    expect(good.passed, `${good.headline}\n${JSON.stringify(good.summary)}`).toBe(true);
   }, 600_000);
 
   it("extracts with Magic and compares with netgen", async () => {

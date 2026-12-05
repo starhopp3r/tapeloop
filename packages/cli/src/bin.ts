@@ -44,12 +44,21 @@ if (r.kind === "version") {
 
   switch (r.kind) {
     case "new": {
-      const [{ runNew }, { launchPi }, { STARTUP_DIRECTORY }] = await Promise.all([
-        import("./commands/new.js"),
-        import("./launch.js"),
-        import("./startup.js"),
-      ]);
+      const [{ runNew }, { launchPi }, { STARTUP_DIRECTORY }, shared, { tapeloopDir }] =
+        await Promise.all([
+          import("./commands/new.js"),
+          import("./launch.js"),
+          import("./startup.js"),
+          import("@tapeloop/shared"),
+          import("./paths.js"),
+        ]);
+      // Test-only, as in the pack's live-info.ts: the launcher tests fix the time shown and keep
+      // the cache out of the real ~/.tapeloop.
+      const fixed = new Date(process.env.TAPELOOP_TEST_NOW ?? "");
+      if (!Number.isNaN(fixed.getTime())) shared.setLiveClock(() => fixed);
+      const liveHome = process.env.TAPELOOP_TEST_LIVE_HOME ?? tapeloopDir();
       process.exitCode = await runNew(r.args, {
+        liveSources: shared.readLiveCache(shared.liveCachePath(liveHome)),
         cwd: STARTUP_DIRECTORY,
         interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
         out,

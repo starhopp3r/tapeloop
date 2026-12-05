@@ -1,8 +1,8 @@
 // The ci extension as the agent and the user see it: tt_ci_* tools and /ship, /ci-setup, against
 // gh answers recorded from the scratch repository. Nothing here talks to GitHub. Pushes go to a
 // local bare repository that the GitHub URL is rewritten to.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import {
   createEventBus,
   type ExtensionAPI,
@@ -21,7 +21,7 @@ import {
   readViewerFindings,
   recordStage,
 } from "@tapeloop/shared";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   ciFixture,
   ciJson,
@@ -133,24 +133,50 @@ let n = 0;
  * A sky project committed to git, whose origin is the scratch repository's GitHub URL, rewritten
  * to a local bare repository so pushes stay on this machine.
  */
+// Every test here runs git (and /ship pushes to a local remote): real processes, measured on
+// 2026-12-05. Before the projects were copied (below), the slowest took 1.7 s at load 40 and 4.5 to
+// 4.9 s under 32 spinning threads (load 120 to 140); on the throttled CPU of that morning (load 137)
+// twenty tests passed 5 s. With the copies, 3.4 s under 32 threads and 4.7 s under 64 (load 120 to
+// 160). 30 s is six times the slowest measured.
+vi.setConfig({ testTimeout: 30_000 });
+
+/**
+ * Each kind of project is made with git once and copied after: 29 projects at seven git processes
+ * each were most of this file's time, and on a throttled CPU (load 137, 2026-12-05) twenty of its
+ * tests ran past their budget making them. The copy is the same repository (the same commit) in a
+ * directory of its own, with its remote's path rewritten.
+ */
+const made = new Map<string, { base: string; dir: string; head: string; bare: string }>();
+
 function project(opts: { remote?: boolean; pushed?: boolean; pinsLater?: boolean } = {}): {
   dir: string;
   head: string;
   bare: string;
 } {
-  const base = join(tmp.path, `p${n++}`);
-  const dir = createdFixture("sky", base, opts.pinsLater ? { pins: {} } : {});
-  git(dir, "init", "-q");
-  git(dir, "add", "-A");
-  git(dir, "commit", "-q", "-m", "init");
-  const bare = join(base, "remote.git");
-  if (opts.remote !== false) {
-    git(base, "init", "-q", "--bare", bare);
-    git(dir, "config", `url.${bare}.insteadOf`, `https://github.com/${SCRATCH}.git`);
-    git(dir, "remote", "add", "origin", `https://github.com/${SCRATCH}.git`);
-    if (opts.pushed) git(dir, "push", "-q", "--set-upstream", "origin", "main");
+  const key = JSON.stringify([opts.remote !== false, !!opts.pushed, !!opts.pinsLater]);
+  let first = made.get(key);
+  if (!first) {
+    const base = join(tmp.path, `made-${made.size}`);
+    const dir = createdFixture("sky", base, opts.pinsLater ? { pins: {} } : {});
+    git(dir, "init", "-q");
+    git(dir, "add", "-A");
+    git(dir, "commit", "-q", "-m", "init");
+    const bare = join(base, "remote.git");
+    if (opts.remote !== false) {
+      git(base, "init", "-q", "--bare", bare);
+      git(dir, "config", `url.${bare}.insteadOf`, `https://github.com/${SCRATCH}.git`);
+      git(dir, "remote", "add", "origin", `https://github.com/${SCRATCH}.git`);
+      if (opts.pushed) git(dir, "push", "-q", "--set-upstream", "origin", "main");
+    }
+    first = { base, dir, head: git(dir, "rev-parse", "HEAD"), bare };
+    made.set(key, first);
   }
-  return { dir, head: git(dir, "rev-parse", "HEAD"), bare };
+  const base = join(tmp.path, `p${n++}`);
+  cpSync(first.base, base, { recursive: true });
+  const dir = join(base, relative(first.base, first.dir));
+  const config = join(dir, ".git", "config");
+  writeFileSync(config, readFileSync(config, "utf8").replaceAll(first.base, base));
+  return { dir, head: first.head, bare: join(base, "remote.git") };
 }
 
 const runsBody = (file: string, keep?: (r: GhRun) => boolean) => {

@@ -3,7 +3,9 @@
 // TAPELOOP_TEST_LATEST_PI sets the version pi.dev/api/latest-version reports.
 // TAPELOOP_TEST_LIVE_DIR serves the startup check's sources (ADR 0011) from files there:
 // submission-stats.json, chips.html, refs-<repo>.txt and npm-<name>.json; a source without a file
-// answers 404. TAPELOOP_TEST_LIVE_DELAY_MS holds each of those answers back that long.
+// answers 404. TAPELOOP_TEST_LIVE_DELAY_MS holds each of those answers back that long;
+// TAPELOOP_TEST_LIVE_HOLD names a file and holds them back until it exists, so a test decides when
+// the sources answer instead of racing a delay against the launcher's start.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -58,6 +60,8 @@ async function recordingFetch(input, init) {
   if (file) {
     const delay = Number(process.env.TAPELOOP_TEST_LIVE_DELAY_MS ?? 0);
     if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+    const hold = process.env.TAPELOOP_TEST_LIVE_HOLD;
+    while (hold && !existsSync(hold)) await new Promise((r) => setTimeout(r, 50));
     return existsSync(file)
       ? new Response(readFileSync(file))
       : new Response("Not found", { status: 404 });

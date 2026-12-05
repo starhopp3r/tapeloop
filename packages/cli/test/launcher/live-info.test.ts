@@ -13,7 +13,6 @@ import { frames } from "../screen.ts";
 
 const COLS = 100;
 const ROWS = 40;
-const DELAY_MS = 4000;
 const FIX = new URL("../../../shared/test/fixtures/live/", import.meta.url);
 const SKY_PIN = JSON.parse(
   readFileSync(new URL("../../../../data/versions.json", import.meta.url), "utf8"),
@@ -70,22 +69,26 @@ const flat = (rows: string[]) => rows.join(" ").replace(/[│╭╮╰╯─\s]+
 
 describe("live information at startup", () => {
   it("does not delay startup, and updates the project card in place when the sources answer", async () => {
+    // The sources answer only when the test says so: the card must be drawn while they have not.
+    // This used to hold them back 4 s and require the card within 4 s of the launcher's start,
+    // which a launcher slower to start than that failed with no frame drawn (load 87 and again in
+    // its re-run, 2026-12-05), though the startup never waited for them.
+    const hold = join(sb.root, "release-tui");
     // In Singapore, where 30 November, 20:00 UTC is Tuesday 1 December, 04:00 local.
     const { s, home, fetchLog } = session("tui", {
       TAPELOOP_TEST_LIVE_DIR: liveOpen,
-      TAPELOOP_TEST_LIVE_DELAY_MS: String(DELAY_MS),
+      TAPELOOP_TEST_LIVE_HOLD: hold,
       TZ: "Asia/Singapore",
     });
     try {
-      const t0 = Date.now();
-      await s.waitForText("Shuttle ttsky26d", DELAY_MS);
+      await s.waitForText("Shuttle ttsky26d", 60_000);
       // The card is up before any source has answered: the recorded values, dated.
-      expect(Date.now() - t0).toBeLessThan(DELAY_MS);
       const before = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
       expect(flat(before)).toContain("as of 27 November");
       expect(flat(before)).not.toContain("20:00 UTC");
       // Then the answers arrive and the same card says the closing time, local first.
-      await s.waitForText("20:00 UTC)", DELAY_MS + 10_000);
+      writeFileSync(hold, "");
+      await s.waitForText("20:00 UTC)", 60_000);
       await new Promise((r) => setTimeout(r, 500));
       const after = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
       const card = cardRow(after);
@@ -104,6 +107,7 @@ describe("live information at startup", () => {
         JSON.parse(readFileSync(join(home, ".tapeloop", "live-info.json"), "utf8")).version,
       ).toBe(1);
     } finally {
+      writeFileSync(hold, "");
       await s.quit();
     }
   });
@@ -111,7 +115,7 @@ describe("live information at startup", () => {
   it("says a full shuttle first, and what full means", async () => {
     const { s } = session("full", { TAPELOOP_TEST_LIVE_DIR: live, TZ: "UTC" });
     try {
-      await s.waitForText("is full", 15_000);
+      await s.waitForText("is full", 60_000);
       await new Promise((r) => setTimeout(r, 500));
       const rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
       const card = cardRow(rows);
@@ -162,7 +166,7 @@ describe("live information at startup", () => {
       TAPELOOP_TEST_NOW: "2026-12-01T09:00:00Z",
     });
     try {
-      await s.waitForText("it can no longer be submitted.", 15_000);
+      await s.waitForText("it can no longer be submitted.", 60_000);
       // The text reaches the stream before pi-tui finishes the frame that shows it: read frames
       // until one has the line.
       let rows: string[] = [];

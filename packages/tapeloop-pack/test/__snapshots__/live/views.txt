@@ -508,15 +508,15 @@
 | tiles held for ArtScience Museum Singapore are left;       |
 | unused tiles are released Sunday 6 December, 04:00 SGT.    |
 | Next: ttgf27a, expected April 2027.                        |
-| › ttgf26d · no tiles for the public; 45 held for ArtScien… |
+| › ttgf26d · no tiles for the public; 45 held for           |
+|   ArtScience Museum Singapore                              |
 |   ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
 | ttgf26d: no tiles for the public; 45 held for ArtScience   |
 | Museum Singapore; unused tiles released Sunday 6 December, |
 | 04:00 SGT                                                  |
-| Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
-| December, 20:00 UTC)                                       |
+|                                                            |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -539,7 +539,7 @@
 |                                                            |
 | Your tile                                                  |
 | Do you already have a tile, through a workshop or a        |
-| prepurchase? Tiles can be prepurchased at                  |
+| prepurchase?                                               |
 |                                                            |
 | › Not yet                                                  |
 |   Yes, a workshop tile (a coupon from the workshop)        |
@@ -576,7 +576,7 @@
 |                                                            |
 | Your tile                                                  |
 | Do you already have a tile, through a workshop or a        |
-| prepurchase? Tiles can be prepurchased at                  |
+| prepurchase?                                               |
 |                                                            |
 |   Not yet                                                  |
 | › Yes, a workshop tile (a coupon from the workshop)        |
@@ -1299,7 +1299,8 @@
 |  No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum        |
 |  Singapore and the Lisbon Workshop are left; unused tiles are released Thursday 3 December, 04:00  |
 |  SGT. Next: ttgf27a, expected April 2027.                                                          |
-|  › ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore and the Lisbon Wor…  |
+|  › ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore and the Lisbon       |
+|    Workshop                                                                                        |
 |    ttgf26c · full                                                                                  |
 |    Decide later                                                                                    |
 |                                                                                                    |
@@ -1309,7 +1310,6 @@
 |  │ Thursday 3 December, 04:00 SGT)                                                              │  |
 |  │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
 |                                                                                                    |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
@@ -1336,7 +1336,8 @@
 |  No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum        |
 |  Singapore and the Lisbon Workshop are left; unused tiles are released Thursday 3 December, 04:00  |
 |  SGT. Next: ttgf27a, expected April 2027.                                                          |
-|    ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore and the Lisbon Wor…  |
+|    ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore and the Lisbon       |
+|    Workshop                                                                                        |
 |  › ttgf26c · full                                                                                  |
 |    Decide later                                                                                    |
 |                                                                                                    |
@@ -1345,7 +1346,6 @@
 |  │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                     │  |
 |  │ Tiny Tapeout notes (§): Analog slots for this run are sold out.                              │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
@@ -1431,7 +1431,8 @@
 | tiles held for ArtScience Museum Singapore and the Lisbon  |
 | Workshop are left; unused tiles are released Thursday 3    |
 | December, 04:00 SGT. Next: ttgf27a, expected April 2027.   |
-| › ttgf26d · no tiles for the public; 45 held for ArtScien… |
+| › ttgf26d · no tiles for the public; 45 held for           |
+|   ArtScience Museum Singapore and the Lisbon Workshop      |
 |   ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
@@ -1439,7 +1440,6 @@
 | Museum Singapore (unused tiles released Sunday 6 December, |
 | 04:00 SGT) and the Lisbon Workshop (unused tiles released  |
 | Thursday 3 December, 04:00 SGT)                            |
-| Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -1468,15 +1468,15 @@
 | tiles held for ArtScience Museum Singapore and the Lisbon  |
 | Workshop are left; unused tiles are released Thursday 3    |
 | December, 04:00 SGT. Next: ttgf27a, expected April 2027.   |
-|   ttgf26d · no tiles for the public; 45 held for ArtScien… |
+|   ttgf26d · no tiles for the public; 45 held for           |
+|   ArtScience Museum Singapore and the Lisbon Workshop      |
 | › ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
 | ttgf26c: full: all 160 tiles taken                         |
 | Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
 | December, 20:00 UTC)                                       |
-| Tiny Tapeout notes (§): Analog slots for this run are sold |
-| out.                                                       |
+|                                                            |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -1879,7 +1879,8 @@
 | need a workshop coupon. Next: ttgf27a, expected April      |
 | 2027.                                                      |
 | › ttgf26e · no tiles for the public; 90 held for workshops |
-|   ttgf26f · no tiles for the public; 110 held for worksho… |
+|   ttgf26f · no tiles for the public; 110 held for          |
+|   workshops                                                |
 |   ttgf26c · full                                           |
 |   ttgf26d · full                                           |
 |   Decide later                                             |
@@ -1887,7 +1888,6 @@
 | ttgf26e: no tiles for the public; 90 held for workshops    |
 | Closes in 4 days, Tuesday 8 December, 04:00 SGT (7         |
 | December, 20:00 UTC)                                       |
-| Its reservations are listed at                             |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -1916,15 +1916,15 @@
 | need a workshop coupon. Next: ttgf27a, expected April      |
 | 2027.                                                      |
 |   ttgf26e · no tiles for the public; 90 held for workshops |
-|   ttgf26f · no tiles for the public; 110 held for worksho… |
+|   ttgf26f · no tiles for the public; 110 held for          |
+|   workshops                                                |
 |   ttgf26c · full                                           |
 | › ttgf26d · full                                           |
 |   Decide later                                             |
 |                                                            |
-| ttgf26d: full: all 160 tiles taken                         |
-| tinytapeout.com/chips still marks it reserved for          |
-| workshops, but Tiny Tapeout's shuttle API counts every     |
-| tile taken.                                                |
+| ╭─ ttgf26d ──────────────────────────────────────────────╮ |
+| │ ttgf26d: full: all 160 tiles taken                     │ |
+| ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -1947,7 +1947,7 @@
 |                                                            |
 | Your tile                                                  |
 | Do you already have a tile, through a workshop or a        |
-| prepurchase? Tiles can be prepurchased at                  |
+| prepurchase?                                               |
 |                                                            |
 | › Not yet                                                  |
 |   Yes, a workshop tile (a coupon from the workshop)        |

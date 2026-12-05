@@ -17,13 +17,16 @@ import {
   type Template,
   TILE_CHOICES,
   type TileHold,
+  templateNames,
   tileNote,
 } from "@tapeloop/shared";
 import { card } from "./box.ts";
+import { firstFitting, hanging, sentenceForms, wholeSentences, windowChoices } from "./fit-text.ts";
 import { type InfoState, infoInput, infoView } from "./info-view.ts";
 import { finish, type Ink } from "./ink.ts";
 import { BLOCK_GAP, layout, panel } from "./panel.ts";
 import { type PanelSizing, shortenHint } from "./panel-host.ts";
+import { headingInk } from "./template-card.ts";
 
 export interface ShuttlePanelState {
   step: "shuttle" | "tile";
@@ -65,7 +68,15 @@ export function shuttlePanelRows(
   k: Ink,
 ): string[] {
   const t = input.template;
-  const header = k.bold(k.fg("accent", `Shuttle · ${t.label}`));
+  const header = k.bold(
+    k.fg(
+      "accent",
+      firstFitting(
+        templateNames(t).map((n) => `Shuttle · ${n}`),
+        width,
+      ),
+    ),
+  );
   if (state.info) return finish(infoView(input.info, state.info, width, rows, k, [header]), k);
   const shuttleStep = state.step === "shuttle";
   const label = shuttleStep ? "Shuttle" : "Your tile";
@@ -73,35 +84,86 @@ export function shuttlePanelRows(
     ? `The shuttle you aim for, among those open on ${t.pin.pdk}; recorded as your intention only.`
     : `Do you already have a tile, through a workshop or a prepurchase? Tiles can be prepurchased at ${shuttleHelpLink("prepurchase").replace(/^https:\/\//, "")}.`;
   const choices = panelChoices(input, state);
-  const list = choices.map((c, i) =>
-    i === state.choice ? k.fg("accent", `› ${c.label}`) : `  ${c.label}`,
-  );
   const value = choices[state.choice]?.value ?? "";
   const detail = shuttleStep ? shuttleDetail(t, value) : tileNote(t, state.shuttle, value);
-  const inner = Math.max(1, width - 4);
   const title = shuttleStep ? (value === "later" ? "Decide later" : value) : "What this means";
-  const boxed = detail.length
-    ? card(
-        k,
-        width,
-        title,
-        "",
-        detail.flatMap((l) => wrapTextWithAnsi(k.fg("text", l), inner)),
-      )
-    : [];
   const keys = [k.fg("dim", shortenHint(shuttleStep ? KEYS : KEYS_TILE, width))];
   const field = [
     k.bold(k.fg("text", label)),
-    ...wrapTextWithAnsi(k.fg("muted", hint), width).slice(0, 3),
+    ...wholeSentences(hint, width, 3, (l) => k.fg("muted", l)),
   ];
-  // Above the shuttles, when none has a tile for the public, a line saying so (ADR 0011,
-  // Amendments, 2026-12-05); left out only where the list would not fit with it.
-  const heading = shuttleStep ? shuttleStepHeading(t) : undefined;
-  const headed = heading ? [...wrapTextWithAnsi(k.fg("warning", heading), width), ...list] : list;
-  const need = (shown: string[]) =>
-    [[header], field, shown].reduce((n, b) => n + b.length + BLOCK_GAP, 0) + 1;
-  const shown = headed !== list && need(headed) > rows ? list : headed;
-  return finish(layout([[header], field, shown, boxed], { rows, footer: keys }), k);
+  const room = rows - (1 + BLOCK_GAP + field.length + BLOCK_GAP) - (BLOCK_GAP + keys.length);
+  const body = choiceBody({
+    // Above the shuttles, when none has a tile for the public, a line saying so (ADR 0011,
+    // Amendments, 2026-12-05).
+    heading: shuttleStep ? shuttleStepHeading(t) : undefined,
+    labels: choices.map((c) => c.label),
+    selected: state.choice,
+    detail,
+    title,
+    width,
+    rows: room,
+    k,
+  });
+  return finish(layout([[header], field, ...body], { rows, footer: keys }), k);
+}
+
+/**
+ * The Shuttle and Tile steps' body, in the new-project form and /shuttle alike: the heading for a
+ * newcomer (in the heading colour, ADR 0006, Amendments, 2026-12-05, the second) above the choices,
+ * then the highlighted one's details in a box, as blocks one gap apart, in at most `rows` rows.
+ * Nothing is cut: a choice too long for a row wraps; where rows are short the details keep whole
+ * lines from the start, boxed and then unboxed, the heading keeps whole sentences from its start
+ * and then gives way, then the details go; a list that does not fit even alone shows a window of
+ * whole choices around the selected one.
+ */
+export function choiceBody(o: {
+  heading?: string | undefined;
+  labels: readonly string[];
+  selected: number;
+  detail: readonly string[];
+  title: string;
+  width: number;
+  rows: number;
+  k: Ink;
+}): string[][] {
+  const { k, width: w } = o;
+  const groups = o.labels.map((label, i) =>
+    i === o.selected ? hanging("› ", label, w, (l) => k.fg("accent", l)) : hanging("  ", label, w),
+  );
+  const list = groups.flat();
+  const heads = [
+    ...(o.heading
+      ? sentenceForms(o.heading).map((f) => wrapTextWithAnsi(f, w).map((l) => headingInk(k, l)))
+      : []),
+    [],
+  ];
+  const inner = Math.max(1, w - 4);
+  const boxed = (n: number) =>
+    card(
+      k,
+      w,
+      o.title,
+      "",
+      o.detail.slice(0, n).flatMap((l) => wrapTextWithAnsi(k.fg("text", l), inner)),
+    );
+  const unboxed = (n: number) =>
+    o.detail.slice(0, n).flatMap((l) => wrapTextWithAnsi(k.fg("text", l), w));
+  const fits = (blocks: string[][]) =>
+    blocks
+      .filter((b) => b.length > 0)
+      .reduce((n, b, i) => n + b.length + (i > 0 ? BLOCK_GAP : 0), 0) <= o.rows;
+  // With details: the heading at its longest, then shorter, then without; the most whole lines.
+  for (const head of heads) {
+    const shown = [...head, ...list];
+    for (let n = o.detail.length; n >= 1; n--)
+      for (const d of [boxed(n), unboxed(n)]) if (fits([shown, d])) return [shown, d];
+  }
+  for (const head of heads) {
+    const shown = [...head, ...list];
+    if (fits([shown])) return [shown];
+  }
+  return [windowChoices(groups, o.selected, Math.max(1, o.rows), (l) => k.fg("muted", l))];
 }
 
 /** What a key did: nothing more to do, close without saving, or save this choice. */

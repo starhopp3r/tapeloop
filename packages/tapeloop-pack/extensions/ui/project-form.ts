@@ -177,6 +177,17 @@ export function projectFormComponent(
   let leftLast = false;
   /** The step's information view's content as last drawn: what it left out, then its own. */
   let lastDoc: InfoDoc | undefined;
+  /** The template cards drawn in this frame, by width, template and level. */
+  let cards = new Map<string, string[]>();
+  /** The live words worked out in this frame (they take milliseconds each). */
+  let words = new Map<string, unknown>();
+  const once = <T>(key: string, make: () => T): T => {
+    if (!words.has(key)) words.set(key, make());
+    return words.get(key) as T;
+  };
+  const shuttleHeading = () => once("heading", () => form.shuttleHeading());
+  const shuttleDetail = (value: string) => once(`detail ${value}`, () => form.shuttleDetail(value));
+  const tileNote = (value: string) => once(`tile ${value}`, () => form.tileNote(value));
 
   /**
    * Puts `value` in a fresh input with the cursor at its end, so editing a suggestion appends to
@@ -298,7 +309,7 @@ export function projectFormComponent(
    * a window of them is shown: the answers box and then the hint give way to them (content()).
    */
   function body(w: number, rows: number, theme: CardTheme): { blocks: string[][]; whole: boolean } {
-    const step = form.step();
+    const step = once("step", () => form.step());
     const after = question(w);
     if (step.kind === "text") return { blocks: [input.render(w), after], whole: true };
     const choices = step.choices ?? [];
@@ -335,14 +346,23 @@ export function projectFormComponent(
       // at their longest forms that fit; where even one line per state and the shortest labels do
       // not fit, a window of whole templates around the highlighted one, or it alone with where it
       // is; one line of card at least.
-      const cardAt = (level: (typeof CARD_LEVELS)[number]) =>
-        renderCard(t, choice, true, w, theme, options.frame, level);
-      for (const level of CARD_LEVELS)
+      // Each level drawn once a frame: body() is tried again as the box and the hint give way.
+      const cardAt = (level: (typeof CARD_LEVELS)[number]) => {
+        const key = `${w}|${choice}|${level}`;
+        let c = cards.get(key);
+        if (!c) {
+          c = renderCard(t, choice, true, w, theme, options.frame, level);
+          cards.set(key, c);
+        }
+        return c;
+      };
+      for (const level of CARD_LEVELS) {
+        const c = cardAt(level);
         for (const groups of lists) {
           const list = groups.flat();
-          const c = cardAt(level);
           if (list.length + BLOCK_GAP + c.length <= rows) return { blocks: [list, c], whole: true };
         }
+      }
       const c = cardAt(7);
       const room = rows - BLOCK_GAP - c.length;
       if (room >= 2)
@@ -361,11 +381,11 @@ export function projectFormComponent(
       return choiceBody({
         // Above the shuttles, when none has a tile for the public: a line saying so (ADR 0011,
         // Amendments, 2026-12-05), in the heading colour.
-        heading: step.id === "shuttle" ? form.shuttleHeading() : undefined,
+        heading: step.id === "shuttle" ? shuttleHeading() : undefined,
         labels: choices.map((c) => c.label),
         forms: choices.map((c) => c.forms ?? []),
         selected: choice,
-        detail: step.id === "shuttle" ? form.shuttleDetail(value) : form.tileNote(value),
+        detail: step.id === "shuttle" ? shuttleDetail(value) : tileNote(value),
         title:
           step.id === "shuttle" ? (value === "later" ? "Decide later" : value) : "What this means",
         width: w,
@@ -397,7 +417,7 @@ export function projectFormComponent(
    * and the question or error.
    */
   function stepParts(): StepPart[] {
-    const s = form.step();
+    const s = once("step", () => form.step());
     const value = s.choices?.[choice]?.value ?? "";
     const t = form.templates[choice];
     const now = liveNow();
@@ -409,10 +429,10 @@ export function projectFormComponent(
       ...textPart(s.hint),
       ...(moved.length > 0 ? textPart(noticeForms(moved)[0]) : []),
       ...(s.id === "template" && t ? linesPart(cardText(t), `${t.label}:`) : []),
-      ...(s.id === "shuttle" ? textPart(form.shuttleHeading()) : []),
+      ...(s.id === "shuttle" ? textPart(shuttleHeading()) : []),
       ...(s.kind === "choice" ? choicesPart(s.choices ?? []) : []),
-      ...(s.id === "shuttle" ? linesPart(form.shuttleDetail(value)) : []),
-      ...(s.id === "tile" ? linesPart(form.tileNote(value)) : []),
+      ...(s.id === "shuttle" ? linesPart(shuttleDetail(value)) : []),
+      ...(s.id === "tile" ? linesPart(tileNote(value)) : []),
       ...(discard
         ? textPart("Discard what you entered? The form closes and nothing is created.")
         : form.asks[0]
@@ -428,9 +448,11 @@ export function projectFormComponent(
    * hint (two rows), so the label never moves while answering; spare rows go above the keys.
    */
   function content(w: number, rows: number): string[] {
+    cards = new Map();
+    words = new Map();
     const { step, total } = form.progress();
     const header = k.bold(k.fg("accent", `New project · step ${step} of ${total}`));
-    const s = form.step();
+    const s = once("step", () => form.step());
     // Whole sentences from the hint's start, as many as two rows hold; never cut mid-sentence.
     // What is left out is in the information view (stepParts).
     const hint = wholeSentences(s.hint, w, 2, (l) => k.fg("muted", l));

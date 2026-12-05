@@ -38,7 +38,8 @@ describe("how many test files run at once", () => {
 
   it("vitest.config.ts uses it, and CI does not set it", () => {
     const config = readFileSync(join(ROOT, "vitest.config.ts"), "utf8");
-    expect(config).toContain("maxWorkers: testWorkers(process.env, availableParallelism())");
+    expect(config).toContain("const WORKERS = testWorkers(process.env, availableParallelism());");
+    expect(config).toContain("...(WORKERS === undefined ? {} : { maxWorkers: WORKERS }),");
     const ci = readFileSync(join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
     expect(ci).not.toContain("TAPELOOP_TEST_WORKERS");
   });

@@ -5,12 +5,14 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import {
   checkPins,
+  ciToolsCheck,
   createRunDir,
   defaultRunner,
   doctorChecks,
   formatDoctor,
   formatFixCommand,
   formatPinFindings,
+  liveNow,
   loadPins,
   loadTemplates,
   ocrLanguages,
@@ -24,6 +26,7 @@ import {
   runStep,
   type StepRunner,
   tapeloopSettingsPath,
+  templateLive,
 } from "@tapeloop/shared";
 import type { ProjectModel } from "../core/project.ts";
 import { confirmDialog } from "../ui/dialogs.ts";
@@ -114,10 +117,19 @@ export async function handleDoctor(
     ...(await research()),
   ];
   const failed = checks.filter((c) => c.status === "fail");
+  // What CI runs, from the session's live information (ADR 0011): no request of its own.
+  const now = liveNow();
+  const ci = ciToolsCheck(
+    identity.template,
+    templateLive(identity.template, now),
+    now,
+    identity.shuttle,
+  );
   await say(
     ctx,
     [
       `Doctor for ${identity.template.id} (${identity.template.pin.pdk}):`,
+      ...(ci ? formatDoctor([ci]) : []),
       ...formatDoctor(checks, identity.root),
     ].join("\n"),
     failed.length ? "warning" : "info",

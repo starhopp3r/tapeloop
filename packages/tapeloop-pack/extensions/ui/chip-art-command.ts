@@ -28,6 +28,7 @@ import {
   loadArtData,
   loadFreeSpace,
   loadPins,
+  magicExportTcl,
   magUnitNm,
   type OpenedLayout,
   type ProjectStatus,
@@ -536,10 +537,8 @@ async function analogExport(
   return {
     shown,
     run: async () => {
-      writeFileSync(
-        script,
-        `crashbackups disable\nlocking disable\nload ${top}\ngds write ../gds/${top}.gds\nlef write ../lef/${top}.lef -pinonly\nquit -noprompt\n`,
-      );
+      // The top cell is made the edit cell first, so the LEF keeps its header (magicExportTcl).
+      writeFileSync(script, magicExportTcl(top));
       const choice = await chooseAnalogRunners(
         runIn(defaultRunner, root),
         loadPins().analog,

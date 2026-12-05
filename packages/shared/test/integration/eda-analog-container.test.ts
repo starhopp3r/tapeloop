@@ -24,6 +24,7 @@ import {
   integrationEnabled,
   loadPins,
   loadTemplates,
+  magicExportTcl,
   runIn,
   type Template,
   type ToolContext,
@@ -189,6 +190,59 @@ describe.skipIf(!enabled)("analog tools, local or in the analog image", () => {
     expect(good.passed, `${good.headline}\n${JSON.stringify(good.summary)}`).toBe(true);
     expect(good.summary.exported).toMatchObject({ passed: true, count: 0, problems: [] });
   }, 900_000);
+
+  it("/chip-art's export writes the same LEF, header included, when Magic opened the top cell read-only", async () => {
+    // With "locking disable" Magic 8.3.568 opened the top cell read-only in 12 of 20 runs, and the
+    // export's LEF then had no header (ADR 0004, Amendments, 2026-12-06). The control forces that
+    // state every time: the top cell made read-only and loaded again is not the edit cell.
+    if (!existsSync(root)) cpSync(join(FIX, "project"), root, { recursive: true });
+    const top = "tt_um_tapeloop_analog";
+    const c = await ctx("tt_analog_drc");
+    const rc = join(c.env.pdkRoot, c.env.pdk, "libs.tech", "magic", `${c.env.pdk}.magicrc`);
+    const dir = join(base, "export-read-only");
+    cpSync(join(FIX, "project"), dir, { recursive: true });
+    const force = `load ${top}\ncellname writeable ${top} false\nload ${top}\n`;
+    const lefOf = async (label: string, tcl: string): Promise<string> => {
+      const script = join(dir, `${label}.tcl`);
+      writeFileSync(script, tcl);
+      const cwd = join(dir, "mag");
+      const [cmd, ...args] = analogArgv(
+        c.analog?.magic,
+        ["magic", "-dnull", "-noconsole", "-rcfile", rc, script],
+        {
+          name: `tapeloop-it-export-${label}-${process.pid}`,
+          cwd,
+          root: dir,
+          env: { PDK_ROOT: c.env.pdkRoot, PDK: c.env.pdk },
+        },
+      ) as [string, ...string[]];
+      const r = await defaultRunner(cmd, args, { cwd, env: c.env.env, timeoutMs: 300_000 });
+      expect(r.code, `${label}: ${r.stdout}${r.stderr}`).toBe(0);
+      return readFileSync(join(dir, "lef", `${top}.lef`), "utf8");
+    };
+    const plain = await lefOf("plain", magicExportTcl(top));
+    expect(plain.startsWith("VERSION 5.7 ;\n")).toBe(true);
+    expect(plain).toContain('BUSBITCHARS "[]" ;');
+    // The control: the export as it was before (no "cellname writeable"), with the top cell read-only.
+    const before = [
+      "crashbackups disable",
+      "locking disable",
+      `load ${top}`,
+      `cellname writeable ${top} false`,
+      `load ${top}`,
+      `gds write ../gds/${top}.gds`,
+      `lef write ../lef/${top}.lef -pinonly`,
+      "quit -noprompt",
+      "",
+    ].join("\n");
+    const control = await lefOf("control", before);
+    expect(control.startsWith(`MACRO ${top}\n`)).toBe(true);
+    expect(control).not.toContain("VERSION 5.7");
+    // The export now, from the same read-only state.
+    const forced = magicExportTcl(top).replace(`load ${top}\n`, force);
+    expect(forced).toContain(`cellname writeable ${top} false`);
+    expect(await lefOf("fixed", forced)).toBe(plain);
+  }, 600_000);
 
   it("extracts with Magic and compares with netgen", async () => {
     // The fixture's layout has pins and no devices; a schematic with the same pins and no devices.

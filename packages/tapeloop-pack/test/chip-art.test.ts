@@ -56,6 +56,12 @@ import { artPanel, closeArtPanels, testRaster } from "./chip-art-helpers.ts";
 const dark = loadTheme("tapeloop-dark") as never;
 const caps = { color: "truecolor", glyphs: "unicode", corners: "round" } as never;
 const k = () => ink(dark, caps);
+// The panel's squares and pictures are made in worker threads: real work, measured on 2026-12-05.
+// The heaviest tests on the default 5 s budget took 1.1 to 1.6 s at load 50; under 32 spinning
+// threads (load 120 to 140) 4.1 to 5.5 s, two of them past 5 s; under 64 (load 120 to 160) up to
+// 7.6 s; on the throttled CPU of that morning (load 137, the kernel's power budget at 2 to 3 W)
+// thirteen passed 5 s. 30 s is four times the slowest measured.
+vi.setConfig({ testTimeout: 30_000 });
 const tmp = tempDir("tapeloop-chip-art-");
 let restore: () => void;
 beforeAll(() => {

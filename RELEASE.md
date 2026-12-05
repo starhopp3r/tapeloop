@@ -168,7 +168,7 @@ Reviewed 2026-11-25.
 
 **Can wait**
 
-- *CI runs expire on 2027-02-24*: start fresh runs in `tapeloop-ci-fixture` and record them before then (`fixtures/ci/fixture/README.md`); the weekly upstream report reminds from 30 days before.
+- *CI runs expire on 2027-02-24*: start fresh runs in `tapeloop-ci-fixture` and record them before then (`fixtures/ci/fixture/README.md`); the weekly upstream report reminds in every weekly report of the last five weeks (from 35 days before).
 - *cocotb test selection*: move to `COCOTB_TEST_FILTER` once cocotb quotes it; the weekly upstream report now watches cocotb's releases and the templates' pins.
 - *Precheck locally*: building `tt_precheck` (a pinned image, a KLayout Python module, the precheck PDKs).
 - *Scratch `~/tapeloop-live/`* and the throwaway e2e repositories: delete when convenient (not the fallback repository the integration test reads).

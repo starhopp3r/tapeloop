@@ -1,5 +1,6 @@
 // Live information at startup (ADR 0011): shuttle dates and status, every open shuttle per PDK, templates that
-// moved upstream and a newer TapeLoop, read in the background when the TUI starts and shown in
+// moved upstream, what CI runs at a moved tt-gds-action tag (ADR 0004, Amendments, 2026-12-05) and a
+// newer TapeLoop, read in the background when the TUI starts and shown in
 // place. The last values (the cache, ~/.tapeloop/live-info.json) show at once; a fresh read
 // replaces them and LIVE_CHANGED tells every view. Print, JSON and RPC never read upstream on
 // their own: they show the cached or recorded values. `--no-startup-checks`, or

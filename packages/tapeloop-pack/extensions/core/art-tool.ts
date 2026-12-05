@@ -17,6 +17,7 @@ import {
   imagePresent,
   loadFreeSpace,
   loadPins,
+  PRECHECK_TECH_LEF,
   pillowSetup,
   precheckImage,
   readDraft,
@@ -118,10 +119,15 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
       // The real check, on the art's own GDS.
       const img = precheckImage(pins.precheck, toolDirs());
       const gds = t.target.kind === "digital" ? join(root, "macros", `${t.cell}.gds`) : undefined;
+      const lef = join(root, "macros", `${t.cell}.lef`);
       const pdkRoot = checkPdkRoot(toolDirs(), template.pin);
       if (!gds || !existsSync(gds))
         lines.push(
           "Real check not run: it reads macros/<cell>.gds, which the analog art does not have (its export is checked by CI's precheck).",
+        );
+      else if (PRECHECK_TECH_LEF[template.pin.pdk] && !existsSync(lef))
+        lines.push(
+          `Real check not run: macros/${t.cell}.lef is missing, and CI's precheck reads the LEF on ${template.pin.pdk}; /chip-art writes it again.`,
         );
       else if (!(await imagePresent(defaultRunner, root, img.tag)))
         lines.push(
@@ -140,6 +146,7 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
           gds,
           cell: t.cell,
           out: join(ensureIgnoredDir(root, "art"), "check", "reports"),
+          lef: { file: lef },
           root,
         });
         lines.push(r.line);

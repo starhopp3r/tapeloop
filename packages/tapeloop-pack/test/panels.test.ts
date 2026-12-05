@@ -72,7 +72,7 @@ import {
   startState,
 } from "../extensions/ui/shuttle-panel.ts";
 import { loadTheme } from "../extensions/ui/themes.ts";
-import { artPanel } from "./chip-art-helpers.ts";
+import { artPanel, closeArtPanels } from "./chip-art-helpers.ts";
 import { buildState } from "./ui-states.ts";
 
 const EXTENSIONS = join(import.meta.dirname, "..", "extensions");
@@ -878,6 +878,7 @@ describe("every panel stays wholly on screen", () => {
   // otherwise draw into the project again after it was removed.
   afterAll(() => {
     for (const c of cached ?? []) (c.panel as { dispose?: () => void }).dispose?.();
+    closeArtPanels();
   });
   function allCases(): Case[] {
     cached ??= [

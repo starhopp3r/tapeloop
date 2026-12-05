@@ -1,0 +1,109 @@
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000000Z ERROR: Precheck failed for /Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-lef/proj/tt_submission/tt_um_tapeloop_analog.gds! 😭
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000001Z ERROR: See /Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-lef/tt/precheck/reports for more details
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000002Z ERROR: Markdown report:
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000003Z # Tiny Tapeout Precheck Results
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000004Z 
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000005Z | Check | Result |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000006Z |-----------|--------|
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000007Z | Magic DRC | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000008Z | Magic LEF read | ❌ Fail: Magic could not read the LEF: LEF read, Line 432 (Error): Bad port geometry: RECT requires 4 values. |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000009Z | KLayout FEOL | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000010Z | KLayout BEOL | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000011Z | KLayout offgrid | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000012Z | KLayout pin label overlapping drawing | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000013Z | KLayout zero area | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000014Z | KLayout Checks | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000015Z | Pin check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000016Z | Boundary check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000017Z | Power pin check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000018Z | Layer check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000019Z | Cell name check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000020Z | urpm/nwell check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000021Z | hvtp/nwell check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000022Z | lvtn/nwell check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000023Z | Special CL check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000024Z | Analog pin check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000025Z | Verilog syntax check | ✅ |
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000026Z 
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000027Z In case of failure, please reach out on [discord](https://tinytapeout.com/discord) for assistance.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000028Z 
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000029Z Magic 8.3 revision 568 - Compiled on Sun Oct 26 11:34:25 UTC 2025.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000030Z Starting magic under Tcl interpreter
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000031Z Using the terminal as the console.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000032Z Using NULL graphics device.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000033Z Processing system .magicrc file
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000034Z Switching to WIRING tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000035Z Switching to NETLIST tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000036Z Switching to PICK tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000037Z Switching to BOX tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000038Z Sourcing design .magicrc for technology sky130A ...
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000039Z 2 Magic internal units = 1 Lambda
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000040Z Input style sky130(): scaleFactor=2, multiplier=2
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000041Z The following types are not handled by extraction and will be treated as non-electrical types:
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000042Z     ubm 
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000043Z Scaled tech values by 2 / 1 to match internal grid scaling
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000044Z Loading sky130A Device Generator Menu ...
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000045Z Loading "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-lef/tt/precheck/magic_drc.tcl" from command line.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000046Z Warning: Calma reading is not undoable!  I hope that's OK.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000047Z Library written using GDS-II Release 3.0
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000048Z Library name: tt_um_tapeloop_analog
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000049Z Reading "tt_um_tapeloop_analog_art".
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000050Z Reading "tt_um_tapeloop_analog".
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000051Z [INFO]: Loading tt_um_tapeloop_analog
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000052Z 
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000053Z DRC style is now "drc(full)"
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000054Z Loading DRC CIF style.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000055Z No errors found.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000056Z [INFO]: DRC Checking DONE (/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-lef/tt/precheck/reports/magic_drc.txt)
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000057Z 
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000058Z Magic 8.3 revision 568 - Compiled on Sun Oct 26 11:34:25 UTC 2025.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000059Z Starting magic under Tcl interpreter
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000060Z Using the terminal as the console.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000061Z Using NULL graphics device.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000062Z Processing system .magicrc file
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000063Z Switching to WIRING tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000064Z Switching to NETLIST tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000065Z Switching to PICK tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000066Z Switching to BOX tool.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000067Z Sourcing design .magicrc for technology sky130A ...
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000068Z 2 Magic internal units = 1 Lambda
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000069Z Input style sky130(): scaleFactor=2, multiplier=2
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000070Z The following types are not handled by extraction and will be treated as non-electrical types:
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000071Z     ubm 
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000072Z Scaled tech values by 2 / 1 to match internal grid scaling
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000073Z Loading sky130A Device Generator Menu ...
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000074Z Loading "/Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-lef/tt/precheck/magic_lef_read.tcl" from command line.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000075Z Reading LEF data from file /Users/nikhil/.tapeloop/toolchain/pdk/precheck-0536d02d875c/sky130A/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000076Z This action cannot be undone.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000077Z LEF read, Line 82 (Message): Unknown keyword "ANTENNAMODEL" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000078Z LEF read, Line 83 (Message): Unknown keyword "ANTENNADIFFSIDEAREARATIO" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000079Z LEF read, Line 116 (Message): Unknown keyword "MINENCLOSEDAREA" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000080Z LEF read, Line 118 (Message): Unknown keyword "ANTENNAMODEL" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000081Z LEF read, Line 119 (Message): Unknown keyword "ANTENNADIFFSIDEAREARATIO" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000082Z LEF read, Line 125 (Message): Unknown keyword "MAXIMUMDENSITY" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000083Z LEF read, Line 126 (Message): Unknown keyword "DENSITYCHECKWINDOW" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000084Z LEF read, Line 127 (Message): Unknown keyword "DENSITYCHECKSTEP" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000085Z LEF read, Line 160 (Message): Unknown keyword "MINENCLOSEDAREA" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000086Z LEF read, Line 168 (Message): Unknown keyword "ANTENNAMODEL" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000087Z LEF read, Line 169 (Message): Unknown keyword "ANTENNADIFFSIDEAREARATIO" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000088Z LEF read, Line 171 (Message): Unknown keyword "MAXIMUMDENSITY" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000089Z LEF read, Line 172 (Message): Unknown keyword "DENSITYCHECKWINDOW" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000090Z LEF read, Line 173 (Message): Unknown keyword "DENSITYCHECKSTEP" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000091Z LEF read, Line 210 (Message): Unknown keyword "ANTENNAMODEL" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000092Z LEF read, Line 211 (Message): Unknown keyword "ANTENNADIFFSIDEAREARATIO" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000093Z LEF read, Line 213 (Message): Unknown keyword "MAXIMUMDENSITY" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000094Z LEF read, Line 214 (Message): Unknown keyword "DENSITYCHECKWINDOW" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000095Z LEF read, Line 215 (Message): Unknown keyword "DENSITYCHECKSTEP" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000096Z LEF read, Line 252 (Message): Unknown keyword "ANTENNAMODEL" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000097Z LEF read, Line 253 (Message): Unknown keyword "ANTENNADIFFSIDEAREARATIO" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000098Z LEF read, Line 255 (Message): Unknown keyword "MAXIMUMDENSITY" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000099Z LEF read, Line 256 (Message): Unknown keyword "DENSITYCHECKWINDOW" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000100Z LEF read, Line 257 (Message): Unknown keyword "DENSITYCHECKSTEP" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000101Z LEF read, Line 294 (Message): Unknown keyword "ANTENNAMODEL" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000102Z LEF read, Line 295 (Message): Unknown keyword "ANTENNADIFFSIDEAREARATIO" in LEF file; ignoring.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000103Z LEF read: Processed 801 lines.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000104Z Reading LEF data from file /Users/nikhil/tapeloop-live/precheck-new-checks-2026-12-05/precheck-runs/analog-lef/proj/tt_submission/tt_um_tapeloop_analog.lef.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000105Z This action cannot be undone.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000106Z LEF read, Line 432 (Error): Bad port geometry: RECT requires 4 values.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000107Z LEF read: Processed 11182 lines.
+precheck	Run Tiny Tapeout Precheck	2026-12-05T08:45:00.0000108Z LEF Read: encountered 1 error total.

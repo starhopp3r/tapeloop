@@ -8,6 +8,7 @@
 import { shuttleHelpLink } from "../project/pin-help.js";
 import type { Template } from "../templates.js";
 import {
+  type CiTools,
   closingMs,
   type Dated,
   type LiveShuttle,
@@ -16,6 +17,7 @@ import {
   type TemplateLive,
   usefulness,
 } from "./live.js";
+import { compareToolVersions } from "./sources.js";
 
 /** Locales tried, after the user's own, for a zone's abbreviation (ICU gives SGT only in en-SG). */
 const ZONE_LOCALES = ["en-US", "en-GB", "en-SG", "en-AU", "en-IN", "en-HK", "en-NZ", "en-CA"];
@@ -610,6 +612,45 @@ export function movedTemplateWords(t: Template, live: TemplateLive): string | un
   const head = live.head;
   if (!head?.value.moved) return undefined;
   return `The ${t.id} template has a newer version upstream (${head.value.sha.slice(0, 7)}; this TapeLoop was tested with ${t.pin.commit.slice(0, 7)}). New projects still use the tested version; update TapeLoop to get the new one.`;
+}
+
+/**
+ * The one plain line saying CI runs other tools than TapeLoop does locally, with both versions of
+ * each tool that differs (ADR 0004, Amendments, 2026-12-05): "CI runs newer tools than TapeLoop
+ * does here: LibreLane 3.1.0.dev8 (here 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for
+ * precheck (here 89d42ee6), because tt-gds-action's ttihp27a tag moved; local and CI results can
+ * differ." "Newer" or "older" only when LibreLane is compared as such; a PDK commit alone is
+ * "other". "(as of 3 December)" when the tags were not read within the cache's 6 hours.
+ */
+export function ciToolsWords(d: Dated<CiTools>, now: Date, zone: string = liveZone()): string {
+  const ci = d.value;
+  const parts: string[] = [];
+  if (ci.librelane) parts.push(`LibreLane ${ci.librelane.ci} (here ${ci.librelane.here})`);
+  if (ci.precheckPdk)
+    parts.push(
+      `the ${ci.precheckPdk.pdk} PDK ${ci.precheckPdk.ci.slice(0, 8)} for precheck (here ${ci.precheckPdk.here.slice(0, 8)})`,
+    );
+  const cmp = ci.librelane ? compareToolVersions(ci.librelane.ci, ci.librelane.here) : undefined;
+  const kind = cmp === 1 ? "newer" : cmp === -1 ? "older" : "other";
+  const asOf = asOfWords(d, now, zone);
+  return `CI runs ${kind} tools than TapeLoop does here: ${parts.join(" and ")}, because tt-gds-action's ${ci.shuttle} tag moved; local and CI results can differ${asOf ? ` (${asOf})` : ""}.`;
+}
+
+/**
+ * The line for a project of template `t`, or undefined when CI runs what TapeLoop's pins say (or
+ * nothing is known), or when the project's workflows name another tag than the template's pinned
+ * shuttle, whose tools the pins say nothing about.
+ */
+export function ciToolsLine(
+  t: Template,
+  live: TemplateLive,
+  now: Date,
+  workflowShuttle?: string,
+  zone: string = liveZone(),
+): string | undefined {
+  if (!live.ci) return undefined;
+  if (workflowShuttle && workflowShuttle !== t.pin.shuttle) return undefined;
+  return ciToolsWords(live.ci, now, zone);
 }
 
 /** "2026-12-01 04:00" in a zone. */

@@ -15,8 +15,10 @@ import {
 import {
   closingDay,
   isFull,
+  movedTemplatesParts,
   movedTemplatesWords,
   newcomerWords,
+  noticeForms,
   openShuttlesBrief,
   pdkOutlook,
   pointToPage,
@@ -191,5 +193,53 @@ describe("the notice about templates that moved", () => {
       "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
     );
     expect(movedTemplatesWords([gf], live())).toBeUndefined();
+  });
+
+  // ADR 0006, Amendments, 2026-12-05 (the second): where the form has no room for it whole, the
+  // notice is shortened to whole sentences, never cut with "…".
+  const sentence = /^[A-Z].*[.]$/;
+  it("has shorter forms, longest first, each whole sentences", () => {
+    const [part] = movedTemplatesParts(templates, live());
+    expect(part?.[0]).toBe(movedTemplatesWords(templates, live()));
+    expect(part?.slice(1)).toEqual([
+      "Newer versions of the ihp, sky and sky-analog templates are upstream. New projects still use the tested versions; update TapeLoop to get the new ones.",
+      "Newer versions of the ihp, sky and sky-analog templates are upstream; new projects use the tested ones.",
+      "Newer ihp, sky and sky-analog templates are upstream.",
+      "Newer templates are upstream.",
+    ]);
+    const sky = templates.find((t) => t.id === "sky") as (typeof templates)[number];
+    const one = movedTemplatesParts([gf, sky], live())[0] ?? [];
+    expect(one[0]).toMatch(/^The sky template has a newer version upstream \([0-9a-f]{7}; /);
+    expect(one.slice(-2)).toEqual([
+      "A newer sky template is upstream.",
+      "A newer template is upstream.",
+    ]);
+    for (const f of [...(part ?? []), ...one]) expect(f).toMatch(sentence);
+    for (const p of [part ?? [], one])
+      for (let i = 1; i < p.length; i++)
+        expect((p[i] as string).length).toBeLessThan((p[i - 1] as string).length);
+    expect(movedTemplatesParts([gf], live())).toEqual([]);
+  });
+
+  it("gives every way to say a notice of several parts, all of them first, whole sentences only", () => {
+    const moved = movedTemplatesParts(templates, live())[0] ?? [];
+    // Another sentence about the templates joins as one more part, with its own shorter form.
+    const other = [
+      "The ihp template's upstream needs newer tools than this TapeLoop runs.",
+      "Its tools are newer.",
+    ];
+    const forms = noticeForms([moved, other]);
+    expect(forms[0]).toBe(`${moved[0]} ${other[0]}`);
+    expect(forms[1]).toBe(`${moved[1]} ${other[1]}`);
+    expect(forms).toContain(`${moved[4]} ${other[1]}`);
+    expect(forms.at(-1)).toBe(moved[4]);
+    expect(forms.indexOf(`${moved[4]} ${other[1]}`)).toBeLessThan(
+      forms.indexOf(moved[0] as string),
+    );
+    for (const f of forms)
+      for (const s of f.split(/(?<=\.) (?=[A-Z])/)) expect(s).toMatch(sentence);
+    expect(new Set(forms).size).toBe(forms.length);
+    expect(noticeForms([])).toEqual([]);
+    expect(noticeForms([moved])).toEqual(moved);
   });
 });

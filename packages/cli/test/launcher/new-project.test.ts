@@ -65,7 +65,7 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     // With the newcomer's heading when no shuttle has a tile for the public (ADR 0011, Amendments,
     // 2026-12-05).
     expect(shuttle.title).toMatch(
-      /^Shuttle you are aiming for \(open on sky130A\)(\. No shuttle is open on sky130A\.[^]*)?$/,
+      /^Shuttle you are aiming for \(open on sky130A\)(\. No shuttle is open on sky130A\.[\s\S]*)?$/,
     );
     expect((shuttle.options as string[]).at(-1)).toBe("Decide later");
     const tile = await answer("select", {

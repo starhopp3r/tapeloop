@@ -517,9 +517,10 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
   // of their own that need a change.
   const tags = movedTags(input);
   const tagWarnings = new Map<string, Finding[]>(tags.map((m) => [m.shuttle, []]));
-  // tt-gds-action main's LibreLane for a PDK goes with the tracked tag of a template of that PDK:
-  // one that waits, or whose pinned tag moved (the owner's decision 2026-12-05: under the ttihp27a
-  // rule, information until the re-pin condition is met).
+  // tt-gds-action main never decides what a template's CI runs: the tag its workflows name does
+  // (the owner's decision 2026-12-05, applied to every PDK). main's findings are information: under
+  // the tracked tag of a template of that PDK (one that waits, or whose pinned tag moved), else on
+  // their own; they become a change only through that tag's re-pin item.
   const waitingOn = (pdk: string) =>
     (
       tags.find((m) => m.waits.some((w) => w.wait.pdk === pdk)) ??
@@ -532,6 +533,14 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
     const onTag = f.status === "warn" && held ? tagWarnings.get(held) : undefined;
     if (onTag) {
       onTag.push(f);
+      continue;
+    }
+    if (f.atMain && f.status === "warn") {
+      items.push({
+        section: "info",
+        key: `main:${f.template ?? "-"}:${digest(f.message)}`,
+        what: `${who(f)}${f.message} No template's CI uses main yet: it counts only once a template's tag installs it.`,
+      });
       continue;
     }
     const topic = f.topic ?? (/^Could not (read|list) /.test(f.message) ? "source" : "tool");

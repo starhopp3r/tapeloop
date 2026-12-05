@@ -35,6 +35,7 @@ import { Input, Key, matchesKey, visibleWidth, wrapTextWithAnsi } from "@earendi
 import {
   type GithubUser,
   liveInfo,
+  liveNow,
   movedTemplatesParts,
   noticeForms,
   type ProjectForm,
@@ -403,10 +404,13 @@ export function projectFormComponent(
       // where it can be read (ADR 0011, Amendments, 2026-12-05): under the answers when it fits
       // whole; else, with nothing answered yet, in place of "Nothing yet", shortened by rule to
       // the longest of its whole-sentence forms that fits (noticeForms), never cut with "…"
-      // (ADR 0006, Amendments, 2026-12-05, the second).
+      // (ADR 0006, Amendments, 2026-12-05, the second). A template that waits for newer tools is
+      // a part of its own (ADR 0004, Amendments, 2026-12-05, "templates that need newer tools
+      // wait"), shortened by the same rule.
+      const now = liveNow();
       const parts =
         s.id === "template"
-          ? movedTemplatesParts(form.templates, liveInfo(form.templates).templates)
+          ? movedTemplatesParts(form.templates, liveInfo(form.templates, now).templates, now)
           : [];
       if (parts.length > 0) {
         const forms = noticeForms(parts);

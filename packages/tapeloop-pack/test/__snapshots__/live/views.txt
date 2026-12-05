@@ -1986,3 +1986,117 @@
 | /pins             pin planner|
 | /doctor           check the tools|
 | /ship             push and watch CI|
+=== templates that wait for newer tools (2026-12-05): the sky template card, 100 columns
+|                                                                                                    |
+|  New project · step 1 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                                                  │  |
+|  │                                                                                              │  |
+|  │ The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.1.0.dev8           │  |
+|  │ (TapeLoop's pin is 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (TapeLoop's  │  |
+|  │ pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated.  │  |
+|  │ The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's   │  |
+|  │ pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.    │  |
+|  │ The sky-analog template has a newer version upstream (d774a89; this TapeLoop was tested with │  |
+|  │ 301590b). New projects still use the tested version; update TapeLoop to get the new one.     │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Template                                                                                          |
+|  The Tiny Tapeout template the project starts from. Its card lists the shuttles open for its PDK.  |
+|                                                                                                    |
+|    1  IHP, digital Verilog                                                                         |
+|  › 2  SkyWater 130, digital Verilog                                                                |
+|    3  SkyWater 130, analog and mixed signal                                                        |
+|    4  GlobalFoundries 180, digital Verilog                                                         |
+|                                                                                                    |
+|  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
+|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ No shuttle is open on sky130A. Next: ttsky27a, not open yet, expected May 2027               │  |
+|  │ A newer sky template is upstream; new projects use the version this TapeLoop was tested with │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · esc cancel                                                               |
+|                                                                                                    |
+=== templates that wait for newer tools (2026-12-05): the project card, no choice recorded (sky), 100 columns
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗|
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝|
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
+||
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November,  │|
+| │ 20:00 UTC)                                                      │|
+| ╰─────────────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip        /to-spec          write the spec|
+| /implement        build test-first     /ask-tapeloop     what next?|
+| /dash             dashboard            /pins             pin planner|
+| /doctor           check the tools      /ship             push and watch CI|
+=== templates that wait for newer tools (2026-12-05): the sky template card, 60 columns
+|                                                            |
+| New project · step 1 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ The ihp template upstream targets ttihp27a, which      │ |
+| │ needs newer tools. The sky template upstream targets   │ |
+| │ ttsky27a, which needs newer tools. The sky-analog      │ |
+| │ template has a newer version upstream. New projects    │ |
+| │ still use the tested version; update TapeLoop to get   │ |
+| │ the new one.                                           │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Template                                                   |
+| The Tiny Tapeout template the project starts from. Its     |
+| card lists the shuttles open for its PDK.                  |
+|                                                            |
+|   1  IHP, digital Verilog                                  |
+| › 2  SkyWater 130, digital Verilog                         |
+|   3  SkyWater 130, analog and mixed signal                 |
+|   4  GlobalFoundries 180, digital Verilog                  |
+|                                                            |
+| ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
+| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ No shuttle is open on sky130A. Next: ttsky27a, not     │ |
+| │ open yet, expected May 2027                            │ |
+| │ A newer sky template is upstream; new projects use the │ |
+| │ version this TapeLoop was tested with                  │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · esc cancel                        |
+|                                                            |
+=== templates that wait for newer tools (2026-12-05): the project card, no choice recorded (sky), 60 columns
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
+||
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d closed on  │|
+| │ 1 December, 04:00 SGT       │|
+| ╰─────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip|
+| /to-spec          write the spec|
+| /implement        build test-first|
+| /ask-tapeloop     what next?|
+| /dash             dashboard|
+| /pins             pin planner|
+| /doctor           check the tools|
+| /ship             push and watch CI|

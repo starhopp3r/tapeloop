@@ -346,14 +346,17 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
     const step = f.step();
     expect(step.id).toBe("shuttle");
     expect(step.choices).toEqual([
-      { value: "ttgf26d", label: "ttgf26d · reserved for ArtScience Museum Singapore" },
+      {
+        value: "ttgf26d",
+        label: "ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore",
+      },
       { value: "ttgf26c", label: "ttgf26c · full" },
       { value: "later", label: "Decide later" },
     ]);
     expect(step.info?.title).toBe("Shuttle and tile: what these steps ask");
     expect(f.initial()).toBe("ttgf26d");
     expect(f.shuttleDetail("ttgf26d")).toEqual([
-      "ttgf26d: reserved for ArtScience Museum Singapore; unused tiles released Saturday 5 December, 20:00 UTC",
+      "ttgf26d: no tiles for the public; 45 held for ArtScience Museum Singapore; unused tiles released Saturday 5 December, 20:00 UTC",
       "Closes in 10 days, Monday 7 December, 20:00 UTC",
     ]);
     // ttgf26e is in the API only: not a choice, and refused.
@@ -409,7 +412,7 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
       "local",
     ]);
     expect(f.summary().find((l) => l.startsWith("Shuttle:"))).toBe(
-      "Shuttle: ttgf26d (reserved for ArtScience Museum Singapore; unused tiles released Saturday 5 December, 20:00 UTC)",
+      "Shuttle: ttgf26d (no tiles for the public; 45 held for ArtScience Museum Singapore; unused tiles released Saturday 5 December, 20:00 UTC)",
     );
     const g = formWith();
     fill(g, [

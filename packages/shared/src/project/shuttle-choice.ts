@@ -3,14 +3,22 @@
  * form, the RPC wizard, `tapeloop new`'s flags, /shuttle and tt_shuttle_choice: the choices, how
  * they are shown, and which answers are accepted.
  */
-import { type LiveShuttle, liveNow, templateLive } from "../live/live.js";
+import {
+  type LiveShuttle,
+  liveNow,
+  projectShuttle,
+  templateLive,
+  usefulness,
+} from "../live/live.js";
 import {
   asOfWords,
   closingWords,
   isFull,
   isReservedNow,
   otherNotes,
+  pdkOutlook,
   pointToPage,
+  readinessShuttleWords,
   releaseAt,
   reservedFor,
   shuttlePageWords,
@@ -33,12 +41,19 @@ export const TILE_SHOWN: Record<TileHold, string> = {
   prepurchase: "prepurchased tile",
 };
 
-/** A shuttle's status in a few words, for its choice: "89 tiles available", "reserved", "full". */
+/**
+ * A shuttle's status in a few words, for its choice: "89 tiles available", "no tiles for the
+ * public; 90 held for workshops" (the held count whenever the API gives it; ADR 0011, Amendments,
+ * 2026-12-05), "reserved for workshops" without counts, "full".
+ */
 export function shortStatus(s: LiveShuttle): string {
   if (s.tilesLeft !== undefined && s.tilesLeft > 0) return `${s.tilesLeft} tiles available`;
   if (isFull(s)) return "full";
   if (isReservedNow(s)) {
     const name = reservedFor(s);
+    const held = s.tilesHeld ?? 0;
+    if (s.tilesLeft === 0 && held > 0)
+      return `no tiles for the public; ${held} held for ${name ?? "reservations"}`;
     return name ? `reserved for ${name}` : "reserved";
   }
   if (s.tilesLeft === 0) return "no tiles available to the public";
@@ -119,8 +134,17 @@ export function shuttleDetail(t: Template, value: string, now: Date = liveNow())
   const s = live.open.find((x) => x.id === value);
   if (!s) return [`${value}: not shown as open on tinytapeout.com/chips.`];
   const asOf = asOfWords(live.openAsOf, now);
+  // The API's counts win: say so when the chips page still marks a full shuttle reserved.
+  const name = reservedFor(s);
+  const marked =
+    isFull(s) && s.reserved
+      ? [
+          `tinytapeout.com/chips still marks it reserved${name ? ` for ${name}` : ""}, but Tiny Tapeout's shuttle API counts every tile taken.`,
+        ]
+      : [];
   return [
     `${s.id}: ${tilesWords(s, now) || "open"}`,
+    ...marked,
     closingWords(s, now).replace(/^c/, "C"),
     ...(pointToPage(s) ? [`Its reservations are listed at ${shuttlePageWords(s.id)}.`] : []),
     ...otherNotes(s),
@@ -159,8 +183,11 @@ export function tileNote(
   if (isReservedNow(s)) {
     const name = reservedFor(s);
     const release = releaseAt(s);
+    const held = s.tilesHeld ?? 0;
     return [
-      `${shuttle} is reserved${name ? ` for ${name}` : ""}.`,
+      s.tilesLeft === 0 && held > 0
+        ? `${shuttle} has no tiles for the public: ${held} are held for ${name ?? "reservations"}.`
+        : `${shuttle} is reserved${name ? ` for ${name}` : ""}.`,
       release
         ? `Unused tiles are released ${releaseWhen(release, now)}; if any are left, you can get one then.`
         : `Tiny Tapeout gives no release time for it; its reservations are listed at ${shuttlePageWords(shuttle)}.`,
@@ -175,6 +202,17 @@ export function tileNote(
   return [];
 }
 
+/**
+ * The line above the Shuttle step's list (and /shuttle's) when no open shuttle on the PDK has a tile
+ * for the public (ADR 0011, Amendments, 2026-12-05): the newcomer line, or that none is open and the
+ * next one. Undefined when one has public tiles: the list's labels say so.
+ */
+export function shuttleStepHeading(t: Template, now: Date = liveNow()): string | undefined {
+  const live = templateLive(t, now);
+  if (live.open.length > 0 && !live.open.every((s) => usefulness(s) >= 2)) return undefined;
+  return pdkOutlook(t.pin.pdk, live, now) || undefined;
+}
+
 /** The shuttle choices for a template: the open shuttles, most useful first, then "Decide later". */
 export function shuttleChoicesFor(
   t: Template,
@@ -187,4 +225,40 @@ export function shuttleChoicesFor(
     })),
     { value: "later", label: "Decide later" },
   ];
+}
+
+/**
+ * The one note about the shuttle a project is created for (the one given with --shuttle, else the
+ * template's), for `tapeloop new` with every flag and print and JSON /new-project (ADR 0011,
+ * Amendments, 2026-12-05): closed, or, without a tile, full or with no tiles for the public; then
+ * what a person can aim for on the PDK (pdkOutlook). Nothing with a tile held on an open shuttle.
+ */
+export function creationShuttleNote(
+  t: Template,
+  args: { shuttle?: string | undefined; tile?: string | undefined },
+  now: Date = liveNow(),
+): { text: string; level: "warning" | "info" } | undefined {
+  const picked = choiceFromAnswers(t, args.shuttle, args.tile);
+  const choice = picked.choice ? { ...picked.choice, chosen: "" } : undefined;
+  const ps = projectShuttle(t, choice, now);
+  const s = ps.live.value;
+  if (ps.live.source === "none") return undefined;
+  const live = templateLive(t, now);
+  if (s.state === "closed") {
+    const outlook = pdkOutlook(t.pin.pdk, live, now);
+    return {
+      level: "warning",
+      text: `Shuttle ${ps.id} ${shuttleWords(s, now)}: a project made now cannot be submitted to it.${outlook ? ` ${outlook}` : ""}`,
+    };
+  }
+  const note = readinessShuttleWords(ps, now);
+  if (!note) return undefined;
+  // The release is said once: when the note already gives it, the outlook leaves it out.
+  const outlook = pdkOutlook(t.pin.pdk, live, now, {
+    release: !note.includes("unused tiles are released"),
+  });
+  return {
+    level: isFull(s) ? "warning" : "info",
+    text: `Shuttle ${note}.${outlook ? ` ${outlook}` : ""}`,
+  };
 }

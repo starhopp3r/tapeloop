@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   buildReport,
   type CiFixtureState,
-  type LastIssue,
   compareVersions,
   decideIssue,
   FIXTURE_WARN_DAYS,
   fixtureFindings,
+  type LastIssue,
   type PiGateResult,
   portedFilesChanged,
   recordedKeys,

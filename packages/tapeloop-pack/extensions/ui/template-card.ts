@@ -164,6 +164,25 @@ function computeCardFacts(t: Template, now: Date) {
 }
 
 /**
+ * A card's facts in full, one line each, as the whole card says them on a wide screen: the fact
+ * line, the newcomer's line, the heading, each open shuttle with its page and notes, the next
+ * shuttle, a template that moved, and the summary. Where the card is shortened, the step's
+ * information view says these (ADR 0006, Amendments, 2026-12-05, the third).
+ */
+export function cardText(t: Template): string[] {
+  const f = cardFacts(t);
+  return [
+    f.facts,
+    ...(f.newcomer ? [f.newcomer] : []),
+    f.heading,
+    ...f.entries.map((e) => entryLine(e).replace(/^· /, "")),
+    ...(f.next ? [f.next] : []),
+    ...(f.moved ? [f.moved] : []),
+    t.summary,
+  ].filter((l) => l !== "");
+}
+
+/**
  * Columns kept for a card's shuttle line, whatever it says now: the width the recorded line
  * ("Shuttle not open yet (March 2027) (checked 2026-11-27)") took before shuttle information was
  * live, so the form's panel keeps the size it had. Longer live lines wrap.

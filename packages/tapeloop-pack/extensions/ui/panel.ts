@@ -102,6 +102,12 @@ export function panel(o: PanelOptions, content: (inner: number) => readonly stri
  */
 export const BLOCK_GAP = 1;
 
+/** The rows blocks take one gap apart, as layout() puts them (empty blocks left out). */
+export function blockRows(blocks: readonly (readonly string[])[]): number {
+  const shown = blocks.filter((b) => b.length > 0);
+  return shown.reduce((n, b) => n + b.length, 0) + Math.max(0, shown.length - 1) * BLOCK_GAP;
+}
+
 /**
  * Blocks one under another with BLOCK_GAP blank rows between every pair (empty blocks are left
  * out), then the footer (the keys) after one more gap. With `rows`, exactly that many rows: the

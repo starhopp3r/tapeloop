@@ -24,9 +24,13 @@ export interface InfoState {
 
 type Keys = { matches(data: string, action: string): boolean };
 
-/** The key that opens the view, as the key hints name it: i only while a text field is empty. */
-export function infoKeyHint(textField: boolean, empty: boolean): string {
-  return !textField || empty ? "i info" : "F1 info";
+/**
+ * The key that opens the view, as the key hints name it: i only while a text field is empty. With
+ * `more`, the pointer to what the step leaves out at its size ("i more", MORE_POINTER; ADR 0006,
+ * Amendments, 2026-12-05, the third).
+ */
+export function infoKeyHint(textField: boolean, empty: boolean, more = false): string {
+  return `${!textField || empty ? "i" : "F1"} ${more ? "more" : "info"}`;
 }
 
 /** True when `data` opens the view: F1 always, i when the step is not a text field with text. */

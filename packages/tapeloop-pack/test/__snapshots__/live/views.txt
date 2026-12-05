@@ -107,7 +107,7 @@
 |  │ · ttgf26c full: all 160 tiles taken                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
-|  ↑↓ choose · enter next · esc cancel                                                               |
+|  ↑↓ choose · enter next · i more · esc cancel                                                      |
 |                                                                                                    |
 === live data: the gf shuttle step, 100 columns
 |                                                                                                    |
@@ -407,7 +407,7 @@
 | │ · ttsky26d full: all 512 tiles taken                   │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === live data: the sky shuttle step, 60 columns
 |                                                            |
@@ -481,7 +481,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === live data: the gf shuttle step, 60 columns
 |                                                            |
@@ -508,17 +508,17 @@
 | tiles held for ArtScience Museum Singapore are left;       |
 | unused tiles are released Sunday 6 December, 04:00 SGT.    |
 | Next: ttgf27a, expected April 2027.                        |
-| › ttgf26d · no tiles for the public; 45 held for           |
-|   ArtScience Museum Singapore                              |
+| › ttgf26d · 45 held                                        |
 |   ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
 | ttgf26d: no tiles for the public; 45 held for ArtScience   |
 | Museum Singapore; unused tiles released Sunday 6 December, |
 | 04:00 SGT                                                  |
+| Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
+| December, 20:00 UTC)                                       |
 |                                                            |
-|                                                            |
-| ↑↓ choose · enter next · i info · esc cancel               |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === live data: the gf tile step, no tile yet, 60 columns
 |                                                            |
@@ -539,7 +539,8 @@
 |                                                            |
 | Your tile                                                  |
 | Do you already have a tile, through a workshop or a        |
-| prepurchase?                                               |
+| prepurchase? Tiles can be prepurchased at                  |
+| app.tinytapeout.com/prepurchase.                           |
 |                                                            |
 | › Not yet                                                  |
 |   Yes, a workshop tile (a coupon from the workshop)        |
@@ -551,7 +552,6 @@
 | │ Unused tiles are released Sunday 6 December, 04:00     │ |
 | │ SGT; if any are left, you can get one then.            │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -576,7 +576,8 @@
 |                                                            |
 | Your tile                                                  |
 | Do you already have a tile, through a workshop or a        |
-| prepurchase?                                               |
+| prepurchase? Tiles can be prepurchased at                  |
+| app.tinytapeout.com/prepurchase.                           |
 |                                                            |
 |   Not yet                                                  |
 | › Yes, a workshop tile (a coupon from the workshop)        |
@@ -588,7 +589,6 @@
 | │ Whether a workshop coupon is tied to one shuttle is    │ |
 | │ not documented; ask your workshop assistant.           │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -854,7 +854,7 @@
 | │ · ttsky26d full: all 512 tiles taken                   │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === offline (last read on 25 November): the project card, no choice recorded (sky), 60 columns
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
@@ -1215,7 +1215,7 @@
 | │ · ttsky26d full: all 512 tiles taken                   │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === moved template: the project card, no choice recorded (sky), 60 columns
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
@@ -1274,7 +1274,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · esc cancel                                                               |
+|  ↑↓ choose · enter next · i more · esc cancel                                                      |
 |                                                                                                    |
 === two reservations and a new mark (made-up chips page): the gf shuttle step, 100 columns
 |                                                                                                    |
@@ -1404,7 +1404,7 @@
 | │ · ttgf26c: full                                        │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === two reservations and a new mark (made-up chips page): the gf shuttle step, 60 columns
 |                                                            |
@@ -1441,7 +1441,7 @@
 | 04:00 SGT) and the Lisbon Workshop (unused tiles released  |
 | Thursday 3 December, 04:00 SGT)                            |
 |                                                            |
-| ↑↓ choose · enter next · i info · esc cancel               |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === two reservations and a new mark (made-up chips page): the gf shuttle step at ttgf26c, 60 columns
 |                                                            |
@@ -1468,17 +1468,17 @@
 | tiles held for ArtScience Museum Singapore and the Lisbon  |
 | Workshop are left; unused tiles are released Thursday 3    |
 | December, 04:00 SGT. Next: ttgf27a, expected April 2027.   |
-|   ttgf26d · no tiles for the public; 45 held for           |
-|   ArtScience Museum Singapore and the Lisbon Workshop      |
+|   ttgf26d · 45 held                                        |
 | › ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
 | ttgf26c: full: all 160 tiles taken                         |
 | Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
 | December, 20:00 UTC)                                       |
+| Tiny Tapeout notes (§): Analog slots for this run are sold |
+| out.                                                       |
 |                                                            |
-|                                                            |
-| ↑↓ choose · enter next · i info · esc cancel               |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === two reservations and a new mark (made-up chips page): the project card, no choice recorded (sky), 60 columns
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
@@ -1611,7 +1611,7 @@
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
 |                                                                                                    |
-|  ↑↓ choose · enter next · esc cancel                                                               |
+|  ↑↓ choose · enter next · i more · esc cancel                                                      |
 |                                                                                                    |
 === no tile for the public (2026-12-04): the gf shuttle step, 100 columns
 |                                                                                                    |
@@ -1778,7 +1778,7 @@
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === no tile for the public (2026-12-04): the sky shuttle step, 60 columns
 |                                                            |
@@ -1852,7 +1852,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === no tile for the public (2026-12-04): the gf shuttle step, 60 columns
 |                                                            |
@@ -1889,7 +1889,7 @@
 | Closes in 4 days, Tuesday 8 December, 04:00 SGT (7         |
 | December, 20:00 UTC)                                       |
 |                                                            |
-| ↑↓ choose · enter next · i info · esc cancel               |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === no tile for the public (2026-12-04): the gf shuttle step at ttgf26d, 60 columns
 |                                                            |
@@ -1915,18 +1915,18 @@
 | No tile is available to the public on gf180mcuD now: you   |
 | need a workshop coupon. Next: ttgf27a, expected April      |
 | 2027.                                                      |
-|   ttgf26e · no tiles for the public; 90 held for workshops |
-|   ttgf26f · no tiles for the public; 110 held for          |
-|   workshops                                                |
+|   ttgf26e · 90 held                                        |
+|   ttgf26f · 110 held                                       |
 |   ttgf26c · full                                           |
 | › ttgf26d · full                                           |
 |   Decide later                                             |
 |                                                            |
-| ╭─ ttgf26d ──────────────────────────────────────────────╮ |
-| │ ttgf26d: full: all 160 tiles taken                     │ |
-| ╰────────────────────────────────────────────────────────╯ |
+| ttgf26d: full: all 160 tiles taken                         |
+| tinytapeout.com/chips still marks it reserved for          |
+| workshops, but Tiny Tapeout's shuttle API counts every     |
+| tile taken.                                                |
 |                                                            |
-| ↑↓ choose · enter next · i info · esc cancel               |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === no tile for the public (2026-12-04): the gf tile step on ttgf26d, no tile yet, 60 columns
 |                                                            |
@@ -1947,7 +1947,8 @@
 |                                                            |
 | Your tile                                                  |
 | Do you already have a tile, through a workshop or a        |
-| prepurchase?                                               |
+| prepurchase? Tiles can be prepurchased at                  |
+| app.tinytapeout.com/prepurchase.                           |
 |                                                            |
 | › Not yet                                                  |
 |   Yes, a workshop tile (a coupon from the workshop)        |
@@ -1957,7 +1958,6 @@
 | │ ttgf26d is full: all 160 tiles taken. Without a tile,  │ |
 | │ a project cannot be added to it.                       │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -2077,7 +2077,7 @@
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · esc cancel                        |
+| ↑↓ choose · enter next · i more · esc cancel               |
 |                                                            |
 === templates that wait for newer tools (2026-12-05): the project card, no choice recorded (sky), 60 columns
 | ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|

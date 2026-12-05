@@ -7,6 +7,7 @@ import {
   boxPlace,
   fitBlocks,
   hostOverlayOptions,
+  MORE_POINTER,
   needsRoomPanel,
   type PanelSizing,
   panelBox,
@@ -133,6 +134,19 @@ describe("shortenHint", () => {
     expect(shortenHint(hint, 25)).toBe("↑↓ choose · esc cancel");
     expect(shortenHint(hint, 12)).toBe("esc cancel");
     expect(shortenHint(hint, 6)).toBe("esc c…");
+  });
+
+  it("keeps the pointer to what a step left out until only the way out is left", () => {
+    const more = "↑↓ choose · enter next · i more · shift+tab back · esc cancel";
+    expect(shortenHint(more, 45)).toBe("↑↓ choose · enter next · i more · esc cancel");
+    expect(shortenHint(more, 40)).toBe("↑↓ choose · i more · esc cancel");
+    expect(shortenHint(more, 22)).toBe("i more · esc cancel");
+    expect(shortenHint(more, 12)).toBe("esc cancel");
+    expect(shortenHint("enter yes · F1 more · esc no, change it", 30)).toBe(
+      "F1 more · esc no, change it",
+    );
+    expect(MORE_POINTER.test("i more")).toBe(true);
+    expect(MORE_POINTER.test("i info")).toBe(false);
   });
 });
 

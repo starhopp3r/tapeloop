@@ -35,3 +35,11 @@ Option 2. `scripts/stage-package.ts` builds the package in `.release/package/` a
 - `scripts/verify-install.ts` checks an installed package (`--version`, `doctor`, `new`, the TUI in a pseudo-terminal with and without a model); `scripts/verify-clean-container.ts` runs it in `node:22.19.0-slim`. Both passed on 2026-11-25 (macOS into a temporary prefix, and the container), after the `yaml` fix above.
 - An install from npm resolves Pi's own version ranges afresh, so transitive patch versions can differ from `package-lock.json`. TapeLoop ships no `npm-shrinkwrap.json`; if a transitive release ever breaks an install, shipping one is the fix to consider.
 - The package's `repository` field is left out while the repository is private (it would name the account and lead nowhere); `stage-package.ts` carries it over from `packages/cli/package.json` once it is added there (docs/going-public.md).
+
+## Amendments
+
+### 2026-12-05: a test that passes only on a retry is flaky, and fails the run
+
+The owner's rule: "'Failed, then passed when run again' is not a pass. … From now on a test that passes only on a re-run is reported as flaky, by name, in every final report." Since 2026-11-30 the release workflow retried a failed test up to twice (`TAPELOOP_TEST_RETRY=2`, ADR 0014, Amendments) and counted a pass on a retry as a pass, without naming the test, so a release run could hide exactly what the rule asks to show.
+
+Every test run now loads `scripts/test/flaky-reporter.ts` beside Vitest's default reporter. At the end of a run it names every test that passed only after a retry (`FLAKY <file> > <test> (passed after N retries)`), adds them to GitHub's step summary and as error annotations when it runs in Actions, and fails the run. The release workflow keeps its retries for one reason only: a test that fails every try is a failure, one that passed on a retry is flaky, and the run says which. Local runs and pull requests' CI set no retries, so a flaky test fails there as it always did. Tests: `scripts/test/flaky-reporter.test.ts` (the report's words, and a child Vitest running a test that fails the first time: named and exit 1 with a retry, a plain failure without one, exit 0 when it passes first time) and `scripts/test/release-retry.test.ts`.

@@ -4,6 +4,11 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+**Chip art: the real check runs precheck's two new checks** (ADR 0013 and ADR 0005, Amendments, 2026-12-05)
+
+- `/chip-art`'s real check and `tt_art` now also run the two checks Tiny Tapeout's precheck gained: Magic reading the art's LEF (SkyWater 130 and GlobalFoundries 180; on analog, Magic first writes the art's LEF as your export does) and the foundry's extra "Special CL" rules (SkyWater 130). Each finding is named as CI's precheck names its check, and the result line says which checks failed.
+- On the analog template, a "Magic LEF read" or "Special CL check" failure in CI's precheck now fails the drc stage too, as Magic DRC and KLayout FEOL and BEOL already did.
+
 **Fixes from the review of the audit** (ADR 0013, ADR 0007 and ADR 0014, Amendments, 2026-12-03)
 
 - Chip art: art whose box reaches into the pin band (white rows at the top of the picture) now gets an obstruction over every square. Before, the squares under each top pin had none, the router brought wiring down onto them, and the harden failed Magic DRC on every digital template. Art you applied before keeps its files until you apply again; Details says when today's TapeLoop would write a different LEF.

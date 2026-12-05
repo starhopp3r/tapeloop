@@ -114,7 +114,11 @@ function computeCardFacts(t: Template, now: Date) {
   // The one line, longest first, each form whole (ADR 0006, Amendments, 2026-12-05, the second).
   const one =
     words.entries.length === 0
-      ? [...sentenceForms(words.heading), `No shuttle is open on ${t.pin.pdk}.`, "None open."]
+      ? [
+          ...sentenceForms(words.heading),
+          `No shuttle is open on ${t.pin.pdk}.`,
+          "No shuttle is open.",
+        ]
       : brief.newcomer
         ? [
             ...(live.next

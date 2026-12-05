@@ -380,9 +380,15 @@ export function parseMagicReport(text: string): { rule: string; count: number }[
   return out;
 }
 
+/** How long the real check may run before it is stopped. */
+export const REAL_CHECK_LIMIT_MS = 300_000;
+
 /**
  * Runs the real check on one GDS (and, where CI's precheck reads the LEF, its LEF) in the image and
- * reads its reports.
+ * reads its reports. It passes only when every part of the script recorded its exit: a part that
+ * never ran is not a clean part. When the time limit stops it, its container is removed too:
+ * killing `docker run` leaves the container running (2026-12-05, on a throttled CPU: the check
+ * stopped at its limit, said "could not start", and its container went on using the CPU).
  */
 export async function runRealCheck(opts: {
   run: Runner;
@@ -408,12 +414,16 @@ export async function runRealCheck(opts: {
     ...("file" in opts.lef ? [opts.lef.file] : []),
   ]);
   const script = checkScript(opts.pdk, opts.gds, opts.cell, opts.out, opts.lef);
+  const parts = [...script.matchAll(/echo "(\w+) \$\?"/g)].map((m) => m[1] as string);
+  const container = `tapeloop-artcheck-${process.pid}-${Date.now().toString(36)}`;
   const start = Date.now();
   const r = await opts.run(
     "docker",
     [
       "run",
       "--rm",
+      "--name",
+      container,
       ...(uid === undefined || gid === undefined ? [] : ["--user", `${uid}:${gid}`]),
       ...mounts,
       "-e",
@@ -425,9 +435,23 @@ export async function runRealCheck(opts: {
       "-c",
       script,
     ],
-    { cwd: opts.root, timeoutMs: 300_000 },
+    { cwd: opts.root, timeoutMs: REAL_CHECK_LIMIT_MS },
   );
   const seconds = (Date.now() - start) / 1000;
+  if (r.code === 124) {
+    await opts
+      .run("docker", ["rm", "-f", container], { cwd: opts.root, timeoutMs: 30_000 })
+      .catch(() => undefined);
+    return {
+      ran: false,
+      clean: false,
+      findings: [],
+      line: `The real check ran out of time: it was stopped after ${REAL_CHECK_LIMIT_MS / 60_000} minutes (logs in ${relative(opts.root, opts.out)}).`,
+      seconds,
+      outDir: opts.out,
+      error: (r.stderr.trim().split("\n").at(-1) || "timed out").slice(0, 300),
+    };
+  }
   const exits = existsSync(join(opts.out, "exit"))
     ? readFileSync(join(opts.out, "exit"), "utf8")
         .trim()
@@ -446,7 +470,10 @@ export async function runRealCheck(opts: {
       error: (r.stderr.trim().split("\n").at(-1) || `exit ${r.code}`).slice(0, 300),
     };
   const findings: ArtCheckResult["findings"] = [];
-  const broken: string[] = [];
+  // A part that recorded no exit never ran (the container stopped before it): never clean.
+  const broken: string[] = parts
+    .filter((p) => !exits.some(([name]) => name === p))
+    .map((p) => CHECK_NAMES[p] ?? p);
   const read = (f: string) =>
     existsSync(join(opts.out, f)) ? readFileSync(join(opts.out, f), "utf8") : undefined;
   for (const [name, code] of exits) {

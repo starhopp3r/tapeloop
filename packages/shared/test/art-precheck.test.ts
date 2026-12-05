@@ -26,6 +26,7 @@ import {
   precheckBuildCommands,
   precheckImage,
   precheckOfferWords,
+  REAL_CHECK_LIMIT_MS,
   runRealCheck,
   toolDirs,
 } from "../src/index.js";
@@ -262,6 +263,77 @@ describe("the precheck tools image", () => {
       });
       expect(r2.ran).toBe(false);
       expect(r2.clean).toBe(false);
+    } finally {
+      tmp.cleanup();
+    }
+  });
+});
+
+describe("a real check stopped part way (2026-12-05, a throttled CPU)", () => {
+  const base = (tmpPath: string) => ({
+    image: "tapeloop-precheck:test",
+    pdk: "sky130A",
+    pdkRoot: tmpPath,
+    gds: join(tmpPath, "a.gds"),
+    cell: "x_art",
+    out: join(tmpPath, "out"),
+    lef: { file: join(tmpPath, "a.lef") },
+    root: tmpPath,
+  });
+
+  it("at its time limit: says it ran out of time, and removes the container it named", async () => {
+    const tmp = tempDir("tapeloop-precheck-limit-");
+    try {
+      const cmds: string[][] = [];
+      const o = base(tmp.path);
+      const r = await runRealCheck({
+        ...o,
+        run: async (cmd, args, opts) => {
+          cmds.push([cmd, ...args]);
+          if (args[0] !== "run") return { code: 0, stdout: "", stderr: "" };
+          expect(opts.timeoutMs).toBe(REAL_CHECK_LIMIT_MS);
+          // Magic finished clean before the limit; KLayout's parts never ran.
+          writeFileSync(join(o.out, "exit"), "magic 0\nmagic_lef_read 0\n");
+          writeFileSync(
+            join(o.out, "magic_drc.txt"),
+            "x_art\n----------------------------------------\n[INFO] COUNT: 0\n",
+          );
+          writeFileSync(join(o.out, "magic_lef_read.log"), "");
+          return { code: 124, stdout: "", stderr: "docker: timed out" };
+        },
+      });
+      expect(r.ran).toBe(false);
+      expect(r.clean).toBe(false);
+      expect(r.line).toBe(
+        "The real check ran out of time: it was stopped after 5 minutes (logs in out).",
+      );
+      const name = cmds[0]?.[cmds[0].indexOf("--name") + 1];
+      expect(name).toMatch(/^tapeloop-artcheck-/);
+      expect(cmds[1]).toEqual(["docker", "rm", "-f", name]);
+    } finally {
+      tmp.cleanup();
+    }
+  });
+
+  it("with a part that recorded no exit: not clean, and names the parts that did not run", async () => {
+    const tmp = tempDir("tapeloop-precheck-partial-");
+    try {
+      const o = base(tmp.path);
+      const r = await runRealCheck({
+        ...o,
+        run: async () => {
+          writeFileSync(join(o.out, "exit"), "magic 0\nmagic_lef_read 0\n");
+          writeFileSync(
+            join(o.out, "magic_drc.txt"),
+            "x_art\n----------------------------------------\n[INFO] COUNT: 0\n",
+          );
+          writeFileSync(join(o.out, "magic_lef_read.log"), "");
+          return { code: 0, stdout: "", stderr: "" };
+        },
+      });
+      expect(r.ran).toBe(false);
+      expect(r.clean).toBe(false);
+      expect(r.line).toMatch(/^The real check did not finish: .*KLayout/);
     } finally {
       tmp.cleanup();
     }

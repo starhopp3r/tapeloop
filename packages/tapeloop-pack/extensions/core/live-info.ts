@@ -20,7 +20,8 @@ import {
   liveNow,
   liveSources,
   loadTemplates,
-  movedTemplateWords,
+  movedTemplatesWords,
+  pdkOutlook,
   projectShuttle,
   readLiveCache,
   refreshSources,
@@ -73,7 +74,9 @@ export interface Notice {
 /**
  * The notices for a place: in a project of `templateId` (with its shuttle choice), outside one, or
  * creating a project. Creating a project shows no shuttle warnings any more: the template cards and
- * the Shuttle step carry each PDK's open shuttles (ADR 0011, Amendments, 2026-11-27).
+ * the Shuttle step carry each PDK's open shuttles (ADR 0011, Amendments, 2026-11-27). Templates
+ * that moved are one notice; the TUI's form draws it on its template step instead, never under the
+ * panel (ADR 0011, Amendments, 2026-12-05).
  */
 export function liveNotices(
   templates: readonly Template[],
@@ -95,21 +98,21 @@ export function liveNotices(
   if (place.kind === "project") {
     const t = templates.find((x) => x.id === place.templateId);
     const ps = t ? projectShuttle(t, place.choice, now) : undefined;
-    if (ps && ps.live.source !== "none" && ps.live.value.state === "closed") {
+    if (t && ps && ps.live.source !== "none" && ps.live.value.state === "closed") {
+      // What comes next on the PDK, as a fact (ADR 0011, Amendments, 2026-12-05).
+      const live = info.templates[t.id];
+      const outlook = live ? pdkOutlook(t.pin.pdk, live, now) : "";
       out.push({
         key: `shuttle-closed:${ps.id}`,
         level: "warning",
-        text: `This project's shuttle ${ps.id} ${shuttleWords(ps.live.value, now)}; it can no longer be submitted.`,
+        text: `This project's shuttle ${ps.id} ${shuttleWords(ps.live.value, now)}; it can no longer be submitted.${outlook ? ` ${outlook}` : ""}`,
       });
     }
   }
   if (place.kind === "new-project") {
-    for (const t of templates) {
-      const live = info.templates[t.id];
-      if (!live) continue;
-      const moved = movedTemplateWords(t, live);
-      if (moved) out.push({ key: `template-moved:${t.id}`, level: "info", text: moved });
-    }
+    // One notice for every template that moved (ADR 0011, Amendments, 2026-12-05).
+    const moved = movedTemplatesWords(templates, info.templates);
+    if (moved) out.push({ key: "template-moved", level: "info", text: moved });
   }
   return out;
 }

@@ -32,6 +32,7 @@
 |  │ 8x4.                                                                     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · esc cancel                                           |
 |                                                                                |
 === frame 1
@@ -68,6 +69,7 @@
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · esc cancel                                           |
 |                                                                                |
 === frame 2
@@ -99,6 +101,7 @@
 |  │ Closes in 3 days, 30 November                                            │  |
 |  │ (as of 27 November)                                                      │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -140,6 +143,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                 |
 |                                                                                |
 === frame 4
@@ -163,6 +167,7 @@
 |  The title in info.yaml and on the datasheet.                                  |
 |                                                                                |
 |  >                                                                             |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -212,6 +217,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
 === frame 6
@@ -235,6 +241,7 @@
 |  Your name, as info.yaml and the datasheet show it.                            |
 |                                                                                |
 |  >                                                                             |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -284,6 +291,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
 === frame 8
@@ -307,6 +315,7 @@
 |  One line on what the project does.                                            |
 |                                                                                |
 |  >                                                                             |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -356,6 +365,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  enter next · shift+tab back · esc cancel                                      |
 |                                                                                |
 === frame 10
@@ -392,6 +402,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
 === frame 11
@@ -415,6 +426,7 @@
 |  Starts with tt_um_; adding your GitHub username keeps the name unique.        |
 |                                                                                |
 |  > tt_um_adder                                                                 |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -464,6 +476,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                 |
 |                                                                                |
 === frame 13
@@ -500,6 +513,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                 |
 |                                                                                |
 === frame 14
@@ -524,6 +538,7 @@
 |  uo[0]=done.                                                                   |
 |                                                                                |
 |  >                                                                             |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -572,6 +587,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  enter next · F1 info · shift+tab back · esc cancel                            |
 |                                                                                |
 === frame 16
@@ -596,6 +612,7 @@
 |  the folder TapeLoop is working in.                                            |
 |                                                                                |
 |  > adder                                                                       |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -644,6 +661,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
 === frame 18
@@ -680,6 +698,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
 === frame 19
@@ -703,6 +722,7 @@
 |  A name, or owner/name.                                                        |
 |                                                                                |
 |  > adder                                                                       |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -752,6 +772,7 @@
 |                                                                                |
 |                                                                                |
 |                                                                                |
+|                                                                                |
 |  ↑↓ choose · enter next · shift+tab back · esc cancel                          |
 |                                                                                |
 === frame 21
@@ -759,10 +780,10 @@
 |  New project · step 15 of 15                                                   |
 |                                                                                |
 |  ╭─ Summary ────────────────────────────────────────────────────────────────╮  |
+|  │ Shuttle: ttsky26d                                                        │  |
 |  │ Template: SkyWater 130, digital Verilog (sky),                           │  |
 |  │ TinyTapeout/ttsky-verilog-template at a42e6662fab3                       │  |
 |  │ PDK: sky130A, the template's workflows name ttsky26d                     │  |
-|  │ Shuttle: ttsky26d                                                        │  |
 |  │ Title: Adder                                                             │  |
 |  │ Author: Octo Cat                                                         │  |
 |  │ Description: Adds numbers                                                │  |
@@ -774,6 +795,13 @@
 |  │ commit is pushed to it only after you confirm.                           │  |
 |  │                                                                          │  |
 |  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
+|  │                                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                |
 |  Create this project?                                                          |
@@ -781,12 +809,6 @@
 |                                                                                |
 |  › Create                                                                      |
 |    Cancel                                                                      |
-|                                                                                |
-|                                                                                |
-|                                                                                |
-|                                                                                |
-|                                                                                |
-|                                                                                |
 |                                                                                |
 |  ↑↓ choose · enter confirm · shift+tab back · esc cancel                       |
 |                                                                                |

@@ -32,6 +32,7 @@
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
+|                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
 |                                                                                                    |
 === live data: the sky shuttle step, 100 columns
@@ -68,6 +69,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === live data: the gf template card, 100 columns
@@ -97,10 +99,11 @@
 |                                                                                                    |
 |  ╭─ 4  GlobalFoundries 180, digital Verilog ────────────────────────────────────────────────────╮  |
 |  │ PDK gf180mcuD · digital · workflows name ttgf26c                                             │  |
-|  │ Open on gf180mcuD, closing in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00      │  |
-|  │ UTC):                                                                                        │  |
-|  │ · ttgf26d reserved for ArtScience Museum Singapore; unused tiles released Sunday 6           │  |
-|  │   December, 04:00 SGT                                                                        │  |
+|  │ No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum   │  |
+|  │ Singapore are left; unused tiles are released Sunday 6 December, 04:00 SGT. Next: ttgf27a,   │  |
+|  │ expected April 2027.                                                                         │  |
+|  │ Open on gf180mcuD, closing in 11 days:                                                       │  |
+|  │ · ttgf26d no tiles for the public; 45 held for ArtScience Museum Singapore                   │  |
 |  │ · ttgf26c full: all 160 tiles taken                                                          │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
@@ -126,17 +129,18 @@
 |  Shuttle                                                                                           |
 |  The shuttle you aim for, among those open on gf180mcuD; recorded as your intention only.          |
 |                                                                                                    |
-|  › ttgf26d · reserved for ArtScience Museum Singapore                                              |
+|  No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum        |
+|  Singapore are left; unused tiles are released Sunday 6 December, 04:00 SGT. Next: ttgf27a,        |
+|  expected April 2027.                                                                              |
+|  › ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore                      |
 |    ttgf26c · full                                                                                  |
 |    Decide later                                                                                    |
 |                                                                                                    |
 |  ╭─ ttgf26d ────────────────────────────────────────────────────────────────────────────────────╮  |
-|  │ ttgf26d: reserved for ArtScience Museum Singapore; unused tiles released Sunday 6 December,  │  |
-|  │ 04:00 SGT                                                                                    │  |
+|  │ ttgf26d: no tiles for the public; 45 held for ArtScience Museum Singapore; unused tiles      │  |
+|  │ released Sunday 6 December, 04:00 SGT                                                        │  |
 |  │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
-|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -168,10 +172,11 @@
 |    Yes, a tile I prepurchased                                                                      |
 |                                                                                                    |
 |  ╭─ What this means ────────────────────────────────────────────────────────────────────────────╮  |
-|  │ ttgf26d is reserved for ArtScience Museum Singapore.                                         │  |
+|  │ ttgf26d has no tiles for the public: 45 are held for ArtScience Museum Singapore.            │  |
 |  │ Unused tiles are released Sunday 6 December, 04:00 SGT; if any are left, you can get one     │  |
 |  │ then.                                                                                        │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -212,6 +217,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
 |                                                                                                    |
 === live data: the ihp template card, 100 columns
@@ -248,6 +254,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
 |                                                                                                    |
 === live data: the ihp shuttle step, 100 columns
@@ -270,6 +277,7 @@
 |  Shuttle                                                                                           |
 |  The shuttle you aim for, among those open on ihp-sg13cmos5l; recorded as your intention only.     |
 |                                                                                                    |
+|  No shuttle is open on ihp-sg13cmos5l. Next: ttihp27a, expected March 2027.                        |
 |  › Decide later                                                                                    |
 |                                                                                                    |
 |  ╭─ Decide later ───────────────────────────────────────────────────────────────────────────────╮  |
@@ -298,7 +306,7 @@
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
 | │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December)                                                       │|
+| │ December, 04:00 SGT)                                            │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -335,9 +343,10 @@
 | ╭─ Adder ─────────────────────────────────────── gf180mcuD · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttgf26d is reserved for ArtScience Museum Singapore;    │|
-| │ unused tiles released Sunday 6 December, 04:00 SGT; closes in   │|
-| │ 11 days, Tuesday 8 December, 04:00 SGT                          │|
+| │ Shuttle ttgf26d has no tiles for the public; 45 held for        │|
+| │ ArtScience Museum Singapore; unused tiles released Sunday 6     │|
+| │ December, 04:00 SGT; closes in 11 days, Tuesday 8 December,     │|
+| │ 04:00 SGT                                                       │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -391,7 +400,8 @@
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
 | │ PDK sky130A · digital · workflows name ttsky26d        │ |
-| │ Open on sky130A, closing in 4 days:                    │ |
+| │ Open on sky130A, closing in 4 days, Tuesday 1          │ |
+| │ December, 04:00 SGT (30 November, 20:00 UTC):          │ |
 | │ · ttsky26e 89 tiles available, 65 more held for        │ |
 | │   reservations                                         │ |
 | │ · ttsky26d full: all 512 tiles taken                   │ |
@@ -433,6 +443,7 @@
 | │ app.tinytapeout.com/shuttles/ttsky26e.                 │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
+|                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === live data: the gf template card, 60 columns
@@ -462,11 +473,12 @@
 | › 4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 4  GlobalFoundries 180, digital Verilog ──────────────╮ |
-| │ PDK gf180mcuD · digital · workflows name ttgf26c       │ |
-| │ Open on gf180mcuD, closing in 11 days:                 │ |
-| │ · ttgf26d reserved for ArtScience Museum Singapore     │ |
-| │ · ttgf26c full: all 160 tiles taken                    │ |
+| │ No tile for the public now: only tiles held for        │ |
+| │ ArtScience Museum Singapore are left.                  │ |
+| │ · ttgf26d: 45 held for ArtScience Museum Singapore     │ |
+| │ · ttgf26c: full                                        │ |
 | ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
 |                                                            |
 |                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
@@ -492,18 +504,19 @@
 | The shuttle you aim for, among those open on gf180mcuD;    |
 | recorded as your intention only.                           |
 |                                                            |
-| › ttgf26d · reserved for ArtScience Museum Singapore       |
+| No tile is available to the public on gf180mcuD now: only  |
+| tiles held for ArtScience Museum Singapore are left;       |
+| unused tiles are released Sunday 6 December, 04:00 SGT.    |
+| Next: ttgf27a, expected April 2027.                        |
+| › ttgf26d · no tiles for the public; 45 held for ArtScien… |
 |   ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
-| ╭─ ttgf26d ──────────────────────────────────────────────╮ |
-| │ ttgf26d: reserved for ArtScience Museum Singapore;     │ |
-| │ unused tiles released Sunday 6 December, 04:00 SGT     │ |
-| │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7    │ |
-| │ December, 20:00 UTC)                                   │ |
-| ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
-|                                                            |
+| ttgf26d: no tiles for the public; 45 held for ArtScience   |
+| Museum Singapore; unused tiles released Sunday 6 December, |
+| 04:00 SGT                                                  |
+| Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
+| December, 20:00 UTC)                                       |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -533,7 +546,8 @@
 |   Yes, a tile I prepurchased                               |
 |                                                            |
 | ╭─ What this means ──────────────────────────────────────╮ |
-| │ ttgf26d is reserved for ArtScience Museum Singapore.   │ |
+| │ ttgf26d has no tiles for the public: 45 are held for   │ |
+| │ ArtScience Museum Singapore.                           │ |
 | │ Unused tiles are released Sunday 6 December, 04:00     │ |
 | │ SGT; if any are left, you can get one then.            │ |
 | ╰────────────────────────────────────────────────────────╯ |
@@ -577,6 +591,7 @@
 |                                                            |
 |                                                            |
 |                                                            |
+|                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
 === live data: the ihp template card, 60 columns
@@ -613,6 +628,7 @@
 | │ tile sizes, up to 8x4.                                 │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
+|                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
 |                                                            |
 === live data: the ihp shuttle step, 60 columns
@@ -636,6 +652,8 @@
 | The shuttle you aim for, among those open on               |
 | ihp-sg13cmos5l; recorded as your intention only.           |
 |                                                            |
+| No shuttle is open on ihp-sg13cmos5l. Next: ttihp27a,      |
+| expected March 2027.                                       |
 | › Decide later                                             |
 |                                                            |
 | ╭─ Decide later ─────────────────────────────────────────╮ |
@@ -644,7 +662,6 @@
 | │ March 2027.                                            │ |
 | │ You can choose one at any time, here or with /shuttle. │ |
 | ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -662,7 +679,7 @@
 | │ next: RTL design            │|
 | │ Shuttle ttsky26d is full:   │|
 | │ all 512 tiles taken (closes │|
-| │ 1 December)                 │|
+| │ 1 December, 04:00 SGT)      │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -705,8 +722,9 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttgf26d is reserved │|
-| │ for ArtScience Museum       │|
+| │ Shuttle ttgf26d has no      │|
+| │ tiles for the public; 45    │|
+| │ held for ArtScience Museum  │|
 | │ Singapore; unused tiles     │|
 | │ released Sunday 6 December, │|
 | │ 04:00 SGT; closes in 11     │|
@@ -777,6 +795,7 @@
 |  │ · ttsky26e 89 tiles available, 65 more held for reservations (see                            │  |
 |  │   app.tinytapeout.com/shuttles/ttsky26e)                                                     │  |
 |  │ · ttsky26d full: all 512 tiles taken                                                         │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
@@ -793,7 +812,7 @@
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
 | │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December) · as of 25 November                                   │|
+| │ December, 04:00 SGT) · as of 25 November                        │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -826,13 +845,14 @@
 |   3  SkyWater 130, analog and mixed signal                 |
 |   4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
-|                                                            |
-|                                                            |
-|                                                            |
-|                                                            |
-|                                                            |
-|                                                            |
-|                                                            |
+| ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
+| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ Open on sky130A, closing in 4 days, Tuesday 1          │ |
+| │ December, 04:00 SGT (as of 25 November):               │ |
+| │ · ttsky26e 89 tiles available, 65 more held for        │ |
+| │   reservations                                         │ |
+| │ · ttsky26d full: all 512 tiles taken                   │ |
+| ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
 |                                                            |
@@ -847,8 +867,8 @@
 | │ next: RTL design            │|
 | │ Shuttle ttsky26d is full:   │|
 | │ all 512 tiles taken (closes │|
-| │ 1 December) · as of 25      │|
-| │ November                    │|
+| │ 1 December, 04:00 SGT) · as │|
+| │ of 25 November              │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -893,6 +913,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
 |                                                                                                    |
 === after the sky shuttles closed: the project card, no choice recorded (sky), 100 columns
@@ -906,7 +927,8 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d closed on 1 December                           │|
+| │ Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November,  │|
+| │ 20:00 UTC)                                                      │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -943,9 +965,10 @@
 | ╭─ Adder ─────────────────────────────────────── gf180mcuD · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttgf26d is reserved for ArtScience Museum Singapore;    │|
-| │ unused tiles released Sunday 6 December, 04:00 SGT; closes in 7 │|
-| │ days, Tuesday 8 December, 04:00 SGT                             │|
+| │ Shuttle ttgf26d has no tiles for the public; 45 held for        │|
+| │ ArtScience Museum Singapore; unused tiles released Sunday 6     │|
+| │ December, 04:00 SGT; closes in 7 days, Tuesday 8 December,      │|
+| │ 04:00 SGT                                                       │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -963,7 +986,8 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d · prepurchased tile · closed on 1 December     │|
+| │ Shuttle ttsky26d · prepurchased tile · closed on 1 December,    │|
+| │ 04:00 SGT (30 November, 20:00 UTC)                              │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -1004,6 +1028,7 @@
 | │ from 1x1 to 8x2.                                       │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
+|                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
 |                                                            |
 === after the sky shuttles closed: the project card, no choice recorded (sky), 60 columns
@@ -1016,7 +1041,7 @@
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
 | │ Shuttle ttsky26d closed on  │|
-| │ 1 December                  │|
+| │ 1 December, 04:00 SGT       │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -1059,8 +1084,9 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttgf26d is reserved │|
-| │ for ArtScience Museum       │|
+| │ Shuttle ttgf26d has no      │|
+| │ tiles for the public; 45    │|
+| │ held for ArtScience Museum  │|
 | │ Singapore; unused tiles     │|
 | │ released Sunday 6 December, │|
 | │ 04:00 SGT; closes in 7      │|
@@ -1087,7 +1113,7 @@
 | │ next: RTL design            │|
 | │ Shuttle ttsky26d ·          │|
 | │ prepurchased tile · closed  │|
-| │ on 1 December               │|
+| │ on 1 December, 04:00 SGT    │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -1105,8 +1131,8 @@
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                                                  │  |
 |  │                                                                                              │  |
-|  │                                                                                              │  |
-|  │                                                                                              │  |
+|  │ The sky template has a newer version upstream (e3c1b2a; this TapeLoop was tested with        │  |
+|  │ a42e666). New projects still use the tested version; update TapeLoop to get the new one.     │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -1130,6 +1156,7 @@
 |  │   app.tinytapeout.com/shuttles/ttsky26e)                                                     │  |
 |  │ · ttsky26d full: all 512 tiles taken                                                         │  |
 |  │ A newer sky template is upstream; new projects use the version this TapeLoop was tested with │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
 |  ↑↓ choose · enter next · esc cancel                                                               |
@@ -1146,7 +1173,7 @@
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
 | │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December)                                                       │|
+| │ December, 04:00 SGT)                                            │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -1160,10 +1187,10 @@
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ Nothing yet                                            │ |
 | │                                                        │ |
-| │                                                        │ |
-| │                                                        │ |
-| │                                                        │ |
-| │                                                        │ |
+| │ The sky template has a newer version upstream          │ |
+| │ (e3c1b2a; this TapeLoop was tested with a42e666). New  │ |
+| │ projects still use the tested version; update TapeLoop │ |
+| │ to get the new one.                                    │ |
 | │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
@@ -1181,7 +1208,8 @@
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
 | │ PDK sky130A · digital · workflows name ttsky26d        │ |
-| │ Open on sky130A, closing in 4 days:                    │ |
+| │ Open on sky130A, closing in 4 days, Tuesday 1          │ |
+| │ December, 04:00 SGT (30 November, 20:00 UTC):          │ |
 | │ · ttsky26e 89 tiles available, 65 more held for        │ |
 | │   reservations                                         │ |
 | │ · ttsky26d full: all 512 tiles taken                   │ |
@@ -1200,7 +1228,7 @@
 | │ next: RTL design            │|
 | │ Shuttle ttsky26d is full:   │|
 | │ all 512 tiles taken (closes │|
-| │ 1 December)                 │|
+| │ 1 December, 04:00 SGT)      │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -1237,11 +1265,12 @@
 |  › 4  GlobalFoundries 180, digital Verilog                                                         |
 |                                                                                                    |
 |  ╭─ 4  GlobalFoundries 180, digital Verilog ────────────────────────────────────────────────────╮  |
-|  │ PDK gf180mcuD · digital · workflows name ttgf26c                                             │  |
-|  │ Open on gf180mcuD, closing in 11 days:                                                       │  |
-|  │ · ttgf26d reserved for ArtScience Museum Singapore and the Lisbon Workshop                   │  |
-|  │ · ttgf26c full: all 160 tiles taken                                                          │  |
+|  │ No tile for the public now: only tiles held for ArtScience Museum Singapore and the Lisbon   │  |
+|  │ Workshop are left.                                                                           │  |
+|  │ · ttgf26d: 45 held for ArtScience Museum Singapore and the Lisbon Workshop                   │  |
+|  │ · ttgf26c: full                                                                              │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -1267,18 +1296,19 @@
 |  Shuttle                                                                                           |
 |  The shuttle you aim for, among those open on gf180mcuD; recorded as your intention only.          |
 |                                                                                                    |
-|  › ttgf26d · reserved for ArtScience Museum Singapore and the Lisbon Workshop                      |
+|  No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum        |
+|  Singapore and the Lisbon Workshop are left; unused tiles are released Thursday 3 December, 04:00  |
+|  SGT. Next: ttgf27a, expected April 2027.                                                          |
+|  › ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore and the Lisbon Wor…  |
 |    ttgf26c · full                                                                                  |
 |    Decide later                                                                                    |
 |                                                                                                    |
 |  ╭─ ttgf26d ────────────────────────────────────────────────────────────────────────────────────╮  |
-|  │ ttgf26d: reserved for ArtScience Museum Singapore (unused tiles released Sunday 6 December,  │  |
-|  │ 04:00 SGT) and the Lisbon Workshop (unused tiles released Thursday 3 December, 04:00 SGT)    │  |
+|  │ ttgf26d: no tiles for the public; 45 held for ArtScience Museum Singapore (unused tiles      │  |
+|  │ released Sunday 6 December, 04:00 SGT) and the Lisbon Workshop (unused tiles released        │  |
+|  │ Thursday 3 December, 04:00 SGT)                                                              │  |
 |  │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                     │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
-|                                                                                                    |
-|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
@@ -1303,7 +1333,10 @@
 |  Shuttle                                                                                           |
 |  The shuttle you aim for, among those open on gf180mcuD; recorded as your intention only.          |
 |                                                                                                    |
-|    ttgf26d · reserved for ArtScience Museum Singapore and the Lisbon Workshop                      |
+|  No tile is available to the public on gf180mcuD now: only tiles held for ArtScience Museum        |
+|  Singapore and the Lisbon Workshop are left; unused tiles are released Thursday 3 December, 04:00  |
+|  SGT. Next: ttgf27a, expected April 2027.                                                          |
+|    ttgf26d · no tiles for the public; 45 held for ArtScience Museum Singapore and the Lisbon Wor…  |
 |  › ttgf26c · full                                                                                  |
 |    Decide later                                                                                    |
 |                                                                                                    |
@@ -1312,8 +1345,6 @@
 |  │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                     │  |
 |  │ Tiny Tapeout notes (§): Analog slots for this run are sold out.                              │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
-|                                                                                                    |
-|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -1331,7 +1362,7 @@
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
 | │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December)                                                       │|
+| │ December, 04:00 SGT)                                            │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -1365,11 +1396,12 @@
 | › 4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 4  GlobalFoundries 180, digital Verilog ──────────────╮ |
-| │ PDK gf180mcuD · digital · workflows name ttgf26c       │ |
-| │ Open on gf180mcuD, closing in 11 days:                 │ |
-| │ · ttgf26d reserved for ArtScience Museum Singapore     │ |
+| │ No tile for the public now: only tiles held for        │ |
+| │ ArtScience Museum Singapore and the Lisbon Workshop    │ |
+| │ are left.                                              │ |
+| │ · ttgf26d: 45 held for ArtScience Museum Singapore     │ |
 | │   and the Lisbon Workshop                              │ |
-| │ · ttgf26c full: all 160 tiles taken                    │ |
+| │ · ttgf26c: full                                        │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 | ↑↓ choose · enter next · esc cancel                        |
@@ -1395,18 +1427,19 @@
 | The shuttle you aim for, among those open on gf180mcuD;    |
 | recorded as your intention only.                           |
 |                                                            |
-| › ttgf26d · reserved for ArtScience Museum Singapore and … |
+| No tile is available to the public on gf180mcuD now: only  |
+| tiles held for ArtScience Museum Singapore and the Lisbon  |
+| Workshop are left; unused tiles are released Thursday 3    |
+| December, 04:00 SGT. Next: ttgf27a, expected April 2027.   |
+| › ttgf26d · no tiles for the public; 45 held for ArtScien… |
 |   ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
-| ╭─ ttgf26d ──────────────────────────────────────────────╮ |
-| │ ttgf26d: reserved for ArtScience Museum Singapore      │ |
-| │ (unused tiles released Sunday 6 December, 04:00 SGT)   │ |
-| │ and the Lisbon Workshop (unused tiles released         │ |
-| │ Thursday 3 December, 04:00 SGT)                        │ |
-| │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7    │ |
-| │ December, 20:00 UTC)                                   │ |
-| ╰────────────────────────────────────────────────────────╯ |
+| ttgf26d: no tiles for the public; 45 held for ArtScience   |
+| Museum Singapore (unused tiles released Sunday 6 December, |
+| 04:00 SGT) and the Lisbon Workshop (unused tiles released  |
+| Thursday 3 December, 04:00 SGT)                            |
+| Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -1431,18 +1464,19 @@
 | The shuttle you aim for, among those open on gf180mcuD;    |
 | recorded as your intention only.                           |
 |                                                            |
-|   ttgf26d · reserved for ArtScience Museum Singapore and … |
+| No tile is available to the public on gf180mcuD now: only  |
+| tiles held for ArtScience Museum Singapore and the Lisbon  |
+| Workshop are left; unused tiles are released Thursday 3    |
+| December, 04:00 SGT. Next: ttgf27a, expected April 2027.   |
+|   ttgf26d · no tiles for the public; 45 held for ArtScien… |
 | › ttgf26c · full                                           |
 |   Decide later                                             |
 |                                                            |
-| ╭─ ttgf26c ──────────────────────────────────────────────╮ |
-| │ ttgf26c: full: all 160 tiles taken                     │ |
-| │ Closes in 11 days, Tuesday 8 December, 04:00 SGT (7    │ |
-| │ December, 20:00 UTC)                                   │ |
-| │ Tiny Tapeout notes (§): Analog slots for this run are  │ |
-| │ sold out.                                              │ |
-| ╰────────────────────────────────────────────────────────╯ |
-|                                                            |
+| ttgf26c: full: all 160 tiles taken                         |
+| Closes in 11 days, Tuesday 8 December, 04:00 SGT (7        |
+| December, 20:00 UTC)                                       |
+| Tiny Tapeout notes (§): Analog slots for this run are sold |
+| out.                                                       |
 |                                                            |
 | ↑↓ choose · enter next · i info · esc cancel               |
 |                                                            |
@@ -1457,7 +1491,491 @@
 | │ next: RTL design            │|
 | │ Shuttle ttsky26d is full:   │|
 | │ all 512 tiles taken (closes │|
-| │ 1 December)                 │|
+| │ 1 December, 04:00 SGT)      │|
+| ╰─────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip|
+| /to-spec          write the spec|
+| /implement        build test-first|
+| /ask-tapeloop     what next?|
+| /dash             dashboard|
+| /pins             pin planner|
+| /doctor           check the tools|
+| /ship             push and watch CI|
+=== no tile for the public (2026-12-04): the sky template card, 100 columns
+|                                                                                                    |
+|  New project · step 1 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                                                  │  |
+|  │                                                                                              │  |
+|  │ Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was      │  |
+|  │ tested with older ones). New projects still use the tested versions; update TapeLoop to get  │  |
+|  │ the new ones.                                                                                │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Template                                                                                          |
+|  The Tiny Tapeout template the project starts from. Its card lists the shuttles open for its PDK.  |
+|                                                                                                    |
+|    1  IHP, digital Verilog                                                                         |
+|  › 2  SkyWater 130, digital Verilog                                                                |
+|    3  SkyWater 130, analog and mixed signal                                                        |
+|    4  GlobalFoundries 180, digital Verilog                                                         |
+|                                                                                                    |
+|  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
+|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ No shuttle is open on sky130A. Next: ttsky27a, not open yet, expected May 2027               │  |
+|  │ A newer sky template is upstream; new projects use the version this TapeLoop was tested with │  |
+|  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · esc cancel                                                               |
+|                                                                                                    |
+=== no tile for the public (2026-12-04): the sky shuttle step, 100 columns
+|                                                                                                    |
+|  New project · step 2 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          SkyWater 130, digital Verilog                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Shuttle                                                                                           |
+|  The shuttle you aim for, among those open on sky130A; recorded as your intention only.            |
+|                                                                                                    |
+|  No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.                                 |
+|  › Decide later                                                                                    |
+|                                                                                                    |
+|  ╭─ Decide later ───────────────────────────────────────────────────────────────────────────────╮  |
+|  │ Until you choose, TapeLoop uses the template's own shuttle, ttsky26d, which closed on 1      │  |
+|  │ December, 04:00 SGT (30 November, 20:00 UTC).                                                │  |
+|  │ You can choose one at any time, here or with /shuttle.                                       │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
+|                                                                                                    |
+=== no tile for the public (2026-12-04): the gf template card, 100 columns
+|                                                                                                    |
+|  New project · step 1 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Nothing yet                                                                                  │  |
+|  │                                                                                              │  |
+|  │ Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop was      │  |
+|  │ tested with older ones). New projects still use the tested versions; update TapeLoop to get  │  |
+|  │ the new ones.                                                                                │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Template                                                                                          |
+|  The Tiny Tapeout template the project starts from. Its card lists the shuttles open for its PDK.  |
+|                                                                                                    |
+|    1  IHP, digital Verilog                                                                         |
+|    2  SkyWater 130, digital Verilog                                                                |
+|    3  SkyWater 130, analog and mixed signal                                                        |
+|  › 4  GlobalFoundries 180, digital Verilog                                                         |
+|                                                                                                    |
+|  ╭─ 4  GlobalFoundries 180, digital Verilog ────────────────────────────────────────────────────╮  |
+|  │ PDK gf180mcuD · digital · workflows name ttgf26c                                             │  |
+|  │ No tile is available to the public on gf180mcuD now: you need a workshop coupon. Next:       │  |
+|  │ ttgf27a, expected April 2027.                                                                │  |
+|  │ Open on gf180mcuD, closing in 4 days:                                                        │  |
+|  │ · ttgf26e, ttgf26f: no tiles for the public; 200 held for workshops                          │  |
+|  │ · ttgf26c, ttgf26d: full                                                                     │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · esc cancel                                                               |
+|                                                                                                    |
+=== no tile for the public (2026-12-04): the gf shuttle step, 100 columns
+|                                                                                                    |
+|  New project · step 2 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          GlobalFoundries 180, digital Verilog                                       │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Shuttle                                                                                           |
+|  The shuttle you aim for, among those open on gf180mcuD; recorded as your intention only.          |
+|                                                                                                    |
+|  No tile is available to the public on gf180mcuD now: you need a workshop coupon. Next: ttgf27a,   |
+|  expected April 2027.                                                                              |
+|  › ttgf26e · no tiles for the public; 90 held for workshops                                        |
+|    ttgf26f · no tiles for the public; 110 held for workshops                                       |
+|    ttgf26c · full                                                                                  |
+|    ttgf26d · full                                                                                  |
+|    Decide later                                                                                    |
+|                                                                                                    |
+|  ╭─ ttgf26e ────────────────────────────────────────────────────────────────────────────────────╮  |
+|  │ ttgf26e: no tiles for the public; 90 held for workshops                                      │  |
+|  │ Closes in 4 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                      │  |
+|  │ Its reservations are listed at app.tinytapeout.com/shuttles/ttgf26e.                         │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
+|                                                                                                    |
+=== no tile for the public (2026-12-04): the gf shuttle step at ttgf26d, 100 columns
+|                                                                                                    |
+|  New project · step 2 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          GlobalFoundries 180, digital Verilog                                       │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Shuttle                                                                                           |
+|  The shuttle you aim for, among those open on gf180mcuD; recorded as your intention only.          |
+|                                                                                                    |
+|  No tile is available to the public on gf180mcuD now: you need a workshop coupon. Next: ttgf27a,   |
+|  expected April 2027.                                                                              |
+|    ttgf26e · no tiles for the public; 90 held for workshops                                        |
+|    ttgf26f · no tiles for the public; 110 held for workshops                                       |
+|    ttgf26c · full                                                                                  |
+|  › ttgf26d · full                                                                                  |
+|    Decide later                                                                                    |
+|                                                                                                    |
+|  ╭─ ttgf26d ────────────────────────────────────────────────────────────────────────────────────╮  |
+|  │ ttgf26d: full: all 160 tiles taken                                                           │  |
+|  │ tinytapeout.com/chips still marks it reserved for workshops, but Tiny Tapeout's shuttle API  │  |
+|  │ counts every tile taken.                                                                     │  |
+|  │ Closes in 4 days, Tuesday 8 December, 04:00 SGT (7 December, 20:00 UTC)                      │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
+|                                                                                                    |
+=== no tile for the public (2026-12-04): the gf tile step on ttgf26d, no tile yet, 100 columns
+|                                                                                                    |
+|  New project · step 3 of 12                                                                        |
+|                                                                                                    |
+|  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
+|  │ Template          GlobalFoundries 180, digital Verilog                                       │  |
+|  │ Shuttle           ttgf26d                                                                    │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|  Your tile                                                                                         |
+|  Do you already have a tile, through a workshop or a prepurchase? Tiles can be prepurchased at     |
+|  app.tinytapeout.com/prepurchase.                                                                  |
+|                                                                                                    |
+|  › Not yet                                                                                         |
+|    Yes, a workshop tile (a coupon from the workshop)                                               |
+|    Yes, a tile I prepurchased                                                                      |
+|                                                                                                    |
+|  ╭─ What this means ────────────────────────────────────────────────────────────────────────────╮  |
+|  │ ttgf26d is full: all 160 tiles taken. Without a tile, a project cannot be added to it.       │  |
+|  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|                                                                                                    |
+|  ↑↓ choose · enter next · i info · shift+tab back · esc cancel                                     |
+|                                                                                                    |
+=== no tile for the public (2026-12-04): the project card, no choice recorded (sky), 100 columns
+| ████████╗ █████╗ ██████╗ ███████╗██╗      ██████╗  ██████╗ ██████╗ |
+| ╚══██╔══╝██╔══██╗██╔══██╗██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗|
+|    ██║   ███████║██████╔╝█████╗  ██║     ██║   ██║██║   ██║██████╔╝|
+|    ██║   ██╔══██║██╔═══╝ ██╔══╝  ██║     ██║   ██║██║   ██║██╔═══╝ |
+|    ██║   ██║  ██║██║     ███████╗███████╗╚██████╔╝╚██████╔╝██║     |
+|    ╚═╝   ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═╝     |
+||
+| ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder                                             │|
+| │ 1 of 9 stages passed · next: RTL design                         │|
+| │ Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November,  │|
+| │ 20:00 UTC)                                                      │|
+| ╰─────────────────────────────────────────────────────────────────╯|
+||
+| /grill-with-docs  plan the chip        /to-spec          write the spec|
+| /implement        build test-first     /ask-tapeloop     what next?|
+| /dash             dashboard            /pins             pin planner|
+| /doctor           check the tools      /ship             push and watch CI|
+=== no tile for the public (2026-12-04): the sky template card, 60 columns
+|                                                            |
+| New project · step 1 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Nothing yet                                            │ |
+| │                                                        │ |
+| │ Newer versions of the ihp, sky and sky-analog          │ |
+| │ templates are upstream (this TapeLoop was tested with  │ |
+| │ older ones). New projects still use the tested         │ |
+| │ versions; update TapeLoop to get the new ones.         │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Template                                                   |
+| The Tiny Tapeout template the project starts from. Its     |
+| card lists the shuttles open for its PDK.                  |
+|                                                            |
+|   1  IHP, digital Verilog                                  |
+| › 2  SkyWater 130, digital Verilog                         |
+|   3  SkyWater 130, analog and mixed signal                 |
+|   4  GlobalFoundries 180, digital Verilog                  |
+|                                                            |
+| ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
+| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ No shuttle is open on sky130A. Next: ttsky27a, not     │ |
+| │ open yet, expected May 2027                            │ |
+| │ A newer sky template is upstream; new projects use the │ |
+| │ version this TapeLoop was tested with                  │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · esc cancel                        |
+|                                                            |
+=== no tile for the public (2026-12-04): the sky shuttle step, 60 columns
+|                                                            |
+| New project · step 2 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          SkyWater 130, digital Verilog        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Shuttle                                                    |
+| The shuttle you aim for, among those open on sky130A;      |
+| recorded as your intention only.                           |
+|                                                            |
+| No shuttle is open on sky130A. Next: ttsky27a, expected    |
+| May 2027.                                                  |
+| › Decide later                                             |
+|                                                            |
+| ╭─ Decide later ─────────────────────────────────────────╮ |
+| │ Until you choose, TapeLoop uses the template's own     │ |
+| │ shuttle, ttsky26d, which closed on 1 December, 04:00   │ |
+| │ SGT (30 November, 20:00 UTC).                          │ |
+| │ You can choose one at any time, here or with /shuttle. │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · i info · esc cancel               |
+|                                                            |
+=== no tile for the public (2026-12-04): the gf template card, 60 columns
+|                                                            |
+| New project · step 1 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Nothing yet                                            │ |
+| │                                                        │ |
+| │ Newer versions of the ihp, sky and sky-analog          │ |
+| │ templates are upstream (this TapeLoop was tested with  │ |
+| │ older ones). New projects still use the tested         │ |
+| │ versions; update TapeLoop to get the new ones.         │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Template                                                   |
+| The Tiny Tapeout template the project starts from. Its     |
+| card lists the shuttles open for its PDK.                  |
+|                                                            |
+|   1  IHP, digital Verilog                                  |
+|   2  SkyWater 130, digital Verilog                         |
+|   3  SkyWater 130, analog and mixed signal                 |
+| › 4  GlobalFoundries 180, digital Verilog                  |
+|                                                            |
+| ╭─ 4  GlobalFoundries 180, digital Verilog ──────────────╮ |
+| │ No tile for the public now: you need a workshop        │ |
+| │ coupon.                                                │ |
+| │ · ttgf26e, ttgf26f: 200 held for workshops             │ |
+| │ · ttgf26c, ttgf26d: full                               │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · esc cancel                        |
+|                                                            |
+=== no tile for the public (2026-12-04): the gf shuttle step, 60 columns
+|                                                            |
+| New project · step 2 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          GlobalFoundries 180, digital Verilog │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Shuttle                                                    |
+| The shuttle you aim for, among those open on gf180mcuD;    |
+| recorded as your intention only.                           |
+|                                                            |
+| No tile is available to the public on gf180mcuD now: you   |
+| need a workshop coupon. Next: ttgf27a, expected April      |
+| 2027.                                                      |
+| › ttgf26e · no tiles for the public; 90 held for workshops |
+|   ttgf26f · no tiles for the public; 110 held for worksho… |
+|   ttgf26c · full                                           |
+|   ttgf26d · full                                           |
+|   Decide later                                             |
+|                                                            |
+| ttgf26e: no tiles for the public; 90 held for workshops    |
+| Closes in 4 days, Tuesday 8 December, 04:00 SGT (7         |
+| December, 20:00 UTC)                                       |
+| Its reservations are listed at                             |
+|                                                            |
+| ↑↓ choose · enter next · i info · esc cancel               |
+|                                                            |
+=== no tile for the public (2026-12-04): the gf shuttle step at ttgf26d, 60 columns
+|                                                            |
+| New project · step 2 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          GlobalFoundries 180, digital Verilog │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Shuttle                                                    |
+| The shuttle you aim for, among those open on gf180mcuD;    |
+| recorded as your intention only.                           |
+|                                                            |
+| No tile is available to the public on gf180mcuD now: you   |
+| need a workshop coupon. Next: ttgf27a, expected April      |
+| 2027.                                                      |
+|   ttgf26e · no tiles for the public; 90 held for workshops |
+|   ttgf26f · no tiles for the public; 110 held for worksho… |
+|   ttgf26c · full                                           |
+| › ttgf26d · full                                           |
+|   Decide later                                             |
+|                                                            |
+| ttgf26d: full: all 160 tiles taken                         |
+| tinytapeout.com/chips still marks it reserved for          |
+| workshops, but Tiny Tapeout's shuttle API counts every     |
+| tile taken.                                                |
+|                                                            |
+| ↑↓ choose · enter next · i info · esc cancel               |
+|                                                            |
+=== no tile for the public (2026-12-04): the gf tile step on ttgf26d, no tile yet, 60 columns
+|                                                            |
+| New project · step 3 of 12                                 |
+|                                                            |
+| ╭─ Project configuration ────────────────────────────────╮ |
+| │ Template          GlobalFoundries 180, digital Verilog │ |
+| │ Shuttle           ttgf26d                              │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+| Your tile                                                  |
+| Do you already have a tile, through a workshop or a        |
+| prepurchase? Tiles can be prepurchased at                  |
+|                                                            |
+| › Not yet                                                  |
+|   Yes, a workshop tile (a coupon from the workshop)        |
+|   Yes, a tile I prepurchased                               |
+|                                                            |
+| ╭─ What this means ──────────────────────────────────────╮ |
+| │ ttgf26d is full: all 160 tiles taken. Without a tile,  │ |
+| │ a project cannot be added to it.                       │ |
+| ╰────────────────────────────────────────────────────────╯ |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+| ↑↓ choose · enter next · i info · esc cancel               |
+|                                                            |
+=== no tile for the public (2026-12-04): the project card, no choice recorded (sky), 60 columns
+| ▀█▀ █▀█ █▀█ █▀▀ █   █▀█ █▀█ █▀█|
+|  █  █▀█ █▀▀ █▀▀ █   █ █ █ █ █▀▀|
+|  ▀  ▀ ▀ ▀   ▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀ ▀  |
+||
+| ╭─ Adder ───── sky130A · 1x1 ─╮|
+| │ tt_um_octocat_adder         │|
+| │ 1 of 9 stages passed ·      │|
+| │ next: RTL design            │|
+| │ Shuttle ttsky26d closed on  │|
+| │ 1 December, 04:00 SGT       │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|

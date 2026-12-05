@@ -32,6 +32,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  enter next · shift+tab back · esc cancel                                                          |
 |                                                                                                    |
 === username found, 60 columns
@@ -56,6 +57,7 @@
 | title.                                                     |
 |                                                            |
 | > tt_um_star_hopp3r_smol_gpu                               |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -104,6 +106,7 @@
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
+|                                                                                                    |
 |  enter next · shift+tab back · esc cancel                                                          |
 |                                                                                                    |
 === no username, 60 columns
@@ -128,6 +131,7 @@
 | name unique.                                               |
 |                                                            |
 | > tt_um_smol_gpu                                           |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |

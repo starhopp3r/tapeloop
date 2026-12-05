@@ -112,3 +112,36 @@ How the runs can be refreshed is in `packages/shared/test/fixtures/ci/fixture/RE
 ### 2026-12-05: two more precheck checks fail the analog drc stage
 
 tt-support-tools `53ac72e` added "Magic LEF read" (sky130A, gf180mcuD) and "Special CL check" (sky130A) to `precheck.py`. By the owner's decision of 2026-12-05, sky-analog's `precheckChecks` lists them beside Magic DRC and KLayout FEOL and BEOL, so a failed LEF read or Special CL check in CI fails the analog drc stage as well as precheck. The parsers already matched a check by its exact name; the test uses two real `precheck.py` reports, each failing only one of the new checks (ADR 0013, Amendments, 2026-12-05). This changes the Decision's "those three" and the Consequences' list.
+
+### 2026-12-05: sky-analog follows its template to ttsky27a
+
+The sky-analog template moved to `d774a89a` (2026-12-04), and `data/versions.json` follows it: commit `d774a89a`, shuttle `ttsky27a`, `shuttleCommit` `c3bc88b5` (the tag tt-gds-action's `ttsky27a` points to, read 2026-12-05), shuttle status "future, May 2027" from the chips page, checked and verified 2026-12-05; `precheckPdk` is unchanged. The other templates' pins are not part of this change.
+
+What changed upstream, read at the two commits:
+
+- **The template.** Against the old pin (`301590bc`), only the two workflows changed: the four tt-gds-action uses (`docs`, `custom_gds`, `precheck`, `viewer`) name `ttsky27a` instead of `ttsky26d`, `actions/checkout` is `v7` instead of `v4`, and the runners are `ubuntu-26.04` instead of `ubuntu-24.04`. The fixture copy (`fixtures/templates/sky-analog/`) is the `git archive` of `d774a89a`, byte for byte; the jobs and their names are the same, so the registry's job map is unchanged.
+- **The tag.** At `c3bc88b5` the four actions the analog template calls change only the versions of the actions they call. `custom_gds` installs KLayout 0.30.12 from the Debian package Tiny Tapeout builds per Ubuntu release, which exists for `ubuntu26.04`; `precheck/action.yml` installs the same sky130A PDK (`0536d02d`) and checks out tt-support-tools at `main`; the root `action.yml`'s LibreLane change does not reach the analog template, which never hardens. docs/templates.md has the details.
+- **Viewer re-runs.** `viewer/action.yml` at `c3bc88b5` still names the Pages artifact `github-pages-${{ github.run_attempt }}`, so `rerunSupport` derives "supported"; the github integration test's expectation now includes `ttsky27a` and passed against GitHub.
+
+**Proof.** A project made with this branch's `tapeloop new` (throwaway home, the real toolchain linked in) carried the resistive divider of the 2026-11-25 end-to-end test through every local analog stage, this time with a drawn layout (two `sky130_fd_pr__res_xhigh_po_0p35` resistors, L 5 µm, from Magic's device generator, wired to `ua[0]`, `VDPWR` and `VGND`). The tools ran through the `eda` extension with a script standing in for the model (`tools/drive.mjs`); Magic drawing, export and extraction are the person's steps (`skills/analog-flow/STEPS.md`) and ran in Magic in `tapeloop-analog`. The analog template has no `test`, `harden` or gate-level stages (ADR 0003, "Analog"), so none was run. Everything is in `~/tapeloop-live/analog-repin-2026-12-05/`; run directories are in `divider/.tapeloop/runs/`.
+
+| Stage | Command | Result | Log |
+|---|---|---|---|
+| pins | `tapeloop doctor --check-pins` | sky-analog: template HEAD is the pinned `d774a89a`; `ttsky27a` still `c3bc88b5`; precheck's sky130A at `0536d02d`; `ttsky27a` not open, May 2027 | `logs/00-check-pins.log` |
+| new | `tapeloop new --template sky-analog … --top-module tt_um_tapeloop_divider --pins "ua[0]=vout"` | created; `project.json` from `d774a89a`, shuttle `ttsky27a`; workflows name `@ttsky27a` | `logs/01-new.log` |
+| export (untouched) | `tt_analog_check` | failed as it should: `gds/` and `lef/` missing; tt-support-tools cloned at `53ac72e` after the dialog | `20261205T031946Z-analog-check` |
+| simulation | `tt_analog_sim` | passed: `vout_dc` 0.9 V inside 0.88–0.92 V (container ngspice) | `20261205T035343Z-analog-sim` |
+| drc | `tt_analog_drc` | Magic DRC clean (an earlier draft's 2 errors were found and fixed) | `20261205T035404Z-analog-drc` |
+| lvs | `tt_analog_lvs` | "Circuits match uniquely." | `20261205T032923Z-analog-lvs` |
+| lvs, control: L 4 µm in the netlist | `tt_analog_lvs` | failed: connections match, property errors (`l` 5 against 4) | `20261205T032857Z-analog-lvs` |
+| lvs, control: a miswired netlist | `tt_analog_lvs` | failed: pin matching | `20261205T032906Z-analog-lvs` |
+| export | Magic `gds write`, `lef write -pinonly` in `mag/`, then `tt_analog_check` | passed (9 rule groups, 7 checklist items for the person) | `logs/10-magic-export.log`, `20261205T032939Z-analog-check` |
+| post-layout-sim | Magic `extract all`, `ext2spice lvs`, `cthresh 0.1`; then `tt_analog_sim` stage `post-layout-sim` | passed: `vout_dc` 0.9 V inside 0.88–0.92 V | `logs/12-magic-pex.log`, `20261205T035005Z-analog-sim` |
+| docs | `tt_docs_check` | passed (`tt_tool.py --check-docs`, tt-support-tools `53ac72e`) after the fix below | `20261205T035143Z-docs-check` |
+| precheck | `precheck.py --gds tt_submission/tt_um_tapeloop_divider.gds --tech sky130A`, tt-support-tools `main` (`53ac72e`), Magic 8.3.568, KLayout 0.30.8, Python 3.11, sky130A `0536d02d`, `tt_submission/` arranged as `custom_gds` arranges it | all 19 checks pass, Magic LEF read and Special CL check included | `logs/15-precheck.out`, `precheck/run/` |
+
+`tt_status` afterwards (`logs/18-status.txt`): every local stage passed except `schematic` (no xschem drawing; the netlist is hand-written, as `analog-flow` allows until xschem's export replaces it); precheck and viewer wait for CI, and submit says no shuttle is open for `ttsky27a`. The first post-layout run was stopped by hand after 9 minutes, when the machine's load average was above 200 from other sessions' containers, and recorded a failure (`20261205T033030Z-analog-sim`, ngspice exit 137); the same run took 34 s once the load fell. The person's checklist item of tying off unused digital outputs was not done in the proof layout; the precheck does not check it.
+
+**Found by the proof: `tt_docs_check` refused analog projects.** The analog docs stage is local (registry `docs`: `mode` run, `local` true) and `analog-flow` names `tt_docs_check` as its evidence, but the tool was declared digital only, so on sky-analog the docs stage could pass only from CI. It now runs on any template with tt-support-tools' environment (`venvs/tt-support-tools` for templates that pin no LibreLane, ADR 0004); the other digital tools still refuse analog projects (`packages/tapeloop-pack/test/eda.test.ts`).
+
+A temporary image for the precheck run (`tapeloop-precheck-full:analog-repin`, built from the 2026-12-05 new-checks proof's Dockerfile) was removed afterwards; TapeLoop's pinned images were kept.

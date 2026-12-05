@@ -6,6 +6,7 @@ import {
   compareVersions,
   decideIssue,
   FIXTURE_WARN_DAYS,
+  type Finding,
   fixtureFindings,
   type LastIssue,
   type PiGateResult,
@@ -729,5 +730,254 @@ describe("re-pinning a moved shuttle tag (ADR 0004, Amendments, 2026-12-05)", ()
     expect(r.items.some((i) => i.key.startsWith("repin"))).toBe(false);
     expect(r.markdown).not.toContain("upstream-tags");
     expect(recordedTags(r.markdown)).toEqual({});
+  });
+});
+
+describe("templates that need newer tools wait (ADR 0004, Amendments, 2026-12-05)", () => {
+  // check-pins' findings as a real run gave them on 2026-12-05: ihp's tag ttihp27a moved and its
+  // HEAD needs those tools; sky's HEAD targets ttsky27a, which installs LibreLane 3.0.17; main
+  // installs newer LibreLane for every PDK; sky-analog moved without needing new tools.
+  const pinned = "df73a1e7b52e940423ff55f9354b2b8140d38cb7";
+  const tag = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+  const ihpHead = "3b87b05b738e62103995470f655c4d218d6407fb";
+  const skyHead = "9b7c4c5441c83268b3e53596b471a4e92a3e2ab5";
+  const ihpPdk = "e73adb4045731ddec21634146d536380057f6a26";
+  const warn = { status: "warn" as const, topic: "tool" as const };
+  const ihp = [
+    {
+      ...warn,
+      template: "ihp",
+      atMain: "ihp-sg13cmos5l",
+      message:
+        "tt-gds-action main installs LibreLane 3.1.0.dev8 for ihp-sg13cmos5l; the pin is 3.1.0.dev4. The template's own ref decides what its CI uses.",
+    },
+    {
+      ...warn,
+      template: "ihp",
+      atTag: "ttihp27a",
+      message:
+        "tt-gds-action@ttihp27a now installs LibreLane 3.1.0.dev8 for ihp-sg13cmos5l; the pin is 3.1.0.dev4. The tag has moved.",
+    },
+    {
+      ...warn,
+      template: "ihp",
+      message: `tt-gds-action's tag ttihp27a has moved: it points to ${tag.slice(0, 12)}, the pin records ${pinned.slice(0, 12)}. CI follows the tag.`,
+      tag: {
+        shuttle: "ttihp27a",
+        pinned,
+        now: tag,
+        pdk: "ihp-sg13cmos5l",
+        librelane: "3.1.0.dev8",
+        precheckPdk: ihpPdk,
+      },
+    },
+    {
+      ...warn,
+      template: "ihp",
+      topic: "template" as const,
+      message:
+        "TinyTapeout/ttihp-verilog-template has moved: HEAD 3b87b05b738e, pin 1b6c4c79c9f2. Compare: …",
+      waits: {
+        head: ihpHead,
+        shuttle: "ttihp27a",
+        commit: tag,
+        pdk: "ihp-sg13cmos5l",
+        librelane: { ci: "3.1.0.dev8", here: "3.1.0.dev4" },
+        precheckPdk: { ci: ihpPdk, here: "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008" },
+        devcontainer: "3.1.0.dev8",
+      },
+    },
+  ];
+  const sky = (announced?: string) => [
+    {
+      ...warn,
+      template: "sky",
+      atMain: "sky130A",
+      message:
+        "tt-gds-action main installs LibreLane 3.0.17 for sky130A; the pin is 3.0.14. The template's own ref decides what its CI uses.",
+    },
+    {
+      ...warn,
+      template: "sky",
+      topic: "template" as const,
+      message:
+        "TinyTapeout/ttsky-verilog-template has moved: HEAD 9b7c4c5441c8, pin a42e6662fab3 (shuttle ttsky26d → ttsky27a). Compare: …",
+      waits: {
+        head: skyHead,
+        shuttle: "ttsky27a",
+        commit: tag,
+        pdk: "sky130A",
+        librelane: { ci: "3.0.17", here: "3.0.14" },
+        devcontainer: "3.0.17",
+        ...(announced ? { announced } : {}),
+      },
+    },
+  ];
+  const others = [
+    {
+      ...warn,
+      template: "gf",
+      atMain: "gf180mcuD",
+      message:
+        "tt-gds-action main installs LibreLane 3.0.17 for gf180mcuD; the pin is 3.0.14. The template's own ref decides what its CI uses.",
+    },
+    {
+      ...warn,
+      template: "sky-analog",
+      topic: "template" as const,
+      message:
+        "TinyTapeout/ttsky-analog-template has moved: HEAD d774a89a9a5f, pin 301590bc02ff (shuttle ttsky26d → ttsky27a). Compare: …",
+    },
+  ];
+  const cocotb = {
+    verified: ["2.0.1", "2.1.0"],
+    templates: [
+      { id: "ihp", version: "2.1.0", pinned: "2.0.1" },
+      { id: "sky", version: "2.1.0", pinned: "2.1.0" },
+    ],
+    latest: "2.1.0",
+  };
+  const report = (date: string, body?: string, pins: Finding[] = [...ihp, ...sky()]) =>
+    buildReport(
+      input({
+        date,
+        pins,
+        cocotb,
+        ...(body === undefined ? {} : { tagsBefore: recordedTags(body) }),
+      }),
+    );
+  const item = (r: ReturnType<typeof buildReport>, key: string) =>
+    r.items.find((i) => i.key.startsWith(key));
+
+  it("lists a waiting template's move and main's LibreLane as information, so nothing moved", () => {
+    const r = report("2026-12-05");
+    expect(r.moved).toBe(false);
+    expect(r.keys).toEqual([]);
+    expect(item(r, "repin-wait:ttsky27a")?.what).toBe(
+      "**ttsky27a** (sky): tag still at `c3bc88b5` since 2026-12-05 (first seen in this report); re-pin when Tiny Tapeout gives TTSKY27a's dates or on 2026-12-19. The sky template's HEAD `9b7c4c54` now targets tt-gds-action's tag ttsky27a, which points to `c3bc88b5`, where it installs LibreLane 3.0.17 for sky130A (the pin is 3.0.14); its devcontainer installs LibreLane 3.0.17.",
+    );
+    expect(item(r, "repin-wait:ttihp27a")?.what).toMatch(
+      /where it installs LibreLane 3\.1\.0\.dev8 for ihp-sg13cmos5l and the ihp-sg13cmos5l PDK `e73adb40` for precheck\. The ihp template's HEAD `3b87b05b` needs these tools; its devcontainer installs LibreLane 3\.1\.0\.dev8\.$/,
+    );
+    const info = r.items.filter((i) => i.section === "info").map((i) => i.what);
+    // Each held finding right under its tag's progress line.
+    const at = (re: RegExp) => info.findIndex((w) => re.test(w));
+    const skyLine = at(/^\*\*ttsky27a\*\*/);
+    expect(info.slice(skyLine + 1, skyLine + 3)).toEqual([
+      expect.stringMatching(
+        /^\*\*sky\*\*: tt-gds-action main installs LibreLane 3\.0\.17 .*\(waiting to re-pin ttsky27a, above\)$/,
+      ),
+      expect.stringMatching(
+        /^\*\*sky\*\*: TinyTapeout\/ttsky-verilog-template has moved: .*\(waiting to re-pin ttsky27a, above\)$/,
+      ),
+    ]);
+    expect(info).toContainEqual(
+      expect.stringMatching(
+        /^\*\*ihp\*\*: tt-gds-action main installs LibreLane 3\.1\.0\.dev8 .*\(waiting to re-pin ttihp27a, above\)$/,
+      ),
+    );
+    expect(info).toContainEqual(
+      expect.stringMatching(
+        /^\*\*ihp\*\*: TinyTapeout\/ttihp-verilog-template has moved: .*\(waiting to re-pin ttihp27a, above\)$/,
+      ),
+    );
+    // The target tag is recorded with the moved one, so its count carries over to later reports.
+    expect(recordedTags(r.markdown)).toEqual({
+      ttihp27a: { commit: tag, since: "2026-12-05" },
+      ttsky27a: { commit: tag, since: "2026-12-05" },
+    });
+  });
+
+  it("still needs a change for a template that moved without needing new tools; main on a PDK nothing waits for is information", () => {
+    const r = report("2026-12-05", undefined, [...ihp, ...sky(), ...others]);
+    expect(r.moved).toBe(true);
+    const change = r.items.filter((i) => i.section === "change").map((i) => i.what);
+    expect(change).toEqual([
+      expect.stringMatching(/^\*\*sky-analog\*\*: TinyTapeout\/ttsky-analog-template has moved/),
+    ]);
+    expect(r.items.find((i) => i.key.startsWith("main:gf:"))).toMatchObject({
+      section: "info",
+      what: "**gf**: tt-gds-action main installs LibreLane 3.0.17 for gf180mcuD; the pin is 3.0.14. The template's own ref decides what its CI uses. No template's CI uses main yet: it counts only once a template's tag installs it.",
+    });
+  });
+
+  it("main never decides: with ttgf26c unmoved, gf's main LibreLane alone moves nothing and sends no message", () => {
+    const r = report("2026-12-05", undefined, [others[0] as Finding]);
+    expect(r.moved).toBe(false);
+    expect(r.keys).toEqual([]);
+    expect(r.items.map((i) => i.section)).toEqual(["info"]);
+    expect(r.markdown).toContain("## Needs a codebase change\n\nNothing:");
+    expect(decideIssue(r, undefined, "o").kind).toBe("none");
+    expect(
+      decideIssue(r, { number: 5, state: "OPEN", body: "<!-- upstream-keys: x -->" }, "o"),
+    ).toEqual({
+      kind: "close",
+      number: 5,
+    });
+  });
+
+  it("holds main's LibreLane under a moved pinned tag of its PDK even before the template moves", () => {
+    const r = report("2026-12-05", undefined, ihp.slice(0, 3));
+    expect(r.moved).toBe(false);
+    expect(item(r, "tag-wait:ttihp27a")).toBeDefined();
+    expect(r.items.filter((i) => /main installs/.test(i.what)).map((i) => i.section)).toEqual([
+      "info",
+    ]);
+  });
+
+  it("when the condition is met: one item per tag says to re-pin the template and the tools together", () => {
+    const first = report("2026-12-05");
+    expect(item(report("2026-12-18", first.markdown), "repin:")).toBeUndefined();
+    const met = report("2026-12-19", first.markdown);
+    expect(met.keys).toEqual([`repin:ttihp27a:${tag}`, `repin:ttsky27a:${tag}`]);
+    const skyItem = item(met, "repin:ttsky27a") as NonNullable<ReturnType<typeof item>>;
+    expect(skyItem.what.split("\n")).toEqual([
+      "**ttsky27a** (sky): time to re-pin, because the tag has been still for two weekly reports: at `c3bc88b5` since 2026-12-05 (14 days). The sky template's HEAD `9b7c4c54` now targets tt-gds-action's tag ttsky27a, which points to `c3bc88b5`, where it installs LibreLane 3.0.17 for sky130A (the pin is 3.0.14); its devcontainer installs LibreLane 3.0.17.",
+      expect.stringMatching(/^ {2}- \*\*sky\*\*: tt-gds-action main installs LibreLane 3\.0\.17/),
+      expect.stringMatching(/^ {2}- \*\*sky\*\*: TinyTapeout\/ttsky-verilog-template has moved/),
+    ]);
+    expect(skyItem.how).toContain(
+      `Re-pin the sky template and its tools together, in one change: in \`data/versions.json\` set its \`commit\` to \`${skyHead}\`, \`shuttle\` to \`ttsky27a\` with its \`shuttleStatus\` from tinytapeout.com/chips, \`shuttleCommit\` to \`${tag}\`, \`librelane\` to 3.0.17 (what the tag installs; the template's devcontainer installs LibreLane 3.0.17), and \`verified\`.`,
+    );
+    expect(skyItem.how).not.toContain("cocotb");
+    const ihpItem = item(met, "repin:ttihp27a") as NonNullable<ReturnType<typeof item>>;
+    expect(ihpItem.how).toContain(
+      `set its \`commit\` to \`${ihpHead}\`, \`shuttleCommit\` to \`${tag}\`, \`librelane\` to 3.1.0.dev8 and \`precheckPdk\` to \`${ihpPdk}\``,
+    );
+    expect(ihpItem.how).toContain(
+      "cocotb moves from 2.0.1 to 2.1.0 on ihp (test/requirements.txt): check `COCOTB_TESTCASE_VERIFIED` before re-pinning (2.1.0 is in it).",
+    );
+    expect(ihpItem.why).toContain("templates that need newer tools wait");
+    expect(met.items.some((i) => i.key.startsWith("tag-wait:"))).toBe(false);
+    // One message: the two keys are new together, and the next report sends nothing.
+    expect(decideIssue(met, { number: 3, state: "CLOSED", body: first.markdown }, "o").kind).toBe(
+      "open",
+    );
+    const after = report("2026-12-26", met.markdown);
+    expect(decideIssue(after, { number: 4, state: "OPEN", body: met.markdown }, "o").kind).toBe(
+      "update",
+    );
+  });
+
+  it("is met at once when Tiny Tapeout gives the targeted shuttle's dates", () => {
+    const r = report("2026-12-05", undefined, sky("2027-05-04"));
+    expect(item(r, "repin:ttsky27a")?.what).toMatch(
+      /^\*\*ttsky27a\*\* \(sky\): time to re-pin, because Tiny Tapeout has given TTSKY27a's dates \(it closes 2027-05-04\)\./,
+    );
+    expect(r.keys).toEqual([`repin:ttsky27a:${tag}`]);
+  });
+
+  it("says when cocotb at HEAD is not verified yet", () => {
+    const r = buildReport(
+      input({
+        date: "2026-12-19",
+        pins: ihp,
+        cocotb: { ...cocotb, templates: [{ id: "ihp", version: "2.2.0", pinned: "2.0.1" }] },
+        tagsBefore: { ttihp27a: { commit: tag, since: "2026-12-05" } },
+      }),
+    );
+    expect(item(r, "repin:ttihp27a")?.how).toContain(
+      "cocotb moves from 2.0.1 to 2.2.0 on ihp (test/requirements.txt): check `COCOTB_TESTCASE_VERIFIED` before re-pinning (2.2.0 is not in it yet).",
+    );
   });
 });

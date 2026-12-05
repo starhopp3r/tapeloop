@@ -97,6 +97,12 @@ export interface PinFinding {
   topic: PinTopic;
   /** Set on the finding that a pinned shuttle tag moved. */
   tag?: MovedTag;
+  /**
+   * Set on a finding about what tt-gds-action installs at a template's pinned shuttle tag (LibreLane,
+   * the precheck PDK): the tag. While a moved tag waits for its re-pin condition, the weekly report
+   * lists these as information (ADR 0004, Amendments, 2026-12-05).
+   */
+  atTag?: string;
 }
 
 function decodeEntities(s: string): string {
@@ -371,21 +377,23 @@ export async function checkPins(
       warn(t.id, `Could not read tt-gds-action@${pin.shuttle}: ${at.action.message}`);
     } else if (pin.librelane) {
       const v = actionLibrelane(at.action, pin.pdk);
-      if (v !== pin.librelane)
+      if (v !== pin.librelane) {
         warn(
           t.id,
           `tt-gds-action@${pin.shuttle} now installs LibreLane ${v ?? "(none found)"} for ${pin.pdk}; the pin is ${pin.librelane}. The tag has moved.`,
         );
-      else ok(t.id, `tt-gds-action@${pin.shuttle} installs LibreLane ${v}.`);
+        (findings.at(-1) as PinFinding).atTag = pin.shuttle;
+      } else ok(t.id, `tt-gds-action@${pin.shuttle} installs LibreLane ${v}.`);
     }
     if (!(at.precheck instanceof Error) && pin.precheckPdk) {
       const v = at.precheck[pin.pdk];
-      if (v !== pin.precheckPdk)
+      if (v !== pin.precheckPdk) {
         warn(
           t.id,
           `tt-gds-action@${pin.shuttle} precheck installs ${pin.pdk} ${v ?? "(none)"}; the pin is ${pin.precheckPdk}.`,
         );
-      else ok(t.id, `Precheck at ${pin.shuttle} installs ${pin.pdk} ${v.slice(0, 12)}.`);
+        (findings.at(-1) as PinFinding).atTag = pin.shuttle;
+      } else ok(t.id, `Precheck at ${pin.shuttle} installs ${pin.pdk} ${v.slice(0, 12)}.`);
     }
     // The tag itself: CI follows it, so a moved tag changes what every check above runs.
     const tagSha = tagCommits.get(pin.shuttle);

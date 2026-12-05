@@ -40,6 +40,8 @@ export interface Finding {
   message: string;
   /** check-pins' topic (PinTopic): which section the finding belongs in. */
   topic?: "template" | "tool" | "shuttle" | "source";
+  /** check-pins' `atTag`: what tt-gds-action installs at this pinned shuttle tag. */
+  atTag?: string;
   /** check-pins' MovedTag: a pinned shuttle tag that no longer points to its `shuttleCommit`. */
   tag?: {
     shuttle: string;
@@ -379,9 +381,20 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
   const items: ReportItem[] = [];
   const errors: string[] = [];
   const who = (f: Finding) => (f.template ? `**${f.template}**: ` : "");
+  // Moved shuttle tags (ADR 0004, Amendments, 2026-12-05): their warnings (the tag moved, LibreLane
+  // and the precheck PDK at the tag) are information while the re-pin condition waits, and are
+  // carried by the re-pin item once it is met; they are never items of their own that need a change.
+  const tags = movedTags(input);
+  const tagWarnings = new Map<string, Finding[]>(tags.map((m) => [m.shuttle, []]));
 
   // check-pins: templates, tools and refs need a change; shuttles are shown to users live.
   for (const f of input.pins) {
+    const onTag =
+      f.status === "warn" ? tagWarnings.get(f.tag?.shuttle ?? f.atTag ?? "") : undefined;
+    if (onTag) {
+      onTag.push(f);
+      continue;
+    }
     const topic = f.topic ?? (/^Could not (read|list) /.test(f.message) ? "source" : "tool");
     if (topic === "source" && f.status === "warn") errors.push(`${who(f)}${f.message}`);
     else if (f.status === "warn" && (topic === "template" || topic === "tool"))
@@ -401,8 +414,8 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
   }
   // Moved shuttle tags: the owner re-pins when Tiny Tapeout gives the shuttle's dates or the tag has
   // been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05).
-  const tags = movedTags(input);
   for (const m of tags) {
+    const warnings = tagWarnings.get(m.shuttle) ?? [];
     const name = shuttleName(m.shuttle);
     const which = m.templates.length ? ` (${m.templates.join(", ")})` : "";
     const at = `tt-gds-action's tag ${m.shuttle} points to \`${m.commit.slice(0, 8)}\` (the pins record \`${m.pinned.slice(0, 8)}\`), where it installs ${installsWords(m.tags)}`;
@@ -413,7 +426,10 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
       items.push({
         section: "change",
         key: `repin:${m.shuttle}:${m.commit}`,
-        what: `**${m.shuttle}**${which}: time to re-pin, because ${why}. ${at}.`,
+        what: [
+          `**${m.shuttle}**${which}: time to re-pin, because ${why}. ${at}.`,
+          ...warnings.map((f) => `  - ${who(f)}${f.message}`),
+        ].join("\n"),
         why: "The owner decided to re-pin a moving shuttle tag when Tiny Tapeout gives the shuttle's dates or the tag has been still for two weekly reports, whichever comes first (ADR 0004, Amendments, 2026-12-05). Until then TapeLoop's doctor and project status tell users CI runs other tools.",
         how: `In \`data/versions.json\`, for each template on the tag${which}: set \`shuttleCommit\` to \`${m.commit}\`, set \`librelane\` and \`precheckPdk\` to what the tag installs, and record \`verified\` (ADR 0004, Amendments, 2026-11-25, "Shuttle tags re-pinned"). ${HOW.tool} Then \`tapeloop doctor --check-pins\` should say the tag still points to the pinned commit.`,
       });
@@ -424,6 +440,13 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
         key: `repin-wait:${m.shuttle}:${m.commit}`,
         what: `**${m.shuttle}**${which}: tag still at \`${m.commit.slice(0, 8)}\` since ${m.since} (${m.days === 0 ? "first seen in this report" : `${m.days} day${m.days === 1 ? "" : "s"}`}); re-pin when Tiny Tapeout gives ${name}'s dates or on ${on}. ${at}.`,
       });
+      // The tag's warnings, next to it: nothing to change until the condition is met.
+      for (const f of warnings)
+        items.push({
+          section: "info",
+          key: `tag-wait:${m.shuttle}:${f.template ?? "-"}:${digest(f.message)}`,
+          what: `${who(f)}${f.message} (waiting to re-pin ${m.shuttle}, above)`,
+        });
     }
   }
   // Pi.
@@ -636,7 +659,7 @@ export type IssueAction =
   | { kind: "open"; body: string }
   | { kind: "comment"; number: number; body: string; comment: string }
   | { kind: "update"; number: number; body: string }
-  | { kind: "close"; number: number };
+  | { kind: "close"; number: number; body?: string };
 
 /**
  * What to do with the issue (ADR 0011). A message (a new issue, or a comment on the open one) goes
@@ -659,7 +682,11 @@ export function decideIssue(
     tagsRecordText(sortedTags(recordedTags(last.body))) !==
       tagsRecordText(sortedTags(recordedTags(report.markdown)));
   if (!report.moved) {
-    if (last?.state === "OPEN") return { kind: "close", number: last.number };
+    // Closing keeps the moved tags' record in the body, so the count carries on.
+    if (last?.state === "OPEN")
+      return tagsChanged
+        ? { kind: "close", number: last.number, body: report.markdown }
+        : { kind: "close", number: last.number };
     if (last && tagsChanged) return { kind: "update", number: last.number, body: report.markdown };
     return { kind: "none", why: "nothing needs a codebase change" };
   }
@@ -992,6 +1019,8 @@ function updateIssue(report: Report, last: LastIssue | undefined): void {
       process.stdout.write(`updated issue #${action.number} quietly: nothing new needs a change\n`);
       break;
     case "close":
+      if (action.body)
+        gh(["issue", "edit", String(action.number), "--body-file", "-"], action.body);
       gh(["issue", "close", String(action.number)]);
       process.stdout.write(`closed issue #${action.number}: nothing needs a codebase change now\n`);
       break;

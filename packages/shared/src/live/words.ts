@@ -105,14 +105,15 @@ export function daysLeft(closesAt: string, now: Date, zone: string = liveZone())
 /**
  * True when every tile is taken (ADR 0011, Amendments, 2026-11-27): open, none for the public, none
  * held, and the API's counts say taken reaches the total. "Taken" counts tiles in submitted designs
- * and tiles already paid for. Only then is a shuttle called full.
+ * and tiles already paid for. Only then is a shuttle called full. The counts win over the chips
+ * page: a shuttle the page still marks reserved is full when none is held and every tile is taken
+ * (ttgf26d on 2026-12-04; ADR 0011, Amendments, 2026-12-05).
  */
 export function isFull(s: LiveShuttle): boolean {
   return (
     s.state === "open" &&
     s.tilesLeft === 0 &&
     (s.tilesHeld ?? 0) === 0 &&
-    !s.reserved &&
     s.tilesTotal !== undefined &&
     s.tilesTaken !== undefined &&
     s.tilesTaken >= s.tilesTotal
@@ -178,24 +179,41 @@ export function releaseAt(s: LiveShuttle): string | undefined {
 }
 
 /**
- * The reservations in words, each with its own release when the page gives one: "reserved for
- * ArtScience Museum Singapore; unused tiles released Sunday 6 December, 04:00 SGT", or with two,
- * "reserved for A (unused tiles released …) and B (unused tiles released …)".
+ * Who the tiles are held for, each with its own release when the page gives one: "ArtScience
+ * Museum Singapore; unused tiles released Sunday 6 December, 04:00 SGT", or with two, "A (unused
+ * tiles released …) and B (unused tiles released …)". Without a name, "reservations", with the
+ * release when one is published. Undefined when the page names nobody and `named` is asked.
  */
-function reservationWords(s: LiveShuttle, now: Date, o: WordsOptions): string | undefined {
-  const named = (s.notes ?? []).filter((n) => n.reservedFor);
-  if (named.length === 0) return undefined;
-  const at = (n: (typeof named)[number]) =>
-    n.releaseBefore && s.closesAt ? releaseFrom(n.releaseBefore, s.closesAt) : undefined;
-  if (named.length === 1) {
-    const r = at(named[0] as (typeof named)[number]);
-    return `reserved for ${named[0]?.reservedFor}${r ? `; unused tiles released ${releaseWords(r, now, o)}` : ""}`;
+function heldFor(s: LiveShuttle, now: Date, o: WordsOptions, named = false): string | undefined {
+  const notes = (s.notes ?? []).filter((n) => n.reservedFor);
+  if (notes.length === 0) {
+    if (named) return undefined;
+    const r = releaseAt(s);
+    // A reserving note that names nobody is still said, as Tiny Tapeout's, in quotes.
+    const text = s.reserved ? s.notes?.find((n) => n.text)?.text : undefined;
+    return `reservations${text ? ` (Tiny Tapeout: "${text}")` : ""}${r ? `; unused tiles released ${releaseWords(r, now, o)}` : ""}`;
   }
-  const parts = named.map((n) => {
+  const at = (n: (typeof notes)[number]) =>
+    n.releaseBefore && s.closesAt ? releaseFrom(n.releaseBefore, s.closesAt) : undefined;
+  if (notes.length === 1) {
+    const r = at(notes[0] as (typeof notes)[number]);
+    return `${notes[0]?.reservedFor}${r ? `; unused tiles released ${releaseWords(r, now, o)}` : ""}`;
+  }
+  const parts = notes.map((n) => {
     const r = at(n);
     return `${n.reservedFor}${r ? ` (unused tiles released ${releaseWords(r, now, o)})` : ""}`;
   });
-  return `reserved for ${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/**
+ * The reservations in words when the API's counts are not known: "reserved for ArtScience Museum
+ * Singapore; unused tiles released Sunday 6 December, 04:00 SGT", or with two, "reserved for A
+ * (unused tiles released …) and B (unused tiles released …)".
+ */
+function reservationWords(s: LiveShuttle, now: Date, o: WordsOptions): string | undefined {
+  const who = heldFor(s, now, o, true);
+  return who ? `reserved for ${who}` : undefined;
 }
 
 /** The shuttle's own page on app.tinytapeout.com, where its reservations are listed. */
@@ -217,9 +235,12 @@ function releaseWords(at: string, now: Date, o: WordsOptions): string {
 
 /**
  * The shuttle's tiles in a few words, what matters first, no closing time: "89 tiles available, 65
- * more held for reservations", "reserved for ArtScience Museum Singapore; unused tiles released
- * Sunday 6 December, 04:00 SGT", "full: all 512 tiles taken", "no tiles available to the public;
- * tiles may be held for workshops". "" when nothing is known about its tiles.
+ * more held for reservations", "no tiles for the public; 90 held for workshops", "no tiles for the
+ * public; 65 held for ArtScience Museum Singapore; unused tiles released Sunday 6 December, 04:00
+ * SGT", "full: all 512 tiles taken", "no tiles available to the public; tiles may be held for
+ * workshops". The held count is said whenever the API gives it, a reservation's name with it
+ * (ADR 0011, Amendments, 2026-12-05); "reserved for …" only when the counts are not known. "" when
+ * nothing is known about its tiles.
  */
 export function tilesWords(s: LiveShuttle, now: Date, options: WordsOptions = {}): string {
   if (s.state !== "open") return "";
@@ -232,16 +253,56 @@ export function tilesWords(s: LiveShuttle, now: Date, options: WordsOptions = {}
     return `${tiles(s.tilesLeft)} available${more}`;
   }
   if (isFull(s)) return `full: all ${s.tilesTotal} tiles taken`;
+  if (s.tilesLeft === 0 && held > 0)
+    return `no tiles for the public; ${held} held for ${heldFor(s, now, options)}`;
   const reserved = reservationWords(s, now, options);
   if (reserved) return reserved;
   if (s.reserved) {
     const text = s.notes?.find((n) => n.text)?.text;
     return `reserved${text ? ` (Tiny Tapeout: "${text}")` : ""}${released}`;
   }
-  if (s.tilesLeft === 0 && held > 0)
-    return `no tiles available to the public; ${held} held for reservations`;
   if (s.tilesLeft === 0) return "no tiles available to the public; tiles may be held for workshops";
   return "";
+}
+
+/**
+ * Open shuttles that say the same in a few words, together: "ttgf26e, ttgf26f: 200 held for
+ * workshops", "ttgf26c, ttgf26d: full". For a card where rows are fewest (ADR 0006, Amendments,
+ * 2026-12-05): one line per state instead of one per shuttle. `long` says "no tiles for the
+ * public" before a held count.
+ */
+export function shuttleGroups(
+  open: readonly LiveShuttle[],
+  long = false,
+): { ids: string[]; text: string; rank: number }[] {
+  interface Group {
+    ids: string[];
+    rank: number;
+    who: string;
+    /** The tiles available (rank 0) or held (rank 2), while every one's count is known. */
+    sum: number | undefined;
+  }
+  const groups = new Map<string, Group>();
+  for (const s of open) {
+    const rank = usefulness(s);
+    const who = rank === 2 ? (reservedFor(s) ?? "reservations") : "";
+    const key = rank === 3 ? (isFull(s) ? "3:full" : "3") : `${rank}:${who}`;
+    const g = groups.get(key) ?? { ids: [], rank, who, sum: 0 };
+    g.ids.push(s.id);
+    const n = rank === 0 ? s.tilesLeft : rank === 2 ? s.tilesHeld : undefined;
+    g.sum = g.sum === undefined || n === undefined ? undefined : g.sum + n;
+    groups.set(key, g);
+  }
+  return [...groups.entries()].map(([key, g]) => {
+    let text: string;
+    if (g.rank === 0) text = g.sum ? `${tiles(g.sum)} available` : "tiles available";
+    else if (g.rank === 1) text = "open";
+    else if (g.rank === 2) {
+      const counted = g.sum ? `${g.sum} held for ${g.who}` : `held for ${g.who}`;
+      text = long ? `no tiles for the public; ${counted}` : counted;
+    } else text = key === "3:full" ? "full" : "no tiles available to the public";
+    return { ids: g.ids, text, rank: g.rank };
+  });
 }
 
 /**
@@ -263,7 +324,8 @@ export function otherNotes(s: LiveShuttle): string[] {
  * nobody, or gives no release rule, so the details are only there (ttsky26e on 2026-11-27).
  */
 export function pointToPage(s: LiveShuttle): boolean {
-  if (s.state !== "open") return false;
+  // A full shuttle holds nothing to point to, whatever the chips page still marks.
+  if (s.state !== "open" || isFull(s)) return false;
   const held = (s.tilesHeld ?? 0) > 0 || !!s.reserved;
   return held && (!reservedFor(s) || !releaseAt(s));
 }
@@ -296,6 +358,26 @@ export interface WordsOptions {
   zone?: string;
 }
 
+/**
+ * A closing day where no weekday is wanted: "1 December, 04:00 SGT (30 November, 20:00 UTC)", or
+ * without the UTC part when short. The zone is always named, so the day never seems to disagree
+ * with Tiny Tapeout's (ADR 0011, Amendments, 2026-12-05). A date without a time is Tiny Tapeout's,
+ * shown as it is.
+ */
+export function closingDay(closesAt: string, now: Date, o: WordsOptions = {}): string {
+  const zone = o.zone ?? liveZone();
+  if (!hasTime(closesAt)) return dayMonth(closesAt, now, zone);
+  const ms = Date.parse(closesAt);
+  const local = parts(ms, zone);
+  const name = zoneName(ms, zone);
+  const year = local.year === parts(now.getTime(), zone).year ? "" : ` ${local.year}`;
+  const localText = `${local.day} ${local.month}${year}, ${local.time} ${name}`;
+  if (o.short || name === "UTC") return localText;
+  const utc = parts(ms, "UTC");
+  const utcYear = utc.year === local.year ? "" : ` ${utc.year}`;
+  return `${localText} (${utc.day} ${utc.month}${utcYear}, ${utc.time} UTC)`;
+}
+
 /** "Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)", or without the UTC part. */
 function when(closesAt: string, now: Date, o: WordsOptions): string {
   const zone = o.zone ?? liveZone();
@@ -313,17 +395,18 @@ function when(closesAt: string, now: Date, o: WordsOptions): string {
 
 /**
  * The shuttle's state in a few words, without its id, what matters first: "is full: all 512 tiles
- * taken (closes 1 December)", "is reserved for ArtScience Museum Singapore; unused tiles released
- * Sunday 6 December, 04:00 SGT; closes in 11 days, …", "closes in 4 days, Tuesday 1 December, 04:00
- * SGT (30 November, 20:00 UTC); 89 tiles available, 65 more held for reservations", "closed on 1
- * December", "not open yet, expected March 2027". Never "full" unless every tile is taken.
+ * taken (closes 1 December, 04:00 SGT)", "has no tiles for the public; 90 held for workshops;
+ * closes in 3 days, …", "closes in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC);
+ * 89 tiles available, 65 more held for reservations", "closed on 1 December, 04:00 SGT (30
+ * November, 20:00 UTC)", "not open yet, expected March 2027". Never "full" unless every tile is
+ * taken.
  */
 export function shuttleWords(s: LiveShuttle, now: Date, options: WordsOptions = {}): string {
   const zone = options.zone ?? liveZone();
   switch (s.state) {
     case "open": {
       if (isFull(s))
-        return `is full: all ${s.tilesTotal} tiles taken${s.closesAt ? ` (closes ${dayMonth(s.closesAt, now, zone)})` : ""}`;
+        return `is full: all ${s.tilesTotal} tiles taken${s.closesAt ? ` (closes ${closingDay(s.closesAt, now, { ...options, zone, short: true })})` : ""}`;
       const closing = closingWords(s, now, options);
       const t = tilesWords(s, now, options);
       if (!t) return closing;
@@ -333,7 +416,9 @@ export function shuttleWords(s: LiveShuttle, now: Date, options: WordsOptions = 
       return `${verb}${t}; ${closing}`;
     }
     case "closed":
-      return s.closesAt ? `closed on ${dayMonth(s.closesAt, now, zone)}` : "closed";
+      return s.closesAt
+        ? `closed on ${closingDay(s.closesAt, now, { ...options, zone })}`
+        : "closed";
     case "future":
       return `not open yet, expected ${s.deadline ?? "at a date not given yet"}`;
     default:
@@ -386,7 +471,7 @@ export function openShuttleWords(
   live: TemplateLive,
   now: Date,
   options: WordsOptions = {},
-): { heading: string; entries: OpenEntry[] } {
+): { heading: string; entries: OpenEntry[]; newcomer?: string } {
   const open = live.open;
   const asOf = asOfWords(live.openAsOf, now, options.zone);
   // "Open on sky130A, closing in 3 days, 30 November (as of 25 November):".
@@ -421,7 +506,103 @@ export function openShuttleWords(
       rank: usefulness(s),
     };
   });
-  return { heading: dated(heading), entries };
+  const newcomer = newcomerWords(pdk, live, now, options);
+  return { heading: dated(heading), entries, ...(newcomer ? { newcomer } : {}) };
+}
+
+/** When the next shuttle is expected: "expected April 2027", else its state in words. */
+function nextWords(next: LiveShuttle, now: Date, options: WordsOptions): string {
+  return next.state === "future"
+    ? `expected ${next.deadline ?? "at a date not given yet"}`
+    : shuttleWords(next, now, options);
+}
+
+/** "A", "A and B", "A, B and C". */
+function andList(items: readonly string[]): string {
+  return items.length <= 1
+    ? (items[0] ?? "")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/**
+ * The line for a newcomer when shuttles are open on the PDK but none has a tile for the public
+ * (ADR 0011, Amendments, 2026-12-05): plainly so, what the person can do, and the next shuttle:
+ * "No tile is available to the public on gf180mcuD now: you need a workshop coupon. Next: ttgf27a,
+ * expected April 2027." Only what the sources say: a release time only when the chips page gives
+ * one; no prepurchase, since the API counts paid-for tiles as taken and none is left to buy.
+ * Undefined when none is open (the heading says so), or when one has public tiles or counts not
+ * known. `compact` leaves out the PDK, a release time and the next shuttle, for a card where rows
+ * are fewest.
+ */
+export function newcomerWords(
+  pdk: string,
+  live: TemplateLive,
+  now: Date,
+  options: WordsOptions & { compact?: boolean; release?: boolean } = {},
+): string | undefined {
+  const open = live.open;
+  if (open.length === 0 || open.some((s) => usefulness(s) <= 1)) return undefined;
+  const held = open.filter((s) => usefulness(s) === 2);
+  let what: string;
+  if (held.length === 0) {
+    what = open.length === 1 ? "its open shuttle is full" : "every open shuttle is full";
+  } else {
+    const names = [...new Set(held.map((s) => reservedFor(s) ?? "reservations"))];
+    what = names.every((n) => /^workshops?$/i.test(n))
+      ? "you need a workshop coupon"
+      : `only tiles held for ${andList(names)} are left`;
+    const release = held
+      .map(releaseAt)
+      .filter((x): x is string => !!x)
+      .sort()[0];
+    if (release && !options.compact && options.release !== false)
+      what += `; unused tiles are released ${releaseWords(release, now, options)}`;
+  }
+  if (options.compact) return `No tile for the public now: ${what}.`;
+  const next = live.next ? ` Next: ${live.next.id}, ${nextWords(live.next, now, options)}.` : "";
+  return `No tile is available to the public on ${pdk} now: ${what}.${next}`;
+}
+
+/**
+ * What a person without a tile can aim for on the PDK, for a notice or a printed note: the newcomer
+ * line, or that none is open and the next one, or the open shuttles with public tiles (said as a
+ * fact, never as a suggestion to move: ADR 0011, Amendments, 2026-11-27). "" when nothing is known.
+ */
+export function pdkOutlook(
+  pdk: string,
+  live: TemplateLive,
+  now: Date,
+  options: WordsOptions & { release?: boolean } = {},
+): string {
+  if (live.open.length === 0)
+    return live.next
+      ? `No shuttle is open on ${pdk}. Next: ${live.next.id}, ${nextWords(live.next, now, options)}.`
+      : `No shuttle is open on ${pdk}.`;
+  const newcomer = newcomerWords(pdk, live, now, options);
+  if (newcomer) return newcomer;
+  const pub = live.open.filter((s) => usefulness(s) === 0);
+  return pub.length
+    ? `Open on ${pdk} with tiles for the public: ${pub.map((s) => `${s.id} (${tilesWords(s, now, { ...options, short: true })})`).join(", ")}.`
+    : "";
+}
+
+/**
+ * The one notice about templates that moved upstream, all of them together (ADR 0011, Amendments,
+ * 2026-12-05): "Newer versions of the ihp, sky and sky-analog templates are upstream (this TapeLoop
+ * was tested with older ones). New projects still use the tested versions; update TapeLoop to get
+ * the new ones." With one template, its sentence (movedTemplateWords). Undefined when none moved.
+ */
+export function movedTemplatesWords(
+  templates: readonly Template[],
+  live: Record<string, TemplateLive | undefined>,
+): string | undefined {
+  const moved = templates.filter((t) => live[t.id]?.head?.value.moved);
+  if (moved.length === 0) return undefined;
+  if (moved.length === 1) {
+    const t = moved[0] as Template;
+    return movedTemplateWords(t, live[t.id] as TemplateLive);
+  }
+  return `Newer versions of the ${andList(moved.map((t) => t.id))} templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.`;
 }
 
 /** The one sentence about a moved template (ADR 0011). */
@@ -594,7 +775,12 @@ export function readinessShuttleWords(ps: ProjectShuttle, now: Date): string | u
   if (isReservedNow(s)) {
     const name = reservedFor(s);
     const release = releaseAt(s);
-    return `${ps.id} is reserved${name ? ` for ${name}` : ""}${release ? `; unused tiles are released ${when(release, now, { short: true })}` : `; see ${shuttlePageWords(ps.id)} for its reservations`}`;
+    const held = s.tilesHeld ?? 0;
+    const what =
+      s.tilesLeft === 0 && held > 0
+        ? `has no tiles for the public; ${held} are held for ${name ?? "reservations"}`
+        : `is reserved${name ? ` for ${name}` : ""}`;
+    return `${ps.id} ${what}${release ? `; unused tiles are released ${when(release, now, { short: true })}` : `; see ${shuttlePageWords(ps.id)} for its reservations`}`;
   }
   if (s.tilesLeft === 0)
     return `${ps.id} has no tiles available to the public now; tiles may be held for workshops`;
@@ -611,8 +797,11 @@ export function templateShuttleFacts(t: Template, live: TemplateLive, now: Date)
   const next = live.next
     ? `; next: ${shuttleFacts(live.next.id, { value: live.next, ...dated }, now)}`
     : "";
+  const none = newcomerWords(t.pin.pdk, live, now)
+    ? "; none has a tile available to the public: a person without a tile cannot submit to any of them now"
+    : "";
   const list = open.length
-    ? `open on ${t.pin.pdk} (most useful for a newcomer first): ${open.join(" | ")}`
+    ? `open on ${t.pin.pdk} (most useful for a newcomer first): ${open.join(" | ")}${none}`
     : `no shuttle open on ${t.pin.pdk}`;
   return `workflows name ${t.pin.shuttle}; ${list}${next}`;
 }
@@ -627,5 +816,6 @@ export function openShuttlesBrief(t: Template, live: TemplateLive, now: Date): s
   const w = openShuttleWords(t.pin.pdk, live, now, { short: true });
   const lead = w.heading.replace(/^Open/, "open").replace(/^No shuttle is open/, "no shuttle open");
   if (w.entries.length === 0) return lead;
-  return `${lead} ${w.entries.map((e) => `${e.id} ${e.text}`).join("; ")}`;
+  const list = `${lead} ${w.entries.map((e) => `${e.id} ${e.text}`).join("; ")}`;
+  return w.newcomer ? `${list}. ${w.newcomer}` : list;
 }

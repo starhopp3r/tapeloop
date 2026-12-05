@@ -184,7 +184,7 @@ describe("the live view", () => {
     const s = info.templates.sky?.shuttle;
     expect(s).toMatchObject({ source: "live", fresh: true });
     expect(shuttleLine("ttsky26d", s as NonNullable<typeof s>, now)).toBe(
-      "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November)",
+      "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November, 20:00 UTC)",
     );
     // A full shuttle is open: only a closed one is warned about before creating a project.
     expect(warnAtCreation(s?.value as never)).toBe(false);
@@ -238,7 +238,9 @@ describe("the live view", () => {
     const after = new Date("2026-12-01T09:00:00Z");
     const live = deriveLive(templates, sourcesAt("2026-12-01T08:00:00.000Z"), after).templates.sky;
     expect(live?.shuttle.value.state).toBe("closed");
-    expect(shuttleWords(live?.shuttle.value as never, after)).toBe("closed on 30 November");
+    expect(shuttleWords(live?.shuttle.value as never, after)).toBe(
+      "closed on 30 November, 20:00 UTC",
+    );
     // With nothing open on the PDK any more, the next one coming.
     expect(live?.open).toEqual([]);
     expect(openShuttleWords("sky130A", live as never, after).heading).toBe(
@@ -404,15 +406,26 @@ describe("in the user's time zone", () => {
       tilesHeld: 0,
     };
     expect(shuttleWords(full, now, { zone: "Asia/Singapore" })).toBe(
-      "is full: all 512 tiles taken (closes 1 December)",
+      "is full: all 512 tiles taken (closes 1 December, 04:00 SGT)",
     );
     expect(shuttleWords(full, now, { zone: "UTC" })).toBe(
-      "is full: all 512 tiles taken (closes 30 November)",
+      "is full: all 512 tiles taken (closes 30 November, 20:00 UTC)",
     );
     const after = new Date("2026-12-02T00:00:00Z");
+    // The zone is named, and Tiny Tapeout's date (UTC) is beside the local one, so "1 December"
+    // never seems to disagree with the chips page's 30 November (ADR 0011, Amendments, 2026-12-05).
     expect(shuttleWords({ ...e, state: "closed" }, after, { zone: "Asia/Singapore" })).toBe(
-      "closed on 1 December",
+      "closed on 1 December, 04:00 SGT (30 November, 20:00 UTC)",
     );
+    expect(
+      shuttleWords({ ...e, state: "closed" }, after, { zone: "Asia/Singapore", short: true }),
+    ).toBe("closed on 1 December, 04:00 SGT");
+    // A date without a time is Tiny Tapeout's own, as it is.
+    expect(
+      shuttleWords({ id: "x", state: "closed", closesAt: "2026-11-30" }, after, {
+        zone: "Asia/Singapore",
+      }),
+    ).toBe("closed on 30 November");
   });
 });
 

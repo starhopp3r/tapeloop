@@ -888,14 +888,32 @@ describe("templates that need newer tools wait (ADR 0004, Amendments, 2026-12-05
     });
   });
 
-  it("still needs a change for a template that moved without needing new tools, and for main on a PDK nothing waits for", () => {
+  it("still needs a change for a template that moved without needing new tools; main on a PDK nothing waits for is information", () => {
     const r = report("2026-12-05", undefined, [...ihp, ...sky(), ...others]);
     expect(r.moved).toBe(true);
     const change = r.items.filter((i) => i.section === "change").map((i) => i.what);
     expect(change).toEqual([
-      expect.stringMatching(/^\*\*gf\*\*: tt-gds-action main installs LibreLane 3\.0\.17/),
       expect.stringMatching(/^\*\*sky-analog\*\*: TinyTapeout\/ttsky-analog-template has moved/),
     ]);
+    expect(r.items.find((i) => i.key.startsWith("main:gf:"))).toMatchObject({
+      section: "info",
+      what: "**gf**: tt-gds-action main installs LibreLane 3.0.17 for gf180mcuD; the pin is 3.0.14. The template's own ref decides what its CI uses. No template's CI uses main yet: it counts only once a template's tag installs it.",
+    });
+  });
+
+  it("main never decides: with ttgf26c unmoved, gf's main LibreLane alone moves nothing and sends no message", () => {
+    const r = report("2026-12-05", undefined, [others[0] as Finding]);
+    expect(r.moved).toBe(false);
+    expect(r.keys).toEqual([]);
+    expect(r.items.map((i) => i.section)).toEqual(["info"]);
+    expect(r.markdown).toContain("## Needs a codebase change\n\nNothing:");
+    expect(decideIssue(r, undefined, "o").kind).toBe("none");
+    expect(
+      decideIssue(r, { number: 5, state: "OPEN", body: "<!-- upstream-keys: x -->" }, "o"),
+    ).toEqual({
+      kind: "close",
+      number: 5,
+    });
   });
 
   it("holds main's LibreLane under a moved pinned tag of its PDK even before the template moves", () => {

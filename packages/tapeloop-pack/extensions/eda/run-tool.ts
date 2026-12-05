@@ -82,7 +82,8 @@ export interface ChipToolSpec<S> {
   name: string;
   /** The stage whose evidence this run is, if any. */
   stage?: string;
-  kind: "digital" | "analog";
+  /** The templates it runs on: one kind, or "any" for a check every template's CI runs (docs). */
+  kind: "digital" | "analog" | "any";
   run: (tctx: ToolContext, identity: ProjectIdentity) => Promise<ToolResult<S>>;
   /** Extra content for the model, such as the rendered PNG. */
   extraContent?: (
@@ -243,7 +244,7 @@ export async function runChipTool<S>(
     );
   }
   const template = identity.template;
-  if (template.kind !== spec.kind) {
+  if (spec.kind !== "any" && template.kind !== spec.kind) {
     return blocked(
       spec.name,
       `${spec.name} is for ${spec.kind} projects; this is the ${template.id} template (${template.kind}).`,

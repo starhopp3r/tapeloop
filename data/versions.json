@@ -130,18 +130,18 @@
       "verified": "2026-11-27"
     },
     "sky-analog": {
-      "commit": "301590bc02ffeabc2bb176489de9db0818a4b958",
-      "shuttle": "ttsky26d",
-      "shuttleCommit": "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
+      "commit": "d774a89a9a5ff415f9c220ef304ccd0ee45256cc",
+      "shuttle": "ttsky27a",
+      "shuttleCommit": "c3bc88b5690120c76e1dbd802544452cd36fa40c",
       "shuttleStatus": {
-        "state": "open",
-        "closes": "2026-11-30",
-        "checked": "2026-11-27"
+        "state": "future",
+        "deadline": "May 2027",
+        "checked": "2026-12-05"
       },
       "pdk": "sky130A",
       "librelane": null,
       "precheckPdk": "0536d02d875c8f67dd7cca3902ac457e62f20005",
-      "verified": "2026-11-27"
+      "verified": "2026-12-05"
     },
     "gf": {
       "commit": "e0d770f2c5683019858465324f6a4c36e94504db",

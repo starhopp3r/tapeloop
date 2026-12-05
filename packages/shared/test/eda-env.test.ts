@@ -21,6 +21,7 @@ import {
   loadTemplates,
   PRECHECK_NIX_URL,
   parseActionDefaults,
+  parseDevcontainerLibrelane,
   parseGdsWorkflow,
   parseGlTestIverilog,
   parseGuide,
@@ -1020,6 +1021,90 @@ runs:
       today,
     });
     expect(still.some((f) => f.tag)).toBe(false);
+  });
+
+  it("says a moved template waits when the tag its HEAD names installs newer tools (ADR 0004, Amendments, 2026-12-05)", async () => {
+    const sky = tpl("sky");
+    const ihp = tpl("ihp");
+    const sky27 = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const newPdk = "e73adb4045731ddec21634146d536380057f6a26";
+    const skyHead = "9b7c4c5441c83268b3e53596b471a4e92a3e2ab5";
+    const ihpHead = "3b87b05b738e62103995470f655c4d218d6407fb";
+    const raw = "https://raw.githubusercontent.com";
+    const precheck = `if [ "$PDK" == "ihp-sg13cmos5l" ]; then\n PDK_VERSION="${newPdk}"\nelif [ "$PDK" == "sky130A" ]; then\n PDK_VERSION="${sky.pin.precheckPdk}"\nfi`;
+    const files: Record<string, string> = {
+      [`${raw}/TinyTapeout/tt-gds-action/main/action.yml`]: action("3.1.0.dev8", "3.0.17"),
+      [`${raw}/TinyTapeout/tt-gds-action/ttsky26d/action.yml`]: action("3.1.0.dev4", "3.0.14"),
+      [`${raw}/TinyTapeout/tt-gds-action/ttsky27a/action.yml`]: action("3.1.0.dev8", "3.0.17"),
+      [`${raw}/TinyTapeout/tt-gds-action/ttsky27a/precheck/action.yml`]: precheck,
+      [`${raw}/TinyTapeout/tt-gds-action/ttihp27a/action.yml`]: action("3.1.0.dev8", "3.0.17"),
+      [`${raw}/TinyTapeout/tt-gds-action/ttihp27a/precheck/action.yml`]: precheck,
+      [refsUrl(sky.githubRepo)]: refsAnswer(skyHead),
+      [refsUrl(ihp.githubRepo)]: refsAnswer(ihpHead),
+      [`${raw}/${sky.githubRepo}/${skyHead}/.github/workflows/gds.yaml`]:
+        "uses: TinyTapeout/tt-gds-action@ttsky27a\n        pdk: sky130A\n",
+      [`${raw}/${sky.githubRepo}/${skyHead}/.devcontainer/Dockerfile`]:
+        "# Install LibreLane\nRUN /ttsetup/venv/bin/pip install librelane==3.0.17\n",
+      [`${raw}/${ihp.githubRepo}/${ihpHead}/.github/workflows/gds.yaml`]:
+        "uses: TinyTapeout/tt-gds-action@ttihp27a\n        pdk: ihp-sg13cmos5l # or ihp-sg13g2\n",
+      [`${raw}/${ihp.githubRepo}/${ihpHead}/.devcontainer/Dockerfile`]:
+        "# Install LibreLane (3.1.0.dev8 or newer is required for ihp-sg13cmos5l)\nRUN /ttsetup/venv/bin/pip install librelane==3.1.0.dev8\n",
+    };
+    const fetchText = async (url: string) => {
+      const f = files[url];
+      if (f === undefined) throw new Error(`HTTP 404 ${url}`);
+      return f;
+    };
+    const run = (skyTag: string) =>
+      fakeRunner({
+        "git ls-remote --tags": {
+          stdout: `${sky.pin.shuttleCommit}\trefs/tags/ttsky26d\n${skyTag}\trefs/tags/ttsky27a\n${sky27}\trefs/tags/ttihp27a\n`,
+        },
+      });
+    const today = new Date("2026-12-05T12:00:00Z");
+    const findings = await checkPins([sky, ihp], { fetchText, run: run(sky27), today });
+    const moved = (id: string) =>
+      findings.find(
+        (f) => f.template === id && f.topic === "template" && /has moved/.test(f.message),
+      );
+    expect(moved("sky")?.waits).toEqual({
+      head: skyHead,
+      shuttle: "ttsky27a",
+      commit: sky27,
+      pdk: "sky130A",
+      librelane: { ci: "3.0.17", here: "3.0.14" },
+      devcontainer: "3.0.17",
+    });
+    expect(moved("ihp")?.waits).toEqual({
+      head: ihpHead,
+      shuttle: "ttihp27a",
+      commit: sky27,
+      pdk: "ihp-sg13cmos5l",
+      librelane: { ci: "3.1.0.dev8", here: "3.1.0.dev4" },
+      precheckPdk: { ci: newPdk, here: ihp.pin.precheckPdk },
+      devcontainer: "3.1.0.dev8",
+    });
+    // main's LibreLane is marked with its PDK, for the report to hold while a template waits.
+    expect(findings.filter((f) => f.atMain).map((f) => [f.template, f.atMain])).toEqual([
+      ["sky", "sky130A"],
+      ["ihp", "ihp-sg13cmos5l"],
+    ]);
+    // A tag still at the pinned commit installs the pinned tools: the template does not wait.
+    const same = await checkPins([sky], { fetchText, run: run(sky.pin.shuttleCommit), today });
+    expect(
+      same.find((f) => f.topic === "template" && /has moved/.test(f.message))?.waits,
+    ).toBeUndefined();
+  });
+
+  it("reads the LibreLane a devcontainer installs, and nothing of another shape", () => {
+    expect(
+      parseDevcontainerLibrelane("RUN /ttsetup/venv/bin/pip install librelane==3.1.0.dev8\n"),
+    ).toBe("3.1.0.dev8");
+    expect(parseDevcontainerLibrelane("RUN pip3 install --no-cache-dir librelane==2.4.2\n")).toBe(
+      "2.4.2",
+    );
+    expect(parseDevcontainerLibrelane("RUN pip install librelane\n")).toBeUndefined();
+    expect(parseDevcontainerLibrelane("RUN pip install librelane==latest\n")).toBeUndefined();
   });
 
   it("checks the analog image's Magic against precheck's Nix environment", async () => {

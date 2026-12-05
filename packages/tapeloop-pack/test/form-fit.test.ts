@@ -116,10 +116,21 @@ function on<T>(day: Day, f: () => T): T {
 }
 
 const tmp = tempDir("tapeloop-form-fit-");
+// The summary shows the directory's absolute path, so the rows it takes depend on how long the
+// home's path is. The temporary folder is long on macOS (/var/folders/…) and short on Linux
+// (/tmp/…), so the home is padded to one length everywhere: 87 characters, the length the sizes
+// below were measured at on macOS (a typical home, such as /Users/ada, is shorter, so its summary
+// takes no more rows than this).
+const HOME_LENGTH = 87;
+const homeRoom = HOME_LENGTH - tmp.path.length - 1;
+// With a temporary folder too long to pad (TMPDIR set deep), the sizes cannot be checked: that
+// test is skipped and says why; every other test runs.
+const homePadded = homeRoom >= 1;
+const home = homePadded ? join(tmp.path, "h".repeat(homeRoom)) : join(tmp.path, "home");
 let restoreGit: () => void;
 beforeAll(() => {
   restoreGit = isolateGit(tmp.path);
-  mkdirSync(join(tmp.path, "home", "work"), { recursive: true });
+  mkdirSync(join(home, "work"), { recursive: true });
 });
 afterAll(() => {
   restoreGit();
@@ -160,10 +171,10 @@ interface Drawn {
 /** A form on `day` for template `at`, walked to step `n` with that step's text typed. */
 function formAt(day: Day, at: number, n: number, extra: string[] = []) {
   return on(day, () => {
-    const cwd = join(tmp.path, "home", "work");
+    const cwd = join(home, "work");
     const form = new ProjectForm(templates, parseNewArgs([]).args, {
       cwd,
-      home: join(tmp.path, "home"),
+      home,
     });
     const done: { value?: unknown; called: boolean } = { called: false };
     const c = projectFormComponent(
@@ -514,22 +525,26 @@ describe("the smallest screens on which no step scrolls", () => {
     ],
   };
   for (const day of ["open", "dec4"] as const) {
-    it(`on ${day === "open" ? "an ordinary day with a shuttle open" : "2026-12-04"}`, {
-      timeout: 300_000,
-    }, () => {
-      const ds = drawings().filter(
-        (d) => d.day === day && !/information|question|empty|\/shuttle/.test(d.name),
-      );
-      const scrolling = (width: number, height: number) =>
-        ds.find((d) => scrolledBySize(draw(d, { width, height })))?.name;
-      for (const [w, h] of FRONTIER[day]) {
-        expect(scrolling(w, h), `${w}x${h}`).toBeUndefined();
-        expect(scrolling(w - 1, h), `${w - 1}x${h}`).toBeDefined();
-        expect(scrolling(w, h - 1), `${w}x${h - 1}`).toBeDefined();
-      }
-      expect(scrolling(200, 39), "200x39").toBeUndefined();
-      expect(scrolling(200, 38), "200x38").toBeDefined();
-      expect(scrolling(44, 80), "44x80").toBeDefined();
-    });
+    it.skipIf(!homePadded)(
+      `on ${day === "open" ? "an ordinary day with a shuttle open" : "2026-12-04"}${homePadded ? "" : ` (skipped: the temporary folder ${tmp.path} is too long to pad the home to ${HOME_LENGTH} characters)`}`,
+      {
+        timeout: 300_000,
+      },
+      () => {
+        const ds = drawings().filter(
+          (d) => d.day === day && !/information|question|empty|\/shuttle/.test(d.name),
+        );
+        const scrolling = (width: number, height: number) =>
+          ds.find((d) => scrolledBySize(draw(d, { width, height })))?.name;
+        for (const [w, h] of FRONTIER[day]) {
+          expect(scrolling(w, h), `${w}x${h}`).toBeUndefined();
+          expect(scrolling(w - 1, h), `${w - 1}x${h}`).toBeDefined();
+          expect(scrolling(w, h - 1), `${w}x${h - 1}`).toBeDefined();
+        }
+        expect(scrolling(200, 39), "200x39").toBeUndefined();
+        expect(scrolling(200, 38), "200x38").toBeDefined();
+        expect(scrolling(44, 80), "44x80").toBeDefined();
+      },
+    );
   }
 });

@@ -46,7 +46,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
    **`/view-chip`'s fidelity test is manual.** The release workflow's runner has no PDKs, so it skips this test; it must pass here, with the PDKs installed (run `tapeloop doctor` once in a project of each template), before publishing:
 
    ```sh
-   TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts
+   TAPELOOP_INTEGRATION=pdk,github npx --no vitest run packages/shared/test/integration/view-fidelity.test.ts
    ```
 
    It checks every layer of each PDK's layer file against KLayout's pixels, the panel's renderer against plain KLayout for fixed regions and zoom levels, and the CI fixture's layout against the render CI published for it (ADR 0012). `TAPELOOP_INTEGRATION=all npm test` above includes it.

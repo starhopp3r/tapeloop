@@ -2,7 +2,7 @@
 // (the launcher, with packages/shared and the pack bundled, and data/); this stages it, asks
 // `npm pack --dry-run` for the exact file list, and checks:
 //   - the list matches __snapshots__/package-files.txt, so any file added or removed is a reviewed
-//     change (update with `npx vitest run --project unit -u packages/cli/test/unit/package-files.test.ts`);
+//     change (update with `npx --no vitest run --project unit -u packages/cli/test/unit/package-files.test.ts`);
 //   - no test, fixture, development tool, plan, scratch file, source map or declaration is in it
 //     (fixtures hold copies of upstream files that NOTICE lists as test-only);
 //   - Pi is a dependency at exactly the pinned version, and nothing of Pi's is bundled;

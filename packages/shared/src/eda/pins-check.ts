@@ -726,7 +726,7 @@ export function pypiLatest(json: string): string | Error {
 
 /** What moving /view-chip's KLayout pin with CI's involves (ADR 0012). */
 const KLAYOUT_FOLLOWS =
-  "set viewer.klayout in data/versions.json to the KLayout precheck's DRC now runs, after the fidelity test passes with the PDKs installed: TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts (ADR 0012).";
+  "set viewer.klayout in data/versions.json to the KLayout precheck's DRC now runs, after the fidelity test passes with the PDKs installed: TAPELOOP_INTEGRATION=pdk,github npx --no vitest run packages/shared/test/integration/view-fidelity.test.ts (ADR 0012).";
 
 /** Information: PyPI has a newer KLayout than /view-chip's pin, which follows CI, not PyPI. */
 export function klayoutNewerWords(pinned: string, latest: string): string {

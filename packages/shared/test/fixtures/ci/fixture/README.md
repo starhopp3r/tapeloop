@@ -60,7 +60,7 @@ When the repository is gone, has lost its runs, or its runs are about to expire.
    gh workflow run gds.yaml -R <owner>/tapeloop-ci-fixture --ref main
    ```
 
-4. **Record.** Put the repository, the commit and the four run ids in `fixture.json`, run `node record.mjs`, set `expires` to the date it prints, update the run table above, and run `TAPELOOP_INTEGRATION=github npx vitest run packages/shared/test/integration/ci-github.test.ts` and `npx vitest run packages/shared/test/ci.test.ts`. Update the expiry date in CLAUDE.md (Open questions, "CI runs expire").
+4. **Record.** Put the repository, the commit and the four run ids in `fixture.json`, run `node record.mjs`, set `expires` to the date it prints, update the run table above, and run `TAPELOOP_INTEGRATION=github npx --no vitest run packages/shared/test/integration/ci-github.test.ts` and `npx --no vitest run packages/shared/test/ci.test.ts`. Update the expiry date in CLAUDE.md (Open questions, "CI runs expire").
 
 ## Refreshing the runs before they expire
 

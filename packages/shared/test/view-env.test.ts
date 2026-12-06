@@ -356,7 +356,7 @@ describe("the KLayout pin in the pins check (ADR 0012)", () => {
     expect(w).toMatchObject({ status: "warn", topic: "tool" });
     expect(w?.message).toContain("CI's precheck runs KLayout 0.30.9");
     expect(w?.message).toContain(
-      "TAPELOOP_INTEGRATION=pdk,github npx vitest run packages/shared/test/integration/view-fidelity.test.ts",
+      "TAPELOOP_INTEGRATION=pdk,github npx --no vitest run packages/shared/test/integration/view-fidelity.test.ts",
     );
     const together = await checkPins([], {
       fetchText: pypi("0.30.8"),

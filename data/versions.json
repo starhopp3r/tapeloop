@@ -1,11 +1,11 @@
 {
   "pi": {
     "package": "@earendil-works/pi-coding-agent",
-    "version": "1.7.0",
-    "tag": "v1.7.0",
-    "commit": "fb0fe823539f6d04850f6e34748c01f01f212e1f",
-    "integrity": "sha512-opRelA1oqV/o+cByICMYU87oiHuICeCkghHMqsZsDwDz9F6qo8HFhoH4J/wZkr6tBeFor7ryOSwEmpZsusYrbA==",
-    "verified": "2026-12-04"
+    "version": "1.10.0",
+    "tag": "v1.10.0",
+    "commit": "23b38e60d3506a7fefc2b31db65e680f4d7a8350",
+    "integrity": "sha512-9300XHCA+1ZeRH8QeDhA2JVKhDhRAtyUZ5/goIzDMy0dfmNH+K4/wtLZczrSy10KyULW3c2a6E8XLmHqr6rArg==",
+    "verified": "2026-12-12"
   },
   "simulation": {
     "image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",

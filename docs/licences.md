@@ -10,48 +10,47 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 
 | Licence | Packages |
 |---|---|
-| MIT | 67 |
+| MIT | 59 |
 | Apache-2.0 | 38 |
 | BSD-3-Clause | 13 |
 | ISC | 6 |
 | BlueOak-1.0.0 | 4 |
 | 0BSD | 1 |
-| Unlicense | 1 |
 
-130 packages:
+121 packages:
 
 | Package | Version | Licence |
 |---|---|---|
 | `@anthropic-ai/sdk` | 0.129.0 | MIT |
 | `@aws-sdk/client-bedrock-runtime` | 3.1127.0 | Apache-2.0 |
-| `@aws-sdk/core` | 3.981.2 | Apache-2.0 |
-| `@aws-sdk/credential-provider-env` | 3.972.86 | Apache-2.0 |
-| `@aws-sdk/credential-provider-http` | 3.972.89 | Apache-2.0 |
-| `@aws-sdk/credential-provider-ini` | 3.973.33 | Apache-2.0 |
-| `@aws-sdk/credential-provider-login` | 3.972.94 | Apache-2.0 |
+| `@aws-sdk/core` | 3.981.4 | Apache-2.0 |
+| `@aws-sdk/credential-provider-env` | 3.972.88 | Apache-2.0 |
+| `@aws-sdk/credential-provider-http` | 3.972.91 | Apache-2.0 |
+| `@aws-sdk/credential-provider-ini` | 3.973.35 | Apache-2.0 |
+| `@aws-sdk/credential-provider-login` | 3.972.96 | Apache-2.0 |
 | `@aws-sdk/credential-provider-node` | 3.972.82 | Apache-2.0 |
-| `@aws-sdk/credential-provider-process` | 3.972.86 | Apache-2.0 |
-| `@aws-sdk/credential-provider-sso` | 3.973.30 | Apache-2.0 |
-| `@aws-sdk/credential-provider-web-identity` | 3.972.92 | Apache-2.0 |
-| `@aws-sdk/eventstream-handler-node` | 3.972.43 | Apache-2.0 |
-| `@aws-sdk/middleware-eventstream` | 3.972.39 | Apache-2.0 |
-| `@aws-sdk/middleware-websocket` | 3.972.68 | Apache-2.0 |
-| `@aws-sdk/nested-clients` | 3.998.5 | Apache-2.0 |
-| `@aws-sdk/signature-v4-multi-region` | 3.996.52 | Apache-2.0 |
+| `@aws-sdk/credential-provider-process` | 3.972.88 | Apache-2.0 |
+| `@aws-sdk/credential-provider-sso` | 3.973.32 | Apache-2.0 |
+| `@aws-sdk/credential-provider-web-identity` | 3.972.94 | Apache-2.0 |
+| `@aws-sdk/eventstream-handler-node` | 3.972.44 | Apache-2.0 |
+| `@aws-sdk/middleware-eventstream` | 3.972.40 | Apache-2.0 |
+| `@aws-sdk/middleware-websocket` | 3.972.70 | Apache-2.0 |
+| `@aws-sdk/nested-clients` | 3.998.7 | Apache-2.0 |
+| `@aws-sdk/signature-v4-multi-region` | 3.996.53 | Apache-2.0 |
 | `@aws-sdk/token-providers` | 3.1127.0 | Apache-2.0 |
-| `@aws-sdk/token-providers` | 3.1177.0 | Apache-2.0 |
-| `@aws-sdk/types` | 3.975.1 | Apache-2.0 |
-| `@aws-sdk/xml-builder` | 3.972.43 | Apache-2.0 |
+| `@aws-sdk/token-providers` | 3.1188.0 | Apache-2.0 |
+| `@aws-sdk/types` | 3.975.2 | Apache-2.0 |
+| `@aws-sdk/xml-builder` | 3.972.45 | Apache-2.0 |
 | `@aws/lambda-invoke-store` | 0.3.0 | Apache-2.0 |
-| `@babel/runtime` | 7.29.17 | MIT |
-| `@earendil-works/pi-agent-core` | 1.7.0 | MIT |
-| `@earendil-works/pi-ai` | 1.7.0 | MIT |
-| `@earendil-works/pi-codemode` | 1.7.0 | MIT |
-| `@earendil-works/pi-coding-agent` | 1.7.0 | MIT |
-| `@earendil-works/pi-mcp` | 1.7.0 | MIT |
-| `@earendil-works/pi-schema` | 1.7.0 | MIT |
-| `@earendil-works/pi-telemetry` | 1.7.0 | MIT |
-| `@earendil-works/pi-tui` | 1.7.0 | MIT |
+| `@babel/runtime` | 7.29.19 | MIT |
+| `@earendil-works/pi-agent-core` | 1.10.0 | MIT |
+| `@earendil-works/pi-ai` | 1.10.0 | MIT |
+| `@earendil-works/pi-codemode` | 1.10.0 | MIT |
+| `@earendil-works/pi-coding-agent` | 1.10.0 | MIT |
+| `@earendil-works/pi-mcp` | 1.10.0 | MIT |
+| `@earendil-works/pi-schema` | 1.10.0 | MIT |
+| `@earendil-works/pi-telemetry` | 1.10.0 | MIT |
+| `@earendil-works/pi-tui` | 1.10.0 | MIT |
 | `@google/genai` | 3.6.1 | Apache-2.0 |
 | `@isaacs/nonrecursive-glob-match` | 1.1.0 | BlueOak-1.0.0 |
 | `@protobufjs/aspromise` | 1.1.2 | BSD-3-Clause |
@@ -64,22 +63,14 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `@protobufjs/pool` | 1.1.0 | BSD-3-Clause |
 | `@protobufjs/utf8` | 1.1.2 | BSD-3-Clause |
 | `@silvia-odwyer/photon-node` | 0.3.4 | Apache-2.0 |
-| `@smithy/core` | 3.41.1 | Apache-2.0 |
-| `@smithy/credential-provider-imds` | 4.5.2 | Apache-2.0 |
+| `@smithy/core` | 3.42.1 | Apache-2.0 |
+| `@smithy/credential-provider-imds` | 4.6.0 | Apache-2.0 |
 | `@smithy/fetch-http-handler` | 5.8.1 | Apache-2.0 |
 | `@smithy/node-http-handler` | 4.12.1 | Apache-2.0 |
 | `@smithy/node-http-handler` | 4.14.2 | Apache-2.0 |
 | `@smithy/node-http-handler` | 4.14.2 | Apache-2.0 |
-| `@smithy/signature-v4` | 5.7.5 | Apache-2.0 |
-| `@smithy/types` | 4.20.0 | Apache-2.0 |
-| `@stablelib/base64` | 1.0.1 | MIT |
-| `@stablelib/binary` | 1.0.1 | MIT |
-| `@stablelib/ed25519` | 1.0.3 | MIT |
-| `@stablelib/hash` | 1.0.1 | MIT |
-| `@stablelib/int` | 1.0.1 | MIT |
-| `@stablelib/random` | 1.0.2 | MIT |
-| `@stablelib/sha512` | 1.0.1 | MIT |
-| `@stablelib/wipe` | 1.0.1 | MIT |
+| `@smithy/signature-v4` | 5.7.6 | Apache-2.0 |
+| `@smithy/types` | 4.21.0 | Apache-2.0 |
 | `@types/node` | 22.20.5 | MIT |
 | `@types/retry` | 0.12.0 | MIT |
 | `agent-base` | 7.1.4 | MIT |
@@ -91,13 +82,12 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `brace-expansion` | 5.0.12 | MIT |
 | `buffer-equal-constant-time` | 1.0.1 | BSD-3-Clause |
 | `chalk` | 6.0.0 | MIT |
-| `cross-spawn` | 7.0.6 | MIT |
+| `cross-spawn` | 7.1.2 | MIT |
 | `data-uri-to-buffer` | 4.0.1 | MIT |
 | `debug` | 4.4.3 | MIT |
 | `diff` | 8.0.4 | BSD-3-Clause |
 | `ecdsa-sig-formatter` | 1.0.11 | Apache-2.0 |
 | `extend` | 3.0.2 | MIT |
-| `fast-sha256` | 1.3.0 | Unlicense |
 | `fetch-blob` | 3.2.0 | MIT |
 | `formdata-polyfill` | 4.0.10 | MIT |
 | `gaxios` | 7.3.1 | Apache-2.0 |
@@ -123,7 +113,7 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `lru-cache` | 11.5.3 | BlueOak-1.0.0 |
 | `marked` | 18.0.11 | MIT |
 | `marked-cjk-friendly` | 0.1.2 | MIT |
-| `minimatch` | 11.0.3 | BlueOak-1.0.0 |
+| `minimatch` | 11.0.9 | BlueOak-1.0.0 |
 | `ms` | 2.1.3 | MIT |
 | `node-domexception` | 1.0.0 | MIT |
 | `node-fetch` | 3.3.2 | MIT |
@@ -142,7 +132,7 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `shebang-command` | 2.0.0 | MIT |
 | `shebang-regex` | 3.0.0 | MIT |
 | `signal-exit` | 3.0.7 | ISC |
-| `standardwebhooks` | 1.4.1 | MIT |
+| `standardwebhooks` | 1.4.2 | MIT |
 | `ts-algebra` | 2.0.0 | MIT |
 | `tslib` | 2.9.1 | 0BSD |
 | `typebox` | 1.3.27 | MIT |
@@ -150,5 +140,5 @@ Permissive licences, accepted without review: `MIT`, `ISC`, `Apache-2.0`, `BSD-2
 | `undici-types` | 6.21.0 | MIT |
 | `web-streams-polyfill` | 3.3.3 | MIT |
 | `which` | 2.0.2 | ISC |
-| `ws` | 8.23.1 | MIT |
+| `ws` | 8.23.2 | MIT |
 | `yaml` | 2.9.0 | ISC |

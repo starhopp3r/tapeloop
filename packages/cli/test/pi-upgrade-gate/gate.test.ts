@@ -209,6 +209,19 @@ describe("pi-upgrade-gate", () => {
       expect(readLines(sb.testLog)).toContain("mode=tui hasUI=true");
     });
 
+    it("Pi's one-time Pi to Radius intro stays off, so no Pi animation plays at startup", () => {
+      // Pi 1.9.1 played it once at the first fullscreen start; 1.10.0 turned it off with this
+      // constant, which also guards /radius (CHANGELOG, 1.10.0, Changed).
+      const tui = readFileSync(
+        join(REPO_ROOT, "node_modules", PI, "dist", "modes/interactive/interactive-mode.js"),
+        "utf8",
+      );
+      expect(tui).toContain("const RADIUS_INTRO_ENABLED = false;");
+      expect(tui).toContain(
+        "if (RADIUS_INTRO_ENABLED && !this.settingsManager.getRadiusIntroShown()",
+      );
+    });
+
     it("PI_PACKAGE_DIR and the launcher's own Pi settings do not reach child processes", async () => {
       // In the working directory: the guard asks before writes outside it, and print mode cannot ask.
       const envFile = join(sb.cwd, "child-env.txt");
@@ -529,10 +542,16 @@ describe("pi-upgrade-gate", () => {
     it("switches to the header's cwd, and asks about trust only for trust-requiring resources", () => {
       const runtime = dist("core/agent-session-runtime.js");
       const sw = method(runtime, "async switchSession");
-      expect(sw).toContain("SessionManager.open(sessionPath, undefined, options?.cwdOverride)");
+      // Since Pi 1.8.0 the switch keeps the current session's custom session directory (none for
+      // the default storage), the same place prepareProjectSession writes the project's file.
+      expect(sw).toContain(
+        "SessionManager.open(sessionPath, this.session.sessionManager.getCustomSessionDir(), options?.cwdOverride)",
+      );
       expect(sw).toContain("cwd: sessionManager.getCwd()");
       const sm = dist("core/session-manager.js");
       expect(method(sm, "static open")).toContain("getSessionHeaderCwd(header)");
+      // The project's own folder under the default directory counts as default storage.
+      expect(sm).toContain("customSessionDir && !pathsEqual(customSessionDir, defaultSessionDir)");
       // The file is written once a conversation exists, so one is on disk before any switch.
       expect(method(sm, "_persist")).toContain("if (!this._hasConversation())");
       const trust = dist("core/project-trust.js");

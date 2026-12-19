@@ -17,12 +17,14 @@ import {
 
 const HEAD = "a".repeat(40);
 const OTHER = "b".repeat(40);
-const ci = (bucket: string, event = "pull_request"): Check => ({
-  name: "check-and-test",
+const ci = (bucket: string, event = "pull_request", name = "check-and-test"): Check => ({
+  name,
   bucket,
   workflow: "CI",
   event,
 });
+const allCi = (bucket: string, event = "pull_request"): Check[] =>
+  REQUIRED_CHECKS.map((name) => ci(bucket, event, name));
 
 /**
  * A fake gh: each `pr checks` read takes the next answer in `reads` (the last one repeats), `pr
@@ -96,20 +98,22 @@ const opts = (o: Partial<MergeOptions> = {}): MergeOptions => ({
 
 describe("one reading of the checks", () => {
   it("passes only when every check passed and every required one is there", () => {
-    expect(verdict([ci("pass"), ci("pass", "push")], REQUIRED_CHECKS)).toEqual({ kind: "pass" });
+    expect(verdict([...allCi("pass"), ...allCi("pass", "push")], REQUIRED_CHECKS)).toEqual({
+      kind: "pass",
+    });
   });
   it("refuses a failed, cancelled or skipped check, even beside passes", () => {
     for (const bucket of ["fail", "cancel", "skipping"])
-      expect(verdict([ci("pass"), ci(bucket, "push")], REQUIRED_CHECKS).kind).toBe("refuse");
+      expect(verdict([...allCi("pass"), ci(bucket, "push")], REQUIRED_CHECKS).kind).toBe("refuse");
   });
   it("refuses a failure even while another check is still pending", () => {
     expect(verdict([ci("pending"), ci("fail", "push")], REQUIRED_CHECKS).kind).toBe("refuse");
   });
   it("waits while a check is pending, or a required one, or any, has not been reported", () => {
-    expect(verdict([ci("pass"), ci("pending", "push")], REQUIRED_CHECKS).kind).toBe("wait");
+    expect(verdict([...allCi("pass"), ci("pending", "push")], REQUIRED_CHECKS).kind).toBe("wait");
     expect(verdict([{ name: "other", bucket: "pass" }], REQUIRED_CHECKS)).toMatchObject({
       kind: "wait",
-      reason: "not reported yet: check-and-test",
+      reason: `not reported yet: ${REQUIRED_CHECKS.join(", ")}`,
     });
     expect(verdict([], REQUIRED_CHECKS).kind).toBe("wait");
     expect(verdict([], []).kind).toBe("wait");
@@ -131,7 +135,7 @@ describe("reading gh's answer", () => {
 
 describe("merging a pull request", () => {
   it("merges when every check passed, with the head it read and the body given", async () => {
-    const f = fake({ reads: [{ checks: [ci("pass"), ci("pass", "push")] }] });
+    const f = fake({ reads: [{ checks: [...allCi("pass"), ...allCi("pass", "push")] }] });
     expect(await mergePr(opts(), f.deps)).toEqual({ merged: true, head: HEAD });
     expect(f.merges).toEqual([
       [
@@ -148,7 +152,7 @@ describe("merging a pull request", () => {
   });
 
   it("refuses when any check failed, and never calls merge", async () => {
-    const f = fake({ reads: [{ checks: [ci("pass"), ci("fail", "push")] }] });
+    const f = fake({ reads: [{ checks: [...allCi("pass"), ci("fail", "push")] }] });
     const r = await mergePr(opts(), f.deps);
     expect(r).toMatchObject({ merged: false });
     expect(r.merged === false && r.reason).toMatch(
@@ -161,9 +165,9 @@ describe("merging a pull request", () => {
     const f = fake({
       reads: [
         { checks: [ci("pending"), ci("pending", "push")] },
-        { checks: [ci("pass"), ci("pending", "push")] },
-        { checks: [ci("pass"), ci("pending", "push")] },
-        { checks: [ci("pass"), ci("pass", "push")] },
+        { checks: [...allCi("pass"), ci("pending", "push")] },
+        { checks: [...allCi("pass"), ci("pending", "push")] },
+        { checks: [...allCi("pass"), ...allCi("pass", "push")] },
       ],
     });
     expect(await mergePr(opts(), f.deps)).toEqual({ merged: true, head: HEAD });
@@ -175,8 +179,8 @@ describe("merging a pull request", () => {
   it("waits for checks still running, then refuses when one of them fails", async () => {
     const f = fake({
       reads: [
-        { checks: [ci("pending"), ci("pass", "push")] },
-        { checks: [ci("fail"), ci("pass", "push")] },
+        { checks: [ci("pending"), ...allCi("pass", "push")] },
+        { checks: [ci("fail"), ...allCi("pass", "push")] },
       ],
     });
     const r = await mergePr(opts(), f.deps);
@@ -186,7 +190,7 @@ describe("merging a pull request", () => {
   });
 
   it("refuses when checks are still pending when the time runs out", async () => {
-    const f = fake({ reads: [{ checks: [ci("pass"), ci("pending", "push")] }] });
+    const f = fake({ reads: [{ checks: [...allCi("pass"), ci("pending", "push")] }] });
     const r = await mergePr(opts({ timeoutMs: 5 * 60_000 }), f.deps);
     expect(r).toEqual({
       merged: false,
@@ -201,7 +205,7 @@ describe("merging a pull request", () => {
     const other = fake({ reads: [{ checks: [{ name: "lint", bucket: "pass" }] }] });
     expect(await mergePr(opts({ timeoutMs: 60_000 }), other.deps)).toEqual({
       merged: false,
-      reason: "timed out waiting: not reported yet: check-and-test",
+      reason: `timed out waiting: not reported yet: ${REQUIRED_CHECKS.join(", ")}`,
     });
     const none = fake({ reads: [{ status: 1, stderr: "no checks reported on the 'x' branch" }] });
     expect(await mergePr(opts({ timeoutMs: 60_000 }), none.deps)).toMatchObject({
@@ -216,7 +220,7 @@ describe("merging a pull request", () => {
       reads: [
         { status: 1, stderr: "no checks reported on the 'x' branch" },
         { checks: [ci("pending")] },
-        { checks: [ci("pass"), ci("pass", "push")] },
+        { checks: [...allCi("pass"), ...allCi("pass", "push")] },
       ],
     });
     expect(await mergePr(opts(), f.deps)).toMatchObject({ merged: true });
@@ -234,7 +238,10 @@ describe("merging a pull request", () => {
   });
 
   it("refuses when the head is not the commit tested locally", async () => {
-    const f = fake({ reads: [{ checks: [ci("pass"), ci("pass", "push")] }], heads: [OTHER] });
+    const f = fake({
+      reads: [{ checks: [...allCi("pass"), ...allCi("pass", "push")] }],
+      heads: [OTHER],
+    });
     expect(await mergePr(opts({ head: HEAD }), f.deps)).toMatchObject({
       merged: false,
       reason: expect.stringMatching(/not the tested aaaaaaaaaaaa/),
@@ -245,9 +252,9 @@ describe("merging a pull request", () => {
   it("reads the checks again when the head moved after they passed, merging the new head only once its own passed", async () => {
     const f = fake({
       reads: [
-        { checks: [ci("pass"), ci("pass", "push")] },
+        { checks: [...allCi("pass"), ...allCi("pass", "push")] },
         { checks: [ci("pending"), ci("pending", "push")] },
-        { checks: [ci("pass"), ci("pass", "push")] },
+        { checks: [...allCi("pass"), ...allCi("pass", "push")] },
       ],
       // read for the first checks, then (moved) the re-check, then steady on the new head
       heads: [HEAD, OTHER, OTHER],
@@ -258,12 +265,15 @@ describe("merging a pull request", () => {
   });
 
   it("refuses a pull request that is not open, and reports a failed merge", async () => {
-    const closed = fake({ reads: [{ checks: [ci("pass")] }], state: "MERGED" });
+    const closed = fake({ reads: [{ checks: allCi("pass") }], state: "MERGED" });
     expect(await mergePr(opts(), closed.deps)).toEqual({
       merged: false,
       reason: "the pull request is MERGED",
     });
-    const refused = fake({ reads: [{ checks: [ci("pass"), ci("pass", "push")] }], mergeStatus: 1 });
+    const refused = fake({
+      reads: [{ checks: [...allCi("pass"), ...allCi("pass", "push")] }],
+      mergeStatus: 1,
+    });
     expect((await mergePr(opts(), refused.deps)).merged).toBe(false);
   });
 });

@@ -24,7 +24,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
  * (`.github/workflows/ci.yml`), which runs once for the push and once for the pull request. A test
  * keeps this list equal to the workflow's jobs. Branch protection on main requires the same names.
  */
-export const REQUIRED_CHECKS = ["check-and-test"] as const;
+export const REQUIRED_CHECKS = [
+  "check-and-test",
+  "check-and-test-macos",
+  "check-and-test-windows",
+] as const;
 
 /** One check as `gh pr checks --json name,bucket,state,workflow,event` gives it. */
 export interface Check {

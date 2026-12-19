@@ -959,12 +959,27 @@ async function githubFile(
     }
     encodedSegs.push(encodeURIComponent(decoded));
   }
-  const apiPath = encodedSegs.join("/");
-  const r = await (d.run_ ?? defaultRunner)(
+  const repoPath = `repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const run = d.run_ ?? defaultRunner;
+  // Restrict gh-authenticated reads to public repositories only so web research never reads a
+  // private repository using the user's gh credentials.
+  const vis = await run(
     "gh",
     [
       "api",
-      `repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${apiPath}?ref=${encodeURIComponent(ref)}`,
+      repoPath,
+      "--jq",
+      'if type == "object" and .private == false then "public" else empty end',
+    ],
+    { cwd: d.cwd, timeoutMs: 30_000 },
+  );
+  if (vis.code !== 0 || vis.stdout.trim() !== "public") return undefined;
+  const apiPath = encodedSegs.join("/");
+  const r = await run(
+    "gh",
+    [
+      "api",
+      `${repoPath}/contents/${apiPath}?ref=${encodeURIComponent(ref)}`,
       "--jq",
       'if type == "object" and .type == "file" and .encoding == "base64" and (.content | type) == "string" then .content else empty end',
     ],

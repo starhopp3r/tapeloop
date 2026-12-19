@@ -22,6 +22,7 @@ TapeLoop is built on the [Pi](https://github.com/earendil-works/pi) agent harnes
 
 | Requirement | Needed for | Details |
 |---|---|---|
+| **Terminal** | Full interactive UI, `/view-chip`, and `/chip-art` | **[Ghostty](https://ghostty.org/)** is the preferred and verified terminal for TapeLoop (full Kitty graphics protocol support for inline chip layouts and silicon art, smooth relative placements, and mouse clicks for activity folding). Other terminals work for all text workflows and offer PNG/KLayout fallbacks for layout viewing |
 | **Node.js 22.19+** and **git** | TapeLoop itself | Required on all platforms |
 | **Model provider account or API key** | Running the agent | Type `/login` inside TapeLoop, or set a provider env var (`tapeloop --help` lists supported variables) |
 | **Docker** | Digital hardening, optional simulation/analog/parser/precheck containers | Docker Desktop or Colima on macOS; Docker Engine on Linux; Docker Desktop (WSL2 backend) on Windows |
@@ -150,7 +151,7 @@ Inside TapeLoop:
 3. **Write the spec:** Type `/to-spec` to generate `docs/spec.md` and sync `info.yaml` and `docs/info.md`.
 4. **Build test-first:** Type `/implement` to write a failing cocotb test, implement RTL, lint, run local LibreLane hardening (after confirmation), run gate-level tests, and review.
 5. **Track readiness:** Press `F2` (or type `/dash`) to open the dashboard showing local and CI evidence for every stage. Stages automatically mark stale when their inputs change.
-6. **Inspect the layout:** Type `/view-chip` after hardening (or after exporting `gds/` on analog). Use `+`/`-` to zoom, arrows to pan, `f` to fit, `l` to toggle layers, `v` to toggle silicon art overlay, `s` to save a PNG, `i` for info, and `q` to close. (Requires a terminal supporting Kitty's graphics protocol such as Ghostty; otherwise TapeLoop offers to save and open a PNG or launch KLayout.)
+6. **Inspect the layout:** Type `/view-chip` after hardening (or after exporting `gds/` on analog). Use `+`/`-` to zoom, arrows to pan, `f` to fit, `l` to toggle layers, `v` to toggle silicon art overlay, `s` to save a PNG, `i` for info, and `q` to close. ([Ghostty](https://ghostty.org/) is the preferred terminal for inline rendering via Kitty's graphics protocol; in terminals without Kitty graphics support, TapeLoop offers to save and open a PNG or launch KLayout.)
 7. **Add optional silicon art:** Type `/chip-art` to design rule-checked top-metal artwork for your die.
 8. **Ship and check CI:** Type `/ship` to push after explicit confirmation and watch GitHub Actions, then `/shuttle-submission` for your submission checklist and link.
 9. **Ask what to do next anytime:** Type `/ask-tapeloop`.
@@ -223,7 +224,7 @@ Each project records its process in `docs/agents/tapeloop.md` (written by `/setu
 
 - **`tapeloop doctor` fails on Python version:** `tt-support-tools` requires Python 3.11 or 3.12 (numpy wheels are unavailable for 3.13+). Install [uv](https://docs.astral.sh/uv/) or Python 3.12 and re-run `tapeloop doctor`.
 - **Docker permission or daemon errors:** Ensure Docker Desktop (macOS/Windows) or Colima / Docker Engine (Linux/macOS) is running and `docker info` succeeds in your shell before running `tt_harden` or containerized tests.
-- **`/view-chip` says terminal is unsupported (or inside `tmux`):** Kitty graphics protocol is required for inline rendering (Ghostty is verified). Choose the built-in fallback to save and open the PNG in your image viewer or open the GDS in KLayout.
+- **`/view-chip` says terminal is unsupported (or inside `tmux`):** Inline layout rendering requires Kitty's graphics protocol. **[Ghostty](https://ghostty.org/)** is the preferred terminal for TapeLoop. Outside Ghostty (or inside `tmux`), choose the built-in fallback to save and open the PNG in your image viewer or open the GDS in KLayout.
 - **Shuttle closed or template moved warnings:** TapeLoop warns rather than auto-migrating your project. Run `/shuttle` to change your target shuttle, or check `tapeloop doctor --check-pins` for upstream version details.
 - **Non-interactive mode blocked by guard:** Print and JSON modes fail closed on guarded actions. Pass `--tapeloop-allow <action-id>` for allowed actions (outright blocks such as editing `.tapeloop/state.json` cannot be bypassed).
 - For more run-tested solutions, see [docs/troubleshooting.md](docs/troubleshooting.md).

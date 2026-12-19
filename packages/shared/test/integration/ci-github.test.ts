@@ -167,11 +167,10 @@ describe.skipIf(!enabled)("CI against the real CI fixture repository", { timeout
         byRef.set(t.pin.shuttle, (await rerunSupport(ctx.gh, t.pin.shuttle)).supported);
     }
     // Since the re-pin to df73a1e7 (ADR 0005, Amendments, 2026-11-25) every ref names the Pages
-    // artifact per attempt (tt-gds-action 16c727e), so a failed viewer job can be re-run. sky-analog's
-    // ttsky27a (c3bc88b5, ADR 0005, Amendments, 2026-12-05) keeps the per-attempt name.
+    // artifact per attempt (tt-gds-action 16c727e), so a failed viewer job can be re-run. sky and
+    // sky-analog both target ttsky27a, which keeps the per-attempt name.
     expect(Object.fromEntries(byRef)).toEqual({
       ttihp27a: true,
-      ttsky26d: true,
       ttsky27a: true,
       ttgf26c: true,
     });

@@ -917,11 +917,13 @@ describe("free sources", () => {
     ).toBeUndefined();
   });
 
-  it("validates githubFile paths, forwards pages/find, rejects >1MB/null responses, and caches fragments", async () => {
+  it("validates githubFile paths, restricts gh reads to public repos, forwards pages/find, rejects >1MB/null responses, and caches fragments", async () => {
     const calls: string[][] = [];
     const body = Array.from({ length: 120 }, (_, i) => `line ${i + 1}: signal_${i}`).join("\n");
     const run = async (_c: string, args: string[]) => {
       calls.push(args);
+      if (args[1] === "repos/o/r") return { code: 0, stdout: "public\n", stderr: "" };
+      if (args[1] === "repos/o/priv") return { code: 0, stdout: "", stderr: "" };
       if (args[1]?.includes("empty.v")) return { code: 0, stdout: "", stderr: "" };
       return { code: 0, stdout: Buffer.from(body, "utf8").toString("base64"), stderr: "" };
     };
@@ -953,6 +955,15 @@ describe("free sources", () => {
       const countBeforeTrav = calls.length;
       await webRead(d, { target: "https://github.com/o/r/blob/main/src/%2e%2e/secret.v" });
       expect(calls.length).toBe(countBeforeTrav);
+      // Private repository must never invoke gh api contents/.
+      const callsBeforePriv = calls.length;
+      const privRes = await webRead(d, {
+        target: "https://github.com/o/priv/blob/main/src/secret.v",
+      });
+      expect(privRes).toContain("Not read:");
+      const privCalls = calls.slice(callsBeforePriv);
+      expect(privCalls.some((a) => a[1] === "repos/o/priv")).toBe(true);
+      expect(privCalls.some((a) => a[1]?.includes("/contents/"))).toBe(false);
     } finally {
       tmp.cleanup();
     }

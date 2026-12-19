@@ -6,7 +6,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: teach
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Teach
@@ -32,7 +32,7 @@ If `MISSION.md` is missing or vague, ask the user why they want to learn this, w
 
 ## Knowledge: fetched, never recalled
 
-Facts come from sources fetched in this session, never from memory. Until `RESOURCES.md` holds good sources for the topic, finding them is the job: load the research skill (`skill:research`) once per lesson, with every fact that lesson needs in one question. Primary sources first: tinytapeout.com's guides and spec pages, the template's own files, the tool's manual (cocotb, Icarus Verilog, Verilator, Yosys, LibreLane, OpenROAD, Magic, ngspice, xschem), the PDK's documentation. Every claim in a lesson links its source.
+Facts come from sources fetched in this session, never from memory. Only cite URLs you have opened this session. Until `RESOURCES.md` holds good sources for the topic, finding them is the job: load the research skill (`skill:research`) once per lesson, with every fact that lesson needs in one question. Primary sources first: tinytapeout.com's guides and spec pages, the template's own files, the tool's manual (cocotb, Icarus Verilog, Verilator, Yosys, LibreLane, OpenROAD, Magic, ngspice, xschem), the PDK's documentation. Every claim in a lesson links its source.
 
 ## Lessons
 

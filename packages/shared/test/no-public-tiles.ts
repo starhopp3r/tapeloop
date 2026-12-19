@@ -25,25 +25,40 @@ export function noPublicTileSources(): LiveSources {
  */
 export function templatesWaitSources(): LiveSources {
   const at = new Date(NO_PUBLIC_TILES_NOW.getTime() - 3_600_000).toISOString();
-  const tag = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+  const base = noPublicTileSources();
+  const tag = "d".repeat(40);
   const pinned = "df73a1e7b52e940423ff55f9354b2b8140d38cb7";
+  const skyHead = "1".repeat(40);
+  const ihpHead = "2".repeat(40);
   return {
-    ...noPublicTileSources(),
+    ...base,
+    heads: {
+      ...base.heads,
+      "TinyTapeout/ttsky-verilog-template": { at, data: skyHead },
+      "TinyTapeout/ttihp-verilog-template": { at, data: ihpHead },
+    },
     gdsTags: {
       at,
-      data: { ttgf26c: pinned, ttihp27a: tag, ttsky26d: pinned, ttsky26e: pinned, ttsky27a: tag },
+      data: {
+        ttgf26c: pinned,
+        ttihp27a: tag,
+        ttsky26d: pinned,
+        ttsky26e: pinned,
+        ttsky27a: "c3bc88b5690120c76e1dbd802544452cd36fa40c",
+        ttsky27b: tag,
+      },
     },
     workflowTags: {
-      "9b7c4c5441c83268b3e53596b471a4e92a3e2ab5": { at, data: "ttsky27a" },
-      "3b87b05b738e62103995470f655c4d218d6407fb": { at, data: "ttihp27a" },
+      [skyHead]: { at, data: "ttsky27b" },
+      [ihpHead]: { at, data: "ttihp27a" },
     },
     gdsAction: {
       [tag]: {
         at,
         data: {
-          librelane: { "ihp-sg13cmos5l": "3.1.0.dev8", sky130A: "3.0.17", gf180mcuD: "3.0.17" },
+          librelane: { "ihp-sg13cmos5l": "3.2.0", sky130A: "3.0.18", gf180mcuD: "3.0.18" },
           precheckPdk: {
-            "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26",
+            "ihp-sg13cmos5l": "f".repeat(40),
             sky130A: "0536d02d875c8f67dd7cca3902ac457e62f20005",
             gf180mcuD: "e8daeda73ca8f5814dbc0b11d1d05802251a3750",
           },

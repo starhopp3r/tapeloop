@@ -270,7 +270,7 @@ export function checkScript(
       );
     }
     steps.push(
-      `cd ${pc} && magic -noconsole -dnull ${rc} ${pc}/magic_lef_read.tcl "$PDK_ROOT/$PDK/${techLef}" ${q(file)} < /dev/null > ${q(`${out}/magic_lef_read.log`)} 2>&1; echo "magic_lef_read $?" >> ${exitFile}`,
+      `cd ${pc} && magic -noconsole -dnull ${rc} ${pc}/magic_lef_read.tcl "$PDK_ROOT/$PDK/${techLef}" ${q(file)} ${q(cell)} < /dev/null > ${q(`${out}/magic_lef_read.log`)} 2>&1; echo "magic_lef_read $?" >> ${exitFile}`,
     );
     return steps;
   };
@@ -344,6 +344,10 @@ export function parseLefReadLog(text: string): { rule: string; count: number }[]
   const counts = new Map<string, number>();
   for (const m of text.matchAll(/LEF read.*\(Error\).*/g)) {
     const rule = (/\(Error\):\s*(.*)$/.exec(m[0])?.[1] ?? m[0]).trim() || m[0];
+    counts.set(rule, (counts.get(rule) ?? 0) + 1);
+  }
+  for (const m of text.matchAll(/LEF shapes extend to .*/g)) {
+    const rule = m[0].trim();
     counts.set(rule, (counts.get(rule) ?? 0) + 1);
   }
   return [...counts].map(([rule, count]) => ({ rule, count }));

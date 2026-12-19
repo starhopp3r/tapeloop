@@ -40,7 +40,7 @@ describe("renderCard", () => {
       // No source read in unit tests: the recorded status, dated (ADR 0011).
       expect(text).toMatch(
         new RegExp(
-          `(Open on ${t.pin.pdk}, closing in \\d+ days, \\d+ [A-Z][a-z]+ \\(as of ${asOf(t)}\\):.*\\n.*· ${t.pin.shuttle} open|No shuttle is open on ${t.pin.pdk}. Next: ${t.pin.shuttle}, not open yet, expected [A-Z][a-z]+ \\d{4} · as of ${asOf(t)})`,
+          `(Open on ${t.pin.pdk}, closing in \\d+ days, \\d+ [A-Z][a-z]+(?: \\d{4})? \\(as of ${asOf(t)}\\):.*\\n.*· ${t.pin.shuttle} open|No shuttle is open on ${t.pin.pdk}. Next: ${t.pin.shuttle}, not open yet, expected [A-Z][a-z]+ \\d{4} · as of ${asOf(t)})`,
         ),
       );
       expect(text).toContain(t.summary);

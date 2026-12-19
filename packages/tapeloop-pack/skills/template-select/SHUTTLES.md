@@ -51,6 +51,6 @@ The user sets them with /shuttle, or the agent records what they say with tt_shu
 ## The shuttle each template's workflows name
 
 - IHP, digital Verilog (`ihp`): `tt-gds-action@ttihp27a`
-- SkyWater 130, digital Verilog (`sky`): `tt-gds-action@ttsky26d`
+- SkyWater 130, digital Verilog (`sky`): `tt-gds-action@ttsky27a`
 - SkyWater 130, analog and mixed signal (`sky-analog`): `tt-gds-action@ttsky27a`
 - GlobalFoundries 180, digital Verilog (`gf`): `tt-gds-action@ttgf26c`

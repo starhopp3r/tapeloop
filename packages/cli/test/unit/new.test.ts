@@ -222,9 +222,9 @@ describe("runNew", () => {
       ];
       const s = env({ cwd: tmp.path, templates: [template], liveSources: noPublicTileSources() });
       expect(await onDec4(() => runNew(flags("later", "--shuttle", "later"), s.e))).toBe(0);
-      const at = s.out.findIndex((l) => l.startsWith("Warning: Shuttle"));
+      const at = s.out.findIndex((l) => l.startsWith("Shuttle "));
       expect(s.out[at]).toBe(
-        "Warning: Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November, 20:00 UTC): a project made now cannot be submitted to it. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
+        "Shuttle ttsky27a not open yet, expected May 2027: a project cannot be submitted to it now. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
       );
       expect(s.out[at + 1]).toMatch(/^Next: cd /);
       expect(at).toBe(s.out.length - 2);

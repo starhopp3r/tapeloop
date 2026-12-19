@@ -24,7 +24,7 @@
 |    4  GlobalFoundries 180, digital Verilog                                                         |
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
-|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ PDK sky130A · digital · workflows name ttsky27a                                              │  |
 |  │ Open on sky130A, closing in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC):  │  |
 |  │ · ttsky26e 89 tiles available, 65 more held for reservations (see                            │  |
 |  │   app.tinytapeout.com/shuttles/ttsky26e)                                                     │  |
@@ -305,8 +305,7 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December, 04:00 SGT)                                            │|
+| │ Shuttle ttsky27a not open yet, expected May 2027                │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -399,7 +398,7 @@
 |   4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
-| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ PDK sky130A · digital · workflows name ttsky27a        │ |
 | │ Open on sky130A, closing in 4 days, Tuesday 1          │ |
 | │ December, 04:00 SGT (30 November, 20:00 UTC):          │ |
 | │ · ttsky26e 89 tiles available, 65 more held for        │ |
@@ -677,9 +676,8 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttsky26d is full:   │|
-| │ all 512 tiles taken (closes │|
-| │ 1 December, 04:00 SGT)      │|
+| │ Shuttle ttsky27a not open   │|
+| │ yet, expected May 2027      │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -789,7 +787,7 @@
 |    4  GlobalFoundries 180, digital Verilog                                                         |
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
-|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ PDK sky130A · digital · workflows name ttsky27a                                              │  |
 |  │ Open on sky130A, closing in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)   │  |
 |  │ (as of 25 November):                                                                         │  |
 |  │ · ttsky26e 89 tiles available, 65 more held for reservations (see                            │  |
@@ -811,8 +809,8 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December, 04:00 SGT) · as of 25 November                        │|
+| │ Shuttle ttsky27a not open yet, expected May 2027 · as of 25     │|
+| │ November                                                        │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -846,7 +844,7 @@
 |   4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
-| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ PDK sky130A · digital · workflows name ttsky27a        │ |
 | │ Open on sky130A, closing in 4 days, Tuesday 1          │ |
 | │ December, 04:00 SGT (as of 25 November):               │ |
 | │ · ttsky26e 89 tiles available, 65 more held for        │ |
@@ -865,9 +863,8 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttsky26d is full:   │|
-| │ all 512 tiles taken (closes │|
-| │ 1 December, 04:00 SGT) · as │|
+| │ Shuttle ttsky27a not open   │|
+| │ yet, expected May 2027 · as │|
 | │ of 25 November              │|
 | ╰─────────────────────────────╯|
 ||
@@ -905,7 +902,7 @@
 |    4  GlobalFoundries 180, digital Verilog                                                         |
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
-|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ PDK sky130A · digital · workflows name ttsky27a                                              │  |
 |  │ No shuttle is open on sky130A. Next: ttsky27a, not open yet, expected May 2027               │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
@@ -927,8 +924,7 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November,  │|
-| │ 20:00 UTC)                                                      │|
+| │ Shuttle ttsky27a not open yet, expected May 2027                │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -1021,7 +1017,7 @@
 |   4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
-| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ PDK sky130A · digital · workflows name ttsky27a        │ |
 | │ No shuttle is open on sky130A. Next: ttsky27a, not     │ |
 | │ open yet, expected May 2027                            │ |
 | │ Digital Verilog for the SkyWater 130 shuttle. Tiles    │ |
@@ -1040,8 +1036,8 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttsky26d closed on  │|
-| │ 1 December, 04:00 SGT       │|
+| │ Shuttle ttsky27a not open   │|
+| │ yet, expected May 2027      │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -1132,7 +1128,7 @@
 |  │ Nothing yet                                                                                  │  |
 |  │                                                                                              │  |
 |  │ The sky template has a newer version upstream (e3c1b2a; this TapeLoop was tested with        │  |
-|  │ a42e666). New projects still use the tested version; update TapeLoop to get the new one.     │  |
+|  │ 9b7c4c5). New projects still use the tested version; update TapeLoop to get the new one.     │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -1150,7 +1146,7 @@
 |    4  GlobalFoundries 180, digital Verilog                                                         |
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
-|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ PDK sky130A · digital · workflows name ttsky27a                                              │  |
 |  │ Open on sky130A, closing in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC):  │  |
 |  │ · ttsky26e 89 tiles available, 65 more held for reservations (see                            │  |
 |  │   app.tinytapeout.com/shuttles/ttsky26e)                                                     │  |
@@ -1172,8 +1168,7 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December, 04:00 SGT)                                            │|
+| │ Shuttle ttsky27a not open yet, expected May 2027                │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -1188,7 +1183,7 @@
 | │ Nothing yet                                            │ |
 | │                                                        │ |
 | │ The sky template has a newer version upstream          │ |
-| │ (e3c1b2a; this TapeLoop was tested with a42e666). New  │ |
+| │ (e3c1b2a; this TapeLoop was tested with 9b7c4c5). New  │ |
 | │ projects still use the tested version; update TapeLoop │ |
 | │ to get the new one.                                    │ |
 | │                                                        │ |
@@ -1207,7 +1202,7 @@
 |   4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
-| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ PDK sky130A · digital · workflows name ttsky27a        │ |
 | │ Open on sky130A, closing in 4 days, Tuesday 1          │ |
 | │ December, 04:00 SGT (30 November, 20:00 UTC):          │ |
 | │ · ttsky26e 89 tiles available, 65 more held for        │ |
@@ -1226,9 +1221,8 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttsky26d is full:   │|
-| │ all 512 tiles taken (closes │|
-| │ 1 December, 04:00 SGT)      │|
+| │ Shuttle ttsky27a not open   │|
+| │ yet, expected May 2027      │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -1361,8 +1355,7 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d is full: all 512 tiles taken (closes 1         │|
-| │ December, 04:00 SGT)                                            │|
+| │ Shuttle ttsky27a not listed by Tiny Tapeout                     │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -1489,9 +1482,8 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttsky26d is full:   │|
-| │ all 512 tiles taken (closes │|
-| │ 1 December, 04:00 SGT)      │|
+| │ Shuttle ttsky27a not listed │|
+| │ by Tiny Tapeout             │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -1509,9 +1501,9 @@
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                                                  │  |
 |  │                                                                                              │  |
-|  │ Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with      │  |
-|  │ older ones). New projects still use the tested versions; update TapeLoop to get the new      │  |
-|  │ ones.                                                                                        │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -1528,11 +1520,11 @@
 |    4  GlobalFoundries 180, digital Verilog                                                         |
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
-|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ PDK sky130A · digital · workflows name ttsky27a                                              │  |
 |  │ No shuttle is open on sky130A. Next: ttsky27a, not open yet, expected May 2027               │  |
-|  │ A newer sky template is upstream; new projects use the version this TapeLoop was tested with │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -1563,8 +1555,8 @@
 |  › Decide later                                                                                    |
 |                                                                                                    |
 |  ╭─ Decide later ───────────────────────────────────────────────────────────────────────────────╮  |
-|  │ Until you choose, TapeLoop uses the template's own shuttle, ttsky26d, which closed on 1      │  |
-|  │ December, 04:00 SGT (30 November, 20:00 UTC).                                                │  |
+|  │ Until you choose, TapeLoop uses the template's own shuttle, ttsky27a, which is not open yet, │  |
+|  │ expected May 2027.                                                                           │  |
 |  │ You can choose one at any time, here or with /shuttle.                                       │  |
 |  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯  |
 |                                                                                                    |
@@ -1583,9 +1575,9 @@
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                                                  │  |
 |  │                                                                                              │  |
-|  │ Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with      │  |
-|  │ older ones). New projects still use the tested versions; update TapeLoop to get the new      │  |
-|  │ ones.                                                                                        │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
+|  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -1735,8 +1727,7 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November,  │|
-| │ 20:00 UTC)                                                      │|
+| │ Shuttle ttsky27a not open yet, expected May 2027                │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -1750,10 +1741,10 @@
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ Nothing yet                                            │ |
 | │                                                        │ |
-| │ Newer versions of the ihp and sky templates are        │ |
-| │ upstream (this TapeLoop was tested with older ones).   │ |
-| │ New projects still use the tested versions; update     │ |
-| │ TapeLoop to get the new ones.                          │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
@@ -1770,15 +1761,15 @@
 |   4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
-| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ PDK sky130A · digital · workflows name ttsky27a        │ |
 | │ No shuttle is open on sky130A. Next: ttsky27a, not     │ |
 | │ open yet, expected May 2027                            │ |
-| │ A newer sky template is upstream; new projects use the │ |
-| │ version this TapeLoop was tested with                  │ |
+| │ Digital Verilog for the SkyWater 130 shuttle. Tiles    │ |
+| │ from 1x1 to 8x2.                                       │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
 |                                                            |
-| ↑↓ choose · enter next · i more · esc cancel               |
+| ↑↓ choose · enter next · esc cancel                        |
 |                                                            |
 === no tile for the public (2026-12-04): the sky shuttle step, 60 columns
 |                                                            |
@@ -1807,8 +1798,8 @@
 |                                                            |
 | ╭─ Decide later ─────────────────────────────────────────╮ |
 | │ Until you choose, TapeLoop uses the template's own     │ |
-| │ shuttle, ttsky26d, which closed on 1 December, 04:00   │ |
-| │ SGT (30 November, 20:00 UTC).                          │ |
+| │ shuttle, ttsky27a, which is not open yet, expected May │ |
+| │ 2027.                                                  │ |
 | │ You can choose one at any time, here or with /shuttle. │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
@@ -1824,10 +1815,10 @@
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ Nothing yet                                            │ |
 | │                                                        │ |
-| │ Newer versions of the ihp and sky templates are        │ |
-| │ upstream (this TapeLoop was tested with older ones).   │ |
-| │ New projects still use the tested versions; update     │ |
-| │ TapeLoop to get the new ones.                          │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
+| │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
 | │                                                        │ |
@@ -1974,8 +1965,8 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttsky26d closed on  │|
-| │ 1 December, 04:00 SGT       │|
+| │ Shuttle ttsky27a not open   │|
+| │ yet, expected May 2027      │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|
@@ -1993,11 +1984,11 @@
 |  ╭─ Project configuration ──────────────────────────────────────────────────────────────────────╮  |
 |  │ Nothing yet                                                                                  │  |
 |  │                                                                                              │  |
-|  │ The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.1.0.dev8           │  |
-|  │ (TapeLoop's pin is 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (TapeLoop's  │  |
-|  │ pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated.  │  |
-|  │ The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's   │  |
-|  │ pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.    │  |
+|  │ The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.2.0 (TapeLoop's    │  |
+|  │ pin is 3.1.0rc1) and the ihp-sg13cmos5l PDK ffffffff for precheck (TapeLoop's pin is         │  |
+|  │ e73adb40); new projects keep the tested template 3b87b05b until TapeLoop is updated. The sky │  |
+|  │ template upstream now targets ttsky27b, whose CI runs LibreLane 3.0.18 (TapeLoop's pin is    │  |
+|  │ 3.0.17); new projects keep the tested template 9b7c4c54 until TapeLoop is updated.           │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
 |  │                                                                                              │  |
@@ -2012,7 +2003,7 @@
 |    4  GlobalFoundries 180, digital Verilog                                                         |
 |                                                                                                    |
 |  ╭─ 2  SkyWater 130, digital Verilog ───────────────────────────────────────────────────────────╮  |
-|  │ PDK sky130A · digital · workflows name ttsky26d                                              │  |
+|  │ PDK sky130A · digital · workflows name ttsky27a                                              │  |
 |  │ No shuttle is open on sky130A. Next: ttsky27a, not open yet, expected May 2027               │  |
 |  │ A newer sky template is upstream; new projects use the version this TapeLoop was tested with │  |
 |  │ Digital Verilog for the SkyWater 130 shuttle. Tiles from 1x1 to 8x2.                         │  |
@@ -2034,8 +2025,7 @@
 | ╭─ Adder ───────────────────────────────────────── sky130A · 1x1 ─╮|
 | │ tt_um_octocat_adder                                             │|
 | │ 1 of 9 stages passed · next: RTL design                         │|
-| │ Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November,  │|
-| │ 20:00 UTC)                                                      │|
+| │ Shuttle ttsky27a not open yet, expected May 2027                │|
 | ╰─────────────────────────────────────────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip        /to-spec          write the spec|
@@ -2048,14 +2038,14 @@
 |                                                            |
 | ╭─ Project configuration ────────────────────────────────╮ |
 | │ The ihp template upstream targets ttihp27a, whose CI   │ |
-| │ now runs LibreLane 3.1.0.dev8 (TapeLoop's pin is       │ |
-| │ 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for    │ |
-| │ precheck (TapeLoop's pin is 89d42ee6); new projects    │ |
-| │ keep the tested template 1b6c4c79 until TapeLoop is    │ |
-| │ updated. The sky template upstream now targets         │ |
-| │ ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's   │ |
-| │ pin is 3.0.14); new projects keep the tested template  │ |
-| │ a42e6662 until TapeLoop is updated.                    │ |
+| │ now runs LibreLane 3.2.0 (TapeLoop's pin is 3.1.0rc1)  │ |
+| │ and the ihp-sg13cmos5l PDK ffffffff for precheck       │ |
+| │ (TapeLoop's pin is e73adb40); new projects keep the    │ |
+| │ tested template 3b87b05b until TapeLoop is updated.    │ |
+| │ The sky template upstream now targets ttsky27b, whose  │ |
+| │ CI runs LibreLane 3.0.18 (TapeLoop's pin is 3.0.17);   │ |
+| │ new projects keep the tested template 9b7c4c54 until   │ |
+| │ TapeLoop is updated.                                   │ |
 | │                                                        │ |
 | ╰────────────────────────────────────────────────────────╯ |
 |                                                            |
@@ -2069,7 +2059,7 @@
 |   4  GlobalFoundries 180, digital Verilog                  |
 |                                                            |
 | ╭─ 2  SkyWater 130, digital Verilog ─────────────────────╮ |
-| │ PDK sky130A · digital · workflows name ttsky26d        │ |
+| │ PDK sky130A · digital · workflows name ttsky27a        │ |
 | │ No shuttle is open on sky130A. Next: ttsky27a, not     │ |
 | │ open yet, expected May 2027                            │ |
 | │ A newer sky template is upstream; new projects use the │ |
@@ -2088,8 +2078,8 @@
 | │ tt_um_octocat_adder         │|
 | │ 1 of 9 stages passed ·      │|
 | │ next: RTL design            │|
-| │ Shuttle ttsky26d closed on  │|
-| │ 1 December, 04:00 SGT       │|
+| │ Shuttle ttsky27a not open   │|
+| │ yet, expected May 2027      │|
 | ╰─────────────────────────────╯|
 ||
 | /grill-with-docs  plan the chip|

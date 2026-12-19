@@ -6,7 +6,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: wayfinder
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Wayfinder
@@ -34,7 +34,7 @@ Read the process as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. Work long
 
 A ticket's body is its **question**, sized to one session. Its type says how it is resolved:
 
-- **research** (the agent alone): a fact outside the project the decision waits on (a spec page, a tool's limit, a datasheet). Resolved with the research skill (`skill:research`), which starts a researcher sub-agent.
+- **research** (the agent alone): a fact outside the project the decision waits on (a spec page, a tool's limit, a datasheet). Resolved with the research skill (`skill:research`), which starts a researcher sub-agent. It always blocks a grilling ticket where the findings are discussed.
 - **prototype** (with the user): a rough model to react to, built with the prototype skill (`skill:prototype`): a Python model of the logic, or a synthesis to see what fits a tile.
 - **grilling** (with the user): conversation, the default. Load the grilling skill (`skill:grilling`), and in full process the domain-modeling skill (`skill:domain-modeling`).
 - **task** (either): work that must happen before a decision can be made: installing Magic to judge the layout effort (the wizard skill, `skill:wizard`), measuring a PMOD on the bench. The answer records what was done and any facts later tickets need.
@@ -65,9 +65,9 @@ The user brings a loose idea.
 The user brings the map, and maybe a ticket. Never resolve more than one ticket per session, except research tickets.
 
 1. Read the map (not every ticket's body).
-2. Take the ticket the user named, or the first ready one. Claim it.
+2. Take the ticket the user named, or the first ready one; if none remain and **Not yet specified** is not empty, ask the user how to turn it into tickets (the map is not done until Not yet specified is empty). Claim it.
 3. Resolve it as its type says. Read closed tickets on demand when they bear on it; load the skills the map's Notes name.
-4. Record the answer, close the ticket, and add one line to Decisions so far: the ticket's title, linked, and the gist of the answer.
+4. Record the answer, close the ticket, and add one line under the map's `## Decisions so far` heading: the ticket's title, linked, and the gist of the answer.
 5. Write tickets the answer made possible, moving what became sharp out of Not yet specified. Rule out of scope what now lies beyond the destination. Change or remove tickets the decision made wrong.
 
 When no tickets are left, the way is clear: suggest `/to-spec`, which writes the decisions into the spec.

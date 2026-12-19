@@ -5,7 +5,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: prototype
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Prototype
@@ -14,9 +14,9 @@ A prototype is **throwaway work that answers one question**. The question decide
 
 ## Pick a branch
 
-- **"Does this logic behave right?"** A state machine, a protocol on the pins, a counter scheme, what happens when two inputs change in the same cycle. Build a Python model and step it through the awkward cases: [LOGIC.md](LOGIC.md).
-- **"Will it fit?"** Which tile size, whether a memory or a multiplier is affordable. Synthesise rough RTL with `tt_synth` (digital templates): [AREA.md](AREA.md).
-- **"Does this circuit topology do it?"** (analog). A throwaway SPICE testbench simulated with `tt_analog_sim`, which records nothing for it: [ANALOG.md](ANALOG.md).
+- **"Does this logic behave right?"** Read [LOGIC.md](LOGIC.md).
+- **"Will it fit?"** (digital templates). Read [AREA.md](AREA.md).
+- **"Does this circuit topology do it?"** (analog). Read [ANALOG.md](ANALOG.md).
 
 The branches give very different results, so a wrong branch wastes the prototype. If the question could be either, ask which with the `question` tool; if no one can answer, pick the one that fits the question's words (behaviour or size), and say which at the top of the prototype.
 

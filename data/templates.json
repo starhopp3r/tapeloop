@@ -605,14 +605,15 @@
           "RIGHT_MARGIN_MULT",
           "FP_SIZING",
           "GRT_ALLOW_CONGESTION",
-          "FP_IO_HLENGTH",
-          "FP_IO_VLENGTH",
-          "FP_PDN_VPITCH",
+          "IO_PIN_H_LENGTH",
+          "IO_PIN_V_LENGTH",
+          "PDN_VPITCH",
           "RUN_CTS",
-          "FP_PDN_MULTILAYER",
+          "PDN_MULTILAYER",
           "MAGIC_DEF_LABELS",
           "MAGIC_WRITE_LEF_PINONLY"
         ],
+        "formerKeys": ["FP_IO_HLENGTH", "FP_IO_VLENGTH", "FP_PDN_VPITCH", "FP_PDN_MULTILAYER"],
         "reason": "src/config.json is the LibreLane configuration. The template marks these keys \"DO NOT CHANGE ANYTHING BELOW THIS POINT\": they fit the design to Tiny Tapeout's tile and power grid. The settings above that line (clock period, target density, hold margins, linter) are yours to change."
       }
     ],

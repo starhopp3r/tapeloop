@@ -735,7 +735,7 @@ describe("/doctor", () => {
   it("says in one line when CI runs other tools, from the session's live information (ADR 0004, Amendments, 2026-12-05)", async () => {
     const f = fakePi();
     const model = projectModel(f.events);
-    const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const moved = "d".repeat(40);
     const at = "2026-11-27T08:00:00.000Z";
     setLiveSources({
       heads: {},
@@ -745,8 +745,8 @@ describe("/doctor", () => {
         [moved]: {
           at,
           data: {
-            librelane: { "ihp-sg13cmos5l": "3.1.0.dev8" },
-            precheckPdk: { "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26" },
+            librelane: { "ihp-sg13cmos5l": "3.2.0" },
+            precheckPdk: { "ihp-sg13cmos5l": "f".repeat(40) },
           },
         },
       },
@@ -777,20 +777,20 @@ describe("/doctor", () => {
     try {
       const text = await doctor("ihp");
       expect(text).toContain(
-        "\nwarn CI tools: CI runs newer tools than TapeLoop does here: LibreLane 3.1.0.dev8 (here 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (here 89d42ee6), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.\n",
+        "\nwarn CI tools: CI runs newer tools than TapeLoop does here: LibreLane 3.2.0 (here 3.1.0rc1) and the ihp-sg13cmos5l PDK ffffffff for precheck (here e73adb40), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.\n",
       );
       expect(await doctor("gf")).not.toContain("CI runs");
       // A template waiting upstream for newer tools: its sentence, from the same live information.
-      const skyHead = "9b7c4c5441c83268b3e53596b471a4e92a3e2ab5";
+      const skyHead = "1".repeat(40);
       setLiveSources({
         heads: { "TinyTapeout/ttsky-verilog-template": { at, data: skyHead } },
         npm: {},
-        gdsTags: { at, data: { ttsky27a: moved } },
-        workflowTags: { [skyHead]: { at, data: "ttsky27a" } },
-        gdsAction: { [moved]: { at, data: { librelane: { sky130A: "3.0.17" }, precheckPdk: {} } } },
+        gdsTags: { at, data: { ttsky27b: moved } },
+        workflowTags: { [skyHead]: { at, data: "ttsky27b" } },
+        gdsAction: { [moved]: { at, data: { librelane: { sky130A: "3.0.18" }, precheckPdk: {} } } },
       });
       expect(await doctor("sky")).toContain(
-        "\nwarn CI tools: The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated",
+        "\nwarn CI tools: The sky template upstream now targets ttsky27b, whose CI runs LibreLane 3.0.18 (TapeLoop's pin is 3.0.17); new projects keep the tested template 9b7c4c54 until TapeLoop is updated",
       );
     } finally {
       setLiveSources(emptySources());

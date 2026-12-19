@@ -6,7 +6,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: implement
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Implement
@@ -15,7 +15,7 @@ Build the work described in the spec, the ticket or the build checklist item the
 
 ## Start
 
-1. Read the settings as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. If the user passed a ticket, fetch it from the tracker (full process) or find the item in the spec's Build checklist (light), and state its title. If the reference is ambiguous, ask with the `question` tool.
+1. Read the settings as [SETTINGS.md](../setup-tapeloop/SETTINGS.md) says. If the user passed a ticket, fetch it (and the spec it belongs to, if any) from the tracker (full process) or find the item in the spec's Build checklist (light), and state its title. If the reference is ambiguous, ask with the `question` tool.
 2. Call `tt_status`. Read `docs/spec.md`, the research brief (`docs/research.md` from the top to the end of its "## Brief") when `tt_status` shows research (prior designs, pitfalls, reference test vectors), and in full process the glossary and the ADRs. If the spec stage is not passed and there is no ticket, ask with the `question` tool whether to write the spec first with `/to-spec` (recommended) or to build from what the user describes now.
 3. Read the real files you will change: `info.yaml`, the top module in `src/`, `src/config.json`, and `test/` (digital) or `netlist/`, `sim/`, `xschem/` and `mag/` (analog).
 4. Note the commit you start from (`git rev-parse HEAD`): the review's base commit.
@@ -47,7 +47,7 @@ Stop and ask, with the `question` tool, when a test fails for a reason the spec 
 
 ## Review
 
-Load the design-review skill (`skill:design-review`) with the base commit from Start; it hands the review to a reviewer sub-agent with a fresh context. Fix every violation it reports here; for each judgement call, fix it or say why not. Re-run the tools the fixes affect.
+Load the design-review skill (`skill:design-review`) with the base commit from Start so it reviews all commits and changes made in this session; it hands the review to a reviewer sub-agent with a fresh context. Fix every violation it reports here; for each judgement call, fix it or say why not. Re-run the tools the fixes affect.
 
 ## Commit
 

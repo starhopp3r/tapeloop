@@ -141,6 +141,12 @@ export interface PinFinding {
    * waits, the weekly report lists it as information (ADR 0004, Amendments, 2026-12-05).
    */
   atMain?: string;
+  /**
+   * Set on a finding where Tiny Tapeout's local-hardening guide lists a different LIBRELANE_TAG
+   * than the pin: the PDK. The template's own shuttle tag decides what CI runs, so the weekly
+   * report treats a guide mismatch as information when the shuttle tag already matches the pin.
+   */
+  atGuide?: string;
 }
 
 function decodeEntities(s: string): string {
@@ -400,6 +406,7 @@ export async function checkPins(
           t.id,
           `The hardening guide says LIBRELANE_TAG=${g} for ${pin.pdk}; the pin is ${pin.librelane}.`,
         );
+        (findings.at(-1) as PinFinding).atGuide = pin.pdk;
       } else {
         ok(t.id, `The hardening guide agrees: ${pin.pdk} with LibreLane ${g}.`);
       }

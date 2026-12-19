@@ -980,4 +980,27 @@ describe("templates that need newer tools wait (ADR 0004, Amendments, 2026-12-05
       "cocotb moves from 2.0.1 to 2.2.0 on ihp (test/requirements.txt): check `COCOTB_TESTCASE_VERIFIED` before re-pinning (2.2.0 is not in it yet).",
     );
   });
+
+  it("treats a stale hardening guide (atGuide) as information when CI's own shuttle tag matches", () => {
+    const r = buildReport(
+      input({
+        date: "2026-12-19",
+        pins: [
+          {
+            template: "ihp",
+            status: "warn",
+            topic: "tool",
+            atGuide: "ihp-sg13cmos5l",
+            message:
+              "The hardening guide says LIBRELANE_TAG=3.1.0.dev8 for ihp-sg13cmos5l; the pin is 3.1.0rc1.",
+          },
+        ],
+      }),
+    );
+    expect(r.moved).toBe(false);
+    expect(r.items.filter((x) => x.section === "change")).toEqual([]);
+    expect(r.items.filter((x) => x.section === "info")[0]?.what).toContain(
+      "The template's own shuttle tag decides what its CI runs.",
+    );
+  });
 });

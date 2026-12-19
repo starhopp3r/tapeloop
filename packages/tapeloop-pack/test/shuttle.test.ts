@@ -243,7 +243,7 @@ describe("the panel", () => {
 
 describe("print and JSON /new-project: what a person without a tile needs, nothing else", () => {
   it("says a full shuttle as a warning and a reserved one calmly, and nothing with a tile", () => {
-    expect(creationShuttleNote(sky, {})).toEqual({
+    expect(creationShuttleNote(sky, { shuttle: "ttsky26d" })).toEqual({
       level: "warning",
       text: "Shuttle ttsky26d is full (all 512 tiles taken); a project without a tile on it cannot be added. If you hold one (a prepurchase or a workshop coupon), record it with /shuttle. Open on sky130A with tiles for the public: ttsky26e (89 tiles available, 65 more held for reservations).",
     });
@@ -254,10 +254,10 @@ describe("print and JSON /new-project: what a person without a tile needs, nothi
     expect(creationShuttleNote(gf, { shuttle: "ttgf26d", tile: "workshop" })).toBeUndefined();
     expect(creationShuttleNote(sky, { shuttle: "ttsky26d", tile: "prepurchase" })).toBeUndefined();
     // Closed is said whoever holds what.
-    setLiveClock(() => new Date("2026-12-01T09:00:00Z"));
-    setLiveSources(sources("2026-12-01T08:30:00.000Z"));
-    expect(creationShuttleNote(sky, { shuttle: "later", tile: "workshop" })?.text).toBe(
-      "Shuttle ttsky26d closed on 30 November, 20:00 UTC: a project made now cannot be submitted to it. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
+    setLiveClock(() => new Date("2026-12-08T09:00:00Z"));
+    setLiveSources(sources("2026-12-08T08:30:00.000Z"));
+    expect(creationShuttleNote(gf, { shuttle: "later", tile: "workshop" })?.text).toBe(
+      "Shuttle ttgf26c closed on 7 December, 20:00 UTC: a project made now cannot be submitted to it. No shuttle is open on gf180mcuD. Next: ttgf27a, expected April 2027.",
     );
   });
 });
@@ -294,9 +294,7 @@ describe("the per-turn prompt and readiness use the chosen shuttle and the tile"
         templates,
       ),
     );
-    expect(status.readiness?.shuttle).toMatchObject({ id: "ttsky26d", chosen: false });
-    expect(flowView(status).shuttle?.line).toBe(
-      "Shuttle ttsky26d is full: all 512 tiles taken (closes 30 November, 20:00 UTC)",
-    );
+    expect(status.readiness?.shuttle).toMatchObject({ id: "ttsky27a", chosen: false });
+    expect(flowView(status).shuttle?.line).toBe("Shuttle ttsky27a not open yet, expected May 2027");
   });
 });

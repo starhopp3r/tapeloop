@@ -626,7 +626,7 @@
 |│          gds failed in CI: the GDS action ran out of routing resources                           │
 |│          https://github.com/octocat/tt-demo/actions/runs/9102/job/102                            │
 |╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 50 columns · dark/truecolor=e193f58d4b64 dark/256=2102786350b3 light/truecolor=7c612cafef86 light/256=c337af1b39e2
+=== viewer-failure · 50 columns · dark/truecolor=c50f89cd96b8 dark/256=046ff7d8501b light/truecolor=24a62a8de852 light/256=4a9b53de56f1
 |╭─ Dashboard · Adder ─────────── 45/45 esc back ─╮
 |│ Ready    no · blocked by viewer (failed)       │
 |│ Research none (/skill:deep-research)           │
@@ -657,7 +657,7 @@
 |│          log line 212: No artifacts            │
 |│          named "github-pages" were found for   │
 |│          this workflow run                     │
-|│ re-run   tt-gds-action@ttsky26d                │
+|│ re-run   tt-gds-action@ttsky27a                │
 |│          uploads every attempt's Pages         │
 |│          artifact under one name, so a re-run  │
 |│          would find the first attempt's        │
@@ -667,7 +667,7 @@
 |│          agent (tt_ci_recover) or run /ship;   │
 |│          it asks before running anything.      │
 |╰────────────────────────────────────────────────╯
-=== viewer-failure · 60 columns · dark/truecolor=13d086086a8d dark/256=1983ae296668 light/truecolor=ae24961c8140 light/256=351e729442ef
+=== viewer-failure · 60 columns · dark/truecolor=6328fcc0a8fb dark/256=34c9be188268 light/truecolor=49d2a0e4b1be light/256=baf060b7568c
 |╭─ Dashboard · Adder ───────────────────── 39/39 esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns    │
 |│ ■■■■■■■■■□□□□□□□□□□□   DRC 0 · LVS 0 · antenna 0         │
@@ -701,14 +701,14 @@
 |│          fresh run.                                      │
 |│          log line 212: No artifacts named                │
 |│          "github-pages" were found for this workflow run │
-|│ re-run   tt-gds-action@ttsky26d uploads every            │
+|│ re-run   tt-gds-action@ttsky27a uploads every            │
 |│          attempt's Pages artifact under one name, so a   │
 |│          re-run would find the first attempt's artifact. │
 |│ offer    TapeLoop can start a fresh run of the           │
 |│          gds workflow. Ask the agent (tt_ci_recover) or  │
 |│          run /ship; it asks before running anything.     │
 |╰──────────────────────────────────────────────────────────╯
-=== viewer-failure · 80 columns · dark/truecolor=359223e172ab dark/256=0caaeb684de8 light/truecolor=f5bd9d5edc3c light/256=9f2a4f8a27ae
+=== viewer-failure · 80 columns · dark/truecolor=9e22ead8a968 dark/256=d96266ca6b48 light/truecolor=77fb9deea0d5 light/256=d77a83fa181e
 |╭─ Dashboard · Adder ─────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                     │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                        │
@@ -740,14 +740,14 @@
 |│          a fresh run.                                                        │
 |│          log line 212: No artifacts named "github-pages" were found          │
 |│          for this workflow run                                               │
-|│ re-run   tt-gds-action@ttsky26d uploads every attempt's Pages                │
+|│ re-run   tt-gds-action@ttsky27a uploads every attempt's Pages                │
 |│          artifact under one name, so a re-run would find the first attempt's │
 |│          artifact.                                                           │
 |│ offer    TapeLoop can start a fresh run of the gds workflow. Ask             │
 |│          the agent (tt_ci_recover) or run /ship; it asks before running      │
 |│          anything.                                                           │
 |╰──────────────────────────────────────────────────────────────────────────────╯
-=== viewer-failure · 100 columns · dark/truecolor=36d643711e2f dark/256=2459a40eb5d2 light/truecolor=a41769e46311 light/256=c1c97a85f582
+=== viewer-failure · 100 columns · dark/truecolor=afd71a4de48b dark/256=3d1d7da278b4 light/truecolor=c475cffbd34c light/256=9109319599f4
 |╭─ Dashboard · Adder ─────────────────────────────────────────────────────────────────── esc back ─╮
 |│ ■■■■■■■■■□□□□□□□□□□□   util 47.3% of 1x1                                                         │
 |│ ■■■■■■■■■□□□□□□□□□□□   setup +3.21 ns · hold +0.29 ns                                            │
@@ -778,7 +778,7 @@
 |│          run.                                                                                    │
 |│          log line 212: No artifacts named "github-pages" were found for this workflow            │
 |│          run                                                                                     │
-|│ re-run   tt-gds-action@ttsky26d uploads every attempt's Pages artifact under one name,           │
+|│ re-run   tt-gds-action@ttsky27a uploads every attempt's Pages artifact under one name,           │
 |│          so a re-run would find the first attempt's artifact.                                    │
 |│ offer    TapeLoop can start a fresh run of the gds workflow. Ask the agent                       │
 |│          (tt_ci_recover) or run /ship; it asks before running anything.                          │

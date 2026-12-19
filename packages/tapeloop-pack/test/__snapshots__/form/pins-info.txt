@@ -67,7 +67,7 @@
 |  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                                           |
 |  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
 |  The template's info.yaml and src/project.v:                                                       |
-|  https://github.com/TinyTapeout/ttsky-verilog-template at a42e666, checked 2026-12-05              |
+|  https://github.com/TinyTapeout/ttsky-verilog-template at 9b7c4c5, checked 2026-12-19              |
 |                                                                                                    |
 |  lines 12–38 of 38 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
@@ -141,7 +141,7 @@
 | https://tinytapeout.com/hdl/important/, checked 2026-11-26 |
 | The template's info.yaml and src/project.v:                |
 | https://github.com/TinyTapeout/ttsky-verilog-template at   |
-| a42e666, checked 2026-12-05                                |
+| 9b7c4c5, checked 2026-12-19                                |
 |                                                            |
 | lines 19–45 of 45 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
@@ -215,7 +215,7 @@
 |  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
 |  https://tinytapeout.com/specs/, checked 2026-11-26                                                |
 |  The template's info.yaml and src/project.v:                                                       |
-|  https://github.com/TinyTapeout/ttihp-verilog-template at 1b6c4c7, checked 2026-12-05              |
+|  https://github.com/TinyTapeout/ttihp-verilog-template at 3b87b05, checked 2026-12-19              |
 |                                                                                                    |
 |  lines 11–37 of 37 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
@@ -289,7 +289,7 @@
 | https://tinytapeout.com/specs/, checked 2026-11-26         |
 | The template's info.yaml and src/project.v:                |
 | https://github.com/TinyTapeout/ttihp-verilog-template at   |
-| 1b6c4c7, checked 2026-12-05                                |
+| 3b87b05, checked 2026-12-19                                |
 |                                                            |
 | lines 18–44 of 44 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
@@ -363,7 +363,7 @@
 |  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
 |  https://tinytapeout.com/specs/, checked 2026-11-26                                                |
 |  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttgf-verilog-template  |
-|  at e0d770f, checked 2026-12-05                                                                    |
+|  at e0d770f, checked 2026-12-19                                                                    |
 |                                                                                                    |
 |  lines 11–37 of 37 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
@@ -437,7 +437,7 @@
 | https://tinytapeout.com/specs/, checked 2026-11-26         |
 | The template's info.yaml and src/project.v:                |
 | https://github.com/TinyTapeout/ttgf-verilog-template at    |
-| e0d770f, checked 2026-12-05                                |
+| e0d770f, checked 2026-12-19                                |
 |                                                            |
 | lines 18–44 of 44 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |
@@ -511,7 +511,7 @@
 |  https://tinytapeout.com/specs/gpio/, checked 2026-11-26                                           |
 |  https://tinytapeout.com/hdl/important/, checked 2026-11-26                                        |
 |  The template's info.yaml and src/project.v: https://github.com/TinyTapeout/ttsky-analog-template  |
-|  at d774a89, checked 2026-12-05                                                                    |
+|  at d774a89, checked 2026-12-19                                                                    |
 |                                                                                                    |
 |  lines 17–43 of 43 · ↑ more                                                                        |
 |  ↑↓ scroll · esc, i or F1 back                                                                     |
@@ -585,7 +585,7 @@
 | https://tinytapeout.com/hdl/important/, checked 2026-11-26 |
 | The template's info.yaml and src/project.v:                |
 | https://github.com/TinyTapeout/ttsky-analog-template at    |
-| d774a89, checked 2026-12-05                                |
+| d774a89, checked 2026-12-19                                |
 |                                                            |
 | lines 25–51 of 51 · ↑ more                                 |
 | ↑↓ scroll · esc, i or F1 back                              |

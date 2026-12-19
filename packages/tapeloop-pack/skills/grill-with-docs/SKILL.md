@@ -6,7 +6,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: grill-with-docs
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Grill with docs

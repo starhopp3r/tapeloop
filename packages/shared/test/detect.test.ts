@@ -109,7 +109,9 @@ describe("detecting edge cases", () => {
 
   it("notes an IHP project switched to ihp-sg13g2, which TapeLoop does not support yet", () => {
     const dir = copyFixture("ihp", tmp.path);
-    edit(join(dir, ".github/workflows/gds.yaml"), "pdk: ihp-sg13cmos5l", "pdk: ihp-sg13g2");
+    for (const wf of ["gds", "docs"]) {
+      edit(join(dir, `.github/workflows/${wf}.yaml`), "pdk: ihp-sg13cmos5l", "pdk: ihp-sg13g2");
+    }
     const d = detectProject(dir, templates);
     expect(d.template?.id).toBe("ihp");
     expect(d.pdk).toBe("ihp-sg13g2");
@@ -121,13 +123,13 @@ describe("detecting edge cases", () => {
   it("notes a project on an older shuttle and does not offer to migrate it", () => {
     const dir = copyFixture("sky", tmp.path);
     for (const wf of ["docs", "fpga", "gds"]) {
-      edit(join(dir, `.github/workflows/${wf}.yaml`), "@ttsky26d", "@ttsky25b");
+      edit(join(dir, `.github/workflows/${wf}.yaml`), "@ttsky27a", "@ttsky25b");
     }
     const d = detectProject(dir, templates);
     expect(d.template?.id).toBe("sky");
     expect(d.shuttle).toBe("ttsky25b");
     expect(d.notes.join(" ")).toMatch(
-      /target ttsky25b; TapeLoop's pin for sky is ttsky26d\. TapeLoop does not migrate/,
+      /target ttsky25b; TapeLoop's pin for sky is ttsky27a\. TapeLoop does not migrate/,
     );
   });
 
@@ -143,7 +145,7 @@ describe("detecting edge cases", () => {
     const dir = copyFixture("sky", tmp.path);
     edit(join(dir, ".github/workflows/gds.yaml"), "pdk: sky130A", "flow: default");
     for (const wf of ["docs", "fpga", "gds"]) {
-      edit(join(dir, `.github/workflows/${wf}.yaml`), "@ttsky26d", "@tt99");
+      edit(join(dir, `.github/workflows/${wf}.yaml`), "@ttsky27a", "@tt99");
     }
     const d = detectProject(dir, templates);
     expect(d.template).toBeUndefined();

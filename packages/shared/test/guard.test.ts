@@ -389,7 +389,7 @@ describe("edit and write tools: content checks", () => {
       sky.replace("38.87", "40"),
     );
     expect(f).toMatchObject([
-      { id: "config-json", decision: "ask", detail: "src/config.json: FP_PDN_VPITCH" },
+      { id: "config-json", decision: "ask", detail: "src/config.json: PDN_VPITCH" },
     ]);
   });
 

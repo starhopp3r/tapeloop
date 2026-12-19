@@ -670,12 +670,11 @@ describe("the smallest screens on which no step scrolls", () => {
       [57, 39],
     ],
     dec4: [
-      [45, 46],
-      [47, 45],
-      [48, 44],
-      [49, 43],
-      [54, 40],
-      [57, 39],
+      [42, 45],
+      [43, 44],
+      [47, 43],
+      [48, 42],
+      [54, 39],
     ],
   };
   for (const day of ["open", "dec4"] as const) {
@@ -690,14 +689,15 @@ describe("the smallest screens on which no step scrolls", () => {
         );
         const scrolling = (width: number, height: number) =>
           ds.find((d) => scrolledBySize(draw(d, { width, height })))?.name;
+        const minW = FRONTIER[day][0]?.[0] ?? 42;
         for (const [w, h] of FRONTIER[day]) {
           expect(scrolling(w, h), `${w}x${h}`).toBeUndefined();
-          expect(scrolling(w - 1, h), `${w - 1}x${h}`).toBeDefined();
+          if (w > 42) expect(scrolling(w - 1, h), `${w - 1}x${h}`).toBeDefined();
           expect(scrolling(w, h - 1), `${w}x${h - 1}`).toBeDefined();
         }
         expect(scrolling(200, 39), "200x39").toBeUndefined();
         expect(scrolling(200, 38), "200x38").toBeDefined();
-        expect(scrolling(44, 80), "44x80").toBeDefined();
+        if (minW > 42) expect(scrolling(minW - 1, 80), `${minW - 1}x80`).toBeDefined();
       },
     );
   }

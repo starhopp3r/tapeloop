@@ -695,16 +695,13 @@ describe("readiness and submit", () => {
       url: "https://app.tinytapeout.com/",
     });
     expect(s.stages.at(-1)).toMatchObject({ id: "submit", status: "not-started" });
-    // The ihp template's shuttle is recorded as listed under Future Chips: readiness says so plainly.
-    expect(s.readiness?.shuttle).toMatchObject({ id: "ttihp27a", open: false });
+    // The ihp template's shuttle is recorded as open (closes 2027-03-08).
+    expect(s.readiness?.shuttle).toMatchObject({ id: "ttihp27a", open: true });
     expect(formatProjectStatus(s)).toMatch(
-      /submit +ready +ready, but no shuttle is open for this template \(ttihp27a\): nothing can be submitted until one opens/,
+      /submit +ready +ready: submit at https:\/\/app\.tinytapeout\.com\/ \(TapeLoop does not submit\)/,
     );
     expect(formatProjectStatus(s)).toMatch(
-      /^Shuttle: the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27 \(upstream not read\)$/m,
-    );
-    expect(s.stages.at(-1)?.reasons[0]).toMatch(
-      /^Ready, but ttihp27a not open yet, expected March 2027: a project cannot be submitted to it now\.$/,
+      /^Shuttle: the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttihp27a open; closes 2027-03-08 \(Tiny Tapeout's date, no time given\)/m,
     );
   });
 
@@ -715,11 +712,11 @@ describe("readiness and submit", () => {
     for (const id of ["precheck", "viewer"]) recordStage(detect(dir), id, "ci", { passed: true });
     const s = status(dir);
     const open = s.readiness?.shuttle?.open;
-    // The recorded status says open until a date; after that date it reads as closed.
+    // The sky template targets ttsky27a (Future Chips, May 2027): readiness says so plainly.
     expect(formatProjectStatus(s)).toMatch(
       open
         ? /submit +ready +ready: submit at https:\/\/app\.tinytapeout\.com\/ \(TapeLoop does not submit\)/
-        : /submit +ready +ready, but no shuttle is open for this template \(ttsky26d\)/,
+        : /submit +ready +ready, but no shuttle is open for this template \(ttsky27a\)/,
     );
   });
 
@@ -829,23 +826,24 @@ describe("formatProjectStatus", () => {
 
   it("says in one line when CI runs other tools because the template's shuttle tag moved (ADR 0004, Amendments, 2026-12-05)", () => {
     const ihp = loadTemplates().find((t) => t.id === "ihp") as Template;
-    const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const sky = loadTemplates().find((t) => t.id === "sky") as Template;
+    const moved = "d".repeat(40);
+    const newPdk = "f".repeat(40);
     const at = "2026-11-27T08:00:00.000Z";
-    const line =
-      "CI runs newer tools than TapeLoop does here: LibreLane 3.1.0.dev8 (here 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (here 89d42ee6), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.";
+    const line = `CI runs newer tools than TapeLoop does here: LibreLane 3.2.0 (here ${ihp.pin.librelane}) and the ihp-sg13cmos5l PDK ${newPdk.slice(0, 8)} for precheck (here ${ihp.pin.precheckPdk?.slice(0, 8)}), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.`;
     const dirIhp = createdFixture("ihp", tmp.path);
     const dirSky = createdFixture("sky", tmp.path);
     expect(formatProjectStatus(status(dirIhp))).not.toContain("CI runs");
     setLiveSources({
       heads: {},
       npm: {},
-      gdsTags: { at, data: { ttihp27a: moved, ttsky26d: ihp.pin.shuttleCommit } },
+      gdsTags: { at, data: { ttihp27a: moved, [sky.pin.shuttle]: sky.pin.shuttleCommit } },
       gdsAction: {
         [moved]: {
           at,
           data: {
-            librelane: { "ihp-sg13cmos5l": "3.1.0.dev8" },
-            precheckPdk: { "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26" },
+            librelane: { "ihp-sg13cmos5l": "3.2.0" },
+            precheckPdk: { "ihp-sg13cmos5l": newPdk },
           },
         },
       },

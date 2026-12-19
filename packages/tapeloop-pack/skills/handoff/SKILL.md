@@ -6,7 +6,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: handoff
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Handoff
@@ -27,6 +27,8 @@ Make these tool calls together, in one batch:
 ## 2. Write
 
 Write `.tapeloop/handoffs/<UTC time as YYYYMMDDTHHMMSSZ>.md`. If `.tapeloop/handoffs/.gitignore` does not exist, write it first with the one line `*`: handoffs stay out of git, and unlike the temporary directory this folder is not cleared by the system.
+
+Start the document with the UTC date and time you wrote it, and tell the next session that every claim was true then but may have moved on: check `tt_status`, git state and open issues before acting on it.
 
 Sections, each short. Point to files, commits, tickets and run logs; do not copy what they already hold.
 

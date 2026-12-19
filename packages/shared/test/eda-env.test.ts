@@ -202,11 +202,11 @@ describe("tool environment", () => {
   it("keeps everything under ~/.tapeloop/toolchain, one environment per LibreLane version", () => {
     expect(dirs.tools).toBe("/home/u/.tapeloop/toolchain");
     expect(venvFor(dirs, tpl("sky").pin)).toBe(
-      "/home/u/.tapeloop/toolchain/venvs/librelane-3.0.14",
+      "/home/u/.tapeloop/toolchain/venvs/librelane-3.0.17",
     );
-    expect(venvFor(dirs, tpl("gf").pin)).toBe(venvFor(dirs, tpl("sky").pin));
+    expect(venvFor(dirs, tpl("gf").pin)).toBe("/home/u/.tapeloop/toolchain/venvs/librelane-3.0.14");
     expect(venvFor(dirs, tpl("ihp").pin)).toBe(
-      "/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4",
+      "/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0rc1",
     );
     expect(venvFor(dirs, tpl("sky-analog").pin)).toBe(
       "/home/u/.tapeloop/toolchain/venvs/tt-support-tools",
@@ -215,7 +215,7 @@ describe("tool environment", () => {
 
   it("gives digital and analog sky130 separate PDK roots, because ciel enables one version per root", () => {
     expect(pdkRootFor(dirs, tpl("sky").pin)).toBe(
-      "/home/u/.tapeloop/toolchain/pdk/librelane-3.0.14",
+      "/home/u/.tapeloop/toolchain/pdk/librelane-3.0.17",
     );
     expect(pdkRootFor(dirs, tpl("sky-analog").pin)).toBe(
       "/home/u/.tapeloop/toolchain/pdk/precheck-0536d02d875c",
@@ -229,14 +229,14 @@ describe("tool environment", () => {
       platform: "linux",
     });
     expect(te.vars).toEqual({
-      PDK_ROOT: "/home/u/.tapeloop/toolchain/pdk/librelane-3.1.0.dev4",
+      PDK_ROOT: "/home/u/.tapeloop/toolchain/pdk/librelane-3.1.0rc1",
       PDK: "ihp-sg13cmos5l",
-      LIBRELANE_TAG: "3.1.0.dev4",
-      VIRTUAL_ENV: "/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4",
+      LIBRELANE_TAG: "3.1.0rc1",
+      VIRTUAL_ENV: "/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0rc1",
     });
-    expect(te.env.PATH).toBe("/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4/bin:/usr/bin");
+    expect(te.env.PATH).toBe("/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0rc1/bin:/usr/bin");
     expect(te.env.PI_PACKAGE_DIR).toBeUndefined();
-    expect(te.python).toBe("/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0.dev4/bin/python");
+    expect(te.python).toBe("/home/u/.tapeloop/toolchain/venvs/librelane-3.1.0rc1/bin/python");
   });
 
   it("counts a PDK as installed only when enabled at the expected version", () => {
@@ -386,7 +386,7 @@ describe("doctor", () => {
       exists,
     });
     const venv = checks.find((c) => c.id === "venv");
-    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.17");
     expect(venv?.fix?.commands.map((c) => c.argv)).toEqual([
       ["uv", "venv", "--python", "3.12", "--seed", v],
       [
@@ -397,7 +397,7 @@ describe("doctor", () => {
         "-r",
         join(root, "tt", "requirements.txt"),
       ],
-      [join(v, "bin", "python"), "-m", "pip", "install", "librelane==3.0.14"],
+      [join(v, "bin", "python"), "-m", "pip", "install", "librelane==3.0.17"],
     ]);
     // No Icarus Verilog but Docker runs: tests will use the simulation container, which needs building.
     const sim = checks.find((c) => c.id === "simulator");
@@ -413,13 +413,13 @@ describe("doctor", () => {
   });
 
   it("when the environment is ready, checks LibreLane's version and offers the PDK and image downloads", async () => {
-    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.17");
     const py = join(v, "bin", "python");
     const run = fakeRunner({
       "docker info": { stdout: "29\n" },
       [`${py} -c import sys, yaml`]: { stdout: "3.12\n" },
       [`${py} -c import cairosvg`]: { code: 0 },
-      [`${py} -m librelane --version`]: { stdout: "LibreLane v3.0.14\n" },
+      [`${py} -m librelane --version`]: { stdout: "LibreLane v3.0.17\n" },
       [`${py} -c from librelane.common.misc import get_pdk_hash`]: {
         stdout: "8afc8346a57fe1ab7934ba5a6056ea8b43078e71\n",
       },
@@ -436,7 +436,7 @@ describe("doctor", () => {
     });
     const byId = Object.fromEntries(checks.map((c) => [c.id, c]));
     expect(byId.librelane?.status).toBe("ok");
-    const pdkRoot = join(home, ".tapeloop", "toolchain", "pdk", "librelane-3.0.14");
+    const pdkRoot = join(home, ".tapeloop", "toolchain", "pdk", "librelane-3.0.17");
     expect(byId.pdk?.fix?.commands.at(-1)?.argv).toEqual([
       join(v, "bin", "ciel"),
       "enable",
@@ -447,7 +447,7 @@ describe("doctor", () => {
       "8afc8346a57fe1ab7934ba5a6056ea8b43078e71",
     ]);
     expect(byId.image?.fix?.commands).toEqual([
-      { argv: ["docker", "pull", "ghcr.io/librelane/librelane:3.0.14"] },
+      { argv: ["docker", "pull", "ghcr.io/librelane/librelane:3.0.17"] },
     ]);
     expect(byId.env?.status).toBe("warn");
     expect(byId.env?.detail).toContain("Your shell sets PDK=gf180mcuD");
@@ -676,7 +676,7 @@ describe("doctor: Python, simulation and images", () => {
   });
 
   it("rejects a managed environment made with another Python and offers to remake it", async () => {
-    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.17");
     const py = join(v, "bin", "python");
     const run = fakeRunner({
       [`${py} -c import sys; print`]: { stdout: "3.13\n" },
@@ -693,7 +693,7 @@ describe("doctor: Python, simulation and images", () => {
     const c = checks.find((x) => x.id === "python");
     expect(c?.status).toBe("fail");
     expect(c?.detail).toMatch(
-      /^~\/\.tapeloop\/toolchain\/venvs\/librelane-3\.0\.14 uses Python 3\.13\. TapeLoop needs Python 3\.11 or 3\.12/,
+      /^~\/\.tapeloop\/toolchain\/venvs\/librelane-3\.0\.17 uses Python 3\.13\. TapeLoop needs Python 3\.11 or 3\.12/,
     );
     expect(c?.fix?.commands.map((x) => x.argv.join(" "))).toEqual([
       `rm -rf ${v}`,
@@ -702,7 +702,7 @@ describe("doctor: Python, simulation and images", () => {
   });
 
   it("makes environments with a Python's real path, never through a link such as uv's ~/.local/bin", async () => {
-    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.14");
+    const v = join(home, ".tapeloop", "toolchain", "venvs", "librelane-3.0.17");
     const py = join(v, "bin", "python");
     const run = fakeRunner({
       [`${py} -c import sys; print`]: { stdout: "3.13\n" },
@@ -770,7 +770,8 @@ describe("doctor: Python, simulation and images", () => {
       "docker image inspect ghcr.io/librelane/librelane:3.0.14": { stdout: "7500000000\n" },
       "docker image inspect tapeloop-sim:": { stdout: "850000000\n" },
       "docker image inspect ubuntu:24.04@": { stdout: "101000000\n" },
-      "docker image inspect ghcr.io/librelane/librelane:3.1.0.dev4": { code: 1 },
+      "docker image inspect ghcr.io/librelane/librelane:3.0.17": { code: 1 },
+      "docker image inspect ghcr.io/librelane/librelane:3.1.0rc1": { code: 1 },
     });
     const checks = await doctorChecks(root, tpl("sky"), {
       run,
@@ -794,7 +795,8 @@ describe("doctor: Python, simulation and images", () => {
       "ghcr.io/librelane/librelane:3.0.14  7.5 GB",
       expect.stringMatching(/^ubuntu:24\.04@sha256:[0-9a-f]{64} {2}101 MB$/),
       expect.stringMatching(/^tapeloop-sim:[0-9a-f]{12} {2}850 MB$/),
-      "ghcr.io/librelane/librelane:3.1.0.dev4  not pulled or built",
+      "ghcr.io/librelane/librelane:3.1.0rc1  not pulled or built",
+      "ghcr.io/librelane/librelane:3.0.17  not pulled or built",
       expect.stringMatching(/^tapeloop-analog:[0-9a-f]{12} {2}not pulled or built$/),
       expect.stringMatching(/^tapeloop-precheck:[0-9a-f]{12} {2}not pulled or built$/),
       expect.stringMatching(/^tapeloop-parser:[0-9a-f]{12} {2}not pulled or built$/),
@@ -859,20 +861,20 @@ runs:
 
   it("warns where upstream moved and reports newer shuttle refs as information", async () => {
     const sky = tpl("sky");
-    const guide = `<pre>export PDK=sky130A\nexport LIBRELANE_TAG=3.0.15</pre>`;
+    const guide = `<pre>export PDK=sky130A\nexport LIBRELANE_TAG=3.0.18</pre>`;
     const files: Record<string, string> = {
       "https://tinytapeout.com/guides/local-hardening/": guide,
       "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/main/action.yml": action(
-        "3.1.0.dev4",
-        "3.0.15",
+        "3.1.0rc1",
+        "3.0.18",
       ),
-      "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/ttsky26d/action.yml": action(
-        "3.1.0.dev4",
-        "3.0.14",
+      "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/ttsky27a/action.yml": action(
+        "3.1.0rc1",
+        "3.0.17",
       ),
-      "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/ttsky26d/precheck/action.yml": `if [ "$PDK" == "sky130A" ]; then\n PDK_VERSION="${sky.pin.precheckPdk}"\nfi`,
+      "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/ttsky27a/precheck/action.yml": `if [ "$PDK" == "sky130A" ]; then\n PDK_VERSION="${sky.pin.precheckPdk}"\nfi`,
       [`https://raw.githubusercontent.com/TinyTapeout/ttsky-verilog-template/${"f".repeat(40)}/.github/workflows/gds.yaml`]:
-        "uses: TinyTapeout/tt-gds-action@ttsky26e\n        pdk: sky130A\n",
+        "uses: TinyTapeout/tt-gds-action@ttsky27b\n        pdk: sky130A\n",
       [refsUrl("TinyTapeout/ttsky-verilog-template")]: refsAnswer("f".repeat(40)),
     };
     const fetchText = async (url: string) => {
@@ -882,29 +884,36 @@ runs:
     };
     const run = fakeRunner({
       "git ls-remote --tags": {
-        stdout: "a\trefs/tags/ttsky26d\nb\trefs/tags/ttsky26e\nc\trefs/tags/ttgf26c\n",
+        stdout: "a\trefs/tags/ttsky27a\nb\trefs/tags/ttsky27b\nc\trefs/tags/ttgf26c\n",
       },
     });
     const findings = await checkPins([sky], { fetchText, run });
     const text = formatPinFindings(findings).join("\n");
     expect(text).toContain(
-      "warn sky: The hardening guide says LIBRELANE_TAG=3.0.15 for sky130A; the pin is 3.0.14.",
+      "warn sky: The hardening guide says LIBRELANE_TAG=3.0.18 for sky130A; the pin is 3.0.17.",
     );
-    expect(text).toContain("warn sky: tt-gds-action main installs LibreLane 3.0.15 for sky130A");
-    expect(text).toContain("ok   sky: tt-gds-action@ttsky26d installs LibreLane 3.0.14.");
+    expect(text).toContain("warn sky: tt-gds-action main installs LibreLane 3.0.18 for sky130A");
+    expect(text).toContain("ok   sky: tt-gds-action@ttsky27a installs LibreLane 3.0.17.");
     expect(text).toContain(
-      "info sky: tt-gds-action has newer shuttle refs than the pinned ttsky26d: ttsky26e.",
+      "info sky: tt-gds-action has newer shuttle refs than the pinned ttsky27a: ttsky27b.",
     );
     expect(findings.find((f) => /has moved: HEAD/.test(f.message))?.topic).toBe("template");
     expect(findings.find((f) => /newer shuttle refs/.test(f.message))?.topic).toBe("shuttle");
     expect(findings.find((f) => /main installs LibreLane/.test(f.message))?.topic).toBe("tool");
     expect(text).toMatch(
-      /warn sky: TinyTapeout\/ttsky-verilog-template has moved: HEAD f{12}, pin a42e6662fab3 \(shuttle ttsky26d → ttsky26e\)\. Compare: https:\/\/github\.com\/TinyTapeout\/ttsky-verilog-template\/compare\//,
+      /warn sky: TinyTapeout\/ttsky-verilog-template has moved: HEAD f{12}, pin 9b7c4c5441c8 \(shuttle ttsky27a → ttsky27b\)\. Compare: https:\/\/github\.com\/TinyTapeout\/ttsky-verilog-template\/compare\//,
     );
   });
 
   it("notices by itself that a pinned shuttle tag moved, and reads the shuttle's status", async () => {
-    const sky = tpl("sky");
+    const sky = {
+      ...tpl("sky"),
+      pin: {
+        ...tpl("sky").pin,
+        shuttle: "ttsky26d",
+        shuttleStatus: { state: "open" as const, closes: "2026-11-30", checked: "2026-11-27" },
+      },
+    };
     const moved = "1".repeat(40);
     const chips = `<h3 id="open-for-submission"></h3><table><tbody><tr><td>TTSKY26d</td><td>2026-09-22</td><td>2026-11-30</td></tr></tbody></table>`;
     const glTest =
@@ -975,7 +984,16 @@ runs:
   });
 
   it("gives a moved tag's finding its data: the commits, what the tag installs, announced dates", async () => {
-    const ihp = tpl("ihp");
+    const ihp = {
+      ...tpl("ihp"),
+      pin: {
+        ...tpl("ihp").pin,
+        shuttleCommit: "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
+        shuttleStatus: { state: "future" as const, deadline: "March 2027", checked: "2026-11-27" },
+        librelane: "3.1.0.dev4",
+        precheckPdk: "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+      },
+    };
     const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
     const newPdk = "e73adb4045731ddec21634146d536380057f6a26";
     const run = fakeRunner({
@@ -1024,8 +1042,26 @@ runs:
   });
 
   it("says a moved template waits when the tag its HEAD names installs newer tools (ADR 0004, Amendments, 2026-12-05)", async () => {
-    const sky = tpl("sky");
-    const ihp = tpl("ihp");
+    const sky = {
+      ...tpl("sky"),
+      pin: {
+        ...tpl("sky").pin,
+        commit: "a42e6662fab316e93b4e26399e21d41664a460b7",
+        shuttle: "ttsky26d",
+        shuttleCommit: "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
+        librelane: "3.0.14",
+      },
+    };
+    const ihp = {
+      ...tpl("ihp"),
+      pin: {
+        ...tpl("ihp").pin,
+        commit: "1b6c4c79c9f29510ba8bfe4a61c7dfcc9f202063",
+        shuttleCommit: "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
+        librelane: "3.1.0.dev4",
+        precheckPdk: "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+      },
+    };
     const sky27 = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
     const newPdk = "e73adb4045731ddec21634146d536380057f6a26";
     const skyHead = "9b7c4c5441c83268b3e53596b471a4e92a3e2ab5";

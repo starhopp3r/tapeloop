@@ -122,10 +122,10 @@ describe("the precheck tools image", () => {
         .split("\n")
         .filter((l) => l.includes("magic_lef_read"));
     expect(read("sky130A")).toEqual([
-      'cd /opt/tt-support-tools/precheck && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" /opt/tt-support-tools/precheck/magic_lef_read.tcl "$PDK_ROOT/$PDK/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef" /p/x_art.lef < /dev/null > /o/magic_lef_read.log 2>&1; echo "magic_lef_read $?" >> /o/exit',
+      'cd /opt/tt-support-tools/precheck && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" /opt/tt-support-tools/precheck/magic_lef_read.tcl "$PDK_ROOT/$PDK/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef" /p/x_art.lef x_art < /dev/null > /o/magic_lef_read.log 2>&1; echo "magic_lef_read $?" >> /o/exit',
     ]);
     expect(read("gf180mcuD")).toEqual([
-      'cd /opt/tt-support-tools/precheck && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" /opt/tt-support-tools/precheck/magic_lef_read.tcl "$PDK_ROOT/$PDK/libs.ref/gf180mcu_fd_sc_mcu7t5v0/techlef/gf180mcu_fd_sc_mcu7t5v0__nom.tlef" /p/x_art.lef < /dev/null > /o/magic_lef_read.log 2>&1; echo "magic_lef_read $?" >> /o/exit',
+      'cd /opt/tt-support-tools/precheck && magic -noconsole -dnull -rcfile "$PDK_ROOT/$PDK/libs.tech/magic/$PDK.magicrc" /opt/tt-support-tools/precheck/magic_lef_read.tcl "$PDK_ROOT/$PDK/libs.ref/gf180mcu_fd_sc_mcu7t5v0/techlef/gf180mcu_fd_sc_mcu7t5v0__nom.tlef" /p/x_art.lef x_art < /dev/null > /o/magic_lef_read.log 2>&1; echo "magic_lef_read $?" >> /o/exit',
     ]);
     expect(read("ihp-sg13cmos5l")).toEqual([]);
     expect(Object.keys(PRECHECK_TECH_LEF).sort()).toEqual(["gf180mcuD", "sky130A"]);
@@ -142,7 +142,7 @@ describe("the precheck tools image", () => {
       "printf '%s\\n' 'gds read [lindex $argv end-2]' 'load [lindex $argv end-1]' 'lef write [lindex $argv end] -pinonly' 'quit -noprompt' > /o/lef_write.tcl",
     );
     expect(lines[w + 1]).toContain("magic_lef_read.tcl");
-    expect(lines[w + 1]).toContain('__nom.tlef" /o/x_art.lef < /dev/null');
+    expect(lines[w + 1]).toContain('__nom.tlef" /o/x_art.lef x_art < /dev/null');
     // ihp has no LEF read, so nothing is written either.
     expect(checkScript("ihp-sg13cmos5l", "/p/a.gds", "x", "/o", { export: true })).not.toContain(
       "lef",
@@ -169,10 +169,15 @@ describe("the precheck tools image", () => {
       `LEF read, Line 19 (Error): Don't know how to parse layer "met9"`,
       "LEF read, Line 18 (Warning):    Macro does not define size:  computing from geometry",
       "LEF Read: encountered 3 errors total.",
+      "LEF shapes extend to (0.000, 0.000) - (170.000, 120.000), outside the macro SIZE (0.000, 0.000) - (161.000, 111.520)",
     ].join("\n");
     expect(parseLefReadLog(log)).toEqual([
       { rule: `Don't know how to parse layer "met9"`, count: 2 },
       { rule: "Try adding this name to the LEF techfile section", count: 1 },
+      {
+        rule: "LEF shapes extend to (0.000, 0.000) - (170.000, 120.000), outside the macro SIZE (0.000, 0.000) - (161.000, 111.520)",
+        count: 1,
+      },
     ]);
     expect(parseLefReadLog("LEF read: Processed 20 lines.\n")).toEqual([]);
   });
@@ -227,7 +232,7 @@ describe("the precheck tools image", () => {
     expect(script).toContain("'/my out/dir/exit'");
     expect(script).toContain("-rd 'input=/my chip/a'\\''b.gds'");
     expect(script).toContain("-rd 'report=/my out/dir/beol.xml'");
-    expect(script).toContain(`__nom.tlef" '/my chip/x art.lef' < /dev/null`);
+    expect(script).toContain(`__nom.tlef" '/my chip/x art.lef' x_art < /dev/null`);
   });
 
   it("never reports clean:true when docker exits 0 without recording any check results", async () => {

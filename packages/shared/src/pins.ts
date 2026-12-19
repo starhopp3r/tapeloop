@@ -198,8 +198,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const IMAGE = /^[a-z0-9./_-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$/;
 const SHUTTLE = /^[a-z0-9]+$/;
 const PDK = /^[A-Za-z0-9-]+$/;
-/** Exact LibreLane releases, including development releases such as 3.1.0.dev4. */
-const LIBRELANE = /^\d+\.\d+\.\d+(?:[.-][0-9A-Za-z.]+)?$/;
+/** Exact LibreLane releases, including PEP 440 pre-releases such as 3.1.0.dev4 and 3.1.0rc1. */
+const LIBRELANE = /^\d+\.\d+\.\d+(?:\.?(?:a|b|rc|dev|post)\d+|[.-][0-9A-Za-z.]+)?$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

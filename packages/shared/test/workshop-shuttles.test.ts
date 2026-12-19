@@ -354,17 +354,16 @@ describe("a user who holds a tile", () => {
 
 describe("words a new user reads (2026-12-04)", () => {
   it("Decide later says when the template's own shuttle is no place to submit to now", () => {
-    const own = live("sky")?.shuttle.value as LiveShuttle;
+    const own = live("gf")?.shuttle.value as LiveShuttle;
     expect(own.state).toBe("open");
-    expect(shuttleDetail(sky, "later", now)).toEqual([
+    expect(shuttleDetail(gf, "later", now)).toEqual([
       expect.stringMatching(
-        /^Until you choose, TapeLoop uses the template's own shuttle, ttsky26d, which is full: all 512 tiles taken \(closes /,
+        /^Until you choose, TapeLoop uses the template's own shuttle, ttgf26c, which is full: all 160 tiles taken \(closes /,
       ),
       "You can choose one at any time, here or with /shuttle.",
     ]);
-    const ihp = byId("ihp");
-    expect(shuttleDetail(ihp, "later", now)[0]).toMatch(
-      /^Until you choose, TapeLoop uses the template's own shuttle, ttihp27a, which is not open yet, expected /,
+    expect(shuttleDetail(sky, "later", now)[0]).toMatch(
+      /^Until you choose, TapeLoop uses the template's own shuttle, ttsky27a, which is not open yet, expected /,
     );
   });
 
@@ -386,16 +385,16 @@ describe("words a new user reads (2026-12-04)", () => {
 describe("an existing project with no choice recorded", () => {
   it("behaves as before: the template's own shuttle, said as before", () => {
     const ps = projectShuttleFrom(sky, undefined, sources(), now);
-    expect(ps).toMatchObject({ id: "ttsky26d", chosen: false, tileHeld: false });
+    expect(ps).toMatchObject({ id: "ttsky27a", chosen: false, tileHeld: false });
     expect(projectShuttleLine(ps, now)).toBe(
       shuttleLine(
-        "ttsky26d",
+        "ttsky27a",
         deriveLive([sky], sources(), now).templates.sky?.shuttle as never,
         now,
       ),
     );
     expect(projectShuttleFacts(ps, now)).toMatch(
-      /^the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttsky26d/,
+      /^the template's shuttle \(the user has not recorded a choice\); tile not recorded; ttsky27a/,
     );
   });
 

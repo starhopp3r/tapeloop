@@ -73,7 +73,8 @@ describe("tapeloop doctor in a project", () => {
   });
 
   it("says in one line when CI runs other tools, from the live cache, with no request of its own", async () => {
-    const moved = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const moved = "d".repeat(40);
+    const newPdk = "f".repeat(40);
     const at = "2026-12-05T08:00:00.000Z";
     const cacheHome = join(tmp.path, "home-ci");
     writeLiveCache(liveCachePath(join(cacheHome, ".tapeloop")), {
@@ -84,8 +85,8 @@ describe("tapeloop doctor in a project", () => {
         [moved]: {
           at,
           data: {
-            librelane: { "ihp-sg13cmos5l": "3.1.0.dev8" },
-            precheckPdk: { "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26" },
+            librelane: { "ihp-sg13cmos5l": "3.2.0" },
+            precheckPdk: { "ihp-sg13cmos5l": newPdk },
           },
         },
       },
@@ -108,7 +109,7 @@ describe("tapeloop doctor in a project", () => {
     };
     const ihp = await doctor("ihp", "2026-12-05T09:00:00Z");
     expect(ihp.filter((l) => l.includes("CI runs"))).toEqual([
-      "warn CI tools: CI runs newer tools than TapeLoop does here: LibreLane 3.1.0.dev8 (here 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (here 89d42ee6), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.",
+      "warn CI tools: CI runs newer tools than TapeLoop does here: LibreLane 3.2.0 (here 3.1.0rc1) and the ihp-sg13cmos5l PDK ffffffff for precheck (here e73adb40), because tt-gds-action's ttihp27a tag moved; local and CI results can differ.",
     ]);
     // An older read says when it was made; a template whose tag did not move says nothing.
     const later = await doctor("ihp", "2026-12-07T09:00:00Z");
@@ -119,10 +120,11 @@ describe("tapeloop doctor in a project", () => {
   });
 
   it("says a template waits upstream for newer tools, from the live cache (ADR 0004, Amendments, 2026-12-05)", async () => {
-    const tag = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
-    const skyHead = "9b7c4c5441c83268b3e53596b471a4e92a3e2ab5";
-    const ihpHead = "3b87b05b738e62103995470f655c4d218d6407fb";
-    const pinned = "df73a1e7b52e940423ff55f9354b2b8140d38cb7";
+    const tag = "d".repeat(40);
+    const skyHead = "1".repeat(40);
+    const ihpHead = "2".repeat(40);
+    const pinnedSky = "c3bc88b5690120c76e1dbd802544452cd36fa40c";
+    const pinnedGf = "df73a1e7b52e940423ff55f9354b2b8140d38cb7";
     const at = "2026-12-05T08:00:00.000Z";
     const cacheHome = join(tmp.path, "home-wait");
     writeLiveCache(liveCachePath(join(cacheHome, ".tapeloop")), {
@@ -131,14 +133,17 @@ describe("tapeloop doctor in a project", () => {
         "TinyTapeout/ttihp-verilog-template": { at, data: ihpHead },
       },
       npm: {},
-      gdsTags: { at, data: { ttsky26d: pinned, ttsky27a: tag, ttihp27a: tag, ttgf26c: pinned } },
-      workflowTags: { [skyHead]: { at, data: "ttsky27a" }, [ihpHead]: { at, data: "ttihp27a" } },
+      gdsTags: {
+        at,
+        data: { ttsky27a: pinnedSky, ttsky27b: tag, ttihp27a: tag, ttgf26c: pinnedGf },
+      },
+      workflowTags: { [skyHead]: { at, data: "ttsky27b" }, [ihpHead]: { at, data: "ttihp27a" } },
       gdsAction: {
         [tag]: {
           at,
           data: {
-            librelane: { "ihp-sg13cmos5l": "3.1.0.dev8", sky130A: "3.0.17" },
-            precheckPdk: { "ihp-sg13cmos5l": "e73adb4045731ddec21634146d536380057f6a26" },
+            librelane: { "ihp-sg13cmos5l": "3.2.0", sky130A: "3.0.18" },
+            precheckPdk: { "ihp-sg13cmos5l": "f".repeat(40) },
           },
         },
       },
@@ -159,17 +164,17 @@ describe("tapeloop doctor in a project", () => {
       });
       return out;
     };
-    // sky: its project's CI (ttsky26d) runs the pinned tools; the template upstream waits.
+    // sky: its project's CI (ttsky27a) runs the pinned tools; the template upstream waits.
     const sky = await doctor("sky");
     expect(sky.filter((l) => l.startsWith("warn CI tools"))).toEqual([
-      "warn CI tools: The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
+      "warn CI tools: The sky template upstream now targets ttsky27b, whose CI runs LibreLane 3.0.18 (TapeLoop's pin is 3.0.17); new projects keep the tested template 9b7c4c54 until TapeLoop is updated.",
     ]);
     // ihp: the CI line, then the template's sentence under it.
     const ihp = await doctor("ihp");
     const i = ihp.findIndex((l) => l.startsWith("warn CI tools"));
     expect(ihp[i]).toMatch(/^warn CI tools: CI runs newer tools than TapeLoop does here: /);
     expect(ihp[i + 1]).toBe(
-      "     The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.1.0.dev8 (TapeLoop's pin is 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (TapeLoop's pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated.",
+      "     The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.2.0 (TapeLoop's pin is 3.1.0rc1) and the ihp-sg13cmos5l PDK ffffffff for precheck (TapeLoop's pin is e73adb40); new projects keep the tested template 3b87b05b until TapeLoop is updated.",
     );
     expect((await doctor("gf")).filter((l) => l.startsWith("warn CI tools"))).toEqual([]);
   });

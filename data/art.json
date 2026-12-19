@@ -1,5 +1,5 @@
 {
-  "checked": "2026-11-27",
+  "checked": "2026-12-19",
   "about": "Silicon art (ADR 0013): the layer art goes on for each PDK, the rules its shapes must meet, and where each value comes from. Read only through packages/shared/src/art/rules.ts. Every value cites a file and line at the version named in `at`: the PDK at its precheck version (data/versions.json, each template's precheckPdk), or tt-support-tools at the commit the precheck image pins (data/versions.json, precheck.ttSupportTools).",
   "placement": {
     "corridorMargin": 0.2,
@@ -20,7 +20,7 @@
         "cite": [
           {
             "file": "tech.py",
-            "lines": "85",
+            "lines": "86",
             "at": "tt-support-tools",
             "quote": "project_top_metal_layer = \"met4\""
           },
@@ -38,7 +38,7 @@
         "cite": [
           {
             "file": "precheck/tech_data.py",
-            "lines": "296-297",
+            "lines": "302",
             "at": "tt-support-tools",
             "quote": "\"sky130A\": \"prBoundary.boundary\""
           }
@@ -223,7 +223,7 @@
         "cite": [
           {
             "file": "tech.py",
-            "lines": "230",
+            "lines": "236",
             "at": "tt-support-tools",
             "quote": "project_top_metal_layer = \"Metal4\""
           },
@@ -242,7 +242,7 @@
         "cite": [
           {
             "file": "precheck/tech_data.py",
-            "lines": "299",
+            "lines": "304",
             "at": "tt-support-tools",
             "quote": "\"ihp-sg13cmos5l\": \"prBoundary.boundary\""
           }
@@ -374,7 +374,7 @@
         "cite": [
           {
             "file": "tech.py",
-            "lines": "274",
+            "lines": "292",
             "at": "tt-support-tools",
             "quote": "project_top_metal_layer = \"Metal4\""
           },
@@ -503,7 +503,7 @@
             },
             {
               "file": "precheck/precheck.py",
-              "lines": "209-214",
+              "lines": "221-224",
               "at": "tt-support-tools",
               "quote": "\"all,-density,-antenna\""
             }

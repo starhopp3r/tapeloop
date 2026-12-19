@@ -5,7 +5,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: tdd
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Test-first chip design
@@ -64,6 +64,7 @@ A run with `testbench` named, or with `record: false`, records nothing: use it f
 
 - **Probing internals**: peeking at internal signals the spec never names, or asserting on a state register's encoding. The test breaks when the logic is rewritten although the pins behave the same.
 - **Tautological**: the expected value is computed the way the RTL computes it, so the test can never disagree with the design. Expected values come from the spec, a worked example or a hand calculation.
+- **Model drift**: a testbench model on the far side of a pin (a serial peer, an external sensor, a SPICE load) behaves differently from the real device or the spec, so the test passes against behaviour that does not exist. Take every model's timing, polarity and protocol from the spec or datasheet.
 - **Testbench first, all of it**: writing every test, then all the RTL. Build one feature at a time: one test, one change, repeat.
 - **Unbounded waiting**: a test that waits for a condition with no cycle limit hangs instead of failing. Every wait has a limit taken from the spec.
 

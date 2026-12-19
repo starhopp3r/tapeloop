@@ -231,7 +231,13 @@ describe("the notices", () => {
   it("a closed shuttle in a project, with a newer one in the series", () => {
     setLiveClock(() => new Date("2026-12-01T09:00:00Z"));
     setLiveSources(sourcesAt("2026-12-01T08:00:00.000Z"));
-    expect(liveNotices(templates, { kind: "project", templateId: "sky" })).toEqual([
+    expect(
+      liveNotices(templates, {
+        kind: "project",
+        templateId: "sky",
+        choice: { shuttle: "ttsky26d", tile: "none", chosen: "2026-11-27" },
+      }),
+    ).toEqual([
       {
         key: "shuttle-closed:ttsky26d",
         level: "warning",
@@ -263,7 +269,16 @@ describe("the notices", () => {
 
   it("templates that moved are one notice, all of them named (ADR 0011, Amendments, 2026-12-05)", () => {
     setLiveClock(() => NO_PUBLIC_TILES_NOW);
-    setLiveSources(noPublicTileSources());
+    const base = noPublicTileSources();
+    const at = new Date(NO_PUBLIC_TILES_NOW.getTime() - 3_600_000).toISOString();
+    setLiveSources({
+      ...base,
+      heads: {
+        ...base.heads,
+        "TinyTapeout/ttihp-verilog-template": { at, data: "1".repeat(40) },
+        "TinyTapeout/ttsky-verilog-template": { at, data: "2".repeat(40) },
+      },
+    });
     expect(liveNotices(templates, { kind: "new-project" })).toEqual([
       {
         key: "template-moved",
@@ -280,7 +295,7 @@ describe("the notices", () => {
       {
         key: "template-moved",
         level: "info",
-        text: "The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.1.0.dev8 (TapeLoop's pin is 3.1.0.dev4) and the ihp-sg13cmos5l PDK e73adb40 for precheck (TapeLoop's pin is 89d42ee6); new projects keep the tested template 1b6c4c79 until TapeLoop is updated. The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
+        text: "The ihp template upstream targets ttihp27a, whose CI now runs LibreLane 3.2.0 (TapeLoop's pin is 3.1.0rc1) and the ihp-sg13cmos5l PDK ffffffff for precheck (TapeLoop's pin is e73adb40); new projects keep the tested template 3b87b05b until TapeLoop is updated. The sky template upstream now targets ttsky27b, whose CI runs LibreLane 3.0.18 (TapeLoop's pin is 3.0.17); new projects keep the tested template 9b7c4c54 until TapeLoop is updated.",
       },
     ]);
   });
@@ -290,7 +305,13 @@ describe("the notices", () => {
     setLiveClock(() => NO_PUBLIC_TILES_NOW);
     setLiveSources(noPublicTileSources());
     try {
-      expect(liveNotices(templates, { kind: "project", templateId: "sky" })).toEqual([
+      expect(
+        liveNotices(templates, {
+          kind: "project",
+          templateId: "sky",
+          choice: { shuttle: "ttsky26d", tile: "none", chosen: "2026-11-27" },
+        }),
+      ).toEqual([
         {
           key: "shuttle-closed:ttsky26d",
           level: "warning",
@@ -555,12 +576,12 @@ describe("the template step, the shuttle and tile steps, and the project card", 
       .slice(1)
       .map((v) => v.replace(/[|│╭╮╰╯─\s]+/g, " "));
     expect(wait[0]).toContain(
-      "The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
+      "The sky template upstream now targets ttsky27b, whose CI runs LibreLane 3.0.18 (TapeLoop's pin is 3.0.17); new projects keep the tested template 9b7c4c54 until TapeLoop is updated.",
     );
     // At 60 columns the notice fits whole; where it does not, it is shortened by one rule to whole
     // sentences (ADR 0006, Amendments, 2026-12-05, the second).
     expect(wait[2]).toContain(
-      "The sky template upstream now targets ttsky27a, whose CI runs LibreLane 3.0.17 (TapeLoop's pin is 3.0.14); new projects keep the tested template a42e6662 until TapeLoop is updated.",
+      "The sky template upstream now targets ttsky27b, whose CI runs LibreLane 3.0.18 (TapeLoop's pin is 3.0.17); new projects keep the tested template 9b7c4c54 until TapeLoop is updated.",
     );
     for (const v of wait.slice(0, 3)) expect(v).not.toContain("…");
     // A workshop attendee is never told the shuttle has no tiles or cannot be submitted to.

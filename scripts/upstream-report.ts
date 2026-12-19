@@ -70,6 +70,8 @@ export interface Finding {
   };
   /** check-pins' `atMain`: the PDK of a finding about what tt-gds-action's main installs. */
   atMain?: string;
+  /** check-pins' `atGuide`: the PDK of a finding where the local-hardening guide differs from the pin. */
+  atGuide?: string;
 }
 
 /** Since when a moved tag has pointed at its current commit, as the issue body records it. */
@@ -540,6 +542,14 @@ export function buildReport(input: UpstreamInput, gate?: PiGateResult): Report {
         section: "info",
         key: `main:${f.template ?? "-"}:${digest(f.message)}`,
         what: `${who(f)}${f.message} No template's CI uses main yet: it counts only once a template's tag installs it.`,
+      });
+      continue;
+    }
+    if (f.atGuide && f.status === "warn") {
+      items.push({
+        section: "info",
+        key: `guide:${f.template ?? "-"}:${digest(f.message)}`,
+        what: `${who(f)}${f.message} The template's own shuttle tag decides what its CI runs.`,
       });
       continue;
     }

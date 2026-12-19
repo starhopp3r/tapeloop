@@ -5,7 +5,7 @@ license: MIT
 metadata:
   upstream-repository: https://github.com/mattpocock/skills
   upstream-skill: grilling
-  upstream-commit: e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1
+  upstream-commit: 349eb107553f051004ac8fb48323ba4e0e804193
 ---
 
 # Grilling
@@ -45,7 +45,7 @@ After each answer:
 - **An answer that opens a new decision, or conflicts with an earlier answer**: add it with `action: add` (`after` or `conflicts` names the earlier decision). It is asked next. A conflict is always asked, never settled by you.
 - **"That's enough"**: the tool decides every remaining decision with its proposal and marks it assumed, not agreed. Ask nothing more.
 
-When `next` says every topic is settled, call `action: finish`. Show the user its summary (agreed, assumed, and the open questions handed to research) and write its lines as they are where decisions live.
+When `next` says every topic is settled and every fact is looked up, call `action: finish`. Show the user its summary (agreed, assumed, and the open questions handed to research) and write its lines as they are where decisions live.
 
 ## Light and full
 

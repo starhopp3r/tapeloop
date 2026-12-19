@@ -89,7 +89,7 @@ describe("createProject, local", { timeout: 30_000 }, () => {
       schemaVersion: 1,
       template: "sky",
       pdk: "sky130A",
-      createdFrom: { repository: upstream.dir, commit: upstream.commit, shuttle: "ttsky26d" },
+      createdFrom: { repository: upstream.dir, commit: upstream.commit, shuttle: "ttsky27a" },
       createdAt: "2026-11-24T12:00:00.000Z",
       baseline: { src: expect.stringMatching(/^[0-9a-f]{16}$/) },
     });

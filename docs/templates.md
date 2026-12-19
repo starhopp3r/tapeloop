@@ -2,12 +2,12 @@
 
 This is the reference for the four templates TapeLoop offers. Later sessions build on it, so every fact names its source: a file in the template at the commit below, a tinytapeout.com page, or a file in a Tiny Tapeout tool repository at a named commit or ref.
 
-Read 2026-11-23 and 2026-11-24; ihp re-read at its new pin on 2026-11-27, sky-analog on 2026-12-05. The template commits are the pins in `data/versions.json`. Exact copies of all four templates at those commits are in `packages/shared/test/fixtures/templates/<id>/`, and unit tests check `data/templates.json` against them.
+Read 2026-11-23 and 2026-11-24; ihp re-read on 2026-11-27 and 2026-12-19, sky-analog on 2026-12-05, sky on 2026-12-19. The template commits are the pins in `data/versions.json`. Exact copies of all four templates at those commits are in `packages/shared/test/fixtures/templates/<id>/`, and unit tests check `data/templates.json` against them.
 
 | Registry id | Repository | Commit read | Commit date |
 |---|---|---|---|
-| `ihp` | https://github.com/TinyTapeout/ttihp-verilog-template | `1b6c4c79c9f29510ba8bfe4a61c7dfcc9f202063` | 2026-11-25 |
-| `sky` | https://github.com/TinyTapeout/ttsky-verilog-template | `a42e6662fab316e93b4e26399e21d41664a460b7` | 2026-10-14 |
+| `ihp` | https://github.com/TinyTapeout/ttihp-verilog-template | `3b87b05b738e62103995470f655c4d218d6407fb` | 2026-12-03 |
+| `sky` | https://github.com/TinyTapeout/ttsky-verilog-template | `9b7c4c5441c83268b3e53596b471a4e92a3e2ab5` | 2026-12-04 |
 | `sky-analog` | https://github.com/TinyTapeout/ttsky-analog-template | `d774a89a9a5ff415f9c220ef304ccd0ee45256cc` | 2026-12-04 |
 | `gf` | https://github.com/TinyTapeout/ttgf-verilog-template | `e0d770f2c5683019858465324f6a4c36e94504db` | 2026-09-30 |
 
@@ -58,7 +58,7 @@ No source gives a length limit: tt-support-tools at `7d2d2ef5261eb1df16d0bc34283
 
 ## ihp: IHP, digital Verilog
 
-https://github.com/TinyTapeout/ttihp-verilog-template at `1b6c4c79c9f29510ba8bfe4a61c7dfcc9f202063`.
+https://github.com/TinyTapeout/ttihp-verilog-template at `3b87b05b738e62103995470f655c4d218d6407fb`.
 
 ### Files
 
@@ -107,23 +107,23 @@ Same fields and values as sky's (see sky) except the tile comment:
 
 - `test/Makefile`: sky's RTL section. The gate-level section has no `-DUSE_POWER_PINS`. It reads the cell models for `$(PDK)` (default `PDK ?= ihp-sg13cmos5l`): `$(PDK_ROOT)/$(PDK)/libs.ref/$(PDK_CELL_PREFIX)_io/verilog/$(PDK_CELL_PREFIX)_io.v`, then `$(wildcard …_stdcell/verilog/$(PDK_CELL_PREFIX)_udp.v)` ("Newer PDK versions ship the UDP (user-defined primitive) models in a separate file"), then `…_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v`, where `PDK_CELL_PREFIX = $(patsubst ihp-%,%,$(PDK))`.
 - `test/tb.v`: sky's testbench without the `` `ifdef GL_TEST `` power wires (`VPWR`, `VGND`) and power port connections. The local hardening guide says IHP's gate-level test uses the unpowered netlist (`runs/wokwi/final/nl/$TOP_MODULE.nl.v`).
-- `test/requirements.txt`: `pytest==8.4.2`, `cocotb==2.0.1`.
+- `test/requirements.txt`: `pytest==8.4.2`, `cocotb==2.1.0`.
 
 ### Workflows
 
-The same four files and jobs as sky, with every tt-gds-action ref `@ttihp27a`. `gds.yaml` has `pdk: ihp-sg13cmos5l # or ihp-sg13g2`. At `ttihp27a` the action installs LibreLane `3.1.0.dev4` for ihp-sg13cmos5l.
+The same four files and jobs as sky, with every tt-gds-action ref `@ttihp27a`. `gds.yaml` and `docs.yaml` pass `pdk: ihp-sg13cmos5l # or ihp-sg13g2`. At `ttihp27a` (`715292c3`) the action installs LibreLane `3.1.0rc1` for ihp-sg13cmos5l.
 
 ### Devcontainer
 
-`.devcontainer/Dockerfile` sets `ENV PDK=ihp-sg13cmos5l`, `ARG TT_SUPPORT_TOOLS_BRANCH=main`, and `pip install librelane==3.1.0.dev4` ("3.1.0.dev4 or newer is required for ihp-sg13cmos5l"). `.devcontainer/devcontainer.json` uses `docker-in-docker:2`; sky uses `:4`.
+`.devcontainer/Dockerfile` sets `ENV PDK=ihp-sg13cmos5l`, `ARG TT_SUPPORT_TOOLS_BRANCH=main`, and `pip install librelane==3.1.0.dev8` ("3.1.0.dev8 or newer is required for ihp-sg13cmos5l"). `.devcontainer/devcontainer.json` uses `docker-in-docker:4`.
 
 ### Pins
 
-PDK `ihp-sg13cmos5l`, shuttle `ttihp27a`, LibreLane `3.1.0.dev4`. The workflow comment names `ihp-sg13g2` as the alternative. TapeLoop does not support it yet.
+PDK `ihp-sg13cmos5l`, shuttle `ttihp27a` (`715292c3`), LibreLane `3.1.0rc1`, precheck PDK `e73adb4045731ddec21634146d536380057f6a26`. The workflow comment names `ihp-sg13g2` as the alternative. TapeLoop does not support it yet.
 
 ## sky: SkyWater 130, digital Verilog
 
-https://github.com/TinyTapeout/ttsky-verilog-template at `a42e6662fab316e93b4e26399e21d41664a460b7`. Same file list as ihp.
+https://github.com/TinyTapeout/ttsky-verilog-template at `9b7c4c5441c83268b3e53596b471a4e92a3e2ab5`. Same file list as ihp.
 
 ### info.yaml
 
@@ -152,7 +152,7 @@ TapeLoop sets `title`, `author`, `description`, `tiles`, `top_module` and at lea
 ### src/
 
 - `src/project.v`: `module tt_um_example` with the fixed port list: `ui_in[7:0]`, `uo_out[7:0]`, `uio_in[7:0]`, `uio_out[7:0]`, `uio_oe[7:0]`, `ena`, `clk` and `rst_n`. It assigns `uo_out = ui_in + uio_in`, ties `uio_out` and `uio_oe` to 0, and lists unused inputs in `wire _unused`. Its header is `Copyright (c) 2024 Your Name` and `SPDX-License-Identifier: Apache-2.0`.
-- `src/config.json`: the LibreLane configuration. It is JSON with repeated `"//"` comment keys and is marked "DO NOT EDIT THIS FILE unless you know what you are doing". Values users may change: `PL_TARGET_DENSITY_PCT: 60`, `CLOCK_PERIOD: 20` ("20ns == 50MHz"), `PL_RESIZER_HOLD_SLACK_MARGIN: 0.1`, `GRT_RESIZER_HOLD_SLACK_MARGIN: 0.05`, `RUN_LINTER: 1`, `LINTER_INCLUDE_PDK_MODELS: 1` and `CLOCK_PORT: "clk"`. After "DO NOT CHANGE ANYTHING BELOW THIS POINT": `RUN_KLAYOUT_XOR: 0`, `RUN_KLAYOUT_DRC: 0`, `DESIGN_REPAIR_BUFFER_OUTPUT_PORTS: 0`, `TOP_MARGIN_MULT: 1`, `BOTTOM_MARGIN_MULT: 1`, `LEFT_MARGIN_MULT: 6`, `RIGHT_MARGIN_MULT: 6`, `FP_SIZING: "absolute"`, `GRT_ALLOW_CONGESTION: 1`, `FP_IO_HLENGTH: 2`, `FP_IO_VLENGTH: 2`, `FP_PDN_VPITCH: 38.87`, `RUN_CTS: 1`, `FP_PDN_MULTILAYER: 0`, `MAGIC_DEF_LABELS: 0` and `MAGIC_WRITE_LEF_PINONLY: 1`.
+- `src/config.json`: the LibreLane configuration. It is JSON with repeated `"//"` comment keys and is marked "DO NOT EDIT THIS FILE unless you know what you are doing". Values users may change: `PL_TARGET_DENSITY_PCT: 60`, `CLOCK_PERIOD: 20` ("20ns == 50MHz"), `PL_RESIZER_HOLD_SLACK_MARGIN: 0.1`, `GRT_RESIZER_HOLD_SLACK_MARGIN: 0.05`, `RUN_LINTER: 1`, `LINTER_INCLUDE_PDK_MODELS: 1` and `CLOCK_PORT: "clk"`. After "DO NOT CHANGE ANYTHING BELOW THIS POINT": `RUN_KLAYOUT_XOR: 0`, `RUN_KLAYOUT_DRC: 0`, `DESIGN_REPAIR_BUFFER_OUTPUT_PORTS: 0`, `TOP_MARGIN_MULT: 1`, `BOTTOM_MARGIN_MULT: 1`, `LEFT_MARGIN_MULT: 6`, `RIGHT_MARGIN_MULT: 6`, `FP_SIZING: "absolute"`, `GRT_ALLOW_CONGESTION: 1`, `IO_PIN_H_LENGTH: 2`, `IO_PIN_V_LENGTH: 2`, `PDN_VPITCH: 38.87`, `RUN_CTS: 1`, `PDN_MULTILAYER: 0`, `MAGIC_DEF_LABELS: 0` and `MAGIC_WRITE_LEF_PINONLY: 1` (former names `FP_IO_HLENGTH`, `FP_IO_VLENGTH`, `FP_PDN_VPITCH`, `FP_PDN_MULTILAYER` are kept in `formerKeys`).
 
 ### test/
 
@@ -173,9 +173,9 @@ TapeLoop sets `title`, `author`, `description`, `tiles`, `top_module` and at lea
 
 | File | `name` | Trigger | Jobs, in order |
 |---|---|---|---|
-| `.github/workflows/docs.yaml` | docs | `push`, `workflow_dispatch` | `docs`: checkout@v6, then `TinyTapeout/tt-gds-action/docs@ttsky26d` |
-| `.github/workflows/fpga.yaml` | fpga | `push` with `branches: none` ("Comment out (or remove) the following line to run the FPGA workflow on every push"), `workflow_dispatch` | `fpga`: `TinyTapeout/tt-gds-action/fpga/ice40up5k@ttsky26d` |
-| `.github/workflows/gds.yaml` | gds | `push`, `workflow_dispatch` | `gds`: `TinyTapeout/tt-gds-action@ttsky26d` with `pdk: sky130A`. `precheck` (needs gds): `…/precheck@ttsky26d`. `gl_test` (needs gds): `…/gl_test@ttsky26d`. `viewer` (needs gds, `pages: write`, `id-token: write`): `…/viewer@ttsky26d` |
+| `.github/workflows/docs.yaml` | docs | `push`, `workflow_dispatch` | `docs`: checkout@v7, then `TinyTapeout/tt-gds-action/docs@ttsky27a` |
+| `.github/workflows/fpga.yaml` | fpga | `push` with `branches: none` ("Comment out (or remove) the following line to run the FPGA workflow on every push"), `workflow_dispatch` | `fpga`: `TinyTapeout/tt-gds-action/fpga/ice40up5k@ttsky27a` |
+| `.github/workflows/gds.yaml` | gds | `push`, `workflow_dispatch` | `gds`: `TinyTapeout/tt-gds-action@ttsky27a` with `pdk: sky130A`. `precheck` (needs gds): `…/precheck@ttsky27a`. `gl_test` (needs gds): `…/gl_test@ttsky27a`. `viewer` (needs gds, `pages: write`, `id-token: write`): `…/viewer@ttsky27a` |
 | `.github/workflows/test.yaml` | test | `[push, workflow_dispatch]` | `test`: installs iverilog and Python 3.11, runs `pip install -r test/requirements.txt`, `cd test && make clean && make`, then `python -m cocotb_tools.check_results results.xml` ("make will return success even if the tests fail"), and uploads `test/tb.fst`, `test/results.xml` and `test/output/*` |
 
 ### docs/info.md
@@ -191,7 +191,7 @@ Generates the datasheet. An HTML comment says to fill it in and delete unused se
 
 ### Pins
 
-PDK `sky130A`, shuttle `ttsky26d`, LibreLane `3.0.14` (tt-gds-action default at `ttsky26d`; the devcontainer agrees).
+PDK `sky130A`, shuttle `ttsky27a` (`c3bc88b5`), LibreLane `3.0.17` (tt-gds-action default at `ttsky27a`; the devcontainer agrees).
 
 ## sky-analog: SkyWater 130, analog and mixed signal
 
@@ -364,9 +364,9 @@ Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, 
 |---|---|---|---|---|
 | Kind | digital | digital | analog | digital |
 | PDK (`gds.yaml`) | `ihp-sg13cmos5l` (comment: or `ihp-sg13g2`) | `sky130A` | `sky130A` | `gf180mcuD` |
-| tt-gds-action ref (shuttle) | `ttihp27a` | `ttsky26d` | `ttsky27a` | `ttgf26c` |
-| LibreLane in CI | `3.1.0.dev4` | `3.0.14` | none (`custom_gds`) | `3.0.14` |
-| LibreLane in devcontainer | `3.1.0.dev4` | `3.0.14` | no devcontainer | `2.4.2` |
+| tt-gds-action ref (shuttle) | `ttihp27a` | `ttsky27a` | `ttsky27a` | `ttgf26c` |
+| LibreLane in CI | `3.1.0rc1` | `3.0.17` | none (`custom_gds`) | `3.0.14` |
+| LibreLane in devcontainer | `3.1.0.dev8` | `3.0.17` | no devcontainer | `2.4.2` |
 | Tile comment in `info.yaml` | about 202x155 uM | about 167x108 uM | about 167x108 uM | about 340x160 uM |
 | Tile sizes in `info.yaml` | 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4, 8x4 | 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2 | 1x2, 2x2 | 1x1, 1x2, 2x2, 3x2, 4x2, 3x4, 4x4 |
 | Default `tiles` | 1x1 | 1x1 | 1x2 | 1x1 |
@@ -376,10 +376,10 @@ Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, 
 | Top module ports | digital set | digital set | digital set plus `VGND`, `VDPWR`, (`VAPWR`), `ua[7:0]` | digital set |
 | `test/` | cocotb testbench, Makefile, README | same | `requirements.txt` only | same as sky |
 | Gate-level cell models | `$(PDK)` io + udp + stdcell, unpowered | `sky130_fd_sc_hd`, powered | none | `gf180mcu_fd_sc_mcu7t5v0`, powered |
-| cocotb | 2.0.1 | 2.1.0 | 1.8.1 | 2.1.0 |
+| cocotb | 2.1.0 | 2.1.0 | 1.8.1 | 2.1.0 |
 | Workflows | docs, fpga (manual), gds, test | docs, fpga (manual), gds, test | docs, gds | docs, fpga (manual), gds, test |
 | `gds.yaml` jobs | gds, precheck, gl_test, viewer | gds, precheck, gl_test, viewer | gds (`custom_gds`), precheck, viewer | gds, precheck, gl_test, viewer |
-| actions/checkout | v6 | v6 | v7 | v6 |
-| Devcontainer, `.vscode/` | yes (`docker-in-docker:2`) | yes (`docker-in-docker:4`) | no | yes (`docker-in-docker:2`) |
+| actions/checkout | v7 | v7 | v7 | v6 |
+| Devcontainer, `.vscode/` | yes (`docker-in-docker:4`) | yes (`docker-in-docker:4`) | no | yes (`docker-in-docker:2`) |
 | GDS produced by | LibreLane in CI | LibreLane in CI | the user (Magic), committed in `gds/` and `lef/` | LibreLane in CI |
 | Registry stages | info, spec (advisory), rtl, rtl-test, harden, gl-test, docs, precheck, viewer (setup), submit | same | info, spec (advisory), schematic, simulation, layout, drc, lvs, post-layout-sim, export, docs, precheck, viewer (setup), submit | same as ihp |

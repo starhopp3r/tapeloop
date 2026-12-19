@@ -152,7 +152,7 @@ describe("dates with their zone", () => {
     expect(closingDay("2026-11-30T20:00:00Z", now, { short: true })).toBe("1 December, 04:00 SGT");
     expect(closingDay("2026-11-30T20:00:00Z", now, { zone: "UTC" })).toBe("30 November, 20:00 UTC");
     expect(shuttleWords(live().sky?.shuttle.value as LiveShuttle, now)).toBe(
-      "closed on 1 December, 04:00 SGT (30 November, 20:00 UTC)",
+      "not open yet, expected May 2027",
     );
   });
 });
@@ -160,9 +160,9 @@ describe("dates with their zone", () => {
 describe("the summary and the printed note", () => {
   it("the summary says one parenthesis, in the warning colour when it matters", () => {
     expect(shuttleSummary(sky, { shuttle: "later", tile: "none" }, now)).toBe(
-      "decide later (the template's ttsky26d stands in; it closed on 1 December, 04:00 SGT: a project made now cannot be submitted to it)",
+      "decide later (the template's ttsky27a stands in)",
     );
-    expect(shuttleSummaryWarns(sky, { shuttle: "later", tile: "none" }, now)).toBe(true);
+    expect(shuttleSummaryWarns(sky, { shuttle: "later", tile: "none" }, now)).toBe(false);
     expect(shuttleSummary(gf, { shuttle: "ttgf26e", tile: "none" }, now)).toBe(
       "ttgf26e (no tiles for the public; 90 held for workshops)",
     );
@@ -176,8 +176,8 @@ describe("the summary and the printed note", () => {
 
   it("the command line's note: closed or full, with what comes next on the PDK", () => {
     expect(creationShuttleNote(sky, { shuttle: "later" }, now)).toEqual({
-      level: "warning",
-      text: "Shuttle ttsky26d closed on 1 December, 04:00 SGT (30 November, 20:00 UTC): a project made now cannot be submitted to it. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
+      level: "info",
+      text: "Shuttle ttsky27a not open yet, expected May 2027: a project cannot be submitted to it now. No shuttle is open on sky130A. Next: ttsky27a, expected May 2027.",
     });
     expect(creationShuttleNote(gf, { shuttle: "later" }, now)?.level).toBe("warning");
     expect(creationShuttleNote(gf, { shuttle: "later" }, now)?.text).toMatch(
@@ -188,19 +188,35 @@ describe("the summary and the printed note", () => {
 });
 
 describe("the notice about templates that moved", () => {
+  const movedLive = () => {
+    const base = noPublicTileSources();
+    const at = new Date(now.getTime() - 3_600_000).toISOString();
+    return deriveLive(
+      templates,
+      {
+        ...base,
+        heads: {
+          ...base.heads,
+          "TinyTapeout/ttihp-verilog-template": { at, data: "1".repeat(40) },
+          "TinyTapeout/ttsky-verilog-template": { at, data: "2".repeat(40) },
+        },
+      },
+      now,
+    ).templates;
+  };
   it("names every moved template in one notice", () => {
-    expect(movedTemplatesWords(templates, live(), now)).toBe(
+    expect(movedTemplatesWords(templates, movedLive(), now)).toBe(
       "Newer versions of the ihp and sky templates are upstream (this TapeLoop was tested with older ones). New projects still use the tested versions; update TapeLoop to get the new ones.",
     );
-    expect(movedTemplatesWords([gf], live(), now)).toBeUndefined();
+    expect(movedTemplatesWords([gf], movedLive(), now)).toBeUndefined();
   });
 
   // ADR 0006, Amendments, 2026-12-05 (the second): where the form has no room for it whole, the
   // notice is shortened to whole sentences, never cut with "…".
   const sentence = /^[A-Z].*[.]$/;
   it("has shorter forms, longest first, each whole sentences", () => {
-    const [part] = movedTemplatesParts(templates, live(), now);
-    expect(part?.[0]).toBe(movedTemplatesWords(templates, live(), now));
+    const [part] = movedTemplatesParts(templates, movedLive(), now);
+    expect(part?.[0]).toBe(movedTemplatesWords(templates, movedLive(), now));
     expect(part?.slice(1)).toEqual([
       "Newer versions of the ihp and sky templates are upstream. New projects still use the tested versions; update TapeLoop to get the new ones.",
       "Newer versions of the ihp and sky templates are upstream; new projects use the tested ones.",
@@ -208,7 +224,7 @@ describe("the notice about templates that moved", () => {
       "Newer templates are upstream.",
     ]);
     const sky = templates.find((t) => t.id === "sky") as (typeof templates)[number];
-    const one = movedTemplatesParts([gf, sky], live(), now)[0] ?? [];
+    const one = movedTemplatesParts([gf, sky], movedLive(), now)[0] ?? [];
     expect(one[0]).toMatch(/^The sky template has a newer version upstream \([0-9a-f]{7}; /);
     expect(one.slice(-2)).toEqual([
       "A newer sky template is upstream.",
@@ -218,11 +234,11 @@ describe("the notice about templates that moved", () => {
     for (const p of [part ?? [], one])
       for (let i = 1; i < p.length; i++)
         expect((p[i] as string).length).toBeLessThan((p[i - 1] as string).length);
-    expect(movedTemplatesParts([gf], live(), now)).toEqual([]);
+    expect(movedTemplatesParts([gf], movedLive(), now)).toEqual([]);
   });
 
   it("gives every way to say a notice of several parts, all of them first, whole sentences only", () => {
-    const moved = movedTemplatesParts(templates, live(), now)[0] ?? [];
+    const moved = movedTemplatesParts(templates, movedLive(), now)[0] ?? [];
     // Another sentence about the templates joins as one more part, with its own shorter form.
     const other = [
       "The ihp template's upstream needs newer tools than this TapeLoop runs.",

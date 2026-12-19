@@ -162,7 +162,7 @@ describe("tt_status in the core extension", () => {
     // Outside a project it lists the templates with their shuttle as last read (here, as recorded).
     expect(r?.content[0]?.text).toMatch(/^Templates TapeLoop offers/m);
     expect(r?.content[0]?.text).toMatch(
-      /^ {2}ihp: .*workflows name ttihp27a; no shuttle open on ihp-sg13cmos5l; next: ttihp27a not open yet, estimated March 2027; as recorded on 2026-11-27/m,
+      /^ {2}ihp: .*workflows name ttihp27a; open on ihp-sg13cmos5l .*ttihp27a open; closes 2027-03-08.*as recorded on 2026-12-19/m,
     );
     expect(r?.details).toMatchObject({ isTinyTapeout: false, stages: [] });
   });
@@ -215,7 +215,7 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
       shutdown: () => {},
     } as unknown as ExtensionCommandContext;
     await handleNewProject(
-      'adder --template sky --shuttle ttsky26d --tile workshop --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"',
+      'adder --template sky --shuttle later --tile workshop --tiles 1x2 --title Adder --author "Octo Cat" --description "Adds numbers" --top-module tt_um_octo_adder --pins "ui[0]=a, uo[0]=sum"',
       ctx,
       { templates: [template] },
     );
@@ -228,12 +228,12 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
     expect(
       JSON.parse(readFileSync(join(work, "adder", ".tapeloop", "project.json"), "utf8"))
         .shuttleChoice,
-    ).toMatchObject({ shuttle: "ttsky26d", tile: "workshop" });
+    ).toMatchObject({ shuttle: "later", tile: "workshop" });
     expect(all[2]).toMatch(
-      /^Shuttle: the user's chosen shuttle \(chosen \d{4}-\d{2}-\d{2}\); the user says they hold a workshop tile, so no-tiles warnings do not apply to them; ttsky26d open; closes 2026-11-30 \(Tiny Tapeout's date, no time given\); 3 days left by the user's local date/,
+      /^Shuttle: the template's shuttle \(the user chose "decide later"\); the user says they hold a workshop tile, so no-tiles warnings do not apply to them; ttsky27a not open yet, estimated May 2027/,
     );
     expect(all.filter((_, i) => i !== 2)).toEqual([
-      '"Adder" (tt_um_octo_adder, 1x2 tiles), sky template (digital), PDK sky130A, shuttle ttsky26d',
+      '"Adder" (tt_um_octo_adder, 1x2 tiles), sky template (digital), PDK sky130A, shuttle ttsky27a',
       `Identity: .tapeloop/project.json (created by TapeLoop from ${template.pin.commit.slice(0, 12)})`,
       "Stages:",
       "  info      passed       TapeLoop's info.yaml check",
@@ -245,7 +245,7 @@ describe("a project created by /new-project", { timeout: 30_000 }, () => {
       "  docs      not started  docs/info.md still has the template's 'How it works' text; local or CI (docs)",
       "  precheck  not started  CI only (precheck)",
       "  viewer    not started  Enable GitHub Pages on the repository: Settings → Pages → Source: GitHub Actions",
-      "  submit    not ready    blocked by rtl, rtl-test, harden, gl-test, docs, precheck, viewer",
+      "  submit    not ready    blocked by rtl, rtl-test, harden, gl-test, docs, precheck, viewer; no shuttle is open for this template …",
     ]);
   });
 });

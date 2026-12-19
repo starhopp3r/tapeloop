@@ -739,15 +739,13 @@ describe("the pins step: plan later or name now (ADR 0002, Amendments, 2026-11-2
     return f;
   }
 
-  it("highlights Plan pins later, with one line under it, at every width", () => {
+  it("highlights Plan pins later, with Name pins now on the next line, at every width", () => {
     for (const width of [60, 80, 100]) {
       const t = atChoice().text(width).join("\n");
-      expect(t).toMatch(/› Plan pins later\s*│?\n[^\n]*TapeLoop helps work them out/);
-      expect(t).toContain("  Name pins now");
+      expect(t).toMatch(/› Plan pins later\s*│?\n[^\n]* {2}Name pins now/);
       expect(t).toContain("i info");
+      expect(t).not.toContain("TapeLoop helps work them out");
     }
-    const f = atChoice();
-    expect(f.text(100).filter((l) => l.includes("TapeLoop helps work them out"))).toHaveLength(1);
   });
 
   it("planning later goes straight to the directory, and the summary says Pins: plan later", () => {

@@ -117,7 +117,7 @@ if(!pick){const w=lists[2].slice(0,Math.max(1,room-1));pick={b:[...w,ln('d','  (
 // A hint shortened to two rows takes the rows the body leaves spare.
 if(!pick.win&&fieldRows.length>1&&!hintWhole()){const spare=room-pick.b.length,h=fieldRows.length-1,longer=wholeS(field[1],iw,h+spare);if(spare>0&&longer.length>h&&longer.length<=h+spare)fieldRows=[fieldRows[0],...longer.map(x=>ln('d',x))]}
 body=pick.b;left=(st==='shuttle'&&pick.hi>0)||pick.k<detail.length||pick.lv>0||!!pick.win||!hintWhole()}
-else if(st==='pinsplan'){body=[ln('b','› Plan pins later'),...wrap('TapeLoop helps work them out when the spec is written, or set them in /pins at any time.',iw-4).map(x=>ln('d','    '+x)),ln('','  Name pins now')]}
+else if(st==='pinsplan'){body=[ln('b','› Plan pins later'),ln('','  Name pins now')]}
 else if(st==='topmodule')body=[ln('','> tt_um_octocat_adder▌')];else body=[ln('','> ▌'),ln('',''),ln('y','Author cannot be empty.')];
 box.forEach(l=>o.push(l));if(box.length)o.push(ln('',''));fieldRows.forEach(l=>o.push(l));o.push(ln('',''));body.forEach(l=>o.push(l));pad(o,CR-2).slice(o.length).forEach(l=>o.push(l));
 keysOf(st==='template'?'↑↓ choose · enter next'+(left?' · i more':'')+' · esc cancel':st==='shuttle'||st==='tile'||st==='pinsplan'?'↑↓ choose · enter next · '+(left?'i more':'i info')+' · shift+tab back · esc cancel':'enter next'+(left||!hintWhole()?' · F1 more':'')+' · shift+tab back · esc cancel').forEach(l=>o.push(l));return o.map(l=>clipL(l,iw))},PW,need);return p.lines.map(l=>left+l)}

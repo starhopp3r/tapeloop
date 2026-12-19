@@ -45,7 +45,7 @@
     "tapeloop-pinout": {
       "kind": "tapeloop",
       "path": "packages/shared/src/project/pinout.ts",
-      "checked": "2026-11-27"
+      "checked": "2026-12-19"
     },
     "tapeloop-info": {
       "kind": "tapeloop",
@@ -134,7 +134,7 @@
             },
             {
               "source": "tapeloop-pinout",
-              "quote": "TapeLoop helps work them out when the spec is written, or set them in /pins at any time."
+              "quote": "ask TapeLoop to plan them, or name them in /pins"
             },
             {
               "source": "tapeloop-to-spec",

@@ -45,11 +45,13 @@ describe("tapeloop web-key", () => {
     writeFileSync(settings, JSON.stringify({ subagents: { maxConcurrent: 3 } }), { mode: 0o644 });
     expect(await runWebKey([], io({ readHidden: async () => `  ${KEY}  ` }))).toBe(0);
     expect(readFileSync(keyFile, "utf8")).toBe(`${KEY}\n`);
-    expect(statSync(keyFile).mode & 0o777).toBe(0o600);
-    expect(statSync(join(home, ".tapeloop", "secrets")).mode & 0o777).toBe(0o700);
+    if (process.platform !== "win32") {
+      expect(statSync(keyFile).mode & 0o777).toBe(0o600);
+      expect(statSync(join(home, ".tapeloop", "secrets")).mode & 0o777).toBe(0o700);
+    }
     // The settings file is not touched.
     expect(JSON.parse(readFileSync(settings, "utf8"))).toEqual({ subagents: { maxConcurrent: 3 } });
-    expect(statSync(settings).mode & 0o777).toBe(0o644);
+    if (process.platform !== "win32") expect(statSync(settings).mode & 0o777).toBe(0o644);
     expect(lines.join("\n")).not.toContain(KEY);
     expect(lines.join("\n")).toContain(`Saved in ${keyFile}`);
     expect(lines.join("\n")).toContain("990 credits left");
@@ -62,11 +64,11 @@ describe("tapeloop web-key", () => {
     expect(await runWebKey(["--status"], io())).toBe(0);
     expect(readFileSync(keyFile, "utf8")).toBe(`${KEY}\n`);
     expect(JSON.parse(readFileSync(settings, "utf8"))).toEqual({ ui: { exit: "keep" } });
-    expect(statSync(settings).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(settings).mode & 0o777).toBe(0o600);
     const text = lines.join("\n");
     expect(text).toContain("moved the Firecrawl key");
     expect(text).toMatch(
-      /A Firecrawl key is set in .*secrets\/firecrawl-api-key \(fc-…[0-9a-f]{8}\)/,
+      /A Firecrawl key is set in .*secrets[\\/]firecrawl-api-key \(fc-…[0-9a-f]{8}\)/,
     );
     expect(text).not.toContain(KEY);
   });

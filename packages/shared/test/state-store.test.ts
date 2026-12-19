@@ -2,6 +2,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   detectProject,
@@ -89,7 +90,7 @@ describe("withStateLock", () => {
   it("keeps both results when two processes record at once", async () => {
     const dir = createdFixture("sky", tmp.path);
     // The built package (npm test builds first): plain node cannot load the .ts sources.
-    const index = join(import.meta.dirname, "..", "dist", "index.js");
+    const index = pathToFileURL(join(import.meta.dirname, "..", "dist", "index.js")).href;
     // Each child records many results for its own stage; without the lock their read-modify-write
     // cycles interleave and one stage's latest result is lost.
     const script = (stage: string) => `

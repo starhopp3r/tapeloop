@@ -141,7 +141,8 @@ export function magFiles(root: string): { rel: string; modified: Date }[] {
         continue;
       }
       if (st.isDirectory()) walk(p, depth + 1);
-      else if (n.endsWith(".mag")) out.push({ rel: relative(root, p), modified: st.mtime });
+      else if (n.endsWith(".mag"))
+        out.push({ rel: relative(root, p).replace(/\\/g, "/"), modified: st.mtime });
     }
   };
   walk(root, 0);

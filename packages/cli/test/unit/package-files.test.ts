@@ -28,6 +28,7 @@ beforeAll(() => {
     cwd: staged,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
+    shell: process.platform === "win32",
   });
   const [entry] = JSON.parse(out) as { files: { path: string }[] }[];
   files = (entry?.files ?? []).map((f) => f.path).sort();

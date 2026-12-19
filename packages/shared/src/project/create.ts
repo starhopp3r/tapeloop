@@ -380,8 +380,21 @@ export async function createProject(
     // Last network step, so a local failure never leaves an empty repository behind.
     if (github && mode === "empty") githubUrl = await createEmptyOnGithub(run, github, work, log);
 
-    // rename() replaces an empty directory atomically on POSIX.
-    renameSync(work, targetDir);
+    // rename() replaces an empty directory atomically on POSIX, but fails with EPERM/EEXIST on Windows.
+    const existedEmpty = process.platform === "win32" && existsSync(targetDir);
+    if (existedEmpty) rmdirSync(targetDir);
+    try {
+      renameSync(work, targetDir);
+    } catch (err) {
+      if (existedEmpty && !existsSync(targetDir)) {
+        try {
+          mkdirSync(targetDir);
+        } catch {
+          // Best-effort restore of the original empty directory.
+        }
+      }
+      throw err;
+    }
     created = true;
     log(`Created ${targetDir}`);
     return {

@@ -277,7 +277,7 @@ describe("pi-upgrade-gate", () => {
 
     it("sessions and auth.json are written under ~/.tapeloop/agent", () => {
       const agent = join(sb.home, ".tapeloop/agent");
-      const files = listFiles(agent).map((f) => relative(agent, f));
+      const files = listFiles(agent).map((f) => relative(agent, f).replace(/\\/g, "/"));
       expect(files).toContain("auth.json");
       expect(files.some((f) => f.startsWith("sessions/") && f.endsWith(".jsonl"))).toBe(true);
     });

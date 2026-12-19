@@ -1453,7 +1453,9 @@ export async function analogSim(
       : undefined;
   const lib = join(ctx.env.pdkRoot, ctx.env.pdk, "libs.tech", "ngspice", "sky130.lib.spice");
   const models =
-    link && existsSync(lib) ? join(link, "libs.tech", "ngspice", "sky130.lib.spice") : undefined;
+    link && existsSync(lib)
+      ? join(link, "libs.tech", "ngspice", "sky130.lib.spice").replace(/\\/g, "/")
+      : undefined;
   const tbDir = dirname(plan.testbenches[0] ?? "sim/tb.spice");
   const base = {
     stage: opts.stage,

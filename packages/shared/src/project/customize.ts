@@ -130,7 +130,7 @@ export function customizeProject(
       const renamed = text.replace(pattern, fields.topModule);
       if (renamed !== text) {
         writeFileSync(path, renamed);
-        changed.add(relative(projectDir, path));
+        changed.add(relative(projectDir, path).replace(/\\/g, "/"));
       }
     }
   }

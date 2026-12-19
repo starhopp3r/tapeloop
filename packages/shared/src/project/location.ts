@@ -64,6 +64,20 @@ export function absolutePath(path: string): string {
   return n.length > root.length && (n.endsWith(sep) || n.endsWith("/")) ? n.slice(0, -1) : n;
 }
 
+/**
+ * True when a path contains a `~` that is not an uppercase Windows 8.3 short parent directory
+ * (such as `C:\Users\RUNNER~1\...`).
+ */
+function hasStrayTilde(s: string, fullPath: string): boolean {
+  const isWinAbs = /^[A-Za-z]:[\\/]/.test(fullPath);
+  const segs = s.split(/[\\/]/);
+  return segs.some(
+    (seg, idx) =>
+      seg.includes("~") &&
+      !(isWinAbs && idx < segs.length - 1 && /^[A-Z0-9_-]{1,6}~\d+$/.test(seg)),
+  );
+}
+
 export function resolveLocation(typed: string, ctx: LocationContext): Resolved {
   const home = absolutePath(ctx.home ?? homedir());
   const no = (problem: string): Resolved => ({ ok: false, typed, problem });
@@ -97,7 +111,7 @@ export function resolveLocation(typed: string, ctx: LocationContext): Resolved {
       `"${typed}" starts with ~ followed by a name. TapeLoop expands only ~ and ~/ (your home directory), not another user's. Type the full path instead.`,
     );
   }
-  if (rest.includes("~"))
+  if (hasStrayTilde(rest, path))
     return no(
       `"${typed}" has a ~ after the start. Only a leading ~ or ~/ means your home directory, so TapeLoop never creates a directory with a ~ in its name. Type ~/… or the full path instead.`,
     );

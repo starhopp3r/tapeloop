@@ -657,8 +657,9 @@ describe("a deep run's rounds, check and report", () => {
     expect(leadVerdict.isError).toBe(true);
     const env = reviewerEnv() as Record<string, string>;
     const realHome = process.env.HOME;
+    const realUserProfile = process.env.USERPROFILE;
     process.env.TAPELOOP_SUBAGENT = "research-reviewer";
-    Object.assign(process.env, env, { HOME: s.home });
+    Object.assign(process.env, env, { HOME: s.home, USERPROFILE: s.home });
     try {
       const f = fakePi();
       createResearch(f.pi, { deps: () => deps(s.home, s.root) });
@@ -676,7 +677,10 @@ describe("a deep run's rounds, check and report", () => {
       delete process.env.TAPELOOP_SUBAGENT;
       delete process.env.TAPELOOP_RESEARCH_RUN;
       delete process.env.TAPELOOP_RESEARCH_ROUND;
-      process.env.HOME = realHome;
+      if (realHome === undefined) delete process.env.HOME;
+      else process.env.HOME = realHome;
+      if (realUserProfile === undefined) delete process.env.USERPROFILE;
+      else process.env.USERPROFILE = realUserProfile;
     }
     expect(readReview(researchDirs(s.home).runs, s.run, 1)?.gaps).toHaveLength(2);
     const role = readFileSync(

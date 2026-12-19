@@ -359,6 +359,7 @@ class Lexer {
     let dynamic = false;
     let glob = false;
     const start = this.i;
+    const winPathWord = /^[A-Za-z]:\\|^\\\\/.test(s.slice(this.i));
     while (this.i < s.length) {
       const ch = s[this.i] as string;
       if (" \t\r\n;&|()".includes(ch)) {
@@ -377,6 +378,11 @@ class Lexer {
         break;
       }
       if (ch === "\\") {
+        if (winPathWord) {
+          text += "\\";
+          this.i++;
+          continue;
+        }
         text += s[this.i + 1] ?? "";
         this.i += 2;
         continue;

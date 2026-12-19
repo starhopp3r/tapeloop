@@ -47,8 +47,10 @@ function files(dir: string): string[] {
   return entries.flatMap((f) => {
     const p = join(abs, f);
     if (statSync(p).isDirectory())
-      return f === "test" || f === "node_modules" || f === "dist" ? [] : files(join(dir, f));
-    return CODE.test(f) && !f.endsWith(".d.ts") ? [join(dir, f)] : [];
+      return f === "test" || f === "node_modules" || f === "dist"
+        ? []
+        : files(join(dir, f).replace(/\\/g, "/"));
+    return CODE.test(f) && !f.endsWith(".d.ts") ? [join(dir, f).replace(/\\/g, "/")] : [];
   });
 }
 

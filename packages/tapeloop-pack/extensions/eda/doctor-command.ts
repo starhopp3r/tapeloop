@@ -5,6 +5,7 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import {
   checkPins,
+  childEnv,
   ciToolsCheck,
   createRunDir,
   defaultRunner,
@@ -54,7 +55,10 @@ async function say(
 }
 
 export async function fetchText(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { "user-agent": "tapeloop" } });
+  const res = await fetch(url, {
+    headers: { "user-agent": "tapeloop" },
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 }
@@ -177,7 +181,7 @@ export async function handleDoctor(
           command,
           args: cargs,
           cwd: cmd.cwd ?? identity.root,
-          env: process.env,
+          env: childEnv(process.env),
           log: `${runDir.dir}/${String(n).padStart(2, "0")}-${c.id}.log`,
         },
         { onLine: (l) => ctx.ui.setStatus("tapeloop-doctor", `${c.name}: ${l.slice(0, 100)}`) },

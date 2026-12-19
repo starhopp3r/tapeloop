@@ -12,7 +12,7 @@
  * languages, scripts, aliases and computed command names are not followed.
  */
 import { existsSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { secretCommandFindings, secretScriptFindings, secretWordFindings } from "./secret.js";
 import { parseItems, type ScriptItem, type SimpleCommand, type Word } from "./shell.js";
 import {
@@ -34,7 +34,9 @@ const lit = (text: string): Word => ({ text, dynamic: false, glob: false });
 const UNKNOWN: Word = { text: "(paths from standard input)", dynamic: true, glob: false };
 
 function name(word: Word | undefined): string {
-  return word ? basename(word.text) : "";
+  if (!word) return "";
+  const base = word.text.split(/[\\/]/).pop() ?? basename(word.text);
+  return base.replace(/\.(exe|cmd|bat)$/i, "");
 }
 
 /** Splits arguments into options and positionals; `--` ends options. */
@@ -146,9 +148,9 @@ export const CHIP_TOOL_REASON =
 function chipScript(args: readonly Word[]): boolean {
   return args.some(
     (a) =>
-      /(^|\/)tt_tool\.py$/.test(a.text) ||
+      /(^|[\\/])tt_tool\.py$/.test(a.text) ||
       /^cocotb/.test(a.text) ||
-      /(^|\/)test_?\w*\.py$/.test(a.text) ||
+      /(^|[\\/])test_?\w*\.py$/.test(a.text) ||
       a.text === "librelane",
   );
 }
@@ -340,9 +342,16 @@ class Analyzer {
     const argv = cmd.argv;
     const first = argv[0];
     if (!first) return;
-    // A shell reading a here-document runs it.
-    if (cmd.heredoc !== undefined && SHELLS.has(name(first)) && !flag(argv.slice(1), "-c")) {
-      this.walk(parseItems(cmd.heredoc, this.vars()), { ...st });
+    // A shell reading a here-document or here-string runs it.
+    if (SHELLS.has(name(first)) && !flag(argv.slice(1), "-c")) {
+      if (cmd.heredoc !== undefined) {
+        this.walk(parseItems(cmd.heredoc, this.vars()), { ...st });
+      }
+      for (const r of cmd.redirects) {
+        if (r.op === "<<<" && !r.target.dynamic) {
+          this.walk(parseItems(r.target.text, this.vars()), { ...st });
+        }
+      }
     }
     this.argv(argv, st, cmd.source);
   }
@@ -360,7 +369,7 @@ class Analyzer {
       else if (target.dynamic || target.text === "-") st.cwd = undefined;
       else
         st.cwd =
-          st.cwd === undefined && !target.text.startsWith("/")
+          st.cwd === undefined && !isAbsolute(target.text)
             ? undefined
             : resolve(st.cwd ?? "/", target.text);
       return true;
@@ -369,7 +378,11 @@ class Analyzer {
       st.cwd = undefined;
       return true;
     }
-    if ((n === "source" || n === ".") && argv[1] && /\/bin\/activate(\.\w+)?$/.test(argv[1].text)) {
+    if (
+      (n === "source" || n === ".") &&
+      argv[1] &&
+      /[\\/](?:bin|Scripts)[\\/]activate(\.\w+)?$/i.test(argv[1].text)
+    ) {
       if (!argv[1].dynamic && st.cwd !== undefined) {
         st.venv = dirname(dirname(resolve(st.cwd, argv[1].text)));
       }
@@ -401,14 +414,59 @@ class Analyzer {
       return;
     }
     if (n === "env") {
+      const est: State = { ...st };
+      const applyChdir = (dir: Word | undefined) => {
+        if (!dir || dir.dynamic) est.cwd = undefined;
+        else
+          est.cwd =
+            est.cwd === undefined && !isAbsolute(dir.text)
+              ? undefined
+              : resolve(est.cwd ?? "/", dir.text);
+      };
       let i = 0;
       while (i < args.length) {
         const a = args[i] as Word;
-        if (a.text === "-u" || a.text === "-C" || a.text === "-S") i += 2;
-        else if (a.text.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(a.text)) i++;
-        else break;
+        if (a.text === "--") {
+          i++;
+          break;
+        }
+        if (a.text === "-u" || a.text === "--unset") {
+          i += 2;
+        } else if (a.text === "-C" || a.text === "--chdir") {
+          applyChdir(args[i + 1]);
+          i += 2;
+        } else if (a.text.startsWith("--chdir=")) {
+          applyChdir({ ...a, text: a.text.slice("--chdir=".length) });
+          i++;
+        } else if (
+          a.text === "-S" ||
+          a.text === "--split-string" ||
+          a.text.startsWith("--split-string=")
+        ) {
+          const val = a.text.startsWith("--split-string=")
+            ? { ...a, text: a.text.slice("--split-string=".length) }
+            : args[i + 1];
+          const restArgs = a.text.startsWith("--split-string=")
+            ? args.slice(i + 1)
+            : args.slice(i + 2);
+          if (val && !val.dynamic) {
+            const items = parseItems(val.text, this.vars());
+            const firstCmd = items.find((it): it is SimpleCommand => it.kind === "command");
+            if (firstCmd && restArgs.length > 0) {
+              firstCmd.argv = [...firstCmd.argv, ...restArgs];
+            }
+            this.walk(items, est);
+          } else if (restArgs.length > 0) {
+            this.argv(restArgs, est, source);
+          }
+          return;
+        } else if (a.text.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(a.text)) {
+          i++;
+        } else {
+          break;
+        }
       }
-      if (i < args.length) this.argv(args.slice(i), st, source);
+      if (i < args.length) this.argv(args.slice(i), est, source);
       return;
     }
     if (n === "timeout" || n === "gtimeout") {
@@ -467,8 +525,30 @@ class Analyzer {
       return;
     }
     if (SHELLS.has(n)) {
-      const c = args.findIndex((a) => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(a.text));
-      const script = c >= 0 ? args[c + 1] : undefined;
+      let hasC = false;
+      let i = 0;
+      while (i < args.length) {
+        const t = (args[i] as Word).text;
+        if (t === "--") {
+          i++;
+          break;
+        }
+        if (t === "-o" || t === "+o") {
+          i += 2;
+          continue;
+        }
+        if (/^-[a-zA-Z]+$/.test(t)) {
+          if (t.includes("c")) hasC = true;
+          i++;
+          continue;
+        }
+        if (t.startsWith("--") || t.startsWith("+")) {
+          i++;
+          continue;
+        }
+        break;
+      }
+      const script = hasC ? args[i] : undefined;
       if (script && !script.dynamic) this.walk(parseItems(script.text, this.vars()), { ...st });
       return;
     }
@@ -1125,7 +1205,7 @@ class Analyzer {
       !dir.startsWith("/usr") &&
       !dir.startsWith("/opt");
     const pipBin = (word: Word) =>
-      word.text.includes("/") && !word.dynamic && st.cwd !== undefined
+      (word.text.includes("/") || word.text.includes("\\")) && !word.dynamic && st.cwd !== undefined
         ? dirname(dirname(resolve(st.cwd, word.text)))
         : st.venv;
     switch (n) {

@@ -511,6 +511,12 @@ describe("the analog export Magic runs for /chip-art", () => {
     expect(lines.at(-2)).toBe("quit -noprompt");
     expect(lines.join("\n")).not.toMatch(/\b(save|writeall)\b/);
   });
+
+  it("refuses invalid top cell names to prevent Tcl injection or path traversal", () => {
+    expect(() => magicExportTcl("tt_um_x; exec id")).toThrow(/Invalid top cell name/);
+    expect(() => magicExportTcl("../escape")).toThrow(/Invalid top cell name/);
+    expect(() => magicExportTcl("tt_um_[exec whoami]")).toThrow(/Invalid top cell name/);
+  });
 });
 
 describe("tt_analog_lvs", () => {

@@ -25,7 +25,8 @@
  * the agent, which runs as you.
  */
 import { statSync } from "node:fs";
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { userInfo } from "node:os";
+import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { absolutePath } from "../project/location.js";
 import type { Word } from "./shell.js";
@@ -70,10 +71,8 @@ export const SECRET_REASON =
 const ENV_REASON =
   "This reads environment variables in a way that would print the Firecrawl key (FIRECRAWL_API_KEY), or another process's environment, which holds it when it was set before TapeLoop started. The key never reaches the model. `tapeloop web-key --status` says whether a key is set.";
 
-/** Text as a reader would see it: quotes and backslashes out, separators tidied, lower case. */
-function normalizeText(text: string): string {
-  let t = text.toLowerCase().replace(/['"`\\]/g, "");
-  t = t.replace(/\/{2,}/g, "/");
+function tidySeparators(text: string): string {
+  let t = text.replace(/\/{2,}/g, "/");
   let before: string;
   do {
     before = t;
@@ -82,14 +81,26 @@ function normalizeText(text: string): string {
   return t;
 }
 
+/**
+ * Both normalized views of text: with backslashes stripped (POSIX shell escapes like `\.tapeloop`)
+ * and with backslashes turned into `/` (Windows paths like `C:\Users\u\.tapeloop\secrets`).
+ */
+function normalizeVariants(text: string): string[] {
+  const unquoted = text.toLowerCase().replace(/['"`]/g, "");
+  const stripped = tidySeparators(unquoted.replace(/\\/g, ""));
+  const slashed = tidySeparators(unquoted.replace(/\\/g, "/"));
+  return stripped === slashed ? [stripped] : [stripped, slashed];
+}
+
 const LOCATION_MENTIONS = [/\.tapeloop\/secrets(?![a-z0-9_-])/, /firecrawl[-_]api[-_]key/];
 
 /** Whether text names the key file or its directory. Returns what it found. */
 export function mentionsKeyLocation(text: string): string | undefined {
-  const t = normalizeText(text);
-  for (const re of LOCATION_MENTIONS) {
-    const m = re.exec(t);
-    if (m) return m[0];
+  for (const t of normalizeVariants(text)) {
+    for (const re of LOCATION_MENTIONS) {
+      const m = re.exec(t);
+      if (m) return m[0];
+    }
   }
   return undefined;
 }
@@ -101,10 +112,11 @@ export function mentionsKeyLocation(text: string): string | undefined {
 export function mentionsSecretInCommand(text: string): string | undefined {
   const loc = mentionsKeyLocation(text);
   if (loc) return loc;
-  const t = normalizeText(text);
-  for (const re of [/firecrawl_api_key/, /tapeloop\.json/, /\/proc\/[^\s;|&]*environ/]) {
-    const m = re.exec(t);
-    if (m) return m[0];
+  for (const t of normalizeVariants(text)) {
+    for (const re of [/firecrawl_api_key/, /tapeloop\.json/, /\/proc\/[^\s;|&]*environ/]) {
+      const m = re.exec(t);
+      if (m) return m[0];
+    }
   }
   return undefined;
 }
@@ -206,23 +218,29 @@ function segment(pattern: string): RegExp {
  * directory or something in it, "holds" when it can match a directory that holds it.
  */
 export function globReach(pattern: string, s: SecretPaths): "inside" | "holds" | undefined {
-  const segs = pattern.split("/");
+  const splitRe = sep === "\\" || /^[A-Za-z]:[\\/]/.test(pattern) ? /[\\/]/ : "/";
+  const segs = pattern.split(splitRe);
   const g = segs.findIndex((x) => GLOB.test(x));
   if (g < 0) {
-    const p = pattern || "/";
+    const p = pattern || sep;
     return isSecretPath(p, s) ? "inside" : holdsSecret(p, s) ? "holds" : undefined;
   }
-  const staticPart = segs.slice(0, g).join("/") || "/";
+  const prefix = segs.slice(0, g);
+  const hasWinDrive = /^[A-Za-z]:$/.test(prefix[0] ?? "");
+  const staticPart =
+    prefix.length === 0 || (prefix.length === 1 && prefix[0] === "")
+      ? sep
+      : hasWinDrive && prefix.length === 1
+        ? `${prefix[0]}${sep}`
+        : prefix.join(sep);
   const rest = segs.slice(g).filter((x) => x !== "");
   let best: "inside" | "holds" | undefined;
   for (const base of forms(staticPart)) {
     if (isSecretPath(base, s)) return "inside";
     for (const dir of forms(s.dir)) {
       if (!within(dir, base)) continue;
-      const remaining = dir
-        .slice(base === sep ? 1 : base.length + 1)
-        .split(sep)
-        .filter(Boolean);
+      const baseLen = base.endsWith(sep) ? base.length : base.length + 1;
+      const remaining = dir.slice(baseLen).split(sep).filter(Boolean);
       let k = 0;
       let matched = true;
       for (; k < rest.length && k < remaining.length; k++) {
@@ -256,10 +274,35 @@ export function toolPath(raw: string, cwd: string, home: string): string | undef
   return isAbsolute(p) ? absolutePath(p) : resolve(cwd, p);
 }
 
-/** A leading `~`, `$HOME` or `${HOME}` as the home directory. */
+function currentUserNames(home: string): Set<string> {
+  const names = new Set<string>();
+  const base = basename(home);
+  if (base) names.add(base.toLowerCase());
+  try {
+    const u = userInfo().username;
+    if (u) names.add(u.toLowerCase());
+  } catch {
+    // No passwd entry in minimal containers.
+  }
+  return names;
+}
+
+/** A leading `~`, `~user`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE` as home. */
 function expandHome(p: string, home: string): string {
-  if (p === "~" || /^\$(HOME|\{HOME\})$/.test(p)) return home;
-  const m = /^(~|\$HOME|\$\{HOME\})\//.exec(p);
+  if (
+    p === "~" ||
+    /^\$(HOME|\{HOME\})$/.test(p) ||
+    /^%(USERPROFILE|HOME)%$/i.test(p) ||
+    /^\$env:(USERPROFILE|HOME)$/i.test(p)
+  )
+    return home;
+  const tildeUser = /^~([A-Za-z0-9_.-]+)(?:([\\/])(.*))?$/.exec(p);
+  if (tildeUser && currentUserNames(home).has((tildeUser[1] as string).toLowerCase())) {
+    return tildeUser[3] !== undefined ? join(home, tildeUser[3]) : home;
+  }
+  const m = /^(~|\$HOME|\$\{HOME\}|%USERPROFILE%|%HOME%|\$env:USERPROFILE|\$env:HOME)[\\/]/i.exec(
+    p,
+  );
   return m ? join(home, p.slice(m[0].length)) : p;
 }
 
@@ -270,7 +313,11 @@ function candidates(text: string): string[] {
   if (eq >= 0) out.add(text.slice(eq + 1));
   for (const t of [...out]) if (t.startsWith("@")) out.add(t.slice(1));
   // Paths inside longer text: code given to an interpreter, a URL, an option value.
-  for (const m of text.matchAll(/(?:~|\$\{?HOME\}?)?\/[^\s'"`;|&()<>,]*/g)) out.add(m[0]);
+  for (const m of text.matchAll(
+    /(?:~[A-Za-z0-9_.-]*|\$\{?HOME\}?|%USERPROFILE%|\$env:USERPROFILE)?[\\/][^\s'"`;|&()<>,]*/gi,
+  ))
+    out.add(m[0]);
+  for (const m of text.matchAll(/[A-Za-z]:[\\/][^\s'"`;|&()<>,]*/g)) out.add(m[0]);
   for (const m of text.matchAll(/file:\/\/[^\s'"`;|&()<>,]*/gi)) out.add(m[0]);
   return [...out].flatMap(expandBraces);
 }
@@ -316,13 +363,16 @@ export function wordReach(
 
 /** `..` and `.` taken out of a glob, keeping its wildcards. */
 function normalizeGlob(p: string): string {
+  const winDrive = /^[A-Za-z]:[\\/]?/.exec(p);
+  const root = winDrive ? `${p.slice(0, 2)}${sep}` : sep;
+  const rest = winDrive ? p.slice(winDrive[0].length) : p;
   const out: string[] = [];
-  for (const seg of p.split("/")) {
+  for (const seg of rest.split(sep === "\\" || winDrive ? /[\\/]/ : "/")) {
     if (seg === "" || seg === ".") continue;
     if (seg === "..") out.pop();
     else out.push(seg);
   }
-  return `/${out.join("/")}`;
+  return `${root}${out.join(sep)}`;
 }
 
 const INTERPRETERS =
@@ -429,7 +479,9 @@ function treeOperands(
         )
           v = t.replace(/^(--volume|--mount|-v)=?/, "");
         if (v === undefined) continue;
-        const src = /(?:^|,)(?:source|src)=([^,]+)/.exec(v)?.[1] ?? v.split(":")[0];
+        const mountSrc = /(?:^|,)(?:source|src)=([^,]+)/.exec(v)?.[1];
+        const colon = /^[A-Za-z]:[\\/]/.test(v) ? v.indexOf(":", 2) : v.indexOf(":");
+        const src = mountSrc ?? (colon >= 0 ? v.slice(0, colon) : v);
         if (src) words.push({ text: src, dynamic: false, glob: false });
       }
       return words.length > 0 ? { words, implicitCwd: false } : undefined;
@@ -480,7 +532,7 @@ export function secretCommandFindings(
 ): Finding[] {
   const first = argv[0];
   if (!first) return [];
-  const n = first.text.split("/").pop() ?? "";
+  const n = (first.text.split(/[\\/]/).pop() ?? "").replace(/\.(exe|cmd|bat)$/i, "");
   const args = argv.slice(1);
   if (INTERPRETERS.test(n)) {
     for (const w of args)

@@ -25,6 +25,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { childEnv } from "../guard/env.js";
 import type { ResearchPin } from "../pins.js";
 import type { DocumentType } from "./fetch.js";
 
@@ -324,13 +325,24 @@ export function runParseContainer(
   }
   return new Promise((resolve) => {
     const [cmd, ...args] = argv as [string, ...string[]];
-    const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(cmd, args, {
+      cwd,
+      env: childEnv(process.env),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     const out: Buffer[] = [];
     let outBytes = 0;
     let stderr = "";
     let timedOut = false;
+    let killed = false;
     const kill = () => {
-      spawn("docker", ["kill", name], { cwd, stdio: "ignore" }).on("error", () => {});
+      if (killed) return;
+      killed = true;
+      spawn("docker", ["kill", name], {
+        cwd,
+        env: childEnv(process.env),
+        stdio: "ignore",
+      }).on("error", () => {});
       child.kill("SIGKILL");
     };
     const timer = setTimeout(() => {

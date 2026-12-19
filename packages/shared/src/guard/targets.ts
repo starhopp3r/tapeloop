@@ -145,8 +145,23 @@ export function resolveReal(path: string, depth = 0): string {
  * edit and write tools resolve `..` as text, so their paths do not come here.
  */
 export function physicalPath(raw: string, keepLast = false): string {
-  const parts = raw.split("/").filter((p) => p !== "" && p !== ".");
-  let cur: string = sep;
+  const winDrive = /^[A-Za-z]:[\\/]?/.exec(raw);
+  const unc = !winDrive ? /^(?:\\\\|\/\/)[^\\/]+[\\/][^\\/]+[\\/]?/.exec(raw) : null;
+  let cur: string;
+  let restRaw: string;
+  if (winDrive) {
+    cur = `${raw.slice(0, 2)}${sep}`;
+    restRaw = raw.slice(winDrive[0].length);
+  } else if (unc) {
+    cur = unc[0].replace(/[\\/]+$/, "") + sep;
+    restRaw = raw.slice(unc[0].length);
+  } else {
+    cur = sep;
+    restRaw = raw;
+  }
+  const parts = restRaw
+    .split(sep === "\\" || winDrive || unc ? /[\\/]+/ : "/")
+    .filter((p) => p !== "" && p !== ".");
   parts.forEach((p, i) => {
     if (p === "..") cur = dirname(cur);
     else if (keepLast && i === parts.length - 1) cur = join(cur, p);
@@ -155,8 +170,12 @@ export function physicalPath(raw: string, keepLast = false): string {
   return cur;
 }
 
+const CASE_INSENSITIVE_FS = process.platform === "darwin" || process.platform === "win32";
+
 function within(path: string, dir: string): boolean {
-  return path === dir || path.startsWith(dir.endsWith(sep) ? dir : dir + sep);
+  const a = CASE_INSENSITIVE_FS ? path.toLowerCase() : path;
+  const b = CASE_INSENSITIVE_FS ? dir.toLowerCase() : dir;
+  return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep);
 }
 
 export type Place =
@@ -252,10 +271,20 @@ export function wordPlace(
   let text = word.text;
   let glob: { dir: string; rest: string[] } | undefined;
   if (word.glob) {
-    const segs = text.split("/");
+    const segs = text.split(sep === "\\" ? /[\\/]/ : "/");
     const i = segs.findIndex((s) => /[*?[]/.test(s));
+    const prefix = segs.slice(0, i);
+    const hasWinDrive = /^[A-Za-z]:$/.test(prefix[0] ?? "");
+    const dir =
+      prefix.length === 0
+        ? "."
+        : prefix.length === 1 && prefix[0] === ""
+          ? sep
+          : hasWinDrive && prefix.length === 1
+            ? `${prefix[0]}${sep}`
+            : prefix.join(sep);
     glob = {
-      dir: segs.slice(0, i).join("/") || (text.startsWith("/") ? "/" : "."),
+      dir: dir || (text.startsWith("/") || text.startsWith("\\") ? sep : "."),
       rest: segs.slice(i),
     };
     text = glob.dir;
@@ -263,7 +292,11 @@ export function wordPlace(
   if (!isAbsolute(text)) {
     if (cwd === undefined) return { place: { kind: "unknown", text: word.text } };
     // Joined as text, without resolving `..`: the kernel follows links first (physicalPath).
-    text = `${cwd}/${text}`;
+    text = cwd.endsWith("/") || cwd.endsWith("\\") ? `${cwd}${text}` : `${cwd}${sep}${text}`;
+  }
+  // A glob with `..` after a wildcard can traverse out of the project or back into protected paths.
+  if (glob?.rest.includes("..")) {
+    return { place: { kind: "unknown", text: word.text }, glob };
   }
   // A glob's directory is where files go, not what goes: it is judged as a place.
   return {
@@ -288,13 +321,32 @@ function reached(rule: CompiledRule, dirRel: string): boolean {
 
 function shellSegment(pattern: string): RegExp {
   let out = "";
-  for (const ch of pattern) {
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i] as string;
     if (ch === "*") out += "[^/]*";
     else if (ch === "?") out += "[^/]";
-    else out += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    else if (ch === "[") {
+      // POSIX bracket expression: `[!...]` / `[^...]`, with `]` allowed as the first class char.
+      let j = i + 1;
+      if (pattern[j] === "!" || pattern[j] === "^") j++;
+      if (pattern[j] === "]") j++;
+      const end = pattern.indexOf("]", j);
+      if (end < 0) out += "\\[";
+      else {
+        const body = pattern.slice(i + 1, end).replace(/^!/, "^");
+        out += `[${body.replace(/\\/g, "\\\\")}]`;
+        i = end;
+      }
+    } else out += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
   }
-  // As in the shell, a wildcard does not match a leading dot.
-  return new RegExp(pattern.startsWith(".") ? `^${out}$` : `^(?!\\.)${out}$`);
+  // As in the shell, `*` and `?` do not match a leading dot, while a literal dot or bracket
+  // expression (under dotglob or explicit `[.]`) may match one.
+  const dotPrefix = pattern.startsWith(".") || pattern.startsWith("[") ? "" : "(?!\\.)";
+  try {
+    return new RegExp(`^${dotPrefix}${out}$`);
+  } catch {
+    return /^[^/]+$/;
+  }
 }
 
 /**
@@ -326,13 +378,19 @@ export function ruleFindings(
   op: "write" | "delete",
   options: { recursive?: boolean; glob?: string[]; shell?: boolean } = {},
 ): Finding[] {
-  if (rel === ".git" || rel.startsWith(".git/")) {
+  if (
+    rel === ".git" ||
+    rel.startsWith(".git/") ||
+    (rel === "" &&
+      ((options.glob?.length && shellSegment(options.glob[0] as string).test(".git")) ||
+        (op === "delete" && options.recursive && !options.glob)))
+  ) {
     return [
       {
         id: "git-history",
         decision: "ask",
         reason: "This changes git's own data in .git/, which can rewrite or lose history.",
-        detail: rel,
+        detail: rel || (options.glob ? options.glob.join("/") : ".git"),
       },
     ];
   }
@@ -398,15 +456,37 @@ export function targetFindings(
           detail: word.text,
         },
       ];
-    case "unknown":
-      return [
-        {
-          id: op === "delete" ? "delete-outside" : "write-outside",
-          decision: "ask",
-          reason: `This ${verb} files at ${place.text}, and TapeLoop cannot tell where that points, so it treats it as outside the project.`,
-          detail: word.text,
-        },
-      ];
+    case "unknown": {
+      const out: Finding[] = [];
+      if (glob?.rest.includes("..")) {
+        // Also check any blocking rule (such as evidence) that the tail after the last `..` could hit.
+        const tail = glob.rest.slice(glob.rest.lastIndexOf("..") + 1);
+        if (tail.length > 0) {
+          for (const f of ruleFindings(ctx, "", op, {
+            recursive: !location && recursive,
+            glob: tail,
+            shell: true,
+          })) {
+            if (f.decision === "block") out.push(f);
+          }
+        }
+        if (ctx.readOnly) {
+          out.push({
+            id: "read-only",
+            decision: "block",
+            reason: READ_ONLY_REASON,
+            detail: word.text,
+          });
+        }
+      }
+      out.push({
+        id: op === "delete" ? "delete-outside" : "write-outside",
+        decision: "ask",
+        reason: `This ${verb} files at ${place.text}, and TapeLoop cannot tell where that points, so it treats it as outside the project.`,
+        detail: word.text,
+      });
+      return out;
+    }
   }
 }
 

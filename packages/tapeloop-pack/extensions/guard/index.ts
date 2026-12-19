@@ -19,7 +19,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import {
   createBashToolDefinition,
   type ExtensionAPI,
@@ -52,6 +52,7 @@ import {
   parseInfoYaml,
   projectInvariants,
   resolveKey,
+  SECRET_ENV_VARS,
   SECRET_REASON,
   type SecretPaths,
   secretInToolInput,
@@ -488,9 +489,7 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
 
   function pathOf(ctx: ExtensionContext, raw: unknown): string | undefined {
     if (typeof raw !== "string" || raw === "") return undefined;
-    let p = raw.startsWith("@") ? raw.slice(1) : raw;
-    if (p === "~" || p.startsWith("~/")) p = join(home, p.slice(1));
-    return isAbsolute(p) ? p : resolve(ctx.cwd, p);
+    return toolPath(raw, ctx.cwd, home);
   }
 
   pi.on("agent_start", () => runAllowed.clear());
@@ -578,7 +577,15 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     }
     if (event.toolName === "edit" || event.toolName === "write") {
       const path = pathOf(ctx, input.path);
-      if (!path) return undefined;
+      if (!path) {
+        if (typeof input.path === "string" && /^@?\s*file:\/\//i.test(input.path)) {
+          return {
+            block: true,
+            reason: `TapeLoop guard blocked this: could not parse file URI "${input.path}".`,
+          };
+        }
+        return undefined;
+      }
       const { gctx } = contextFor(ctx.cwd);
       const before = readText(path);
       let after: string | undefined;
@@ -783,9 +790,12 @@ export function createGuard(pi: ExtensionAPI, deps: GuardDeps = {}) {
     };
   });
 
-  // The agent's shell gets the user's own PI_SKIP_VERSION_CHECK (guard/env.ts).
-  // Only needed under the launcher, which records them; plain Pi keeps its own bash tool.
-  if (launchEnvRecorded()) {
+  // Register the bash spawnHook under the launcher (to restore PI_SKIP_VERSION_CHECK) or whenever
+  // a secret env var (FIRECRAWL_API_KEY) is present in plain Pi's environment so it never leaks.
+  const hasSecretEnv = SECRET_ENV_VARS.some((name) =>
+    Object.keys(process.env).some((k) => k.toUpperCase() === name.toUpperCase()),
+  );
+  if (launchEnvRecorded() || hasSecretEnv) {
     // Only the name, description and parameters are taken from this definition: execute below
     // always runs in the session's directory (ctx.cwd), never the process's.
     const base = createBashToolDefinition(sep);

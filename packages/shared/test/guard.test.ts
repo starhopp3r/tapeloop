@@ -19,6 +19,7 @@ import {
   movedPins,
   parseAllowList,
   parseItems,
+  physicalPath,
   recordLaunchEnv,
   resetLaunchEnv,
   toolEnv,
@@ -700,8 +701,39 @@ describe("the guard's decisions, form by form", () => {
     [`echo x > ${inLink}/f`, []],
     [`rm ${inLink}`, [D]],
     [`rm -rf ${inLink}/src`, ["ask:config-json"]],
+    // Security audit regressions: bracket globs, glob + .., .git globs, shell/wrapper bypasses.
+    ["rm .tapeloop/[s]tate.json", ["block:evidence"]],
+    ["rm -rf .g*t", ["ask:git-history"]],
+    ["rm src*/../../etc/hosts", [D]],
+    ["rm src*/../.tapeloop/state.json", ["block:evidence", D]],
+    ['$"git" push origin main', ["ask:git-push"]],
+    ["time -p git push origin main", ["ask:git-push"]],
+    ["env -S 'git push origin main'", ["ask:git-push"]],
+    ["env -C /etc rm hosts", [D]],
+    ["bash -c -- 'git push origin main'", ["ask:git-push"]],
+    ["bash <<< 'git push origin main'", ["ask:git-push"]],
+    ['echo "${x:-$(git push origin main)}"', ["ask:git-push"]],
+    ['echo "$((1 + $(git push origin main)))"', ["ask:git-push"]],
+    ["cat <<EOF\n$(git push origin main)\nEOF", ["ask:git-push"]],
   ];
   it.each(table)("%s", (command, expected) => {
     expect(ids(command)).toEqual(expected);
+  });
+
+  it("strips FIRECRAWL_API_KEY case-insensitively in childEnv and toolEnv", () => {
+    expect(
+      childEnv({ FIRECRAWL_API_KEY: "fc-123", firecrawl_api_key: "fc-456", PATH: "/bin" }),
+    ).toEqual({ PATH: "/bin" });
+    const env = toolEnv(template("sky").pin, {
+      base: { PATH: "/bin", FIRECRAWL_API_KEY: "fc-secret" },
+    }).env;
+    expect(env.FIRECRAWL_API_KEY).toBeUndefined();
+  });
+
+  it("preserves Windows drive roots in physicalPath", () => {
+    expect(physicalPath("C:\\Users\\alice\\proj\\.tapeloop\\state.json", true)).toContain("C:");
+    expect(physicalPath("C:\\Users\\alice\\proj\\.tapeloop\\state.json", true)).not.toMatch(
+      /^[\\/]C:/,
+    );
   });
 });

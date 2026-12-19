@@ -44,6 +44,7 @@ import {
   parserImage,
   pauseAll,
   plausibleKey,
+  probeHeaders,
   readDocument,
   readLedger,
   readParseOutput,
@@ -858,10 +859,103 @@ describe("free sources", () => {
       },
       cwd: "/tmp",
     });
-    expect(argv.slice(0, 5)).toEqual(["search", "repos", "org:TinyTapeout", "demo board", "uart"]);
+    expect(argv).toEqual([
+      "search",
+      "repos",
+      "--limit",
+      "5",
+      "--json",
+      "fullName,description,url,stargazersCount",
+      "--",
+      "org:TinyTapeout",
+      "demo board",
+      "uart",
+    ]);
     expect(await searchGithub("uart", "repos", { run, cwd: "/tmp" })).toEqual([
       { title: "a/uart", url: "https://github.com/a/uart", description: "tx", facts: "3 stars" },
     ]);
+  });
+
+  it("places query tokens after -- so leading dashes cannot inject gh flags", async () => {
+    let argv: string[] = [];
+    await searchGithub("uart -deprecated --web", "repos", {
+      run: async (_c: string, args: string[]) => {
+        argv = args;
+        return { code: 0, stdout: "[]", stderr: "" };
+      },
+      cwd: "/tmp",
+    });
+    const sepIdx = argv.indexOf("--");
+    expect(sepIdx).toBeGreaterThan(0);
+    expect(argv.slice(sepIdx + 1)).toEqual(["uart", "-deprecated", "--web"]);
+  });
+
+  it("blocks private/loopback URLs and redirects to internal hosts in download and probeHeaders", async () => {
+    await expect(
+      download("http://127.0.0.1/secret", {
+        maxBytes: 1024,
+        fetchFn: async () => new Response("nope"),
+      }),
+    ).rejects.toThrow(/refused private or local/i);
+    await expect(
+      download("http://169.254.169.254/latest/meta-data/", {
+        maxBytes: 1024,
+        fetchFn: async () => new Response("nope"),
+      }),
+    ).rejects.toThrow(/refused private or local/i);
+    await expect(
+      download("https://example.com/start", {
+        maxBytes: 1024,
+        fetchFn: async () =>
+          new Response(null, { status: 302, headers: { location: "http://localhost:8080/admin" } }),
+      }),
+    ).rejects.toThrow(/refused private or local/i);
+    expect(
+      await probeHeaders("http://[::1]:8080/internal", {
+        fetchFn: async () => new Response("nope"),
+      }),
+    ).toBeUndefined();
+  });
+
+  it("validates githubFile paths, forwards pages/find, rejects >1MB/null responses, and caches fragments", async () => {
+    const calls: string[][] = [];
+    const body = Array.from({ length: 120 }, (_, i) => `line ${i + 1}: signal_${i}`).join("\n");
+    const run = async (_c: string, args: string[]) => {
+      calls.push(args);
+      if (args[1]?.includes("empty.v")) return { code: 0, stdout: "", stderr: "" };
+      return { code: 0, stdout: Buffer.from(body, "utf8").toString("base64"), stderr: "" };
+    };
+    const tmp = tempDir();
+    try {
+      const pin = loadPins().research;
+      const dirs = researchDirs(tmp.path);
+      const d: ServiceDeps = {
+        pin,
+        dirs,
+        settings: readResearchSettings(join(tmp.path, "none.json")),
+        run: () => "gh-test-run",
+        image: parserImage(pin.parser, ["en"], dirs.parser),
+        cwd: "/tmp",
+        run_: run,
+        env: {},
+        fetchFn: async () => new Response("not-found", { status: 404 }),
+      };
+      const found = await webRead(d, {
+        target: "https://github.com/o/r/blob/main/src/cpu.v#L10",
+        find: "signal_115",
+      });
+      expect(found).toContain("signal_115");
+      // Second read with fragment hits memo without calling gh again.
+      const countAfterFirst = calls.length;
+      await webRead(d, { target: "https://github.com/o/r/blob/main/src/cpu.v#L10", pages: "1" });
+      expect(calls.length).toBe(countAfterFirst);
+      // Traversal URL must never invoke gh api.
+      const countBeforeTrav = calls.length;
+      await webRead(d, { target: "https://github.com/o/r/blob/main/src/%2e%2e/secret.v" });
+      expect(calls.length).toBe(countBeforeTrav);
+    } finally {
+      tmp.cleanup();
+    }
   });
 });
 

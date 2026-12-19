@@ -53,7 +53,10 @@ export function launchEnvRecorded(): boolean {
 export function childEnv<E extends Record<string, string | undefined>>(env: E): E {
   const originals = store().originals;
   const out: Record<string, string | undefined> = { ...env };
-  for (const name of SECRET_ENV_VARS) delete out[name];
+  const secretUpper = new Set(SECRET_ENV_VARS.map((n) => n.toUpperCase()));
+  for (const key of Object.keys(out)) {
+    if (secretUpper.has(key.toUpperCase())) delete out[key];
+  }
   if (!originals) return out as E;
   for (const name of LAUNCH_ENV_VARS) {
     const value = originals[name];

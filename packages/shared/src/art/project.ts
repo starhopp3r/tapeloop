@@ -34,6 +34,11 @@ export function artTarget(
   const top = info?.project.topModule;
   if (!top)
     return { ok: false, why: "info.yaml names no top_module, so the art has no cell name yet." };
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(top))
+    return {
+      ok: false,
+      why: `info.yaml's top_module "${top}" is not a valid cell identifier.`,
+    };
   const cell = artCell(top);
   const base = { root, top, pdk, pdkName: template.pin.pdk };
   if (template.kind === "analog") {

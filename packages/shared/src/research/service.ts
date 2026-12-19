@@ -651,7 +651,11 @@ async function readOnce(d: ServiceDeps, req: ReadRequest, signal?: AbortSignal):
       );
     return readLocal(d, path, req, signal);
   }
-  const known = memo.get(target);
+  const known =
+    memo.get(target) ??
+    (/^https:\/\/(?:github\.com|raw\.githubusercontent\.com)\//.test(target)
+      ? memo.get(target.replace(/[?#].*$/, ""))
+      : undefined);
   if (known) {
     return known.parser.liteparse === "-"
       ? pageAnswer(known, req, `Page ${target}, read ${today} (again, at no cost).`)
@@ -659,7 +663,7 @@ async function readOnce(d: ServiceDeps, req: ReadRequest, signal?: AbortSignal):
   }
   const refused = takeStep(env);
   if (refused) return refused;
-  const gh = await githubFile(d, target);
+  const gh = await githubFile(d, target, req);
   if (gh) return gh;
   const c = crawler(d);
   // A document (named by its address): downloaded directly first, Firecrawl's raw fetch as the
@@ -914,7 +918,11 @@ function decodeBase64Document(
 }
 
 /** A repository file at a commit, through gh (free): github.com/<o>/<r>/blob/<ref>/<path>. */
-async function githubFile(d: ServiceDeps, address: string): Promise<string | undefined> {
+async function githubFile(
+  d: ServiceDeps,
+  address: string,
+  req: ReadRequest,
+): Promise<string | undefined> {
   if (stubWeb(d.env ?? process.env)) return undefined;
   // A line anchor (#L540) or a query is not part of the file's path.
   const url = address.replace(/[?#].*$/, "");
@@ -922,28 +930,62 @@ async function githubFile(d: ServiceDeps, address: string): Promise<string | und
     /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([\w.-]+)\/(.+)$/.exec(url) ??
     /^https:\/\/raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/([\w.-]+)\/(.+)$/.exec(url);
   if (!m || namedDocument(url)) return undefined;
-  const [, owner, repo, ref, path] = m as unknown as [string, string, string, string, string];
+  const [, owner, repo, ref, rawPath] = m as unknown as [string, string, string, string, string];
+  if (owner === "." || owner === ".." || repo === "." || repo === "..") return undefined;
+  const hasControl = (s: string) =>
+    [...s].some((ch) => ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f);
+  const segs = rawPath.split("/");
+  const encodedSegs: string[] = [];
+  for (const seg of segs) {
+    if (!seg || hasControl(seg)) return undefined;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(seg);
+    } catch {
+      return undefined;
+    }
+    if (
+      !decoded ||
+      decoded === "." ||
+      decoded === ".." ||
+      decoded.includes("/") ||
+      decoded.includes("\\") ||
+      hasControl(decoded)
+    ) {
+      return undefined;
+    }
+    encodedSegs.push(encodeURIComponent(decoded));
+  }
+  const apiPath = encodedSegs.join("/");
   const r = await (d.run_ ?? defaultRunner)(
     "gh",
-    ["api", `repos/${owner}/${repo}/contents/${path}?ref=${ref}`, "--jq", ".content"],
+    [
+      "api",
+      `repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${apiPath}?ref=${encodeURIComponent(ref)}`,
+      "--jq",
+      'if type == "object" and .type == "file" and .encoding == "base64" and (.content | type) == "string" then .content else empty end',
+    ],
     { cwd: d.cwd, timeoutMs: 30_000 },
   );
   if (r.code !== 0) return undefined;
-  const text = Buffer.from(r.stdout.replace(/\s/g, ""), "base64").toString("utf8");
+  const encoded = r.stdout.replace(/\s/g, "");
+  if (!encoded) return undefined;
+  const text = Buffer.from(encoded, "base64").toString("utf8");
   const today = (d.now?.() ?? new Date()).toISOString().slice(0, 10);
   const doc = textDocument(
-    path,
+    rawPath,
     url,
-    `${owner}/${repo} ${path} at ${ref}`,
+    `${owner}/${repo} ${rawPath} at ${ref}`,
     text,
     today,
     "read through gh, free",
   );
   memo.set(url, doc);
+  memo.set(address, doc);
   return pageAnswer(
     doc,
-    {},
-    `Repository file ${owner}/${repo}/${path} at ${ref}, read ${today} through gh (no credits).`,
+    req,
+    `Repository file ${owner}/${repo}/${rawPath} at ${ref}, read ${today} through gh (no credits).`,
   );
 }
 

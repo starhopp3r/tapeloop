@@ -12,9 +12,10 @@
  * harden. Everything lives in ~/.tapeloop/toolchain/research/prior/hardens/, outside the project.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { parseDocument, parse as parseYaml } from "yaml";
+import { childEnv } from "../guard/env.js";
 import type { Runner } from "../project/run.js";
 import { download } from "./fetch.js";
 import type { FetchFn } from "./firecrawl.js";
@@ -67,8 +68,15 @@ export function readTarGz(gz: Buffer, maxBytes: number): TarEntry[] {
     if (type !== "0" && type !== "\0") continue;
     if (full.startsWith("/")) continue;
     const rel = full.split("/").slice(1).join("/");
-    const norm = normalize(rel);
-    if (!rel || rel.startsWith("/") || norm.startsWith("..") || norm.includes("/../")) continue;
+    const norm = posix.normalize(rel);
+    if (
+      !rel ||
+      rel.startsWith("/") ||
+      norm === ".." ||
+      norm.startsWith("../") ||
+      norm.includes("/../")
+    )
+      continue;
     out.push({ path: norm, data: Buffer.from(body) });
   }
   return out;
@@ -152,10 +160,25 @@ export async function preparePrior(
     timeoutMs: 120_000,
     fetchFn: (url, init) => fetchFn(url, { ...init, headers: { "User-Agent": "tapeloop" } }),
   });
-  const files = new Map(readTarGz(archive.bytes, d.maxBytes * 8).map((e) => [e.path, e.data]));
+  let entries: TarEntry[];
+  try {
+    entries = readTarGz(archive.bytes, d.maxBytes * 8);
+  } catch (err) {
+    throw new PriorRefused(
+      `could not unpack archive for ${repo} at ${commit.slice(0, 12)}: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  const files = new Map(entries.map((e) => [e.path, e.data]));
   const infoText = files.get("info.yaml")?.toString("utf8");
   if (!infoText) throw new PriorRefused(`${repo} at ${commit.slice(0, 12)} has no info.yaml`);
-  const info = parseYaml(infoText) as { project?: Record<string, unknown> } | null;
+  let info: { project?: Record<string, unknown> } | null;
+  try {
+    info = parseYaml(infoText) as { project?: Record<string, unknown> } | null;
+  } catch (err) {
+    throw new PriorRefused(
+      `its info.yaml is not valid YAML: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
   const p = info?.project ?? {};
   if (p.wokwi_id !== undefined && p.wokwi_id !== 0 && p.wokwi_id !== "0" && p.wokwi_id !== "")
     throw new PriorRefused(
@@ -241,14 +264,20 @@ export async function preparePrior(
   for (const l of [...files.keys()].filter((f) => /^LICEN[CS]E/i.test(f)))
     writeFileSync(join(base, `upstream-${l.replace(/\W+/g, "_")}`), files.get(l) as Buffer);
   // The user's tt-support-tools checkout (trusted), linked in as the user's worktrees link it.
-  if (existsSync(join(d.userRoot, "tt"))) symlinkSync(join(d.userRoot, "tt"), join(work, "tt"));
+  if (existsSync(join(d.userRoot, "tt"))) {
+    symlinkSync(
+      join(d.userRoot, "tt"),
+      join(work, "tt"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+  }
   // tt-support-tools records the git remote and commit of the project it hardens.
   const git = async (...args: string[]) => {
     const r = await d.run("git", args, {
       cwd: work,
       timeoutMs: 60_000,
       env: {
-        ...process.env,
+        ...childEnv(process.env),
         GIT_AUTHOR_NAME: "TapeLoop",
         GIT_AUTHOR_EMAIL: "tapeloop@example.invalid",
         GIT_COMMITTER_NAME: "TapeLoop",
@@ -288,5 +317,9 @@ export async function preparePrior(
 export function hardenedFigures(work: string, clockPeriod?: number): PriorFigures | undefined {
   const f = join(work, "runs", "wokwi", "final", "metrics.json");
   if (!existsSync(f)) return undefined;
-  return figuresFromMetrics(metricsFromJson(readFileSync(f, "utf8")), "hardened", clockPeriod);
+  try {
+    return figuresFromMetrics(metricsFromJson(readFileSync(f, "utf8")), "hardened", clockPeriod);
+  } catch {
+    return undefined;
+  }
 }

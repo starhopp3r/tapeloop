@@ -6,9 +6,9 @@
 // Declining the image is remembered (~/.tapeloop/tapeloop.json, art.checkImage): the instant check
 // still runs and the panel says the real check has not run.
 // Print, JSON and RPC: the art's state in words, as tt_art gives it; the panel needs the TUI.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { isViewportTUI } from "@earendil-works/pi-tui";
 import {
@@ -17,6 +17,7 @@ import {
   artTarget,
   canShow,
   checkPdkRoot,
+  childEnv,
   chipLayout,
   chooseAnalogRunners,
   decodePicture,
@@ -87,15 +88,25 @@ export function checkImageDeclined(home?: string): boolean {
 export function rememberCheckImage(choice: "declined" | "built", home?: string): void {
   const p = artSettingsPath(home);
   let j: Record<string, unknown> = {};
-  try {
-    j = JSON.parse(readFileSync(p, "utf8")) as Record<string, unknown>;
-  } catch {
-    j = {};
+  if (existsSync(p)) {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(p, "utf8"));
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return;
+      j = parsed as Record<string, unknown>;
+    } catch {
+      // Never overwrite an unreadable or malformed tapeloop.json and risk wiping user settings.
+      return;
+    }
   }
-  const art = typeof j.art === "object" && j.art !== null ? (j.art as Record<string, unknown>) : {};
+  const art =
+    typeof j.art === "object" && j.art !== null && !Array.isArray(j.art)
+      ? (j.art as Record<string, unknown>)
+      : {};
   j.art = { ...art, checkImage: choice };
-  mkdirSync(join(p, ".."), { recursive: true });
-  writeFileSync(p, `${JSON.stringify(j, null, 2)}\n`);
+  mkdirSync(dirname(p), { recursive: true });
+  const tmp = `${p}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(j, null, 2)}\n`);
+  renameSync(tmp, p);
 }
 
 /** Runs setup commands one after another, logging to .tapeloop/art/setup.log. */
@@ -109,7 +120,14 @@ async function runCommands(
   for (const argv of argvs) {
     const [command, ...args] = argv as [string, ...string[]];
     ctx.ui.notify(`${what}: ${shellQuote(argv)}`, "info");
-    const r = await runStep({ label: what, command, args, cwd: root, env: process.env, log });
+    const r = await runStep({
+      label: what,
+      command,
+      args,
+      cwd: root,
+      env: childEnv(process.env),
+      log,
+    });
     if (r.code !== 0)
       return `${shellQuote(argv)} failed (exit ${r.code}); log: ${relative(root, log)}\n${r.tail.slice(-3).join("\n")}`;
   }
@@ -311,89 +329,90 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
   let gdsHash = "blank";
   let lypHash = "";
   try {
-    await server.started();
-    if (layout.found) {
-      opened = await server.open(layout.gds, layout.lyp, { editable: true });
-      gdsHash = await fileHash(layout.gds);
-    } else {
-      const o = outline as NonNullable<typeof outline>;
-      opened = await server.open("", fallbackLyp, {
-        editable: true,
-        blank: { left: o.x0 / 1000, bottom: o.y0 / 1000, right: o.x1 / 1000, top: o.y1 / 1000 },
-        blankLayer: t.target.pdk.boundary.gds,
-        top: t.target.top,
-      });
+    try {
+      await server.started();
+      if (layout.found) {
+        opened = await server.open(layout.gds, layout.lyp, { editable: true });
+        gdsHash = await fileHash(layout.gds);
+      } else {
+        const o = outline as NonNullable<typeof outline>;
+        opened = await server.open("", fallbackLyp, {
+          editable: true,
+          blank: { left: o.x0 / 1000, bottom: o.y0 / 1000, right: o.x1 / 1000, top: o.y1 / 1000 },
+          blankLayer: t.target.pdk.boundary.gds,
+          top: t.target.top,
+        });
+      }
+      lypHash = await fileHash(fallbackLyp);
+    } catch (e) {
+      say(
+        `/chip-art could not open the layout: ${e instanceof Error ? e.message : String(e)}`,
+        "error",
+      );
+      return;
     }
-    lypHash = await fileHash(fallbackLyp);
-  } catch (e) {
-    server.stop();
-    say(
-      `/chip-art could not open the layout: ${e instanceof Error ? e.message : String(e)}`,
-      "error",
-    );
-    return;
-  }
-  const provenance = layout.found
-    ? provenanceFor(status, template, layout, root)
-    : { origin: "no layout yet: the tile's outline", unknown: "There is no layout yet." };
+    const provenance = layout.found
+      ? provenanceFor(status, template, layout, root)
+      : { origin: "no layout yet: the tile's outline", unknown: "There is no layout yet." };
 
-  // The grid: the PDK's, or for analog the top Magic cell's unit when it is coarser.
-  let gridNm = Math.round(t.target.pdk.grid * 1000);
-  if (t.target.kind === "analog" && t.target.mag && existsSync(join(root, t.target.mag)))
-    gridNm = Math.max(gridNm, magUnitNm(readFileSync(join(root, t.target.mag), "utf8")));
+    // The grid: the PDK's, or for analog the top Magic cell's unit when it is coarser.
+    let gridNm = Math.round(t.target.pdk.grid * 1000);
+    if (t.target.kind === "analog" && t.target.mag && existsSync(join(root, t.target.mag)))
+      gridNm = Math.max(gridNm, magUnitNm(readFileSync(join(root, t.target.mag), "utf8")));
 
-  // The art as it was left: the draft (not yet applied), else the applied art, with its picture.
-  const applied = readAppliedArt(root)[0];
-  const draft = readDraft(root);
-  let initial: ArtWork | undefined;
-  let initialWhy: string | undefined;
-  const decode = decoder
-    ? (p: string) =>
-        decodePicture(
-          run,
-          root,
-          (decoder as { python: string }).python,
-          (decoder as { pillow: string }).pillow,
-          p,
-          join(ensureIgnoredDir(root, "art"), "cache"),
-        )
-    : undefined;
-  const candidates = [
-    ...(draft && existsSync(draft.imagePath)
-      ? [{ path: draft.imagePath, s: draft.settings, keep: draft.keepCopy }]
-      : []),
-    ...(applied?.image.kept && existsSync(join(root, applied.image.kept))
-      ? [{ path: join(root, applied.image.kept), s: applied, keep: true }]
-      : []),
-  ];
-  for (const c of candidates) {
-    if (!decode) {
-      initialWhy =
-        "The picture reader (Pillow) is not set up, so the art cannot be opened for changes.";
-      break;
+    // The art as it was left: the draft (not yet applied), else the applied art, with its picture.
+    const applied = readAppliedArt(root)[0];
+    const draft = readDraft(root);
+    let initial: ArtWork | undefined;
+    let initialWhy: string | undefined;
+    const decode = decoder
+      ? (p: string) =>
+          decodePicture(
+            run,
+            root,
+            (decoder as { python: string }).python,
+            (decoder as { pillow: string }).pillow,
+            p,
+            join(ensureIgnoredDir(root, "art"), "cache"),
+          )
+      : undefined;
+    const candidates = [
+      ...(draft && existsSync(draft.imagePath)
+        ? [{ path: draft.imagePath, s: draft.settings, keep: draft.keepCopy }]
+        : []),
+      ...(applied?.image.kept && existsSync(join(root, applied.image.kept))
+        ? [{ path: join(root, applied.image.kept), s: applied, keep: true }]
+        : []),
+    ];
+    for (const c of candidates) {
+      if (!decode) {
+        initialWhy =
+          "The picture reader (Pillow) is not set up, so the art cannot be opened for changes.";
+        break;
+      }
+      const d = await decode(c.path);
+      if (d.ok) {
+        initial = {
+          imagePath: c.path,
+          imageName: c.s.image.name,
+          sha256: d.sha256,
+          keepCopy: c.keep,
+          raster: d.raster,
+          conversion: c.s.conversion,
+          placement: c.s.placement,
+        };
+        if (d.sha256 !== c.s.image.sha256)
+          initialWhy = `${c.s.image.name} has changed since the art was made from it: the squares are made from the picture as it is now.`;
+        break;
+      }
+      initialWhy = d.why;
     }
-    const d = await decode(c.path);
-    if (d.ok) {
-      initial = {
-        imagePath: c.path,
-        imageName: c.s.image.name,
-        sha256: d.sha256,
-        keepCopy: c.keep,
-        raster: d.raster,
-        conversion: c.s.conversion,
-        placement: c.s.placement,
-      };
-      if (d.sha256 !== c.s.image.sha256)
-        initialWhy = `${c.s.image.name} has changed since the art was made from it: the squares are made from the picture as it is now.`;
-      break;
-    }
-    initialWhy = d.why;
-  }
 
-  const exportCommands =
-    t.target.kind === "analog" ? await analogExport(root, template, t.target.top, ctx) : undefined;
+    const exportCommands =
+      t.target.kind === "analog"
+        ? await analogExport(root, template, t.target.top, ctx)
+        : undefined;
 
-  try {
     await openPanel<void>(
       ctx,
       "chip-art",
@@ -402,7 +421,7 @@ async function chipArt(ctx: ExtensionCommandContext, model: ModelLike, caps: UiC
         const tt = tui as unknown as TuiLike;
         const k = () => ink(theme, caps);
         // The timing switch: a file path, "~/…" for the home directory, else from the project.
-        const timingFile = process.env.TAPELOOP_ART_TIMING?.replace(/^~(?=\/|$)/, homedir());
+        const timingFile = process.env.TAPELOOP_ART_TIMING?.replace(/^~(?=[\\/]|$)/, homedir());
         const timing = artTiming(timingFile ? resolve(root, timingFile) : undefined);
         const unwrap = timing.wrapWrite(tt.terminal);
         let inner: ReturnType<typeof chipArtComponent> | undefined;
@@ -552,7 +571,7 @@ async function analogExport(
           line: "Magic is not installed and TapeLoop's analog image is not built: run an analog tool once (or /doctor) to set it up.",
         };
       const argv = analogArgv(runner, ["magic", "-dnull", "-noconsole", "-rcfile", rc, script], {
-        name: "tapeloop-art-export",
+        name: `tapeloop-art-export-${process.pid}-${Date.now()}`,
         cwd: join(root, magicDir),
         root,
         env: { PDK_ROOT: te.pdkRoot, PDK: te.pdk },
@@ -564,7 +583,7 @@ async function analogExport(
         command,
         args,
         cwd: join(root, magicDir),
-        env: { ...process.env, PDK_ROOT: te.pdkRoot, PDK: te.pdk },
+        env: { ...childEnv(process.env), PDK_ROOT: te.pdkRoot, PDK: te.pdk },
         log: join(ensureIgnoredDir(root, "art"), "export.log"),
       });
       const ok = r.code === 0 && existsSync(join(root, "gds", `${top}.gds`));

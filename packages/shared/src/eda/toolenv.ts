@@ -29,7 +29,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
-import { childEnv, LAUNCH_ENV_VARS } from "../guard/env.js";
+import { childEnv } from "../guard/env.js";
 import type { TemplatePin } from "../pins.js";
 
 /**
@@ -156,20 +156,20 @@ export function toolEnv(
       .filter(Boolean)
       .join(":");
   }
-  const env: Record<string, string | undefined> = {
-    ...base,
-    ...vars,
-    PATH: [bin, base.PATH].filter(Boolean).join(delimiter),
-    PYTHONUNBUFFERED: "1",
-  };
-  // The launcher's Pi identity override must never reach tools (ADR 0001), and neither must the
-  // variables it sets for Pi alone (guard/env.ts).
-  delete env.PI_PACKAGE_DIR;
-  const user = childEnv(env);
-  for (const name of LAUNCH_ENV_VARS) {
-    if (user[name] === undefined) delete env[name];
-    else env[name] = user[name];
+  const existingPathKey = Object.keys(base).find((k) => k.toLowerCase() === "path");
+  const existingPath = existingPathKey ? base[existingPathKey] : undefined;
+  const env: Record<string, string | undefined> = { ...base };
+  for (const key of Object.keys(env)) {
+    if (key.toLowerCase() === "path") delete env[key];
   }
+  Object.assign(env, vars, {
+    PATH: [bin, existingPath].filter(Boolean).join(delimiter),
+    PYTHONUNBUFFERED: "1",
+  });
+  // The launcher's Pi identity override must never reach tools (ADR 0001), and neither must the
+  // variables it sets for Pi alone or secret env vars (guard/env.ts).
+  delete env.PI_PACKAGE_DIR;
+  const clean = childEnv(env);
   return {
     dirs,
     venv,
@@ -177,7 +177,7 @@ export function toolEnv(
     pdk: pin.pdk,
     pdkRoot,
     librelane: pin.librelane,
-    env,
+    env: clean,
     vars,
   };
 }

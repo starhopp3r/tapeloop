@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { childEnv } from "../guard/env.js";
 
 export interface RunResult {
   code: number;
@@ -17,6 +18,8 @@ export interface RunOptions {
   env?: Record<string, string | undefined>;
   /** Kills the program after this many milliseconds; the result's code is then 124. */
   timeoutMs?: number;
+  /** Cancels the program when aborted; the result's code is then 130. */
+  signal?: AbortSignal;
 }
 
 /** Runs a program without a shell. Tests replace it to fake git and gh. */
@@ -28,12 +31,26 @@ export type Runner = (command: string, args: string[], options: RunOptions) => P
  */
 export const defaultRunner: Runner = (command, args, options) =>
   new Promise((resolve) => {
+    if (options.signal?.aborted) {
+      resolve({ code: 130, stdout: "", stderr: `${command}: cancelled` });
+      return;
+    }
     const child = spawn(command, args, {
       cwd: options.cwd,
-      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1" },
+      env: {
+        ...childEnv(options.env ?? process.env),
+        GIT_TERMINAL_PROMPT: "0",
+        GH_PROMPT_DISABLED: "1",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let timedOut = false;
+    let aborted = false;
+    const onAbort = () => {
+      aborted = true;
+      child.kill("SIGKILL");
+    };
+    options.signal?.addEventListener("abort", onAbort, { once: true });
     const timer =
       options.timeoutMs === undefined
         ? undefined
@@ -42,6 +59,10 @@ export const defaultRunner: Runner = (command, args, options) =>
             child.kill("SIGKILL");
           }, options.timeoutMs);
     timer?.unref();
+    const cleanup = () => {
+      if (timer) clearTimeout(timer);
+      options.signal?.removeEventListener("abort", onAbort);
+    };
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d: Buffer) => {
@@ -51,6 +72,7 @@ export const defaultRunner: Runner = (command, args, options) =>
       stderr += d.toString();
     });
     child.on("error", (err: NodeJS.ErrnoException) => {
+      cleanup();
       const missing = err.code === "ENOENT";
       resolve({
         code: missing ? 127 : 1,
@@ -59,7 +81,11 @@ export const defaultRunner: Runner = (command, args, options) =>
       });
     });
     child.on("close", (code, signal) => {
-      if (timer) clearTimeout(timer);
+      cleanup();
+      if (aborted) {
+        resolve({ code: 130, stdout, stderr: `${stderr}${command}: cancelled` });
+        return;
+      }
       if (timedOut) {
         resolve({ code: 124, stdout, stderr: `${stderr}${command}: timed out` });
         return;

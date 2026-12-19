@@ -27,12 +27,13 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { sourceProblems } from "../project/checks.js";
 import { projectFiles } from "../project/fingerprint.js";
 import { parseInfoYaml, validateInfoYaml } from "../project/info.js";
@@ -922,7 +923,34 @@ export async function analogDrc(ctx: ToolContext): Promise<ToolResult<DrcSummary
  * time. Nothing here saves a .mag. Extraction and DRC do not use the edit cell: 20 extractions with
  * 12 read-only gave one netlist (ADR 0004, Amendments, 2026-12-06).
  */
+const SAFE_CELL_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function resolveInsideProject(root: string, relPath: string): string | undefined {
+  if (!relPath || relPath.includes("\0")) return undefined;
+  const realRoot = (() => {
+    try {
+      return realpathSync(root);
+    } catch {
+      return resolve(root);
+    }
+  })();
+  const candidate = resolve(root, relPath);
+  const check = (() => {
+    try {
+      return existsSync(candidate) ? realpathSync(candidate) : candidate;
+    } catch {
+      return candidate;
+    }
+  })();
+  const rel = relative(realRoot, check);
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return undefined;
+  return candidate;
+}
+
 export function magicExportTcl(top: string): string {
+  if (!SAFE_CELL_NAME.test(top)) {
+    throw new Error(`Invalid top cell name for Magic export: "${top}"`);
+  }
   return [
     "# Written by TapeLoop: the analog spec's export of the top cell.",
     "crashbackups disable",
@@ -1036,9 +1064,11 @@ export async function analogLvs(
     return fail(
       `no schematic: no ${f.top}.sch (convention: xschem/${f.top}.sch) and no netlist/${f.top}.spice. Pass a SPICE netlist as schematic.`,
     );
+  const resolvedGiven = resolveInsideProject(ctx.root, given);
+  if (!resolvedGiven) return refuse(`schematic path "${given}" must stay inside the project.`);
   const source = schematicSource(ctx.root, given);
   if (given.endsWith(".sch")) {
-    const cwd = f.xschemDir ? join(ctx.root, f.xschemDir) : join(ctx.root, dirname(given));
+    const cwd = f.xschemDir ? join(ctx.root, f.xschemDir) : dirname(resolvedGiven);
     const xs = await step(
       ctx,
       steps,
@@ -1059,7 +1089,7 @@ export async function analogLvs(
         out,
         "-N",
         `${f.top}.schematic.spice`,
-        join(ctx.root, given),
+        resolvedGiven,
       ],
       { cwd },
     );
@@ -1068,7 +1098,7 @@ export async function analogLvs(
     if (!existsSync(schematic))
       return fail(stepFailure(ctx, xs, "xschem netlisting").message, xs.cancelled);
   } else {
-    schematic = join(ctx.root, given);
+    schematic = resolvedGiven;
     if (!existsSync(schematic)) return refuse(`${given} does not exist.`);
   }
   const setup = join(
@@ -1330,8 +1360,10 @@ async function runTestbench(
     measurements: {},
     cancelled,
   });
-  if (!existsSync(join(ctx.root, tb))) return failed(`${tb} does not exist.`);
-  let netlist = join(ctx.root, tb);
+  const resolvedTb = resolveInsideProject(ctx.root, tb);
+  if (!resolvedTb) return failed(`testbench path "${tb}" must stay inside the project.`);
+  if (!existsSync(resolvedTb)) return failed(`${tb} does not exist.`);
+  let netlist = resolvedTb;
   if (tb.endsWith(".sch")) {
     const f = analogFiles(ctx.root);
     const name = `${basename(tb, ".sch")}.spice`;
@@ -1340,15 +1372,15 @@ async function runTestbench(
       steps,
       "xschem-netlist",
       `Netlist ${tb} with xschem`,
-      ["xschem", "-n", "-s", "-q", "-x", "-o", ctx.run.dir, "-N", name, join(ctx.root, tb)],
-      { cwd: f.xschemDir ? join(ctx.root, f.xschemDir) : join(ctx.root, dirname(tb)) },
+      ["xschem", "-n", "-s", "-q", "-x", "-o", ctx.run.dir, "-N", name, resolvedTb],
+      { cwd: f.xschemDir ? join(ctx.root, f.xschemDir) : dirname(resolvedTb) },
     );
     netlist = join(ctx.run.dir, name);
     if (xs.code === 127) return failed(NO_XSCHEM_SIM);
     if (!existsSync(netlist))
       return failed(stepFailure(ctx, xs, "xschem netlisting").message, xs.cancelled);
   }
-  const tbDir = dirname(join(ctx.root, tb));
+  const tbDir = dirname(resolvedTb);
   const log = join(ctx.run.dir, index === 0 ? "ngspice.log" : `ngspice-${index + 1}.log`);
   const res = await toolStep(
     ctx,

@@ -3,6 +3,8 @@
  * credits, with a size cap and a timeout; what kind of file came back, decided from its bytes as well
  * as its name; and a plain reading of an HTML page as text.
  */
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { extname } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import type { FetchFn } from "./firecrawl.js";
@@ -58,35 +60,148 @@ export class DownloadError extends Error {
 }
 
 const UA = "TapeLoop-research/1";
+const MAX_REDIRECTS = 10;
+
+function isBlockedIpv4(ip: string): boolean {
+  const parts = ip.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255))
+    return true;
+  const [a, b] = parts as [number, number, number, number];
+  return (
+    a === 0 || // 0.0.0.0/8
+    a === 10 || // 10.0.0.0/8
+    (a === 100 && b >= 64 && b <= 127) || // 100.64.0.0/10 CGNAT
+    a === 127 || // 127.0.0.0/8 loopback
+    (a === 169 && b === 254) || // 169.254.0.0/16 link-local & cloud metadata
+    (a === 172 && b >= 16 && b <= 31) || // 172.16.0.0/12
+    (a === 192 && b === 168) || // 192.168.0.0/16
+    a >= 224 // multicast & reserved
+  );
+}
+
+/** True when an IPv4 or IPv6 address is loopback, private, link-local, or otherwise non-public. */
+export function isBlockedIp(raw: string): boolean {
+  const ip =
+    raw
+      .toLowerCase()
+      .replace(/^\[|\]$/g, "")
+      .split("%")[0] ?? "";
+  const v = isIP(ip);
+  if (v === 4) return isBlockedIpv4(ip);
+  if (v === 6) {
+    if (ip === "::" || ip === "::1") return true;
+    const mapped4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
+    if (mapped4?.[1]) return isBlockedIpv4(mapped4[1]);
+    const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(ip);
+    if (mappedHex?.[1] && mappedHex[2]) {
+      const hi = Number.parseInt(mappedHex[1], 16);
+      const lo = Number.parseInt(mappedHex[2], 16);
+      return isBlockedIpv4(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
+    }
+    const first = Number.parseInt(ip.split(":")[0] || "0", 16);
+    // fc00::/7 ULA, fe80::/10 link-local, ff00::/8 multicast, 0000::/16 (other than mapped checked above)
+    if ((first & 0xfe00) === 0xfc00) return true;
+    if ((first & 0xffc0) === 0xfe80) return true;
+    if ((first & 0xff00) === 0xff00) return true;
+    if (/^(?:0+:)+0*[01]$/.test(ip)) return true;
+    return false;
+  }
+  return true;
+}
+
+const BLOCKED_HOSTS = /(?:^|\.)(?:localhost|local|internal|home\.arpa)$/;
+
+async function assertPublicUrl(rawUrl: string, checkDns: boolean): Promise<URL> {
+  let u: URL;
+  try {
+    u = new URL(rawUrl);
+  } catch {
+    throw new DownloadError(`not an address: ${rawUrl}`, "scheme");
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:")
+    throw new DownloadError(`only http and https addresses are read, not ${u.protocol}`, "scheme");
+  const host = u.hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "");
+  if (!host || BLOCKED_HOSTS.test(host)) {
+    throw new DownloadError(`refused private or local address: ${u.hostname}`, "scheme");
+  }
+  if (isIP(host)) {
+    if (isBlockedIp(host)) {
+      throw new DownloadError(`refused private or local IP: ${host}`, "scheme");
+    }
+    return u;
+  }
+  if (checkDns) {
+    let addrs: { address: string }[];
+    try {
+      addrs = await lookup(host, { all: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new DownloadError(msg, "network");
+    }
+    if (addrs.length === 0 || addrs.some((a) => isBlockedIp(a.address))) {
+      throw new DownloadError(`refused private or local address: ${host}`, "scheme");
+    }
+  }
+  return u;
+}
+
+async function fetchFollowingPublicRedirects(
+  url: string,
+  o: {
+    method: "GET" | "HEAD";
+    fetchFn?: FetchFn;
+    signal: AbortSignal;
+  },
+): Promise<{ res: Response; finalUrl: string }> {
+  const f = o.fetchFn ?? fetch;
+  const checkDns = !o.fetchFn;
+  let current = (await assertPublicUrl(url, checkDns)).toString();
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    let res: Response;
+    try {
+      res = await f(current, {
+        method: o.method,
+        redirect: "manual",
+        headers: { "User-Agent": UA, Accept: "*/*" },
+        signal: o.signal,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new DownloadError(msg, /timeout|abort/i.test(msg) ? "timeout" : "network");
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      await res.body?.cancel().catch(() => {});
+      if (!loc) return { res, finalUrl: res.url || current };
+      if (hop === MAX_REDIRECTS) {
+        throw new DownloadError("too many redirects", "network");
+      }
+      current = (await assertPublicUrl(new URL(loc, current).toString(), checkDns)).toString();
+      continue;
+    }
+    return { res, finalUrl: res.url || current };
+  }
+  throw new DownloadError("too many redirects", "network");
+}
 
 /**
  * Downloads `url` directly, refusing anything larger than `maxBytes` (by Content-Length, and while
- * reading, so a server that lies is cut off). Only http and https.
+ * reading, so a server that lies is cut off). Only http and https to public hosts.
  */
 export async function download(
   url: string,
   o: { maxBytes: number; timeoutMs?: number; fetchFn?: FetchFn; signal?: AbortSignal },
 ): Promise<DownloadedFile> {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    throw new DownloadError(`not an address: ${url}`, "scheme");
-  }
-  if (u.protocol !== "https:" && u.protocol !== "http:")
-    throw new DownloadError(`only http and https addresses are read, not ${u.protocol}`, "scheme");
   const timeout = AbortSignal.timeout(o.timeoutMs ?? 60_000);
-  let res: Response;
-  try {
-    res = await (o.fetchFn ?? fetch)(u.toString(), {
-      redirect: "follow",
-      headers: { "User-Agent": UA, Accept: "*/*" },
-      signal: o.signal ? AbortSignal.any([o.signal, timeout]) : timeout,
-    });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    throw new DownloadError(msg, /timeout|abort/i.test(msg) ? "timeout" : "network");
-  }
+  const combined = o.signal ? AbortSignal.any([o.signal, timeout]) : timeout;
+  const { res, finalUrl } = await fetchFollowingPublicRedirects(url, {
+    method: "GET",
+    ...(o.fetchFn ? { fetchFn: o.fetchFn } : {}),
+    signal: combined,
+  });
   if (!res.ok) {
     await res.body?.cancel().catch(() => {});
     throw new DownloadError(`the server answered HTTP ${res.status}`, "status", res.status);
@@ -100,20 +215,27 @@ export async function download(
   let total = 0;
   if (res.body) {
     const reader = res.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > o.maxBytes) {
-        await reader.cancel().catch(() => {});
-        throw new DownloadError(tooLarge(total, o.maxBytes, true), "too-large");
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > o.maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw new DownloadError(tooLarge(total, o.maxBytes, true), "too-large");
+        }
+        chunks.push(Buffer.from(value));
       }
-      chunks.push(Buffer.from(value));
+    } catch (err) {
+      await reader.cancel().catch(() => {});
+      if (err instanceof DownloadError) throw err;
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new DownloadError(msg, /timeout|abort/i.test(msg) ? "timeout" : "network");
     }
   }
   return {
     bytes: Buffer.concat(chunks),
-    url: res.url || u.toString(),
+    url: finalUrl,
     contentType: res.headers.get("content-type") ?? "",
     status: res.status,
   };
@@ -197,24 +319,22 @@ export async function probeHeaders(
   url: string,
   o: { fetchFn?: FetchFn; timeoutMs?: number; signal?: AbortSignal } = {},
 ): Promise<HeaderProbe | undefined> {
-  const f = o.fetchFn ?? fetch;
   const once = async (method: "HEAD" | "GET") => {
     const timeout = AbortSignal.timeout(o.timeoutMs ?? 15_000);
-    const res = await f(url, {
+    const combined = o.signal ? AbortSignal.any([o.signal, timeout]) : timeout;
+    const { res, finalUrl } = await fetchFollowingPublicRedirects(url, {
       method,
-      redirect: "follow",
-      headers: { "User-Agent": UA, Accept: "*/*" },
-      signal: o.signal ? AbortSignal.any([o.signal, timeout]) : timeout,
+      ...(o.fetchFn ? { fetchFn: o.fetchFn } : {}),
+      signal: combined,
     });
     if (method === "GET") await res.body?.cancel().catch(() => {});
-    return res;
+    return { res, finalUrl };
   };
   try {
-    let res = await once("HEAD");
-    if ([400, 403, 405, 501].includes(res.status)) res = await once("GET");
+    let { res, finalUrl } = await once("HEAD");
+    if ([400, 403, 405, 501].includes(res.status)) ({ res, finalUrl } = await once("GET"));
     if (!res.ok) return undefined;
     const contentType = res.headers.get("content-type") ?? "";
-    const finalUrl = res.url || url;
     const document = documentFromHeaders(
       contentType,
       res.headers.get("content-disposition") ?? "",

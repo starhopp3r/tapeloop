@@ -101,7 +101,6 @@ const KEYWORDS = new Set([
   "!",
   "{",
   "}",
-  "time",
   "coproc",
 ]);
 
@@ -168,13 +167,124 @@ class Lexer {
     return this.s.slice(start);
   }
 
+  /** Reads `$((...))` after the opening `((`, tracking nested parentheses until matching `))`. */
+  private balancedArith(): string {
+    const start = this.i;
+    let depth = 2;
+    while (this.i < this.s.length) {
+      const c = this.s[this.i];
+      if (c === "\\") {
+        this.i += 2;
+        continue;
+      }
+      if (c === "'") {
+        const end = this.s.indexOf("'", this.i + 1);
+        this.i = end < 0 ? this.s.length : end + 1;
+        continue;
+      }
+      if (c === '"') {
+        this.i++;
+        while (this.i < this.s.length && this.s[this.i] !== '"') {
+          if (this.s[this.i] === "\\") this.i++;
+          this.i++;
+        }
+        this.i++;
+        continue;
+      }
+      if (c === "(") depth++;
+      else if (c === ")") {
+        depth--;
+        if (depth === 0) {
+          const inner = this.s.slice(start, Math.max(start, this.i - 1));
+          this.i++;
+          return inner;
+        }
+      }
+      this.i++;
+    }
+    return this.s.slice(start);
+  }
+
+  /** Reads `${...}` after the opening `{`, balancing nested braces, quotes, and substitutions. */
+  private balancedBrace(): string {
+    const start = this.i;
+    let depth = 1;
+    while (this.i < this.s.length) {
+      const c = this.s[this.i];
+      if (c === "\\") {
+        this.i += 2;
+        continue;
+      }
+      if (c === "'") {
+        const end = this.s.indexOf("'", this.i + 1);
+        this.i = end < 0 ? this.s.length : end + 1;
+        continue;
+      }
+      if (c === '"') {
+        this.i++;
+        while (this.i < this.s.length && this.s[this.i] !== '"') {
+          if (this.s[this.i] === "\\") this.i++;
+          this.i++;
+        }
+        this.i++;
+        continue;
+      }
+      if (c === "`") {
+        this.i++;
+        this.balanced("`");
+        continue;
+      }
+      if (c === "$" && this.s[this.i + 1] === "(") {
+        this.i += 2;
+        this.balanced(")");
+        continue;
+      }
+      if (c === "{") depth++;
+      else if (c === "}") {
+        depth--;
+        if (depth === 0) {
+          const inner = this.s.slice(start, this.i);
+          this.i++;
+          return inner;
+        }
+      }
+      this.i++;
+    }
+    return this.s.slice(start);
+  }
+
+  /** Extracts nested `$(...)` and backtick command substitutions from an unquoted expansion body. */
+  private extractSubstitutions(body: string, nested: ScriptItem[]): void {
+    const sub = new Lexer(body, this.vars);
+    while (sub.i < body.length) {
+      const ch = body[sub.i];
+      if (ch === "\\") {
+        sub.i += 2;
+        continue;
+      }
+      if (ch === "$" && body[sub.i + 1] === "(" && body[sub.i + 2] !== "(") {
+        sub.i += 2;
+        const inner = sub.balanced(")");
+        nested.push({ kind: "subshell", items: parseItems(inner, this.vars) });
+        continue;
+      }
+      if (ch === "`") {
+        sub.i++;
+        const inner = sub.balanced("`");
+        nested.push({ kind: "subshell", items: parseItems(inner, this.vars) });
+        continue;
+      }
+      sub.i++;
+    }
+  }
+
   /** `$NAME`, `${NAME}`, `${NAME:-x}`, `$(...)`, `$((...))`, `$?` and friends, after the `$`. */
   private dollar(nested: ScriptItem[]): { text: string; dynamic: boolean } {
     const s = this.s;
     if (s.startsWith("((", this.i)) {
       this.i += 2;
-      this.balanced(")");
-      if (s[this.i] === ")") this.i++;
+      const body = this.balancedArith();
+      this.extractSubstitutions(body, nested);
       return { text: "$((…))", dynamic: true };
     }
     if (s[this.i] === "(") {
@@ -184,11 +294,11 @@ class Lexer {
       return { text: `$(${inner})`, dynamic: true };
     }
     if (s[this.i] === "{") {
-      const end = s.indexOf("}", this.i);
-      const body = s.slice(this.i + 1, end < 0 ? s.length : end);
-      this.i = end < 0 ? s.length : end + 1;
+      this.i++;
+      const body = this.balancedBrace();
       const name = /^[A-Za-z_][A-Za-z0-9_]*$/.test(body) ? body : undefined;
       if (name && this.vars[name] !== undefined) return { text: this.vars[name], dynamic: false };
+      this.extractSubstitutions(body, nested);
       return { text: `\${${body}}`, dynamic: true };
     }
     const m = /^([A-Za-z_][A-Za-z0-9_]*|[0-9?$!#@*-])/.exec(s.slice(this.i));
@@ -286,6 +396,11 @@ class Lexer {
         this.i = end >= s.length ? s.length : end + 1;
         continue;
       }
+      if (ch === "$" && s[this.i + 1] === '"') {
+        // Locale double-quoting ($"..."): behaves like double quotes for word text and expansions.
+        this.i++;
+        continue;
+      }
       if (ch === '"') {
         this.i++;
         while (this.i < s.length && s[this.i] !== '"') {
@@ -358,6 +473,10 @@ class Lexer {
     }
     return lines.join("\n");
   }
+  /** Scans an unquoted here-document body for `$(...)` and backtick command substitutions. */
+  extractHeredocSubstitutions(body: string, nested: ScriptItem[]): void {
+    this.extractSubstitutions(body, nested);
+  }
 }
 
 const ASSIGN = /^([A-Za-z_][A-Za-z0-9_]*)\+?=/;
@@ -369,7 +488,8 @@ export function parseItems(script: string, vars: Record<string, string> = {}): S
   const items: ScriptItem[] = [];
   let cmd: SimpleCommand | undefined;
   let cmdStart = 0;
-  const pendingHeredocs: { cmd: SimpleCommand; delim: string; strip: boolean }[] = [];
+  const pendingHeredocs: { cmd: SimpleCommand; delim: string; strip: boolean; quoted: boolean }[] =
+    [];
   /** `for x in ...` and `case x in` take words that are not commands until `;`, newline or `in`. */
   let skipping: "for" | "case" | undefined;
   /** Inside a case branch's commands, where `;;` starts the next pattern. */
@@ -406,8 +526,11 @@ export function parseItems(script: string, vars: Record<string, string> = {}): S
       if (inCase && tok.op === ";;") skipping = "case";
       else if (skipping === "for") skipping = undefined;
       if (tok.op === "\n") {
-        for (const h of pendingHeredocs.splice(0))
-          h.cmd.heredoc = lexer.readHeredoc(h.delim, h.strip);
+        for (const h of pendingHeredocs.splice(0)) {
+          const body = lexer.readHeredoc(h.delim, h.strip);
+          h.cmd.heredoc = body;
+          if (!h.quoted) lexer.extractHeredocSubstitutions(body, items);
+        }
       }
       continue;
     }
@@ -456,7 +579,8 @@ export function parseItems(script: string, vars: Record<string, string> = {}): S
       if (target?.t === "word") {
         for (const n of target.nested) items.push(n);
         if (tok.op === "<<" || tok.op === "<<-") {
-          pendingHeredocs.push({ cmd, delim: target.word.text, strip: tok.op === "<<-" });
+          const quoted = /['"\\]/.test(target.raw);
+          pendingHeredocs.push({ cmd, delim: target.word.text, strip: tok.op === "<<-", quoted });
         }
         cmd.redirects.push({
           op: tok.op,

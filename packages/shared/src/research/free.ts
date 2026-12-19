@@ -167,7 +167,7 @@ export async function searchGithub(
   const words = (query.match(/"[^"]*"|\S+/g) ?? []).map((w) => w.replace(/^"(.*)"$/, "$1"));
   const r = await o.run(
     "gh",
-    ["search", kind, ...words, "--limit", String(o.limit ?? 5), "--json", fields],
+    ["search", kind, "--limit", String(o.limit ?? 5), "--json", fields, "--", ...words],
     {
       cwd: o.cwd,
       timeoutMs: 30_000,
@@ -175,7 +175,13 @@ export async function searchGithub(
   );
   if (r.code !== 0)
     throw new Error(`gh search ${kind} failed: ${(r.stderr || r.stdout).trim().split("\n")[0]}`);
-  const rows = JSON.parse(r.stdout || "[]") as Record<string, unknown>[];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(r.stdout || "[]");
+  } catch {
+    throw new Error(`gh search ${kind} returned malformed JSON`);
+  }
+  const rows = Array.isArray(parsed) ? (parsed as Record<string, unknown>[]) : [];
   return rows.map((x) => {
     const repo = (x.repository as { nameWithOwner?: string; fullName?: string } | undefined) ?? {};
     const repoName = repo.nameWithOwner ?? repo.fullName ?? "";

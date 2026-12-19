@@ -421,6 +421,9 @@ export function chipArtComponent(
       ? { state: "pdk" }
       : { state: "idle" };
   let checkTimer: NodeJS.Timeout | undefined;
+  let checkSeq = 0;
+  let checkAbort: AbortController | undefined;
+  let styleMode: "grid" | "one" = "grid";
   let draftTimer: NodeJS.Timeout | undefined;
   let closed = false;
   const found = findPictures(root, [
@@ -706,6 +709,7 @@ export function chipArtComponent(
     }
     if (st === "style") {
       const t = styleTiles(A, R);
+      styleMode = t.mode;
       const size = px(t.inner.columns, t.inner.rows);
       const pk = previewsKeyOf();
       return [0, 1, 2, 3].map((i) => {
@@ -1145,6 +1149,7 @@ export function chipArtComponent(
     };
     if (step === "style") {
       const t = styleTiles(A, R);
+      styleMode = t.mode;
       const order = t.mode === "one" ? [styleSel] : [0, 1, 2, 3];
       const ascii = k.caps.glyphs === "ascii";
       order.forEach((i, j) => {
@@ -1210,6 +1215,10 @@ export function chipArtComponent(
     const sh = shapesNow();
     if (!sh) return undefined;
     const key = artKey(work);
+    const seq = ++checkSeq;
+    checkAbort?.abort();
+    const ac = new AbortController();
+    checkAbort = ac;
     const dir = join(root, ".tapeloop", "art", "check");
     mkdirSync(dir, { recursive: true });
     const gds = join(dir, `${s.cell}.gds`);
@@ -1223,19 +1232,29 @@ export function chipArtComponent(
     tui.requestRender();
     trace("check-start");
     const t = Date.now();
-    const result = await runRealCheck({
-      run: s.run,
-      image: s.check.image,
-      pdk: s.target.pdkName,
-      pdkRoot: s.check.pdkRoot,
-      gds,
-      cell: s.cell,
-      out: join(dir, "reports"),
-      lef: digital ? { file: lef } : { export: true },
-      root,
-    });
+    let result: ArtCheckResult;
+    try {
+      result = await runRealCheck({
+        run: s.run,
+        image: s.check.image,
+        pdk: s.target.pdkName,
+        pdkRoot: s.check.pdkRoot,
+        gds,
+        cell: s.cell,
+        out: join(dir, "reports"),
+        lef: digital ? { file: lef } : { export: true },
+        root,
+        signal: ac.signal,
+      });
+    } catch (e) {
+      if (closed || seq !== checkSeq) return undefined;
+      check = { state: "idle" };
+      say([`Real check failed: ${e instanceof Error ? e.message : String(e)}`], "error");
+      tui.requestRender();
+      return undefined;
+    }
     trace("check-end", result.line);
-    if (closed) return result;
+    if (closed || seq !== checkSeq) return result;
     check =
       work && artKey(work) === key
         ? { state: "done", result, forKey: key, ms: Date.now() - t }
@@ -1336,7 +1355,16 @@ export function chipArtComponent(
     if (!offer) return;
     check = { state: "setup" };
     tui.requestRender();
-    const r = await offer.run();
+    let r: { ok: boolean; line: string; image?: string; pdkRoot?: string };
+    try {
+      r = await offer.run();
+    } catch (e) {
+      if (closed) return;
+      check = { state: s.check.image ? "pdk" : "absent" };
+      say([`Setup failed: ${e instanceof Error ? e.message : String(e)}`], "error");
+      tui.requestRender();
+      return;
+    }
     if (closed) return;
     if (r.image) s.check.image = r.image;
     if (r.pdkRoot) s.check.pdkRoot = r.pdkRoot;
@@ -1805,8 +1833,16 @@ export function chipArtComponent(
     }
     if (checkReady() && !(check.state === "done" && check.forKey === artKey(work))) {
       if (checkTimer) clearTimeout(checkTimer);
+      const checkedKey = artKey(work);
       void runCheck().then((r) => {
-        if (!closed && step === "apply" && !overlay && r?.clean) {
+        if (
+          !closed &&
+          step === "apply" &&
+          !overlay &&
+          r?.clean &&
+          work &&
+          artKey(work) === checkedKey
+        ) {
           writeApply();
           tui.requestRender();
         }
@@ -3096,7 +3132,11 @@ export function chipArtComponent(
     if ((step === "style" || step === "place") && focus[step] === "picture") {
       if (step === "style") {
         if (arrow("left") || arrow("right")) {
-          styleSel = styleSel % 2 === 0 ? styleSel + 1 : styleSel - 1;
+          if (styleMode === "one") {
+            styleSel = (styleSel + (arrow("right") ? 1 : 3)) % 4;
+          } else {
+            styleSel = styleSel % 2 === 0 ? styleSel + 1 : styleSel - 1;
+          }
           return true;
         }
         if (arrow("up") || arrow("down")) {
@@ -3498,6 +3538,7 @@ export function chipArtComponent(
     if (closed) return;
     closed = true;
     if (checkTimer) clearTimeout(checkTimer);
+    checkAbort?.abort();
     if (settleTimer) clearTimeout(settleTimer);
     if (aheadTimer) clearTimeout(aheadTimer);
     if (draftTimer) {

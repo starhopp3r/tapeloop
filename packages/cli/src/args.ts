@@ -22,10 +22,43 @@ export const PI_NO_SESSION_SUBCOMMANDS: ReadonlySet<string> = new Set([
   "mcp",
 ]);
 
-/** Arguments before a literal `--`, which Pi treats as the end of options. */
+/** Pi flags that take the next argument as a value, so a value like `-v` or `-h` is not a flag. */
+const VALUE_OPTIONS: ReadonlySet<string> = new Set([
+  "--agent-dir",
+  "--append-system-prompt",
+  "--export",
+  "--extension",
+  "--extensions",
+  "--fork",
+  "--list-models",
+  "--mode",
+  "--model",
+  "--models",
+  "--name",
+  "--prompt-template",
+  "--provider",
+  "--session",
+  "--session-dir",
+  "--skill",
+  "--skills",
+  "--system-prompt",
+  "--theme",
+  "--thinking",
+  "--tools",
+  "-e",
+  "-m",
+]);
+
+/** Flag tokens before a literal `--`, skipping values of known value-taking flags. */
 function optionArgs(args: readonly string[]): readonly string[] {
-  const end = args.indexOf("--");
-  return end === -1 ? args : args.slice(0, end);
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] as string;
+    if (a === "--") break;
+    out.push(a);
+    if (VALUE_OPTIONS.has(a)) i++;
+  }
+  return out;
 }
 
 /**

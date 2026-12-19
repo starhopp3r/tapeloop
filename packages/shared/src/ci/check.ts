@@ -3,10 +3,11 @@
  * failed jobs (saved under `.tapeloop/ci/logs/`, where a finished job's log never changes), each
  * job's verdict, and the report by stage.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ProjectIdentity } from "../project/detect.js";
 import { commitSource, type FileSource, Fingerprinter } from "../project/fingerprint.js";
+import { writeFileAtomic } from "../project/manifest.js";
 import type { Runner } from "../project/run.js";
 import { readState, type StageView } from "../project/state.js";
 import type { Template } from "../templates.js";
@@ -82,7 +83,7 @@ export async function failedLog(
   if (job.job.status === "completed") {
     ensureCiDir(ctx.root);
     mkdirSync(join(ctx.root, CI_DIR, "logs"), { recursive: true });
-    writeFileSync(abs, text);
+    writeFileAtomic(abs, text);
   }
   return { text, path: rel };
 }

@@ -1423,6 +1423,7 @@ export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
     "venv",
     "venv-paths",
     "cairo",
+    "librelane",
     "pdk",
     "simulator",
     "cocotb",
@@ -1467,10 +1468,15 @@ export const TOOL_CHECKS: Readonly<Record<string, readonly string[]>> = {
 export function blockingChecks(checks: readonly DoctorCheck[], tool: string): DoctorCheck[] {
   const ids = TOOL_CHECKS[tool] ?? [];
   const commands = ANALOG_TOOL_COMMANDS[tool];
+  const hasAnalogImage = checks.some((c) => c.id === "analog-image");
   return checks.filter(
     (c) =>
       ids.includes(c.id) &&
-      (c.status === "fail" || (tool === "tt_render" && c.id === "render" && c.status === "warn")) &&
+      (c.status === "fail" ||
+        (tool === "tt_render" && c.id === "render" && c.status === "warn") ||
+        (c.status === "warn" &&
+          !hasAnalogImage &&
+          Boolean(commands?.includes(c.id as ContainerTool)))) &&
       !(c.covers && commands && !c.covers.some((x) => commands.includes(x as ContainerTool))),
   );
 }

@@ -36,11 +36,16 @@ export function createRunDir(root: string, tool: string, now: Date = new Date())
   if (!existsSync(ignore))
     writeFileSync(ignore, "# Written by TapeLoop: run logs are machine-local.\n*\n");
   const stamp = runStamp(now);
-  let name = `${stamp}-${tool}`;
-  for (let i = 2; existsSync(join(runs, name)); i++) name = `${stamp}-${tool}-${i}`;
-  const dir = join(runs, name);
-  mkdirSync(dir);
-  return { dir, rel: `${RUNS_DIR}/${name}`, stamp };
+  for (let i = 1; ; i++) {
+    const name = i === 1 ? `${stamp}-${tool}` : `${stamp}-${tool}-${i}`;
+    const dir = join(runs, name);
+    try {
+      mkdirSync(dir);
+      return { dir, rel: `${RUNS_DIR}/${name}`, stamp };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    }
+  }
 }
 
 /** Project-relative path with forward slashes. */

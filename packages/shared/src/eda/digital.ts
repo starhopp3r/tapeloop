@@ -7,7 +7,7 @@
  * and returns a short structured summary. The raw logs never go to the model.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join, sep } from "node:path";
 import { parseDocument } from "yaml";
 import { defaultRunner, type Runner } from "../project/run.js";
 import {
@@ -831,7 +831,7 @@ export function testEnv(ctx: ToolContext): Record<string, string | undefined> {
   return {
     ...ctx.env.env,
     VIRTUAL_ENV: venv,
-    PATH: `${bin.replace(/[\\/]$/, "")}:${ctx.env.env.PATH ?? ""}`,
+    PATH: [bin.replace(/[\\/]$/, ""), ctx.env.env.PATH].filter(Boolean).join(delimiter),
   };
 }
 
@@ -990,7 +990,7 @@ async function runTests(
         : undefined;
     summary = {
       ...summary,
-      passed: res.code === 0 && r.tests > 0 && r.failures === 0 && r.errors === 0,
+      passed: res.code === 0 && r.tests > r.skipped && r.failures === 0 && r.errors === 0,
       tests: r.tests,
       failures: r.failures,
       errors: r.errors,
@@ -1003,7 +1003,11 @@ async function runTests(
           ...(c.message ? { message: c.message.slice(0, 300) } : {}),
           ...(c.file
             ? {
-                at: `${c.file.startsWith(`${ctx.root}/`) ? c.file.slice(ctx.root.length + 1) : c.file}:${c.fileLine}`,
+                at: `${
+                  c.file.startsWith(`${ctx.root}${sep}`) || c.file.startsWith(`${ctx.root}/`)
+                    ? c.file.slice(ctx.root.length + 1).replace(/\\/g, "/")
+                    : c.file
+                }:${c.fileLine}`,
               }
             : {}),
         })),
@@ -1017,10 +1021,9 @@ async function runTests(
       // run the user did not ask for, or a subset of it.
       // cocotb 2.0.1 (the ihp template's pin) lists the tests the filter left out as skipped;
       // 2.1.0 leaves them out. A listed, skipped test did not run (2026-11-25 end-to-end test).
-      const listed = r.cases.map((c) => c.name);
       const ran = r.cases.filter((c) => c.status !== "skipped").map((c) => c.name);
       const unnamed = ran.filter((n) => !only.includes(n));
-      const missing = only.filter((n) => !listed.includes(n));
+      const missing = only.filter((n) => !ran.includes(n));
       if (unnamed.length > 0) {
         problems.unshift({
           message: `Test selection did not work: cocotb also ran ${unnamed.join(", ")}, which were not named. This cocotb version does not honour COCOTB_TESTCASE (verified for ${COCOTB_TESTCASE_VERIFIED.join(" and ")}); run without tests (ADR 0004, Amendments).`,

@@ -50,7 +50,11 @@ export function createWorkingCopy(
   // tt/ is untracked, so the worktree has none; tt_lint runs LibreLane through it. The guard
   // resolves the link, so tt/ stays the protected checkout.
   if (existsSync(join(root, "tt")) && !existsSync(join(dir, "tt"))) {
-    symlinkSync(join(root, "tt"), join(dir, "tt"));
+    symlinkSync(
+      join(root, "tt"),
+      join(dir, "tt"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
   }
   return { dir, rel: relative(root, dir), branch, base: sha };
 }
@@ -63,7 +67,7 @@ export function workingCopyState(
   const head = git(wc.dir, ["rev-parse", "HEAD"]);
   const commits = Number(git(wc.dir, ["rev-list", "--count", `${wc.base}..HEAD`])) || 0;
   const uncommitted = git(wc.dir, ["status", "--porcelain", "--untracked-files=all"])
-    .split("\n")
+    .split(/\r?\n/)
     .filter(Boolean)
     // The linked tt/ shows as untracked; it is the project's, not the task's.
     .filter((l) => !/^\?\? tt$/.test(l.trim()));
@@ -92,11 +96,11 @@ export function removeWorkingCopies(
   const kept: { rel: string; why: string }[] = [];
   if (!existsSync(parent)) return { removed, kept };
   // Every worktree git knows, with its branch.
-  const listed = git(root, ["worktree", "list", "--porcelain"]).split("\n\n");
+  const listed = git(root, ["worktree", "list", "--porcelain"]).split(/\r?\n\r?\n/);
   const branches = new Map<string, string>();
   for (const block of listed) {
-    const path = /^worktree (.*)$/m.exec(block)?.[1];
-    const branch = /^branch refs\/heads\/(.*)$/m.exec(block)?.[1];
+    const path = /^worktree ([^\r\n]*)$/m.exec(block)?.[1]?.trim();
+    const branch = /^branch refs\/heads\/([^\r\n]*)$/m.exec(block)?.[1]?.trim();
     if (path && branch) branches.set(path, branch);
   }
   for (const name of readdirSync(parent).sort()) {
@@ -105,16 +109,16 @@ export function removeWorkingCopies(
       continue;
     const dir = join(parent, name);
     const rel = relative(root, dir);
+    const normSuffix = `/.tapeloop/${WORKTREES_DIR}/${name}`;
     const branch =
-      [...branches].find(
-        ([p]) => p === dir || p.endsWith(`/.tapeloop/${WORKTREES_DIR}/${name}`),
-      )?.[1] ?? "";
+      [...branches].find(([p]) => p === dir || p.replace(/\\/g, "/").endsWith(normSuffix))?.[1] ??
+      "";
     if (!branch.startsWith(BRANCH_PREFIX)) {
       kept.push({ rel, why: "not a working copy TapeLoop made (no tapeloop/ branch)" });
       continue;
     }
     const dirty = git(dir, ["status", "--porcelain"])
-      .split("\n")
+      .split(/\r?\n/)
       .filter((l) => l && !/^\?\? tt$/.test(l.trim()));
     if (dirty.length > 0 && !options.discard) {
       kept.push({ rel, why: `${dirty.length} uncommitted change(s); pass discard to remove it` });

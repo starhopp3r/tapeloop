@@ -160,7 +160,17 @@ export function startsTui(args: readonly string[], tty: boolean): boolean {
   for (let i = 0; i < args.length; i++) {
     const a = args[i] as string;
     if (a === "--") break;
-    if (a === "-p" || a === "--print" || a === "-h" || a === "--help") return false;
+    if (
+      a === "-p" ||
+      a === "--print" ||
+      a === "-h" ||
+      a === "--help" ||
+      a === "--export" ||
+      a.startsWith("--export=") ||
+      a === "--list-models" ||
+      a.startsWith("--list-models=")
+    )
+      return false;
     if (a === "--mode" && args[i + 1] !== "text") return false;
     if (a.startsWith("--mode=") && a !== "--mode=text") return false;
     if (
@@ -196,7 +206,11 @@ export function guardTerminal(write: (s: string) => void = (s) => writeSync(1, s
     }
   });
   process.on("SIGINT", () => {
-    process.kill(process.pid, "SIGTERM");
+    if (process.platform === "win32") {
+      process.exit(130);
+    } else {
+      process.kill(process.pid, "SIGTERM");
+    }
   });
 }
 

@@ -214,7 +214,7 @@ export function waveTable(wave: Wave, q: WaveQuery): WaveTable {
     }
   }
   rows.sort((a, b) => a.time - b.time || a.name.localeCompare(b.name));
-  const limit = q.limit ?? 200;
+  const limit = Math.max(1, Math.floor(q.limit ?? 200));
   return {
     timescale: wave.timescale,
     matched,

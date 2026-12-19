@@ -127,7 +127,7 @@ export function parseNewArgs(argv: readonly string[]): { args: NewArgs; errors: 
     const arg = argv[i] as string;
     const eq = arg.indexOf("=");
     const name = arg.startsWith("--") && eq > 0 ? arg.slice(0, eq) : arg;
-    const key = VALUE_FLAGS[name];
+    const key = Object.hasOwn(VALUE_FLAGS, name) ? VALUE_FLAGS[name] : undefined;
     if (key) {
       const value = eq > 0 && name !== arg ? arg.slice(eq + 1) : argv[++i];
       if (value === undefined) errors.push(`${name} needs a value.`);

@@ -16,10 +16,15 @@ export function stripVerilog(text: string): string {
       while (i < text.length && text[i] !== "\n") i++;
     } else if (c === "/" && text[i + 1] === "*") {
       i += 2;
+      let hadNewline = false;
       while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
-        if (text[i] === "\n") out += "\n";
+        if (text[i] === "\n") {
+          out += "\n";
+          hadNewline = true;
+        }
         i++;
       }
+      if (!hadNewline) out += " ";
       i += 2;
     } else if (c === '"') {
       i++;
@@ -164,12 +169,13 @@ function splitTop(text: string): string[] {
  */
 export function modulePorts(text: string, module: string): DeclaredPort[] | undefined {
   const src = stripVerilog(text);
-  const re = new RegExp(`\\b(?:module|macromodule)\\s+${module.replace(/\$/g, "\\$")}\\b`);
+  const escaped = module.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`\\b(?:module|macromodule)\\s+${escaped}(?![A-Za-z0-9_$])`);
   const m = re.exec(src);
   if (!m) return undefined;
   let i = m.index + m[0].length;
-  const end = src.indexOf("endmodule", i);
-  const body = src.slice(i, end < 0 ? src.length : end);
+  const endMatch = /\bendmodule\b/.exec(src.slice(i));
+  const body = src.slice(i, endMatch ? i + endMatch.index : src.length);
   i = 0;
   // Skip a parameter list.
   const params = /^\s*#\s*\(/.exec(body);

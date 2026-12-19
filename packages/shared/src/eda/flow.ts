@@ -151,14 +151,18 @@ export async function step(
 export function displayCommand(ctx: ToolContext, argv: readonly string[], cwd?: string): string {
   // A container command line keeps its paths: `-w` and the command inside need them absolute.
   const container = argv[0] === "docker";
+  const stripRoot = (p: string) =>
+    p.startsWith(`${ctx.root}/`) || p.startsWith(`${ctx.root}\\`)
+      ? p.slice(ctx.root.length + 1).replace(/\\/g, "/")
+      : p;
   const shown = argv.map((a, i) => {
     if (i === 0 && a === ctx.env.python) return "python";
-    if (!container && a.startsWith(`${ctx.root}/`)) return a.slice(ctx.root.length + 1);
+    if (!container) return stripRoot(a);
     return a;
   });
   const cmd = shellQuote(shown);
   if (cwd && cwd !== ctx.root) {
-    const rel = cwd.startsWith(`${ctx.root}/`) ? cwd.slice(ctx.root.length + 1) : cwd;
+    const rel = stripRoot(cwd);
     return `(cd ${shellQuote([rel])} && ${cmd})`;
   }
   return cmd;
@@ -181,14 +185,21 @@ export function stepFailure(ctx: ToolContext, res: StepResult, label: string): C
   };
 }
 
+export type ThrottledFn = ((text: string) => void) & { cancel(): void };
+
 /** Throttles progress so the UI is not flooded by tools that print thousands of lines. */
-export function throttle(fn: (text: string) => void, ms = 500): (text: string) => void {
+export function throttle(fn: (text: string) => void, ms = 500): ThrottledFn {
   let last = 0;
   let pending: string | undefined;
   let timer: NodeJS.Timeout | undefined;
-  return (text: string) => {
+  const emit = ((text: string) => {
     const now = Date.now();
     if (now - last >= ms) {
+      if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+      pending = undefined;
       last = now;
       fn(text);
       return;
@@ -206,5 +217,13 @@ export function throttle(fn: (text: string) => void, ms = 500): (text: string) =
       );
       timer.unref();
     }
+  }) as ThrottledFn;
+  emit.cancel = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    pending = undefined;
   };
+  return emit;
 }

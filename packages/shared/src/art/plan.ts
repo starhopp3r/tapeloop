@@ -223,8 +223,10 @@ export function planApply(
       if (shapes.box.x0 % unit !== 0 || shapes.box.y0 % unit !== 0 || shapes.squareNm % unit !== 0)
         plan.problems.push(`the art must sit on the top cell's ${unit} nm grid`);
       // The art cell is written in the top cell's units, so its rectangles keep their meaning.
+      const topScale = /^magscale\s+\d+\s+\d+\s*\r?$/m.exec(top)?.[0]?.trim();
+      const scaleLine = topScale ? `${topScale}\n` : "";
       const magText = artMag(shapes, MAG_LAYER[target.pdkName] ?? "metal4", target.pdkName)
-        .replace("magscale 1 2\n", unit === 5 ? "magscale 1 2\n" : "")
+        .replace("magscale 1 2\n", scaleLine)
         .replace(
           /^rect (-?\d+) (-?\d+) (-?\d+) (-?\d+)$/gm,
           (_m, a, b, c, d) =>
@@ -318,16 +320,41 @@ export function planRemove(target: Pick<ArtTarget, "root">, applied: AppliedArt)
   return plan;
 }
 
-/** Writes a plan: files, edits, deletions. */
+/** Writes a plan: files, edits, deletions. Rolls back already-written files/edits on error. */
 export function applyPlan(root: string, plan: ArtPlan): void {
-  for (const f of plan.files) {
-    if (f.change === "same") continue;
-    const p = join(root, f.path);
-    mkdirSync(dirname(p), { recursive: true });
-    writeFileSync(p, f.data);
+  const backups: { path: string; prev: Buffer | undefined }[] = [];
+  const record = (p: string) => {
+    backups.push({ path: p, prev: existsSync(p) ? readFileSync(p) : undefined });
+  };
+  try {
+    for (const f of plan.files) {
+      if (f.change === "same") continue;
+      const p = join(root, f.path);
+      record(p);
+      mkdirSync(dirname(p), { recursive: true });
+      writeFileSync(p, f.data);
+    }
+    for (const e of plan.edits) {
+      const p = join(root, e.path);
+      record(p);
+      writeFileAtomic(p, e.after);
+    }
+    for (const d of plan.deletes) {
+      const p = join(root, d.path);
+      record(p);
+      rmSync(p, { force: true });
+    }
+  } catch (err) {
+    for (const b of backups.reverse()) {
+      try {
+        if (b.prev === undefined) rmSync(b.path, { force: true });
+        else writeFileSync(b.path, b.prev);
+      } catch {
+        // Best-effort rollback.
+      }
+    }
+    throw err;
   }
-  for (const e of plan.edits) writeFileAtomic(join(root, e.path), e.after);
-  for (const d of plan.deletes) rmSync(join(root, d.path), { force: true });
   // A directory the art's files were in and that is empty now goes too (macros/ when the art made it).
   for (const dir of new Set(plan.deletes.map((d) => dirname(d.path))))
     if (dir !== "." && existsSync(join(root, dir)) && readdirSync(join(root, dir)).length === 0)

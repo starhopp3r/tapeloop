@@ -51,13 +51,24 @@ export function readHiddenLine(prompt: string): Promise<string | undefined> {
     input.setRawMode(true);
     input.resume();
     input.setEncoding("utf8");
+    let finished = false;
     const done = (v: string | undefined) => {
-      input.setRawMode(false);
+      if (finished) return;
+      finished = true;
+      try {
+        input.setRawMode(false);
+      } catch {
+        // Terminal may already be closed.
+      }
       input.pause();
       input.removeListener("data", onData);
+      input.removeListener("end", onEnd);
+      input.removeListener("close", onEnd);
+      input.removeListener("error", onEnd);
       process.stdout.write("\n");
       resolve(v);
     };
+    const onEnd = () => done(undefined);
     const onData = (chunk: string) => {
       for (const ch of chunk) {
         if (esc === "esc") {
@@ -86,6 +97,9 @@ export function readHiddenLine(prompt: string): Promise<string | undefined> {
       }
     };
     input.on("data", onData);
+    input.once("end", onEnd);
+    input.once("close", onEnd);
+    input.once("error", onEnd);
   });
 }
 

@@ -107,6 +107,7 @@ export async function startRecovery(
     action: plan.action,
     at,
     fromRun: job.run.id,
+    fromAttempt: job.job.run_attempt,
     commit: job.run.head_sha,
   });
 }

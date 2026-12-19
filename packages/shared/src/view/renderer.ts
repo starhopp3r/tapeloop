@@ -64,6 +64,9 @@ def open_layout(req):
     top = cv.cell
     bb = top.dbbox()
     view = v
+    overlay["cell"] = None
+    overlay["file"] = None
+    overlay["marks"] = False
     leaves = []
     it = v.begin_layers()
     while not it.at_end():
@@ -154,7 +157,7 @@ def render(req):
             n.current().visible = want
     l, b, r, t = req["box"]
     out = req["out"]
-    tmp = out + ".part"
+    tmp = "%s.%d.part" % (out, os.getpid())
     t0 = time.time()
     view.save_image_with_options(tmp, int(req["width"]), int(req["height"]), 0, 1, 0, db.DBox(l, b, r, t), False)
     os.replace(tmp, out)
@@ -518,6 +521,11 @@ export class RenderServer {
     }
     this.pending.clear();
     if (child) {
+      try {
+        child.stdin?.end();
+      } catch {
+        // Already closed.
+      }
       try {
         child.kill("SIGTERM");
       } catch {

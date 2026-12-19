@@ -3,12 +3,13 @@
  * last harden (digital) or export (analog).
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { analogFiles } from "../eda/analog.js";
 import { parseInfoYaml } from "../project/info.js";
 import { declaredModules } from "../project/verilog.js";
 import type { Template } from "../templates.js";
 import type { NmBox } from "./convert.js";
+import { magUnitNm } from "./edits.js";
 import { flattenLayer, polygonBox, readGds, topCells } from "./gds.js";
 import { ART_INSTANCE, artCell, MACRO_DIR } from "./output.js";
 import type { ArtTarget } from "./plan.js";
@@ -190,7 +191,7 @@ export function exportHasArt(root: string, top: string): boolean | undefined {
 export function appliedArtRects(
   root: string,
   applied: { cell: string; placement: { x: number; y: number } },
-  target: Pick<ArtTarget, "kind" | "pdk">,
+  target: Pick<ArtTarget, "kind" | "pdk"> & { mag?: string },
 ): NmBox[] | undefined {
   const x = Math.round(applied.placement.x * 1000);
   const y = Math.round(applied.placement.y * 1000);
@@ -214,16 +215,18 @@ export function appliedArtRects(
       return undefined;
     }
   }
-  const file = join(root, "mag", `${applied.cell}.mag`);
+  const magDir = target.mag ? dirname(target.mag) : "mag";
+  const file = join(root, magDir, `${applied.cell}.mag`);
   if (!existsSync(file)) return undefined;
-  // `magscale 1 2` cells: rect units are 5 nm (output.ts artMag).
+  const text = readFileSync(file, "utf8");
+  const unit = magUnitNm(text);
   const out: NmBox[] = [];
-  for (const m of readFileSync(file, "utf8").matchAll(/^rect (-?\d+) (-?\d+) (-?\d+) (-?\d+)$/gm))
+  for (const m of text.matchAll(/^rect (-?\d+) (-?\d+) (-?\d+) (-?\d+)\r?$/gm))
     out.push({
-      x0: Number(m[1]) * 5 + x,
-      y0: Number(m[2]) * 5 + y,
-      x1: Number(m[3]) * 5 + x,
-      y1: Number(m[4]) * 5 + y,
+      x0: Number(m[1]) * unit + x,
+      y0: Number(m[2]) * unit + y,
+      x1: Number(m[3]) * unit + x,
+      y1: Number(m[4]) * unit + y,
     });
   return out;
 }

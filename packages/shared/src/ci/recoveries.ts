@@ -36,6 +36,8 @@ export interface RecoveryRecord {
   at: string;
   /** The run whose viewer failure it answered. */
   fromRun: number;
+  /** The run attempt whose viewer failure it answered (for rerun-failed). */
+  fromAttempt?: number;
   commit: string;
 }
 

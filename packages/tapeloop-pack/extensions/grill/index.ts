@@ -148,17 +148,18 @@ export function createGrill(pi: ExtensionAPI, deps: GrillDeps = {}) {
       ),
       decisions: Type.Optional(Type.Array(DecisionSchema, { description: "map: every decision." })),
       decision: Type.Optional(
-        Type.Intersect([
-          DecisionSchema,
-          Type.Object({
+        Type.Object(
+          {
+            ...DecisionSchema.properties,
             after: Type.Optional(
               Type.String({ description: "add: the decision whose answer opened it." }),
             ),
             conflicts: Type.Optional(
               Type.String({ description: "add: the earlier decision it conflicts with." }),
             ),
-          }),
-        ]),
+          },
+          { description: "add: the decision to add to the map." },
+        ),
       ),
       id: Type.Optional(Type.String({ description: "revise: the decision to change." })),
       answer: Type.Optional(Type.String({ description: "revise: what the user said instead." })),

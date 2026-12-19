@@ -406,6 +406,7 @@ export async function runRealCheck(opts: {
   lef: CheckLef;
   home?: string;
   root: string;
+  signal?: AbortSignal;
 }): Promise<ArtCheckResult> {
   const home = opts.home ?? homedir();
   mkdirSync(opts.out, { recursive: true });
@@ -439,18 +440,25 @@ export async function runRealCheck(opts: {
       "-c",
       script,
     ],
-    { cwd: opts.root, timeoutMs: REAL_CHECK_LIMIT_MS },
+    {
+      cwd: opts.root,
+      timeoutMs: REAL_CHECK_LIMIT_MS,
+      ...(opts.signal ? { signal: opts.signal } : {}),
+    },
   );
   const seconds = (Date.now() - start) / 1000;
-  if (r.code === 124) {
+  if (r.code === 124 || r.code === 130 || opts.signal?.aborted) {
     await opts
       .run("docker", ["rm", "-f", container], { cwd: opts.root, timeoutMs: 30_000 })
       .catch(() => undefined);
+    const cancelled = r.code === 130 || Boolean(opts.signal?.aborted);
     return {
       ran: false,
       clean: false,
       findings: [],
-      line: `The real check ran out of time: it was stopped after ${REAL_CHECK_LIMIT_MS / 60_000} minutes (logs in ${relative(opts.root, opts.out)}).`,
+      line: cancelled
+        ? "The real check was cancelled."
+        : `The real check ran out of time: it was stopped after ${REAL_CHECK_LIMIT_MS / 60_000} minutes (logs in ${relative(opts.root, opts.out)}).`,
       seconds,
       outDir: opts.out,
       error: (r.stderr.trim().split("\n").at(-1) || "timed out").slice(0, 300),

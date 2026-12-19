@@ -420,10 +420,8 @@ export async function priorDesign(
   };
   let listing: { name?: string; size?: number; type?: string }[] = [];
   try {
-    listing = (await ghJson(
-      d,
-      `repos/${ownerRepo}/contents/${folder}?ref=${commit}`,
-    )) as typeof listing;
+    const raw = await ghJson(d, `repos/${ownerRepo}/contents/${folder}?ref=${commit}`);
+    if (Array.isArray(raw)) listing = raw as typeof listing;
   } catch {
     out.notes.push(`${ownerRepo} has no ${folder} at ${commit.slice(0, 12)}`);
   }
@@ -508,8 +506,9 @@ export async function priorDesign(
     }
   }
   mkdirSync(join(cached, ".."), { recursive: true });
-  writeFileSync(`${cached}.tmp`, JSON.stringify(out, null, 2));
-  renameSync(`${cached}.tmp`, cached);
+  const tmp = `${cached}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmp, JSON.stringify(out, null, 2));
+  renameSync(tmp, cached);
   return out;
 }
 
@@ -521,8 +520,12 @@ async function fetchLayout(d: PriorDeps, url: string, name: string): Promise<str
     `${createHash("sha256").update(url).digest("hex").slice(0, 32)}.json`,
   );
   if (existsSync(byUrl)) {
-    const f = (JSON.parse(readFileSync(byUrl, "utf8")) as { file?: string }).file;
-    if (f && existsSync(f)) return f;
+    try {
+      const f = (JSON.parse(readFileSync(byUrl, "utf8")) as { file?: unknown }).file;
+      if (typeof f === "string" && existsSync(f)) return f;
+    } catch {
+      // Corrupt index entry; fall through to re-download.
+    }
   }
   let bytes: Buffer;
   try {
@@ -547,8 +550,14 @@ async function fetchLayout(d: PriorDeps, url: string, name: string): Promise<str
     `${createHash("sha256").update(bytes).digest("hex")}.${ext}`,
   );
   mkdirSync(join(file, ".."), { recursive: true });
-  if (!existsSync(file)) writeFileSync(file, bytes);
-  writeFileSync(byUrl, JSON.stringify({ url, file }));
+  if (!existsSync(file)) {
+    const tmpFile = `${file}.${process.pid}.${Date.now()}.tmp`;
+    writeFileSync(tmpFile, bytes);
+    renameSync(tmpFile, file);
+  }
+  const tmpIdx = `${byUrl}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmpIdx, JSON.stringify({ url, file }));
+  renameSync(tmpIdx, byUrl);
   return file;
 }
 

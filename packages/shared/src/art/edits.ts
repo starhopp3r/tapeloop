@@ -229,7 +229,8 @@ export function addToConfig(text: string, path: string, p: MacroPlacement): Edit
   if (g) {
     if (text[g.valueStart] !== "[") return manual("IGNORE_DISCONNECTED_MODULES is not a list");
     const inside = text.slice(g.valueStart + 1, g.valueEnd - 1);
-    if (new RegExp(`"${p.cell}"`).test(inside))
+    const escapedCell = p.cell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`"${escapedCell}"`).test(inside))
       return manual(`IGNORE_DISCONNECTED_MODULES already names ${p.cell}`);
     const empty = inside.trim() === "";
     inserts.push({ at: g.valueStart + 1, text: empty ? `"${p.cell}"` : `"${p.cell}", ` });
@@ -381,7 +382,7 @@ export function addToVerilog(
 
 // ---- test/Makefile ---------------------------------------------------------------------------
 
-const NETLIST_LINE = /^VERILOG_SOURCES \+= \$\(PWD\)\/gate_level_netlist\.v[ \t]*$/;
+const NETLIST_LINE = /^VERILOG_SOURCES \+= \$\(PWD\)\/gate_level_netlist\.v[ \t]*\r?$/;
 
 export function makefileLine(cell: string): string {
   return `VERILOG_SOURCES += $(PWD)/${cell}_blackbox.v`;
@@ -389,10 +390,11 @@ export function makefileLine(cell: string): string {
 
 /** One line after the gate-level netlist's, when that line appears exactly once. */
 export function addToMakefile(text: string, path: string, cell: string): EditResult {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split("\n");
   const at = lines.flatMap((l, i) => (NETLIST_LINE.test(l) ? [i] : []));
   const want = makefileLine(cell);
-  if (lines.includes(want))
+  if (lines.some((l) => l.replace(/\r$/, "") === want))
     return {
       ok: false,
       manual: {
@@ -419,7 +421,7 @@ export function addToMakefile(text: string, path: string, cell: string): EditRes
   const lineEnd = lines.slice(0, i).join("\n").length;
   const hasNewline = lineEnd < text.length && text[lineEnd] === "\n";
   const offset = hasNewline ? lineEnd + 1 : lineEnd;
-  const ins = hasNewline ? `${want}\n` : `\n${want}`;
+  const ins = hasNewline ? `${want}${eol}` : `${eol}${want}`;
   return {
     ok: true,
     after: text.slice(0, offset) + ins + text.slice(offset),
@@ -459,13 +461,13 @@ export function addToMag(text: string, path: string, block: string, cell: string
     ok: false,
     manual: { path, lines: block, where: "before the `<< labels >>` line", why },
   });
-  if (!/^magic\s*$/m.test(text.split("\n")[0] ?? ""))
+  if (!/^magic\s*\r?$/m.test(text.split("\n")[0] ?? ""))
     return manual("it does not start with Magic's header");
-  if (new RegExp(`^use\\s+${cell.replace(/[$]/g, "\\$")}\\s`, "m").test(text))
+  if (new RegExp(`^use\\s+${cell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s`, "m").test(text))
     return manual(`it already uses ${cell}`);
   const lines = text.split("\n");
   const at = ["<< labels >>", "<< properties >>", "<< end >>"]
-    .map((m) => lines.indexOf(m))
+    .map((m) => lines.findIndex((l) => l.replace(/\r$/, "") === m))
     .find((i) => i >= 0);
   if (at === undefined)
     return manual("it has no `<< labels >>`, `<< properties >>` or `<< end >>` line");
@@ -488,7 +490,10 @@ export function removeInsertions(
   inserted: readonly Insertion[],
 ): { ok: true; after: string } | { ok: false; why: string } {
   let after = text;
-  for (const ins of inserted) {
+  // Remove longer insertions first so an enclosing block (like a MACROS entry) is stripped before
+  // a shorter token (like a bare `"<cell>"` in IGNORE_DISCONNECTED_MODULES) that appears inside it.
+  const ordered = [...inserted].sort((a, b) => b.text.length - a.text.length);
+  for (const ins of ordered) {
     const first = after.indexOf(ins.text);
     if (first < 0)
       return {

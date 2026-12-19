@@ -130,11 +130,11 @@ export function latestRuns(runs: readonly GhRun[]): GhRun[] {
 
 /** Every run on a commit, newest first. */
 export async function listRuns(gh: Gh, sha: string): Promise<GhRun[]> {
-  const body = await gh.api<{ workflow_runs: GhRun[] }>(
+  const body = await gh.api<{ workflow_runs?: GhRun[] }>(
     `repos/{repo}/actions/runs?head_sha=${sha}&per_page=100`,
     `list the workflow runs for ${sha.slice(0, 7)} in ${gh.repo}`,
   );
-  return body.workflow_runs;
+  return Array.isArray(body?.workflow_runs) ? body.workflow_runs : [];
 }
 
 /** The jobs of a run's latest attempt, or of the given attempt. */
@@ -143,8 +143,8 @@ export async function listJobs(gh: Gh, runId: number, attempt?: number): Promise
     attempt === undefined
       ? `repos/{repo}/actions/runs/${runId}/jobs?per_page=100`
       : `repos/{repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`;
-  const body = await gh.api<{ jobs: GhJob[] }>(path, `list the jobs of run ${runId}`);
-  return body.jobs;
+  const body = await gh.api<{ jobs?: GhJob[] }>(path, `list the jobs of run ${runId}`);
+  return Array.isArray(body?.jobs) ? body.jobs : [];
 }
 
 /** Matches runs and jobs to the template's registry. Pure, for tests. */

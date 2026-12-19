@@ -8,7 +8,7 @@
  * PNG, JPEG and BMP are accepted, recognised by their first bytes, not their names.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type ToolDirs, toolDirs, venvBin } from "../eda/toolenv.js";
 import type { Pins } from "../pins.js";
@@ -94,7 +94,7 @@ export async function pillowSetup(
         timeoutMs: 60_000,
       },
     );
-    const [py, got] = r.stdout.trim().split("\n");
+    const [py, got] = r.stdout.trim().split(/\r?\n/);
     if (r.code === 0 && (py === "3.11" || py === "3.12") && got === want)
       return { ready: true, python, pillow: want };
     if (r.code === 0 && (py === "3.11" || py === "3.12"))
@@ -110,7 +110,19 @@ export async function pillowSetup(
     });
     if (v.code === 0 && (v.stdout.trim() === "3.11" || v.stdout.trim() === "3.12"))
       return { ready: false, why: `Pillow is not installed in ${venv}`, commands: [install] };
-    remove = [{ argv: ["rm", "-rf", venv] }];
+    remove = [
+      {
+        argv:
+          process.platform === "win32"
+            ? [
+                process.execPath,
+                "-e",
+                "require('node:fs').rmSync(process.argv[1], { recursive: true, force: true })",
+                venv,
+              ]
+            : ["rm", "-rf", venv],
+      },
+    ];
     why = `the picture reader's environment ${venv} cannot start, so it is made again`;
   }
   const uv = await run("uv", ["--version"], { cwd, env, timeoutMs: 10_000 });
@@ -120,7 +132,11 @@ export async function pillowSetup(
       why,
       commands: [...remove, { argv: ["uv", "venv", "--python", "3.12", "--seed", venv] }, install],
     };
-  for (const name of ["python3.12", "python3.11", "python3"]) {
+  const candidates =
+    process.platform === "win32"
+      ? ["python3.12", "python3.11", "python3", "python"]
+      : ["python3.12", "python3.11", "python3"];
+  for (const name of candidates) {
     const r = await run(
       name,
       [
@@ -129,7 +145,7 @@ export async function pillowSetup(
       ],
       { cwd, env, timeoutMs: 10_000 },
     );
-    const [v, real] = r.stdout.trim().split("\n");
+    const [v, real] = r.stdout.trim().split(/\r?\n/);
     if (r.code === 0 && (v === "3.11" || v === "3.12"))
       return {
         ready: false,
@@ -185,26 +201,60 @@ export async function decodePicture(
   const sha256 = fileSha256(path);
   mkdirSync(cache, { recursive: true });
   const out = join(cache, `${sha256.slice(0, 32)}-pillow-${pillow}`);
-  if (!existsSync(`${out}.json`) || !existsSync(`${out}.rgba`)) {
+  const readCached = ():
+    | {
+        meta: {
+          width: number;
+          height: number;
+          format: string;
+          original: [number, number];
+          reduced: number;
+        };
+        rgba: Uint8Array;
+      }
+    | undefined => {
+    if (!existsSync(`${out}.json`) || !existsSync(`${out}.rgba`)) return undefined;
+    try {
+      const meta = JSON.parse(readFileSync(`${out}.json`, "utf8")) as {
+        width: number;
+        height: number;
+        format: string;
+        original: [number, number];
+        reduced: number;
+      };
+      const rgba = new Uint8Array(readFileSync(`${out}.rgba`));
+      if (
+        typeof meta?.width === "number" &&
+        typeof meta?.height === "number" &&
+        meta.width > 0 &&
+        meta.height > 0 &&
+        rgba.length === meta.width * meta.height * 4
+      ) {
+        return { meta, rgba };
+      }
+    } catch {
+      // Corrupt cache entry; remove and re-decode.
+    }
+    rmSync(`${out}.json`, { force: true });
+    rmSync(`${out}.rgba`, { force: true });
+    return undefined;
+  };
+  let decoded = readCached();
+  if (!decoded) {
     const r = await run(python, ["-I", "-c", DECODE_SCRIPT, path, out, String(MAX_SIDE)], {
       cwd,
       timeoutMs: 120_000,
     });
-    if (r.code !== 0 || !existsSync(`${out}.json`)) {
-      const last = r.stderr.trim().split("\n").at(-1) ?? `exit ${r.code}`;
+    if (r.code !== 0 || !existsSync(`${out}.json`) || !existsSync(`${out}.rgba`)) {
+      rmSync(`${out}.json`, { force: true });
+      rmSync(`${out}.rgba`, { force: true });
+      const last = r.stderr.trim().split(/\r?\n/).at(-1) ?? `exit ${r.code}`;
       return { ok: false, why: `Pillow could not read the picture: ${last}` };
     }
+    decoded = readCached();
   }
-  const meta = JSON.parse(readFileSync(`${out}.json`, "utf8")) as {
-    width: number;
-    height: number;
-    format: string;
-    original: [number, number];
-    reduced: number;
-  };
-  const rgba = new Uint8Array(readFileSync(`${out}.rgba`));
-  if (rgba.length !== meta.width * meta.height * 4)
-    return { ok: false, why: "the decoded picture's size does not match" };
+  if (!decoded) return { ok: false, why: "the decoded picture's size does not match" };
+  const { meta, rgba } = decoded;
   return {
     ok: true,
     raster: { width: meta.width, height: meta.height, rgba },

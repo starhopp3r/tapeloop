@@ -504,7 +504,7 @@ async function toolStep(
   const runner = ctx.analog?.[tool];
   const vars = opts.vars ?? {};
   if (runner?.mode === "docker") {
-    const container = `tapeloop-${tool}-${ctx.run.stamp}-${process.pid}`;
+    const container = `tapeloop-${tool}-${ctx.run.stamp}-${process.pid}-${steps.length + 1}`;
     const res = await step(
       ctx,
       steps,
@@ -1302,13 +1302,15 @@ export function linkPdk(root: string, pdkRoot: string, pdk: string): string | un
   try {
     const st = lstatSync(link);
     if (!st.isSymbolicLink()) return undefined;
-    if (readlinkSync(link) === target) return relative(root, link);
-    rmSync(link);
+    const normLink = readlinkSync(link).replace(/[\\/]+$/, "");
+    const normTarget = target.replace(/[\\/]+$/, "");
+    if (normLink === normTarget) return relative(root, link).replace(/\\/g, "/");
+    rmSync(link, { recursive: true, force: true });
   } catch {
     // No link yet.
   }
-  symlinkSync(target, link);
-  return relative(root, link);
+  symlinkSync(target, link, process.platform === "win32" ? "junction" : "dir");
+  return relative(root, link).replace(/\\/g, "/");
 }
 
 /**
@@ -1457,7 +1459,9 @@ export async function analogSim(
     recorded: plan.record,
     ...(plan.notRecorded ? { notRecorded: plan.notRecorded } : {}),
     runner: runnerOf(ctx, "ngspice"),
-    ...(models ? { models, modelsInclude: `.lib ${relative(tbDir, models)} tt` } : {}),
+    ...(models
+      ? { models, modelsInclude: `.lib ${relative(tbDir, models).replace(/\\/g, "/")} tt` }
+      : {}),
     ...(readme ? { wrote: [`${readme}: how to run a testbench without TapeLoop`] } : {}),
     ...(docsNote ? { docsNote } : {}),
   };

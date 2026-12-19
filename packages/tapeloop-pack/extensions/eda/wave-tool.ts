@@ -45,7 +45,7 @@ const Params = Type.Object({
         "A second dump of the same testbench (for example the gate-level run's): reports where each signal first differs instead of the table.",
     }),
   ),
-  limit: Type.Optional(Type.Number({ description: "Rows at most. Default 200." })),
+  limit: Type.Optional(Type.Integer({ minimum: 1, description: "Rows at most. Default 200." })),
 });
 
 function readWave(path: string, keep?: (name: string) => boolean): Wave {
@@ -57,8 +57,11 @@ function readWave(path: string, keep?: (name: string) => boolean): Wave {
   }
   const fd = openSync(path, "r");
   const head = Buffer.alloc(64);
-  readSync(fd, head, 0, 64, 0);
-  closeSync(fd);
+  try {
+    readSync(fd, head, 0, 64, 0);
+  } finally {
+    closeSync(fd);
+  }
   if (!looksLikeVcd(head.toString("latin1"))) {
     throw new WaveError(
       `${path} is not VCD (the templates dump FST, a binary format TapeLoop does not read). Run tt_test or tt_gl_test with waves: "vcd" and read the dump it names.`,

@@ -29,6 +29,7 @@ import {
   createLedger,
   exhaustedUntil,
   type LimiterOptions,
+  ledgerPath,
   markExhausted,
   readLedger,
   reserveCredits,
@@ -250,9 +251,11 @@ function logEntry(
   }
 }
 
-/** The run's ledger, created at the settings' cap when this is its first request. */
+/** The run's ledger, created atomically at the settings' cap on its first request. */
 export function ensureRun(dirs: ResearchDirs, run: string, cap: number): void {
-  if (!readLedger(dirs.runs, run)) createLedger(dirs.runs, run, cap);
+  withFileLock(ledgerPath(dirs.runs, run), () => {
+    if (!readLedger(dirs.runs, run)) createLedger(dirs.runs, run, cap);
+  });
 }
 
 // ---------------------------------------------------------------- the stubbed web (tests only)

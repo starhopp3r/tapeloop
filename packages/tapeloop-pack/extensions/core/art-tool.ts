@@ -1,7 +1,7 @@
 // tt_art (ADR 0013): the agent reads the silicon art's state and runs its check. It never places,
 // changes or removes art: the person does that with /chip-art, and the edits it makes are theirs
 // to confirm.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
@@ -17,6 +17,7 @@ import {
   imagePresent,
   loadFreeSpace,
   loadPins,
+  magUnitNm,
   PRECHECK_TECH_LEF,
   pillowSetup,
   precheckImage,
@@ -47,7 +48,7 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
         }),
       ),
     }),
-    async execute(_id, params, _signal, _onUpdate, ctx) {
+    async execute(_id, params, signal, _onUpdate, ctx) {
       const status = model.refresh(ctx.cwd);
       const state = artStateOf(status);
       const text = (lines: string[]) => ({
@@ -110,7 +111,11 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
             ...(limit !== undefined ? { slotLimit: limit } : {}),
             rules: squareRules(pdk, a.conversion.square),
           });
-          const st = checkArt(shapes, pdk, space.known ? space.space : undefined);
+          let gridNm = Math.round(pdk.grid * 1000);
+          if (t.target.kind === "analog" && t.target.mag && existsSync(join(root, t.target.mag))) {
+            gridNm = Math.max(gridNm, magUnitNm(readFileSync(join(root, t.target.mag), "utf8")));
+          }
+          const st = checkArt(shapes, pdk, space.known ? space.space : undefined, gridNm);
           lines.push(`Instant check: ${st.line}`);
           for (const p of st.problems) lines.push(`  ${p.rule}: ${p.words}`);
         }
@@ -148,6 +153,7 @@ export function registerArtTool(pi: ExtensionAPI, model: ProjectModel): void {
           out: join(ensureIgnoredDir(root, "art"), "check", "reports"),
           lef: { file: lef },
           root,
+          ...(signal ? { signal } : {}),
         });
         lines.push(r.line);
         for (const f of r.findings.slice(0, 10)) lines.push(`  ${f.check}: ${f.rule} ×${f.count}`);

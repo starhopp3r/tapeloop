@@ -19,6 +19,7 @@ import {
   existsSync,
   openSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeSync,
@@ -266,11 +267,13 @@ function validRecord(rec: unknown): rec is StageRecord {
     isRecord(rec) &&
     typeof rec.id === "string" &&
     typeof rec.stage === "string" &&
+    typeof rec.startedAt === "string" &&
     (rec.result === "running" ||
       rec.result === "passed" ||
       rec.result === "failed" ||
       rec.result === "unjudged") &&
     (rec.source === "local" || rec.source === "ci") &&
+    isRecord(rec.evidence) &&
     isRecord(rec.inputs) &&
     isRecord(rec.inputs.files) &&
     isRecord(rec.inputs.fields) &&
@@ -364,6 +367,15 @@ export function withStateLock<T>(root: string, fn: () => T, options: StateLockOp
   ensureTapeloopDir(root);
   const path = join(root, STATE_LOCK_FILE);
   const deadline = Date.now() + timeoutMs;
+  const token = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const release = () => {
+    try {
+      const held = JSON.parse(readFileSync(path, "utf8")) as { token?: unknown };
+      if (held.token === token) rmSync(path, { force: true });
+    } catch {
+      // Already removed or replaced by another process.
+    }
+  };
   for (;;) {
     let fd: number | undefined;
     try {
@@ -373,18 +385,24 @@ export function withStateLock<T>(root: string, fn: () => T, options: StateLockOp
     }
     if (fd !== undefined) {
       try {
-        writeSync(fd, JSON.stringify({ pid: process.pid, at: Date.now() }));
-      } finally {
-        closeSync(fd);
-      }
-      try {
+        try {
+          writeSync(fd, JSON.stringify({ pid: process.pid, at: Date.now(), token }));
+        } finally {
+          closeSync(fd);
+        }
         return fn();
       } finally {
-        rmSync(path, { force: true });
+        release();
       }
     }
     if (staleLock(path, staleMs)) {
-      rmSync(path, { force: true });
+      const dead = `${path}.stale.${process.pid}.${Date.now()}`;
+      try {
+        renameSync(path, dead);
+        rmSync(dead, { force: true });
+      } catch {
+        // Another contender already moved or removed the stale lock.
+      }
       continue;
     }
     if (Date.now() >= deadline) {
@@ -462,6 +480,9 @@ export function overlayStateStore(
           if (rec && JSON.stringify(rec) !== JSON.stringify(before[id]?.[source])) {
             mine[id] = { ...mine[id], [source]: rec };
           }
+        }
+        if (entry.void && JSON.stringify(entry.void) !== JSON.stringify(before[id]?.void)) {
+          mine[id] = { ...mine[id], void: entry.void };
         }
       }
       memory.set(root, mine);
@@ -661,14 +682,8 @@ function evaluateRecord(
   now: InputFingerprint,
   done: Map<string, Evaluated>,
 ): SourceView {
-  if (rec.result === "running") {
-    return alive(rec.evidence.pid)
-      ? { record: rec, status: "in-progress", reasons: [] }
-      : {
-          record: rec,
-          status: "failed",
-          reasons: ["The run was interrupted: its process is gone."],
-        };
+  if (rec.result === "running" && alive(rec.evidence.pid)) {
+    return { record: rec, status: "in-progress", reasons: [] };
   }
   const changes = fingerprintChanges(rec.inputs, now);
   for (const dep of stage.after) {
@@ -679,6 +694,13 @@ function evaluateRecord(
       changes.push(`${dep} is ${d.view.status.replace("-", " ")}`);
   }
   if (changes.length > 0) return { record: rec, status: "stale", reasons: limit(changes) };
+  if (rec.result === "running") {
+    return {
+      record: rec,
+      status: "failed",
+      reasons: ["The run was interrupted: its process is gone."],
+    };
+  }
   return {
     record: rec,
     status: rec.result,
@@ -846,23 +868,29 @@ export function startStage(
 ): StageRecord {
   const stage = stageOf(requireTemplate(identity), stageId, "local");
   const now = (options.now ?? (() => new Date()))();
-  const before = readState(identity.root).state.stages[stage.id]?.local;
-  // The result a void run puts back. A run left "running" by a process that died is not one.
-  let previous: StageRecord | undefined;
-  if (before && before.result !== "running") {
-    const { previous: _older, ...kept } = before;
-    previous = kept;
-  }
-  return save(identity, {
-    id: options.newId?.() ?? newRecordId(now),
-    stage: stage.id,
-    source: "local",
-    result: "running",
-    startedAt: now.toISOString(),
-    inputs: currentInputs(identity, stage, "local", options.inputs),
-    evidence: { pid: process.pid, ...evidence },
-    ...(previous ? { previous } : {}),
+  const inputs = currentInputs(identity, stage, "local", options.inputs);
+  let created!: StageRecord;
+  stateStore().update(identity.root, (state) => {
+    const before = state.stages[stage.id]?.local;
+    // The result a void run puts back. A run left "running" by a process that died is not one.
+    let previous: StageRecord | undefined;
+    if (before && before.result !== "running") {
+      const { previous: _older, ...kept } = before;
+      previous = kept;
+    }
+    created = {
+      id: options.newId?.() ?? newRecordId(now),
+      stage: stage.id,
+      source: "local",
+      result: "running",
+      startedAt: now.toISOString(),
+      inputs,
+      evidence: { pid: process.pid, ...evidence },
+      ...(previous ? { previous } : {}),
+    };
+    state.stages[stage.id] = { ...state.stages[stage.id], local: created };
   });
+  return created;
 }
 
 /**
@@ -885,35 +913,41 @@ export function finishStage(
   options: Pick<RecordOptions, "now"> = {},
 ): StageRecord | undefined {
   requireTemplate(identity);
-  const { state } = readState(identity.root);
-  const rec = state.stages[stageId]?.local;
-  if (!rec || rec.id !== runId || rec.result !== "running") {
-    throw new StageError(`${stageId} has no run ${runId} in progress.`);
-  }
   const { passed: _passed, unjudged: _unjudged, void: reason, ...evidence } = outcome;
-  const { pid: _pid, ...kept } = rec.evidence;
   const at = (options.now ?? (() => new Date()))().toISOString();
-  const { previous, ...finished } = rec;
-  if (reason) {
-    const voided: VoidRun = {
-      source: "local",
-      reason,
-      summary: evidence.summary ?? reason,
-      ...(evidence.log ? { log: evidence.log } : {}),
-      at,
-    };
-    stateStore().update(identity.root, (state) => {
+  let result: StageRecord | undefined;
+  stateStore().update(identity.root, (state) => {
+    const rec = state.stages[stageId]?.local;
+    if (!rec || rec.id !== runId || rec.result !== "running") {
+      throw new StageError(`${stageId} has no run ${runId} in progress.`);
+    }
+    const { pid: _pid, ...kept } = rec.evidence;
+    const { previous, ...finished } = rec;
+    if (reason) {
+      const voided: VoidRun = {
+        source: "local",
+        reason,
+        summary: evidence.summary ?? reason,
+        ...(evidence.log ? { log: evidence.log } : {}),
+        at,
+      };
       const { local: _running, ...rest } = state.stages[stageId] ?? {};
       state.stages[stageId] = { ...rest, ...(previous ? { local: previous } : {}), void: voided };
-    });
-    return previous;
-  }
-  return save(identity, {
-    ...finished,
-    result: resultOf(outcome),
-    finishedAt: at,
-    evidence: { ...kept, ...evidence },
+      result = previous;
+      return;
+    }
+    const next: StageRecord = {
+      ...finished,
+      result: resultOf(outcome),
+      finishedAt: at,
+      evidence: { ...kept, ...evidence },
+    };
+    const entry: StageEvidence = { ...state.stages[stageId], local: next };
+    delete entry.void;
+    state.stages[stageId] = entry;
+    result = next;
   });
+  return result;
 }
 
 /** Records a finished result in one step: a CI job's outcome, or a local run TapeLoop did not start. */

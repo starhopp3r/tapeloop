@@ -401,13 +401,14 @@ function validatePinout(
   for (const [group, count, optional] of groups) {
     for (let i = 0; i < count; i++) {
       const key = `${group}[${i}]`;
+      const hasKey = Object.hasOwn(pinout, key);
+      if (hasKey) remaining.delete(key);
       const label = pinout[key];
-      if (label === undefined || label === null) {
-        if (optional && i === 0) break;
+      if (!hasKey || label === undefined || label === null) {
+        if (optional && i === 0 && !hasKey) break;
         tt("pinout", `Missing '${key}' in 'pinout' section`);
         continue;
       }
-      remaining.delete(key);
       if (label !== "") labelled++;
     }
   }

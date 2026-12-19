@@ -41,7 +41,19 @@ export function cacheGet(dir: string, sha: string): ParsedDocument | undefined {
   const f = cacheFile(dir, sha);
   if (!existsSync(f)) return undefined;
   try {
-    const doc = JSON.parse(readFileSync(f, "utf8")) as ParsedDocument;
+    const raw: unknown = JSON.parse(readFileSync(f, "utf8"));
+    if (
+      typeof raw !== "object" ||
+      raw === null ||
+      Array.isArray(raw) ||
+      typeof (raw as ParsedDocument).sha256 !== "string" ||
+      !Array.isArray((raw as ParsedDocument).pages) ||
+      !Array.isArray((raw as ParsedDocument).sources)
+    ) {
+      rmSync(f, { force: true });
+      return undefined;
+    }
+    const doc = raw as ParsedDocument;
     const now = new Date();
     utimesSync(f, now, now);
     return doc;
@@ -85,13 +97,17 @@ export function cachePrune(
   now: Date = new Date(),
 ): { removed: number; bytes: number } {
   if (!existsSync(dir)) return { removed: 0, bytes: 0 };
-  const files = readdirSync(dir)
-    .filter((f) => /^[0-9a-f]{64}\.json$/.test(f))
-    .map((f) => {
+  const files: { f: string; size: number; at: number }[] = [];
+  for (const f of readdirSync(dir)) {
+    if (!/^[0-9a-f]{64}\.json$/.test(f)) continue;
+    try {
       const st = statSync(join(dir, f));
-      return { f, size: st.size, at: st.mtimeMs };
-    })
-    .sort((a, b) => a.at - b.at);
+      files.push({ f, size: st.size, at: st.mtimeMs });
+    } catch {
+      // Concurrently removed by another researcher.
+    }
+  }
+  files.sort((a, b) => a.at - b.at);
   let removed = 0;
   let total = files.reduce((a, b) => a + b.size, 0);
   const oldest = now.getTime() - limits.cacheDays * 86_400_000;

@@ -91,12 +91,29 @@ export function parseDefLayer(text: string, layer: string): DefLayout {
     )) {
       if (l[1] !== layer) continue;
       let [ax, ay, bx, by] = [Number(l[2]), Number(l[3]), Number(l[4]), Number(l[5])];
-      // Orientation turns the pin's shape about its placement point.
-      if (orient === "S" || orient === "FN" || orient === "FS") {
-        if (orient !== "FS") [ax, bx] = [-ax, -bx];
-        if (orient === "S" || orient === "FS") [ay, by] = [-ay, -by];
-      } else if (orient === "E" || orient === "W" || orient === "FE" || orient === "FW") {
-        [ax, ay, bx, by] = [ay, ax, by, bx];
+      // Orientation turns the pin's shape about its placement point (LEF/DEF spec).
+      switch (orient) {
+        case "S":
+          [ax, ay, bx, by] = [-ax, -ay, -bx, -by];
+          break;
+        case "FN":
+          [ax, bx] = [-ax, -bx];
+          break;
+        case "FS":
+          [ay, by] = [-ay, -by];
+          break;
+        case "E":
+          [ax, ay, bx, by] = [ay, -ax, by, -bx];
+          break;
+        case "W":
+          [ax, ay, bx, by] = [-ay, ax, -by, bx];
+          break;
+        case "FE":
+          [ax, ay, bx, by] = [ay, ax, by, bx];
+          break;
+        case "FW":
+          [ax, ay, bx, by] = [-ay, -ax, -by, -bx];
+          break;
       }
       pins.push({
         name,

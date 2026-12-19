@@ -120,6 +120,7 @@ export class Gh {
   async api<T>(path: string, what: string): Promise<T> {
     const res = await this.run("gh", ["api", path.replace("{repo}", this.repo)], {
       cwd: this.cwd,
+      timeoutMs: 60_000,
     });
     if (res.code !== 0) throw ghFailure(res, what);
     try {
@@ -131,7 +132,10 @@ export class Gh {
 
   /** Any other gh command, with `-R <repo>` added. Returns stdout. */
   async cmd(args: string[], what: string): Promise<string> {
-    const res = await this.run("gh", [...args, "-R", this.repo], { cwd: this.cwd });
+    const res = await this.run("gh", [...args, "-R", this.repo], {
+      cwd: this.cwd,
+      timeoutMs: 120_000,
+    });
     if (res.code !== 0) throw ghFailure(res, what);
     return res.stdout;
   }

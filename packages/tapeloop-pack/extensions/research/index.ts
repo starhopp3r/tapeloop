@@ -43,6 +43,7 @@ import {
   harden,
   hardenedFigures,
   INFORMATION_LINE,
+  librelaneImage,
   loadPins,
   loadTemplates,
   missingLeftOutAngles,
@@ -88,6 +89,7 @@ import {
   selectDepth,
   sourceOrigin,
   sourcesMarkdown,
+  stopProjectContainers,
   stopRun,
   summarize,
   TRACK_ENV,
@@ -1489,6 +1491,13 @@ export function createResearch(pi: ExtensionAPI, opts: ResearchDeps = {}) {
         ...(signal ? { signal } : {}),
         progress,
       });
+      if (result.cancelled && template.pin.librelane) {
+        await stopProjectContainers(
+          prepared.work,
+          librelaneImage(template.pin.librelane),
+          defaultRunner,
+        ).catch(() => undefined);
+      }
       writeRunRecord(run, result);
       const fig = result.passed ? hardenedFigures(prepared.work, prepared.clockPeriod) : undefined;
       const why = result.passed

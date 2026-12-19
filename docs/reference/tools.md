@@ -225,7 +225,7 @@ Reads a VCD waveform dump from a cocotb test run: lists its signals, gives a tab
 | `from` | string | no | Start time: a number in the dump's units, or with a unit ("120ns"). |
 | `to` | string | no | End time, as from. |
 | `against` | string | no | A second dump of the same testbench (for example the gate-level run's): reports where each signal first differs instead of the table. |
-| `limit` | number | no | Rows at most. Default 200. |
+| `limit` | integer | no | Rows at most. Default 200. |
 
 ## ci
 
@@ -439,6 +439,17 @@ The grilling's decision map (grill-with-docs and grilling skills). action map: b
 | `decisions[].options` | array of object | no | judgment: two to five options, recommended first, each with its cost. |
 | `decisions[].options[].label` | string | yes | The option, a few words. |
 | `decisions[].options[].cost` | string | yes | What choosing it costs: area, speed, pins, effort, what is given up. |
-| `decision` | any | no |  |
+| `decision` | object | no | add: the decision to add to the map. |
+| `decision.id` | string | yes | A short slug: run-clock, isa, program-memory. |
+| `decision.topic` | string | yes | The id of its topic. |
+| `decision.question` | string | yes | The decision as a question, one line. |
+| `decision.kind` | "known" \| "judgment" | yes | known: the project's files or Tiny Tapeout's documents already answer it (put to the user in its topic's batch); judgment: it needs the user's judgment (asked alone, with options and costs). |
+| `decision.proposal` | string | yes | known: the answer; judgment: the recommended option's label, which is also the first option. |
+| `decision.source` | string | no | known: where the answer comes from (a project file, a Tiny Tapeout page). |
+| `decision.options` | array of object | no | judgment: two to five options, recommended first, each with its cost. |
+| `decision.options[].label` | string | yes | The option, a few words. |
+| `decision.options[].cost` | string | yes | What choosing it costs: area, speed, pins, effort, what is given up. |
+| `decision.after` | string | no | add: the decision whose answer opened it. |
+| `decision.conflicts` | string | no | add: the earlier decision it conflicts with. |
 | `id` | string | no | revise: the decision to change. |
 | `answer` | string | no | revise: what the user said instead. |

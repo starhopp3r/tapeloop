@@ -106,9 +106,24 @@ export function scrub(text: string, key: string): string {
 function retryAfterSeconds(h: Headers): number {
   const v = h.get("retry-after");
   const n = v ? Number(v) : Number.NaN;
-  if (Number.isFinite(n)) return n;
+  if (Number.isFinite(n)) return Math.min(300, Math.max(1, Math.ceil(n)));
   const d = v ? Date.parse(v) : Number.NaN;
-  return Number.isFinite(d) ? Math.max(1, Math.ceil((d - Date.now()) / 1000)) : 10;
+  return Number.isFinite(d) ? Math.min(300, Math.max(1, Math.ceil((d - Date.now()) / 1000))) : 10;
+}
+
+function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error("cancelled"));
+    const t = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(t);
+      reject(new Error("cancelled"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function str(v: unknown): string | undefined {
@@ -156,7 +171,11 @@ export class Firecrawl {
       try {
         parsed = await res.json();
         validJson = typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
-      } catch {
+      } catch (readErr) {
+        if (signal?.aborted) throw new FirecrawlError("other", "cancelled");
+        const rmsg = readErr instanceof Error ? readErr.message : String(readErr);
+        if (/timeout|abort/i.test(rmsg))
+          throw new FirecrawlError("timeout", scrub(rmsg, this.o.key));
         // Not JSON; the status says what happened.
       }
       const json = validJson ? (parsed as Record<string, unknown>) : {};
@@ -178,7 +197,16 @@ export class Firecrawl {
         const wait = res.status === 429 ? retryAfterSeconds(res.headers) : 2 ** attempt * 2;
         if (res.status === 429 && this.o.limiter) pauseAll(this.o.limiter.path, wait);
         if (attempt < 2) {
-          if (!this.o.limiter) await new Promise((r) => setTimeout(r, Math.min(wait, 5) * 10));
+          try {
+            if (res.status >= 500) {
+              const delayMs = this.o.limiter ? wait * 1000 : Math.min(wait, 5) * 10;
+              await (this.o.limiter?.sleep ?? waitMs)(delayMs, signal);
+            } else if (!this.o.limiter) {
+              await waitMs(Math.min(wait, 5) * 10, signal);
+            }
+          } catch {
+            throw new FirecrawlError("other", "cancelled");
+          }
           continue;
         }
         throw new FirecrawlError(res.status === 429 ? "rate" : "server", message, res.status);

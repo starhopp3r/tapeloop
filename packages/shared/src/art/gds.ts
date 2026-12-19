@@ -251,18 +251,20 @@ export function readGds(file: Uint8Array): GdsLibraryIn {
   let pos = 0;
   while (pos + 4 <= file.length) {
     const len = view.getUint16(pos);
-    if (len < 4) break;
+    if (len < 4 || pos + len > file.length) break;
     const type = file[pos + 2] ?? 0;
     const body = file.subarray(pos + 4, pos + len);
     const bv = new DataView(body.buffer, body.byteOffset, body.byteLength);
-    const int2 = (i: number) => bv.getInt16(i * 2);
+    const int2 = (i: number) => ((i + 1) * 2 <= body.length ? bv.getInt16(i * 2) : 0);
     switch (type) {
       case 0x02:
         libName = str(body);
         break;
       case 0x03:
-        dbu = readGdsReal(body.subarray(0, 8));
-        nmPerDbu = readGdsReal(body.subarray(8, 16)) * 1e9;
+        if (body.length >= 16) {
+          dbu = readGdsReal(body.subarray(0, 8));
+          nmPerDbu = readGdsReal(body.subarray(8, 16)) * 1e9;
+        }
         break;
       case 0x06:
         cell = { name: str(body), polygons: [], refs: [] };
@@ -291,32 +293,32 @@ export function readGds(file: Uint8Array): GdsLibraryIn {
         el = fresh("other");
         break;
       case 0x0d:
-        if (el) el.layer = int2(0);
+        if (el && body.length >= 2) el.layer = int2(0);
         break;
       case 0x0e:
       case 0x2e:
-        if (el) el.datatype = int2(0);
+        if (el && body.length >= 2) el.datatype = int2(0);
         break;
       case 0x0f:
-        if (el) el.width = Math.abs(bv.getInt32(0));
+        if (el && body.length >= 4) el.width = Math.abs(bv.getInt32(0));
         break;
       case 0x21:
-        if (el) el.pathtype = int2(0);
+        if (el && body.length >= 2) el.pathtype = int2(0);
         break;
       case 0x12:
         if (el) el.name = str(body);
         break;
       case 0x1a:
-        if (el) el.reflect = ((body[0] ?? 0) & 0x80) !== 0;
+        if (el && body.length >= 1) el.reflect = ((body[0] ?? 0) & 0x80) !== 0;
         break;
       case 0x1b:
-        if (el) el.mag = readGdsReal(body);
+        if (el && body.length >= 8) el.mag = readGdsReal(body);
         break;
       case 0x1c:
-        if (el) el.angle = readGdsReal(body);
+        if (el && body.length >= 8) el.angle = readGdsReal(body);
         break;
       case 0x13:
-        if (el) el.colrow = [int2(0), int2(1)];
+        if (el && body.length >= 4) el.colrow = [int2(0), int2(1)];
         break;
       case 0x10:
         if (el) for (let i = 0; i + 4 <= body.length; i += 4) el.xy.push(bv.getInt32(i));
@@ -347,14 +349,16 @@ export function readGds(file: Uint8Array): GdsLibraryIn {
             };
             if (el.kind === "aref" && pts.length >= 3) {
               const [cols, rows] = el.colrow;
-              const c = pts[1] as [number, number];
-              const r = pts[2] as [number, number];
-              ref.array = {
-                cols,
-                rows,
-                col: [(c[0] - origin[0]) / cols, (c[1] - origin[1]) / cols],
-                row: [(r[0] - origin[0]) / rows, (r[1] - origin[1]) / rows],
-              };
+              if (cols > 0 && rows > 0 && cols * rows <= 1_000_000) {
+                const c = pts[1] as [number, number];
+                const r = pts[2] as [number, number];
+                ref.array = {
+                  cols,
+                  rows,
+                  col: [(c[0] - origin[0]) / cols, (c[1] - origin[1]) / cols],
+                  row: [(r[0] - origin[0]) / rows, (r[1] - origin[1]) / rows],
+                };
+              }
             }
             cell.refs.push(ref);
           }

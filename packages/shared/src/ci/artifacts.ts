@@ -3,8 +3,8 @@
  * Which artifacts are the layout render and the reports is registry data (`workflows[].jobs[]
  * .artifacts`); artifacts GitHub has expired are reported, not fetched.
  */
-import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import type { ArtifactKind } from "../templates.js";
 import type { CiContext } from "./check.js";
 import { CI_DIR, ensureCiDir } from "./recoveries.js";
@@ -20,11 +20,11 @@ export interface GhArtifact {
 }
 
 export async function listArtifacts(ctx: CiContext, runId: number): Promise<GhArtifact[]> {
-  const body = await ctx.gh.api<{ artifacts: GhArtifact[] }>(
+  const body = await ctx.gh.api<{ artifacts?: GhArtifact[] }>(
     `repos/{repo}/actions/runs/${runId}/artifacts?per_page=100`,
     `list the artifacts of run ${runId}`,
   );
-  return body.artifacts;
+  return Array.isArray(body?.artifacts) ? body.artifacts : [];
 }
 
 export interface ArtifactWant {
@@ -100,12 +100,19 @@ export async function downloadArtifacts(
     ensureCiDir(ctx.root);
     const rel = `${CI_DIR}/artifacts/${commit.slice(0, 7)}-${want.runId}/${want.name}`;
     const abs = join(ctx.root, rel);
-    // Only ever a directory TapeLoop itself created for this artifact.
-    rmSync(abs, { recursive: true, force: true });
-    await ctx.gh.cmd(
-      ["run", "download", String(want.runId), "--name", want.name, "--dir", abs],
-      `download the ${want.name} artifact of run ${want.runId}`,
-    );
+    const stage = `${abs}.tmp-${process.pid}-${Date.now()}`;
+    mkdirSync(dirname(abs), { recursive: true });
+    try {
+      await ctx.gh.cmd(
+        ["run", "download", String(want.runId), "--name", want.name, "--dir", stage],
+        `download the ${want.name} artifact of run ${want.runId}`,
+      );
+      rmSync(abs, { recursive: true, force: true });
+      renameSync(stage, abs);
+    } catch (err) {
+      rmSync(stage, { recursive: true, force: true });
+      throw err;
+    }
     const files = listFiles(ctx.root, abs);
     const sizeBytes = files.reduce((n, f) => n + statSync(join(ctx.root, f)).size, 0);
     out.push({ want, dir: rel, files, sizeBytes });

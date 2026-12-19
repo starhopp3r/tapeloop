@@ -149,17 +149,27 @@ export function layerBackground(
     }
   }
   const outline = (b: NmBox, c: Rgb, dashed: boolean) => {
-    const r = rect(b);
+    const ux0 = Math.ceil((b.x0 / 1000 - region.left) / s - 0.5);
+    const ux1 = Math.ceil((b.x1 / 1000 - region.left) / s - 0.5);
+    const uy0 = Math.ceil((region.top - b.y1 / 1000) / s - 0.5);
+    const uy1 = Math.ceil((region.top - b.y0 / 1000) / s - 0.5);
+    const r = {
+      x0: Math.max(0, ux0),
+      x1: Math.min(W, ux1),
+      y0: Math.max(0, uy0),
+      y1: Math.min(H, uy1),
+    };
+    if (r.x0 >= r.x1 || r.y0 >= r.y1) return;
     const on = (i: number) => !dashed || i % 10 < 6;
     for (let x = r.x0; x < r.x1; x++) {
       if (!on(x)) continue;
-      if (r.y0 >= 0 && r.y0 < H) blend(data, (r.y0 * W + x) * 4, c, 0.7);
-      if (r.y1 - 1 >= 0 && r.y1 - 1 < H) blend(data, ((r.y1 - 1) * W + x) * 4, c, 0.7);
+      if (uy0 >= 0 && uy0 < H) blend(data, (uy0 * W + x) * 4, c, 0.7);
+      if (uy1 - 1 >= 0 && uy1 - 1 < H) blend(data, ((uy1 - 1) * W + x) * 4, c, 0.7);
     }
     for (let y = r.y0; y < r.y1; y++) {
       if (!on(y)) continue;
-      if (r.x0 >= 0 && r.x0 < W) blend(data, (y * W + r.x0) * 4, c, 0.7);
-      if (r.x1 - 1 >= 0 && r.x1 - 1 < W) blend(data, (y * W + r.x1 - 1) * 4, c, 0.7);
+      if (ux0 >= 0 && ux0 < W) blend(data, (y * W + ux0) * 4, c, 0.7);
+      if (ux1 - 1 >= 0 && ux1 - 1 < W) blend(data, (y * W + ux1 - 1) * 4, c, 0.7);
     }
   };
   if (o.room) outline(o.room, p.room, true);

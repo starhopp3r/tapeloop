@@ -466,6 +466,14 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
             s.cwd = wc.dir;
           }
         } catch (err) {
+          const created = states.flatMap((s) => (s.workingCopy ? [s.workingCopy] : []));
+          if (created.length > 0) {
+            try {
+              removeWorkingCopies(root, run, { discard: true }, git);
+            } catch {
+              // Best-effort cleanup of partially created worktrees.
+            }
+          }
           return fail(
             `Could not make the working copies: ${err instanceof Error ? err.message : String(err)}`,
             run,
@@ -507,45 +515,50 @@ export function createAgents(pi: ExtensionAPI, deps: AgentsDeps = {}) {
       };
       const model = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined;
       const thinking = (ctx as { thinkingLevel?: string }).thinkingLevel;
-      await mapLimit(tasks, maxConcurrent, async (t, i) => {
-        const s = states[i] as TaskState;
-        const role = known.get(t.role) as Role;
-        const grants = role.edits ? allow : [];
-        const logRel = join(RUNS_DIR, `${run}-subagents`, `${s.n}-${role.name}.jsonl`);
-        s.log = logRel;
-        const key = `${run}#${s.n}`;
-        await runTask(s, {
-          args: buildArgs({
-            bin: tapeloop,
-            role,
-            model,
-            thinking,
-            allow: grants,
-            task: taskMessage(s, tasks.length, t.task, role, grants.includes("git-commit")),
-          }),
-          env: {
-            ...childEnv({ ...process.env }),
-            TAPELOOP_SUBAGENT: role.name,
-            TAPELOOP_SUBAGENT_LOG_DIR: join(root, RUNS_DIR, `${run}-subagents`),
-            // A researcher shares the lead's research run, has its own step budget, and gets the
-            // key back when it came from the environment (ADR 0014); no other role sees it.
-            ...(researchEnvs.get(i) ?? {}),
-          },
-          signal,
-          logPath: join(root, logRel),
-          onChange: () => {
-            update();
-            watchStragglers();
-          },
-          onStart: (cancel) => running.set(key, { state: s, cancel }),
-          ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
+      try {
+        await mapLimit(tasks, maxConcurrent, async (t, i) => {
+          const s = states[i] as TaskState;
+          const role = known.get(t.role) as Role;
+          const grants = role.edits ? allow : [];
+          const logRel = join(RUNS_DIR, `${run}-subagents`, `${s.n}-${role.name}.jsonl`);
+          s.log = logRel;
+          const key = `${run}#${s.n}`;
+          try {
+            await runTask(s, {
+              args: buildArgs({
+                bin: tapeloop,
+                role,
+                model,
+                thinking,
+                allow: grants,
+                task: taskMessage(s, tasks.length, t.task, role, grants.includes("git-commit")),
+              }),
+              env: {
+                ...childEnv({ ...process.env }),
+                TAPELOOP_SUBAGENT: role.name,
+                TAPELOOP_SUBAGENT_LOG_DIR: join(root, RUNS_DIR, `${run}-subagents`),
+                // A researcher shares the lead's research run, has its own step budget, and gets the
+                // key back when it came from the environment (ADR 0014); no other role sees it.
+                ...(researchEnvs.get(i) ?? {}),
+              },
+              signal,
+              logPath: join(root, logRel),
+              onChange: () => {
+                update();
+                watchStragglers();
+              },
+              onStart: (cancel) => running.set(key, { state: s, cancel }),
+              ...(deps.spawnFn ? { spawnFn: deps.spawnFn } : {}),
+            });
+          } finally {
+            running.delete(key);
+          }
         });
-        running.delete(key);
-      });
-
-      if (stragglerTimer) clearTimeout(stragglerTimer);
-      // From here the session's tool result carries this run's usage (usage.ts).
-      announce(emptyTotals());
+      } finally {
+        if (stragglerTimer) clearTimeout(stragglerTimer);
+        // From here the session's tool result carries this run's usage (usage.ts).
+        announce(emptyTotals());
+      }
       const d = details();
       const text = [...notes, resultText(d, git)].join("\n");
       return { content: [{ type: "text", text }], details: d };

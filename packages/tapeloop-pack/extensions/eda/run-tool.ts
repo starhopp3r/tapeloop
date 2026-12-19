@@ -271,13 +271,18 @@ export async function runChipTool<S>(
 
   if (!deps.skipPreflight) {
     const why = await preflight(spec, { ...identity, template }, deps, ctx, signal, update);
-    if (why) return blocked(spec.name, why);
+    if (why) {
+      update.cancel();
+      return blocked(spec.name, why);
+    }
   }
-  if (signal?.aborted)
+  if (signal?.aborted) {
+    update.cancel();
     return {
       content: [text(`${spec.name} cancelled.`)],
       details: { tool: spec.name, status: "cancelled" },
     };
+  }
 
   // Magic, netgen and ngspice: local when installed, else the analog image (preflight offered its
   // build). Tests that skip the preflight and name no runners run them "locally" (a fake exec).
@@ -354,6 +359,8 @@ export async function runChipTool<S>(
       });
     }
     throw err;
+  } finally {
+    update.cancel();
   }
   if (result.cancelled) await spec.onCancel?.(tctx).catch(() => undefined);
   // A run that never exercised the design is void: cancelled, refused for a precondition, or

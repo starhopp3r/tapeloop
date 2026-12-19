@@ -54,6 +54,9 @@ export class ArtWorker {
           this.answer(m),
       );
       w.on("error", () => this.fallBack());
+      w.on("exit", () => {
+        if (!this.closed && this.worker === w) this.fallBack();
+      });
       this.worker = w;
       this.where = "worker";
     } catch {
@@ -124,7 +127,11 @@ export class ArtWorker {
       this.answer(a);
       setImmediate(() => {
         if (this.closed || this.seq !== seq) return;
-        this.answer(runArtFigures(job, raster, a.shapes));
+        try {
+          this.answer(runArtFigures(job, raster, a.shapes));
+        } catch (e) {
+          this.answer({ seq, phase: "error", error: e instanceof Error ? e.message : String(e) });
+        }
       });
     });
   }
@@ -163,7 +170,7 @@ export class ArtWorker {
     const w = this.worker;
     this.worker = undefined;
     this.where = "this thread";
-    void w?.terminate();
+    void w?.terminate().catch(noop);
     // A request the worker had: run it here.
     const b = this.busy;
     this.busy = undefined;

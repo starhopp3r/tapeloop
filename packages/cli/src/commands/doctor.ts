@@ -146,7 +146,10 @@ function runInherited(cmd: FixCommand, root: string): Promise<number> {
 }
 
 async function defaultFetch(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { "user-agent": "tapeloop" } });
+  const res = await fetch(url, {
+    headers: { "user-agent": "tapeloop" },
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
 }
@@ -207,6 +210,8 @@ export async function runDoctor(args: string[], io: DoctorIO): Promise<number> {
     !io.interactive && identity.template
       ? edaChecks(identity.root, identity.template, deps)
       : undefined;
+  // Prevent unhandled rejection if hostPromise/researchPromise throws before edaPromise is awaited.
+  edaPromise?.catch(() => undefined);
   const [host, research] = await Promise.all([hostPromise, researchPromise]);
   for (const line of formatDoctor(host)) out(line);
   for (const line of formatDoctor(research)) out(line);

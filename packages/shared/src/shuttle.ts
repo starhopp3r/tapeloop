@@ -263,8 +263,9 @@ export function describeShuttle(
 
 /** A short form for a card: "open until 2026-11-30", "not open yet (March 2027)", "closed". */
 export function shuttleBadge(status: ShuttleStatus, today: Date = new Date()): string {
-  if (shuttleOpen(status, today)) return `open until ${status.closes}`;
-  if (status.state === "future") return `not open yet (${status.deadline})`;
+  if (shuttleOpen(status, today)) return status.closes ? `open until ${status.closes}` : "open";
+  if (status.state === "future")
+    return status.deadline ? `not open yet (${status.deadline})` : "not open yet";
   if (status.state === "open" || status.state === "closed") return "closed";
   return "not listed";
 }

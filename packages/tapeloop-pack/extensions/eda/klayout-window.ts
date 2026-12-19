@@ -6,7 +6,7 @@
 // only there (librelane/container.py, gui_args). The window is started detached and outlives the
 // call; its output goes to `log`.
 import { spawn } from "node:child_process";
-import { openSync } from "node:fs";
+import { closeSync, openSync } from "node:fs";
 import { join } from "node:path";
 import { defaultRunner, type Runner } from "@tapeloop/shared";
 
@@ -44,14 +44,18 @@ export async function openLayoutWindow(o: OpenWindowOptions): Promise<OpenWindow
     o.launch ??
     ((command: string, args: string[]) => {
       const fd = openSync(o.log, "a");
-      const child = spawn(command, args, {
-        cwd: o.root,
-        env: o.env,
-        detached: true,
-        stdio: ["ignore", fd, fd],
-      });
-      child.on("error", () => undefined);
-      child.unref();
+      try {
+        const child = spawn(command, args, {
+          cwd: o.root,
+          env: o.env,
+          detached: true,
+          stdio: ["ignore", fd, fd],
+        });
+        child.on("error", () => undefined);
+        child.unref();
+      } finally {
+        closeSync(fd);
+      }
     });
   const show = (command: string, args: string[]) => [command, ...args].join(" ");
   if (viewer === "klayout") {

@@ -369,14 +369,20 @@ export function listEditorComponent(
               }
             }
             const sel = rows[at] ?? [];
-            const body = fits(lo, hi)
-              ? rows.slice(lo, hi + 1).flat()
-              : sel.slice(0, Math.max(1, room));
-            return [
-              ...(lo > 0 ? [k.fg("dim", `↑ ${lo} more`)] : []),
-              ...body,
-              ...(hi < rows.length - 1 ? [k.fg("dim", `↓ ${rows.length - 1 - hi} more`)] : []),
-            ];
+            const maxRows = Math.max(1, room);
+            if (fits(lo, hi)) {
+              return [
+                ...(lo > 0 ? [k.fg("dim", `↑ ${lo} more`)] : []),
+                ...rows.slice(lo, hi + 1).flat(),
+                ...(hi < rows.length - 1 ? [k.fg("dim", `↓ ${rows.length - 1 - hi} more`)] : []),
+              ];
+            }
+            const up = lo > 0 ? [k.fg("dim", `↑ ${lo} more`)] : [];
+            const down =
+              hi < rows.length - 1 ? [k.fg("dim", `↓ ${rows.length - 1 - hi} more`)] : [];
+            const markers = up.length + down.length;
+            if (maxRows <= markers) return sel.slice(0, maxRows);
+            return [...up, ...sel.slice(0, maxRows - markers), ...down];
           },
         }),
         state,

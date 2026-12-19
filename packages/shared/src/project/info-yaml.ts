@@ -71,7 +71,13 @@ function findField(lines: string[], section: string, key: string): FieldLine {
 }
 
 function decode(raw: string): string {
-  if (raw.startsWith('"')) return JSON.parse(raw) as string;
+  if (raw.startsWith('"')) {
+    try {
+      return JSON.parse(raw) as string;
+    } catch {
+      return raw.slice(1, raw.endsWith('"') ? -1 : undefined);
+    }
+  }
   if (raw.startsWith("'")) return raw.slice(1, -1).replace(/''/g, "'");
   return raw.trim();
 }

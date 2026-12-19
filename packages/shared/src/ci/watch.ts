@@ -27,9 +27,6 @@ export interface WatchOptions {
 
 export type WatchEnd = "done" | "cancelled" | "timeout" | "no-runs" | "recovery-not-seen";
 
-/** How far this machine's clock may be ahead of GitHub's when matching a recovery to its run. */
-const RECOVERY_SKEW_MS = 120_000;
-
 /**
  * The newest recovery the user agreed to for this commit whose run has not appeared yet. A fresh
  * run is a new run of the workflow and a re-run is a new attempt of the same run; until GitHub
@@ -47,11 +44,19 @@ export function awaitedRecovery(
   const answered = snapshot.runs.find((r) => r.id === last.fromRun);
   // A newer run of that workflow replaced it: the recovery's run is there.
   if (!answered) return undefined;
+  // A re-run creates a new attempt on the same run id.
+  if (
+    last.action === "rerun-failed" &&
+    last.fromAttempt !== undefined &&
+    typeof answered.run_attempt === "number"
+  ) {
+    return answered.run_attempt > last.fromAttempt ? undefined : last;
+  }
   const started = Date.parse(answered.run_started_at ?? answered.created_at);
   const at = Date.parse(last.at);
   if (Number.isNaN(started) || Number.isNaN(at)) return undefined;
-  // A re-run's new attempt restarts the same run.
-  return started >= at - RECOVERY_SKEW_MS ? undefined : last;
+  // Never treat a run that started before the recovery as the recovery's own run.
+  return started > at ? undefined : last;
 }
 
 export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {

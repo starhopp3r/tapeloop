@@ -21,6 +21,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadPins, pdkRootFor, STYLES, toolDirs } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createdFixture } from "../../../shared/test/helpers.ts";
@@ -30,7 +31,7 @@ import { PtySession } from "../pty.ts";
 import { LiveScreen, type Screen } from "../screen.ts";
 
 const FAKE = new URL("../fixtures/fake-klayout.cjs", import.meta.url);
-const FIX = new URL("../../../shared/test/fixtures/", import.meta.url).pathname;
+const FIX = fileURLToPath(new URL("../../../shared/test/fixtures/", import.meta.url));
 const settle = (ms = 400) => new Promise((r) => setTimeout(r, ms));
 
 const UP = "\x1b[A";

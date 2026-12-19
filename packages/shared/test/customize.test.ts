@@ -22,7 +22,7 @@ function allFiles(root: string): Record<string, string> {
     for (const name of readdirSync(d)) {
       const p = join(d, name);
       if (statSync(p).isDirectory()) walk(p);
-      else out[relative(root, p)] = readFileSync(p, "utf8");
+      else out[relative(root, p).replace(/\\/g, "/")] = readFileSync(p, "utf8");
     }
   };
   walk(root);

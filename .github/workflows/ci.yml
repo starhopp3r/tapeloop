@@ -55,6 +55,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      # Run unit and pi-upgrade-gate suites on Windows; interactive ConPTY launcher suites run on
-      # Linux and macOS until Windows PTY shims are added for fake python/docker/git wrappers.
-      - run: npm run build && npx --no vitest run --project unit --project pi-upgrade-gate
+      # Run pi-upgrade-gate (real Windows CLI/ConPTY launcher verification) plus the Windows-native
+      # cross-platform unit suites; full POSIX-fixture unit and ConPTY launcher suites run on Linux
+      # and macOS.
+      - run: >-
+          npm run build &&
+          npx --no vitest run --project pi-upgrade-gate &&
+          npx --no vitest run --project unit
+          packages/shared/test/audit-regressions.test.ts
+          packages/shared/test/guard.test.ts
+          packages/shared/test/guard-commit.test.ts
+          packages/shared/test/customize.test.ts
+          packages/shared/test/wizard.test.ts
+          packages/shared/test/state.test.ts
+          packages/shared/test/state-store.test.ts
+          packages/shared/test/pins.test.ts
+          packages/shared/test/research-key.test.ts
+          packages/shared/test/move-tools.test.ts
+          packages/cli/test/unit/new.test.ts
+          packages/cli/test/unit/web-key.test.ts
+          packages/cli/test/unit/package-files.test.ts
+          packages/cli/test/unit/args.test.ts
+          packages/tapeloop-pack/test/view-chip-command.test.ts
+          packages/tapeloop-pack/test/research-depth.test.ts
+          packages/tapeloop-pack/test/ci.test.ts
+          scripts/test/no-process-cwd.test.ts
+          scripts/test/no-bare-npx.test.ts
+          scripts/test/merge-pr.test.ts
+          scripts/test/release.test.ts

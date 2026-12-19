@@ -158,7 +158,7 @@ function project(opts: { remote?: boolean; pushed?: boolean; pinsLater?: boolean
   if (!first) {
     const base = join(tmp.path, `made-${made.size}`);
     const dir = createdFixture("sky", base, opts.pinsLater ? { pins: {} } : {});
-    git(dir, "init", "-q");
+    git(dir, "init", "-q", "-b", "main");
     git(dir, "add", "-A");
     git(dir, "commit", "-q", "-m", "init");
     const bare = join(base, "remote.git");

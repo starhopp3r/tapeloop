@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Worker } from "node:worker_threads";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import {
@@ -956,7 +957,9 @@ describe("Apply", () => {
   });
 
   it("analog: writes the art cell and one use block, offers the export after applying and after removing, and restores the top cell exactly", async () => {
-    const fixture = new URL("../../shared/test/fixtures/analog/project", import.meta.url).pathname;
+    const fixture = fileURLToPath(
+      new URL("../../shared/test/fixtures/analog/project", import.meta.url),
+    );
     const dir = join(tmp.path, "analog");
     cpSync(fixture, dir, { recursive: true });
     mkdirSync(join(dir, ".tapeloop"));

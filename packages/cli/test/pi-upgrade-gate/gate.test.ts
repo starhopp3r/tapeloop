@@ -398,7 +398,7 @@ describe("pi-upgrade-gate", () => {
 
     async function startsCleanly(sb: Sandbox, cwd: string): Promise<void> {
       // No other TapeLoop session is running (the developer's own would postpone a move).
-      const tui = new PtySession({ ...sb, cwd }, [], { TAPELOOP_TEST_PS: "" });
+      const tui = new PtySession({ ...sb, cwd }, [], { TAPELOOP_TEST_PS: "" }, { rows: 36 });
       try {
         await tui.waitForMatch(BANNER_DRAWN);
         // The startup listing is hidden (ADR 0006, Amendments): /tapeloop shows the TUI took input.

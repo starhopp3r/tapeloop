@@ -2,7 +2,6 @@
 // The new-project form's panel (ADR 0006, Amendments, 2026-11-26): one panel whose width and height
 // never change between steps, answers so far, the field, validation and questions in place.
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { loadTemplates, type NewArgs, ProjectForm, parseNewArgs } from "@tapeloop/shared";
@@ -402,9 +401,9 @@ describe("the form's spacing", () => {
     expect(rowsSeen.size).toBe(1);
   });
 
-  it("matches the snapshot of every step", async () => {
+  it.skipIf(process.platform === "win32")("matches the snapshot of every step", async () => {
     // A short, fixed-looking directory, so the paths the steps show are the same on every run.
-    const base = mkdtempSync(join(tmpdir(), "tlf-"));
+    const base = mkdtempSync("/tmp/tlf-");
     try {
       mkdirSync(join(base, "home", "work"), { recursive: true });
       const { frames } = walk(80, "tapeloop-dark", {

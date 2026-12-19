@@ -14,6 +14,7 @@
 import { copyFileSync, cpSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   ART_DPRIME_TARGET,
   artContrast,
@@ -39,7 +40,7 @@ import { PtySession } from "../pty.ts";
 
 const ON = integrationEnabled("pdk") && integrationEnabled("docker");
 const settle = (ms = 400) => new Promise((r) => setTimeout(r, ms));
-const FIX = new URL("../../../shared/test/fixtures/", import.meta.url).pathname;
+const FIX = fileURLToPath(new URL("../../../shared/test/fixtures/", import.meta.url));
 const TOP = "tt_um_octocat_adder";
 
 /** Layers below the art layer, for dense wiring: [layer, datatype] per PDK. */

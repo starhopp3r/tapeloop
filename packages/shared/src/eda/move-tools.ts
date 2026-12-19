@@ -24,7 +24,7 @@ import {
   statSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { TOOL_DIR_NAME, type ToolDirs, toolDirs } from "./toolenv.js";
 
 /** The managed directory's name before 2026-11-26. */
@@ -259,7 +259,10 @@ function safeReal(path: string): string {
 /** What the launcher says about a move, or nothing. Paths are shown under ~. */
 export function moveMessage(result: MoveResult, home: string = homedir()): string | undefined {
   if (result.status === "none") return undefined;
-  const short = (p: string) => (p.startsWith(`${home}/`) ? `~/${p.slice(home.length + 1)}` : p);
+  const short = (p: string) =>
+    p.startsWith(`${home}${sep}`) || p.startsWith(`${home}/`)
+      ? `~/${p.slice(home.length + 1).replace(/\\/g, "/")}`
+      : p;
   if (result.status === "moved")
     return `TapeLoop moved its tool directory from ${short(result.from)} to ${short(result.to)}. Run \`tapeloop doctor\` in a project to repair Python environments that recorded the old path.`;
   return `TapeLoop left its tool directory at ${short(result.from)}: ${result.reason}. Started from your home directory, a warning about old custom tools appears until it is moved to ${short(result.to)}; \`tapeloop doctor\` says how.`;
@@ -356,6 +359,6 @@ export function repairVenvCommand(m: MovedVenv): string[] {
     "BEGIN { ($old, $new) = splice(@ARGV, 0, 2) } s/\\Q$old\\E/$new/g",
     m.recorded,
     m.venv,
-    ...m.files.map((f) => relative(m.venv, f)),
+    ...m.files.map((f) => relative(m.venv, f).replace(/\\/g, "/")),
   ];
 }

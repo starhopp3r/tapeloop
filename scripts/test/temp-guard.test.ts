@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { makeSandbox, sandboxEnv } from "../../packages/cli/test/helpers.ts";
 import { testDir } from "../../packages/shared/test/helpers.ts";
@@ -151,7 +152,7 @@ describe("the check after the run", () => {
   afterAll(() => rmSync(outer, { recursive: true, force: true }));
 
   it("fails the run, naming each leftover, and removes the folder either way", () => {
-    const guard = new URL("./temp-guard.ts", import.meta.url).pathname;
+    const guard = fileURLToPath(new URL("./temp-guard.ts", import.meta.url));
     const script = `
       import { mkdirSync, writeFileSync, existsSync } from "node:fs";
       import { join } from "node:path";

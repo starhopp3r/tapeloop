@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { testDir } from "../../packages/shared/test/helpers.ts";
 import {
@@ -18,7 +19,7 @@ import {
   snapshot,
 } from "./home-guard.ts";
 
-const GUARD = new URL("./home-guard.ts", import.meta.url).pathname;
+const GUARD = fileURLToPath(new URL("./home-guard.ts", import.meta.url));
 
 describe("the test home guard", () => {
   it("runs every test in a throwaway home, never the real one, with no key file in it", () => {
@@ -68,6 +69,7 @@ describe("the test home guard", () => {
     const script = `
       import * as fs from "node:fs";
       import { join } from "node:path";
+import { fileURLToPath } from "node:url";
       import { installGuard } from ${JSON.stringify(GUARD)};
       const real = process.argv[1];
       installGuard(real);

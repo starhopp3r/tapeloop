@@ -1,6 +1,6 @@
 {
   "name": "@tapeloop/pack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "TapeLoop's Pi package: extensions, skills, prompt templates and themes for Tiny Tapeout chip design.",
   "license": "MIT",
@@ -41,7 +41,7 @@
     "changelogPath": ""
   },
   "dependencies": {
-    "@tapeloop/shared": "0.1.0"
+    "@tapeloop/shared": "0.2.0"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",

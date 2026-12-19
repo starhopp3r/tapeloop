@@ -4,6 +4,16 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-19
+
+**Upstream re-pins, security and reliability audit, cross-platform hardening, and docs refresh** (2026-12-19)
+
+- Upstream pins updated (issue #23): `ihp` re-pinned to `ttihp27a` (LibreLane `3.1.0rc1`, shuttle open until 2027-03-08), `sky` re-pinned to `ttsky27a` (LibreLane `3.0.17`, updated `config.json` key mapping), precheck re-pinned to `tt-support-tools` `a329b99e`, LiteParse bumped to `2.26.0`, and `mattpocock/skills` bumped to `349eb107`.
+- Security and guard hardening: case-insensitive secret environment variable stripping in `childEnv()`, `toolEnv()`, and direct tool spawns; `file://` URI and Unicode-space path normalization in the edit/write guard; shell guard hardening for locale quoting, nested command substitutions, `env -S`/`-C`, `time`, and `bash -c`/`<<<`; strict cell-name and project-root containment checks in analog and art tools; SSRF IP/DNS validation across manual redirect hops in `fetch.ts`; path-traversal checks in `githubFile()` and `--` option termination in GitHub search.
+- Concurrency, state, art, and CI reliability fixes: atomic stale-lock recovery and ownership tokens for `.tapeloop/state.lock` and research file locks; dead-PID credit reservation reclamation; rollback on `applyPlan()` errors; fixed `E`/`W`/`FE`/`FW` DEF pin orientation transforms and off-screen outline border artifacts in `/chip-art`; fixed `awaitedRecovery` attempt tracking in CI recovery; added explicit timeouts and abort cleanup across `gh`, Docker, and fetch calls; replaced `Type.Intersect` in `tt_decisions` schema for broader model compatibility.
+- Cross-platform macOS, Linux, and Windows hardening: Windows drive/UNC path handling in the guard and location resolver, CRLF line-ending normalization in project fingerprints and parsers, Windows Docker bind-mount translation (`dockerMountSpec` / `dockerContainerPath`), Windows `.cmd`/`.exe` wrapper handling, `SIGINT` exit handling, and `keyFileExposure` platform handling.
+- Documentation: rewrote `README.md` with step-by-step macOS, Linux, and Windows installation instructions and a copy-pasteable Quick Start, and consolidated agent instructions from `CLAUDE.md` into `AGENTS.md`.
+
 **The document parser: LiteParse 2.22.0 and LibreOffice 26.8.3** (ADR 0014, Amendments, 2026-12-05)
 
 - The parser image now has LiteParse 2.22.0 and Debian's security update of LibreOffice (`4:26.8.3.1-0+deb13u1`, DSA-6675-1: among its fixes, linked content a document loaded before asking and a local file read through a data pilot). Every fixture reads exactly as before. TapeLoop offers the new image (about 945 MB) the next time a document needs parsing; the old image stays in Docker until you remove it with `docker image rm tapeloop-parser:48276f38b2b8`.

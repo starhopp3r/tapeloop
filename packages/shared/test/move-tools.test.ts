@@ -229,7 +229,7 @@ describe("moved Python environments", () => {
     const moved = movedVenvs(dirs);
     expect(moved.map((m) => m.venv)).toEqual([v]);
     expect(moved[0]?.recorded).toBe(join(old, "venvs", "cocotb-c1ba8e1b931e"));
-    expect(moved[0]?.files.map((f) => f.slice(v.length + 1)).sort()).toEqual([
+    expect(moved[0]?.files.map((f) => f.slice(v.length + 1).replace(/\\/g, "/")).sort()).toEqual([
       "bin/activate",
       "bin/cocotb-config",
       "pyvenv.cfg",
@@ -259,7 +259,7 @@ describe("moved Python environments", () => {
     expect(args.slice(5).sort()).toEqual(["bin/activate", "bin/cocotb-config", "pyvenv.cfg"]);
     execFileSync(cmd, args, { cwd: m.venv });
     expect(movedVenvs(dirs)).toEqual([]);
-    expect(readFileSync(join(v, "bin", "cocotb-config"), "utf8").split("\n")[0]).toBe(
+    expect(readFileSync(join(v, "bin", "cocotb-config"), "utf8").split(/\r?\n/)[0]).toBe(
       `#!${v}/bin/python3`,
     );
     expect(readFileSync(join(v, "bin", "activate"), "utf8")).toContain(`VIRTUAL_ENV='${v}'`);

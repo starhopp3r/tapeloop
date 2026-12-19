@@ -127,7 +127,7 @@ export function git(cwd: string, ...args: string[]): string {
 export function makeTemplateRepo(id: string, into: string): { dir: string; commit: string } {
   const dir = join(into, `${id}-upstream`);
   cpSync(fixtureDir(id), dir, { recursive: true });
-  git(dir, "init", "-q");
+  git(dir, "init", "-q", "-b", "main");
   git(dir, "add", "-A");
   git(dir, "commit", "-q", "-m", `fixture ${id}`);
   return { dir, commit: git(dir, "rev-parse", "HEAD") };
@@ -188,7 +188,7 @@ export function fakeGh(
       if (emptyClones > 0) {
         emptyClones--;
         mkdirSync(dest, { recursive: true });
-        git(dest, "init", "-q");
+        git(dest, "init", "-q", "-b", "main");
         return {
           code: 0,
           stdout: "",

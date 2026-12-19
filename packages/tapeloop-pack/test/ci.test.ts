@@ -164,7 +164,12 @@ function project(opts: { remote?: boolean; pushed?: boolean; pinsLater?: boolean
     const bare = join(base, "remote.git");
     if (opts.remote !== false) {
       git(base, "init", "-q", "--bare", bare);
-      git(dir, "config", `url.${bare}.insteadOf`, `https://github.com/${SCRATCH}.git`);
+      git(
+        dir,
+        "config",
+        `url.${bare.replace(/\\/g, "/")}.insteadOf`,
+        `https://github.com/${SCRATCH}.git`,
+      );
       git(dir, "remote", "add", "origin", `https://github.com/${SCRATCH}.git`);
       if (opts.pushed) git(dir, "push", "-q", "--set-upstream", "origin", "main");
     }
@@ -175,7 +180,12 @@ function project(opts: { remote?: boolean; pushed?: boolean; pinsLater?: boolean
   cpSync(first.base, base, { recursive: true });
   const dir = join(base, relative(first.base, first.dir));
   const config = join(dir, ".git", "config");
-  writeFileSync(config, readFileSync(config, "utf8").replaceAll(first.base, base));
+  writeFileSync(
+    config,
+    readFileSync(config, "utf8")
+      .replaceAll(first.base.replace(/\\/g, "/"), base.replace(/\\/g, "/"))
+      .replaceAll(first.base, base),
+  );
   return { dir, head: first.head, bare: join(base, "remote.git") };
 }
 

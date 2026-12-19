@@ -4,6 +4,16 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-19
+
+**Windows runtime fixes and 3-platform CI stabilization** (2026-12-19)
+
+- Windows path resolution (`location.ts`): allow uppercase Windows 8.3 short parent directories (such as `C:\Users\RUNNER~1\...`) while continuing to reject stray `~` characters in user-typed names.
+- Windows project creation (`create.ts`): handle `renameSync()` into an existing empty directory on Windows without `EPERM`, with best-effort restore if the rename fails.
+- Windows shell guard (`guard/shell.ts`): preserve backslashes inside unquoted Windows drive (`C:\...`) and UNC (`\\...`) paths during command tokenization so path-based guard rules evaluate Windows paths accurately.
+- Cross-platform path consistency (`customize.ts`, `eda/analog.ts`, `view-chip-command.ts`, `move-tools.ts`): normalize returned project-relative paths, SPICE `.lib` model includes, Magic file listings, and `~` shortened move messages to POSIX `/` separators.
+- CI and test harness: verified green CI across Linux, macOS, and Windows with 25-minute job timeouts, `file://` ESM loader URLs on Windows, and fast-failing PTY teardown.
+
 ## 0.2.0 - 2026-12-19
 
 **Upstream re-pins, security and reliability audit, cross-platform hardening, and docs refresh** (2026-12-19)

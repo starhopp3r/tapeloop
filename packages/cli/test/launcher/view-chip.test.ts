@@ -7,6 +7,7 @@
 // renderer is tested in packages/shared/test/integration/view-fidelity.test.ts.
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadPins, pdkRootFor, toolDirs } from "@tapeloop/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createdFixture } from "../../../shared/test/helpers.ts";
 import {
@@ -45,12 +46,14 @@ function project(sb: Sandbox, { gds = true } = {}): Project {
     mkdirSync(join(dir, "runs/wokwi/final/gds"), { recursive: true });
     writeFileSync(join(dir, `runs/wokwi/final/gds/${TOP}.gds`), "not really a GDS");
   }
-  const tools = join(sb.home, ".tapeloop", "toolchain");
-  const bin = join(tools, "venvs", "klayout-0.30.8", "bin");
+  const dirs = toolDirs(sb.home);
+  const bin = join(dirs.venvs, "klayout-0.30.8", "bin");
   mkdirSync(bin, { recursive: true });
   writeFileSync(join(bin, "python"), `#!${process.execPath}\n${readFileSync(FAKE, "utf8")}`);
   chmodSync(join(bin, "python"), 0o755);
-  const tech = join(tools, "pdk", "librelane-3.0.14", "sky130A", "libs.tech", "klayout", "tech");
+  const skyPin = loadPins().templates.sky;
+  if (!skyPin) throw new Error("missing sky pin");
+  const tech = join(pdkRootFor(dirs, skyPin), "sky130A", "libs.tech", "klayout", "tech");
   mkdirSync(tech, { recursive: true });
   writeFileSync(join(tech, "sky130A.lyp"), "<layer-properties/>\n");
   return { dir, log: join(sb.root, "fake-klayout.log") };

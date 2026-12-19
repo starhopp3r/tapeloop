@@ -44,9 +44,13 @@ mkdirSync(home, { recursive: true });
 mkdirSync(work, { recursive: true });
 const env: Record<string, string> = {
   HOME: home,
-  PATH: process.env.PATH ?? "/usr/bin:/bin",
+  USERPROFILE: home,
+  PATH: process.env.PATH ?? process.env.Path ?? "/usr/bin:/bin",
   TERM: "xterm-256color",
   LANG: process.env.LANG ?? "C.UTF-8",
+  ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
+  ...(process.env.COMSPEC ? { COMSPEC: process.env.COMSPEC } : {}),
+  ...(process.env.PATHEXT ? { PATHEXT: process.env.PATHEXT } : {}),
 };
 // Docker's client finds its context (Colima's socket, for example) in ~/.docker; keep the real one
 // visible, since HOME is a throwaway.
@@ -75,6 +79,7 @@ function run(
     env,
     encoding: "utf8",
     timeout: 300_000,
+    shell: process.platform === "win32" && /\.(cmd|bat)$/i.test(bin as string),
   });
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   const noStack = !STACK.test(out);

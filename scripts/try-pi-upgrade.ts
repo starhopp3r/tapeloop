@@ -78,6 +78,8 @@ function run(cmd: string, args: string[], cwd: string): string {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: 64 * 1024 * 1024,
+    timeout: 600_000,
+    shell: process.platform === "win32" && (cmd === "npm" || cmd === "npx"),
   });
 }
 
@@ -105,8 +107,8 @@ export async function tryPiUpgrade(version: string): Promise<PiGateResult> {
     };
   const dir = mkdtempSync(join(tmpdir(), "tapeloop-try-pi-"));
   const tree = join(dir, "tree");
-  run("git", ["worktree", "add", "--detach", tree, "HEAD"], ROOT);
   try {
+    run("git", ["worktree", "add", "--detach", tree, "HEAD"], ROOT);
     const pinned = pinPi(
       readFileSync(join(tree, "data/versions.json"), "utf8"),
       readFileSync(join(tree, "packages/cli/package.json"), "utf8"),
@@ -121,6 +123,7 @@ export async function tryPiUpgrade(version: string): Promise<PiGateResult> {
       run(
         "npx",
         [
+          "--no",
           "vitest",
           "run",
           "--project",

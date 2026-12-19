@@ -92,10 +92,11 @@ function copyCompiled(workspace: string, to: string): void {
 
 /** Pack files that are never shipped even inside a listed directory. */
 function packFileShips(rel: string): boolean {
-  const name = rel.split("/").pop() ?? "";
+  const norm = rel.replace(/\\/g, "/");
+  const name = norm.split("/").pop() ?? "";
   if (name === ".DS_Store") return false;
-  if (name === ".gitkeep" && !rel.startsWith("prompts/")) return false;
-  return !/(^|\/)(test|tests|fixtures|__snapshots__)\//.test(rel) && !/\.test\.ts$/.test(rel);
+  if (name === ".gitkeep" && !norm.startsWith("prompts/")) return false;
+  return !/(^|\/)(test|tests|fixtures|__snapshots__)\//.test(norm) && !/\.test\.ts$/.test(norm);
 }
 
 export function stage(out: string): { dir: string; version: string } {
@@ -208,7 +209,12 @@ export function packStaged(dir: string, destination: string): string {
   const json = execFileSync(
     "npm",
     ["pack", "--json", "--ignore-scripts", "--pack-destination", destination],
-    { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+    {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+      shell: process.platform === "win32",
+    },
   );
   const [entry] = JSON.parse(json) as { filename: string }[];
   if (!entry) throw new Error("npm pack returned nothing");

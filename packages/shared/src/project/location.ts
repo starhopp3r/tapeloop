@@ -11,7 +11,8 @@
  */
 import { accessSync, constants, existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, parse, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface LocationContext {
   /**
@@ -59,7 +60,8 @@ function shellSyntax(typed: string): string | undefined {
 export function absolutePath(path: string): string {
   if (!isAbsolute(path)) throw new Error(`Expected an absolute path, got "${path}".`);
   const n = normalize(path);
-  return n.length > 1 && n.endsWith(sep) ? n.slice(0, -1) : n;
+  const root = parse(n).root;
+  return n.length > root.length && (n.endsWith(sep) || n.endsWith("/")) ? n.slice(0, -1) : n;
 }
 
 export function resolveLocation(typed: string, ctx: LocationContext): Resolved {
@@ -84,11 +86,11 @@ export function resolveLocation(typed: string, ctx: LocationContext): Resolved {
       `"${typed}" contains ${syntax}, which only a shell expands, and TapeLoop does not. It never creates a directory with that name.${instead}`,
     );
   }
-  // Only a leading ~ or ~/ means the home directory; the rest is taken as typed.
+  // Only a leading ~, ~/ or ~\ means the home directory; the rest is taken as typed.
   let path = typed;
   let rest = typed;
-  if (typed === "~" || typed.startsWith("~/")) {
-    path = home + typed.slice(1);
+  if (typed === "~" || typed.startsWith("~/") || typed.startsWith("~\\")) {
+    path = typed === "~" ? home : join(home, typed.slice(2));
     rest = typed.slice(1);
   } else if (typed.startsWith("~")) {
     return no(
@@ -125,24 +127,26 @@ export function resolveDroppedFile(typed: string, ctx: LocationContext): Resolve
   } else if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
     s = s.slice(1, -1).replace(/\\(["\\$`])/g, "$1");
     quoted = true;
-  } else if (/^file:\/\//.test(s)) {
+  } else if (/^file:\/\//i.test(s)) {
     try {
-      s = decodeURIComponent(new URL(s).pathname);
+      s = fileURLToPath(s);
     } catch {
       return no(`"${typed}" is not a file URL TapeLoop can read.`);
     }
     quoted = true;
   }
+  const looksWindowsPath = /^[A-Za-z]:\\/.test(s) || s.startsWith("\\\\");
   if (!quoted) {
-    const syntax = shellSyntax(s.replace(/\\./g, ""));
+    const syntax = shellSyntax(looksWindowsPath ? s : s.replace(/\\./g, ""));
     if (syntax)
       return no(
         `The path contains ${syntax}, which only a shell expands. Type the full path instead.`,
       );
-    s = s.replace(/\\(.)/g, "$1");
+    if (!looksWindowsPath && process.platform !== "win32") s = s.replace(/\\(.)/g, "$1");
   }
   let path = s;
-  if (s === "~" || s.startsWith("~/")) path = home + s.slice(1);
+  if (s === "~" || s.startsWith("~/") || s.startsWith("~\\"))
+    path = s === "~" ? home : join(home, s.slice(2));
   else if (s.startsWith("~"))
     return no(
       "TapeLoop expands only ~ and ~/ (your home directory), not another user's. Type the full path instead.",

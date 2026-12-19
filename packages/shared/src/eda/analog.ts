@@ -37,6 +37,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { sourceProblems } from "../project/checks.js";
 import { projectFiles } from "../project/fingerprint.js";
 import { parseInfoYaml, validateInfoYaml } from "../project/info.js";
+import { absolutePath } from "../project/location.js";
 import { ensureIgnoredDir } from "../project/manifest.js";
 import { defaultRunner } from "../project/run.js";
 import { analogArgv, type ContainerTool } from "./analog-container.js";
@@ -931,7 +932,7 @@ function resolveInsideProject(root: string, relPath: string): string | undefined
     try {
       return realpathSync(root);
     } catch {
-      return resolve(root);
+      return absolutePath(root);
     }
   })();
   const candidate = resolve(root, relPath);

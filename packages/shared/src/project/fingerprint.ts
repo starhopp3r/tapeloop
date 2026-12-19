@@ -39,8 +39,20 @@ export interface InputFingerprint {
   fields: Record<string, unknown>;
 }
 
+function normalizeLineEndings(data: string | Buffer): string | Buffer {
+  if (typeof data === "string") return data.includes("\r\n") ? data.replace(/\r\n/g, "\n") : data;
+  // Binary files (containing NUL in the opening chunk) keep exact raw bytes; text files normalize
+  // CRLF to LF so Windows working trees match Git's LF commit blobs.
+  const probeLen = Math.min(data.length, 8192);
+  for (let i = 0; i < probeLen; i++) {
+    if (data[i] === 0) return data;
+  }
+  if (!data.includes(0x0d)) return data;
+  return Buffer.from(data.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
+}
+
 function hash(data: string | Buffer): string {
-  return createHash("sha256").update(data).digest("hex").slice(0, 16);
+  return createHash("sha256").update(normalizeLineEndings(data)).digest("hex").slice(0, 16);
 }
 
 /** True when a project-relative file path lies in a directory the walk skips. */

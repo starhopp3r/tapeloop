@@ -54,7 +54,7 @@ const inside = (p: string, dir: string) => p === dir || p.startsWith(dir + sep);
 /** Why writing `p` is refused, or undefined when it is allowed. */
 export function refused(p: unknown, real = realHome()): string | undefined {
   if (typeof p !== "string" && !(p instanceof URL) && !Buffer.isBuffer(p)) return undefined;
-  const path = resolve(p instanceof URL ? p.pathname : p.toString());
+  const path = resolve(p instanceof URL ? fileURLToPath(p) : p.toString());
   if (!inside(path, real)) return undefined;
   if (allowed(real).some((a) => inside(path, a))) return undefined;
   return `A test tried to write ${path}, in the real home directory. Tests run in a throwaway home (scripts/test/home-guard.ts): use homedir(), or pass a home of your own.`;

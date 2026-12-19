@@ -367,7 +367,9 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
           `${rel(dir)}: no LICENSE: an adapted skill carries its upstream licence's text`,
         );
       else if (
-        createHash("sha256").update(readFileSync(lic)).digest("hex") !== adaptedPin.licenseSha256
+        createHash("sha256")
+          .update(readFileSync(lic, "utf8").replace(/\r\n/g, "\n"))
+          .digest("hex") !== adaptedPin.licenseSha256
       )
         problems.push(
           `${rel(lic)}: differs from ${adaptedPin.repository}'s LICENSE at the pinned commit`,
@@ -515,7 +517,7 @@ export function checkSkills(paths: SkillsCheckPaths = DEFAULT_PATHS): SkillsChec
     for (const file of walk(s.dir).filter((f) => f.endsWith(".md"))) {
       const text = readFileSync(file, "utf8");
       const where = rel(file);
-      const lines = text.split("\n");
+      const lines = text.split(/\r?\n/);
       const at = (i: number) => `${where}:${i + 1}`;
       const fmEnd = file.endsWith("SKILL.md") ? lines.indexOf("---", 1) : -1;
       if (file.endsWith("SKILL.md")) {

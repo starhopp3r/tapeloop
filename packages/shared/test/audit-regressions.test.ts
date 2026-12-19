@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { dockerContainerPath, dockerMountSpec } from "../src/eda/mounts.ts";
 import {
   addToConfig,
   addToMag,
@@ -10,6 +11,7 @@ import {
   createLedger,
   createRunDir,
   detectProject,
+  Fingerprinter,
   loadTemplates,
   modulePorts,
   overlayStateStore,
@@ -20,6 +22,8 @@ import {
   readLedger,
   removeInsertions,
   reserveCredits,
+  resolveDroppedFile,
+  resolveLocation,
   shuttleBadge,
   startStage,
   stripVerilog,
@@ -273,5 +277,36 @@ pinout:
     ).toThrow();
     expect(readFileSync(join(root, "keep.txt"), "utf8")).toBe("original");
     expect(existsSync(join(root, "new.txt"))).toBe(false);
+  });
+
+  it("normalizes CRLF vs LF text fingerprints so Windows working trees match git LF blobs", () => {
+    const lfDir = join(tmp.path, "fp-lf");
+    const crlfDir = join(tmp.path, "fp-crlf");
+    mkdirSync(lfDir, { recursive: true });
+    mkdirSync(crlfDir, { recursive: true });
+    writeFileSync(join(lfDir, "a.v"), "module a;\nendmodule\n");
+    writeFileSync(join(crlfDir, "a.v"), "module a;\r\nendmodule\r\n");
+    expect(new Fingerprinter(lfDir).fileHash("a.v")).toBe(
+      new Fingerprinter(crlfDir).fileHash("a.v"),
+    );
+  });
+
+  it("converts Windows drive paths cleanly in dockerContainerPath and dockerMountSpec", () => {
+    expect(dockerContainerPath("C:\\Users\\alice\\chip")).toBe("/c/Users/alice/chip");
+    expect(dockerMountSpec("C:\\Users\\alice\\chip")).toBe(
+      "C:/Users/alice/chip:/c/Users/alice/chip",
+    );
+    expect(dockerMountSpec("/home/alice/chip")).toBe("/home/alice/chip:/home/alice/chip");
+  });
+
+  it("expands ~\\ in resolveLocation and handles file:// URLs in resolveDroppedFile", () => {
+    const home = join(tmp.path, "home-win");
+    mkdirSync(home, { recursive: true });
+    const r = resolveLocation("~\\chip", { cwd: tmp.path, home });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.path).toBe(join(home, "chip"));
+    const d = resolveDroppedFile(`file://${join(home, "pic.png")}`, { cwd: tmp.path, home });
+    expect(d.ok).toBe(true);
+    if (d.ok) expect(d.path).toBe(join(home, "pic.png"));
   });
 });

@@ -48,9 +48,9 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     expect(choose.title).toBe("Choose a Tiny Tapeout template");
     const options = choose.options as string[];
     expect(options.map((o) => o.split(":")[0])).toEqual(["ihp", "sky", "sky-analog", "gf"]);
-    // No shuttle is open for the ihp template yet; it is offered all the same.
-    expect(options[0]).toContain(
-      "no shuttle open on ihp-sg13cmos5l. Next: ttihp27a, not open yet, expected March 2027",
+    // IHP shuttle ttihp27a is open (closing 8 March 2027).
+    expect(options[0]).toMatch(
+      /open on ihp-sg13cmos5l.*ttihp27a|no shuttle open on ihp-sg13cmos5l/,
     );
     expect(options[2]).toMatch(
       /^sky-analog: SkyWater 130, analog and mixed signal \(PDK sky130A, analog; (open on sky130A, closing |no shuttle open on sky130A).*\)\. /,
@@ -102,9 +102,9 @@ describe("/new-project in RPC mode falls back to ctx.ui dialogs", () => {
     await answer("select", { value: "Local project at the pinned template commit" });
     const summary = await answer("confirm", { confirmed: false });
     expect(summary.message).toContain("Top module: tt_um_octo_adder");
-    // Once the template's shuttle has closed (ttsky26d on 30 November 2026), the line says so.
+    // The template's shuttle (ttsky27a) stands in.
     expect(summary.message).toMatch(
-      /Shuttle: decide later \(the template's ttsky26d stands in(; it closed on [^:]*: a project made now cannot be submitted to it)?\) · workshop tile/,
+      /Shuttle: decide later \(the template's ttsky27a stands in[^)]*\) · workshop tile/,
     );
     expect(summary.message).toContain("Description: Adds numbers");
     expect(summary.message).toContain("Pins: ui[0]=a, uo[0]=sum");

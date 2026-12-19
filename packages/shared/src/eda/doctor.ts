@@ -355,7 +355,11 @@ interface PythonFound {
 /** Finds a Python 3.11 or 3.12 the managed environments can be made from. */
 async function findPython(ctx: Ctx): Promise<PythonFound> {
   const seen: PythonFound["seen"] = [];
-  for (const name of ["python3.12", "python3.11", "python3"]) {
+  const candidates =
+    ctx.deps.platform === "win32"
+      ? ["python3.12", "python3.11", "python3", "python"]
+      : ["python3.12", "python3.11", "python3"];
+  for (const name of candidates) {
     const r = await ctx.deps.run(
       name,
       [
@@ -369,7 +373,7 @@ async function findPython(ctx: Ctx): Promise<PythonFound> {
     seen.push({ argv0: name, version: v });
     // An environment made through a link (uv's ~/.local/bin/python3.12) records the link's directory
     // as its home and cannot find its standard library (seen 2026-11-27, ADR 0012): use the real path.
-    const real = r.stdout.trim().split("\n")[1]?.trim();
+    const real = r.stdout.trim().split(/\r?\n/)[1]?.trim();
     if (versionOk(v)) return { ok: { argv0: name, version: v, ...(real ? { real } : {}) }, seen };
   }
   return { seen };
@@ -539,7 +543,8 @@ export async function doctorChecks(
   const te = toolEnv(pin, { dirs, base: ctx.deps.env, platform: ctx.deps.platform });
   const digital = template.kind === "digital";
   const venvRel = relative(ctx.deps.home, te.venv);
-  const venvShown = venvRel.startsWith("..") ? te.venv : `~/${venvRel}`;
+  const venvShown =
+    venvRel.startsWith("..") || isAbsolute(venvRel) ? te.venv : `~/${venvRel.replace(/\\/g, "/")}`;
 
   // The old tool directory is still there (ADR 0004, Amendments, 2026-11-26): every other check
   // would look in the new, empty one and offer to download the PDK and environments again.
@@ -638,7 +643,17 @@ export async function doctorChecks(
               fix: {
                 summary: `Remake ${venvShown} with Python ${py.ok?.version ?? "3.12"}`,
                 commands: [
-                  { argv: ["rm", "-rf", te.venv] },
+                  {
+                    argv:
+                      ctx.deps.platform === "win32"
+                        ? [
+                            process.execPath,
+                            "-e",
+                            "require('node:fs').rmSync(process.argv[1], { recursive: true, force: true })",
+                            te.venv,
+                          ]
+                        : ["rm", "-rf", te.venv],
+                  },
                   uv && !py.ok
                     ? { argv: ["uv", "venv", "--python", "3.12", "--seed", te.venv] }
                     : {
@@ -925,7 +940,7 @@ export async function doctorChecks(
     // LibreLane mounts the home directory and the working directory into its container
     // (librelane/container.py). Docker VMs such as Colima share only the home directory by default.
     const rel = relative(ctx.deps.home, root);
-    if (rel.startsWith("..")) {
+    if (rel.startsWith("..") || isAbsolute(rel)) {
       add(ctx, {
         id: "mount",
         name: "Project location",
@@ -1227,7 +1242,8 @@ async function analogToolChecks(ctx: Ctx): Promise<void> {
   // The image check: needed only for the commands missing locally.
   if (missing.length === 0) return;
   // The container sees the home directory; Docker VMs such as Colima share only that by default.
-  if (choice.dockerRunning && relative(ctx.deps.home, ctx.root).startsWith("..")) {
+  const analogRel = relative(ctx.deps.home, ctx.root);
+  if (choice.dockerRunning && (analogRel.startsWith("..") || isAbsolute(analogRel))) {
     add(ctx, {
       id: "mount",
       name: "Project location",
@@ -1331,7 +1347,21 @@ function legacyToolDirCheck(ctx: Ctx): boolean {
       ? {
           fix: {
             summary: `Move ${plan.from} to ${plan.to} (one rename; nothing is copied)`,
-            commands: [{ argv: ["mv", plan.from, plan.to], cwd: ctx.deps.home }],
+            commands: [
+              {
+                argv:
+                  ctx.deps.platform === "win32"
+                    ? [
+                        process.execPath,
+                        "-e",
+                        "require('node:fs').renameSync(process.argv[1], process.argv[2])",
+                        plan.from,
+                        plan.to,
+                      ]
+                    : ["mv", plan.from, plan.to],
+                cwd: ctx.deps.home,
+              },
+            ],
           },
         }
       : {}),
@@ -1344,7 +1374,7 @@ function venvPathsCheck(ctx: Ctx): void {
   const moved = movedVenvs(ctx.deps.dirs);
   const shown = (p: string) => {
     const rel = relative(ctx.deps.home, p);
-    return rel.startsWith("..") ? p : `~/${rel}`;
+    return rel.startsWith("..") || isAbsolute(rel) ? p : `~/${rel.replace(/\\/g, "/")}`;
   };
   if (moved.length === 0) {
     add(ctx, {

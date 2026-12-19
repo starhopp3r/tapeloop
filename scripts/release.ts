@@ -38,7 +38,7 @@ export function changelogSection(changelog: string, version: string): string | u
 /** The date on a version's heading, if it has one. */
 export function changelogDate(changelog: string, version: string): string | undefined {
   const re = new RegExp(
-    `^## \\[?${version.replace(/\./g, "\\.")}\\]? - (\\d{4}-\\d{2}-\\d{2})$`,
+    `^## \\[?${version.replace(/\./g, "\\.")}\\]? - (\\d{4}-\\d{2}-\\d{2})\\r?$`,
     "m",
   );
   return re.exec(changelog)?.[1];
@@ -50,7 +50,7 @@ export function changelogDate(changelog: string, version: string): string | unde
  * are added after them) and gets the date.
  */
 export function prepareChangelog(changelog: string, version: string, date: string): string {
-  const lines = changelog.split("\n");
+  const lines = changelog.split(/\r?\n/);
   const unreleased = lines.findIndex((l) => /^## Unreleased\s*$/.test(l));
   if (unreleased < 0) throw new Error('CHANGELOG.md has no "## Unreleased" section');
   const next = lines.findIndex((l, i) => i > unreleased && /^## /.test(l));
@@ -95,6 +95,7 @@ function setVersions(version: string): void {
   execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts"], {
     cwd: ROOT,
     stdio: "inherit",
+    shell: process.platform === "win32",
   });
 }
 
@@ -143,11 +144,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const i = process.argv.indexOf("--date");
     const date = i > 0 ? (process.argv[i + 1] ?? "") : new Date().toISOString().slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`bad date ${date}`);
+    const nextChangelog = prepareChangelog(readFileSync(changelogPath, "utf8"), version, date);
     setVersions(version);
-    writeFileSync(
-      changelogPath,
-      prepareChangelog(readFileSync(changelogPath, "utf8"), version, date),
-    );
+    writeFileSync(changelogPath, nextChangelog);
     process.stdout.write(
       `Prepared ${version} (${date}). Review, then commit: git commit -am "Release ${version}"\n`,
     );

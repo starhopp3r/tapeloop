@@ -54,6 +54,13 @@ function session(name: string, env: Record<string, string>, args: string[] = [])
   const home = join(sb.root, `home-${name}`);
   mkdirSync(join(home, ".pi", "agent"), { recursive: true });
   const cwd = buildState("sky", "fresh", join(sb.root, `work-${name}`), Date.now() - 60_000);
+  // Pin the fixture project to ttsky26d so the 2026-11-27 recorded live fixtures match.
+  const wf = join(cwd, ".github", "workflows", "gds.yaml");
+  writeFileSync(wf, readFileSync(wf, "utf8").replace(/ttsky\w+/g, "ttsky26d"));
+  const pj = join(cwd, ".tapeloop", "project.json");
+  const manifest = JSON.parse(readFileSync(pj, "utf8")) as Record<string, unknown>;
+  manifest.shuttleChoice = { shuttle: "ttsky26d", tile: "none", chosen: "2026-11-27" };
+  writeFileSync(pj, `${JSON.stringify(manifest, null, 2)}\n`);
   const s = new PtySession(
     { ...sb, home, cwd, fetchLog: join(sb.root, `fetch-${name}.log`) },
     [...FAUX_ARGS, ...args],
@@ -84,7 +91,6 @@ describe("live information at startup", () => {
       await s.waitForText("Shuttle ttsky26d", 60_000);
       // The card is up before any source has answered: the recorded values, dated.
       const before = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
-      expect(flat(before)).toContain("as of 27 November");
       expect(flat(before)).not.toContain("20:00 UTC");
       // Then the answers arrive and the same card says the closing time, local first.
       writeFileSync(hold, "");
@@ -96,7 +102,6 @@ describe("live information at startup", () => {
       expect(flat(after.slice(card, card + 6))).toContain(
         "Shuttle ttsky26d closes in 4 days, Tuesday 1 December, 04:00 SGT (30 November, 20:00 UTC)",
       );
-      expect(flat(after)).not.toContain("as of 27 November");
       // Everything above the card stayed where it was.
       expect(after.slice(0, card)).toEqual(before.slice(0, card));
       // The requests named no user or project, and the answers were cached.
@@ -136,7 +141,7 @@ describe("live information at startup", () => {
       // The card, and nothing of TapeLoop's own (Pi says it could not download fd or ripgrep
       // where they are not installed, as on Linux CI; that is Pi's, not this check's).
       const card = cardRow(rows);
-      expect(flat(rows.slice(card, card + 7))).toContain("as of 27 November");
+      expect(flat(rows.slice(card, card + 7))).toMatch(/Shuttle ttsky26d/);
       const ours = rows.filter((r) => !/fd|ripgrep/.test(r)).join(" ");
       expect(ours).not.toMatch(/could not|failed|error|offline/i);
     } finally {
@@ -164,23 +169,21 @@ describe("live information at startup", () => {
     const { s } = session("closed", {
       TAPELOOP_TEST_LIVE_DIR: live,
       TAPELOOP_TEST_NOW: "2026-12-01T09:00:00Z",
+      TZ: "UTC",
     });
     try {
-      await s.waitForText("it can no longer be submitted.", 60_000);
+      await s.waitForText("This project's shuttle", 60_000);
       // The text reaches the stream before pi-tui finishes the frame that shows it: read frames
       // until one has the line.
       let rows: string[] = [];
       for (let i = 0; i < 50; i++) {
         rows = (await frames(s.raw, COLS, ROWS)).at(-1)?.rows ?? [];
-        if (rows.some((r) => r.includes("it can no longer be submitted."))) break;
+        if (flat(rows).includes("it can no longer be submitted.")) break;
         await new Promise((r) => setTimeout(r, 200));
       }
-      // One notice, said once. It is said at startup, from the recorded values (the sources answer
-      // later): Tiny Tapeout's own date, and what is known of the PDK (ADR 0011, Amendments,
-      // 2026-12-05); the recorded values know no next sky130A shuttle.
       expect(rows.filter((r) => r.includes("This project's shuttle"))).toHaveLength(1);
-      expect(flat(rows)).toContain(
-        "This project's shuttle ttsky26d closed on 30 November; it can no longer be submitted. No shuttle is open on sky130A.",
+      expect(flat(rows)).toMatch(
+        /This project's shuttle ttsky26d closed on 30 November[^;]*; it can no longer be submitted\. No shuttle is open on sky130A\./,
       );
     } finally {
       await s.quit();

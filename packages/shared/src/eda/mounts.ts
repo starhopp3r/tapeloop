@@ -16,13 +16,31 @@ const outside = (home: string, p: string) => {
   return r.startsWith("..") || isAbsolute(r);
 };
 
+/** Maps a host path to its Linux path inside a Docker container (unchanged on macOS/Linux). */
+export function dockerContainerPath(hostPath: string): string {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(hostPath);
+  if (!m) return hostPath;
+  const drive = (m[1] as string).toLowerCase();
+  const rest = (m[2] as string).replace(/\\/g, "/").replace(/^\/+/, "");
+  return rest ? `/${drive}/${rest}` : `/${drive}`;
+}
+
+/** Formats one `-v` bind mount argument, converting Windows drive paths for Docker Desktop. */
+export function dockerMountSpec(hostPath: string): string {
+  if (/^[A-Za-z]:[\\/]/.test(hostPath)) {
+    const host = hostPath.replace(/\\/g, "/");
+    return `${host}:${dockerContainerPath(hostPath)}`;
+  }
+  return `${hostPath}:${hostPath}`;
+}
+
 export function homeMounts(home: string, paths: readonly string[] = []): string[] {
-  const out = ["-v", `${home}:${home}`];
+  const out = ["-v", dockerMountSpec(home)];
   const seen = new Set([home]);
   const add = (p: string) => {
     if (seen.has(p)) return;
     seen.add(p);
-    out.push("-v", `${p}:${p}`);
+    out.push("-v", dockerMountSpec(p));
   };
   let realHome = home;
   try {

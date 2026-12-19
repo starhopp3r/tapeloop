@@ -281,6 +281,8 @@ function ownerOnly(path: string): boolean | undefined {
  * undefined when the file is 0600-like and its directory 0700-like (or there is no key file).
  */
 export function keyFileExposure(home: string = homedir()): string | undefined {
+  // Windows uses NTFS ACLs rather than POSIX mode bits; statSync().mode is synthetic 0666/0777.
+  if (process.platform === "win32") return undefined;
   const file = keyFilePath(home);
   const dir = secretsDir(home);
   const problems: string[] = [];

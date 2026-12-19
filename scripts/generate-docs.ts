@@ -73,8 +73,13 @@ interface Registrations {
 
 async function loadRegistrations(): Promise<Registrations> {
   const home = mkdtempSync(join(tmpdir(), "tapeloop-docs-"));
-  const saved = { HOME: process.env.HOME, TAPELOOP_SUBAGENT: process.env.TAPELOOP_SUBAGENT };
+  const saved = {
+    HOME: process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+    TAPELOOP_SUBAGENT: process.env.TAPELOOP_SUBAGENT,
+  };
   process.env.HOME = home;
+  process.env.USERPROFILE = home;
   delete process.env.TAPELOOP_SUBAGENT;
   const regs: Registrations = { commands: [], tools: [], shortcuts: [], flags: [] };
   let extension = "";
@@ -193,10 +198,10 @@ interface Skill {
 }
 
 function frontmatter(text: string): Record<string, string> {
-  const m = /^---\n([\s\S]*?)\n---/.exec(text);
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   const out: Record<string, string> = {};
   if (!m?.[1]) return out;
-  for (const line of m[1].split("\n")) {
+  for (const line of m[1].split(/\r?\n/)) {
     const kv = /^\s*([\w-]+):\s*(.*)$/.exec(line);
     if (!kv?.[1]) continue;
     let v = (kv[2] ?? "").trim();

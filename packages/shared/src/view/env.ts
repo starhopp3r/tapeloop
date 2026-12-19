@@ -154,7 +154,7 @@ export async function viewerSetup(
         ["-I", "-c", "import klayout.db as d, klayout.lay; print(d.__version__)"],
         { cwd, env, timeoutMs: 120_000 },
       );
-      const got = r.stdout.trim().split("\n").at(-1) ?? "";
+      const got = r.stdout.trim().split(/\r?\n/).at(-1) ?? "";
       if (r.code === 0 && got === want) return { ready: true, python, klayout: got };
       return {
         ready: false,
@@ -165,7 +165,19 @@ export async function viewerSetup(
         commands: [install],
       };
     }
-    remove = [{ argv: ["rm", "-rf", venv] }];
+    remove = [
+      {
+        argv:
+          process.platform === "win32"
+            ? [
+                process.execPath,
+                "-e",
+                "require('node:fs').rmSync(process.argv[1], { recursive: true, force: true })",
+                venv,
+              ]
+            : ["rm", "-rf", venv],
+      },
+    ];
     why =
       alive.code === 0
         ? `the renderer's environment ${venv} uses Python ${version}; it needs 3.11 or 3.12, so it is made again`
@@ -181,7 +193,11 @@ export async function viewerSetup(
       why,
       commands: [...remove, { argv: ["uv", "venv", "--python", "3.12", "--seed", venv] }, install],
     };
-  for (const name of ["python3.12", "python3.11", "python3"]) {
+  const candidates =
+    process.platform === "win32"
+      ? ["python3.12", "python3.11", "python3", "python"]
+      : ["python3.12", "python3.11", "python3"];
+  for (const name of candidates) {
     const r = await run(
       name,
       [
@@ -190,7 +206,7 @@ export async function viewerSetup(
       ],
       { cwd, env, timeoutMs: 10_000 },
     );
-    const [v, real] = r.stdout.trim().split("\n");
+    const [v, real] = r.stdout.trim().split(/\r?\n/);
     if (r.code === 0 && (v === "3.11" || v === "3.12"))
       return {
         ready: false,

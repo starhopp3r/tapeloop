@@ -873,6 +873,7 @@ export function decideIssue(
 async function fetchText(url: string, headers: Record<string, string> = {}): Promise<string> {
   const res = await fetch(url, {
     headers: { "user-agent": "tapeloop-upstream-report", ...headers },
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   return res.text();
@@ -1080,6 +1081,7 @@ async function readCiFixture(): Promise<CiFixtureState> {
   const exists = await attempt(async () => {
     const res = await fetch(api, {
       headers: { "user-agent": "tapeloop-upstream-report", ...githubHeaders() },
+      signal: AbortSignal.timeout(30_000),
     });
     if (res.status === 404) return false;
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${api}`);

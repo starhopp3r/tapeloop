@@ -3,14 +3,15 @@
 // gives the run a temporary folder of its own and fails the run when a test left anything in it
 // (temp-guard.ts).
 import {
+  copyFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
-  unlinkSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -39,9 +40,29 @@ export default function setup(): () => void {
     if (!existsSync(target)) continue;
     const link = join(home, ...parts);
     mkdirSync(dirname(link), { recursive: true });
-    symlinkSync(target, link);
+    if (process.platform === "win32") {
+      let isDir = false;
+      try {
+        isDir = statSync(target).isDirectory();
+      } catch {
+        // Default to file link if stat fails.
+      }
+      if (isDir) {
+        symlinkSync(target, link, "junction");
+      } else {
+        try {
+          symlinkSync(target, link, "file");
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code === "EPERM") copyFileSync(target, link);
+          else throw err;
+        }
+      }
+    } else {
+      symlinkSync(target, link);
+    }
   }
   const before = snapshot(real);
+  const prevUserProfile = process.env.USERPROFILE;
   process.env[REAL_HOME_ENV] = real;
   process.env.HOME = home;
   process.env.USERPROFILE = home;
@@ -61,12 +82,14 @@ export default function setup(): () => void {
     removeRunTemp(temp);
     const leftInCache = tempLeftovers(join(home, ...THROWAWAY_CACHE));
     process.env.HOME = real;
+    if (prevUserProfile === undefined) delete process.env.USERPROFILE;
+    else process.env.USERPROFILE = prevUserProfile;
     // The links go first, one by one, so removing the throwaway home can never reach what they
     // point to (the toolchain, Docker's and gh's settings).
     for (const parts of LINKED) {
       const link = join(home, ...parts);
       try {
-        if (lstatSync(link).isSymbolicLink()) unlinkSync(link);
+        if (lstatSync(link).isSymbolicLink()) rmSync(link, { force: true });
       } catch {
         // not linked
       }

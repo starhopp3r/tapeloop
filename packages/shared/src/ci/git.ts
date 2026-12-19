@@ -1,7 +1,7 @@
 /**
  * What CI needs from the project's git repository: which GitHub repository its remote names, the
  * commit CI ran on, whether the working tree is clean, and exactly what a push would send. Nothing
- * here pushes; /ship calls `push` only after the user confirms (CLAUDE.md: never push without an
+ * here pushes; /ship calls `push` only after the user confirms (AGENTS.md: never push without an
  * explicit confirmation, every time).
  */
 import type { Runner } from "../project/run.js";

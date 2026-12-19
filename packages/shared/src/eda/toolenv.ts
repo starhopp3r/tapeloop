@@ -1,7 +1,7 @@
 /**
  * The TapeLoop-managed tool directory and the environment TapeLoop runs chip tools in.
  *
- * Everything the digital flow downloads lives in one directory outside the project (CLAUDE.md,
+ * Everything the digital flow downloads lives in one directory outside the project (AGENTS.md,
  * "Tool environment"):
  *
  *   ~/.tapeloop/toolchain/

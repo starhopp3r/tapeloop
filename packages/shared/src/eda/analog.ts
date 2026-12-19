@@ -1,6 +1,6 @@
 /**
  * The analog template's local tools. TapeLoop detects Magic, netgen, ngspice, xschem and KLayout
- * and never installs them (CLAUDE.md).
+ * and never installs them (AGENTS.md).
  *
  * File layout (ADR 0004): the top cell is `<top_module>.mag`, by convention in `mag/`, and Magic runs
  * in the directory that holds it, so the spec page's `gds write ../gds/<top>.gds` lands in the

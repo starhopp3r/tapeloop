@@ -7,7 +7,7 @@
  * https://tinytapeout.com/guides/local-hardening/ sets it up, inside the TapeLoop-managed tool
  * directory. It never installs an analog tool on the host: Magic, netgen and ngspice run locally
  * when installed and otherwise in the pinned analog image, built on the user's agreement
- * (eda/analog-container.ts); xschem and KLayout need a window and are only detected (CLAUDE.md,
+ * (eda/analog-container.ts); xschem and KLayout need a window and are only detected (AGENTS.md,
  * ADR 0004).
  */
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";

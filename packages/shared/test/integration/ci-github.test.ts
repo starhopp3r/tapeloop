@@ -56,7 +56,7 @@ const readOnly: Runner = async (command, args, options) => {
 const RUNS = CI_FIXTURE.runs;
 /** GitHub deletes these runs' logs and artifacts 90 days after the runs (artifacts API, expires_at). */
 const EXPIRES = CI_FIXTURE.expires;
-const GONE_NOTE = `GitHub has deleted ${FIXTURE_REPO}'s run logs or artifacts, which expire 90 days after the runs (${EXPIRES}). Start fresh runs there and refresh the fixtures (CLAUDE.md, Open questions: "CI runs expire").`;
+const GONE_NOTE = `GitHub has deleted ${FIXTURE_REPO}'s run logs or artifacts, which expire 90 days after the runs (${EXPIRES}). Start fresh runs there and refresh the fixtures (AGENTS.md, Open questions: "CI runs expire").`;
 const gone = (err: unknown) =>
   /expired|not found|log not found|gone|410/i.test(String(err)) ||
   new Date().toISOString().slice(0, 10) >= EXPIRES;

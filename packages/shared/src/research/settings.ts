@@ -11,7 +11,7 @@
  * Research's own files (the parsed-document cache, the staging folder documents are copied to before
  * the parser container reads them, the run ledgers and the parser image's recipe) live in
  * ~/.tapeloop/toolchain/research/, inside the one managed directory TapeLoop may write outside a
- * project (CLAUDE.md). The home directory is shared with Docker's VM by both Docker Desktop and
+ * project (AGENTS.md). The home directory is shared with Docker's VM by both Docker Desktop and
  * colima, which the read-only bind mount of a staged document needs.
  */
 import { createHash, randomBytes } from "node:crypto";

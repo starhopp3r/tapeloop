@@ -84,4 +84,4 @@ One round of 6 tracks; 31 distinct sources read; 12 credits used, 288 left. The 
 
 ## Sources
 
-- SAP info.yaml — https://github.com/navneetprasad1311/ttgf180-8bitcomputer/blob/d01698d/info.yaml, read 2026-11-30
+- SAP info.yaml: https://github.com/navneetprasad1311/ttgf180-8bitcomputer/blob/d01698d/info.yaml, read 2026-11-30

@@ -110,7 +110,7 @@ export function stage(out: string): { dir: string; version: string } {
     join(ROOT, "data/versions.json"),
   );
 
-  // The Pi pin lives in data/versions.json; npm needs the same exact version (CLAUDE.md, ADR 0001).
+  // The Pi pin lives in data/versions.json; npm needs the same exact version (AGENTS.md, ADR 0001).
   const piSpec = cli.dependencies?.[pins.pi.package];
   if (piSpec !== pins.pi.version) {
     throw new Error(

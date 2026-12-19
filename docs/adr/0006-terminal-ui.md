@@ -48,7 +48,7 @@ Facts this rests on, from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agen
 4. **TapeLoop themes by default** when the user has not picked one: accepted.
 5. **Dashboard shortcut:** `/dash` stays the main way in; the shortcut is a setting, F2 by default (Decision, above).
 6. **Rewording Pi's no-model message** through its component tree: accepted on three conditions, all met: it never throws, the check is in the pi-upgrade-gate suite, and the welcome card says how to log in.
-7. Recorded in CLAUDE.md.
+7. Recorded in AGENTS.md.
 
 The UI has been viewed only in xterm.js. `docs/terminal-checklist.md` lists what to check by hand in Terminal.app, iTerm2 and Ghostty.
 

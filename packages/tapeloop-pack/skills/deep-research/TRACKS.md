@@ -39,7 +39,7 @@ One researcher, `pass: followup`, after `tt_research followup` opened the pass:
 
 ```text
 Follow-up pass: these unresolved items, in this order, and nothing else. Steps are shared with the lead (the tools stop you).
-1. <item> — settles <the decision>. Known so far: <what the tracks found, with links>.
+1. <item>: settles <the decision>. Known so far: <what the tracks found, with links>.
 …
 For each: settled (with the quote, link, page and date), or still open (what you tried and what would settle it).
 ```
@@ -50,7 +50,7 @@ One fresh researcher, `pass: check`, after `tt_research check` opened the pass:
 
 ```text
 Re-check only these numbers against their primary sources, reading the source yourself (not a snippet):
-1. <number> — claimed by <source address, page>, quote "<quote>".
+1. <number>: claimed by <source address, page>, quote "<quote>".
 …
 For each: confirmed (with the quote you read, the page and today's date), different (with what the source says), or not checkable (why).
 ```

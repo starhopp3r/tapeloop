@@ -1,4 +1,4 @@
-// Merges a pull request only when every one of its checks has passed (CLAUDE.md, "Rules for every
+// Merges a pull request only when every one of its checks has passed (AGENTS.md, "Rules for every
 // session": a pull request is merged only through this script). It waits while any check is still
 // running or has not been reported yet, re-reading them until they are all done or the time is up;
 // it refuses when any check failed, was cancelled or skipped, when a required check never appeared,

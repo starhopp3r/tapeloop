@@ -62,10 +62,10 @@ Read at kitty `a82dac6a`, `docs/graphics-protocol.rst`:
 |---|---|---|
 | 1-tile sky, whole chip, 1200×800 | 0.17 s per process, 0.06 s drawing | 0.9 s |
 | 8×2 proxy (real tiles arrayed), 1200×800 | 0.13 s | 10.1 s (12880×2231 px) |
-| Dense 8×4 proxy, 2400×1600 | 0.28 s | — |
-| The same, flattened to 409 MB | 1.3 s | — |
+| Dense 8×4 proxy, 2400×1600 | 0.28 s | - |
+| The same, flattened to 409 MB | 1.3 s | - |
 | A zoomed region | 0.03–0.07 s drawing | not possible |
-| First run after installing the module | 8.6 s, once | — |
+| First run after installing the module | 8.6 s, once | - |
 
 - **Through the panel's renderer** (one process kept running, 1080×560 px, a 10×20 cell grid of 108×28):
 

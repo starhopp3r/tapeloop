@@ -12,7 +12,7 @@ What it would take to make this repository public. Nothing here has been done: t
 | GitHub username | About 450 mentions in 62 tracked files, mostly recorded CI fixtures, development records and the top-module suggestion's tests | Acceptable if the owner is happy to be linked to the project; otherwise scrub (and rewrite history) |
 | Pages custom domain | The owner's personal domain in 4 CI fixture files (6 mentions, 4 commits) | Scrub if the domain should not be linked |
 | Home directory paths | None, in the tree or the history | No |
-| Development records | `CLAUDE.md`, `docs/plans/`, `docs/e2e-report.md`, `tools/live-driver/runs/` describe how TapeLoop was built, with costs, model names and scratch paths | The owner's choice: they are not secret, but they are internal |
+| Development records | `AGENTS.md`, `docs/plans/`, `docs/e2e-report.md`, `tools/live-driver/runs/` describe how TapeLoop was built, with costs, model names and scratch paths | The owner's choice: they are not secret, but they are internal |
 
 ## Personal data in the repository
 
@@ -24,7 +24,7 @@ Checked with `git grep` over the tree and `git log -S` over the history of every
   - recorded `gh` output in `packages/shared/test/fixtures/ci/scratch/` and `fixtures/ci/fixture/` (API URLs, repository names, run logs), and the tests that read them;
   - `packages/shared/test/integration/ci-github.test.ts`, which reads the public `tapeloop-ci-fixture` repository (since 2026-11-26);
   - `tools/live-driver/runs/` (the end-to-end test's prompts, which name the repositories it made);
-  - `CLAUDE.md`, `docs/e2e-report.md`, two ADRs and the fixture READMEs;
+  - `AGENTS.md`, `docs/e2e-report.md`, two ADRs and the fixture READMEs;
   - the top-module suggestion's tests and their snapshot (`ui-polish`, 2026-11-26), which use the account as the example GitHub username in its spellings `starhopp3r`, `Star-Hopp3r` and `star_hopp3r`. No source file uses it since 2026-11-26 (the naming examples say `Octo-Cat`), and the package test now looks for all three spellings.
 
   The repositories it names are already public. Scrubbing it from fixtures means re-recording them or rewriting the recorded JSON and logs, and the CI tests compare against them.
@@ -48,7 +48,7 @@ When the repository goes public, add `"repository": { "type": "git", "url": "git
 
 No action has been taken. The options, from least to most change:
 
-1. **Publish the history as it is.** Simplest; every commit SHA cited in the docs stays valid (15 distinct SHAs of this repository, cited in `CLAUDE.md`, five ADRs and other docs, for example the defect table in `docs/e2e-report.md`). Cost: the Gmail address is public on all 213+ commits, permanently (forks and clones keep it). The username and domain stay in the history even if scrubbed from the tree.
+1. **Publish the history as it is.** Simplest; every commit SHA cited in the docs stays valid (15 distinct SHAs of this repository, cited in `AGENTS.md`, five ADRs and other docs, for example the defect table in `docs/e2e-report.md`). Cost: the Gmail address is public on all 213+ commits, permanently (forks and clones keep it). The username and domain stay in the history even if scrubbed from the tree.
 2. **Rewrite the history** with `git filter-repo`: a mailmap to the noreply address, and `--replace-text` for the domain (and the username, if wanted). Keeps the history's shape and authorship dates. Costs: every SHA changes, so the 15 cited SHAs must be mapped (filter-repo writes `commit-map`) and the docs updated; the private repository's `main` must be force-pushed or the rewrite pushed to a new repository; any existing clone must be re-cloned. Scrubbing the username from recorded fixtures also changes test data, so the CI tests must pass on the rewritten tree.
 3. **Start the public repository from one commit.** Make a new public repository whose first commit is today's tree (scrubbed as wanted), keeping this private one as the full record. Cleanest for privacy and simplest to do. Costs: the public history starts at release; cited SHAs point into a history the public cannot see (the docs should say so, or drop them); `git blame` starts over.
 4. **`.mailmap` only.** Changes how `git log` and GitHub display the author, not the commits: the address stays in every commit object. Not a privacy fix on its own.
@@ -65,10 +65,10 @@ Conclusion: no token or key is in the repository or its history. When public, tu
 
 ## Other things to do when going public
 
-- **CI fixtures expire.** GitHub deletes the CI fixture repository's run logs and artifacts on 2027-02-24 (CLAUDE.md, Open questions); the `github` integration test then skips those parts, and the weekly upstream report asks for fresh runs in every weekly report of the last five weeks (from 35 days before).
+- **CI fixtures expire.** GitHub deletes the CI fixture repository's run logs and artifacts on 2027-02-24 (AGENTS.md, Open questions); the `github` integration test then skips those parts, and the weekly upstream report asks for fresh runs in every weekly report of the last five weeks (from 35 days before).
 - **Provenance.** `release.yml` adds `npm publish --provenance` automatically once the repository is public (npm requires a public source repository for it).
 - **Scheduled workflows.** GitHub disables a public repository's scheduled workflows after 60 days without activity; the weekly upstream report would stop until re-enabled.
 - **Actions minutes.** Free for public repositories; while private, the CI workflow (about 2.5 minutes a push) and the upstream report (one billed minute a week; its first run took 21 s) count against the account's allowance.
-- **Development records.** Decide whether `CLAUDE.md`, `docs/plans/`, `docs/e2e-report.md` and `tools/live-driver/runs/` should be public. They are useful context for contributors and contain no secrets, but they include costs, model names and repository names.
+- **Development records.** Decide whether `AGENTS.md`, `docs/plans/`, `docs/e2e-report.md` and `tools/live-driver/runs/` should be public. They are useful context for contributors and contain no secrets, but they include costs, model names and repository names.
 - **Delete the throwaway repositories** the end-to-end report lists as safe to delete (`docs/e2e-report.md`, "Repositories"), except `tapeloop-ci-fixture`, which the integration test reads.
 - **Community files** if outside contributions are wanted: `CONTRIBUTING.md`, `SECURITY.md` (how to report a vulnerability; the guard's limits are already in `docs/security.md`), issue templates, and branch protection on `main`.

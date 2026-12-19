@@ -1,152 +1,283 @@
 # TapeLoop
 
-TapeLoop is a chip design agent for [Tiny Tapeout](https://tinytapeout.com), in your terminal. You run `tapeloop`, pick a Tiny Tapeout template, and work with the agent from an idea to a design that is ready for a shuttle: a specification, tests written first, RTL, a local harden with LibreLane, gate-level tests, the docs check and the template's own GitHub Actions. It is built on the [Pi](https://github.com/earendil-works/pi) agent harness and works with whichever model provider you log in to.
+TapeLoop is a terminal-based chip design agent for [Tiny Tapeout](https://tinytapeout.com). Run `tapeloop`, pick a Tiny Tapeout template, and work with an AI agent from initial concept to a shuttle-ready chip: specification, test-driven RTL or analog simulation, local LibreLane hardening, gate-level tests, silicon art, layout inspection, documentation checks, and verification against the template's GitHub Actions.
 
-**TapeLoop never submits a design.** It stops at readiness: it tells you, with evidence, that the local checks and the template's GitHub Actions pass, then gives you a checklist and the link. You submit on the Tiny Tapeout website yourself.
+TapeLoop is built on the [Pi](https://github.com/earendil-works/pi) agent harness and works with any model provider Pi supports.
 
-**The guard is a safety net, not a security boundary.** The agent runs commands with your user account's permissions, as Pi does. TapeLoop's guard asks before commits, pushes and other risky commands and protects the evidence and template files, but a determined model or a prompt injection can get past it. [docs/security.md](docs/security.md) says what it stops, what it cannot, and how to run TapeLoop in a container if you need a boundary.
+> **TapeLoop never submits a design.** It stops at readiness: once local checks and the template's GitHub Actions pass, it gives you a checklist and the Tiny Tapeout submission link. You submit on tinytapeout.com yourself.
+>
+> **The guard is a safety net, not a security boundary.** Commands run with your user account's permissions. TapeLoop's guard asks before commits, pushes, and risky commands and protects evidence and template files, but a determined model or prompt injection can bypass it. See [docs/security.md](docs/security.md) for what it stops, its limits, and how to run TapeLoop inside a container when you need isolation.
 
-Status: 0.1.0, the first release. The digital flow has run end to end on all three digital templates against real GitHub Actions; some paths have not yet run with the real tool, chiefly on the analog side. [docs/unverified.md](docs/unverified.md) lists them.
+## Key Features
 
-## What it needs
+- **Four Tiny Tapeout templates:** `ihp` (IHP SG13CMOS5L digital Verilog), `sky` (SkyWater 130 digital Verilog), `sky-analog` (SkyWater 130 analog/mixed-signal), and `gf` (GlobalFoundries 180 digital Verilog), with live shuttle availability at startup.
+- **40 chip-design and engineering skills:** Guided workflows from discovery (`/grill-with-docs`) and specs (`/to-spec`) to test-first implementation (`/implement`), timing/area closure, analog flows, precheck prep, and `/shuttle-submission`.
+- **Evidence-tracked local EDA tools:** Run `tt_lint`, `tt_synth`, `tt_test`, `tt_gl_test`, `tt_harden`, `tt_docs_check`, `tt_wave`, and analog tools (`tt_analog_check`, `tt_analog_drc`, `tt_analog_lvs`, `tt_analog_sim`) with isolated toolchains in `~/.tapeloop/toolchain` and full logs in `.tapeloop/runs/`.
+- **GitHub Actions CI integration:** Push with explicit confirmation via `/ship`, watch CI live (`tt_ci_watch`), inspect logs/artifacts, and track local vs CI agreement per stage.
+- **Interactive layout viewer and silicon art:** Inspect your GDS right in a Kitty-graphics terminal with `/view-chip` (zoom, pan, layer toggles, screenshots) and design rule-checked top-metal artwork with `/chip-art`.
+- **Deep research and sub-agents:** Run multi-track web and datasheet research with optional Firecrawl search and sandboxed LiteParse PDF/document parsing, plus isolated `implementer`, `reviewer`, `designer`, and `researcher` sub-agents.
+- **Light and full processes:** Start quickly in `light` mode (sensible defaults, plain explanations, decisions in `docs/spec.md`) or switch to `full` mode (ADRs, glossary, issue tracker) when designs grow.
 
-| For | You need |
-|---|---|
-| TapeLoop itself | Node 22.19 or newer, and git |
-| A model | An account with a provider Pi supports. Type `/login` in TapeLoop, or set the provider's API key (`tapeloop --help` lists the variables) |
-| Hardening and tests (digital) | Docker (on macOS, Colima or Docker Desktop) and Python 3.11 or 3.12, or [uv](https://docs.astral.sh/uv/), which provides 3.12. Icarus Verilog is optional: without it, tests run in a pinned container |
-| Analog | Docker for Magic, netgen and ngspice (or those tools installed), and xschem and KLayout installed by you: they need a window, so TapeLoop never runs them in a container |
-| GitHub repositories and CI | The GitHub CLI, `gh`, logged in with `gh auth login` |
+## Prerequisites
 
-TapeLoop never installs Docker, Python, git or gh. `tapeloop doctor` checks everything, says where to get what is missing, and offers to set up the rest (the tool environment, the PDK, the containers) after showing the exact commands. Downloads go to `~/.tapeloop/toolchain` and Docker's own storage, never into your project. The first harden or test on a new machine downloads a PDK and builds or pulls images: several gigabytes, after you agree.
+| Requirement | Needed for | Details |
+|---|---|---|
+| **Node.js 22.19+** and **git** | TapeLoop itself | Required on all platforms |
+| **Model provider account or API key** | Running the agent | Type `/login` inside TapeLoop, or set a provider env var (`tapeloop --help` lists supported variables) |
+| **Docker** | Digital hardening, optional simulation/analog/parser/precheck containers | Docker Desktop or Colima on macOS; Docker Engine on Linux; Docker Desktop (WSL2 backend) on Windows |
+| **Python 3.11 or 3.12** (or **uv**) | Digital hardening (`tt-support-tools` + LibreLane) and `/view-chip` | Python 3.11 or 3.12 only (`tt-support-tools` requires >= 3.11 and its numpy pin lacks wheels on 3.13+); [uv](https://docs.astral.sh/uv/) can supply Python 3.12 automatically |
+| **GitHub CLI (`gh`)** | Creating GitHub repos and CI tools (`/ship`, `tt_ci_*`) | Authenticate with `gh auth login` |
+| **Optional local EDA tools** | Faster local tests or analog schematic/layout editing | Icarus Verilog (optional; digital tests fall back to a pinned container); `xschem` and `KLayout` (local-only GUI tools for `sky-analog`) |
 
-## Install
+TapeLoop never installs Docker, Python, git, or `gh` automatically. Run `tapeloop doctor` to check your machine: it tells you what is missing and offers to set up the TapeLoop-managed tool environment, PDK, and Docker images after showing the exact commands first. All downloads stay in `~/.tapeloop/toolchain` and Docker's storage, never inside your project.
+
+## Installation
+
+### macOS
+
+1. Install prerequisites (for example with [Homebrew](https://brew.sh)):
+
+   ```sh
+   brew install node git gh uv
+   ```
+
+   Ensure `node -v` is `v22.19.0` or newer.
+2. Install Docker via [Docker Desktop](https://www.docker.com/products/docker-desktop/) or [Colima](https://github.com/abiosoft/colima) (`brew install colima docker && colima start --cpu 4 --memory 8`).
+3. Install TapeLoop globally and verify:
+
+   ```sh
+   npm install -g tapeloop
+   tapeloop --version
+   tapeloop doctor
+   ```
+
+### Linux
+
+1. Install Node.js 22.19+, `git`, `gh`, and Python 3.11/3.12 (or [uv](https://docs.astral.sh/uv/)). For example on Ubuntu/Debian:
+
+   ```sh
+   # Install Node.js 22+ (via NodeSource, nvm, or your distro package manager)
+   sudo apt update && sudo apt install -y git gh python3.12 python3.12-venv
+   ```
+
+2. Install [Docker Engine](https://docs.docker.com/engine/install/) and ensure your user can run `docker ps` without `sudo`.
+3. Install TapeLoop globally and verify:
+
+   ```sh
+   npm install -g tapeloop
+   tapeloop --version
+   tapeloop doctor
+   ```
+
+### Windows
+
+1. Install prerequisites (for example with `winget` in PowerShell):
+
+   ```powershell
+   winget install OpenJS.NodeJS.LTS Git.Git GitHub.cli astral-sh.uv
+   ```
+
+   Restart your terminal and confirm `node -v` is `v22.19.0` or newer.
+2. Install [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/) with the WSL2 backend enabled and make sure Docker Desktop is running before hardening or running containerized tools.
+3. Install TapeLoop globally and verify:
+
+   ```powershell
+   npm install -g tapeloop
+   tapeloop --version
+   tapeloop doctor
+   ```
+
+   Note: Native Windows container hardening and path translation are implemented in TapeLoop, while end-to-end Docker Desktop runs on Windows remain listed in [docs/unverified.md](docs/unverified.md). For full local analog toolchains (`xschem`, `Magic`), WSL2 or Linux/macOS is recommended.
+
+### Updating TapeLoop
+
+Run `npm install -g tapeloop@latest` to update. `tapeloop update` intentionally refuses to self-update Pi or TapeLoop because TapeLoop pins its exact Pi version and ships Pi upgrades in tested TapeLoop releases.
+
+## Quick Start
+
+### 1. Create a Tiny Tapeout project
+
+Run the interactive project wizard in your terminal:
 
 ```sh
-npm install -g tapeloop
-tapeloop --version
+tapeloop new
+```
+
+The wizard shows open shuttles for each template's PDK, asks which shuttle you are aiming for (or "Decide later"), whether you already hold a tile, and collects title, author, description, tile size, top module name (`tt_um_...`), and optional pin labels. When you finish creating the project, TapeLoop opens it right away in the same window.
+
+Or create a project non-interactively with flags:
+
+```sh
+tapeloop new my-counter \
+  --template sky \
+  --title "8-bit counter" \
+  --author "Ada" \
+  --description "An 8-bit counter with an enable input" \
+  --top-module tt_um_ada_counter \
+  --pins "ui[0]=enable" \
+  --tiles 1x1 \
+  --shuttle later \
+  --tile none
+```
+
+Useful optional flags on `tapeloop new`:
+- `--github <repo>` (with `--private` default or `--public`): create an empty GitHub repository (nothing is pushed until you confirm).
+- `--parents` / `--inside-repo`: allow creating missing parent directories or creating inside an existing git repo without prompting.
+- `--no-open`: create the project and exit without opening the TUI session.
+- Omit `--pins` to plan pin assignments later during `/to-spec` or via `/pins`.
+
+### 2. Check your local toolchain
+
+```sh
+cd my-counter
 tapeloop doctor
 ```
 
-To update, run the same install again; `tapeloop update` deliberately does not update Pi or TapeLoop (TapeLoop pins its Pi version exactly and ships Pi updates in its own releases).
+In a terminal, `tapeloop doctor` (or `/doctor` inside a session) inspects your project's required tools and offers to run each setup command after showing it. You can also run `tapeloop doctor --check-pins` to compare TapeLoop's pinned versions against upstream Tiny Tapeout repositories.
 
-## Your first project in five minutes
+### 3. Design, test, harden, and inspect
 
-1. **Create a project.** In a terminal, `tapeloop new` opens a form, one panel from the template to the summary. Each template's card lists every shuttle open for its PDK, most useful for a newcomer first: tiles anyone can still get, then shuttles reserved for a workshop or another group (with how many tiles they hold, and when their unused tiles are released, in your time, when Tiny Tapeout says), then those with no tiles available. A shuttle with every tile taken is full, even if the chips page still marks it reserved. When none has a tile for the public, one line says so and what you can do, for example "No tile is available to the public on gf180mcuD now: you need a workshop coupon. Next: ttgf27a, expected April 2027." On a short screen the card shrinks, down to one line, but is always there. The form then asks which shuttle you are aiming for (or "Decide later") and whether you already have a tile, through a workshop coupon or a prepurchase; with a tile, TapeLoop never warns you about tiles left on that shuttle. Both answers are recorded in `.tapeloop/project.json` as your intention: no template file changes, and `/shuttle` changes them later. Then it asks for a title, author, description, tile size and top module name, and about the pins: "Plan pins later", the default, creates the project without pin names (TapeLoop works them out with you when the spec is written, or you set them in `/pins` at any time), and "Name pins now" asks for at least one label (shift+tab goes back a step; on the Shuttle, Tile and Pins steps, F1, or i, explains them in plain words, from Tiny Tapeout's own pages). Until a pin is named, Tiny Tapeout's own check rejects the project, so its info stage shows as in progress, with "pins not named yet" and what to do; nothing else is lost by waiting. The top module name is suggested as `tt_um_<GitHub username>_<title>` when TapeLoop finds your username (from gh, git's `github.user`, the repository's GitHub remote or a noreply email), and you can edit it. Or give them as flags:
-
-   ```sh
-   tapeloop new my-counter --template sky --title "8-bit counter" --author "Ada" \
-     --description "An 8-bit counter with an enable input" \
-     --top-module tt_um_ada_counter --pins "ui[0]=enable" --tiles 1x1 \
-     --shuttle later --tile none
-   ```
-
-   `--shuttle` takes a shuttle tinytapeout.com/chips shows as open for the template's PDK, or `later`; `--tile` takes `none`, `workshop` or `prepurchase`. Both are optional. So is `--pins`: leave it out to plan the pins later. When the shuttle has closed, is full, or has no tile for someone without one, the output says so before the next step, with what is open on the PDK or the next shuttle. `tapeloop new --help` lists the shuttles from the last values TapeLoop read (`~/.tapeloop/live-info.json`); neither makes a request of its own.
-
-   TapeLoop fetches the template at the commit it pinned, fills in `info.yaml`, renames the top module and makes a fresh git repository. Add `--github my-counter` to also create a GitHub repository (empty; nothing is pushed until you confirm).
-
-   The directory can be relative (to where you run the command) or start with `~/`, also inside TapeLoop with `/new-project ~/chips/counter` where no shell expands it. TapeLoop shows the full path before creating anything, asks before making missing parent directories or creating inside another git repository (`--parents` and `--inside-repo` say yes up front), and refuses `$HOME`, backticks or a `~` later in the path rather than creating a directory with that name.
-
-   When the form's Create step succeeds, TapeLoop opens the new project in the same window: its banner, project card, flow rail and hints, with the agent's tools, files and checks working there. Nothing else is shown in between, and Pi's "trust this project folder" question is not asked for a project TapeLoop just created. If the session had a conversation, TapeLoop asks once first and offers to stay; the conversation is saved and can be resumed from its own directory. `/new-project` does the same inside a session. `--no-open` creates the project without opening it, and with every value given as a flag, or without a terminal, `tapeloop new` creates the project, prints where and exits as before.
-
-2. **Check the tools.** `tapeloop doctor` in the project (or `/doctor` inside TapeLoop). In a terminal it offers each fix with its commands. You can skip this; every tool checks what it needs before it runs and asks the same way.
-
-3. **Start TapeLoop.** Run `tapeloop` in the project, unless it opened the project for you. The banner shows the project and its flow rail. If no model is set up, type `/login`, then `/model`.
-
-   While the agent works, what it does between its sentences (commands, reads, edits, skill loads, chip tools) is folded into one dim line such as `+ 1 command, 1 edit, 1 read, 4 tools`, with a failed chip tool flagged on it; the line above the editor says what is running now, and a running harden keeps its progress on screen until it ends. Click a line to open that group: its line then starts with `-`, and under it each step has one row saying what it was and how it ended (the file read, the command and its exit code, the lines an edit changed, a chip tool's result). Click a row to see that step's full output under it, and click again to close it; each group and each step opens on its own, and a closed group keeps its steps as you left them. Clicks reach TapeLoop in Pi's fullscreen mode, its default; in a terminal or remote session that passes no clicks, or with `--tui-mode regular`, `/open-activity` opens every group to its rows, `/open-activity all` opens every step's output too, and `/close-activity` closes everything. To always see every block, set `"ui": { "activity": "full" }` in `~/.tapeloop/tapeloop.json`.
-
-4. **Plan, specify, build.** Type `/grill-with-docs` and describe the chip in a sentence. In the light process the agent proposes sensible defaults in one bundle and asks only about real trade-offs (the pinout, the clock you will see on the board). Then `/to-spec` writes `docs/spec.md` and brings `info.yaml` and `docs/info.md` in step (if you planned the pins later, it names them with the spec, without a question of its own), and `/implement` builds it test-first: a failing test, the RTL, lint, then a harden after it asks, the gate-level test and a review. It commits after the guard shows you the files.
-
-5. **See where you stand.** Ask "is it ready?", or press F2 for the dashboard. Each stage shows its latest local and CI result with evidence; a stage whose inputs changed goes stale.
-
-6. **Look at the chip.** After a harden (or, on the analog template, once `gds/` is exported from Magic), `/view-chip` shows the layout in a panel, drawn by KLayout with the PDK's own layer colours at the panel's exact pixel size. `+` and `-` zoom (each step draws the new region from the layout, never an enlarged picture), the arrow keys pan, `f` fits the whole chip, `l` lists the layers to show or hide, `i` explains the picture, `s` saves the view and `q` closes; in Pi's fullscreen mode the mouse wheel zooms and dragging pans. The title gives the top module, the PDK and, when it fits, the die size; under the picture are only the key hints, and a one-line warning when the layout is stale because the design changed since the harden (or the Magic files since the export). `i` gives the file, the harden or export it came from, the die size and what one pixel covers at the current zoom. The panel always fits the window: when you resize it or change the font size, it lays itself out again at once and renders the picture sharp at the new size once you stop. It needs a terminal that implements Kitty's graphics protocol (TapeLoop asks the terminal; Ghostty is confirmed); elsewhere, including inside tmux, it says so and offers to save the picture and open it in your image viewer, or to open the layout in KLayout. The first time, it asks to install KLayout's Python module into `~/.tapeloop/toolchain` and shows the commands. In print and JSON modes it writes the whole chip to `.tapeloop/views/<top>.png`.
-
-7. **Leave.** `/quit`, Ctrl+D, or Ctrl+C twice. The terminal goes back to how it was before TapeLoop started, with one note on how to come back (`tapeloop --session <id>`, run in the project's directory) when there is a conversation to resume. If TapeLoop opened a new project for you, your shell is still where you started: `cd` into the project first. To keep the conversation in the terminal instead, set `"ui": { "exit": "keep" }` in `~/.tapeloop/tapeloop.json`; the input box, footer, rail and any open panel are removed either way.
-
-From there, `/ship` pushes to GitHub after you confirm and watches the template's Actions, and `/shuttle-submission` gives the checklist and the link once everything passes. `/ask-tapeloop` suggests what to do next at any point.
-
-## Light and full process
-
-Each project has a process, on the Process line of `docs/agents/tapeloop.md` (`/setup-tapeloop` writes it; light is the default when the file is missing).
-
-| | Light (default) | Full |
-|---|---|---|
-| Questions | One bundle of proposed defaults, plus a question only where the options lead to different chips | Rounds of questions until every branch of the design is settled |
-| Decisions | A "Decisions and assumptions" section in `docs/spec.md` | ADRs, linked from the spec |
-| Glossary | None | `GLOSSARY.md` |
-| Work items | A build checklist in `docs/spec.md` | Issues in your tracker |
-
-Light is for people new to chip design: terms are explained the first time they appear. The agent suggests full once when a design grows (several tiles or modules, an analog template, many sessions) and never switches without you saying so.
-
-## Where TapeLoop stops and you take over
-
-- **Submission, always.** TapeLoop reports readiness and gives the checklist and link; you submit on tinytapeout.com. It never acts on the Tiny Tapeout website.
-- **GitHub.** Nothing changes on GitHub without a dialog showing the command: pushes, workflow runs and re-runs, Pages and other settings. Making a repository public has its own confirmation.
-- **Analog: the drawing is yours.** On the sky-analog template TapeLoop writes the limits into the spec, writes testbenches and a hand-written SPICE circuit, and simulates and judges them with ngspice. Then it stops and hands over, with exact steps (`skills/analog-flow/STEPS.md`): you draw the schematic in xschem and the layout in Magic on Tiny Tapeout's pin template, and run the extraction for post-layout simulation. TapeLoop then runs DRC, LVS, the post-layout simulation and the export check, and gives you the checklist of rules no tool can see (floating outputs, supply drop, Magic's version and others). It never writes an xschem schematic or a Magic layout itself. Precheck, the full DRC Tiny Tapeout runs on your GDS, runs in the template's CI only.
-- **Evidence is about checks, not silicon.** A passed stage means a simulation or check passed; TapeLoop never claims how the chip will behave once made, and it corrects the agent when it claims a stage passed without evidence.
-- **Some tool paths are unverified.** [docs/unverified.md](docs/unverified.md) lists the paths that have not yet run with the real tool (xschem's LVS netlist, a local KLayout, post-layout simulation from a drawn layout, `/view-chip` outside Ghostty, and others). Check their results by hand the first time.
-
-## Reference
-
-- [Commands](docs/reference/commands.md): shell commands, in-session commands, skill commands and flags.
-- [Tools](docs/reference/tools.md): every tool the agent can call, with its parameters.
-- [Skills](docs/reference/skills.md): all 39 skills, who starts each and where it came from.
-- [Troubleshooting](docs/troubleshooting.md): problems seen in real runs and what to do.
-- [Templates](docs/templates.md): the four templates (ihp, sky, sky-analog, gf) and how they differ.
-- [Security and the guard](docs/security.md) and [what has not been verified](docs/unverified.md).
-- [Licences of dependencies](docs/licences.md).
-- Design decisions: [docs/adr/](docs/adr/).
-
-The reference pages are generated from the source (`npm run docs`), and `npm run check` fails when they drift.
-
-## Telemetry
-
-Off by default. Pi sends nothing about your use to pi.dev: it removed install reporting in 1.7.0. It does attribute requests to a few model providers (OpenRouter, NVIDIA and OpenCode) to Pi with request headers; TapeLoop removes those headers unless you opt in by creating `~/.tapeloop/tapeloop.json` with `{ "telemetry": true }`. `PI_TELEMETRY` no longer changes anything. Tests start TapeLoop in a fresh home and record every HTTP request, to prove that a default run sends nothing to pi.dev and no attribution header to OpenRouter, and that opting in lets Pi send them.
-
-## Startup checks
-
-Shuttle dates change faster than releases, so TapeLoop reads what it only displays when it starts, instead of keeping it in the release (ADR 0011). In the terminal UI, in the background (startup never waits for it), it asks:
-
-- **tinytapeout.com** (the chips page and Tiny Tapeout's shuttle API at app.tinytapeout.com): every shuttle open for each template's PDK, when it closes, the tiles anyone can still get and those held for reservations, and the chips page's notes on a reserved shuttle (for whom, and when unused tiles are released). A name such as a workshop's is shown as Tiny Tapeout wrote it, as plain text. A shuttle the API lists but the chips page does not show as open is never offered.
-- **github.com**: each template repository's latest commit, to say when a template has moved past the version this TapeLoop was tested with. New projects always use the tested version. Also the shuttle tags of Tiny Tapeout's GitHub action (tt-gds-action) and, for a tag that has moved since this TapeLoop was tested, the versions it installs (from raw.githubusercontent.com), so `tapeloop doctor` and the project's status can say when your project's CI runs other tools than TapeLoop runs locally.
-- **The npm registry**: whether a newer TapeLoop is published. Until TapeLoop is on npm this says nothing.
-
-The requests carry no information about you or your project, only a generic `tapeloop` user agent. This is not telemetry: nothing about your use is sent anywhere, and telemetry stays off (below). Answers are kept in `~/.tapeloop/live-info.json` for six hours. Offline, TapeLoop shows the last values it read, or the ones it shipped with, with the date they are from ("as of 27 November"). Print, JSON and RPC modes make no requests of their own.
-
-To turn the startup checks off, start with `tapeloop --no-startup-checks`, or put `{ "startupChecks": false }` in `~/.tapeloop/tapeloop.json`.
-
-## How it works
-
-- **A branded Pi.** `tapeloop` depends on the published Pi package at an exact version and launches it with TapeLoop's identity, so it keeps its config, sessions and credentials in `~/.tapeloop/agent` and never touches your own `~/.pi`. It loads TapeLoop's Pi package (extensions, skills, themes) on every start; `/tapeloop` shows what loaded, since Pi's startup listing is hidden by default. Some of Pi's own text still says "pi", for example `tapeloop auth --help`. ([ADR 0001](docs/adr/0001-pi-wrapper.md))
-- **Templates are data.** `data/templates.json` describes each template; `data/versions.json` pins every version TapeLoop depends on: the template commits, shuttles, LibreLane, PDKs, images and Pi. What TapeLoop only displays, such as shuttle dates, is read live at startup (above). A weekly job reports what moved upstream; nothing is ever re-pinned on its own, and a project never moves to a newer template unless you move it. ([ADR 0002](docs/adr/0002-project-creation.md))
-- **Stages and evidence.** `.tapeloop/project.json` (committed) records the template; `.tapeloop/state.json` (not committed) holds each stage's latest local and CI result with its evidence. A stage passes only when no current result failed, shows a disagreement when local and CI differ, and goes stale when its inputs change. ([ADR 0003](docs/adr/0003-project-model.md))
-- **Chip tools** run Tiny Tapeout's own flow locally, write full logs to `.tapeloop/runs/`, and give the agent a short summary citing log lines. ([ADR 0004](docs/adr/0004-chip-tools.md))
-- **CI** is read through `gh`: each workflow job is mapped to the stages it proves. ([ADR 0005](docs/adr/0005-ci-checks.md))
-- **UI, guard, skills, sub-agents**: [ADR 0006](docs/adr/0006-terminal-ui.md), [ADR 0007](docs/adr/0007-guard.md), [ADR 0008](docs/adr/0008-skills.md), [ADR 0009](docs/adr/0009-subagents.md). Packaging: [ADR 0010](docs/adr/0010-packaging.md).
-
-## Develop
+Start TapeLoop in your project directory (if `tapeloop new` did not already open it):
 
 ```sh
-npm ci              # lifecycle scripts stay off (.npmrc), as Pi's README recommends
-npm run check       # typecheck, Biome lint and format, the skills check, the generated docs check
-npm test            # build, then every test suite
-npm run docs        # regenerate docs/reference/, docs/licences.md and skills/pin-planning/PINS.md
-npm run pack:release  # build the publishable tarball into .release/
+tapeloop
 ```
 
-Run the launcher from a checkout with `node packages/cli/dist/bin.js` after `npm run build`.
+Inside TapeLoop:
+
+1. **Authenticate a model:** Type `/login` (then `/model` if needed).
+2. **Explore and decide:** Type `/grill-with-docs` and describe your chip in a sentence. In `light` mode (default), TapeLoop proposes sensible defaults in one bundle and asks only about real design trade-offs.
+3. **Write the spec:** Type `/to-spec` to generate `docs/spec.md` and sync `info.yaml` and `docs/info.md`.
+4. **Build test-first:** Type `/implement` to write a failing cocotb test, implement RTL, lint, run local LibreLane hardening (after confirmation), run gate-level tests, and review.
+5. **Track readiness:** Press `F2` (or type `/dash`) to open the dashboard showing local and CI evidence for every stage. Stages automatically mark stale when their inputs change.
+6. **Inspect the layout:** Type `/view-chip` after hardening (or after exporting `gds/` on analog). Use `+`/`-` to zoom, arrows to pan, `f` to fit, `l` to toggle layers, `v` to toggle silicon art overlay, `s` to save a PNG, `i` for info, and `q` to close. (Requires a terminal supporting Kitty's graphics protocol such as Ghostty; otherwise TapeLoop offers to save and open a PNG or launch KLayout.)
+7. **Add optional silicon art:** Type `/chip-art` to design rule-checked top-metal artwork for your die.
+8. **Ship and check CI:** Type `/ship` to push after explicit confirmation and watch GitHub Actions, then `/shuttle-submission` for your submission checklist and link.
+9. **Ask what to do next anytime:** Type `/ask-tapeloop`.
+10. **Exit cleanly:** Type `/quit`, press `Ctrl+D`, or press `Ctrl+C` twice. TapeLoop prints the `tapeloop --session <id>` command to resume later.
+
+## Basic Usage and Configuration
+
+### CLI commands and common flags
+
+| Command / Flag | Description |
+|---|---|
+| `tapeloop` | Start interactive session in the current directory |
+| `tapeloop new [dir] [flags]` | Create a Tiny Tapeout project (interactive wizard or non-interactive flags) |
+| `tapeloop doctor [--check-pins]` | Check host and project toolchain health, offer fixes, or compare pins with upstream |
+| `tapeloop web-key [--status \| --remove]` | Configure, inspect, or remove the Firecrawl API key used by deep research |
+| `tapeloop --version` / `-v` | Print TapeLoop version |
+| `tapeloop --help` / `-h` | Print CLI usage and supported model provider environment variables |
+| `tapeloop --no-startup-checks` | Disable background startup fetches (shuttles, template HEADs, npm version) |
+| `tapeloop --tapeloop-allow <ids>` | In print/JSON non-interactive mode, allow specific guarded action IDs for one run |
+| `tapeloop --tui-mode regular` | Run in regular scrollback mode instead of Pi fullscreen mode |
+
+### Configuration (`~/.tapeloop/tapeloop.json`)
+
+TapeLoop stores its own agent configuration and sessions under `~/.tapeloop/agent` (never touching your `~/.pi`). Optional user settings live in `~/.tapeloop/tapeloop.json`:
+
+```json
+{
+  "telemetry": false,
+  "startupChecks": true,
+  "ui": {
+    "activity": "summary",
+    "exit": "clear",
+    "dashboardKey": "f2"
+  },
+  "subagents": {
+    "maxConcurrent": 2
+  },
+  "research": {
+    "creditCap": 150
+  }
+}
+```
+
+- **`ui.activity`:** `"summary"` (default) folds tool calls into expandable dim summary lines (click in fullscreen mode, or use `/open-activity`, `/open-activity all`, `/close-activity`). Set `"full"` to always show every tool block expanded.
+- **`ui.exit`:** `"clear"` (default) restores your terminal on exit with a two-line resume note. Set `"keep"` to keep the transcript visible.
+- **`telemetry`:** `false` by default. TapeLoop strips Pi's provider attribution headers (OpenRouter, NVIDIA, OpenCode) unless you explicitly set `"telemetry": true`.
+- **`startupChecks`:** `true` by default in TUI mode. Fetches open shuttles (tinytapeout.com), template HEADs and `tt-gds-action` tags (github.com), and newer TapeLoop versions (npm) in the background, cached for 6 hours in `~/.tapeloop/live-info.json`. Sends no user or project data, and never runs in print, JSON, or RPC modes.
+- **Deep research Firecrawl key:** Run `tapeloop web-key` to save your Firecrawl API key (hidden input) into `~/.tapeloop/secrets/firecrawl-api-key` (owner-only permissions, unconditionally blocked by the guard, never logged or passed to child processes). Alternatively set `FIRECRAWL_API_KEY`. Without a key, deep research still runs using free sources and sandboxed document parsing.
+
+### Light vs Full process
+
+Each project records its process in `docs/agents/tapeloop.md` (written by `/setup-tapeloop`; defaults to `light`):
+
+| Aspect | Light (default) | Full |
+|---|---|---|
+| Questions | One bundle of proposed defaults; asks only where options change the chip | Thorough rounds of questions until every design branch is settled |
+| Decisions | "Decisions and assumptions" section inside `docs/spec.md` | Separate ADRs linked from `docs/spec.md` |
+| Glossary | None | `GLOSSARY.md` |
+| Work items | Build checklist inside `docs/spec.md` | Tracked issues (GitHub or local) |
+
+### Where TapeLoop stops and you take over
+
+- **Shuttle submission:** TapeLoop verifies readiness and prints the checklist and link; you submit on tinytapeout.com.
+- **GitHub actions and pushes:** Every push, workflow run/re-run, repository setting change, or visibility change requires explicit confirmation showing the exact command.
+- **Analog schematic and layout drawing (`sky-analog`):** TapeLoop writes limits, testbenches, and hand-written SPICE netlists and runs ngspice, DRC, LVS, post-layout simulation, and export checks, while you draw the schematic in `xschem` and layout in `Magic` following `skills/analog-flow/STEPS.md`. Full precheck runs in CI.
+- **Evidence vs physical silicon:** Passed stages prove simulations and EDA checks passed on the current inputs; TapeLoop corrects the agent if it claims a stage passed without recorded evidence.
+- **Unverified paths:** See [docs/unverified.md](docs/unverified.md) for tool paths not yet verified against real external tools.
+
+## Troubleshooting
+
+- **`tapeloop doctor` fails on Python version:** `tt-support-tools` requires Python 3.11 or 3.12 (numpy wheels are unavailable for 3.13+). Install [uv](https://docs.astral.sh/uv/) or Python 3.12 and re-run `tapeloop doctor`.
+- **Docker permission or daemon errors:** Ensure Docker Desktop (macOS/Windows) or Colima / Docker Engine (Linux/macOS) is running and `docker info` succeeds in your shell before running `tt_harden` or containerized tests.
+- **`/view-chip` says terminal is unsupported (or inside `tmux`):** Kitty graphics protocol is required for inline rendering (Ghostty is verified). Choose the built-in fallback to save and open the PNG in your image viewer or open the GDS in KLayout.
+- **Shuttle closed or template moved warnings:** TapeLoop warns rather than auto-migrating your project. Run `/shuttle` to change your target shuttle, or check `tapeloop doctor --check-pins` for upstream version details.
+- **Non-interactive mode blocked by guard:** Print and JSON modes fail closed on guarded actions. Pass `--tapeloop-allow <action-id>` for allowed actions (outright blocks such as editing `.tapeloop/state.json` cannot be bypassed).
+- For more run-tested solutions, see [docs/troubleshooting.md](docs/troubleshooting.md).
+
+## Reference Documentation
+
+- [Commands](docs/reference/commands.md): shell commands, in-session commands, skill aliases, and flags
+- [Tools](docs/reference/tools.md): every agent tool and its parameters
+- [Skills](docs/reference/skills.md): all 40 skills, triggers, and upstream attribution
+- [Templates](docs/templates.md): the four templates (`ihp`, `sky`, `sky-analog`, `gf`) and how they differ
+- [Security and the guard](docs/security.md) and [Unverified tool paths](docs/unverified.md)
+- [Dependency licences](docs/licences.md)
+- [Architecture Decision Records (ADRs)](docs/adr/)
+
+Reference docs are generated from source via `npm run docs` and verified by `npm run check`.
+
+## Contributing and Development
+
+See [AGENTS.md](AGENTS.md) for repository architecture rules, source precedence, pin management, and contributor conventions.
+
+```sh
+npm ci                 # install dependencies (lifecycle scripts disabled via .npmrc)
+npm run check          # TypeScript typecheck, Biome lint/format, 40-skill check, generated docs check
+npm test               # build all packages and run unit, launcher, and pi-upgrade-gate suites
+npm run docs           # regenerate docs/reference/, docs/licences.md, and skills/pin-planning/PINS.md
+npm run pack:release   # build the publishable npm tarball into .release/
+```
+
+Run TapeLoop directly from a local build:
+
+```sh
+npm run build
+node packages/cli/dist/bin.js --version
+```
+
+### Repository Layout
 
 | Path | Contents |
 |---|---|
-| `packages/cli` | The `tapeloop` executable: launcher, `new`, `doctor` |
-| `packages/tapeloop-pack` | The Pi package: `extensions/` (`core`, `ui`, `eda`, `ci`, `guard`, `agents`), `skills/`, `agents/`, `themes/` |
-| `packages/shared` | Plain TypeScript with no Pi imports: pins and registry, project creation and model, chip tool flows, CI, the guard's rules |
-| `data/` | `versions.json` (every pin), `templates.json` (the registry) and `pin-help.json` (the Pins steps' information, with its sources) |
-| `scripts/` | Packaging, install checks, generated docs, the upstream report and release helpers (never packaged) |
-| `tools/live-driver` | The live-run driver used for end-to-end tests with a real model (never packaged) |
+| `packages/cli` | `tapeloop` executable: launcher, `new`, `doctor`, `web-key` |
+| `packages/tapeloop-pack` | Bundled Pi package: `extensions/` (`core`, `ui`, `eda`, `ci`, `guard`, `agents`, `research`, `grill`), `skills/` (40 skills), `agents/`, `themes/` |
+| `packages/shared` | Pure TypeScript core (no Pi imports): pins, template registry, project model, EDA flows, CI, guard rules, layout viewer, silicon art, research |
+| `data/` | `versions.json`, `templates.json`, `pin-help.json`, `shuttle-help.json`, `art.json` |
+| `scripts/` | Build, staging, doc generation, upstream pin report, PR merge gate, and release tooling (not packaged) |
+| `tools/live-driver` | Development-only end-to-end driver for real-model runs (not packaged) |
 
-`npm test` runs three Vitest projects: `unit`, `launcher` (the built launcher in a throwaway home with an offline test model) and `pi-upgrade-gate` (the checks that must pass before any Pi bump: `npm run test:pi-upgrade-gate`). Tests that need Docker, a PDK, the network or GitHub are skipped unless `TAPELOOP_INTEGRATION` names them: a comma-separated list of `docker`, `pdk`, `network` and `github`, or `all`. The `github` tests read a public repository through `gh` (never pushing or starting a run); `docker,pdk` hardens a project from each digital template and takes several minutes each. `firecrawl`, never part of `all`, spends at most 10 real Firecrawl credits with your key (`FIRECRAWL_API_KEY` or the file `tapeloop web-key` saved; it is never printed): `TAPELOOP_INTEGRATION=firecrawl npx --no vitest run packages/shared/test/integration/research-firecrawl.test.ts`. Asked for without a usable key, it fails and says why. To update Pi, change `pi` in `data/versions.json`, set the same exact version in `packages/cli/package.json`, run `npm install`, then `npm run test:pi-upgrade-gate` and `npm test`. Every run has a throwaway home and a temporary folder of its own (`scripts/test/home-guard.ts`, `scripts/test/temp-guard.ts`); a run fails when a test leaves anything in the temporary folder or in `~/.cache/tapeloop-tests` (the throwaway home's, where tests put what Docker must mount, and the real one, where the throwaway homes live), naming each entry, so a test removes what it makes there, also when it fails (`testDir` in `packages/shared/test/helpers.ts` does). Local runs run at most 4 test files at once, because more timed out under load on an 8-core laptop; CI keeps Vitest's default. `TAPELOOP_TEST_WORKERS` changes it: a whole number, or a percentage of the cores such as `50%` (`scripts/test/workers.ts`). [RELEASE.md](RELEASE.md) is the release procedure.
+### Test Suites and Integration Tests
 
-## Licence
+- `npm test` runs three Vitest projects: `unit`, `launcher` (built CLI in a throwaway home with an offline mock model), and `pi-upgrade-gate` (`npm run test:pi-upgrade-gate`).
+- Integration tests are skipped by default. Opt in with `TAPELOOP_INTEGRATION=docker,pdk,network,github` (or `all`). Firecrawl live tests are separate (`TAPELOOP_INTEGRATION=firecrawl`, spending at most 10 credits).
+- Tests enforce isolated home and temp directories (`scripts/test/home-guard.ts`, `scripts/test/temp-guard.ts`), disallow bare `npx`/`npm exec` (`scripts/test/no-bare-npx.test.ts`), disallow `process.cwd()` outside startup (`scripts/test/no-process-cwd.test.ts`), and fail on flaky retries (`scripts/test/flaky-reporter.ts`).
+- Control local worker concurrency with `TAPELOOP_TEST_WORKERS` (default caps local runs at 4 workers).
+- See [RELEASE.md](RELEASE.md) for the release and publishing workflow.
 
-MIT: see [LICENSE](LICENSE). [NOTICE](NOTICE) credits Pi, mattpocock/skills and the other work TapeLoop builds on; Tiny Tapeout's templates and tools are fetched at run time and are not part of the package.
+## License
+
+MIT. See [LICENSE](LICENSE). [NOTICE](NOTICE) attributes Pi, `mattpocock/skills`, `google-gemini/demolab`, and other upstream projects TapeLoop builds on. Tiny Tapeout templates and EDA tools are fetched at runtime and are not bundled in the package.

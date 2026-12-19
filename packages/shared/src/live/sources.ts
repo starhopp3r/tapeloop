@@ -399,7 +399,7 @@ export function parseGdsWorkflow(yml: string): { ref?: string; pdk?: string } {
 /**
  * The LibreLane a template's `.devcontainer/Dockerfile` installs (`pip install librelane==3.0.17`),
  * when it is of a safe shape. A second source for what a template needs, never the deciding one:
- * the gf template's devcontainer installs an older LibreLane than its CI (CLAUDE.md, Known source
+ * the gf template's devcontainer installs an older LibreLane than its CI (AGENTS.md, Known source
  * conflicts, 7).
  */
 export function parseDevcontainerLibrelane(dockerfile: string): string | undefined {

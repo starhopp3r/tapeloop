@@ -1,6 +1,6 @@
 // /ship: push the current branch so the template's GitHub Actions check it, then have the runs
 // watched and reported by stage. It refuses a dirty working tree, shows exactly what will be pushed
-// and where, and pushes only after the user confirms that exact push in a dialog (CLAUDE.md: never
+// and where, and pushes only after the user confirms that exact push in a dialog (AGENTS.md: never
 // push without an explicit confirmation, every time). Without a UI it shows the plan and pushes
 // nothing.
 //

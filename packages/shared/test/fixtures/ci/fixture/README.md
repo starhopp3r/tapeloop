@@ -13,7 +13,7 @@ The repository holds one commit, `eecd5d8`: the sky template at its pinned commi
 | `eecd5d8` | 45824042756 | docs | 1 | failed (docs/info.md placeholder sections) |
 | `eecd5d8` | 45824042806 | test | 1 | passed |
 
-GitHub deletes these runs' logs and artifacts on 2027-02-24 (the artifacts API's `expires_at`, apart from the Pages artifact, which lives one day). The integration test then skips its log and artifact parts with a note, and the upstream report asks for fresh runs in every weekly report of the last five weeks (from 35 days before), each with a message to the owner (CLAUDE.md, Open questions).
+GitHub deletes these runs' logs and artifacts on 2027-02-24 (the artifacts API's `expires_at`, apart from the Pages artifact, which lives one day). The integration test then skips its log and artifact parts with a note, and the upstream report asks for fresh runs in every weekly report of the last five weeks (from 35 days before), each with a message to the owner (AGENTS.md, Open questions).
 
 The pinned refs no longer produce the other two viewer failures, a duplicate artifact on a re-run and the deploy race (ADR 0005, Amendments, 2026-11-25): their real logs stay in `../scratch/`.
 
@@ -60,7 +60,7 @@ When the repository is gone, has lost its runs, or its runs are about to expire.
    gh workflow run gds.yaml -R <owner>/tapeloop-ci-fixture --ref main
    ```
 
-4. **Record.** Put the repository, the commit and the four run ids in `fixture.json`, run `node record.mjs`, set `expires` to the date it prints, update the run table above, and run `TAPELOOP_INTEGRATION=github npx --no vitest run packages/shared/test/integration/ci-github.test.ts` and `npx --no vitest run packages/shared/test/ci.test.ts`. Update the expiry date in CLAUDE.md (Open questions, "CI runs expire").
+4. **Record.** Put the repository, the commit and the four run ids in `fixture.json`, run `node record.mjs`, set `expires` to the date it prints, update the run table above, and run `TAPELOOP_INTEGRATION=github npx --no vitest run packages/shared/test/integration/ci-github.test.ts` and `npx --no vitest run packages/shared/test/ci.test.ts`. Update the expiry date in AGENTS.md (Open questions, "CI runs expire").
 
 ## Refreshing the runs before they expire
 
@@ -76,6 +76,6 @@ Keep the commit; only the runs are new. What the integration test reads live: th
 
 - **The failing viewer run needs a repository setting changed**: it fails only while Pages is off, so it takes turning Pages off (`gh api -X DELETE repos/<owner>/tapeloop-ci-fixture/pages`), a gds run, and turning Pages on again (`gh api -X POST repos/<owner>/tapeloop-ci-fixture/pages -f build_type=workflow`). Without it, the integration test's classification of that log skips with its note once the old log is deleted; everything else stays live.
 
-Then record as in step 4 (the new run ids in `fixture.json`, `node record.mjs`, `expires` from its output, the run table, the tests, CLAUDE.md's date).
+Then record as in step 4 (the new run ids in `fixture.json`, `node record.mjs`, `expires` from its output, the run table, the tests, AGENTS.md's date).
 
 Every one of these commands changes GitHub and is the owner's to run. No script does it: the failing viewer run cannot be made without changing a setting (owner's condition, 2026-12-05).

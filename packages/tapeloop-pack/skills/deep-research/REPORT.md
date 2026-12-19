@@ -56,7 +56,7 @@ Claims, not evidence: <the figures above that only the web or a document says, u
 
 ## Sources
 
-- <Title> — <address>, read <YYYY-MM-DD><, pages read>
+- <Title>: <address>, read <YYYY-MM-DD><, pages read>
 ```
 
 **Every finding has an id** (`F<sub-question>.<n>`, with the anchor `<a id="f<q>-<n>"></a>` so `research.md#f1-2` reaches it): `/to-spec` cites a decision's finding by it. Mark a finding **(claim)** when it carries a figure from the web or a document that TapeLoop's tools have not confirmed, and **(read by OCR)** when its figure came from OCR text; both may apply. A finding with no figure (a fact about framing, a pitfall) carries no mark. `tt_research` refuses a report whose findings have no ids.
@@ -124,7 +124,7 @@ Recommendation: <one option and why, citing findings>.
 
 ## Sources
 ### <sub-question 1>
-- <address> — read <YYYY-MM-DD> (page | repository file | document)
+- <address> (read <YYYY-MM-DD>, page | repository file | document)
 ### <sub-question 2>
 …
 ```

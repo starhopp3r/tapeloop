@@ -21,7 +21,7 @@
 //   map but not installed is never mentioned; relative links resolve.
 // - Template code: no line of a template's code files is copied into a skill, and no code block
 //   holds Verilog, cocotb, test Makefile or info.yaml code. Skills tell the agent to read the
-//   project's own files instead (CLAUDE.md, "Skills never quote template code").
+//   project's own files instead (AGENTS.md, "Skills never quote template code").
 // - Voice (docs/skill-voice.md): no software term from the guide's Vocabulary table; every
 //   user-invoked skill links the shared settings file (setup-tapeloop/SETTINGS.md), and only
 //   setup-tapeloop names the settings file's path; a SKILL.md body is at most MAX_BODY_WORDS.

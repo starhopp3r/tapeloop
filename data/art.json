@@ -234,7 +234,7 @@
             "quote": "minus TopMetal1, which is reserved for the chip-level power grid"
           }
         ],
-        "conflict": "Tiny Tapeout's guide puts IHP art on TopMetal1 (126/0), written for ihp-sg13g2. On ihp-sg13cmos5l, the ihp template's PDK, precheck forbids TopMetal1 and tt-support-tools names Metal4 as the project's top layer. Decided by the owner on 2026-11-27: Metal4 (ADR 0013; CLAUDE.md, Known source conflicts)."
+        "conflict": "Tiny Tapeout's guide puts IHP art on TopMetal1 (126/0), written for ihp-sg13g2. On ihp-sg13cmos5l, the ihp template's PDK, precheck forbids TopMetal1 and tt-support-tools names Metal4 as the project's top layer. Decided by the owner on 2026-11-27: Metal4 (ADR 0013; AGENTS.md, Known source conflicts)."
       },
       "boundary": {
         "lyp": "prBoundary.boundary",

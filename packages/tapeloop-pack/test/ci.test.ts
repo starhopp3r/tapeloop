@@ -766,7 +766,7 @@ describe("/ci-setup and tt_ci_setup", () => {
           return { code: 0, stdout: privateRepo, stderr: "" };
         if (a[0] === "api" && a[1] === "user")
           return { code: 0, stdout: '{"login":"someone-else"}', stderr: "" };
-        // GitHub's answer recorded in CLAUDE.md for a private repository on GitHub Free.
+        // GitHub's answer recorded in AGENTS.md for a private repository on GitHub Free.
         if (a[0] === "api" && a[1] === "-X") {
           return {
             code: 1,

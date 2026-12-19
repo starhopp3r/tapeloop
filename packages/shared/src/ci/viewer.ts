@@ -1,5 +1,5 @@
 /**
- * Viewer job failures that are not the user's design (CLAUDE.md, "CI session: viewer failures").
+ * Viewer job failures that are not the user's design (AGENTS.md, "CI session: viewer failures").
  *
  * The viewer job publishes the layout viewer to GitHub Pages: it uploads a `github-pages` artifact
  * with actions/upload-pages-artifact and deploys it with actions/deploy-pages in the same job.

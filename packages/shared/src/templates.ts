@@ -210,7 +210,7 @@ export interface TemplateEntry {
    * Digital templates: where a local harden leaves the gate-level netlist the gate-level test
    * reads, with `{top_module}` for the top module. From https://tinytapeout.com/guides/local-hardening/
    * ("Running the gate level tests": `final/pnl` for SKY and GF, `final/nl` for IHP), confirmed by
-   * real hardens of each template (Known source conflicts, item 9, in CLAUDE.md).
+   * real hardens of each template (Known source conflicts, item 9, in AGENTS.md).
    */
   gateLevelNetlist?: string;
   workflows: TemplateWorkflow[];

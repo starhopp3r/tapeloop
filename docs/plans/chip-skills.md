@@ -16,10 +16,10 @@ This plan is saved as `docs/plans/chip-skills.md` and committed first.
 
 ## Context
 
-TapeLoop's 27 ported skills are done (ADR 0008). Two pieces of work remain. First, the analog side is unfinished: none of Magic, netgen or ngspice is installed on this machine; `tt_analog_sim` passes whenever ngspice exits cleanly and never judges a measurement; and any throwaway testbench overwrites real evidence (CLAUDE.md, Open questions: "analog pass criteria", the owner's decision of 2026-11-25). Second, the skills specific to Tiny Tapeout have not been written. This session fixes the analog tools first, because the skills depend on them. It then adds 12 chip skills with no upstream, wires them in, and tests the whole thing live with the logged-in provider (`openai-codex`, `gpt-6.2-sol`, set in `~/.tapeloop/agent/settings.json`).
+TapeLoop's 27 ported skills are done (ADR 0008). Two pieces of work remain. First, the analog side is unfinished: none of Magic, netgen or ngspice is installed on this machine; `tt_analog_sim` passes whenever ngspice exits cleanly and never judges a measurement; and any throwaway testbench overwrites real evidence (AGENTS.md, Open questions: "analog pass criteria", the owner's decision of 2026-11-25). Second, the skills specific to Tiny Tapeout have not been written. This session fixes the analog tools first, because the skills depend on them. It then adds 12 chip skills with no upstream, wires them in, and tests the whole thing live with the logged-in provider (`openai-codex`, `gpt-6.2-sol`, set in `~/.tapeloop/agent/settings.json`).
 
 Your decisions in this planning step:
-- **Amend CLAUDE.md.** TapeLoop never installs analog tools on the host. When one is missing, it may build a pinned container on the user's agreement and show the command first. xschem, KLayout and interactive Magic stay local-only.
+- **Amend AGENTS.md.** TapeLoop never installs analog tools on the host. When one is missing, it may build a pinned container on the user's agreement and show the command first. xschem, KLayout and interactive Magic stay local-only.
 - **Own image with CI's Magic version.**
 
 Facts checked this session:
@@ -29,7 +29,7 @@ Facts checked this session:
 
 ## A. Analog tools
 
-### A1. Local tool, else a pinned container (ADR 0004 amendment; CLAUDE.md "Chip tools run locally" line amended)
+### A1. Local tool, else a pinned container (ADR 0004 amendment; AGENTS.md "Chip tools run locally" line amended)
 - **Pins.** Add `analog` to `data/versions.json`:
   - the base image: the same Ubuntu 24.04 digest that `simulation` uses;
   - the Magic tag, `8.3.568`, recorded as "CI precheck's Magic: nixpkgs cee01fe2 via tt-support-tools precheck/default.nix";
@@ -61,7 +61,7 @@ Facts checked this session:
 - **ngspice with the PDK.** The tool sets `PDK_ROOT` and `PDK`. It also gives ngspice the PDK's `libs.tech/ngspice/spinit` settings through `SPICE_USERINIT_DIR`, or a `.spiceinit` in the run directory. I verify which works, against the ngspice manual and the pinned version. The summary reports the model library path, so testbenches include it from there.
 
 ### A2. Pass criteria: where limits are declared (my decision)
-- **Limits are declared once, in `docs/spec.md`.** They go in the Verification section, in a fixed-shape table: `Testbench | Stage | Measurement | Min | Max | Unit`. Min and Max are numbers in the unit given, accept SPICE scale suffixes (`850m`), and either may be `—` for a one-sided limit.
+- **Limits are declared once, in `docs/spec.md`.** They go in the Verification section, in a fixed-shape table: `Testbench | Stage | Measurement | Min | Max | Unit`. Min and Max are numbers in the unit given, accept SPICE scale suffixes (`850m`), and either may be `-` for a one-sided limit.
 - **Testbenches carry no numbers**, only `.meas` statements whose names match the table's Measurement column. ngspice prints names in lower case, so the match ignores case. A spec and a testbench therefore cannot disagree: the testbench never states a limit. The spec is also where agreed values already live (SETTINGS.md).
 - **New `packages/shared/src/eda/limits.ts`**: `parseSimLimits(specText)` returns rows and parse problems with line numbers; `judge(measurements, rows)` returns one verdict per row: inside, outside, missing (the measurement was not produced), or not judged. Any `.meas` with no row is reported as unjudged.
 - **Verdict:**
@@ -69,7 +69,7 @@ Facts checked this session:
   - **failed** when any row is outside or missing, or when ngspice errors;
   - **ran, not judged** when no limits are declared for that stage. This becomes a new record result, `"unjudged"`, in `project/state.ts`. It derives to status `in-progress` with the reason "ran, not judged: no limits declared in docs/spec.md Verification". It never passes the stage and never counts as a failure, so it never hides a CI failure or a local one.
 - **Staleness.** The fingerprint gains a markdown-section selector, `docs/spec.md#Verification`, next to the existing `info.yaml#` selector in `project/fingerprint.ts`. It goes into the `simulation` and `post-layout-sim` inputs in `data/templates.json`. Changing a limit makes simulation stale; editing the rest of the spec does not.
-- **Declaring a testbench without limits.** A row with Min and Max both `—` declares the testbench and its measurement without judging it. A full run of testbenches declared only like that is "ran, not judged".
+- **Declaring a testbench without limits.** A row with Min and Max both `-` declares the testbench and its measurement without judging it. A full run of testbenches declared only like that is "ran, not judged".
 - **Spec check.** The analog `spec-doc` check reports a malformed limits table as a problem in the spec stage, which stays advisory.
 - **The table stands alone.** It is read from the Verification heading only, by the same heading rules as `specSections`, whatever other sections exist or are missing. A `docs/spec.md` holding nothing but `## Verification` and the table is enough for simulation to pass. The spec stage then shows in progress, which is advisory and blocks nothing. A unit test covers this.
 
@@ -133,7 +133,7 @@ These go in `packages/shared/test/eda-analog.test.ts`, `state.test.ts`, `eda-env
 2. harden, area-fit, timing-closure, gate-level-debug, precheck;
 3. analog-flow, analog-layout-review.
 
-Skills cite only facts from those notes. Where a source disagrees with CLAUDE.md, I stop and tell you. New conflicts between sources go under Known source conflicts.
+Skills cite only facts from those notes. Where a source disagrees with AGENTS.md, I stop and tell you. New conflicts between sources go under Known source conflicts.
 
 | Skill | Invoked by | Entry (flow state) | Tools | Evidence it leaves |
 |---|---|---|---|---|
@@ -218,7 +218,7 @@ Wall-clock time also counts: building the analog image and downloading the analo
    6. the docs.
    
    No push.
-2. **Docs, this session**: ADR 0004 and ADR 0003 amendments, an ADR 0008 amendment for the A4 skill branches and runs 13c, 14 and 15, `docs/templates.md`, and CLAUDE.md (the chip-tools line, and the analog pass-criteria follow-up closed). Session 2 does the rest of item 2 below.
+2. **Docs, this session**: ADR 0004 and ADR 0003 amendments, an ADR 0008 amendment for the A4 skill branches and runs 13c, 14 and 15, `docs/templates.md`, and AGENTS.md (the chip-tools line, and the analog pass-criteria follow-up closed). Session 2 does the rest of item 2 below.
 3. **Report**: questions, dialogs (expected and unexpected) and cost per run, transcripts, wanders and fixes; the image's build time and size; the imported-project answer; what differs from the prompt; what needs your decision. Then stop.
 
 ## Finish (session 2, for reference)
@@ -237,7 +237,7 @@ The original steps 1–3 below, for sections B and C.
    - ADR 0003 amendment: the unjudged result and the section selector;
    - ADR 0008 amendment: chip skills, metadata, the live runs, with a table;
    - `docs/skill-map.md`; `docs/templates.md` (the stage inputs);
-   - CLAUDE.md: amend the chip-tools line and the ADR 0004 summary, and close the "Chip-skills session: analog pass criteria" follow-up and Batch B's "Open" line once they are resolved.
+   - AGENTS.md: amend the chip-tools line and the ADR 0004 summary, and close the "Chip-skills session: analog pass criteria" follow-up and Batch B's "Open" line once they are resolved.
 3. **Final report**: what differs from your prompt, and what needs your decision. Known so far:
    - `/harden` is not on the welcome card;
    - harden's reading guide is shared with implement;

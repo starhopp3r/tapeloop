@@ -5,7 +5,7 @@
 
 ## Context
 
-CLAUDE.md makes the template's own GitHub Actions the final check before submission. The brief for this session asked for `extensions/ci`:
+AGENTS.md makes the template's own GitHub Actions the final check before submission. The brief for this session asked for `extensions/ci`:
 
 - a per-template map from every workflow job to a flow stage, as registry data, with evidence per job;
 - agent tools on the gh CLI: `tt_ci_status`, `tt_ci_watch`, `tt_ci_logs`, `tt_ci_artifacts`;
@@ -48,7 +48,7 @@ Facts this rests on, checked on 2026-11-24 with gh 2.105.0 against the scratch r
 
 **How to talk to GitHub.** Call the REST API with `fetch` and a token, or use gh. Chosen: gh. It uses the user's own login (no token handling in TapeLoop), and `run view --log-failed` and `run download` already do what the REST API makes awkward (fact 4).
 
-**Which precheck failures fail DRC.** CLAUDE.md names Magic DRC and KLayout FEOL/BEOL as the DRC precheck runs. Chosen: those three, as registry data on the precheck job (`precheckChecks`), read from the failure table in the log (fact 5). The other KLayout decks precheck runs (offgrid, zero area, pin label overlap, the nwell checks) are not counted; changing that is a data change.
+**Which precheck failures fail DRC.** AGENTS.md names Magic DRC and KLayout FEOL/BEOL as the DRC precheck runs. Chosen: those three, as registry data on the precheck job (`precheckChecks`), read from the failure table in the log (fact 5). The other KLayout decks precheck runs (offgrid, zero area, pin label overlap, the nwell checks) are not counted; changing that is a data change.
 
 **Re-run support.** Hardcode the templates, or derive it. Chosen: read `viewer/action.yml` at the ref the viewer job ran (from its step name; the project's workflow ref and then the pin are fallbacks) and look for a per-attempt artifact name (fact 6). It clears itself when a template is re-pinned to a ref with the fix.
 
@@ -84,8 +84,8 @@ Facts this rests on, checked on 2026-11-24 with gh 2.105.0 against the scratch r
 - **Recording on read.** Accepted, on two conditions, both met: `tt_ci_status` and `tt_ci_watch` say in their descriptions that they record what they read, and `tapeloop:project-changed` fires only for a result actually written. Reading the same results again writes nothing and announces nothing.
 - **Copied upstream text.** The recorded logs echo tt-gds-action's scripts. tt-gds-action is listed in NOTICE (Apache License 2.0), its LICENSE sits beside the fixtures in `packages/shared/test/fixtures/ci/scratch/`, and `packages/cli/test/unit/package-files.test.ts` checks that `npm pack` of every workspace package contains no test file or fixture.
 - **`/ship` no longer watches inside the command.** Pi gives extension commands no abort signal (Pi `docs/extensions.md`, `ctx.signal`: "usually `undefined` in idle or non-turn contexts such as session events, extension commands, and shortcuts"), so a watch there could not be stopped. After the confirmed push (or when there is nothing to push), `/ship` hands the watch to the agent with `pi.sendUserMessage`, as a follow-up when the agent is busy, asking it to run `tt_ci_watch` for that commit and offer any viewer recovery through `tt_ci_recover`. `tt_ci_watch` is a tool, so Esc cancels it. Without a way to hand off, `/ship` says how to watch.
-- **Expiry.** The integration test's log and artifact parts skip with a note naming the expiry and the CLAUDE.md follow-up to refresh the scratch runs.
-- **Guard.** The guard session gates the agent's own shell for gh commands that write and for `git push` (CLAUDE.md, Open questions).
+- **Expiry.** The integration test's log and artifact parts skip with a note naming the expiry and the AGENTS.md follow-up to refresh the scratch runs.
+- **Guard.** The guard session gates the agent's own shell for gh commands that write and for `git push` (AGENTS.md, Open questions).
 
 
 ### 2026-11-25: the shuttle tags moved to df73a1e7; what it changes for the viewer

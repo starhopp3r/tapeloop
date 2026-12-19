@@ -1,4 +1,4 @@
-// Merging a pull request only through scripts/merge-pr.ts (CLAUDE.md, "Rules for every session";
+// Merging a pull request only through scripts/merge-pr.ts (AGENTS.md, "Rules for every session";
 // owner's rule, 2026-12-05): it refuses when any check failed, is still pending when the time runs
 // out, or is missing; it waits for checks still running, reading them again instead of once; and it
 // merges only the head commit whose checks passed. gh is a fake: nothing here reaches GitHub.

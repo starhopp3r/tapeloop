@@ -5,7 +5,7 @@
 
 ## Context
 
-CLAUDE.md asks for the 27 skills in the plugin manifest of https://github.com/mattpocock/skills (MIT) to be ported and rewritten for chip design, with upstream attribution, and for skills never to quote template code. The skills session's brief split them into Batch A (13 skills, this session) and Batch B (14, next session), and asked for: aliases for user-invoked skills, the domain prompt's SKILLS slot, the welcome card's hints, the spec stage's path and evidence, a validator in `npm run check`, and a live test with a real model.
+AGENTS.md asks for the 27 skills in the plugin manifest of https://github.com/mattpocock/skills (MIT) to be ported and rewritten for chip design, with upstream attribution, and for skills never to quote template code. The skills session's brief split them into Batch A (13 skills, this session) and Batch B (14, next session), and asked for: aliases for user-invoked skills, the domain prompt's SKILLS slot, the welcome card's hints, the spec stage's path and evidence, a validator in `npm run check`, and a live test with a real model.
 
 Facts this rests on:
 
@@ -118,7 +118,7 @@ tdd's one-new-test-per-run rule held (follow-up 9): five tests, one per run; thr
 1. **Vocabulary accepted as applied.** Added to `docs/skill-voice.md` and to SETTINGS.md ("Talking to a beginner"): text shown to the user explains a term such as DUT the first time it appears.
 2. **Commits are confirmed by the guard, and only there.** A new `git-commit` gate (ADR 0007, Amendments) asks before every commit with a dialog that lists the files the commit would take; it fails closed in print and JSON modes and can be allowed with `--tapeloop-allow git-commit`. `/implement` shows a summary, commits the files by name and lets the guard ask; it no longer asks with the `question` tool, so the user sees one confirmation, not two.
 3. **Light `/grill-with-docs` writes a draft `docs/spec.md`** at the end of the interview: the title, a one-line summary and "Decisions and assumptions". The spec stage stays in progress, naming the five missing sections, until `/to-spec` writes them; to-spec keeps the draft's decisions.
-4. **`clock_hz` is the run clock**, now a CLAUDE.md glossary entry. The source precedence rule names Tiny Tapeout's own tool and firmware repositories as the source for behaviour the site does not define, after the spec pages and before the FAQ.
+4. **`clock_hz` is the run clock**, now an AGENTS.md glossary entry. The source precedence rule names Tiny Tapeout's own tool and firmware repositories as the source for behaviour the site does not define, after the spec pages and before the FAQ.
 5. **Harden warnings cite the step log** that printed them, with the lines after it as `details` (ADR 0004, Amendments). `/implement` reads them there instead of searching `runs/wokwi/`.
 6. **Accepted as made**: the vocabulary applied without prior review, the two rules in the domain prompt (commits and agreed values), `AGENTS.md` created without asking, the docs check run without asking, and the `MERGING.md` rename.
 
@@ -177,7 +177,7 @@ Not run live this session: wayfinder, prototype, research, improve-rtl-architect
 
 **Decisions.**
 
-1. **Analog evidence.** A throwaway testbench never overwrites real evidence. Not built now: the chip-skills session, which reworks `tt_analog_sim`, records stage evidence only for the project's declared testbenches and adds a no-record option for diagnosis and prototypes (CLAUDE.md, Open questions).
+1. **Analog evidence.** A throwaway testbench never overwrites real evidence. Not built now: the chip-skills session, which reworks `tt_analog_sim`, records stage evidence only for the project's declared testbenches and adds a no-record option for diagnosis and prototypes (AGENTS.md, Open questions).
 2. **A VCD dump is named `tb.vcd`**: `tt_test` and `tt_gl_test` with `waves: "vcd"` keep the dump as `reports/tb.vcd` (ADR 0004).
 3. **The guard's skip for sub-agent logs** is narrowed to the one directory the parent made for the run (ADR 0009, Amendments).
 4. **The two wanders are fixed.** SETTINGS.md now has "Re-running checks": a check runs again only when `tt_status` shows its stage stale, failed or not run, and the docs check reads `info.yaml`, `docs/info.md` and `src/`, not the spec. to-spec and to-tickets follow it. grill-with-docs without a settings file carries on in light process and says once that `/setup-tapeloop` records the settings. Re-runs: to-tickets ran no docs check ($0.066, one question); grill-with-docs opened with the one line and asked three questions in one call ($0.090).

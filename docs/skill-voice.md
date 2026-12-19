@@ -56,5 +56,5 @@ Use the words a chip designer already uses: module, interface, port, testbench, 
 
 - A SKILL.md body stays under 1,000 words where it can. **(checked)**: at most 1,500. Long templates and examples go into reference files beside it.
 - One idea per bullet, one-line reasons, no preamble. Say what the agent does, in order, and when it stops and asks.
-- Never quote template code: tell the agent which project file to read (CLAUDE.md). **(checked)**
+- Never quote template code: tell the agent which project file to read (AGENTS.md). **(checked)**
 - Every skill starts from `tt_status` and says what evidence it leaves. The domain prompt says once that evidence never claims silicon behaviour; a skill repeats it only where it reports tool or bench results (ADR 0008).

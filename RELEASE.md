@@ -51,7 +51,7 @@ The package is `tapeloop` (free on npm when checked on 2026-11-25, without regis
 
    It checks every layer of each PDK's layer file against KLayout's pixels, the panel's renderer against plain KLayout for fixed regions and zoom levels, and the CI fixture's layout against the render CI published for it (ADR 0012). `TAPELOOP_INTEGRATION=all npm test` above includes it.
 
-   Note when the `github` test says its run logs have expired (after 2027-02-24; CLAUDE.md, Open questions), or that the CI fixture repository is missing or has lost its runs: it names the repository and points at `packages/shared/test/fixtures/ci/fixture/README.md` to recreate it.
+   Note when the `github` test says its run logs have expired (after 2027-02-24; AGENTS.md, Open questions), or that the CI fixture repository is missing or has lost its runs: it names the repository and points at `packages/shared/test/fixtures/ci/fixture/README.md` to recreate it.
 
 3. **Check upstream.** `node packages/cli/dist/bin.js doctor --check-pins`, and read the open `upstream` issue if there is one: its "Needs a codebase change" section is what a release may need. Decide whether anything must change before the release; never re-pin as part of a release.
 
@@ -150,7 +150,7 @@ Publishing to npm does not require a public repository. If you decide to make it
 4. Turn on secret scanning and push protection (Settings → Code security), and "Keep my email addresses private" and "Block command line pushes that expose my email" on your GitHub account.
 5. The next release gets npm provenance automatically (`release.yml` adds `--provenance` when the repository is public).
 
-## Open questions in CLAUDE.md, sorted for publishing
+## Open questions in AGENTS.md, sorted for publishing
 
 Reviewed 2026-11-25.
 

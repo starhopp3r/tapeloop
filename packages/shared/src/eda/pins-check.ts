@@ -24,7 +24,7 @@
  * - gl_test/action.yml at the shuttle ref, for the Icarus Verilog version CI's gate-level test
  *   installs, compared with the version the simulation image builds for gate-level runs.
  *
- * It only reports. TapeLoop never re-pins or migrates a project on its own (CLAUDE.md).
+ * It only reports. TapeLoop never re-pins or migrates a project on its own (AGENTS.md).
  */
 
 import { type LiveSources, liveShuttleById, liveShuttleFor, type Read } from "../live/live.js";

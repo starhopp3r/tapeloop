@@ -4,7 +4,7 @@
  * data/templates.json). TapeLoop checks and explains; any change goes through a command shown to the
  * user and run only after they agree. Visibility is never changed without its own confirmation.
  *
- * Facts (CLAUDE.md, "CI session: GitHub Pages for the viewer job", checked 2026-11-24):
+ * Facts (AGENTS.md, "CI session: GitHub Pages for the viewer job", checked 2026-11-24):
  * - `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow` enables Pages with GitHub
  *   Actions as the source, and creates the `github-pages` environment.
  * - Pages on a private repository needs a paid plan; on GitHub Free the API answers HTTP 422 "Your

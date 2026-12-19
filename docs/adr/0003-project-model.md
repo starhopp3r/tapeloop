@@ -121,7 +121,7 @@ Analog template (sky-analog). `src` here excludes `src/user_config.tcl`. Neither
 | viewer | run | no | gds.yaml `viewer` | gds/**, `top_module` |
 | submit | submit | | | |
 
-The spec's "extract" step is not a stage of its own. Netlist extraction is part of LVS, and parasitic extraction is part of post-layout simulation. DRC is not in the spec's list; it is a local pre-flight because CLAUDE.md requires it, and precheck repeats it in CI.
+The spec's "extract" step is not a stage of its own. Netlist extraction is part of LVS, and parasitic extraction is part of post-layout simulation. DRC is not in the spec's list; it is a local pre-flight because AGENTS.md requires it, and precheck repeats it in CI.
 
 **Differences from the owner's starting lists.** Digital: `spec` checks info.yaml. `rtl` checks that the listed sources exist and that exactly one declares the top module. `viewer` is added, because the gds workflow fails when its viewer job fails. `docs` stays before `precheck`. Analog: `viewer` is added; "GDS and LEF export" is `export`, whose CI job is `gds` (`custom_gds`); and DRC accepts a passing precheck as evidence.
 

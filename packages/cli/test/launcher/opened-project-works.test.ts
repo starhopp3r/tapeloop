@@ -255,7 +255,7 @@ describe.skipIf(!REAL_TOOLS)("with real tools, after the project is opened", () 
   }, async () => {
     // The real home directory, so this machine's TapeLoop-managed tools (tapeloop doctor) are found
     // where they were made; only TapeLoop's agent directory (sessions, settings, extensions) is
-    // the test's own. In ~/tapeloop-live (CLAUDE.md, the live runs' scratch folder), because
+    // the test's own. In ~/tapeloop-live (AGENTS.md, the live runs' scratch folder), because
     // LibreLane's container (and Colima) sees only the home directory and a project is never
     // created inside ~/.tapeloop; removed afterwards.
     root = join(homedir(), "tapeloop-live", `it-open-${process.pid}`);

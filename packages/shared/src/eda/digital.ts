@@ -1078,7 +1078,7 @@ export function rtlTest(
 /**
  * tt_gl_test: the guide's "Running the gate level tests": find the top module, copy the hardened
  * netlist to test/gate_level_netlist.v, `make -B GATES=yes`. The netlist path is the registry's
- * `gateLevelNetlist`, where real hardens put it (CLAUDE.md, Known source conflicts, item 9).
+ * `gateLevelNetlist`, where real hardens put it (AGENTS.md, Known source conflicts, item 9).
  */
 export async function glTest(
   ctx: ToolContext,

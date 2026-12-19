@@ -326,7 +326,7 @@ Pictures: `out/stages/krishna-sky/default/4-whole/`. The code's order is: sample
 
 | stage | squares | what it changed |
 |---|---|---|
-| original | 1254 × 1254 px RGB | — |
+| original | 1254 × 1254 px RGB | - |
 | turned and resampled | 216 × 216 grey squares | 5.8 source px per square; 16 samples read 47 % of the source pixels; no separate resize step |
 | cut at 128 | 6793 metal (14.6 % of the box) | the skin, dhoti and shawl are empty; 338 four-connected shapes (99 eight-connected) |
 | dithered (not on by default) | 8427 metal | 3215 shapes: grain |
@@ -335,9 +335,9 @@ Pictures: `out/stages/krishna-sky/default/4-whole/`. The code's order is: sample
 | holes | 4894 | −245 (a dot grid in the hair) |
 | merged | 1129 rectangles | none: same squares |
 | written GDS | 1129 rectangles + prBoundary | identical to your `macros/` file |
-| quick preview | — | art visible as a dark violet blob (d′ 1.85) |
-| sharp preview | — | not visible (d′ 0.76) |
-| saved picture | — | the sharp preview, byte for byte (or the previous art, bug 1) |
+| quick preview | - | art visible as a dark violet blob (d′ 1.85) |
+| sharp preview | - | not visible (d′ 0.76) |
+| saved picture | - | the sharp preview, byte for byte (or the previous art, bug 1) |
 
 Ink kept (the share of the picture's own dark pixels that land on metal): 88 % after the cut, 61 % at the end. The rest is corridors and holes.
 

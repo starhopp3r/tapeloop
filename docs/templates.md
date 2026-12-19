@@ -40,7 +40,7 @@ These facts hold for all four templates and explain the registry fields.
   | ihp-sg13cmos5l | not set | `89d42ee6d2fd9b50b86a1aada6fee6673c3e6008` | `e73adb4045731ddec21634146d536380057f6a26` |
 
   In the gl_test action, the gate-level netlist is the `.v` file from the `tt_submission` artifact, copied to `test/gate_level_netlist.v`.
-- **Tile sizes accepted by the tools** (`tech/<pdk>/tile_sizes.yaml`, die area in µm). sky130A: 1x1 161.00×111.52, 1x2, 2x2, 3x2, 3x4, 4x2, 4x4, 5x4, 6x2, 6x4, 8x2 and 8x4. gf180mcuD: 1x1 346.64×160.72, 2x1, 1x2, 2x2, 3x2, 3x4, 4x2, 4x4, 4x6 and 4x8. ihp-sg13cmos5l and ihp-sg13g2 (identical files): 1x1 202.08×154.98, 1x2, 2x1, 2x2, 3x1, 3x2, 3x4, 4x1, 4x2, 4x4, 5x4, 6x1, 6x2, 6x4, 8x1, 8x2 and 8x4. Each template's `info.yaml` comment lists fewer. TapeLoop offers the template's list (see Known source conflicts in CLAUDE.md).
+- **Tile sizes accepted by the tools** (`tech/<pdk>/tile_sizes.yaml`, die area in µm). sky130A: 1x1 161.00×111.52, 1x2, 2x2, 3x2, 3x4, 4x2, 4x4, 5x4, 6x2, 6x4, 8x2 and 8x4. gf180mcuD: 1x1 346.64×160.72, 2x1, 1x2, 2x2, 3x2, 3x4, 4x2, 4x4, 4x6 and 4x8. ihp-sg13cmos5l and ihp-sg13g2 (identical files): 1x1 202.08×154.98, 1x2, 2x1, 2x2, 3x1, 3x2, 3x4, 4x1, 4x2, 4x4, 5x4, 6x1, 6x2, 6x4, 8x1, 8x2 and 8x4. Each template's `info.yaml` comment lists fewer. TapeLoop offers the template's list (see Known source conflicts in AGENTS.md).
 
 ## Top module naming
 
@@ -256,7 +256,7 @@ info, spec (advisory), schematic, simulation, layout, drc, lvs, post-layout-sim,
 - Templates: DEF files that work with Magic, in tt-support-tools `tech/sky130A/def/analog/` (`tt_analog_1x2.def`, `tt_analog_2x2.def`, `tt_analog_1x2_3v3.def` and `tt_analog_2x2_3v3.def`). Pin positions must match a template: "Do not change the pin sizes or positions." The page's "pin locations" link points to tt-support-tools' `tt10` branch, while the download links point to `main`.
 - Magic: "These instructions assume you are using the Magic VLSI tool, but you can do the same with Klayout or proprietary tools." "Make sure the version of Magic matches the PDK." Source `magic_init_project.tcl` from tt-support-tools. Export with `lef write ../lef/tt_um_project_name.lef -pinonly` and `gds write ../gds/tt_um_project_name.gds`. "do not flatten the .mag file, leave it hierarchical to avoid weird DRC issues."
 - Files: save the GDS in `gds/` and the LEF in `lef/`. "The file names must match your `top_module` property." Edit `src/project.v` to rename `tt_um_example`. Fill in `docs/info.md`.
-- info.yaml: `tiles` matches the chosen template (1x2 or 2x2), `analog_pins` is the number of analog pins used, and `pinout` describes each pin. The page names the 3.3 V flag `uses_3v3`; the template uses `uses_vapwr` (see Known source conflicts in CLAUDE.md).
+- info.yaml: `tiles` matches the chosen template (1x2 or 2x2), `analog_pins` is the number of analog pins used, and `pinout` describes each pin. The page names the 3.3 V flag `uses_3v3`; the template uses `uses_vapwr` (see Known source conflicts in AGENTS.md).
 - Pins: `ua[0]` to `ua[5]` ("ua stands for 'user analog'"), used in order from 0. Only paid-for pins connect. Connect floating pins to GND or use conb cells. "Do not leave any floating digital output pins in your design."
 - Power: VGND, VDPWR (1.8 V) and optional VAPWR (3.3 V). Power pins are vertical met4 stripes, at least 1.2 µm wide, from within the bottom 10 µm to the top 10 µm of the module. Projects using 3.3 V must use the `_3v3` DEF templates. "You are not allowed to use the **metal 5** layer in your design, as it's used by Tiny Tapeout's power grid."
 - Analog path limits (sky130A): "Resistance: < 500 ohm", "Capacitance: < 5 pf", "Max current: 4 mA". About 20 mA of supply current gives a 0.1 V drop through the power network.
@@ -289,7 +289,7 @@ The same four files and jobs as sky, with every ref `@ttgf26c` and `pdk: gf180mc
 
 ### Devcontainer
 
-`.devcontainer/Dockerfile` sets `ENV PDK=gf180mcuD` and runs `pip install librelane==2.4.2`. That disagrees with the action's `3.0.14` and with the local hardening guide (`export LIBRELANE_TAG=3.0.14` for GF180MCU). See Known source conflicts in CLAUDE.md.
+`.devcontainer/Dockerfile` sets `ENV PDK=gf180mcuD` and runs `pip install librelane==2.4.2`. That disagrees with the action's `3.0.14` and with the local hardening guide (`export LIBRELANE_TAG=3.0.14` for GF180MCU). See Known source conflicts in AGENTS.md.
 
 ### Pins
 
@@ -306,7 +306,7 @@ For the digital templates. The page asks for Python 3.11 or newer; TapeLoop acce
 - `--open-in-openroad`, `--open-in-klayout`, and `--create-png` (needs librsvg2-bin and pngquant)
 - `--ihp` and `--gf` are deprecated in favour of `--pdk`.
 
-This gate-level netlist path differs from `test/README.md` (see Known source conflicts in CLAUDE.md). tt-support-tools' `project.py` reads `runs/wokwi/final/<pnl|nl>/<top_module>.<pnl|nl>.v`, which matches the guide. Real hardens of the sky, gf and ihp templates on 2026-11-24 confirmed the guide: the netlist is at `final/pnl/` and `final/nl/`, and `runs/wokwi/results/final/verilog/gl/` does not exist. The registry's `gateLevelNetlist` records the guide's path per template.
+This gate-level netlist path differs from `test/README.md` (see Known source conflicts in AGENTS.md). tt-support-tools' `project.py` reads `runs/wokwi/final/<pnl|nl>/<top_module>.<pnl|nl>.v`, which matches the guide. Real hardens of the sky, gf and ihp templates on 2026-11-24 confirmed the guide: the netlist is at `final/pnl/` and `final/nl/`, and `runs/wokwi/results/final/verilog/gl/` does not exist. The registry's `gateLevelNetlist` records the guide's path per template.
 
 Two more facts from those hardens (ADR 0004): tt-support-tools refuses to load a project whose `title`, `author` or `description` is empty, so a template as shipped cannot be hardened; and `--harden` records the project's git commit, so the project must be a git repository with a commit.
 
@@ -326,11 +326,11 @@ Every job of every template workflow is mapped, in `data/templates.json` (`workf
 
 Artifact names come from tt-gds-action's `action.yml`, `custom_gds/action.yml`, `gl_test/action.yml`, `precheck/action.yml` and `docs/action.yml`, identical at `ttsky26d`, `ttihp27a` and `ttgf26c` (read 2026-11-24) and at `ttsky27a` (read 2026-12-05), and from the template's own `test.yaml` (`test-results`, checked against the fixtures).
 
-**Analog DRC from precheck.** A passing `precheck` job passes the drc stage. A failing one fails drc only when one of the checks listed in the job's `precheckChecks` failed: "Magic DRC", "KLayout FEOL" and "KLayout BEOL", the checks CLAUDE.md names, and, by the owner's decision of 2026-12-05, "Magic LEF read" and "Special CL check", which `precheck.py` added at `53ac72e` (ADR 0013, Amendments, 2026-12-05). TapeLoop reads which checks failed from the table `precheck.py` prints when it fails ("Markdown report:" followed by `| <check> | ❌ Fail: <reason> |` rows; tt-support-tools `precheck/precheck.py` at `7d2d2ef`), or from `results.xml` in the `precheck_reports` artifact, which the action uploads even on failure (`if: always()`). A precheck that fails for another reason, or before its checks run, records nothing for drc.
+**Analog DRC from precheck.** A passing `precheck` job passes the drc stage. A failing one fails drc only when one of the checks listed in the job's `precheckChecks` failed: "Magic DRC", "KLayout FEOL" and "KLayout BEOL", the checks AGENTS.md names, and, by the owner's decision of 2026-12-05, "Magic LEF read" and "Special CL check", which `precheck.py` added at `53ac72e` (ADR 0013, Amendments, 2026-12-05). TapeLoop reads which checks failed from the table `precheck.py` prints when it fails ("Markdown report:" followed by `| <check> | ❌ Fail: <reason> |` rows; tt-support-tools `precheck/precheck.py` at `7d2d2ef`), or from `results.xml` in the `precheck_reports` artifact, which the action uploads even on failure (`if: always()`). A precheck that fails for another reason, or before its checks run, records nothing for drc.
 
 **Workflows that prove no stage.** The fpga workflow builds an iCE40UP5K bitstream and runs only on manual dispatch (`push: branches: none`). Its job is listed with `stages: []` and an `unmapped` reason. TapeLoop shows its result and records nothing. The registry refuses an unmapped job in a workflow that runs on push, so every check that runs automatically has a stage.
 
-**Workflows the template does not ship.** A workflow a user adds, or a job a newer template adds that the registry does not know, is shown under "not a template check" with its result. TapeLoop records no evidence from it, and it never blocks readiness, because TapeLoop runs only the CI checks a template ships (CLAUDE.md). A job missing from the registry in a template workflow also gets a note that the registry may be behind the template.
+**Workflows the template does not ship.** A workflow a user adds, or a job a newer template adds that the registry does not know, is shown under "not a template check" with its result. TapeLoop records no evidence from it, and it never blocks readiness, because TapeLoop runs only the CI checks a template ships (AGENTS.md). A job missing from the registry in a template workflow also gets a note that the registry may be behind the template.
 
 ## Where the registry and pins come from
 

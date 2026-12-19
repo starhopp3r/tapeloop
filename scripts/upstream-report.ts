@@ -305,7 +305,7 @@ const HOW = {
   skills:
     "Review the change, port what applies to TapeLoop's skill, move `mattpocockSkills.commit`, and run `npm run check:skills`.",
   cocotb:
-    "Run a narrowed test with that cocotb, then add it to `COCOTB_TESTCASE_VERIFIED`, or move to `COCOTB_TEST_FILTER` once cocotb quotes it (CLAUDE.md, Open questions).",
+    "Run a narrowed test with that cocotb, then add it to `COCOTB_TESTCASE_VERIFIED`, or move to `COCOTB_TEST_FILTER` once cocotb quotes it (AGENTS.md, Open questions).",
   pinHelp:
     "Review the text written from the page in `data/pin-help.json`, then record the new date and `sha256`.",
   shuttleHelp:

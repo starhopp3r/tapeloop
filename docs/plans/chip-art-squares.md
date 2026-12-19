@@ -193,7 +193,7 @@ The art is its own cell, `mag/tt_um_tapeloop_analog_art.mag`: 17,873 rectangles 
 | | without art (`base2`) | with art (`art`) |
 |---|---|---|
 | Magic DRC `drc(full)` | 0 | 0 |
-| Extracted netlist | — | identical (`diff` of `logs/analog/{base2,art}/tt_um_tapeloop_analog.layout.spice`) |
+| Extracted netlist | - | identical (`diff` of `logs/analog/{base2,art}/tt_um_tapeloop_analog.layout.spice`) |
 | Export from `mag/` | ok | ok; the exported GDS holds the art cell (17,873 met4 polygons), the LEF has met4 OBS |
 | Full precheck on the exported GDS (`custom_gds` layout) | 17 of 17 | **17 of 17** |
 

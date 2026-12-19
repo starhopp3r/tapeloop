@@ -5,7 +5,7 @@
 
 ## Context
 
-`tapeloop new` and the in-session command create a Tiny Tapeout project. The user chooses a template, a title, an author, a tile size and a top module name. CLAUDE.md fixes these constraints:
+`tapeloop new` and the in-session command create a Tiny Tapeout project. The user chooses a template, a title, an author, a tile size and a top module name. AGENTS.md fixes these constraints:
 
 - the registry is data;
 - version pins live only in `data/versions.json`;

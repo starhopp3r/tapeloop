@@ -30,7 +30,7 @@ export function flakyTests(modules: ReadonlyArray<TestModule>): FlakyTest[] {
 export function flakyReport(tests: ReadonlyArray<FlakyTest>): string[] {
   if (tests.length === 0) return [];
   return [
-    `${tests.length} flaky test${tests.length === 1 ? "" : "s"}: failed, then passed on a retry. A flaky test is not a pass; fix its cause (CLAUDE.md, Rules for every session).`,
+    `${tests.length} flaky test${tests.length === 1 ? "" : "s"}: failed, then passed on a retry. A flaky test is not a pass; fix its cause (AGENTS.md, Rules for every session).`,
     ...tests.map(
       (t) =>
         `  FLAKY ${t.module} > ${t.name} (passed after ${t.retries} retr${t.retries === 1 ? "y" : "ies"})`,

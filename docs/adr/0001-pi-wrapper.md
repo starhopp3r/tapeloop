@@ -12,7 +12,7 @@ TapeLoop needs a `tapeloop` executable that:
 - (c) always loads the bundled TapeLoop Pi package,
 - (d) takes new Pi releases with little work.
 
-This ADR records a time-boxed spike that built both candidates from CLAUDE.md. The spike code is throwaway and lives under `spike/`.
+This ADR records a time-boxed spike that built both candidates from AGENTS.md. The spike code is throwaway and lives under `spike/`.
 
 ### Pi version tested
 
@@ -129,7 +129,7 @@ Taking a Pi update: run `apply-brand.sh <new-tag>`, build the monorepo (11 packa
 Pi is MIT, "Copyright (c) 2025 Mario Zechner" (`LICENSE` at the tag; `package.json` `license`).
 
 - **A:** TapeLoop's tarball contains none of Pi's code. npm installs Pi with its own `LICENSE`. MIT asks for nothing more, but TapeLoop's `NOTICE` should still credit Pi as a runtime dependency, alongside mattpocock/skills. The identity `package.json` written at run time copies Pi's `name` and `version` only.
-- **B:** TapeLoop redistributes a modified copy of Pi. The fork must keep Pi's `LICENSE` and copyright notice untouched, `NOTICE` must list Pi (CLAUDE.md already requires this for the fork route), and the published fork package must carry the licence.
+- **B:** TapeLoop redistributes a modified copy of Pi. The fork must keep Pi's `LICENSE` and copyright notice untouched, `NOTICE` must list Pi (AGENTS.md already requires this for the fork route), and the published fork package must carry the licence.
 
 Both candidates install Pi's npm dependencies, which have their own licences. Neither candidate bundles them.
 

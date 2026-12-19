@@ -20,7 +20,7 @@ The test picture is 64×48 pixels with a transparent margin, a ring, two dots, a
 
 ## A local precheck, for this investigation
 
-The open question "Precheck locally" (CLAUDE.md) said the KLayout Python module would not import in the `nixos/nix` image. CI does not run Python from Nix: `precheck/action.yml` installs Python 3.11 with setup-python, `pip install -r requirements.txt`, then runs `nix-shell --run "python precheck.py …"`, so only Magic and KLayout come from Nix. `stage1-tools/precheck-image/` does the same in one image (`tapeloop-precheck-probe:stage1`, not pinned, not shipped):
+The open question "Precheck locally" (AGENTS.md) said the KLayout Python module would not import in the `nixos/nix` image. CI does not run Python from Nix: `precheck/action.yml` installs Python 3.11 with setup-python, `pip install -r requirements.txt`, then runs `nix-shell --run "python precheck.py …"`, so only Magic and KLayout come from Nix. `stage1-tools/precheck-image/` does the same in one image (`tapeloop-precheck-probe:stage1`, not pinned, not shipped):
 
 - a `nixos/nix:2.19.1` stage builds a `buildEnv` of the two pins in tt-support-tools' `precheck/default.nix` and copies its closure out;
 - an `ubuntu:24.04` stage (the digest TapeLoop already pins) gets that closure, Python 3.11 through uv, and `requirements.txt`. gdstk 0.9.52 has no Linux arm64 wheel, so it builds from source (CI is x86_64).
@@ -77,7 +77,7 @@ Tested on `analog-art` with Magic 8.3.568 in `tapeloop-analog` and TapeLoop's ow
 | | Without art | With art |
 |---|---|---|
 | Magic DRC, `drc(full)` | 0 | 0 |
-| Extracted netlist | — | identical to the one without art |
+| Extracted netlist | - | identical to the one without art |
 | Export (`gds write ../gds/<top>.gds`, `lef write ../lef/<top>.lef -pinonly`, from `mag/`) | ok | ok; the art becomes met4 OBS in the LEF |
 | Precheck (19 checks) | pass | pass |
 
@@ -208,7 +208,7 @@ The real check is the precheck's own commands, run on the art GDS alone: Magic D
 
 ## Plan for stage 2 (after the go-ahead)
 
-1. **ADR 0013.** It records the owner's answers below, the facts above with their sources, and the source conflicts for CLAUDE.md:
+1. **ADR 0013.** It records the owner's answers below, the facts above with their sources, and the source conflicts for AGENTS.md:
    - the guide's IHP layer against tt-support-tools;
    - the guide's `FP_PDN_*` names against the ihp template;
    - the guide's art-only switches against the brief's rule.

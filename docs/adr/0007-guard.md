@@ -5,7 +5,7 @@
 
 ## Context
 
-CLAUDE.md: Pi has no permission system; nothing TapeLoop runs is destructive outside the project; TapeLoop never pushes without confirmation, every time. The guard follow-ups in CLAUDE.md ask for the agent's own shell to be gated for gh writes and `git push`, and for a decision on the launcher variables that reach child processes. The brief for this session also asked for protected paths per template, evidence integrity, fail-closed non-interactive modes with one allow-list, invariant reports, a check on claims, a domain prompt, and docs that say what this does not protect against.
+AGENTS.md: Pi has no permission system; nothing TapeLoop runs is destructive outside the project; TapeLoop never pushes without confirmation, every time. The guard follow-ups in AGENTS.md ask for the agent's own shell to be gated for gh writes and `git push`, and for a decision on the launcher variables that reach child processes. The brief for this session also asked for protected paths per template, evidence integrity, fail-closed non-interactive modes with one allow-list, invariant reports, a check on claims, a domain prompt, and docs that say what this does not protect against.
 
 Facts from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agent`):
 
@@ -19,13 +19,13 @@ Facts from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agent`):
 
 ## Options
 
-**Where the protected-path list lives.** In the guard's code, or as registry data per template. A new template must stay a data-only change (CLAUDE.md), and the paths come from template files, so: registry data (`protected`), checked against the fixtures.
+**Where the protected-path list lives.** In the guard's code, or as registry data per template. A new template must stay a data-only change (AGENTS.md), and the paths come from template files, so: registry data (`protected`), checked against the fixtures.
 
 **How to read shell commands.** Regular expressions over the whole string, as Pi's examples do, or a small parser. Regular expressions miss `cd /etc && rm passwd`, quoting, subshells and wrappers, and flag `echo "rm -rf"`. Chosen: a small parser that follows the nesting it can see and marks everything it cannot expand as unknown, so deletes and writes at unknown paths ask.
 
 **Deny-list or allow-list for gh.** gh has many write commands; a deny-list misses new ones. Chosen: a read-only list; every other gh command asks.
 
-**What happens without a UI.** Allow, block, or block unless allowed. CLAUDE.md requires confirmation every time for pushes, so: block, unless the run names the action with `--tapeloop-allow`. One flag, per run, nothing by default, never covering what is blocked outright.
+**What happens without a UI.** Allow, block, or block unless allowed. AGENTS.md requires confirmation every time for pushes, so: block, unless the run names the action with `--tapeloop-allow`. One flag, per run, nothing by default, never covering what is blocked outright.
 
 **Detecting tampering with evidence.** A signature in `state.json` (the key would be readable by the same user account), or an in-process copy. Chosen: the guard copies `state.json` before each of the agent's shell commands and puts it back when the command changed it while no TapeLoop tool was recording. Changes to `runs/` and `ci/` are reported, not undone.
 
@@ -50,10 +50,10 @@ Facts from Pi 1.6.0 (`node_modules/@earendil-works/pi-coding-agent`):
 ## Owner's decisions (2026-11-24)
 
 1. **Block or ask:** accepted as proposed. Workflows ask; the `tt/` checkout and generated output are blocked; deleting generated output is allowed as cleaning.
-2. **Temporary directories:** writes to `$TMPDIR`, `/tmp` and `/var/tmp` are allowed. CLAUDE.md's rule on writing outside the project now names them alongside `~/.tapeloop/tools`.
+2. **Temporary directories:** writes to `$TMPDIR`, `/tmp` and `/var/tmp` are allowed. AGENTS.md's rule on writing outside the project now names them alongside `~/.tapeloop/tools`.
 3. **RTL rules in the prompt:** accepted. The fixed prompt labels them as general synthesis practice, separate from the rules that come from the templates.
 4. **Accepted as built:** restoring the user's own `PI_TELEMETRY` and `PI_SKIP_VERSION_CHECK` in child processes; the protected-path rules beyond the brief (`config-json` keys, `metal5`, writes inside `.git/`); and the rtl stage failing on a wrong port list.
-5. Recorded in CLAUDE.md.
+5. Recorded in AGENTS.md.
 
 ## Amendments
 

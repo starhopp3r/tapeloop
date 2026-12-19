@@ -9,7 +9,7 @@
  * - the workflows name the build: `TinyTapeout/tt-gds-action@<ref>` hardens a digital design,
  *   `TinyTapeout/tt-gds-action/custom_gds@<ref>` packages a hand-drawn (analog) one, and the
  *   ref names the shuttle;
- * - the PDK is the `pdk:` input in the workflow, never assumed (CLAUDE.md). It also picks the
+ * - the PDK is the `pdk:` input in the workflow, never assumed (AGENTS.md). It also picks the
  *   template, through the registry's PDK family.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";

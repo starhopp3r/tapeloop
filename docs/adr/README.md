@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-An ADR records one significant decision: what we chose, why, and what it costs. Write an ADR when a decision would be expensive to reverse, when it picks between real alternatives, or when CLAUDE.md says it needs one.
+An ADR records one significant decision: what we chose, why, and what it costs. Write an ADR when a decision would be expensive to reverse, when it picks between real alternatives, or when AGENTS.md says it needs one.
 
 ## Files
 

@@ -420,7 +420,7 @@ export function projectManifest(
   now: Date,
   choice?: Omit<ShuttleChoice, "chosen">,
 ): ProjectManifest {
-  // The PDK is read from the project's own build workflow, never assumed (CLAUDE.md).
+  // The PDK is read from the project's own build workflow, never assumed (AGENTS.md).
   const pdks = workflowFacts(dir).pdks;
   if (pdks.length !== 1 || pdks[0] !== template.pin.pdk) {
     throw new ProjectError(

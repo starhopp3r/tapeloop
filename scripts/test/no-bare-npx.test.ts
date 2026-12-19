@@ -1,4 +1,4 @@
-// Tools run only through the project's npm scripts or with `npx --no` (CLAUDE.md, owner's rule,
+// Tools run only through the project's npm scripts or with `npx --no` (AGENTS.md, owner's rule,
 // 2026-12-06; ADR 0010, Amendments). Without `--no`, npx downloads and runs whatever package on
 // npm has the name when the tool is not installed: on 2026-12-05, run in a git worktree that had no
 // node_modules yet, it fetched an unrelated package called "biome" and ran it twice. With `--no` it
@@ -68,7 +68,7 @@ describe("tools run only through npm scripts or npx --no", () => {
     }
     expect(
       found,
-      "Run the tool through an npm script, or with `npx --no <tool>`, which runs only what npm ci installed (CLAUDE.md, Rules for every session).",
+      "Run the tool through an npm script, or with `npx --no <tool>`, which runs only what npm ci installed (AGENTS.md, Rules for every session).",
     ).toEqual([]);
   });
 });

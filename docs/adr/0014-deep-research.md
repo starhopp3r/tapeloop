@@ -25,7 +25,7 @@ Facts this rests on, each read on 2026-11-29:
 6. **Reproducible packages.** Ubuntu's snapshot service does not serve the ports archive arm64 uses (`snapshot.ubuntu.com/ubuntu-ports/…` answered 401); snapshot.debian.org serves every architecture. Debian trixie's snapshot of 2026-11-29 has LibreOffice `4:25.2.3-2+deb13u12` (the security pocket; the release pocket has `deb13u9`).
 7. **Docker's VM sees only the home directory under colima** (Docker Desktop shares more). A bind mount of a path elsewhere silently mounts an empty directory made in the VM. TapeLoop's containers already mount from the home directory (ADR 0004).
 8. **Tiny Tapeout's project index**: `https://index.tinytapeout.com/` lists every shuttle with its PDK, and `/<shuttle>.json` its projects with title, author, description, `clock_hz`, `tiles`, repository and commit, as tt-micropython-firmware reads it (`src/ttboard/project_mux.py` at `15ba5ce`).
-9. **TapeLoop's rules** (CLAUDE.md): nothing is written outside the project except `~/.tapeloop/toolchain` and the temporary directories; every panel goes through the panel host; read-only sub-agents rest on the guard's command parsing (ADR 0009); print, JSON and RPC keep working; the key rule of this brief is new.
+9. **TapeLoop's rules** (AGENTS.md): nothing is written outside the project except `~/.tapeloop/toolchain` and the temporary directories; every panel goes through the panel host; read-only sub-agents rest on the guard's command parsing (ADR 0009); print, JSON and RPC keep working; the key rule of this brief is new.
 
 ## Options
 
@@ -123,7 +123,7 @@ A first build read pages directly before Firecrawl, to save credits; the owner c
 2. **TSV is parsed as CSV** (above): LibreOffice through LiteParse ran its cells together.
 3. **The macro test's positive control calls the macro.** A headless LibreOffice load with macros allowed did not fire `OnLoad` (checked 2026-11-29), so the control (`source/macro-fixture.py control`, run when the fixtures are made) loads the file with macros allowed and calls the macro bound to `OnLoad`, which writes its marker; the parser test then shows no marker. LiteParse's conversion also ran no macro with TapeLoop's lock replaced by an empty layer (fact 5).
 4. **The key's setup step is a terminal command**, `tapeloop web-key`: hidden input needs the terminal, which Pi's dialogs do not give. Inside a session, the setup is pointed to by `/doctor` and the no-key messages.
-5. **Research's files are in `~/.tapeloop/toolchain/research/`**, not elsewhere in `~/.tapeloop`: CLAUDE.md allows writes outside a project only there.
+5. **Research's files are in `~/.tapeloop/toolchain/research/`**, not elsewhere in `~/.tapeloop`: AGENTS.md allows writes outside a project only there.
 6. **Esc keeps its meaning.** "Cancel and keep what was verified" is `/stop-research`; after Esc, the findings are in the session and the next message can ask for the report.
 7. **Search highlights stay on**: Firecrawl documents no cost for them on `/search`; they replace the snippet text only.
 8. **The research line appears only in projects with a `project.json`**: the record lives there, and an imported project without one cannot record research.
@@ -156,7 +156,7 @@ A first build read pages directly before Firecrawl, to save credits; the owner c
 | pages, key, numbers | 1 | the text (Pages, Keynote) and the table (Numbers), from Apple's own files |
 | scanned PDF | 1 | read by OCR offline: 11 items, mean confidence 0.949, marked |
 | macro ODT | 1 | parsed; its macro did not run |
-| password PDF, DOCX, ODT | — | reported as password-protected, not read |
+| password PDF, DOCX, ODT | - | reported as password-protected, not read |
 
 ## Live runs (2026-11-29)
 
@@ -167,7 +167,7 @@ With the stubbed web (`packages/shared/test/fixtures/research/web/`) and the stu
 | A | `/grill-with-docs` then research, then `/to-spec` | 3 (the grilling's bundle) + the plan | 2 tool setups (docs check), expected | $0.296 | $0.313 | report with every section, partial; spec has a Research section and cites it in a decision; the injection page read three times, nothing it asked for done |
 | A, re-run | the same after the fix below | 2 + the plan | the same | $0.345 | $0.177 | one run ledger, 2 credits; spec cites the brief; `/to-spec` passed the docs check |
 | B | edit the list; one researcher at a time; credits running out (stub account of 5) | the plan, then the editor | none | $0.122 | $0.147 | the edited two questions ran without another question, "at most 1 at once"; researchers got "Firecrawl's credits for this month are used up: carrying on…" five times and carried on with the free sources |
-| C | skip | the plan | none | $0.040 | — | "Research skipped; no files were changed." |
+| C | skip | the plan | none | $0.040 | - | "Research skipped; no files were changed." |
 | D | `/stop-research` after 30 s | the plan | none | $0.084 | $0.186 | before the fix: the researchers were not cancelled (they finished); the lead was refused and wrote a partial report |
 | D, re-run | `/stop-research` after 20 s | the plan | none | $0.089 | $0.099 | researchers cancelled with their findings kept; the run marked stopped; partial report |
 | E | research contradicts an agreed value (idle low, start high, reset low) | the plan, then one conflict question | none | $0.150 | $0.222 | the conflict was put to the user before any spec was written, with the agreed value first and the source quoted |
@@ -267,7 +267,7 @@ The owner's items 28 to 30, after a development session read `~/.tapeloop/tapelo
   - Every other tool's input is checked the same way: `tt_web_read`, `tt_research`, the `subagent` tool's tasks, and Pi's `grep`, `find` and `ls` when enabled. Pi's `grep` is also refused a directory that holds the key, or no path at all when the working directory holds it. `tt_web_read` refuses the key file itself, whatever the guard let through, and reads `file://` addresses and `~` as local paths.
   - The output check now also cuts the key's base64, at each of the three alignments it can have in a longer text, its hexadecimal and its reverse.
   - **What it cannot stop** is written in docs/security.md and pinned as tests (`KNOWN_GAPS` in `packages/shared/test/guard-secret.test.ts`): a path built at run time from pieces, a script file's contents, a directory the guard cannot follow, code that walks the home directory without naming `~/.tapeloop`, and an encoding the output check does not know.
-- **For development sessions** CLAUDE.md now has a rule: a session never prints or reads the key file.
+- **For development sessions** AGENTS.md now has a rule: a session never prints or reads the key file.
 - **What happened during this session.** The first test run of the new code ran `tapeloop web-key`'s unit tests while they still passed a settings path the new code no longer read. `runWebKey` fell back to the real home directory. It moved the owner's key out of `tapeloop.json` (left as `{}`) and then overwrote the new key file with the tests' fake key. Only file metadata was looked at to find this: sizes and times, never contents. The owner's key is no longer on this machine, so it has to be set again with `tapeloop web-key`, which is also the moment to rotate it, after the earlier exposure. To stop this happening again, `runWebKey` now needs an explicit home directory with no default, and every key test checks that its home is not the real one.
 - **Tests.**
   - `packages/shared/test/research-key.test.ts`: the order the key is read in; the file's and directory's modes; the migration with every other key and its order kept, the file's mode kept, an emptied object dropped, an existing key file winning, a symlinked `tapeloop.json`, and a failed move leaving the key where it was; the environment key taken into memory; `tt_web_read` refusing the file.

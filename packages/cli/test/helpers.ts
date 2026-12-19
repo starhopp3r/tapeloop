@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { launchedTemp, TEMP_ENV } from "../../../scripts/test/temp-guard.ts";
 
 export const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -94,11 +94,20 @@ export function sandboxEnv(
   sb: Sandbox,
   extra: Record<string, string> = {},
 ): Record<string, string> {
+  const winEnv: Record<string, string> = {};
+  if (process.platform === "win32") {
+    winEnv.USERPROFILE = sb.home;
+    for (const k of ["SystemRoot", "COMSPEC", "PATHEXT", "APPDATA", "LOCALAPPDATA", "WINDIR"]) {
+      const v = process.env[k];
+      if (v) winEnv[k] = v;
+    }
+  }
   return {
+    ...winEnv,
     HOME: sb.home,
     PATH: process.env.PATH ?? "/usr/bin:/bin",
     TERM: "xterm-256color",
-    NODE_OPTIONS: `--import=${FETCH_RECORDER}`,
+    NODE_OPTIONS: `--import=${pathToFileURL(FETCH_RECORDER).href}`,
     TAPELOOP_TEST_FETCH_LOG: sb.fetchLog,
     TAPELOOP_TEST_LOG: sb.testLog,
     // A gh started by the GitHub username lookup can outlive the launcher a test stops. Without

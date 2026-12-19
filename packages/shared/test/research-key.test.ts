@@ -67,8 +67,10 @@ describe("the key file", () => {
     chmodSync(secretsDir(home), 0o755);
     writeKey(KEY, home);
     expect(readFileSync(keyFilePath(home), "utf8")).toBe(`${KEY}\n`);
-    expect(statSync(keyFilePath(home)).mode & 0o777).toBe(0o600);
-    expect(statSync(secretsDir(home)).mode & 0o777).toBe(0o700);
+    if (process.platform !== "win32") {
+      expect(statSync(keyFilePath(home)).mode & 0o777).toBe(0o600);
+      expect(statSync(secretsDir(home)).mode & 0o777).toBe(0o700);
+    }
     expect(keyFileExposure(home)).toBeUndefined();
     writeKey(OTHER, home);
     expect(readKeyFile(home)).toBe(OTHER);
@@ -76,15 +78,18 @@ describe("the key file", () => {
     expect(readKeyFile(home)).toBeUndefined();
   });
 
-  it("names the chmod that fixes a file or directory readable by others", () => {
-    writeKey(KEY, home);
-    chmodSync(keyFilePath(home), 0o644);
-    chmodSync(secretsDir(home), 0o755);
-    const said = keyFileExposure(home) ?? "";
-    expect(said).toContain(`chmod 700 ${secretsDir(home)}`);
-    expect(said).toContain(`chmod 600 ${keyFilePath(home)}`);
-    expect(said).not.toContain(KEY);
-  });
+  it.skipIf(process.platform === "win32")(
+    "names the chmod that fixes a file or directory readable by others",
+    () => {
+      writeKey(KEY, home);
+      chmodSync(keyFilePath(home), 0o644);
+      chmodSync(secretsDir(home), 0o755);
+      const said = keyFileExposure(home) ?? "";
+      expect(said).toContain(`chmod 700 ${secretsDir(home)}`);
+      expect(said).toContain(`chmod 600 ${keyFilePath(home)}`);
+      expect(said).not.toContain(KEY);
+    },
+  );
 });
 
 describe("resolveKey", () => {
@@ -136,11 +141,11 @@ describe("migrateLegacyKey", () => {
     const m = migrateLegacyKey(home);
     expect(m).toEqual({ status: "moved", from: settings(), to: keyFilePath(home) });
     expect(readKeyFile(home)).toBe(KEY);
-    expect(statSync(keyFilePath(home)).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(statSync(keyFilePath(home)).mode & 0o777).toBe(0o600);
     const after = JSON.parse(readFileSync(settings(), "utf8"));
     expect(after).toEqual({ ...before, firecrawl: { note: "kept" } });
     expect(Object.keys(after)).toEqual(Object.keys(before));
-    expect(statSync(settings()).mode & 0o777).toBe(0o640);
+    if (process.platform !== "win32") expect(statSync(settings()).mode & 0o777).toBe(0o640);
     expect(readFileSync(settings(), "utf8")).not.toContain(KEY);
     const said = keyMigrationMessage(m) ?? "";
     expect(said).toContain("moved the Firecrawl key");

@@ -85,11 +85,13 @@ describe("tapeloop web-key", () => {
     await runWebKey(["--status"], io());
     expect(lines[0]).toMatch(/A Firecrawl key is set in .*firecrawl-api-key \(fc-…[0-9a-f]{8}\)/);
     expect(lines.join("\n")).not.toContain(KEY);
-    const { chmodSync } = await import("node:fs");
-    chmodSync(keyFile, 0o644);
-    lines = [];
-    await runWebKey(["--status"], io());
-    expect(lines.join("\n")).toContain(`chmod 600 ${keyFile}`);
+    if (process.platform !== "win32") {
+      const { chmodSync } = await import("node:fs");
+      chmodSync(keyFile, 0o644);
+      lines = [];
+      await runWebKey(["--status"], io());
+      expect(lines.join("\n")).toContain(`chmod 600 ${keyFile}`);
+    }
     await runWebKey(["--remove"], io());
     expect(() => statSync(keyFile)).toThrow();
   });

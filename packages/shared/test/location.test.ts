@@ -116,7 +116,7 @@ describe("checkLocation", () => {
     );
   });
 
-  it("refuses a parent it cannot write to", () => {
+  it.skipIf(process.platform === "win32")("refuses a parent it cannot write to", () => {
     const locked = join(cwd, "locked");
     mkdirSync(locked);
     chmodSync(locked, 0o500);

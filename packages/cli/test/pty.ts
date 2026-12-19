@@ -16,6 +16,7 @@ export class PtySession {
   raw = "";
   private readonly pty: IPty;
   private exited: Promise<number>;
+  private exitCodeValue?: number;
   private cols: number;
   private rows: number;
 
@@ -42,7 +43,12 @@ export class PtySession {
     this.pty.onData((d) => {
       this.raw += d;
     });
-    this.exited = new Promise((resolve) => this.pty.onExit(({ exitCode }) => resolve(exitCode)));
+    this.exited = new Promise((resolve) =>
+      this.pty.onExit(({ exitCode }) => {
+        this.exitCodeValue = exitCode;
+        resolve(exitCode);
+      }),
+    );
   }
 
   /** The launcher's process id. */
@@ -93,6 +99,14 @@ export class PtySession {
   async waitForText(needle: string, timeoutMs = 45_000, from = 0): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (!this.text(from).includes(needle) || !this.frameComplete()) {
+      if (this.exitCodeValue !== undefined) {
+        // Give any final buffered chunks one tick to flush before failing fast.
+        await new Promise((r) => setTimeout(r, 50));
+        if (this.text(from).includes(needle) && this.frameComplete()) return;
+        throw new Error(
+          `process exited with code ${this.exitCodeValue} while waiting for ${JSON.stringify(needle)}${from > 0 ? " after the mark" : ""}${await this.whereItStopped()}`,
+        );
+      }
       if (Date.now() > deadline) {
         throw new Error(
           `timed out waiting for ${JSON.stringify(needle)}${from > 0 ? " after the mark" : ""}${this.text(from).includes(needle) ? " (seen, but its frame never ended)" : this.text().includes(needle) ? " (seen only before the mark)" : ""}${await this.whereItStopped()}`,
@@ -106,6 +120,13 @@ export class PtySession {
   async waitForMatch(pattern: RegExp, timeoutMs = 45_000): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (!pattern.test(this.text()) || !this.frameComplete()) {
+      if (this.exitCodeValue !== undefined) {
+        await new Promise((r) => setTimeout(r, 50));
+        if (pattern.test(this.text()) && this.frameComplete()) return;
+        throw new Error(
+          `process exited with code ${this.exitCodeValue} while waiting for ${pattern}${await this.whereItStopped()}`,
+        );
+      }
       if (Date.now() > deadline)
         throw new Error(`timed out waiting for ${pattern}${await this.whereItStopped()}`);
       await new Promise((r) => setTimeout(r, 100));
@@ -164,11 +185,16 @@ export class PtySession {
   }
 
   async quit(): Promise<void> {
+    if (this.exitCodeValue !== undefined) return;
     this.write("/quit\r");
     const timeout = new Promise<"timeout">((r) => setTimeout(() => r("timeout"), 5_000));
     if ((await Promise.race([this.exited, timeout])) === "timeout") {
-      this.pty.kill();
-      await this.exited;
+      try {
+        this.pty.kill();
+      } catch {
+        // Already exited.
+      }
+      await Promise.race([this.exited, new Promise((r) => setTimeout(r, 5_000))]);
     }
   }
 }

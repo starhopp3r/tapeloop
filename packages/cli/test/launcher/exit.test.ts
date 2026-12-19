@@ -127,25 +127,33 @@ describe("leaving TapeLoop", () => {
     expectClean(await finish(s), true);
   }, 60_000);
 
-  it("closing the terminal (SIGHUP) with the new-project form open", async () => {
-    const s = start();
-    await ready(s, false);
-    await s.command("/new-project");
-    await s.waitForText("New project · step 1 of 12");
-    await settle(300);
-    s.kill("SIGHUP");
-    expectClean(await finish(s), false);
-  }, 60_000);
+  it.skipIf(process.platform === "win32")(
+    "closing the terminal (SIGHUP) with the new-project form open",
+    async () => {
+      const s = start();
+      await ready(s, false);
+      await s.command("/new-project");
+      await s.waitForText("New project · step 1 of 12");
+      await settle(300);
+      s.kill("SIGHUP");
+      expectClean(await finish(s), false);
+    },
+    60_000,
+  );
 
-  it("closing the terminal (SIGHUP) with a guard dialog open", async () => {
-    const s = start({ env: { TAPELOOP_TEST_BASH_CMD: "git push origin main" } });
-    await ready(s, false);
-    s.write("push it\r");
-    await s.waitForText("allow this?");
-    await settle(300);
-    s.kill("SIGHUP");
-    expectClean(await finish(s), false);
-  }, 60_000);
+  it.skipIf(process.platform === "win32")(
+    "closing the terminal (SIGHUP) with a guard dialog open",
+    async () => {
+      const s = start({ env: { TAPELOOP_TEST_BASH_CMD: "git push origin main" } });
+      await ready(s, false);
+      s.write("push it\r");
+      await s.waitForText("allow this?");
+      await settle(300);
+      s.kill("SIGHUP");
+      expectClean(await finish(s), false);
+    },
+    60_000,
+  );
 
   it("after a cancelled tool run", async () => {
     const s = start({ env: { TAPELOOP_TEST_BASH_CMD: "sleep 30" } });
@@ -160,12 +168,16 @@ describe("leaving TapeLoop", () => {
   }, 60_000);
 
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    it(`a ${signal} from outside`, async () => {
-      const s = start();
-      await ready(s);
-      s.kill(signal);
-      expectClean(await finish(s), false);
-    }, 60_000);
+    it.skipIf(process.platform === "win32")(
+      `a ${signal} from outside`,
+      async () => {
+        const s = start();
+        await ready(s);
+        s.kill(signal);
+        expectClean(await finish(s), false);
+      },
+      60_000,
+    );
   }
 
   it("a crash leaves its error on screen, after the cleanup", async () => {
@@ -196,19 +208,23 @@ describe("leaving TapeLoop", () => {
     expectUsable(screen);
   }, 60_000);
 
-  it('ui.exit "keep" with a panel open leaves no panel', async () => {
-    const s = start({ exit: "keep" });
-    await ready(s, false);
-    await s.command("/new-project");
-    await s.waitForText("New project · step 1 of 12");
-    await settle(300);
-    s.kill("SIGHUP");
-    const screen = await finish(s);
-    expect(liveLines(screen).filter((l) => /^(flow rail|input box|footer|panel)/.test(l))).toEqual(
-      [],
-    );
-    expectUsable(screen);
-  }, 60_000);
+  it.skipIf(process.platform === "win32")(
+    'ui.exit "keep" with a panel open leaves no panel',
+    async () => {
+      const s = start({ exit: "keep" });
+      await ready(s, false);
+      await s.command("/new-project");
+      await s.waitForText("New project · step 1 of 12");
+      await settle(300);
+      s.kill("SIGHUP");
+      const screen = await finish(s);
+      expect(
+        liveLines(screen).filter((l) => /^(flow rail|input box|footer|panel)/.test(l)),
+      ).toEqual([]);
+      expectUsable(screen);
+    },
+    60_000,
+  );
 
   it("the regular renderer clears a session that is still on screen", async () => {
     const s = start({ regular: true, rows: 50 });

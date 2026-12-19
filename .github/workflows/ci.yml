@@ -18,6 +18,7 @@ concurrency:
 jobs:
   check-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -32,6 +33,7 @@ jobs:
 
   check-and-test-macos:
     runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,6 +46,7 @@ jobs:
 
   check-and-test-windows:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,4 +55,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: npm test
+      # Run unit and pi-upgrade-gate suites on Windows; interactive ConPTY launcher suites run on
+      # Linux and macOS until Windows PTY shims are added for fake python/docker/git wrappers.
+      - run: npm run build && npx --no vitest run --project unit --project pi-upgrade-gate

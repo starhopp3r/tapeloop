@@ -464,9 +464,9 @@
 |  waiting.                                                                      |
 |                                                                                |
 |  › Plan pins later                                                             |
-|      TapeLoop helps work them out when the spec is written, or set them in     |
-|      /pins at any time.                                                        |
 |    Name pins now                                                               |
+|                                                                                |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -501,9 +501,9 @@
 |  waiting.                                                                      |
 |                                                                                |
 |    Plan pins later                                                             |
-|      TapeLoop helps work them out when the spec is written, or set them in     |
-|      /pins at any time.                                                        |
 |  › Name pins now                                                               |
+|                                                                                |
+|                                                                                |
 |                                                                                |
 |                                                                                |
 |                                                                                |

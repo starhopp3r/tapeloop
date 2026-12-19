@@ -135,11 +135,7 @@ describe("/new-project push confirmation", { timeout: 30_000 }, () => {
       { templates: [template], run: gh.run },
     );
     expect(asked).toEqual([
-      [
-        "Pins: plan them later, or name them now?",
-        "Plan pins later. TapeLoop helps work them out when the spec is written, or set them in /pins at any time.",
-        "Name pins now",
-      ],
+      ["Pins: plan them later, or name them now?", "Plan pins later", "Name pins now"],
     ]);
     expect(r.confirms[0]?.message).toContain("\nPins: plan later\n");
     expect(r.confirms[1]?.message).toContain(PINS_PUSH_WARNING);

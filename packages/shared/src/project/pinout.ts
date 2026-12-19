@@ -21,11 +21,7 @@ export const PINS_NOT_NAMED = `Pins not named yet: ${PINS_TODO}.`;
 
 /** The new-project form's Pins choices, first the default. */
 export const PIN_PLAN_CHOICES = [
-  {
-    value: "later",
-    label: "Plan pins later",
-    note: "TapeLoop helps work them out when the spec is written, or set them in /pins at any time.",
-  },
+  { value: "later", label: "Plan pins later" },
   { value: "now", label: "Name pins now" },
 ] as const;
 export type PinPlanChoice = (typeof PIN_PLAN_CHOICES)[number]["value"];

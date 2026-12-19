@@ -297,7 +297,7 @@ export async function runWizard(
   let pins: PinLabels = {};
   let namePins = preset.pins !== undefined;
   if (!namePins) {
-    const options = PIN_PLAN_CHOICES.map((c) => ("note" in c ? `${c.label}. ${c.note}` : c.label));
+    const options: string[] = PIN_PLAN_CHOICES.map((c) => c.label);
     const picked = await ui.select("Pins: plan them later, or name them now?", options);
     if (picked === undefined) return undefined;
     namePins = PIN_PLAN_CHOICES[options.indexOf(picked)]?.value === "now";

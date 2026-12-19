@@ -206,3 +206,7 @@ What TapeLoop said that the FAQ now contradicts or answers, corrected in `data/s
 The view stays within its 330-word budget (`pin-help.test.ts`): the coupon facts replace the old sentence and the removed question, and the release sentence was shortened to make room.
 
 The `faq` source is recorded as checked on 2026-12-06 with the page text's new SHA-256; every quote was checked against that text with `missingQuotes`. The live notice "you need a workshop coupon" (`live/words.ts`) is unchanged: the chips page's notes still name workshops as who the tiles are held for.
+
+### 2026-12-19: no line under "Plan pins later"
+
+The owner asked to remove the line under "Plan pins later" on the Pins step ("TapeLoop helps work them out when the spec is written, or set them in /pins at any time.", 2026-11-27 (later still) above). The step now shows the two choices alone, under its lead ("Name the pins your design uses now, or plan them later; nothing is lost by waiting."), and the line-by-line question in the plain prompts offers "Plan pins later" and "Name pins now" without it. `PIN_PLAN_CHOICES` in `packages/shared/src/project/pinout.ts` has no `note`, and the mock in `docs/design/ui-reference.html` matches. The information view (F1, or i) still says what planning later means; its sentence cited the removed line, and now cites `PINS_TODO` in the same file ("ask TapeLoop to plan them, or name them in /pins") with the to-spec skill.

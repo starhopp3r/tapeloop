@@ -376,7 +376,7 @@ describe("runWizard", () => {
     const req = await runWizard(s.ui, templates, none, tmp.path);
     expect(s.remaining).toEqual([]);
     expect(s.asked).toContain(
-      "pins: Pins: plan them later, or name them now? [Plan pins later. TapeLoop helps work them out when the spec is written, or set them in /pins at any time. | Name pins now]",
+      "pins: Pins: plan them later, or name them now? [Plan pins later | Name pins now]",
     );
     expect(s.asked.some((a) => a.startsWith("input: Pins for the datasheet"))).toBe(false);
     expect(req?.fields.pins).toEqual({});

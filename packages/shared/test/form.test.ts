@@ -439,15 +439,13 @@ describe("the shuttle and tile steps (ADR 0002, Amendments, 2026-11-27)", () => 
 describe("the pins step: plan later or name now (ADR 0002, Amendments, 2026-11-27)", () => {
   const toPins = (f: ProjectForm) => fill(f, LOCAL.slice(0, 8));
 
-  it("offers Plan pins later first, highlighted, with one line under it, and the information view", () => {
+  it("offers Plan pins later first, highlighted, with no line under it, and the information view", () => {
     const f = formWith();
     toPins(f);
     const step = f.step();
     expect(step).toMatchObject({ id: "pinPlan", label: "Pins", kind: "choice" });
     expect(step.choices?.map((c) => c.label)).toEqual(["Plan pins later", "Name pins now"]);
-    expect(step.choices?.[0]?.note).toBe(
-      "TapeLoop helps work them out when the spec is written, or set them in /pins at any time.",
-    );
+    expect(step.choices?.[0]?.note).toBeUndefined();
     expect(step.choices?.[1]?.note).toBeUndefined();
     expect(f.initial()).toBe("later");
     expect(step.info?.title).toBe("Pins: now or later");

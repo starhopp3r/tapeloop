@@ -19,8 +19,8 @@
 |  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
 |                                                                                                    |
 |  › Plan pins later                                                                                 |
-|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
 |    Name pins now                                                                                   |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -94,9 +94,9 @@
 | nothing is lost by waiting.                                |
 |                                                            |
 | › Plan pins later                                          |
-|     TapeLoop helps work them out when the spec is written, |
-|     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -167,8 +167,8 @@
 |  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
 |                                                                                                    |
 |  › Plan pins later                                                                                 |
-|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
 |    Name pins now                                                                                   |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -242,9 +242,9 @@
 | nothing is lost by waiting.                                |
 |                                                            |
 | › Plan pins later                                          |
-|     TapeLoop helps work them out when the spec is written, |
-|     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -315,8 +315,8 @@
 |  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
 |                                                                                                    |
 |  › Plan pins later                                                                                 |
-|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
 |    Name pins now                                                                                   |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -390,9 +390,9 @@
 | nothing is lost by waiting.                                |
 |                                                            |
 | › Plan pins later                                          |
-|     TapeLoop helps work them out when the spec is written, |
-|     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |
@@ -463,8 +463,8 @@
 |  Name the pins your design uses now, or plan them later; nothing is lost by waiting.               |
 |                                                                                                    |
 |  › Plan pins later                                                                                 |
-|      TapeLoop helps work them out when the spec is written, or set them in /pins at any time.      |
 |    Name pins now                                                                                   |
+|                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
 |                                                                                                    |
@@ -538,9 +538,9 @@
 | nothing is lost by waiting.                                |
 |                                                            |
 | › Plan pins later                                          |
-|     TapeLoop helps work them out when the spec is written, |
-|     or set them in /pins at any time.                      |
 |   Name pins now                                            |
+|                                                            |
+|                                                            |
 |                                                            |
 |                                                            |
 |                                                            |

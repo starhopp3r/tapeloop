@@ -4,6 +4,12 @@ TapeLoop's releases. The format follows [Keep a Changelog](https://keepachangelo
 
 ## Unreleased
 
+## 0.2.2 - 2026-12-19
+
+**Package metadata update** (2026-12-19)
+
+- Updated the published npm package description to "A terminal-based chip design agent for Tiny Tapeout."
+
 ## 0.2.1 - 2026-12-19
 
 **Windows runtime fixes and 3-platform CI stabilization** (2026-12-19)

@@ -1,6 +1,6 @@
 {
   "name": "@tapeloop/shared",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Plain TypeScript helpers for TapeLoop with no Pi imports: pins, template registry, integration-test switch.",
   "license": "MIT",

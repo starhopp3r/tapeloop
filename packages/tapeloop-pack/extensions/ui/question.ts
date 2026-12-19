@@ -126,14 +126,11 @@ export async function askWithDialogs(
       (o, i) => `${i + 1}. ${o.label}${o.description ? ` (${o.description})` : ""}`,
     );
     const choices = q.allowOther ? [...labels, OTHER_LABEL] : labels;
-    const picked = signal
-      ? await ctx.ui.select(q.prompt, choices, { signal })
-      : await ctx.ui.select(q.prompt, choices);
+    const dialogOpts = signal ? ([{ signal }] as const) : ([] as const);
+    const picked = await ctx.ui.select(q.prompt, choices, ...dialogOpts);
     if (signal?.aborted || picked === undefined) return { questions, answers, cancelled: true };
     if (picked === OTHER_LABEL) {
-      const text = signal
-        ? await ctx.ui.input(q.prompt, "Your answer", { signal })
-        : await ctx.ui.input(q.prompt, "Your answer");
+      const text = await ctx.ui.input(q.prompt, "Your answer", ...dialogOpts);
       if (signal?.aborted || text === undefined || text.trim() === "")
         return { questions, answers, cancelled: true };
       answers.push({ id: q.id, label: text.trim(), wasCustom: true });

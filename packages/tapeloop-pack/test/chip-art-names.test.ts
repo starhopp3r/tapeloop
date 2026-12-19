@@ -11,7 +11,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 function files(dir: string, ext: RegExp): string[] {
   const out: string[] = [];
   for (const n of readdirSync(join(ROOT, dir))) {
-    const p = join(dir, n);
+    const p = join(dir, n).replace(/\\/g, "/");
     if (statSync(join(ROOT, p)).isDirectory()) out.push(...files(p, ext));
     else if (ext.test(n)) out.push(p);
   }
@@ -76,7 +76,7 @@ describe("the style names", () => {
     }
     const adr = section(read("docs/adr/0013-chip-art.md"), /### 2026-12-01: one set of styles/);
     for (const s of STYLES) expect(adr).toContain(s.name);
-    const log = section(read("CHANGELOG.md"), /## Unreleased/);
+    const log = section(read("CHANGELOG.md"), /## 0\.2\.0\b/);
     for (const s of STYLES) expect(log).toContain(s.name);
   });
 });
